@@ -1,0 +1,214 @@
+(function () {
+  'use strict';
+  var $ = function (s) { return document.querySelector(s); };
+  var esc = function (x) { return String(x == null ? '' : x).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
+  var LS = {
+    g: function (k, d) { try { var v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+    s: function (k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+  };
+
+  /* ---------- Jeton (lien personnel …/#k=xxxx) ---------- */
+  var m = /[#&]k=([A-Za-z0-9]+)/.exec(location.hash);
+  if (m) { LS.s('nk_token', m[1]); history.replaceState(null, '', location.pathname); }
+  var TOKEN = LS.g('nk_token', '');
+
+  var S = { tab: 'logbook', etat: null, data: null, s: LS.g('nk_s', null), e: LS.g('nk_e', 0), histo: null, pending: LS.g('nk_pending', []) };
+
+  /* ---------- Réseau ---------- */
+  function api(body) {
+    if (!window.NEKRA_API) return Promise.reject({ err: 'CONFIG' });
+    body.k = TOKEN;
+    return fetch(window.NEKRA_API, { method: 'POST', body: JSON.stringify(body), headers: { 'Content-Type': 'text/plain;charset=utf-8' }, redirect: 'follow' })
+      .then(function (r) { return r.json(); })
+      .then(function (j) { if (!j.ok) throw j; return j; });
+  }
+  function setSync(t, ko) { var el = $('#sync'); el.textContent = t; el.className = 'sync' + (ko ? ' ko' : ''); }
+  function toast(t) { var el = $('#toast'); el.textContent = t; el.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(function () { el.hidden = true; }, 3500); }
+
+  /* ---------- Écriture avec file d'attente ---------- */
+  function sauver(cells) {
+    S.pending.push({ sem: S.data.semaine, s: S.s, cells: cells });
+    LS.s('nk_pending', S.pending);
+    vider();
+  }
+  var enCours = false;
+  function vider() {
+    if (enCours || !S.pending.length) return;
+    enCours = true; setSync('Envoi…');
+    var p = S.pending[0];
+    api({ a: 'ecrire', sem: p.sem, s: p.s, cells: p.cells }).then(function () {
+      S.pending.shift(); LS.s('nk_pending', S.pending); enCours = false;
+      if (S.pending.length) vider(); else setSync('Enregistré ✓');
+    }).catch(function (e) {
+      enCours = false;
+      if (e && e.err === 'SEMAINE') {
+        S.pending = []; LS.s('nk_pending', []);
+        toast('La semaine a changé : ta dernière saisie n’a pas été enregistrée. Rechargement…');
+        setTimeout(function () { charger(true); }, 1500);
+      } else if (e && (e.err === 'ACCES' || e.err === 'CONFIG')) {
+        setSync('Lien invalide', true);
+      } else {
+        setSync('En attente de réseau (' + S.pending.length + ')', true);
+      }
+    });
+  }
+  window.addEventListener('online', vider);
+
+  /* ---------- Chargement ---------- */
+  function charger(reset) {
+    if (!TOKEN) { $('#vue').innerHTML = '<div class="vide">Ouvre ton lien personnel NEKRA pour accéder à ton logbook.</div>'; return; }
+    setSync('Chargement…');
+    api({ a: 'etat' }).then(function (j) {
+      S.etat = j; $('#sem').textContent = j.semaine || '—';
+      if (reset || S.s == null || !j.seances.some(function (x) { return x.i === S.s; })) { S.s = null; S.e = 0; }
+      if (S.s != null) return chargerSeance(S.s);
+    }).then(function () { setSync(S.pending.length ? 'En attente (' + S.pending.length + ')' : 'À jour ✓'); vider(); rendre(); })
+      .catch(function (e) {
+        setSync(e && e.err === 'ACCES' ? 'Lien invalide' : 'Hors ligne', true);
+        if (e && e.err === 'ACCES') $('#vue').innerHTML = '<div class="vide">Ce lien n’est plus valide. Demande un nouveau lien à ton coach.</div>';
+        else rendre();
+      });
+  }
+  function chargerSeance(i) {
+    return api({ a: 'seance', s: i }).then(function (j) { S.data = j; S.s = i; LS.s('nk_s', i); });
+  }
+
+  /* ---------- Rendu ---------- */
+  function rendre() {
+    var v = $('#vue');
+    document.querySelectorAll('#tabs button').forEach(function (b) { b.classList.toggle('on', b.dataset.t === S.tab); });
+    if (!S.etat) { if (TOKEN) v.innerHTML = '<div class="vide">Chargement…</div>'; return; }
+    if (S.tab === 'medias') return (v.innerHTML = '<h1>Médias</h1><div class="card"><p class="notes">L’envoi de vidéos d’exécution pour correction arrive dans une prochaine version.</p></div>');
+    if (S.tab === 'histo') return rendreHisto(v);
+    if (S.s == null || !S.data) return rendreChoix(v);
+    if (S.tab === 'seance') return rendreSeance(v);
+    rendreExo(v);
+  }
+
+  function rendreChoix(v) {
+    var h = '<h1>Choisis ta séance</h1><h2>Semaine ' + esc(S.etat.semaine) + '</h2><div class="seances">';
+    S.etat.seances.forEach(function (x) { h += '<button data-s="' + x.i + '">' + esc(x.titre || 'Séance ' + (x.i + 1)) + '<small>' + x.nbExo + ' exercices</small></button>'; });
+    v.innerHTML = h + '</div>';
+    v.querySelectorAll('[data-s]').forEach(function (b) {
+      b.onclick = function () { setSync('Chargement…'); chargerSeance(+b.dataset.s).then(function () { S.e = 0; LS.s('nk_e', 0); S.tab = 'logbook'; setSync('À jour ✓'); rendre(); }).catch(function () { setSync('Hors ligne', true); }); };
+    });
+  }
+
+  function fait(x) { return x.reps != null; }
+
+  function rendreExo(v) {
+    var D = S.data, ex = D.exos[S.e]; if (!ex) { S.e = 0; ex = D.exos[0]; }
+    var nbF = ex.series.filter(fait).length;
+    var h = '<div class="row"><div class="grow"><h2>' + esc(D.titre || 'Séance') + ' · exercice ' + (S.e + 1) + '/' + D.exos.length + '</h2></div><button class="s" id="chg" style="min-height:40px;padding:0 12px;font-size:14px">Changer</button></div>';
+    h += '<div class="prog"><i style="width:' + Math.round((S.e + (nbF / ex.series.length)) / D.exos.length * 100) + '%"></i></div>';
+    h += '<h1>' + esc(ex.nom) + '</h1>';
+    h += '<div class="tags">' + (ex.muscle ? '<span class="tag">' + esc(ex.muscle) + '</span>' : '') + (ex.variante ? '<span class="tag">' + esc(ex.variante) + '</span>' : '') + '</div>';
+    if (ex.notes) h += '<details><summary>Réglages et consignes</summary><div class="notes">' + esc(ex.notes) + '</div></details>';
+    if (ex.historique) h += '<div class="lib">Semaine précédente : ' + esc(ex.historique) + '</div>';
+    ex.series.forEach(function (x, n) {
+      h += '<div class="card"><div class="serie' + (fait(x) ? ' ok' : '') + '"><div class="n">' + x.n + '</div>' +
+        '<label class="f"><span>Reps</span><input inputmode="numeric" type="number" min="0" max="200" data-n="' + n + '" data-c="reps" value="' + (x.reps == null ? '' : x.reps) + '"></label>' +
+        '<label class="f"><span>Poids (kg)</span><input inputmode="decimal" type="number" step="0.25" min="0" data-n="' + n + '" data-c="kg" value="' + (x.kg == null ? '' : x.kg) + '"></label>' +
+        '<div class="info">Objectif <b>' + esc(x.cible || '—') + '</b> · ' + esc(x.rir || '') + ' · repos ' + esc(x.repos || '—') + (x.indic ? '<br>' + esc(x.indic) : '') + '</div></div>' +
+        '<button class="p" style="width:100%" data-ok="' + n + '">' + (fait(x) ? 'Série enregistrée · relancer le repos' : 'Série terminée') + '</button></div>';
+    });
+    h += '<label class="f"><textarea id="rem" placeholder="Tes remarques sur cet exercice">' + esc(ex.remarque) + '</textarea></label>';
+    h += '<div class="nav"><button class="s" id="prec"' + (S.e === 0 ? ' disabled' : '') + '>← Précédent</button><button class="p" id="suiv">' + (S.e >= D.exos.length - 1 ? 'Terminer' : 'Suivant →') + '</button></div>';
+    v.innerHTML = h;
+
+    $('#chg').onclick = function () { S.s = null; S.data = null; rendre(); };
+    v.querySelectorAll('input').forEach(function (inp) {
+      inp.onchange = function () {
+        var n = +inp.dataset.n, c = inp.dataset.c, val = inp.value === '' ? '' : parseFloat(inp.value);
+        ex.series[n][c] = val === '' ? null : val;
+        sauver([{ e: ex.e, n: n, c: c, v: val }]);
+      };
+    });
+    v.querySelectorAll('[data-ok]').forEach(function (b) {
+      b.onclick = function () {
+        var n = +b.dataset.ok, x = ex.series[n];
+        var r = v.querySelector('[data-n="' + n + '"][data-c="reps"]').value, k = v.querySelector('[data-n="' + n + '"][data-c="kg"]').value;
+        if (r === '') { toast('Renseigne les répétitions.'); return; }
+        x.reps = parseFloat(r); x.kg = k === '' ? null : parseFloat(k);
+        sauver([{ e: ex.e, n: n, c: 'reps', v: x.reps }, { e: ex.e, n: n, c: 'kg', v: k === '' ? '' : x.kg }]);
+        if (n < ex.series.length - 1) chrono(x.repos);
+        rendre();
+      };
+    });
+    $('#rem').onchange = function () { ex.remarque = this.value; sauver([{ e: ex.e, c: 'rem', v: this.value }]); };
+    $('#prec').onclick = function () { S.e--; LS.s('nk_e', S.e); rendre(); scrollTo(0, 0); };
+    $('#suiv').onclick = function () {
+      if (S.e >= D.exos.length - 1) { S.tab = 'seance'; rendre(); } else { S.e++; LS.s('nk_e', S.e); rendre(); scrollTo(0, 0); }
+    };
+  }
+
+  function rendreSeance(v) {
+    var D = S.data, ton = 0, tot = 0, fts = 0;
+    var h = '<h1>' + esc(D.titre || 'Ma séance') + '</h1><h2>Semaine ' + esc(D.semaine) + '</h2>';
+    D.exos.forEach(function (ex, i) {
+      var f = ex.series.filter(fait).length; tot += ex.series.length; fts += f;
+      ex.series.forEach(function (x) { if (fait(x) && x.kg != null) ton += x.reps * x.kg; });
+      h += '<div class="card row" data-i="' + i + '" style="cursor:pointer"><div class="grow"><b>' + esc(ex.nom) + '</b><div class="lib">' + f + '/' + ex.series.length + ' séries</div></div><span class="tag">' + (f === ex.series.length ? 'Fait' : 'Ouvrir') + '</span></div>';
+    });
+    h += '<div class="card"><h2>Bilan de la séance</h2><div><b>' + fts + '</b> / ' + tot + ' séries · tonnage <b>' + Math.round(ton).toLocaleString('fr-FR') + ' kg</b></div></div>';
+    h += '<button class="s" id="rl" style="width:100%">Actualiser depuis le serveur</button>';
+    v.innerHTML = h;
+    v.querySelectorAll('[data-i]').forEach(function (c) { c.onclick = function () { S.e = +c.dataset.i; LS.s('nk_e', S.e); S.tab = 'logbook'; rendre(); scrollTo(0, 0); }; });
+    $('#rl').onclick = function () { charger(false); };
+  }
+
+  function rendreHisto(v) {
+    v.innerHTML = '<h1>Historique</h1><div class="vide">Chargement…</div>';
+    api({ a: 'historique' }).then(function (j) {
+      if (!j.lignes.length) { v.innerHTML = '<h1>Historique</h1><div class="vide">Aucune semaine clôturée pour le moment.</div>'; return; }
+      var gr = {}; j.lignes.forEach(function (l) { (gr[l.sem] = gr[l.sem] || []).push(l); });
+      var h = '<h1>Historique</h1>';
+      Object.keys(gr).reverse().forEach(function (sem) {
+        h += '<div class="card"><h2>Semaine ' + esc(sem) + '</h2><table>';
+        gr[sem].forEach(function (l) {
+          var s = []; for (var i = 0; i < 12; i += 2) { if (String(l.v[i]).trim()) s.push(esc(l.v[i]) + '×' + esc(l.v[i + 1])); }
+          h += '<tr><td><b>' + esc(l.nom) + '</b><div class="lib">' + s.join(' · ') + '</div></td></tr>';
+        });
+        h += '</table></div>';
+      });
+      v.innerHTML = h;
+    }).catch(function () { v.innerHTML = '<h1>Historique</h1><div class="vide">Indisponible hors ligne.</div>'; });
+  }
+
+  /* ---------- Chrono (fin réelle horodatée) ---------- */
+  var CR = { fin: 0, iv: null };
+  function parseRepos(t) {
+    t = String(t || '').toLowerCase().replace(/\s/g, '');
+    var r;
+    if ((r = /^(\d+)-(\d+)$/.exec(t))) return { s: +r[2], aff: t + ' s' };
+    if (t.indexOf('>') === 0 && (r = /(\d+)min/.exec(t))) return { s: +r[1] * 60, plus: true, aff: t };
+    if ((r = /^(\d+)min(\d+)?$/.exec(t))) return { s: +r[1] * 60 + (+r[2] || 0), aff: t };
+    if ((r = /^(\d+)s$/.exec(t))) return { s: +r[1], aff: t };
+    return null;
+  }
+  function chrono(txt) {
+    var p = parseRepos(txt); if (!p) return;
+    CR.fin = Date.now() + p.s * 1000;
+    $('#chrono').hidden = false; $('#chrono').classList.remove('fin');
+    $('#cr-plus').hidden = !p.plus; $('#cr-cible').textContent = p.aff;
+    clearInterval(CR.iv); CR.iv = setInterval(tic, 250); tic();
+  }
+  function tic() {
+    var r = Math.max(0, Math.ceil((CR.fin - Date.now()) / 1000));
+    $('#cr-t').textContent = Math.floor(r / 60) + ':' + ('0' + (r % 60)).slice(-2);
+    if (r === 0) {
+      clearInterval(CR.iv); $('#chrono').classList.add('fin');
+      try { navigator.vibrate && navigator.vibrate([300, 150, 300]); } catch (e) {}
+      try { var a = new (window.AudioContext || window.webkitAudioContext)(), o = a.createOscillator(); o.frequency.value = 880; o.connect(a.destination); o.start(); setTimeout(function () { o.stop(); }, 350); } catch (e) {}
+    }
+  }
+  $('#cr-stop').onclick = function () { clearInterval(CR.iv); $('#chrono').hidden = true; };
+  $('#cr-plus').onclick = function () { CR.fin = Math.max(CR.fin, Date.now()) + 15000; $('#chrono').classList.remove('fin'); clearInterval(CR.iv); CR.iv = setInterval(tic, 250); tic(); };
+
+  /* ---------- Onglets ---------- */
+  document.querySelectorAll('#tabs button').forEach(function (b) { b.onclick = function () { S.tab = b.dataset.t; rendre(); scrollTo(0, 0); }; });
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) { tic(); vider(); } });
+
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {});
+  charger(false);
+})();

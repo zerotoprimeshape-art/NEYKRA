@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#141516">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="NEKRA">
+<title>NEKRA</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header id="top"><span class="logo">NEKRA</span><span id="sem" class="pill"></span><span id="sync" class="sync"></span></header>
+<main id="vue"></main>
+<div id="chrono" class="chrono" hidden>
+  <div><span class="lib">Repos</span><span id="cr-t" class="cr-t">0:00</span><span id="cr-cible" class="lib"></span></div>
+  <div class="cr-btn"><button id="cr-plus" hidden>+15 s</button><button id="cr-stop">Passer</button></div>
+</div>
+<nav id="tabs">
+  <button data-t="logbook" class="on">Logbook</button>
+  <button data-t="seance">Ma séance</button>
+  <button data-t="histo">Historique</button>
+  <button data-t="medias">Médias</button>
+</nav>
+<div id="toast" class="toast" hidden></div>
+<script src="config.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
