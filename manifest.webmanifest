@@ -1,7 +1,7 @@
 {
-  "name": "NEKRA",
-  "short_name": "NEKRA",
-  "description": "Logbook d'entraînement NEKRA",
+  "name": "NEYKRA",
+  "short_name": "NEYKRA",
+  "description": "Logbook d'entraînement NEYKRA",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

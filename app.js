@@ -8,11 +8,13 @@
   };
 
   /* ---------- Jeton (lien personnel …/#k=xxxx) ---------- */
-  var m = /[#&]k=([A-Za-z0-9]+)/.exec(location.hash);
-  if (m) { LS.s('nk_token', m[1]); history.replaceState(null, '', location.pathname); }
+  // Le jeton est lu dans l'adresse (?k= ou #k=), mémorisé sur le téléphone et conservé dans l'adresse
+  // (sur iPhone, l'icône d'écran d'accueil ne partage pas toujours la mémoire de Safari).
+  var m = /[?#&]k=([A-Za-z0-9]{32,})/.exec(location.search + location.hash);
+  if (m) { LS.s('nk_token', m[1]); try { history.replaceState(null, '', location.pathname + '?k=' + m[1]); } catch (e) {} }
   var TOKEN = LS.g('nk_token', '');
 
-  var S = { tab: 'logbook', etat: null, data: null, s: LS.g('nk_s', null), e: LS.g('nk_e', 0), histo: null, pending: LS.g('nk_pending', []) };
+  var S = { vid: -1, tab: 'logbook', etat: null, data: null, s: LS.g('nk_s', null), e: LS.g('nk_e', 0), histo: null, pending: LS.g('nk_pending', []) };
 
   /* ---------- Réseau ---------- */
   function api(body) {
@@ -56,7 +58,17 @@
 
   /* ---------- Chargement ---------- */
   function charger(reset) {
-    if (!TOKEN) { $('#vue').innerHTML = '<div class="vide">Ouvre ton lien personnel NEKRA pour accéder à ton logbook.</div>'; return; }
+    if (!TOKEN) {
+      $('#vue').innerHTML = '<h1>Bienvenue</h1><div class="card"><p class="notes">Ouvre ton lien personnel NEYKRA, ou colle ici ton code personnel :</p>' +
+        '<label class="f"><input id="code" type="text" autocapitalize="off" autocomplete="off" spellcheck="false" placeholder="Code personnel"></label>' +
+        '<button class="p" id="codeok" style="width:100%;margin-top:10px">Valider</button></div>';
+      $('#codeok').onclick = function () {
+        var c = $('#code').value.replace(/[^A-Za-z0-9]/g, '');
+        if (c.length < 32) { toast('Code incomplet.'); return; }
+        LS.s('nk_token', c); TOKEN = c; charger(true);
+      };
+      return;
+    }
     setSync('Chargement…');
     api({ a: 'etat' }).then(function (j) {
       S.etat = j; $('#sem').textContent = j.semaine || '—';
@@ -96,6 +108,17 @@
 
   function fait(x) { return x.reps != null; }
 
+  function ytId(u) {
+    var r = /(?:youtu\.be\/|youtube\.com\/(?:watch\?(?:.*&)?v=|embed\/|shorts\/))([A-Za-z0-9_-]{11})/.exec(u || '');
+    return r ? r[1] : '';
+  }
+  function videoHtml(url, id) {
+    var h = '';
+    if (id) h += '<iframe src="https://www.youtube-nocookie.com/embed/' + id + '?rel=0&playsinline=1" title="Vidéo d’exécution" allow="encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin" style="width:100%;aspect-ratio:16/9;border:0;border-radius:12px;background:#000"></iframe>';
+    h += '<p><a href="' + esc(url) + '" target="_blank" rel="noopener" style="color:var(--acc)">Ouvrir la vidéo dans YouTube</a></p>';
+    return h;
+  }
+
   function rendreExo(v) {
     var D = S.data, ex = D.exos[S.e]; if (!ex) { S.e = 0; ex = D.exos[0]; }
     var nbF = ex.series.filter(fait).length;
@@ -103,6 +126,11 @@
     h += '<div class="prog"><i style="width:' + Math.round((S.e + (nbF / ex.series.length)) / D.exos.length * 100) + '%"></i></div>';
     h += '<h1>' + esc(ex.nom) + '</h1>';
     h += '<div class="tags">' + (ex.muscle ? '<span class="tag">' + esc(ex.muscle) + '</span>' : '') + (ex.variante ? '<span class="tag">' + esc(ex.variante) + '</span>' : '') + '</div>';
+    var yid = ytId(ex.video);
+    if (ex.video) {
+      h += '<details id="vid"' + (S.vid === ex.e ? ' open' : '') + '><summary>▶ Vidéo d’exécution</summary><div id="vid-b">' +
+        (S.vid === ex.e ? videoHtml(ex.video, yid) : '') + '</div></details>';
+    }
     if (ex.notes) h += '<details><summary>Réglages et consignes</summary><div class="notes">' + esc(ex.notes) + '</div></details>';
     if (ex.historique) h += '<div class="lib">Semaine précédente : ' + esc(ex.historique) + '</div>';
     ex.series.forEach(function (x, n) {
@@ -116,7 +144,12 @@
     h += '<div class="nav"><button class="s" id="prec"' + (S.e === 0 ? ' disabled' : '') + '>← Précédent</button><button class="p" id="suiv">' + (S.e >= D.exos.length - 1 ? 'Terminer' : 'Suivant →') + '</button></div>';
     v.innerHTML = h;
 
-    $('#chg').onclick = function () { S.s = null; S.data = null; rendre(); };
+    $('#chg').onclick = function () { S.s = null; S.data = null; S.vid = -1; rendre(); };
+    var vd = $('#vid');
+    if (vd) vd.addEventListener('toggle', function () {
+      S.vid = vd.open ? ex.e : -1;
+      if (vd.open && !$('#vid-b').firstChild) $('#vid-b').innerHTML = videoHtml(ex.video, yid);
+    });
     v.querySelectorAll('input').forEach(function (inp) {
       inp.onchange = function () {
         var n = +inp.dataset.n, c = inp.dataset.c, val = inp.value === '' ? '' : parseFloat(inp.value);
@@ -132,7 +165,11 @@
         x.reps = parseFloat(r); x.kg = k === '' ? null : parseFloat(k);
         sauver([{ e: ex.e, n: n, c: 'reps', v: x.reps }, { e: ex.e, n: n, c: 'kg', v: k === '' ? '' : x.kg }]);
         if (n < ex.series.length - 1) chrono(x.repos);
-        rendre();
+        // Mise à jour sur place (sans recharger l'écran, pour ne pas relancer la vidéo)
+        b.parentNode.querySelector('.serie').classList.add('ok');
+        b.textContent = 'Série enregistrée · relancer le repos';
+        var pg = document.querySelector('.prog i');
+        if (pg) pg.style.width = Math.round((S.e + (ex.series.filter(fait).length / ex.series.length)) / D.exos.length * 100) + '%';
       };
     });
     $('#rem').onchange = function () { ex.remarque = this.value; sauver([{ e: ex.e, c: 'rem', v: this.value }]); };
