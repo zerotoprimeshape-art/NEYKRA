@@ -59,3 +59,5 @@ th{color:var(--mut);font-weight:600}
 .vide{color:var(--mut);text-align:center;padding:40px 10px}
 
 [hidden]{display:none!important}
+.pause{background:#303E50;color:#D1E2FC;border:1px solid #1B5EAC;border-radius:12px;padding:12px 14px;margin:0 0 14px;font-size:15px;line-height:1.4}
+input:disabled,textarea:disabled,button:disabled{opacity:.45}

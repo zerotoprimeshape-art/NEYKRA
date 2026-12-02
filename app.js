@@ -45,7 +45,9 @@
   }
 
   /* ---------- Écriture avec file d'attente ---------- */
+  function enPause() { return !(S.etat && S.etat.semaine); }
   function sauver(cells) {
+    if (enPause()) { toast('Semaine clôturée : saisie en pause jusqu’à l’ouverture de la suivante.'); return; }
     S.pending.push({ sem: S.data.semaine, s: S.s, cells: cells });
     LS.s('nk_pending', S.pending);
     cacheSauve();
@@ -61,7 +63,7 @@
       if (S.pending.length) vider(); else setSync('Enregistré ✓');
     }).catch(function (e) {
       enCours = false;
-      if (e && e.err === 'SEMAINE') {
+      if (e && (e.err === 'SEMAINE' || e.err === 'PAUSE')) {
         S.pending = []; LS.s('nk_pending', []);
         toast('La semaine a changé : ta dernière saisie n’a pas été enregistrée. Rechargement…');
         setTimeout(function () { charger(true); }, 1500);
@@ -135,7 +137,7 @@
   }
 
   function rendreChoix(v) {
-    var h = '<h1>Choisis ta séance</h1><h2>Semaine ' + esc(S.etat.semaine) + '</h2><div class="seances">';
+    var h = (enPause() ? '<div class="pause">Semaine clôturée. Ton coach prépare la suivante : la saisie reprendra dès son ouverture.</div>' : '') + '<h1>Choisis ta séance</h1>' + (enPause() ? '' : '<h2>Semaine ' + esc(S.etat.semaine) + '</h2>') + '<div class="seances">';
     S.etat.seances.forEach(function (x) { h += '<button data-s="' + x.i + '">' + esc(x.titre || 'Séance ' + (x.i + 1)) + '<small>' + x.nbExo + ' exercices</small></button>'; });
     v.innerHTML = h + '</div>';
     v.querySelectorAll('[data-s]').forEach(function (b) { b.onclick = function () { choisirSeance(+b.dataset.s); }; });
@@ -159,6 +161,7 @@
     var nbF = ex.series.filter(fait).length;
     var h = '<div class="row"><div class="grow"><h2>' + esc(D.titre || 'Séance') + ' · exercice ' + (S.e + 1) + '/' + D.exos.length + '</h2></div><button class="s" id="chg" style="min-height:40px;padding:0 12px;font-size:14px">Changer</button></div>';
     h += '<div class="prog"><i style="width:' + Math.round((S.e + (nbF / ex.series.length)) / D.exos.length * 100) + '%"></i></div>';
+    if (enPause()) h += '<div class="pause">Semaine clôturée. Ton coach prépare la suivante : la saisie reprendra dès son ouverture.</div>';
     h += '<h1>' + esc(ex.nom) + '</h1>';
     h += '<div class="tags">' + (ex.muscle ? '<span class="tag">' + esc(ex.muscle) + '</span>' : '') + (ex.variante ? '<span class="tag">' + esc(ex.variante) + '</span>' : '') + '</div>';
     var yid = ytId(ex.video);
@@ -185,6 +188,7 @@
       S.vid = vd.open ? ex.e : -1;
       if (vd.open && !$('#vid-b').firstChild) $('#vid-b').innerHTML = videoHtml(ex.video, yid);
     });
+    if (enPause()) v.querySelectorAll('input,textarea,[data-ok]').forEach(function (x) { x.disabled = true; });
     v.querySelectorAll('input').forEach(function (inp) {
       inp.onchange = function () {
         var n = +inp.dataset.n, c = inp.dataset.c, val = inp.value === '' ? '' : parseFloat(inp.value);
