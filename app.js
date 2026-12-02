@@ -27,10 +27,28 @@
   function setSync(t, ko) { var el = $('#sync'); el.textContent = t; el.className = 'sync' + (ko ? ' ko' : ''); }
   function toast(t) { var el = $('#toast'); el.textContent = t; el.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(function () { el.hidden = true; }, 3500); }
 
+  /* ---------- Mémoire locale : affichage instantané, mise à jour en arrière-plan ---------- */
+  S.cache = LS.g('nk_cache', null);
+  function cacheSauve() { if (S.cache) LS.s('nk_cache', S.cache); }
+  function appliquerPending(c) {
+    S.pending.forEach(function (p) {
+      var D = c.donnees[p.s];
+      if (!D || p.sem !== c.semaine) return;
+      p.cells.forEach(function (x) {
+        var ex = D.exos.filter(function (q) { return q.e === x.e; })[0];
+        if (!ex) return;
+        if (x.c === 'rem') { ex.remarque = String(x.v); return; }
+        var sr = ex.series[x.n]; if (!sr) return;
+        sr[x.c] = x.v === '' ? null : x.v;
+      });
+    });
+  }
+
   /* ---------- Écriture avec file d'attente ---------- */
   function sauver(cells) {
     S.pending.push({ sem: S.data.semaine, s: S.s, cells: cells });
     LS.s('nk_pending', S.pending);
+    cacheSauve();
     vider();
   }
   var enCours = false;
@@ -57,6 +75,14 @@
   window.addEventListener('online', vider);
 
   /* ---------- Chargement ---------- */
+  function montrerCache() {
+    var c = S.cache;
+    S.etat = { semaine: c.semaine, seances: c.seances };
+    if (S.s != null && !c.donnees[S.s]) { S.s = null; S.e = 0; }
+    S.data = S.s != null ? c.donnees[S.s] : null;
+    $('#sem').textContent = c.semaine || '—';
+    rendre();
+  }
   function charger(reset) {
     if (!TOKEN) {
       $('#vue').innerHTML = '<h1>Bienvenue</h1><div class="card"><p class="notes">Ouvre ton lien personnel NEYKRA, ou colle ici ton code personnel :</p>' +
@@ -69,20 +95,31 @@
       };
       return;
     }
-    setSync('Chargement…');
-    api({ a: 'etat' }).then(function (j) {
-      S.etat = j; $('#sem').textContent = j.semaine || '—';
-      if (reset || S.s == null || !j.seances.some(function (x) { return x.i === S.s; })) { S.s = null; S.e = 0; }
-      if (S.s != null) return chargerSeance(S.s);
-    }).then(function () { setSync(S.pending.length ? 'En attente (' + S.pending.length + ')' : 'À jour ✓'); vider(); rendre(); })
-      .catch(function (e) {
-        setSync(e && e.err === 'ACCES' ? 'Lien invalide' : 'Hors ligne', true);
-        if (e && e.err === 'ACCES') $('#vue').innerHTML = '<div class="vide">Ce lien n’est plus valide. Demande un nouveau lien à ton coach.</div>';
-        else rendre();
-      });
+    if (S.cache && !reset) montrerCache();
+    setSync('Mise à jour…');
+    var avant = S.cache ? JSON.stringify(S.cache) : '';
+    api({ a: 'tout' }).then(function (j) {
+      var c = { semaine: j.semaine, seances: j.seances, donnees: j.donnees };
+      appliquerPending(c);
+      S.cache = c; cacheSauve();
+      if (reset || S.s == null || !c.donnees[S.s]) { S.s = null; S.e = 0; }
+      S.etat = { semaine: c.semaine, seances: c.seances };
+      S.data = S.s != null ? c.donnees[S.s] : null;
+      $('#sem').textContent = c.semaine || '—';
+      setSync(S.pending.length ? 'En attente (' + S.pending.length + ')' : 'À jour ✓');
+      vider();
+      chargerHisto().catch(function () {});
+      var ae = document.activeElement;
+      var saisie = ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA');
+      if (reset || !avant || (JSON.stringify(c) !== avant && !saisie)) rendre();
+    }).catch(function (e) {
+      setSync(e && e.err === 'ACCES' ? 'Lien invalide' : 'Hors ligne', true);
+      if (e && e.err === 'ACCES') $('#vue').innerHTML = '<div class="vide">Ce lien n’est plus valide. Demande un nouveau lien à ton coach.</div>';
+      else if (!S.etat) rendre();
+    });
   }
-  function chargerSeance(i) {
-    return api({ a: 'seance', s: i }).then(function (j) { S.data = j; S.s = i; LS.s('nk_s', i); });
+  function choisirSeance(i) {
+    S.s = i; LS.s('nk_s', i); S.data = S.cache.donnees[i]; S.e = 0; LS.s('nk_e', 0); S.vid = -1; S.tab = 'logbook'; rendre();
   }
 
   /* ---------- Rendu ---------- */
@@ -101,9 +138,7 @@
     var h = '<h1>Choisis ta séance</h1><h2>Semaine ' + esc(S.etat.semaine) + '</h2><div class="seances">';
     S.etat.seances.forEach(function (x) { h += '<button data-s="' + x.i + '">' + esc(x.titre || 'Séance ' + (x.i + 1)) + '<small>' + x.nbExo + ' exercices</small></button>'; });
     v.innerHTML = h + '</div>';
-    v.querySelectorAll('[data-s]').forEach(function (b) {
-      b.onclick = function () { setSync('Chargement…'); chargerSeance(+b.dataset.s).then(function () { S.e = 0; LS.s('nk_e', 0); S.tab = 'logbook'; setSync('À jour ✓'); rendre(); }).catch(function () { setSync('Hors ligne', true); }); };
-    });
+    v.querySelectorAll('[data-s]').forEach(function (b) { b.onclick = function () { choisirSeance(+b.dataset.s); }; });
   }
 
   function fait(x) { return x.reps != null; }
@@ -194,22 +229,29 @@
     $('#rl').onclick = function () { charger(false); };
   }
 
-  function rendreHisto(v) {
-    v.innerHTML = '<h1>Historique</h1><div class="vide">Chargement…</div>';
-    api({ a: 'historique' }).then(function (j) {
-      if (!j.lignes.length) { v.innerHTML = '<h1>Historique</h1><div class="vide">Aucune semaine clôturée pour le moment.</div>'; return; }
-      var gr = {}; j.lignes.forEach(function (l) { (gr[l.sem] = gr[l.sem] || []).push(l); });
-      var h = '<h1>Historique</h1>';
-      Object.keys(gr).reverse().forEach(function (sem) {
-        h += '<div class="card"><h2>Semaine ' + esc(sem) + '</h2><table>';
-        gr[sem].forEach(function (l) {
-          var s = []; for (var i = 0; i < 12; i += 2) { if (String(l.v[i]).trim()) s.push(esc(l.v[i]) + '×' + esc(l.v[i + 1])); }
-          h += '<tr><td><b>' + esc(l.nom) + '</b><div class="lib">' + s.join(' · ') + '</div></td></tr>';
-        });
-        h += '</table></div>';
+  function dessinerHisto(v, j) {
+    if (!j.lignes.length) { v.innerHTML = '<h1>Historique</h1><div class="vide">Aucune semaine clôturée pour le moment.</div>'; return; }
+    var gr = {}; j.lignes.forEach(function (l) { (gr[l.sem] = gr[l.sem] || []).push(l); });
+    var h = '<h1>Historique</h1>';
+    Object.keys(gr).reverse().forEach(function (sem) {
+      h += '<div class="card"><h2>Semaine ' + esc(sem) + '</h2><table>';
+      gr[sem].forEach(function (l) {
+        var s = []; for (var i = 0; i < 12; i += 2) { if (String(l.v[i]).trim()) s.push(esc(l.v[i]) + '×' + esc(l.v[i + 1])); }
+        h += '<tr><td><b>' + esc(l.nom) + '</b><div class="lib">' + s.join(' · ') + '</div></td></tr>';
       });
-      v.innerHTML = h;
-    }).catch(function () { v.innerHTML = '<h1>Historique</h1><div class="vide">Indisponible hors ligne.</div>'; });
+      h += '</table></div>';
+    });
+    v.innerHTML = h;
+  }
+  function chargerHisto() {
+    return api({ a: 'historique' }).then(function (j) { S.histo = j; LS.s('nk_histo', j); return j; });
+  }
+  function rendreHisto(v) {
+    S.histo = S.histo || LS.g('nk_histo', null);
+    if (S.histo) dessinerHisto(v, S.histo); else v.innerHTML = '<h1>Historique</h1><div class="vide">Chargement…</div>';
+    var avant = JSON.stringify(S.histo);
+    chargerHisto().then(function (j) { if (S.tab === 'histo' && JSON.stringify(j) !== avant) dessinerHisto($('#vue'), j); })
+      .catch(function () { if (!S.histo) v.innerHTML = '<h1>Historique</h1><div class="vide">Indisponible hors ligne.</div>'; });
   }
 
   /* ---------- Chrono (fin réelle horodatée) ---------- */
