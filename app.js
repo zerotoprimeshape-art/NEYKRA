@@ -301,6 +301,7 @@
         '<button class="p" type="submit" data-valider' + disabled + '>Valider le bilan</button></div>';
     }
     v.innerHTML = html + '</form>';
+    if (b.physique) rendreBilanPhysique(v, b);
     var form = $('#bilan-form');
     form.oninput = function (e) {
       var i = e.target.dataset.bilan;
@@ -347,6 +348,58 @@
           S.bilanSauvegarde = false;
           if (S.tab === 'bilan') rendreBilan(v);
         });
+    };
+  }
+
+  function rendreBilanPhysique(v, b) {
+    var p = b.physique;
+    var section = document.createElement('section');
+    section.className = 'card';
+    var html = '<h2>Mensurations · S' + esc(b.semaine) + '</h2>';
+    if (!p.champs) {
+      section.innerHTML = html + '<p class="notes">Choisis le profil Homme ou Femme dans le classeur de suivi, puis recharge le bilan.</p>';
+      v.appendChild(section);
+      return;
+    }
+    html += '<form id="bilan-mesures">';
+    p.champs.forEach(function (champ, i) {
+      html += '<div class="bilan-question"><label for="mesure-' + i + '">' + esc(champ.titre) +
+        ' (cm)</label><input id="mesure-' + i + '" type="number" inputmode="decimal" min="0.1" step="any" value="' +
+        esc(champ.valeur) + '"></div>';
+    });
+    html += '<button class="s" type="submit">Enregistrer les mensurations</button><p class="notes" role="status"></p></form>';
+    html += '<h2>Photos · S' + esc(b.semaine) + '</h2>' +
+      '<ol class="notes"><li>Face relâchée</li><li>Profil relâché</li><li>Profil bras tendus</li><li>Dos relâché</li></ol>';
+    if (p.photos === 'DISPONIBLES' && /^https:\/\/docs\.google\.com\/forms\//.test(p.lienPhoto)) {
+      html += '<a class="s" href="' + esc(p.lienPhoto) + '" target="_blank" rel="noopener noreferrer">Ouvrir les quatre dépôts photo</a>';
+    } else {
+      html += '<p class="notes">' + (p.photos === 'BILAN_PRECEDENT'
+        ? 'Valide le bilan S' + (b.semaine - 1) + ' pour débloquer le dépôt.'
+        : 'Ton formulaire de dépôt est en préparation.') + '</p>';
+    }
+    section.innerHTML = html;
+    v.appendChild(section);
+    var form = $('#bilan-mesures');
+    var status = form.querySelector('[role="status"]');
+    var submit = form.querySelector('button');
+    form.onsubmit = function (e) {
+      e.preventDefault();
+      if (submit.disabled) return;
+      var mesures = Array.from(form.querySelectorAll('input')).map(function (input) {
+        return input.value === '' ? '' : input.valueAsNumber;
+      });
+      submit.disabled = true;
+      status.textContent = 'Enregistrement…';
+      api({ a: 'bilan_ecrire', sem: b.semaine, revisionMesures: p.revision, mesures: mesures })
+        .then(function (j) {
+          p = j.physique;
+          b.physique = p;
+          status.textContent = 'Mensurations enregistrées ✓';
+        }).catch(function (err) {
+          status.textContent = err && (err.err === 'SEMAINE' || err.err === 'MESURES_MODIFIEES')
+            ? 'La semaine, le profil ou les mesures ont changé. Copie tes saisies avant de recharger le bilan.'
+            : 'Enregistrement indisponible. Tes saisies restent affichées.';
+        }).finally(function () { submit.disabled = false; });
     };
   }
 
