@@ -111,6 +111,7 @@
       setSync(S.pending.length ? 'En attente (' + S.pending.length + ')' : 'À jour ✓');
       vider();
       chargerHisto().catch(function () {});
+      signalerBilan();
       var ae = document.activeElement;
       var saisie = ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA');
       if (reset || !avant || (JSON.stringify(c) !== avant && !saisie)) rendre();
@@ -129,6 +130,7 @@
     var v = $('#vue');
     document.querySelectorAll('#tabs button').forEach(function (b) { b.classList.toggle('on', b.dataset.t === S.tab); });
     if (!S.etat) { if (TOKEN) v.innerHTML = '<div class="vide">Chargement…</div>'; return; }
+    if (S.tab === 'bilan') return rendreBilan(v);
     if (S.tab === 'medias') return (v.innerHTML = '<h1>Médias</h1><div class="card"><p class="notes">L’envoi de vidéos d’exécution pour correction arrive dans une prochaine version.</p></div>');
     if (S.tab === 'histo') return rendreHisto(v);
     if (S.s == null || !S.data) return rendreChoix(v);
@@ -256,6 +258,96 @@
     var avant = JSON.stringify(S.histo);
     chargerHisto().then(function (j) { if (S.tab === 'histo' && JSON.stringify(j) !== avant) dessinerHisto($('#vue'), j); })
       .catch(function () { if (!S.histo) v.innerHTML = '<h1>Historique</h1><div class="vide">Indisponible hors ligne.</div>'; });
+  }
+
+  /* ---------- Bilan hebdomadaire ---------- */
+  function signalerBilan() {
+    if (S.bilan || S.bilanEnCours) return;
+    S.bilanEnCours = true;
+    api({ a: 'bilan' }).then(function (j) {
+      S.bilan = j;
+      $('[data-t="bilan"]').hidden = false;
+    }).catch(function () {}).finally(function () { S.bilanEnCours = false; });
+  }
+
+  function rendreBilan(v) {
+    var b = S.bilan;
+    if (!b) return;
+    var status = b.valide ? 'Bilan validé' : 'Semaine ' + b.semaine;
+    var html = '<h1>Bilan hebdomadaire</h1><p class="pill">' + esc(status) + '</p><form id="bilan-form">';
+    var disabled = b.valide || S.bilanSauvegarde ? ' disabled' : '';
+    b.questions.forEach(function (q, i) {
+      var value = b.reponses[i];
+      html += '<div class="card bilan-question"><label for="bilan-' + i + '">' + esc(q) + '</label>';
+      if (i === 1) {
+        html += '<select id="bilan-' + i + '" data-bilan="' + i + '"' + disabled + '><option value="">Choisir</option>';
+        b.notes.forEach(function (note) {
+          html += '<option' + (note === value ? ' selected' : '') + '>' + esc(note) + '</option>';
+        });
+        html += '</select>';
+      } else if (i === 3) {
+        html += '<input id="bilan-' + i + '" data-bilan="' + i + '" type="number" min="0" step="1" value="' + esc(value) + '"' + disabled + '>';
+      } else {
+        html += '<textarea id="bilan-' + i + '" data-bilan="' + i + '" maxlength="2000"' + disabled + '>' + esc(value) + '</textarea>';
+      }
+      html += '</div>';
+    });
+    if (S.bilanARecharger) {
+      html += '<p class="notes" role="status">Une version plus récente du bilan est disponible. ' +
+        'Tu peux copier tes réponses avant de la charger.</p>' +
+        '<button class="s" id="bilan-recharger" type="button"' + disabled + '>Charger le bilan à jour</button>';
+    } else if (!b.valide) {
+      html += '<div class="nav"><button class="s" type="submit"' + disabled + '>Enregistrer</button>' +
+        '<button class="p" type="submit" data-valider' + disabled + '>Valider le bilan</button></div>';
+    }
+    v.innerHTML = html + '</form>';
+    var form = $('#bilan-form');
+    form.oninput = function (e) {
+      var i = e.target.dataset.bilan;
+      if (i !== undefined) b.reponses[i] = e.target.value;
+    };
+    var recharger = $('#bilan-recharger');
+    if (recharger) recharger.onclick = function () {
+      if (S.bilanSauvegarde || !window.confirm('Charger le bilan à jour et remplacer les réponses affichées ?')) return;
+      S.bilanSauvegarde = true;
+      rendreBilan(v);
+      api({ a: 'bilan' })
+        .then(function (j) {
+          S.bilan = j;
+          S.bilanARecharger = false;
+        }).catch(function () {
+          toast('Impossible de charger le bilan. Tes réponses restent affichées.');
+        }).finally(function () {
+          S.bilanSauvegarde = false;
+          if (S.tab === 'bilan') rendreBilan(v);
+        });
+    };
+    form.onsubmit = function (e) {
+      e.preventDefault();
+      if (S.bilanSauvegarde || S.bilanARecharger || b.valide) return;
+      var valider = Boolean(e.submitter && e.submitter.hasAttribute('data-valider'));
+      if (valider && !window.confirm('Valider ton bilan de la semaine ' + b.semaine + ' ?')) return;
+      S.bilanSauvegarde = true;
+      rendreBilan(v);
+      api({ a: 'bilan_ecrire', sem: b.semaine, revision: b.revision, reponses: b.reponses.map(String), valider: valider })
+        .then(function (j) {
+          S.bilan = j;
+          toast(j.valide ? 'Bilan validé ✓' : 'Brouillon enregistré ✓');
+        }).catch(function (err) {
+          var code = err && err.err;
+          S.bilanARecharger = code === 'SEMAINE' || code === 'BILAN_MODIFIE';
+          var messages = {
+            SEMAINE: 'La semaine a changé. La saisie est toujours affichée et n’a pas été envoyée.',
+            BILAN_MODIFIE: 'Le bilan a été modifié ailleurs. Tes réponses restent affichées.',
+            REPONSES: 'Vérifie la note et le nombre de repas.',
+            BILAN_VIDE: 'Ajoute une réponse avant de valider.'
+          };
+          toast(messages[code] || 'Enregistrement indisponible. Tes réponses restent affichées.');
+        }).finally(function () {
+          S.bilanSauvegarde = false;
+          if (S.tab === 'bilan') rendreBilan(v);
+        });
+    };
   }
 
   /* ---------- Chrono (fin réelle horodatée) ---------- */
