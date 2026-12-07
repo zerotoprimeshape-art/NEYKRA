@@ -301,7 +301,9 @@
         '<button class="p" type="submit" data-valider' + disabled + '>Valider le bilan</button></div>';
     }
     v.innerHTML = html + '</form>';
-    if (b.physique) rendreBilanPhysique(v, b);
+    if (b.physique && [8, 16, 24].includes(Number(b.semaine))) {
+      rendreBilanPhysique(v, b);
+    }
     var form = $('#bilan-form');
     form.oninput = function (e) {
       var i = e.target.dataset.bilan;
