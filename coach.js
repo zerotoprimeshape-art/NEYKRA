@@ -59,7 +59,8 @@
       if (L && L.url) h += '<video controls playsinline src="' + L.url + '"></video>';
       else h += '<div class="lib" style="margin-top:10px">' + esc((L && L.txt) || 'Chargement…') + '</div>';
       var up = T.occupe[x.id];
-      h += '<div class="cv-act"><input id="f-' + esc(x.id) + '" type="file" accept="video/*" hidden>' +
+      var ed = (L && L.url) ? '<button class="p" data-editer="' + esc(x.id) + '" style="grid-column:1/3">Corriger avec annotations (stylet, voix, caméra)</button>' : '';
+      h += '<div class="cv-act">' + ed + '<input id="f-' + esc(x.id) + '" type="file" accept="video/*" hidden>' +
         '<button class="s" data-fermer="1">Fermer</button><button class="p" data-joindre="' + esc(x.id) + '"' + (up ? ' disabled' : '') + '>' + (x.corr ? 'Remplacer la correction' : 'Envoyer ma correction') + '</button></div>';
       if (T.pct[x.id] != null) h += '<div class="md-barre"><i style="width:' + T.pct[x.id] + '%"></i></div><div class="lib">Envoi : ' + T.pct[x.id] + ' %</div>';
       if (T.msg[x.id]) h += '<div class="lib ' + (T.msg[x.id].ko ? 'ko' : '') + '" style="margin-top:8px">' + esc(T.msg[x.id].t) + '</div>';
@@ -80,6 +81,13 @@
     $('#rafr').onclick = charger;
     vue.querySelectorAll('[data-voir]').forEach(function (e) { e.onclick = function () { voir(e.dataset.voir); }; });
     vue.querySelectorAll('[data-fermer]').forEach(function (e) { e.onclick = function () { T.ouvert = null; dessiner(); }; });
+    vue.querySelectorAll('[data-editer]').forEach(function (e) {
+      e.onclick = function () {
+        var id = e.dataset.editer, L = T.lecture[id];
+        if (!L || !L.url || !window.ouvrirEditeur) return;
+        window.ouvrirEditeur({ url: L.url, envoyer: function (blob, type, prog) { return envoyerCorrection(id, blob, type, prog); }, fin: function () { T.msg[id] = { t: 'Correction envoyée : le client voit le bouton « Consulter la correction ».', ko: false }; charger(); } });
+      };
+    });
     vue.querySelectorAll('[data-joindre]').forEach(function (e) {
       var id = e.dataset.joindre, f = document.getElementById('f-' + id);
       e.onclick = function () { f.click(); };
@@ -109,6 +117,20 @@
         else { T.lecture[id] = { url: URL.createObjectURL(new Blob(parts, { type: mime })) }; if (T.ouvert === id) dessiner(); }
       }).catch(function () { T.lecture[id] = { txt: 'Impossible de charger la vidéo. Ferme et réessaie.' }; if (T.ouvert === id) dessiner(); });
     })(0);
+  }
+
+  function envoyerCorrection(src, blob, type, prog) {
+    var ext = /webm/.test(type) ? 'webm' : 'mp4';
+    return api({ a: 'coach_corr_init', src: src, type: type, taille: blob.size, ext: ext }).then(function (r) {
+      return new Promise(function (ok, ko) {
+        var x = new XMLHttpRequest();
+        x.open('PUT', r.url); x.setRequestHeader('Content-Type', type);
+        x.upload.onprogress = function (e) { if (e.lengthComputable) prog(Math.round(e.loaded * 100 / e.total)); };
+        x.onload = function () { if (x.status >= 200 && x.status < 300) { var id = ''; try { id = JSON.parse(x.responseText).id || ''; } catch (e) {} id ? ok(id) : ko({}); } else ko({}); };
+        x.onerror = function () { ko({}); };
+        x.send(blob);
+      });
+    }).then(function (corr) { return api({ a: 'coach_corr_fin', src: src, corr: corr }); });
   }
 
   function joindre(src, f) {
