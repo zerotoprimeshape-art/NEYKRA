@@ -178,38 +178,28 @@
     return h;
   }
 
-  var echauffements = [
-    { titre: 'Échauffement haut du corps', mouvements: [] },
-    { titre: 'Échauffement bas du corps', mouvements: [] },
-    { titre: 'Montée en gamme', mouvements: [] }
+  // Une routine par entrée : titre, video (lien YouTube) et consigne facultative. Les liens se règlent dans echauffement.js.
+  var echauffements = window.NEYKRA_ECHAUFFEMENTS || [
+    { titre: 'Haut du corps', video: '', consigne: '' },
+    { titre: 'Bas du corps', video: '', consigne: '' },
+    { titre: 'Montée en gamme', video: '', consigne: '' }
   ];
 
   function echauffementHtml() {
-    return '<details id="echauffement"><summary>Avant la séance</summary>' +
-      echauffements.map(function (routine) {
-        return '<details><summary>' + esc(routine.titre) + '</summary>' +
-          (routine.mouvements.length ? routine.mouvements.map(function (mouvement) {
-            var id = ytId(mouvement.video);
-            return '<div class="card"><h2>' + esc(mouvement.titre) + '</h2>' +
-              (id ? '<div data-echauffement-video="' + esc(mouvement.video) + '"></div>' : '') +
-              (mouvement.consigne ? '<p class="notes">' + esc(mouvement.consigne) + '</p>' : '') + '</div>';
-          }).join('') : '<p class="notes">Vidéo à venir.</p>') + '</details>';
-      }).join('') + '</details>';
+    return '<label class="log-choix"><span>Échauffement</span><select id="log-echauffement"><option value="">Choisir un échauffement…</option>' +
+      echauffements.map(function (routine, i) { return '<option value="' + i + '">' + esc(routine.titre) + '</option>'; }).join('') +
+      '</select></label><div id="echauffement-video"></div>';
   }
 
   function connecterEchauffement(v) {
-    var panneau = v.querySelector('#echauffement');
-    panneau.querySelectorAll('details').forEach(function (routine) {
-      routine.addEventListener('toggle', function () {
-        routine.querySelectorAll('[data-echauffement-video]').forEach(function (lecteur) {
-          var url = lecteur.dataset.echauffementVideo;
-          lecteur.innerHTML = routine.open && panneau.open ? videoHtml(url, ytId(url)) : '';
-        });
-      });
-    });
-    panneau.addEventListener('toggle', function () {
-      if (!panneau.open) panneau.querySelectorAll('details').forEach(function (routine) { routine.open = false; });
-    });
+    var choix = v.querySelector('#log-echauffement'), zone = v.querySelector('#echauffement-video');
+    choix.onchange = function () {
+      var routine = choix.value === '' ? null : echauffements[+choix.value];
+      if (!routine) { zone.innerHTML = ''; return; }
+      var id = ytId(routine.video);
+      zone.innerHTML = (routine.consigne ? '<p class="notes">' + esc(routine.consigne) + '</p>' : '') +
+        (id ? videoHtml(routine.video, id) : '<p class="notes">Vidéo à venir.</p>');
+    };
   }
 
   function progressionSeance(seance) {
@@ -247,6 +237,7 @@
         return '<option value="' + seance.i + '"' + (+seance.i === S.s ? ' selected' : '') + '>' +
           esc(seance.titre || 'Séance ' + (+seance.i + 1)) + '</option>';
       }).join('') + '</select></label></div>';
+    h += echauffementHtml();
     h += '<label class="log-choix"><span>Exercice prévu</span><select id="log-exercice">' +
       D.exos.map(function (item, i) {
         return '<option value="' + i + '"' + (i === S.e ? ' selected' : '') + '>' +
@@ -254,7 +245,6 @@
       }).join('') + '</select></label>';
     h += '<div class="prog" aria-label="Progression des séries"><i style="width:' + progressionSeance(D) + '%"></i></div>';
     if (enPause()) h += '<div class="pause">Semaine clôturée. Ton coach prépare la suivante : la saisie reprendra dès son ouverture.</div>';
-    h += echauffementHtml();
     h += '<h1>' + esc(ex.nom) + '</h1>';
     h += '<img hidden id="illustration-exercice" alt="Illustration de ' + esc(ex.nom) + '" style="width:100%;max-height:240px;object-fit:contain;border-radius:12px;margin:0 0 12px">';
     h += '<div class="tags">' + (ex.muscle ? '<span class="tag">' + esc(ex.muscle) + '</span>' : '') + (ex.variante ? '<span class="tag">' + esc(ex.variante) + '</span>' : '') + '</div>';
