@@ -3,7 +3,7 @@
 (function () {
   'use strict';
   var MAX = 300 * 1024 * 1024;
-  var M = { liste: null, charge: false, fichier: null, titre: '', msg: '', ko: false, pct: null, occupe: false, conf: null };
+  var M = { cache: {}, liste: null, charge: false, fichier: null, titre: '', msg: '', ko: false, pct: null, occupe: false, conf: null };
 
   var st = document.createElement('style');
   st.textContent =
@@ -14,6 +14,7 @@
     '.md-x{flex:none;width:44px;height:44px;background:none;border:0;border-radius:12px;color:var(--mut);font:700 20px var(--font)}' +
     '.md-barre{height:10px;margin:12px 0 4px;background:var(--card2);border-radius:6px;overflow:hidden}.md-barre i{display:block;height:100%;width:0;background:var(--acc);transition:width .2s}' +
     '.md-champ{width:100%;box-sizing:border-box;padding:10px 12px;min-height:48px;margin:6px 0 10px}' +
+    '.md-ligne{flex-wrap:wrap}.md-bas{flex:0 0 100%;display:flex;align-items:center;gap:10px}.md-attente{color:var(--mut);font-size:13px}.md-corr{width:100%;min-height:52px;border:0;border-radius:12px;color:#fff;font:700 16px var(--font);background:#E8731A}.md-corr.vue{background:#2E9E5B}.md-lec{position:fixed;inset:0;z-index:20;background:#000;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top)}.md-lec video{flex:1;min-height:0;width:100%;background:#000}.md-lec .md-haut{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 14px;color:#fff}.md-lec .md-etat{padding:18px;color:var(--mut);text-align:center}' +
     '.md-act{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}.md-ko{color:#ff6b6b}';
   document.head.appendChild(st);
 
@@ -54,9 +55,11 @@
     else if (!M.liste.length) h += '<div class="lib">Aucune vidéo envoyée pour le moment.</div>';
     else h += M.liste.map(function (x) {
       var conf = M.conf === x.id;
+      var bas = x.corr ? '<div class="md-bas"><button class="md-corr' + (x.vue ? ' vue' : '') + '" data-corr="' + esc(x.corr) + '" data-src="' + esc(x.id) + '">' + (x.vue ? '✓ ' : '') + 'Consulter la correction</button></div>'
+        : '<div class="md-bas md-attente">En attente de la correction de ton coach</div>';
       return '<div class="md-ligne"><span class="md-nom">' + esc(x.nom) + '<br><span class="lib">' + esc(quand(x.date)) + ' · ' + taille(x.taille) + '</span></span>' +
         (conf ? '<span class="md-act" style="margin:0;min-width:170px"><button class="s" data-non="1">Annuler</button><button class="p" data-oui="' + esc(x.id) + '">Retirer</button></span>'
-          : '<button class="md-x" data-x="' + esc(x.id) + '" aria-label="Retirer cette vidéo" title="Retirer cette vidéo">✕</button>') + '</div>';
+          : '<button class="md-x" data-x="' + esc(x.id) + '" aria-label="Retirer cette vidéo" title="Retirer cette vidéo">✕</button>') + bas + '</div>';
     }).join('');
     h += '</div>';
     v.innerHTML = h;
@@ -76,6 +79,7 @@
     };
     var e = v.querySelector('#md-envoyer');
     if (e) e.onclick = function () { envoyer(v, esc, api); };
+    v.querySelectorAll('[data-corr]').forEach(function (b) { b.onclick = function () { lire(b.dataset.corr, b.dataset.src, v, esc, api); }; });
     v.querySelectorAll('[data-x]').forEach(function (b) { b.onclick = function () { M.conf = b.dataset.x; dessiner(v, esc, api); }; });
     v.querySelectorAll('[data-non]').forEach(function (b) { b.onclick = function () { M.conf = null; dessiner(v, esc, api); }; });
     v.querySelectorAll('[data-oui]').forEach(function (b) {
@@ -85,6 +89,45 @@
           .catch(function () { M.msg = 'Impossible de retirer cette vidéo pour le moment.'; M.ko = true; dessiner(v, esc, api); });
       };
     });
+  }
+
+  function octets(b64) {
+    var bin = atob(b64), u = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+    return u;
+  }
+  /* Lecteur de correction : la vidéo arrive par morceaux via l'API (jeton du client), jamais par un lien partageable. */
+  function lire(corr, src, v, esc, api) {
+    var ov = document.createElement('div');
+    ov.className = 'md-lec';
+    ov.innerHTML = '<div class="md-haut"><b>Correction de ton coach</b><button class="s" id="md-fermer">Fermer</button></div><div class="md-etat" id="md-etat">Chargement de la correction…</div>';
+    document.body.appendChild(ov);
+    var vivant = true, etat = ov.querySelector('#md-etat');
+    ov.querySelector('#md-fermer').onclick = function () { vivant = false; var vd = ov.querySelector('video'); if (vd) vd.pause(); ov.remove(); };
+    function montrer(url) {
+      if (!vivant) return;
+      etat.remove();
+      var vd = document.createElement('video');
+      vd.controls = true; vd.playsInline = true; vd.setAttribute('playsinline', ''); vd.src = url;
+      vd.addEventListener('play', function marquer() {
+        vd.removeEventListener('play', marquer);
+        api({ a: 'correction_vue', id: src }).catch(function () {});
+        (M.liste || []).forEach(function (x) { if (x.id === src) x.vue = true; });
+        if (actif()) dessiner(v, esc, api);
+      });
+      ov.appendChild(vd);
+    }
+    if (M.cache[corr]) return montrer(M.cache[corr]);
+    var parts = [], mime = 'video/mp4';
+    (function suite(o) {
+      if (!vivant) return;
+      api({ a: 'correction_morceau', id: corr, o: o }).then(function (r) {
+        parts.push(octets(r.d)); mime = r.mime || mime;
+        var fait = o + r.n;
+        if (fait < r.total) { etat.textContent = 'Chargement de la correction… ' + Math.round(fait * 100 / r.total) + ' %'; suite(fait); }
+        else { M.cache[corr] = URL.createObjectURL(new Blob(parts, { type: mime })); montrer(M.cache[corr]); }
+      }).catch(function () { if (vivant) etat.textContent = 'Impossible de charger la correction pour le moment. Ferme et réessaie.'; });
+    })(0);
   }
 
   function barre() {
@@ -119,13 +162,15 @@
         x.open('PUT', r.url);
         x.setRequestHeader('Content-Type', type);
         x.upload.onprogress = function (e) { if (e.lengthComputable) { M.pct = Math.round(e.loaded * 100 / e.total); barre(); } };
-        x.onload = function () { if (x.status >= 200 && x.status < 300) ok(); else ko({ err: 'ENVOI' }); };
+        x.onload = function () { if (x.status >= 200 && x.status < 300) { var id = ''; try { id = JSON.parse(x.responseText).id || ''; } catch (e) {} ok(id); } else ko({ err: 'ENVOI' }); };
         x.onerror = function () { ko({ err: 'ENVOI' }); };
         x.ontimeout = x.onerror;
         x.send(f);
       });
-    }).then(function () {
-      fin(v, esc, api, true, 'Vidéo envoyée à ton coach.');
+    }).then(function (id) {
+      /* Prévient le coach (e-mail sans nom ni contenu). Si l'identifiant n'est pas lisible, on retrouve la vidéo la plus récente. */
+      var fini = id ? api({ a: 'media_fin', id: id }) : api({ a: 'media_liste' }).then(function (r) { return r.videos && r.videos[0] ? api({ a: 'media_fin', id: r.videos[0].id }) : null; });
+      return fini.catch(function () {}).then(function () { fin(v, esc, api, true, 'Vidéo envoyée à ton coach.'); });
     }).catch(function (er) {
       fin(v, esc, api, false, ERREURS[er && er.err] || 'Envoi impossible pour le moment. Vérifie ta connexion et réessaie.');
     });
