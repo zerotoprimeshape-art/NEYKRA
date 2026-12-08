@@ -1,6 +1,6 @@
 // Cache de l'enveloppe de l'application (jamais des données client).
-var V = 'neykra-v8';
-var FICHIERS = ['./', 'index.html', 'style.css', 'app.js?v=bilan-824', 'config.js', 'manifest.webmanifest', 'icon.svg'];
+var V = 'neykra-v9';
+var FICHIERS = ['./', 'index.html', 'style.css?v=logbook-labels', 'app.js?v=logbook-labels', 'config.js', 'manifest.webmanifest', 'icon.svg'];
 self.addEventListener('install', function (e) { e.waitUntil(caches.open(V).then(function (c) { return c.addAll(FICHIERS.map(function (f) { return new Request(f, { cache: 'reload' }); })); })); self.skipWaiting(); });
 self.addEventListener('activate', function (e) { e.waitUntil(caches.keys().then(function (k) { return Promise.all(k.filter(function (x) { return x !== V; }).map(function (x) { return caches.delete(x); })); })); self.clients.claim(); });
 self.addEventListener('fetch', function (e) {
