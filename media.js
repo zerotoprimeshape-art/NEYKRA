@@ -40,7 +40,7 @@
   function dessiner(v, esc, api) {
     if (!actif()) return;
     var h = '<h1>Corrections</h1>';
-    h += '<div class="card"><div class="lib">Pour envoyer une série à ton coach, utilise le bouton « Filmer cette série » dans ton logbook. Tes vidéos envoyées et les corrections de ton coach apparaissent ici.</div><div class="lib" style="margin-top:8px">Conseil de tournage : filme en 1080p à 30 i/s (iPhone : Réglages › Appareil photo › Enregistrer une vidéo). L’envoi est plus rapide et ton coach reçoit une vidéo plus fluide. Cadre-toi en entier, de profil ou de face selon l’exercice, téléphone fixe.</div>';
+    h += '<div class="card"><div class="lib">Pour envoyer une série à ton coach, utilise le bouton « Filmer cette série » dans ton logbook. Tes vidéos envoyées et les corrections de ton coach apparaissent ici.</div><div class="lib" style="margin-top:8px">Conseil de tournage : filme en 1080p à 30 i/s (iPhone : Réglages › Appareil photo › Enregistrer une vidéo). L’envoi est plus rapide et ton coach reçoit une vidéo plus fluide. Cadre-toi en entier, de profil ou de face selon l’exercice, téléphone fixe.</div><div class="lib" style="margin-top:8px">Les vidéos et leurs corrections sont supprimées automatiquement 14 jours après la correction. Télécharge la tienne avant si tu veux la garder.</div>';
     if (M.msg) h += '<div class="' + (M.ko ? 'md-ko ' : '') + 'lib" style="margin-top:6px">' + esc(M.msg) + '</div>';
     h += '</div>';
 
@@ -95,6 +95,15 @@
         if (actif()) dessiner(v, esc, api);
       });
       ov.appendChild(vd);
+      var dl = document.createElement('button'); dl.className = 's'; dl.textContent = 'Télécharger la correction'; dl.style.cssText = 'margin:10px 14px';
+      dl.onclick = function () {
+        fetch(url).then(function (r) { return r.blob(); }).then(function (b) {
+          var f = null; try { f = new File([b], 'NEYKRA - Correction.mp4', { type: b.type || 'video/mp4' }); } catch (x) {}
+          if (f && navigator.canShare && navigator.canShare({ files: [f] })) return navigator.share({ files: [f] }).catch(function () {});
+          var a = document.createElement('a'); a.href = url; a.download = 'NEYKRA - Correction.mp4'; document.body.appendChild(a); a.click(); a.remove();
+        });
+      };
+      ov.appendChild(dl);
     }
     if (M.cache[corr]) return montrer(M.cache[corr]);
     var parts = [], mime = 'video/mp4';
