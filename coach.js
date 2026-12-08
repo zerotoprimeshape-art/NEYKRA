@@ -1,0 +1,136 @@
+/* Espace coach : vidéos clients à corriger (actions API coach_liste, coach_morceau, coach_corr_init, coach_corr_fin).
+   Accès réservé au jeton coach. Aucune donnée client n'est conservée dans le navigateur. */
+(function () {
+  'use strict';
+  var CLE = 'nk_coach_token', MAX = 300 * 1024 * 1024;
+  var $ = function (s) { return document.querySelector(s); };
+  var vue = $('#vue');
+  var T = { liste: null, charge: false, ouvert: null, lecture: {}, msg: {}, pct: {}, occupe: {} };
+  var TOKEN = '';
+
+  try {
+    var p = new URLSearchParams(location.search).get('k');
+    if (p) { localStorage.setItem(CLE, p); history.replaceState(null, '', location.pathname); }
+    TOKEN = localStorage.getItem(CLE) || '';
+  } catch (e) {}
+
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function api(body) {
+    body.k = TOKEN;
+    return fetch(window.NEKRA_API, { method: 'POST', body: JSON.stringify(body), headers: { 'Content-Type': 'text/plain;charset=utf-8' }, redirect: 'follow' })
+      .then(function (r) { return r.json(); })
+      .then(function (j) { if (!j.ok) throw j; return j; });
+  }
+  function taille(n) { n = Number(n) || 0; return n >= 1048576 ? (n / 1048576).toFixed(n >= 10485760 ? 0 : 1).replace('.', ',') + ' Mo' : Math.max(1, Math.round(n / 1024)) + ' Ko'; }
+  function quand(iso) { var d = new Date(iso); return isNaN(d) ? '' : d.toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' }) + ' · ' + d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }); }
+  function octets(b64) { var bin = atob(b64), u = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return u; }
+
+  var st = document.createElement('style');
+  st.textContent =
+    '.cv{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin:12px 0}' +
+    '.cv-t{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}.cv-nom{overflow-wrap:anywhere}' +
+    '.cv-cl{font-weight:800;color:var(--acc2)}.cv video{width:100%;max-height:60vh;background:#000;border-radius:10px;margin-top:10px}' +
+    '.cv-act{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}' +
+    '.bad{display:inline-block;border-radius:99px;padding:3px 10px;font-size:12px;font-weight:700;color:#fff}.bad.o{background:#E8731A}.bad.v{background:#2E9E5B}.bad.g{background:var(--slate);color:var(--acc2)}' +
+    '.md-barre{height:10px;margin:12px 0 4px;background:var(--card2);border-radius:6px;overflow:hidden}.md-barre i{display:block;height:100%;width:0;background:var(--acc)}' +
+    '.ko{color:#ff6b6b}.bar{display:flex;justify-content:space-between;align-items:center;gap:10px}';
+  document.head.appendChild(st);
+
+  function toast(t) { var el = $('#toast'); el.textContent = t; el.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(function () { el.hidden = true; }, 3500); }
+
+  function acces() {
+    vue.innerHTML = '<h1>Espace coach</h1><div class="card"><div class="lib" style="margin-bottom:10px">Colle ton code coach (il ne sera demandé qu’une fois sur cet appareil).</div>' +
+      '<input id="cd" type="password" autocomplete="off" style="padding:12px" placeholder="Code coach"><button class="p" id="cd-ok" style="width:100%;margin-top:10px">Entrer</button></div>';
+    $('#cd-ok').onclick = function () {
+      var c = ($('#cd').value || '').trim();
+      if (!c) return;
+      TOKEN = c;
+      api({ a: 'coach_liste' }).then(function () { try { localStorage.setItem(CLE, c); } catch (e) {} charger(); })
+        .catch(function () { TOKEN = ''; toast('Code refusé.'); });
+    };
+  }
+
+  function carte(x) {
+    var o = T.ouvert === x.id, h = '<div class="cv"><div class="cv-t"><div class="cv-nom"><span class="cv-cl">' + esc(x.client) + '</span><br><span class="lib">' + esc(x.nom) + '<br>' + esc(quand(x.date)) + ' · ' + taille(x.taille) + '</span></div>';
+    h += x.corr ? '<span class="bad ' + (x.vue ? 'v' : 'o') + '">' + (x.vue ? 'Correction vue' : 'Envoyée, pas vue') + '</span>' : '<span class="bad g">À corriger</span>';
+    h += '</div>';
+    if (o) {
+      var L = T.lecture[x.id];
+      if (L && L.url) h += '<video controls playsinline src="' + L.url + '"></video>';
+      else h += '<div class="lib" style="margin-top:10px">' + esc((L && L.txt) || 'Chargement…') + '</div>';
+      var up = T.occupe[x.id];
+      h += '<div class="cv-act"><input id="f-' + esc(x.id) + '" type="file" accept="video/*" hidden>' +
+        '<button class="s" data-fermer="1">Fermer</button><button class="p" data-joindre="' + esc(x.id) + '"' + (up ? ' disabled' : '') + '>' + (x.corr ? 'Remplacer la correction' : 'Envoyer ma correction') + '</button></div>';
+      if (T.pct[x.id] != null) h += '<div class="md-barre"><i style="width:' + T.pct[x.id] + '%"></i></div><div class="lib">Envoi : ' + T.pct[x.id] + ' %</div>';
+      if (T.msg[x.id]) h += '<div class="lib ' + (T.msg[x.id].ko ? 'ko' : '') + '" style="margin-top:8px">' + esc(T.msg[x.id].t) + '</div>';
+    } else h += '<div class="cv-act" style="grid-template-columns:1fr"><button class="s" data-voir="' + esc(x.id) + '">Voir la vidéo</button></div>';
+    return h + '</div>';
+  }
+
+  function dessiner() {
+    var l = T.liste;
+    var h = '<div class="bar"><h1>Corrections vidéo</h1><button class="s" id="rafr" style="min-height:44px">Actualiser</button></div>';
+    if (l == null) h += '<div class="vide">' + (T.charge ? 'Chargement…' : 'Liste indisponible.') + '</div>';
+    else {
+      var a = l.filter(function (x) { return !x.corr; }), b = l.filter(function (x) { return x.corr; });
+      h += '<h2>À corriger (' + a.length + ')</h2>' + (a.length ? a.map(carte).join('') : '<div class="lib">Rien à corriger pour le moment.</div>');
+      if (b.length) h += '<h2 style="margin-top:22px">Déjà corrigées (' + b.length + ')</h2>' + b.map(carte).join('');
+    }
+    vue.innerHTML = h;
+    $('#rafr').onclick = charger;
+    vue.querySelectorAll('[data-voir]').forEach(function (e) { e.onclick = function () { voir(e.dataset.voir); }; });
+    vue.querySelectorAll('[data-fermer]').forEach(function (e) { e.onclick = function () { T.ouvert = null; dessiner(); }; });
+    vue.querySelectorAll('[data-joindre]').forEach(function (e) {
+      var id = e.dataset.joindre, f = document.getElementById('f-' + id);
+      e.onclick = function () { f.click(); };
+      f.onchange = function () { if (f.files && f.files[0]) joindre(id, f.files[0]); };
+    });
+  }
+
+  function charger() {
+    T.charge = true;
+    if (T.liste == null) dessiner();
+    api({ a: 'coach_liste' }).then(function (r) { T.charge = false; T.liste = r.videos || []; dessiner(); })
+      .catch(function (e) { T.charge = false; if (e && e.err === 'ACCES') { try { localStorage.removeItem(CLE); } catch (x) {} TOKEN = ''; acces(); } else { dessiner(); toast('Liste indisponible. Vérifie ta connexion.'); } });
+  }
+
+  function voir(id) {
+    T.ouvert = id; dessiner();
+    var L = T.lecture[id];
+    if (L && L.url) return;
+    var x = T.liste.filter(function (y) { return y.id === id; })[0] || {};
+    var parts = [], mime = x.mime || 'video/mp4';
+    T.lecture[id] = { txt: 'Chargement…' };
+    (function suite(o) {
+      api({ a: 'coach_morceau', id: id, o: o }).then(function (r) {
+        parts.push(octets(r.d)); mime = r.mime || mime;
+        var fait = o + r.n;
+        if (fait < r.total) { T.lecture[id] = { txt: 'Chargement… ' + Math.round(fait * 100 / r.total) + ' %' }; if (T.ouvert === id) dessiner(); suite(fait); }
+        else { T.lecture[id] = { url: URL.createObjectURL(new Blob(parts, { type: mime })) }; if (T.ouvert === id) dessiner(); }
+      }).catch(function () { T.lecture[id] = { txt: 'Impossible de charger la vidéo. Ferme et réessaie.' }; if (T.ouvert === id) dessiner(); });
+    })(0);
+  }
+
+  function joindre(src, f) {
+    if (T.occupe[src]) return;
+    if (f.type && f.type.indexOf('video/') !== 0) { T.msg[src] = { t: 'Ce fichier n’est pas une vidéo.', ko: true }; return dessiner(); }
+    if (f.size > MAX) { T.msg[src] = { t: 'Vidéo trop lourde (300 Mo maximum).', ko: true }; return dessiner(); }
+    T.occupe[src] = true; T.pct[src] = 0; T.msg[src] = null; dessiner();
+    var type = f.type || 'video/mp4', ext = (f.name.match(/\.([A-Za-z0-9]{2,5})$/) || [])[1] || 'mp4';
+    api({ a: 'coach_corr_init', src: src, type: type, taille: f.size, ext: ext }).then(function (r) {
+      return new Promise(function (ok, ko) {
+        var x = new XMLHttpRequest();
+        x.open('PUT', r.url); x.setRequestHeader('Content-Type', type);
+        x.upload.onprogress = function (e) { if (e.lengthComputable) { T.pct[src] = Math.round(e.loaded * 100 / e.total); if (T.ouvert === src) { var i = vue.querySelector('.md-barre i'); if (i) i.style.width = T.pct[src] + '%'; } } };
+        x.onload = function () { if (x.status >= 200 && x.status < 300) { var id = ''; try { id = JSON.parse(x.responseText).id || ''; } catch (e) {} id ? ok(id) : ko({}); } else ko({}); };
+        x.onerror = function () { ko({}); };
+        x.send(f);
+      });
+    }).then(function (corr) { return api({ a: 'coach_corr_fin', src: src, corr: corr }); })
+      .then(function () { T.occupe[src] = false; T.pct[src] = null; T.msg[src] = { t: 'Correction envoyée : le client voit le bouton « Consulter la correction ».', ko: false }; return api({ a: 'coach_liste' }).then(function (r) { T.liste = r.videos || []; dessiner(); }); })
+      .catch(function () { T.occupe[src] = false; T.pct[src] = null; T.msg[src] = { t: 'Envoi impossible pour le moment. Réessaie.', ko: true }; dessiner(); });
+  }
+
+  if (TOKEN) charger(); else acces();
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {});
+})();
