@@ -44,14 +44,19 @@
       var mime = choisirMime();
       if (mime === null) return ko({ err: 'ENC' });
       var v = document.createElement('video'), c = document.createElement('canvas'), ctx = c.getContext('2d'), rec = null, chunks = [], fini = false, minuteur = 0, raf = 0;
-      v.muted = true; v.playsInline = true; v.setAttribute('playsinline', ''); v.preload = 'auto';
+      var ac = null, dest = null;
+      v.playsInline = true; v.setAttribute('playsinline', ''); v.preload = 'auto';
+      /* Son d'origine conservé : l'audio de la vidéo est envoyé vers l'enregistreur sans passer par les haut-parleurs. */
+      try { var AC = window.AudioContext || window.webkitAudioContext; if (AC) { ac = new AC(); dest = ac.createMediaStreamDestination(); ac.createMediaElementSource(v).connect(dest); } } catch (e) { ac = null; dest = null; }
+      v.muted = !dest;
       v.style.cssText = 'position:fixed;width:2px;height:2px;opacity:.01;pointer-events:none;left:0;top:0';
       document.body.appendChild(v);
-      function nettoyer() { fini = true; cancelAnimationFrame(raf); clearTimeout(minuteur); try { v.pause(); v.removeAttribute('src'); v.load(); } catch (e) {} v.remove(); }
+      function nettoyer() { try { if (ac) ac.close(); } catch (e) {} fini = true; cancelAnimationFrame(raf); clearTimeout(minuteur); try { v.pause(); v.removeAttribute('src'); v.load(); } catch (e) {} v.remove(); }
       function echec() { if (fini) return; try { if (rec && rec.state !== 'inactive') { rec.onstop = null; rec.stop(); } } catch (e) {} nettoyer(); ko({ err: 'ENC' }); }
       function lancer() {
         if (fini || rec) return;
         var flux = c.captureStream(30);
+        if (dest) { try { if (ac.state === 'suspended') ac.resume(); dest.stream.getAudioTracks().forEach(function (t) { flux.addTrack(t); }); } catch (e) {} }
         try { rec = new MediaRecorder(flux, mime ? { mimeType: mime, videoBitsPerSecond: 2500000 } : { videoBitsPerSecond: 2500000 }); }
         catch (e) { try { rec = new MediaRecorder(flux); } catch (e2) { return echec(); } }
         rec.ondataavailable = function (ev) { if (ev.data && ev.data.size) chunks.push(ev.data); };
@@ -64,7 +69,7 @@
         };
         rec.start();
         var t0 = Date.now();
-        v.play().catch(echec);
+        v.play().catch(function () { v.muted = true; v.play().catch(echec); });
         (function boucle() {
           if (fini) return;
           try { ctx.drawImage(v, 0, 0, c.width, c.height); } catch (e) {}
@@ -119,6 +124,9 @@
         '<div class="ev-barre" id="ev-barre" hidden><i id="ev-bi"></i></div>' +
         '<button class="s" id="ev-entier" hidden>Envoyer la vidéo entière</button>' +
         '<button class="p" id="ev-envoi">Envoyer à mon coach</button>' +
+        '<button id="ev-dl">Télécharger la vidéo</button>' +
+        '<button class="p" id="ev-save" hidden>Enregistrer la vidéo prête</button>' +
+        '<div class="lib">Télécharger te permet de garder la vidéo ou de la publier toi-même. Sur iPhone, choisis « Enregistrer la vidéo » dans le menu qui s’ouvre pour la retrouver dans ta galerie.</div>' +
       '</div>';
     document.body.appendChild(ov);
     var $ = function (s) { return ov.querySelector(s); };
@@ -129,6 +137,7 @@
     function maj() {
       var d = D.dur || 0;
       $('#ev-plage').textContent = d ? fmt(D.deb) + ' → ' + fmt(D.fin) + ' (' + fmt(D.fin - D.deb) + ')' : 'Chargement…';
+      var sv = $('#ev-save'); if (sv) sv.hidden = true;
       var s = $('#ev-sel'); if (d) { s.style.left = (D.deb / d * 100) + '%'; s.style.width = ((D.fin - D.deb) / d * 100) + '%'; }
     }
     vd.addEventListener('loadedmetadata', function () {
@@ -178,18 +187,65 @@
       });
     }
 
+    function bloquer(oui) {
+      ['#ev-envoi', '#ev-dl', '#ev-save', '#ev-x', '#ev-deb', '#ev-fin', '#ev-lire', '#ev-entier'].forEach(function (s) { var b = $(s); if (b) b.disabled = oui; });
+      $('#ev-pos').disabled = oui;
+    }
+    function estEntier() { return D.entier || !D.dur || (D.deb < 0.2 && D.fin > D.dur - 0.2); }
+    /* Fichier à envoyer ou à télécharger : la vidéo d'origine, ou l'extrait rogné (ré-encodé une seule fois par plage). */
+    function preparer() {
+      var ext0 = (f.name.match(/\.([A-Za-z0-9]{2,5})$/) || [])[1] || 'mp4';
+      if (estEntier()) return Promise.resolve({ blob: f, type: (f.type && f.type.indexOf('video/') === 0) ? f.type : 'video/mp4', ext: ext0, entier: true });
+      var cle = D.deb + '-' + D.fin;
+      if (D.cache && D.cache.cle === cle) return Promise.resolve(D.cache.res);
+      msg('Préparation de ton extrait… (' + fmt(D.fin - D.deb) + ', laisse l’écran allumé)');
+      return reencoder(url, D.deb, D.fin, function (p) { $('#ev-bi').style.width = p + '%'; }).then(function (r) {
+        var res = { blob: r.blob, type: r.type, ext: /webm/.test(r.type) ? 'webm' : 'mp4' };
+        D.cache = { cle: cle, res: res };
+        return res;
+      });
+    }
+    function nomFichier(ext) {
+      var inf = (o.info && o.info()) || {};
+      var b = ['NEYKRA', inf.exo, inf.serie ? 'serie ' + inf.serie : ''].filter(Boolean).join(' - ').replace(/[^\wÀ-ɏ .-]/g, '').trim().slice(0, 80);
+      return (b || 'NEYKRA video') + '.' + ext;
+    }
+    function lienTelechargement(blob, nom) {
+      var u = URL.createObjectURL(blob), a = document.createElement('a');
+      a.href = u; a.download = nom; document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(function () { URL.revokeObjectURL(u); }, 60000);
+      msg('Vidéo téléchargée.');
+    }
+    /* Menu de partage du téléphone (« Enregistrer la vidéo », Instagram…) si disponible, sinon téléchargement classique. */
+    function donner(r) {
+      var nom = nomFichier(r.ext), fic = null;
+      try { fic = new File([r.blob], nom, { type: r.type }); } catch (e) {}
+      if (fic && navigator.share && navigator.canShare && navigator.canShare({ files: [fic] })) {
+        navigator.share({ files: [fic] }).then(function () { msg('Vidéo prête : si tu l’as enregistrée, elle est dans ta galerie.'); })
+          .catch(function (e) { if (!e || e.name !== 'AbortError') lienTelechargement(r.blob, nom); });
+      } else lienTelechargement(r.blob, nom);
+    }
+    function telecharger() {
+      if (D.occupe) return;
+      if (estEntier()) { preparer().then(donner); return; }
+      D.occupe = true; arreterLecture(); bloquer(true);
+      $('#ev-barre').hidden = false; $('#ev-bi').style.width = '0%';
+      preparer().then(function () {
+        D.occupe = false; bloquer(false); $('#ev-barre').hidden = true;
+        msg('Ton extrait est prêt : appuie sur « Enregistrer la vidéo prête ».');
+        var sv = $('#ev-save'); sv.hidden = false;
+      }).catch(function () {
+        D.occupe = false; bloquer(false); $('#ev-barre').hidden = true;
+        msg('Impossible de préparer l’extrait sur cet appareil. Tu peux télécharger la vidéo entière en remettant le début et la fin aux extrémités.', true);
+      });
+    }
+
     function envoyer() {
       if (D.occupe) return;
       D.occupe = true; arreterLecture();
-      ['#ev-envoi', '#ev-x', '#ev-deb', '#ev-fin', '#ev-lire', '#ev-entier'].forEach(function (s) { var b = $(s); if (b) b.disabled = true; });
-      $('#ev-pos').disabled = true; $('#ev-entier').hidden = true;
+      bloquer(true); $('#ev-entier').hidden = true;
       var bar = $('#ev-barre'); bar.hidden = false; $('#ev-bi').style.width = '0%';
-      var entier = D.entier || !D.dur || (D.deb < 0.2 && D.fin > D.dur - 0.2);
-      var ext0 = (f.name.match(/\.([A-Za-z0-9]{2,5})$/) || [])[1] || 'mp4';
-      var pret;
-      if (entier) pret = Promise.resolve({ blob: f, type: (f.type && f.type.indexOf('video/') === 0) ? f.type : 'video/mp4', ext: ext0 });
-      else { msg('Préparation de ton extrait… (' + fmt(D.fin - D.deb) + ', laisse l’écran allumé)'); pret = reencoder(url, D.deb, D.fin, function (p) { $('#ev-bi').style.width = p + '%'; }).then(function (r) { return { blob: r.blob, type: r.type, ext: /webm/.test(r.type) ? 'webm' : 'mp4' }; }); }
-      pret.then(function (r) {
+      preparer().then(function (r) {
         if (r.blob.size > MAX) throw { err: 'TAILLE' };
         var inf = (o.info && o.info()) || {};
         var er = $('#ev-reps'), ek = $('#ev-kg'), reps = er ? er.value : '', kg = ek ? ek.value : '';
@@ -200,13 +256,14 @@
         fermer(); if (o.fin) o.fin();
       }).catch(function (er) {
         D.occupe = false;
-        ['#ev-envoi', '#ev-x', '#ev-deb', '#ev-fin', '#ev-lire'].forEach(function (s) { var b = $(s); if (b) b.disabled = false; });
-        $('#ev-pos').disabled = false; $('#ev-barre').hidden = true;
+        bloquer(false); $('#ev-barre').hidden = true;
         if (er && er.err === 'ENC') { msg('Impossible de rogner sur cet appareil. Tu peux envoyer la vidéo entière : ton coach avancera lui-même au bon moment.', true); var be = $('#ev-entier'); be.hidden = false; be.disabled = false; }
         else msg(ERREURS[er && er.err] || 'Envoi impossible pour le moment. Vérifie ta connexion et réessaie.', true);
       });
     }
     $('#ev-envoi').onclick = envoyer;
+    $('#ev-dl').onclick = telecharger;
+    $('#ev-save').onclick = function () { if (D.cache) donner(D.cache.res); };
     $('#ev-entier').onclick = function () { D.entier = true; envoyer(); };
     maj();
   }
