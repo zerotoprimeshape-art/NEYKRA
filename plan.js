@@ -3,6 +3,17 @@
   'use strict';
   var CLE = 'nk_plan', CLE_J = 'nk_plan_jour', CLE_M = 'nk_plan_mode';
   var P = { data: null, jour: null, mode: 'jour', charge: false };
+  var COUL = { green: '#34c26b', orange: '#ff9f0a', red: '#ff5a4f' };
+  var st = document.createElement('style');
+  st.textContent =
+    '.mc-leg{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px}.mc-leg i,.mc-res i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px}' +
+    '.mc-groupe{margin:14px 0;border:2px solid var(--gc);border-radius:14px;overflow:hidden;background:var(--card)}' +
+    '.mc-groupe>summary{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:14px;background:var(--gc);color:#fff;font:800 16px var(--font);cursor:pointer;list-style:none}' +
+    '.mc-groupe>summary::-webkit-details-marker{display:none}.mc-res{display:flex;gap:10px;font:700 13px var(--font);white-space:nowrap}' +
+    '.mc-corps{padding:4px 14px 8px}.mc-ligne{padding:10px 0;border-bottom:1px solid var(--line)}.mc-ligne:last-child{border-bottom:0}' +
+    '.mc-t,.mc-s{display:flex;justify-content:space-between;gap:10px}.mc-t{font-size:15px}.mc-s{font-size:12px;color:var(--mut);margin-top:3px}' +
+    '.mc-barre{height:9px;margin-top:6px;background:var(--card2);border-radius:5px;overflow:hidden}.mc-barre i{display:block;height:100%;border-radius:5px}';
+  document.head.appendChild(st);
   try { P.data = JSON.parse(localStorage.getItem(CLE) || 'null'); } catch (e) {}
   try { P.mode = JSON.parse(localStorage.getItem(CLE_M) || '"jour"'); } catch (e) {}
 
@@ -48,11 +59,23 @@
     var s = d.semaine;
     var h = '<h2>Moyenne par jour</h2>' + macrosHtml(esc, s.moyenne, s.objectifs);
     h += '<div class="card"><div class="lib">Total sur 7 jours</div><div>' + esc(s.total.kcal) + ' · ' + esc(s.total.p) + ' P · ' + esc(s.total.g) + ' G · ' + esc(s.total.l) + ' L · ' + esc(s.total.f) + ' fibres</div></div>';
-    (d.micro || []).forEach(function (g) {
-      h += '<details class="card"><summary>' + esc(maj(g.titre)) + ' (moyenne par jour)</summary><table>' +
+    var legende = '<div class="card" style="margin-top:14px"><div class="lib" style="margin-bottom:6px">Lecture des barres (moyenne par jour, repères calculés par le classeur)</div>' +
+      '<div class="mc-leg"><span><i style="background:' + COUL.green + '"></i>Dans la cible</span><span><i style="background:' + COUL.orange + '"></i>À surveiller</span><span><i style="background:' + COUL.red + '"></i>Écart important : carence ou dépassement d’une limite</span></div>' +
+      '<div class="lib" style="margin-top:6px">Un suivi déclaratif, pas un diagnostic : en cas de doute, parles-en à un professionnel de santé.</div></div>';
+    var micro = (d.micro || []).filter(function (g) { return g.lignes && g.lignes.length; });
+    if (micro.length) h += legende;
+    micro.forEach(function (g) {
+      var col = /^#[0-9a-f]{6}$/i.test(g.couleur || '') ? g.couleur : '#3a4a5c';
+      var n = { green: 0, orange: 0, red: 0 };
+      g.lignes.forEach(function (l) { if (n[l.c] != null) n[l.c]++; });
+      var resume = ['green', 'orange', 'red'].map(function (k) { return n[k] ? '<span><i style="background:' + COUL[k] + '"></i>' + n[k] + '</span>' : ''; }).join('');
+      h += '<details class="mc-groupe" open style="--gc:' + col + '"><summary><span>' + esc(maj(g.titre)) + '</span><span class="mc-res">' + resume + '</span></summary><div class="mc-corps">' +
         g.lignes.map(function (l) {
-          return '<tr><td>' + esc(l.n) + '</td><td style="text-align:right;white-space:nowrap"><b>' + esc(l.tot) + '</b><br><span class="lib">' + (l.rec ? 'Reco. ' + esc(l.rec) : '') + (l.pct ? ' · ' + esc(l.pct) : '') + '</span></td></tr>';
-        }).join('') + '</table></details>';
+          var p = num(l.pct), larg = p == null ? 0 : Math.max(0, Math.min(100, p)), c = COUL[l.c] || '#6b7785';
+          return '<div class="mc-ligne"><div class="mc-t"><span>' + esc(l.n) + '</span><b>' + esc(l.tot) + '</b></div>' +
+            '<div class="mc-barre"><i style="width:' + larg + '%;background:' + c + '"></i></div>' +
+            '<div class="mc-s"><span>' + (l.rec ? 'Repère : ' + esc(l.rec) : '') + '</span><span style="color:' + c + '">' + (p == null ? '—' : Math.round(p) + ' %' + (p > 100 ? ' ▲' : '')) + '</span></div></div>';
+        }).join('') + '</div></details>';
     });
     return h;
   }
