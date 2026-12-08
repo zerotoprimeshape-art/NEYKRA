@@ -197,6 +197,28 @@
     return series.length ? Math.round(series.filter(fait).length / series.length * 100) : 0;
   }
 
+  var illustrationsExercice = new Map();
+
+  function afficherIllustrationExercice(v, ex) {
+    var image = v.querySelector('#illustration-exercice');
+    var cle = [S.data.semaine, S.s, ex.e, ex.nom].join('|');
+    var chargement = illustrationsExercice.get(cle);
+    if (!chargement) {
+      chargement = api({ a: 'illustration_exercice', s: S.s, e: ex.e }).catch(function () {
+        illustrationsExercice.delete(cle);
+        return null;
+      });
+      if (illustrationsExercice.size >= 8) illustrationsExercice.delete(illustrationsExercice.keys().next().value);
+      illustrationsExercice.set(cle, chargement);
+    }
+    chargement.then(function (reponse) {
+      if (!image.isConnected || !reponse ||
+          !/^data:image\/(?:png|jpeg|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(reponse.image)) return;
+      image.onload = function () { image.hidden = false; };
+      image.src = reponse.image;
+    });
+  }
+
   function rendreExo(v) {
     var D = S.data, ex = D.exos[S.e]; if (!ex) { S.e = 0; ex = D.exos[0]; }
     if (!ex) return rendreChoix(v);
@@ -214,6 +236,7 @@
     if (enPause()) h += '<div class="pause">Semaine clôturée. Ton coach prépare la suivante : la saisie reprendra dès son ouverture.</div>';
     h += echauffementHtml();
     h += '<h1>' + esc(ex.nom) + '</h1>';
+    h += '<img hidden id="illustration-exercice" alt="Illustration de ' + esc(ex.nom) + '" style="width:100%;max-height:240px;object-fit:contain;border-radius:12px;margin:0 0 12px">';
     h += '<div class="tags">' + (ex.muscle ? '<span class="tag">' + esc(ex.muscle) + '</span>' : '') + (ex.variante ? '<span class="tag">' + esc(ex.variante) + '</span>' : '') + '</div>';
     var yid = ytId(ex.video);
     if (ex.video) {
@@ -234,6 +257,7 @@
     v.innerHTML = h;
 
     connecterEchauffement(v);
+    afficherIllustrationExercice(v, ex);
     $('#log-seance').onchange = function () { choisirSeance(+this.value); scrollTo(0, 0); };
     $('#log-exercice').onchange = function () {
       S.e = +this.value; LS.s('nk_e', S.e); S.vid = -1; rendre(); scrollTo(0, 0);
