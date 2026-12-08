@@ -82,12 +82,14 @@
       if (L && L.url) h += '<video controls playsinline src="' + L.url + '"></video>';
       else h += '<div class="lib" style="margin-top:10px">' + esc((L && L.txt) || 'Chargement…') + '</div>';
       var up = T.occupe[x.id];
-      var ed = (L && L.url) ? '<button class="p" data-editer="' + esc(x.id) + '" style="grid-column:1/3">Corriger avec annotations (stylet, voix, caméra)</button>' : '';
+      var ok = !!(L && L.url);
+      var ed = ok ? '<button class="p" data-editer="' + esc(x.id) + '" style="grid-column:1/3">Lancer la correction (stylet, voix, caméra)</button>' : '<button class="p" disabled style="grid-column:1/3">Chargement de la vidéo…</button>';
       h += '<div class="cv-act">' + ed + '<input id="f-' + esc(x.id) + '" type="file" accept="video/*" hidden>' +
-        '<button class="s" data-fermer="1">Fermer</button><button class="p" data-joindre="' + esc(x.id) + '"' + (up ? ' disabled' : '') + '>' + (x.corr ? 'Remplacer la correction' : 'Envoyer ma correction') + '</button></div>';
+        (ok ? '<button class="s" data-dl="' + esc(x.id) + '">Télécharger la vidéo</button><button class="s" data-fermer="1">Fermer</button>' : '<button class="s" data-fermer="1" style="grid-column:1/3">Fermer</button>') +
+        '<button class="s" data-joindre="' + esc(x.id) + '"' + (up ? ' disabled' : '') + ' style="grid-column:1/3;min-height:40px;font-weight:600">' + (x.corr ? 'Remplacer par une vidéo déjà prête (galerie ou caméra)' : 'Ou joindre une vidéo de correction déjà prête') + '</button></div>';
       if (T.pct[x.id] != null) h += '<div class="md-barre"><i style="width:' + T.pct[x.id] + '%"></i></div><div class="lib">Envoi : ' + T.pct[x.id] + ' %</div>';
       if (T.msg[x.id]) h += '<div class="lib ' + (T.msg[x.id].ko ? 'ko' : '') + '" style="margin-top:8px">' + esc(T.msg[x.id].t) + '</div>';
-    } else h += '<div class="cv-act" style="grid-template-columns:1fr"><button class="s" data-voir="' + esc(x.id) + '">Voir la vidéo</button></div>';
+    } else h += '<div class="cv-act" style="grid-template-columns:1fr"><button class="p" data-voir="' + esc(x.id) + '">Effectuer la correction</button></div>';
     return h + '</div>';
   }
 
@@ -110,6 +112,18 @@
         if (!L || !L.url || !window.ouvrirEditeur) return;
         var xi = (T.liste || []).filter(function (y) { return y.id === id; })[0] || {};
         window.ouvrirEditeur({ url: L.url, info: xi.desc || '', taille: xi.taille || 0, envoyer: function (blob, type, prog) { return envoyerCorrection(id, blob, type, prog); }, fin: function () { T.msg[id] = { t: 'Correction envoyée : le client voit le bouton « Consulter la correction ».', ko: false }; charger(); } });
+      };
+    });
+    vue.querySelectorAll('[data-dl]').forEach(function (e) {
+      e.onclick = function () {
+        var id = e.dataset.dl, L = T.lecture[id], xi = (T.liste || []).filter(function (y) { return y.id === id; })[0] || {};
+        if (!L || !L.url) return;
+        var nom = String(xi.nom || 'video').split('/').join(' ');
+        fetch(L.url).then(function (r) { return r.blob(); }).then(function (b) {
+          var f = null; try { f = new File([b], nom, { type: b.type || 'video/mp4' }); } catch (x) {}
+          if (f && navigator.canShare && navigator.canShare({ files: [f] })) return navigator.share({ files: [f] }).catch(function () {});
+          var a = document.createElement('a'); a.href = L.url; a.download = nom; document.body.appendChild(a); a.click(); a.remove();
+        });
       };
     });
     vue.querySelectorAll('[data-joindre]').forEach(function (e) {
