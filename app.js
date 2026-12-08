@@ -396,7 +396,9 @@
         '<button class="p" type="submit" data-valider' + disabled + '>Valider le bilan</button></div>';
     }
     v.innerHTML = html + '</form>';
-    if (b.physique && [8, 16, 24].includes(Number(b.semaine))) {
+    var semaineBilan = Number(b.semaine);
+    var semaineSuivi = Number(S.etat && S.etat.semaine);
+    if (b.physique && semaineSuivi === semaineBilan && [8, 16, 24].includes(semaineBilan)) {
       rendreBilanPhysique(v, b);
     }
     var form = $('#bilan-form');
