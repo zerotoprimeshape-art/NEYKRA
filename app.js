@@ -260,7 +260,7 @@
         '<label class="f"><span>Reps</span><input inputmode="numeric" type="number" min="0" max="200" data-n="' + n + '" data-c="reps" value="' + (x.reps == null ? '' : x.reps) + '"></label>' +
         '<label class="f"><span>Poids (kg)</span><input inputmode="decimal" type="number" step="0.25" min="0" data-n="' + n + '" data-c="kg" value="' + (x.kg == null ? '' : x.kg) + '"></label>' +
         '<div class="info">Objectif <b>' + esc(x.cible || '—') + '</b> · ' + esc(x.rir || '') + ' · repos ' + esc(x.repos || '—') + (x.indic ? '<br>' + esc(x.indic) : '') + '</div></div>' +
-        '<button class="p" style="width:100%" data-ok="' + n + '">' + (fait(x) ? 'Série enregistrée · relancer le repos' : 'Série terminée') + '</button></div>';
+        '<button class="p" style="width:100%" data-ok="' + n + '">' + (fait(x) ? 'Série enregistrée · relancer le repos' : 'Série terminée') + '</button><button class="s" style="width:100%;margin-top:8px" data-film="' + n + '">Filmer cette série pour mon coach</button></div>';
     });
     h += '<label class="f"><textarea id="rem" placeholder="Tes remarques sur cet exercice">' + esc(ex.remarque) + '</textarea></label>';
     h += '<div class="nav"><button class="s" id="prec"' + (S.e === 0 ? ' disabled' : '') + '>← Précédent</button><button class="p" id="suiv">' + (S.e >= D.exos.length - 1 ? 'Terminer' : 'Suivant →') + '</button></div>';
@@ -298,6 +298,24 @@
         b.textContent = 'Série enregistrée · relancer le repos';
         var pg = document.querySelector('.prog i');
         if (pg) pg.style.width = progressionSeance(D) + '%';
+      };
+    });
+    v.querySelectorAll('[data-film]').forEach(function (b) {
+      b.onclick = function () {
+        var n = +b.dataset.film, x = ex.series[n];
+        if (!window.envoyerVideo) { toast('Envoi vidéo indisponible. Recharge l’application.'); return; }
+        var sc = S.etat.seances.filter(function (q) { return +q.i === S.s; })[0] || {};
+        window.envoyerVideo({
+          api: api,
+          info: function () { return { exo: ex.nom, seance: sc.titre || D.titre || 'Séance ' + (S.s + 1), serie: x.n, kg: x.kg == null ? '' : x.kg, reps: x.reps == null ? '' : x.reps, cible: x.cible || '', rir: x.rir || '', remarque: ex.remarque || '' }; },
+          maj: function (kg, reps) {
+            var ch = [];
+            if (reps !== '' && reps != null && parseFloat(reps) !== x.reps) { x.reps = parseFloat(reps); ch.push({ e: ex.e, n: n, c: 'reps', v: x.reps }); var i1 = v.querySelector('[data-n="' + n + '"][data-c="reps"]'); if (i1) i1.value = x.reps; }
+            if (kg !== '' && kg != null && parseFloat(kg) !== x.kg) { x.kg = parseFloat(kg); ch.push({ e: ex.e, n: n, c: 'kg', v: x.kg }); var i2 = v.querySelector('[data-n="' + n + '"][data-c="kg"]'); if (i2) i2.value = x.kg; }
+            if (ch.length) sauver(ch);
+          },
+          fin: function () { toast('Vidéo envoyée à ton coach.'); }
+        });
       };
     });
     $('#rem').onchange = function () { ex.remarque = this.value; sauver([{ e: ex.e, c: 'rem', v: this.value }]); };
