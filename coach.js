@@ -28,7 +28,7 @@
   var st = document.createElement('style');
   st.textContent =
     '.cv{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin:12px 0}' +
-    '.cv-t{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}.cv-nom{overflow-wrap:anywhere}' +
+    '.cv-t{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}.cv-nom{overflow-wrap:anywhere}.cv-desc{white-space:pre-line;margin-top:8px;padding:8px 10px;border-radius:10px;background:var(--card2);font-size:14px;line-height:1.4}' +
     '.cv-cl{font-weight:800;color:var(--acc2)}.cv video{width:100%;max-height:60vh;background:#000;border-radius:10px;margin-top:10px}' +
     '.cv-act{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}' +
     '.bad{display:inline-block;border-radius:99px;padding:3px 10px;font-size:12px;font-weight:700;color:#fff}.bad.o{background:#E8731A}.bad.v{background:#2E9E5B}.bad.g{background:var(--slate);color:var(--acc2)}' +
@@ -51,7 +51,7 @@
   }
 
   function carte(x) {
-    var o = T.ouvert === x.id, h = '<div class="cv"><div class="cv-t"><div class="cv-nom"><span class="cv-cl">' + esc(x.client) + '</span><br><span class="lib">' + esc(x.nom) + '<br>' + esc(quand(x.date)) + ' · ' + taille(x.taille) + '</span></div>';
+    var o = T.ouvert === x.id, h = '<div class="cv"><div class="cv-t"><div class="cv-nom"><span class="cv-cl">' + esc(x.client) + '</span><br><span class="lib">' + esc(x.nom) + '<br>' + esc(quand(x.date)) + ' · ' + taille(x.taille) + '</span>' + (x.desc ? '<div class="cv-desc">' + esc(x.desc) + '</div>' : '') + '</div>';
     h += x.corr ? '<span class="bad ' + (x.vue ? 'v' : 'o') + '">' + (x.vue ? 'Correction vue' : 'Envoyée, pas vue') + '</span>' : '<span class="bad g">À corriger</span>';
     h += '</div>';
     if (o) {
@@ -85,7 +85,8 @@
       e.onclick = function () {
         var id = e.dataset.editer, L = T.lecture[id];
         if (!L || !L.url || !window.ouvrirEditeur) return;
-        window.ouvrirEditeur({ url: L.url, envoyer: function (blob, type, prog) { return envoyerCorrection(id, blob, type, prog); }, fin: function () { T.msg[id] = { t: 'Correction envoyée : le client voit le bouton « Consulter la correction ».', ko: false }; charger(); } });
+        var xi = (T.liste || []).filter(function (y) { return y.id === id; })[0] || {};
+        window.ouvrirEditeur({ url: L.url, info: xi.desc || '', envoyer: function (blob, type, prog) { return envoyerCorrection(id, blob, type, prog); }, fin: function () { T.msg[id] = { t: 'Correction envoyée : le client voit le bouton « Consulter la correction ».', ko: false }; charger(); } });
       };
     });
     vue.querySelectorAll('[data-joindre]').forEach(function (e) {
