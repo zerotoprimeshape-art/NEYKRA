@@ -240,12 +240,12 @@
   function rendreExo(v) {
     var D = S.data, ex = D.exos[S.e]; if (!ex) { S.e = 0; ex = D.exos[0]; }
     if (!ex) return rendreChoix(v);
-    var h = '<div class="row"><label class="f grow"><span>Séance</span><select id="log-seance">' +
+    var h = '<div class="row"><label class="log-choix grow"><span>Séance</span><select id="log-seance">' +
       S.etat.seances.map(function (seance) {
         return '<option value="' + seance.i + '"' + (+seance.i === S.s ? ' selected' : '') + '>' +
           esc(seance.titre || 'Séance ' + (+seance.i + 1)) + '</option>';
       }).join('') + '</select></label></div>';
-    h += '<label class="f"><span>Exercice prévu</span><select id="log-exercice">' +
+    h += '<label class="log-choix"><span>Exercice prévu</span><select id="log-exercice">' +
       D.exos.map(function (item, i) {
         return '<option value="' + i + '"' + (i === S.e ? ' selected' : '') + '>' +
           (i + 1) + '. ' + esc(item.nom) + '</option>';
