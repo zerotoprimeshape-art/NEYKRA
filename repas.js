@@ -117,7 +117,6 @@
       if (s.m === 0) { if (s.items.length) h += '<details class="card"><summary>Compléments (lecture seule)</summary>' + carte(esc, s, true).replace('<div class="card">', '<div>') + '</details>'; }
       else h += carte(esc, s, pause);
     });
-    h += choixHtml(esc, d.choix, pause);
     v.innerHTML = h + (R.edit ? feuilleHtml(esc) : '');
     lier(v, esc, api);
   }
