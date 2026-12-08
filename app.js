@@ -131,7 +131,7 @@
     document.querySelectorAll('#tabs button').forEach(function (b) { b.classList.toggle('on', b.dataset.t === S.tab); });
     if (!S.etat) { if (TOKEN) v.innerHTML = '<div class="vide">Chargement…</div>'; return; }
     if (S.tab === 'bilan') return rendreBilan(v);
-    if (S.tab === 'medias') return (v.innerHTML = '<h1>Médias</h1><div class="card"><p class="notes">L’envoi de vidéos d’exécution pour correction arrive dans une prochaine version.</p></div>');
+    if (S.tab === 'medias') return rendreAcademie(v);
     if (S.tab === 'histo') return rendreHisto(v);
     if (S.s == null || !S.data) return rendreChoix(v);
     if (S.tab === 'seance') return rendreSeance(v);
@@ -151,6 +151,24 @@
     var r = /(?:youtu\.be\/|youtube\.com\/(?:watch\?(?:.*&)?v=|embed\/|shorts\/))([A-Za-z0-9_-]{11})/.exec(u || '');
     return r ? r[1] : '';
   }
+  // Une entrée par vidéo : titre, video (lien YouTube), et consigne facultative.
+  var videosAcademie = [];
+
+  function rendreAcademie(v) {
+    var videos = videosAcademie.filter(function (video) { return ytId(video.video); });
+    v.innerHTML = '<h1>Académie NEYKRA</h1>' + (videos.length ? videos.map(function (video, i) {
+      return '<details class="card" data-academie="' + i + '"><summary>' + esc(video.titre) +
+        '</summary>' + (video.consigne ? '<p class="notes">' + esc(video.consigne) + '</p>' : '') +
+        '<div data-lecteur></div></details>';
+    }).join('') : '<p class="notes">Les premières vidéos seront bientôt disponibles.</p>');
+    v.querySelectorAll('[data-academie]').forEach(function (fiche) {
+      fiche.addEventListener('toggle', function () {
+        var video = videos[Number(fiche.dataset.academie)];
+        fiche.querySelector('[data-lecteur]').innerHTML = fiche.open ? videoHtml(video.video, ytId(video.video)) : '';
+      });
+    });
+  }
+
   function videoHtml(url, id) {
     var h = '';
     if (id) h += '<iframe src="https://www.youtube-nocookie.com/embed/' + id + '?rel=0&playsinline=1" title="Vidéo d’exécution" allow="encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin" style="width:100%;aspect-ratio:16/9;border:0;border-radius:12px;background:#000"></iframe>';
@@ -516,6 +534,7 @@
   document.querySelectorAll('#tabs button').forEach(function (b) { b.onclick = function () { S.tab = b.dataset.t; rendre(); scrollTo(0, 0); }; });
   document.addEventListener('visibilitychange', function () { if (!document.hidden) { tic(); vider(); } });
 
+  $('[data-t="medias"]').textContent = 'Académie';
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {});
   charger(false);
 })();
