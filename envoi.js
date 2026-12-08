@@ -193,13 +193,14 @@
     }
     function estEntier() { return D.entier || !D.dur || (D.deb < 0.2 && D.fin > D.dur - 0.2); }
     /* Fichier à envoyer ou à télécharger : la vidéo d'origine, ou l'extrait rogné (ré-encodé une seule fois par plage). */
-    function preparer() {
+    function preparer(pourEnvoi) {
       var ext0 = (f.name.match(/\.([A-Za-z0-9]{2,5})$/) || [])[1] || 'mp4';
-      if (estEntier()) return Promise.resolve({ blob: f, type: (f.type && f.type.indexOf('video/') === 0) ? f.type : 'video/mp4', ext: ext0, entier: true });
-      var cle = D.deb + '-' + D.fin;
+      var lourd = !!pourEnvoi && !D.entier && !!D.dur && f.size > 30 * 1024 * 1024;
+      if (estEntier() && !lourd) return Promise.resolve({ blob: f, type: (f.type && f.type.indexOf('video/') === 0) ? f.type : 'video/mp4', ext: ext0, entier: true });
+      var deb = estEntier() ? 0 : D.deb, fin = estEntier() ? D.dur : D.fin, cle = deb + '-' + fin;
       if (D.cache && D.cache.cle === cle) return Promise.resolve(D.cache.res);
-      msg('Préparation de ton extrait… (' + fmt(D.fin - D.deb) + ', laisse l’écran allumé)');
-      return reencoder(url, D.deb, D.fin, function (p) { $('#ev-bi').style.width = p + '%'; }).then(function (r) {
+      msg((estEntier() ? 'Compression de ta vidéo (fichier lourd)' : 'Préparation de ton extrait') + '… (' + fmt(fin - deb) + ', laisse l’écran allumé)');
+      return reencoder(url, deb, fin, function (p) { $('#ev-bi').style.width = p + '%'; }).then(function (r) {
         var res = { blob: r.blob, type: r.type, ext: /webm/.test(r.type) ? 'webm' : 'mp4' };
         D.cache = { cle: cle, res: res };
         return res;
@@ -245,7 +246,7 @@
       D.occupe = true; arreterLecture();
       bloquer(true); $('#ev-entier').hidden = true;
       var bar = $('#ev-barre'); bar.hidden = false; $('#ev-bi').style.width = '0%';
-      preparer().then(function (r) {
+      preparer(true).then(function (r) {
         if (r.blob.size > MAX) throw { err: 'TAILLE' };
         var inf = (o.info && o.info()) || {};
         var er = $('#ev-reps'), ek = $('#ev-kg'), reps = er ? er.value : '', kg = ek ? ek.value : '';
