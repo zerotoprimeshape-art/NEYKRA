@@ -66,7 +66,7 @@ th{color:var(--mut);font-weight:600}
 input:disabled,textarea:disabled,button:disabled{opacity:.45}
 
 
-nav#tabs:has([data-t="bilan"]:not([hidden])){grid-template-columns:repeat(5,minmax(0,1fr))}
+nav#tabs:has([data-t="bilan"]:not([hidden])){grid-template-columns:repeat(6,minmax(0,1fr))}
 .bilan-question label{display:block;margin-bottom:10px;font-weight:700;white-space:pre-line}
 .bilan-question input,.bilan-question select{padding:10px 12px}
 .bilan-question select{width:100%;min-height:44px;background:var(--card2);border:1px solid var(--line);border-radius:12px;color:var(--txt);font:600 16px var(--font)}
