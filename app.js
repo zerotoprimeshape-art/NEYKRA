@@ -133,6 +133,7 @@
     if (S.tab === 'bilan') return rendreBilan(v);
     if (S.tab === 'medias') return rendreAcademie(v);
     if (S.tab === 'histo') return rendreHisto(v);
+    if (S.tab === 'plan') return window.rendrePlan ? window.rendrePlan(v, api, esc) : null;
     if (S.s == null || !S.data) return rendreChoix(v);
     if (S.tab === 'seance') return rendreSeance(v);
     rendreExo(v);
