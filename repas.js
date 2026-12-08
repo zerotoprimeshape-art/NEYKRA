@@ -67,7 +67,7 @@
         R.recettes.map(function (n) { return '<option value="' + esc(n) + '">' + esc(n) + '</option>'; }).join('') + '</select></label>';
     }
     h += s.items.map(function (it) {
-      var unite = s.m === 0 ? '' : ' g/ml';
+      var unite = '';
       var corps = '<span>' + esc(it.a) + (it.note ? '<br><span class="lib">' + esc(it.note) + '</span>' : '') + '</span>' +
         '<span style="text-align:right;white-space:nowrap">' + esc(it.qa || it.q) + unite + '<br><span class="lib">' + esc(fk(it.kcal)) + '</span></span>';
       return lecture ? '<div class="rp-ligne">' + corps + '</div>' : '<button class="rp-ligne" data-m="' + s.m + '" data-n="' + it.n + '">' + corps + '</button>';
