@@ -1,0 +1,213 @@
+/* Envoi d'une vidéo au coach : choix (caméra ou galerie), rognage début/fin, ré-encodage de l'extrait, envoi vers Drive (dossier privé du client).
+   Utilisé par le logbook (bouton « Filmer cette série ») et par l'onglet Vidéos. */
+(function () {
+  'use strict';
+  var MAX = 300 * 1024 * 1024;
+  var MIMES = ['video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm'];
+
+  var st = document.createElement('style');
+  st.textContent =
+    '.ev{position:fixed;inset:0;z-index:40;background:#0b0c0d;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom);overflow:auto}' +
+    '.ev-haut{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 14px;color:#fff;flex:none}' +
+    '.ev-zone{flex:1 1 auto;min-height:150px;display:flex;align-items:center;justify-content:center;background:#000}' +
+    '.ev-zone video{max-width:100%;max-height:100%;background:#000}' +
+    '.ev-bas{flex:none;padding:10px 14px 14px;display:grid;gap:10px}' +
+    '.ev-ligne{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap}' +
+    '.ev button{min-height:46px;font:700 15px var(--font);border-radius:10px;border:1px solid var(--line);background:var(--card2);color:var(--txt);padding:0 14px}' +
+    '.ev button.p{background:var(--btn);border-color:var(--btn);color:#fff;min-height:52px;font-size:16px}.ev button:disabled{opacity:.45}' +
+    '.ev input[type=range]{width:100%;min-height:36px;padding:0;background:none;border:0}' +
+    '.ev input[type=number]{padding:8px 12px;min-height:46px;font-size:16px;width:100%}' +
+    '.ev label.cm{display:grid;gap:4px;flex:1;color:var(--mut);font-size:13px}' +
+    '.ev-piste{height:8px;background:var(--card2);border-radius:5px;position:relative;overflow:hidden}.ev-piste i{position:absolute;top:0;bottom:0;background:var(--acc)}' +
+    '.ev-plage{font-variant-numeric:tabular-nums;color:var(--acc2);font-weight:700;text-align:center;flex:1}' +
+    '.ev-barre{height:10px;background:var(--card2);border-radius:6px;overflow:hidden}.ev-barre i{display:block;height:100%;width:0;background:var(--acc)}' +
+    '.ev .ko{color:#ff6b6b}';
+  document.head.appendChild(st);
+
+  var ERREURS = {
+    TYPE: 'Ce fichier n’est pas reconnu comme une vidéo.',
+    TAILLE: 'Vidéo trop lourde (300 Mo maximum). Rogne-la davantage pour l’alléger.',
+    DRIVE: 'Le stockage est momentanément indisponible. Réessaie dans quelques minutes.',
+    ENVOI: 'Envoi interrompu. Reste sur cette page avec l’écran allumé, vérifie ta connexion et réessaie.',
+    ACCES: 'Accès refusé : ouvre l’application avec ton lien personnel.'
+  };
+  function fmt(s) { s = Math.max(0, s || 0); var m = Math.floor(s / 60), r = s - m * 60; return m + ':' + (r < 10 ? '0' : '') + r.toFixed(1); }
+  function choisirMime() {
+    if (typeof MediaRecorder === 'undefined' || !HTMLCanvasElement.prototype.captureStream) return null;
+    for (var i = 0; i < MIMES.length; i++) { try { if (MediaRecorder.isTypeSupported(MIMES[i])) return MIMES[i]; } catch (e) {} }
+    return '';
+  }
+
+  /* Ré-encodage de l'extrait [deb, fin] (lecture en temps réel dans un canvas, enregistrée par MediaRecorder). */
+  function reencoder(url, deb, fin, prog) {
+    return new Promise(function (ok, ko) {
+      var mime = choisirMime();
+      if (mime === null) return ko({ err: 'ENC' });
+      var v = document.createElement('video'), c = document.createElement('canvas'), ctx = c.getContext('2d'), rec = null, chunks = [], fini = false, minuteur = 0, raf = 0;
+      v.muted = true; v.playsInline = true; v.setAttribute('playsinline', ''); v.preload = 'auto';
+      v.style.cssText = 'position:fixed;width:2px;height:2px;opacity:.01;pointer-events:none;left:0;top:0';
+      document.body.appendChild(v);
+      function nettoyer() { fini = true; cancelAnimationFrame(raf); clearTimeout(minuteur); try { v.pause(); v.removeAttribute('src'); v.load(); } catch (e) {} v.remove(); }
+      function echec() { if (fini) return; try { if (rec && rec.state !== 'inactive') { rec.onstop = null; rec.stop(); } } catch (e) {} nettoyer(); ko({ err: 'ENC' }); }
+      function lancer() {
+        if (fini || rec) return;
+        var flux = c.captureStream(30);
+        try { rec = new MediaRecorder(flux, mime ? { mimeType: mime, videoBitsPerSecond: 2500000 } : { videoBitsPerSecond: 2500000 }); }
+        catch (e) { try { rec = new MediaRecorder(flux); } catch (e2) { return echec(); } }
+        rec.ondataavailable = function (ev) { if (ev.data && ev.data.size) chunks.push(ev.data); };
+        rec.onstop = function () {
+          var type = (rec.mimeType || mime || 'video/mp4');
+          nettoyer();
+          var b = new Blob(chunks, { type: type });
+          if (!b.size) return ko({ err: 'ENC' });
+          ok({ blob: b, type: type.split(';')[0] });
+        };
+        rec.start();
+        var t0 = Date.now();
+        v.play().catch(echec);
+        (function boucle() {
+          if (fini) return;
+          try { ctx.drawImage(v, 0, 0, c.width, c.height); } catch (e) {}
+          var p = Math.min(1, Math.max(0, (v.currentTime - deb) / Math.max(0.1, fin - deb)));
+          prog(Math.round(p * 100));
+          if (v.currentTime >= fin - 0.03 || v.ended || (Date.now() - t0) / 1000 > (fin - deb) * 2.5 + 8) { try { v.pause(); } catch (e) {} setTimeout(function () { try { rec.stop(); } catch (e) { echec(); } }, 150); return; }
+          raf = requestAnimationFrame(boucle);
+        })();
+      }
+      v.addEventListener('error', echec);
+      v.addEventListener('loadedmetadata', function () {
+        var vw = v.videoWidth || 720, vh = v.videoHeight || 1280, s = Math.min(1, 1280 / Math.max(vw, vh));
+        c.width = Math.max(2, Math.round(vw * s / 2) * 2); c.height = Math.max(2, Math.round(vh * s / 2) * 2);
+        var depart = false;
+        function go() { if (depart) return; depart = true; setTimeout(lancer, 120); }
+        v.addEventListener('seeked', go, { once: true });
+        try { v.currentTime = deb > 0.05 ? deb : 0.001; } catch (e) { go(); }
+        setTimeout(go, 2000);
+      });
+      minuteur = setTimeout(echec, ((fin - deb) * 3 + 40) * 1000);
+      v.src = url;
+    });
+  }
+
+  window.envoyerVideo = function (o) {
+    var inp = document.createElement('input');
+    inp.type = 'file'; inp.accept = 'video/*'; inp.style.display = 'none';
+    document.body.appendChild(inp);
+    inp.onchange = function () { var f = inp.files && inp.files[0]; inp.remove(); if (f) rogner(f, o); };
+    inp.addEventListener('cancel', function () { inp.remove(); });
+    inp.click();
+  };
+
+  function rogner(f, o) {
+    var inf0 = (o.info && o.info()) || {};
+    var avecSerie = !!inf0.serie;
+    var url = URL.createObjectURL(f);
+    var D = { dur: 0, deb: 0, fin: 0, occupe: false, entier: false, boucle: 0 };
+    var ov = document.createElement('div');
+    ov.className = 'ev';
+    ov.innerHTML =
+      '<div class="ev-haut"><button id="ev-x">Annuler</button><b>Rogne ta vidéo</b><span style="width:70px"></span></div>' +
+      '<div class="ev-zone"><video id="ev-v" playsinline preload="auto"></video></div>' +
+      '<div class="ev-bas">' +
+        '<div class="lib">Avance jusqu’au début de ton exécution, appuie sur « Début ici », puis fais pareil pour la fin avec « Fin ici ». Ton coach ne verra que l’extrait.</div>' +
+        '<input type="range" id="ev-pos" min="0" max="1000" value="0">' +
+        '<div class="ev-piste"><i id="ev-sel"></i></div>' +
+        '<div class="ev-ligne"><button id="ev-deb">Début ici</button><span class="ev-plage" id="ev-plage"></span><button id="ev-fin">Fin ici</button></div>' +
+        '<div class="ev-ligne"><button id="ev-lire" style="flex:1">▶ Voir l’extrait</button></div>' +
+        (avecSerie ? '<div class="ev-ligne"><label class="cm">Répétitions<input id="ev-reps" type="number" inputmode="numeric" min="0" max="200" value="' + (inf0.reps == null ? '' : inf0.reps) + '"></label><label class="cm">Charge (kg)<input id="ev-kg" type="number" inputmode="decimal" step="0.25" min="0" value="' + (inf0.kg == null ? '' : inf0.kg) + '"></label></div>' : '') +
+        '<div class="lib" id="ev-msg"></div>' +
+        '<div class="ev-barre" id="ev-barre" hidden><i id="ev-bi"></i></div>' +
+        '<button class="s" id="ev-entier" hidden>Envoyer la vidéo entière</button>' +
+        '<button class="p" id="ev-envoi">Envoyer à mon coach</button>' +
+      '</div>';
+    document.body.appendChild(ov);
+    var $ = function (s) { return ov.querySelector(s); };
+    var vd = $('#ev-v');
+    vd.src = url;
+
+    function msg(t, ko) { var m = $('#ev-msg'); m.textContent = t || ''; m.className = ko ? 'ko' : 'lib'; }
+    function maj() {
+      var d = D.dur || 0;
+      $('#ev-plage').textContent = d ? fmt(D.deb) + ' → ' + fmt(D.fin) + ' (' + fmt(D.fin - D.deb) + ')' : 'Chargement…';
+      var s = $('#ev-sel'); if (d) { s.style.left = (D.deb / d * 100) + '%'; s.style.width = ((D.fin - D.deb) / d * 100) + '%'; }
+    }
+    vd.addEventListener('loadedmetadata', function () {
+      D.dur = isFinite(vd.duration) ? vd.duration : 0; D.fin = D.dur; maj();
+      if (!D.dur) msg('Durée de la vidéo illisible : elle sera envoyée en entier.', true);
+    });
+    vd.addEventListener('error', function () { msg('Impossible de lire cette vidéo sur cet appareil. Choisis-en une autre.', true); $('#ev-envoi').disabled = true; });
+    vd.addEventListener('timeupdate', function () { if (D.dur && document.activeElement !== $('#ev-pos')) $('#ev-pos').value = Math.round(vd.currentTime / D.dur * 1000); });
+    $('#ev-pos').oninput = function () { if (D.dur) { vd.pause(); vd.currentTime = this.value / 1000 * D.dur; } };
+    $('#ev-deb').onclick = function () {
+      if (!D.dur) return;
+      var t = vd.currentTime;
+      if (t > D.fin - 0.5) { msg('Le début doit être avant la fin.', true); return; }
+      D.deb = Math.max(0, t); msg(''); maj();
+    };
+    $('#ev-fin').onclick = function () {
+      if (!D.dur) return;
+      var t = vd.currentTime;
+      if (t < D.deb + 0.5) { msg('La fin doit être après le début.', true); return; }
+      D.fin = Math.min(D.dur, t); msg(''); maj();
+    };
+    function arreterLecture() { clearInterval(D.boucle); D.boucle = 0; vd.pause(); $('#ev-lire').textContent = '▶ Voir l’extrait'; }
+    $('#ev-lire').onclick = function () {
+      if (!D.dur) return;
+      if (D.boucle) return arreterLecture();
+      vd.currentTime = D.deb; vd.play().catch(function () {});
+      $('#ev-lire').textContent = '❚❚ Arrêter';
+      D.boucle = setInterval(function () { if (vd.currentTime >= D.fin - 0.03) { vd.currentTime = D.deb; } }, 40);
+    };
+
+    function fermer() { clearInterval(D.boucle); try { vd.pause(); vd.removeAttribute('src'); vd.load(); } catch (e) {} URL.revokeObjectURL(url); ov.remove(); }
+    $('#ev-x').onclick = function () { if (D.occupe) return; fermer(); };
+
+    function televerser(blob, type, ext, inf) {
+      return o.api({ a: 'media_init', info: inf, type: type, taille: blob.size, ext: ext }).then(function (r) {
+        return new Promise(function (ok, ko) {
+          var x = new XMLHttpRequest();
+          x.open('PUT', r.url); x.setRequestHeader('Content-Type', type);
+          x.upload.onprogress = function (e) { if (e.lengthComputable) { var p = Math.round(e.loaded * 100 / e.total); $('#ev-bi').style.width = p + '%'; msg('Envoi en cours : ' + p + ' % — garde l’écran allumé'); } };
+          x.onload = function () { if (x.status >= 200 && x.status < 300) { var id = ''; try { id = JSON.parse(x.responseText).id || ''; } catch (e) {} ok(id); } else ko({ err: 'ENVOI' }); };
+          x.onerror = function () { ko({ err: 'ENVOI' }); };
+          x.send(blob);
+        });
+      }).then(function (id) {
+        var p = id ? o.api({ a: 'media_fin', id: id }) : o.api({ a: 'media_liste' }).then(function (r) { return r.videos && r.videos[0] ? o.api({ a: 'media_fin', id: r.videos[0].id }) : null; });
+        return p.catch(function () {});
+      });
+    }
+
+    function envoyer() {
+      if (D.occupe) return;
+      D.occupe = true; arreterLecture();
+      ['#ev-envoi', '#ev-x', '#ev-deb', '#ev-fin', '#ev-lire', '#ev-entier'].forEach(function (s) { var b = $(s); if (b) b.disabled = true; });
+      $('#ev-pos').disabled = true; $('#ev-entier').hidden = true;
+      var bar = $('#ev-barre'); bar.hidden = false; $('#ev-bi').style.width = '0%';
+      var entier = D.entier || !D.dur || (D.deb < 0.2 && D.fin > D.dur - 0.2);
+      var ext0 = (f.name.match(/\.([A-Za-z0-9]{2,5})$/) || [])[1] || 'mp4';
+      var pret;
+      if (entier) pret = Promise.resolve({ blob: f, type: (f.type && f.type.indexOf('video/') === 0) ? f.type : 'video/mp4', ext: ext0 });
+      else { msg('Préparation de ton extrait… (' + fmt(D.fin - D.deb) + ', laisse l’écran allumé)'); pret = reencoder(url, D.deb, D.fin, function (p) { $('#ev-bi').style.width = p + '%'; }).then(function (r) { return { blob: r.blob, type: r.type, ext: /webm/.test(r.type) ? 'webm' : 'mp4' }; }); }
+      pret.then(function (r) {
+        if (r.blob.size > MAX) throw { err: 'TAILLE' };
+        var inf = (o.info && o.info()) || {};
+        var er = $('#ev-reps'), ek = $('#ev-kg'), reps = er ? er.value : '', kg = ek ? ek.value : '';
+        if (er) { inf.reps = reps; inf.kg = kg; }
+        $('#ev-bi').style.width = '0%'; msg('Envoi en cours…');
+        return televerser(r.blob, r.type, r.ext, inf).then(function () { if (avecSerie && o.maj) o.maj(kg, reps); });
+      }).then(function () {
+        fermer(); if (o.fin) o.fin();
+      }).catch(function (er) {
+        D.occupe = false;
+        ['#ev-envoi', '#ev-x', '#ev-deb', '#ev-fin', '#ev-lire'].forEach(function (s) { var b = $(s); if (b) b.disabled = false; });
+        $('#ev-pos').disabled = false; $('#ev-barre').hidden = true;
+        if (er && er.err === 'ENC') { msg('Impossible de rogner sur cet appareil. Tu peux envoyer la vidéo entière : ton coach avancera lui-même au bon moment.', true); var be = $('#ev-entier'); be.hidden = false; be.disabled = false; }
+        else msg(ERREURS[er && er.err] || 'Envoi impossible pour le moment. Vérifie ta connexion et réessaie.', true);
+      });
+    }
+    $('#ev-envoi').onclick = envoyer;
+    $('#ev-entier').onclick = function () { D.entier = true; envoyer(); };
+    maj();
+  }
+})();
