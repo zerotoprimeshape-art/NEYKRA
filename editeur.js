@@ -1,11 +1,13 @@
-/* Éditeur de correction du coach : annotations au stylet ou au doigt sur la vidéo du client,
+/* Éditeur de correction du coach : annotations au stylet ou au doigt sur la vidéo du client (zoom à deux doigts, angles, flou de zone),
    voix et bulle caméra, le tout enregistré en UNE vidéo (canvas + micro). Fonctionne sur iPad/iPhone (MP4) et ordinateur (WebM). */
 (function () {
   'use strict';
   var COULEURS = ['#ff3b30', '#ffd60a', '#0770F9', '#ffffff'];
   var VITESSES = [0.25, 0.5, 1, 2];
-  var OUTILS = [['stylo', 'Stylo'], ['fleche', 'Flèche'], ['cercle', 'Cercle']];
-  var MIMES = ['video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm'];
+  var OUTILS = [['stylo', 'Stylo'], ['fleche', 'Flèche'], ['cercle', 'Cercle'], ['angle', 'Angle'], ['a90', '90°'], ['a45', '45°'], ['a15', '15°'], ['flou', 'Flou']];
+  var ANGLES = { a90: 90, a45: 45, a15: 15 };
+  var ZMAX = 6;
+  var MIMES = ['video/mp4;codecs=avc1,mp4a.40.2', 'video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm'];
 
   var st = document.createElement('style');
   st.textContent =
@@ -29,10 +31,12 @@
   document.head.appendChild(st);
 
   function fmt(s) { s = Math.max(0, Math.floor(s || 0)); return Math.floor(s / 60) + ':' + ('0' + (s % 60)).slice(-2); }
+  function dist(a, b) { var x = a[0] - b[0], y = a[1] - b[1]; return Math.sqrt(x * x + y * y); }
 
   window.ouvrirEditeur = function (cfg) {
-    var E = { outil: 'stylo', couleur: COULEURS[0], traits: [], vit: 1, cour: null, penVu: false, cam: true, rec: false, t0: 0, blob: null, apercuUrl: '', occupe: false, conf: false };
-    var vivant = true, raf = 0, recorder = null, chunks = [], camStream = null, camVid = null, mime = '', verrou = null, W = 0, H = 0;
+    var E = { outil: 'stylo', couleur: COULEURS[0], traits: [], ang: { p: [] }, sens: 1, vue: { k: 1, x: 0, y: 0 }, pts: {}, geste: null, vit: 1, cour: null, penVu: false, cam: true, rec: false, t0: 0, blob: null, apercuUrl: '', occupe: false, conf: false, lastT: -1, fige: 0 };
+    var vivant = true, raf = 0, recorder = null, chunks = [], camStream = null, camVid = null, mime = '', verrou = null, W = 0, H = 0, veille = 0;
+    var px = document.createElement('canvas'), pctx = px.getContext('2d');
 
     var ov = document.createElement('div');
     ov.className = 'ed';
@@ -44,7 +48,7 @@
         '<div class="ed-ligne"><button id="ed-pp" style="min-width:56px">▶</button><button id="ed-m5">−5 s</button><input type="range" id="ed-seek" min="0" max="1000" value="0"><button id="ed-p5">+5 s</button><span class="ed-t" id="ed-tps">0:00</span></div>' +
         '<div class="ed-ligne" id="ed-vit"></div>' +
         '<div class="ed-ligne"><label><input type="checkbox" id="ed-cam" checked>Ma caméra</label><button class="rec" id="ed-rec" style="flex:1">● Enregistrer ma correction</button></div>' +
-        '<div class="lib" id="ed-msg">Dessine sur la vidéo, puis appuie sur Enregistrer et explique à voix haute : tout est capturé dans une seule vidéo.</div>' +
+        '<div class="lib" id="ed-msg">Dessine sur la vidéo (pince à deux doigts pour zoomer), puis appuie sur Enregistrer et explique à voix haute : tout est capturé dans une seule vidéo.</div>' +
       '</div>';
     document.body.appendChild(ov);
     if (cfg.info) { var di = document.createElement('div'); di.className = 'ed-info'; di.textContent = cfg.info; ov.insertBefore(di, ov.children[1]); }
@@ -58,25 +62,65 @@
     vd.src = cfg.url;
 
     function msg(t, ko) { var m = $('#ed-msg'); if (m) { m.textContent = t; m.style.color = ko ? '#ff6b6b' : ''; } }
+    if (cfg.taille > 60 * 1048576) msg('Cette vidéo pèse ' + Math.round(cfg.taille / 1048576) + ' Mo : elle peut figer l’éditeur sur iPad. Si ça arrive, demande au client de la rogner (elle sera alors compressée) ou corrige-la sur ordinateur.', true);
 
     /* ----- Outils ----- */
     function barreOutils() {
-      var h = OUTILS.map(function (o) { return '<button data-o="' + o[0] + '"' + (E.outil === o[0] ? ' class="on"' : '') + '>' + o[1] + '</button>'; }).join('') +
-        COULEURS.map(function (k) { return '<button class="pt' + (E.couleur === k ? ' on' : '') + '" data-k="' + k + '" style="background:' + k + '" aria-label="Couleur"></button>'; }).join('') +
-        '<button id="ed-undo">Annuler</button><button id="ed-clr">Effacer</button>';
+      var h = OUTILS.map(function (o) { return '<button data-o="' + o[0] + '"' + (E.outil === o[0] ? ' class="on"' : '') + '>' + o[1] + '</button>'; }).join('');
+      if (ANGLES[E.outil]) h += '<button id="ed-sens">Sens ' + (E.sens > 0 ? '↻' : '↺') + '</button>';
+      h += COULEURS.map(function (k) { return '<button class="pt' + (E.couleur === k ? ' on' : '') + '" data-k="' + k + '" style="background:' + k + '" aria-label="Couleur"></button>'; }).join('') +
+        '<button id="ed-undo">Annuler</button><button id="ed-clr">Effacer</button><button id="ed-zoom">Zoom ×' + E.vue.k.toFixed(1).replace('.', ',') + '</button>';
       $('#ed-outils').innerHTML = h;
-      ov.querySelectorAll('[data-o]').forEach(function (b) { b.onclick = function () { E.outil = b.dataset.o; barreOutils(); }; });
+      ov.querySelectorAll('[data-o]').forEach(function (b) { b.onclick = function () { E.outil = b.dataset.o; E.ang.p = []; barreOutils(); }; });
       ov.querySelectorAll('[data-k]').forEach(function (b) { b.onclick = function () { E.couleur = b.dataset.k; barreOutils(); }; });
-      $('#ed-undo').onclick = function () { E.traits.pop(); };
-      $('#ed-clr').onclick = function () { E.traits = []; };
+      var s = $('#ed-sens'); if (s) s.onclick = function () { E.sens = -E.sens; barreOutils(); };
+      $('#ed-undo').onclick = function () { if (E.ang.p.length) E.ang.p.pop(); else E.traits.pop(); };
+      $('#ed-clr').onclick = function () { E.traits = []; E.ang.p = []; };
+      $('#ed-zoom').onclick = function () { E.vue = { k: 1, x: 0, y: 0 }; };
     }
     barreOutils();
 
-    /* ----- Dessin ----- */
+    /* ----- Dessin (coordonnées « monde » = image de la vidéo ; le zoom ne déplace pas les dessins par rapport à elle) ----- */
+    function lw() { return Math.max(3, W / 120) / E.vue.k; }
+    function etiquette(txt, x, y) {
+      var f = Math.round(W / 22 / E.vue.k);
+      ctx.font = '700 ' + f + 'px -apple-system, Helvetica, Arial, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.lineWidth = f / 5; ctx.strokeStyle = '#000'; ctx.lineJoin = 'round'; ctx.strokeText(txt, x, y);
+      ctx.fillStyle = '#fff'; ctx.fillText(txt, x, y);
+    }
+    function secteur(V, A, B, txt, droit, col) {
+      var a1 = Math.atan2(A[1] - V[1], A[0] - V[0]), a2 = Math.atan2(B[1] - V[1], B[0] - V[0]), d = a2 - a1;
+      while (d > Math.PI) d -= 2 * Math.PI;
+      while (d <= -Math.PI) d += 2 * Math.PI;
+      var r = Math.min(Math.min(dist(A, V), dist(B, V)) * 0.45, W / 8), k = E.vue.k;
+      ctx.strokeStyle = col; ctx.lineWidth = lw();
+      ctx.beginPath();
+      if (droit) {
+        var s = r * 0.7, u1 = [Math.cos(a1), Math.sin(a1)], u2 = [Math.cos(a2), Math.sin(a2)];
+        ctx.moveTo(V[0] + s * u1[0], V[1] + s * u1[1]);
+        ctx.lineTo(V[0] + s * u1[0] + s * u2[0], V[1] + s * u1[1] + s * u2[1]);
+        ctx.lineTo(V[0] + s * u2[0], V[1] + s * u2[1]);
+      } else ctx.arc(V[0], V[1], r, a1, a1 + d, d < 0);
+      ctx.stroke();
+      var am = a1 + d / 2, rl = r + W / 22 / k * 1.1;
+      etiquette(txt, V[0] + rl * Math.cos(am), V[1] + rl * Math.sin(am));
+    }
+    function flou(a, b) {
+      var x0 = Math.max(0, Math.min(a[0], b[0])), y0 = Math.max(0, Math.min(a[1], b[1])), x1 = Math.min(W, Math.max(a[0], b[0])), y1 = Math.min(H, Math.max(a[1], b[1]));
+      var w = x1 - x0, h = y1 - y0;
+      if (w < 4 || h < 4) return;
+      var B = Math.max(6, W / 50), pw = Math.max(2, Math.ceil(w / B)), ph = Math.max(2, Math.ceil(h / B));
+      px.width = pw; px.height = ph;
+      var vw = vd.videoWidth || W, vh = vd.videoHeight || H;
+      try { pctx.drawImage(vd, x0 * vw / W, y0 * vh / H, w * vw / W, h * vh / H, 0, 0, pw, ph); } catch (e) { return; }
+      ctx.save(); ctx.beginPath(); ctx.ellipse(x0 + w / 2, y0 + h / 2, w / 2, h / 2, 0, 0, Math.PI * 2); ctx.clip();
+      ctx.imageSmoothingEnabled = false; ctx.drawImage(px, x0, y0, w, h); ctx.restore();
+    }
     function tracer(t) {
-      ctx.strokeStyle = t.c; ctx.fillStyle = t.c; ctx.lineWidth = Math.max(3, W / 120); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-      var p = t.p;
+      var p = t.p, L0 = lw(), k = E.vue.k;
       if (!p.length) return;
+      ctx.strokeStyle = t.c; ctx.fillStyle = t.c; ctx.lineWidth = L0; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+      if (t.o === 'flou') { flou(p[0], p[p.length - 1]); return; }
       ctx.beginPath();
       if (t.o === 'stylo') {
         ctx.moveTo(p[0][0], p[0][1]);
@@ -87,16 +131,34 @@
         var a = p[0], b = p[p.length - 1], dx = b[0] - a[0], dy = b[1] - a[1], L = Math.sqrt(dx * dx + dy * dy);
         if (L < 4) return;
         ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke();
-        var ang = Math.atan2(dy, dx), tete = Math.min(W / 16, L * 0.5);
+        var ang = Math.atan2(dy, dx), tete = Math.min(W / 16 / k, L * 0.5);
         ctx.beginPath();
         ctx.moveTo(b[0], b[1]);
         ctx.lineTo(b[0] - tete * Math.cos(ang - 0.45), b[1] - tete * Math.sin(ang - 0.45));
         ctx.lineTo(b[0] - tete * Math.cos(ang + 0.45), b[1] - tete * Math.sin(ang + 0.45));
         ctx.closePath(); ctx.fill();
-      } else {
+      } else if (t.o === 'cercle') {
         var a2 = p[0], b2 = p[p.length - 1];
         ctx.ellipse((a2[0] + b2[0]) / 2, (a2[1] + b2[1]) / 2, Math.max(1, Math.abs(b2[0] - a2[0]) / 2), Math.max(1, Math.abs(b2[1] - a2[1]) / 2), 0, 0, Math.PI * 2);
         ctx.stroke();
+      } else if (ANGLES[t.o]) {
+        var deg = ANGLES[t.o], V = p[0], A = p[p.length - 1], ex = A[0] - V[0], ey = A[1] - V[1], LL = Math.sqrt(ex * ex + ey * ey);
+        if (LL < 4) return;
+        var a0 = Math.atan2(ey, ex), a1 = a0 + (t.s || 1) * deg * Math.PI / 180, B = [V[0] + LL * Math.cos(a1), V[1] + LL * Math.sin(a1)];
+        ctx.moveTo(A[0], A[1]); ctx.lineTo(V[0], V[1]); ctx.lineTo(B[0], B[1]); ctx.stroke();
+        secteur(V, A, B, deg + '°', deg === 90, t.c);
+      } else if (t.o === 'angle') {
+        ctx.moveTo(p[0][0], p[0][1]);
+        if (p[1]) ctx.lineTo(p[1][0], p[1][1]);
+        if (p[2]) ctx.lineTo(p[2][0], p[2][1]);
+        ctx.stroke();
+        p.forEach(function (q) { ctx.beginPath(); ctx.arc(q[0], q[1], L0 * 1.7, 0, Math.PI * 2); ctx.fill(); });
+        if (p.length === 3 && dist(p[0], p[1]) > 2 && dist(p[2], p[1]) > 2) {
+          var m = Math.atan2(p[2][1] - p[1][1], p[2][0] - p[1][0]) - Math.atan2(p[0][1] - p[1][1], p[0][0] - p[1][0]);
+          while (m > Math.PI) m -= 2 * Math.PI;
+          while (m < -Math.PI) m += 2 * Math.PI;
+          secteur(p[1], p[0], p[2], Math.round(Math.abs(m) * 180 / Math.PI) + '°', false, t.c);
+        }
       }
     }
     function bulle() {
@@ -110,20 +172,32 @@
       ctx.beginPath(); ctx.arc(x + d / 2, y + d / 2, d / 2, 0, Math.PI * 2);
       ctx.strokeStyle = '#fff'; ctx.lineWidth = Math.max(3, W / 160); ctx.stroke();
     }
+    /* Une erreur sur une image ne doit jamais arrêter la boucle : sinon l'écran et l'enregistrement se figent. */
     function boucle() {
       if (!vivant) return;
-      if (W) {
-        ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
-        try { ctx.drawImage(vd, 0, 0, W, H); } catch (e) {}
-        E.traits.forEach(tracer);
-        if (E.cour) tracer(E.cour);
-        bulle();
-      }
-      var dur = vd.duration || 0;
-      $('#ed-tps') && ($('#ed-tps').textContent = fmt(vd.currentTime) + ' / ' + fmt(dur));
-      var sk = $('#ed-seek'); if (sk && dur && document.activeElement !== sk) sk.value = Math.round(vd.currentTime / dur * 1000);
-      var pp = $('#ed-pp'); if (pp) pp.textContent = vd.paused ? '▶' : '❚❚';
-      if (E.rec) { var ch = $('#ed-chr'); if (ch) ch.innerHTML = '<span class="pt-rec"></span>' + fmt((Date.now() - E.t0) / 1000); }
+      try {
+        if (W) {
+          var v = E.vue;
+          ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
+          ctx.setTransform(v.k, 0, 0, v.k, v.x, v.y);
+          try { ctx.drawImage(vd, 0, 0, W, H); } catch (e) {}
+          E.traits.forEach(function (t) { try { tracer(t); } catch (e) {} });
+          try {
+            if (E.cour && E.cour.o !== 'angle') tracer(E.cour);
+            if (E.ang.p.length || (E.cour && E.cour.o === 'angle')) tracer({ o: 'angle', c: E.couleur, p: E.ang.p.concat(E.cour && E.cour.o === 'angle' ? E.cour.p : []) });
+          } catch (e) {}
+          ctx.setTransform(1, 0, 0, 1, 0, 0);
+          try { bulle(); } catch (e) {}
+        }
+      } catch (e) {}
+      try {
+        var dur = vd.duration || 0;
+        $('#ed-tps') && ($('#ed-tps').textContent = fmt(vd.currentTime) + ' / ' + fmt(dur));
+        var sk = $('#ed-seek'); if (sk && dur && document.activeElement !== sk) sk.value = Math.round(vd.currentTime / dur * 1000);
+        var pp = $('#ed-pp'); if (pp) pp.textContent = vd.paused ? '▶' : '❚❚';
+        var z = $('#ed-zoom'); if (z) { var tz = 'Zoom ×' + E.vue.k.toFixed(1).replace('.', ','); if (z.textContent !== tz) z.textContent = tz; }
+        if (E.rec) { var ch = $('#ed-chr'); if (ch) ch.innerHTML = '<span class="pt-rec"></span>' + fmt((Date.now() - E.t0) / 1000); }
+      } catch (e) {}
       raf = requestAnimationFrame(boucle);
     }
 
@@ -137,29 +211,86 @@
     vd.addEventListener('error', function () { msg('Impossible de lire cette vidéo dans l’éditeur. Ferme et réessaie.', true); });
     boucle();
 
-    function pos(e) { var r = c.getBoundingClientRect(); return [(e.clientX - r.left) * W / r.width, (e.clientY - r.top) * H / r.height]; }
+    /* Surveillance : si la vidéo du client est censée jouer mais n'avance plus, on prévient au lieu de laisser une image figée. */
+    veille = setInterval(function () {
+      if (!vivant || E.blob) return;
+      if (!vd.paused && !vd.ended && Math.abs(vd.currentTime - E.lastT) < 0.01) {
+        E.fige++;
+        if (E.fige === 2) { vd.play().catch(function () {}); }
+        if (E.fige >= 3) msg('La vidéo du client est figée : le fichier est probablement trop lourd pour cet appareil. Arrête, ferme, et demande une version rognée (plus légère), ou corrige-la sur ordinateur.', true);
+      } else E.fige = 0;
+      E.lastT = vd.currentTime;
+    }, 1500);
+
+    /* ----- Pointeurs : un doigt ou le stylet dessine, deux doigts zooment / déplacent ----- */
+    function ecran(e) { var r = c.getBoundingClientRect(); return [(e.clientX - r.left) * W / r.width, (e.clientY - r.top) * H / r.height]; }
+    function monde(s) { var v = E.vue; return [(s[0] - v.x) / v.k, (s[1] - v.y) / v.k]; }
+    function borner() {
+      var v = E.vue;
+      v.k = Math.max(1, Math.min(ZMAX, v.k));
+      v.x = Math.min(0, Math.max(W - W * v.k, v.x)); v.y = Math.min(0, Math.max(H - H * v.k, v.y));
+    }
+    function touches() { return Object.keys(E.pts).filter(function (i) { return E.pts[i].t === 'touch'; }); }
+    function debutGeste() {
+      var t = touches(); if (t.length < 2) return null;
+      var a = E.pts[t[0]].s, b = E.pts[t[1]].s, v = E.vue, m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+      return { i: [t[0], t[1]], d0: Math.max(10, dist(a, b)), w0: [(m[0] - v.x) / v.k, (m[1] - v.y) / v.k], k0: v.k };
+    }
+    function majGeste() {
+      var g = E.geste; if (!g || !E.pts[g.i[0]] || !E.pts[g.i[1]]) return;
+      var a = E.pts[g.i[0]].s, b = E.pts[g.i[1]].s, m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], v = E.vue;
+      v.k = Math.max(1, Math.min(ZMAX, g.k0 * dist(a, b) / g.d0));
+      v.x = m[0] - g.w0[0] * v.k; v.y = m[1] - g.w0[1] * v.k; borner();
+    }
     c.addEventListener('pointerdown', function (e) {
       if (E.blob) return;
       if (e.pointerType === 'pen') E.penVu = true;
-      if (e.pointerType === 'touch' && E.penVu) return;
       e.preventDefault();
       try { c.setPointerCapture(e.pointerId); } catch (x) {}
-      E.cour = { o: E.outil, c: E.couleur, p: [pos(e)], id: e.pointerId };
+      var s = ecran(e);
+      E.pts[e.pointerId] = { s: s, t: e.pointerType };
+      if (e.pointerType === 'touch' && touches().length >= 2) { E.cour = null; E.geste = debutGeste(); return; }
+      if (e.pointerType === 'touch' && E.penVu) return;
+      if (E.geste) return;
+      E.cour = { o: E.outil, c: E.couleur, s: E.sens, p: [monde(s)], id: e.pointerId };
     });
     c.addEventListener('pointermove', function (e) {
-      if (!E.cour || E.cour.id !== e.pointerId) return;
+      var q0 = E.pts[e.pointerId]; if (!q0) return;
       e.preventDefault();
-      var q = pos(e);
-      if (E.cour.o === 'stylo') E.cour.p.push(q); else E.cour.p = [E.cour.p[0], q];
+      q0.s = ecran(e);
+      if (E.geste) { majGeste(); return; }
+      if (!E.cour || E.cour.id !== e.pointerId) return;
+      var q = monde(q0.s);
+      if (E.cour.o === 'stylo') E.cour.p.push(q); else if (E.cour.o === 'angle') E.cour.p = [q]; else E.cour.p = [E.cour.p[0], q];
     });
     function fin(e) {
-      if (!E.cour || (e && E.cour.id !== e.pointerId)) return;
-      if (E.cour.p.length) E.traits.push({ o: E.cour.o, c: E.cour.c, p: E.cour.p });
+      var t = E.cour;
+      if (!t || (e && t.id !== e.pointerId)) return;
       E.cour = null;
+      if (t.o === 'angle') {
+        E.ang.p.push(t.p[t.p.length - 1]);
+        if (E.ang.p.length >= 3) { E.traits.push({ o: 'angle', c: t.c, p: E.ang.p.slice(0, 3) }); E.ang.p = []; }
+        return;
+      }
+      if (t.o !== 'stylo' && t.p.length > 1 && dist(t.p[0], t.p[t.p.length - 1]) * E.vue.k < 6) return;
+      if (t.o !== 'stylo' && t.p.length < 2) return;
+      if (t.p.length) E.traits.push({ o: t.o, c: t.c, s: t.s, p: t.p });
     }
-    c.addEventListener('pointerup', fin);
-    c.addEventListener('pointercancel', fin);
+    function relache(e) {
+      delete E.pts[e.pointerId];
+      if (E.geste) { if (touches().length < 2) E.geste = null; E.cour = null; return; }
+      fin(e);
+    }
+    c.addEventListener('pointerup', relache);
+    c.addEventListener('pointercancel', relache);
     c.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+    c.addEventListener('gesturestart', function (e) { e.preventDefault(); });
+    c.addEventListener('wheel', function (e) {
+      e.preventDefault();
+      var s = ecran(e), w = monde(s), v = E.vue;
+      v.k = Math.max(1, Math.min(ZMAX, v.k * (e.deltaY < 0 ? 1.15 : 1 / 1.15)));
+      v.x = s[0] - w[0] * v.k; v.y = s[1] - w[1] * v.k; borner();
+    }, { passive: false });
 
     /* ----- Lecture ----- */
     $('#ed-pp').onclick = function () { if (vd.paused) vd.play().catch(function () {}); else vd.pause(); };
@@ -195,7 +326,7 @@
         .catch(function () { return null; }) : Promise.resolve(null);
       essai.then(function (s) {
         camStream = s;
-        var flux = c.captureStream(30), micOk = false;
+        var flux = c.captureStream(25), micOk = false;
         if (s) {
           s.getAudioTracks().forEach(function (t) { flux.addTrack(t); micOk = true; });
           if (s.getVideoTracks().length) { camVid = document.createElement('video'); camVid.muted = true; camVid.playsInline = true; camVid.setAttribute('playsinline', ''); camVid.srcObject = new MediaStream(s.getVideoTracks()); camVid.play().catch(function () {}); }
@@ -206,8 +337,9 @@
         try { recorder = new MediaRecorder(flux, mime ? { mimeType: mime, videoBitsPerSecond: 2500000 } : { videoBitsPerSecond: 2500000 }); }
         catch (e) { try { recorder = new MediaRecorder(flux); } catch (e2) { arreterCamera(); rb.disabled = false; msg('Enregistrement impossible sur cet appareil.', true); return; } }
         recorder.ondataavailable = function (ev) { if (ev.data && ev.data.size) chunks.push(ev.data); };
+        recorder.onerror = function () { msg('L’enregistrement a rencontré une erreur. Arrête-le pour récupérer ce qui a été capturé.', true); };
         recorder.onstop = apercu;
-        recorder.start();
+        recorder.start(2000);
         E.rec = true; E.t0 = Date.now();
         try { if (navigator.wakeLock) navigator.wakeLock.request('screen').then(function (l) { verrou = l; }).catch(function () {}); } catch (e) {}
         rb.disabled = false; rb.textContent = '■ Arrêter l’enregistrement';
@@ -220,6 +352,21 @@
       try { recorder.stop(); } catch (e) {}
       arreterCamera();
     }
+    function lienTelechargement(nom) {
+      var u = URL.createObjectURL(E.blob), a = document.createElement('a');
+      a.href = u; a.download = nom; document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(function () { URL.revokeObjectURL(u); }, 60000);
+      msg('Vidéo téléchargée.');
+    }
+    /* Menu de partage de l'appareil (« Enregistrer la vidéo », Instagram…) si disponible, sinon téléchargement classique. */
+    function donner() {
+      if (!E.blob) return;
+      var type = (E.blob.type || 'video/mp4').split(';')[0], nom = 'NEYKRA - Correction.' + (/webm/.test(type) ? 'webm' : 'mp4'), fic = null;
+      try { fic = new File([E.blob], nom, { type: type }); } catch (e) {}
+      if (fic && navigator.share && navigator.canShare && navigator.canShare({ files: [fic] })) {
+        navigator.share({ files: [fic] }).catch(function (e) { if (!e || e.name !== 'AbortError') lienTelechargement(nom); });
+      } else lienTelechargement(nom);
+    }
     function apercu() {
       var type = (recorder && recorder.mimeType) || mime || 'video/mp4';
       E.blob = new Blob(chunks, { type: type });
@@ -230,10 +377,11 @@
       z.innerHTML = '<video class="ed-apercu" controls playsinline src="' + E.apercuUrl + '"></video>';
       $('#ed-chr').textContent = '';
       $('#ed-bas').innerHTML =
-        '<div class="ed-ligne"><button id="ed-refaire" style="flex:1">Refaire</button><button class="p" id="ed-envoi" style="flex:2">Envoyer au client</button></div>' +
+        '<div class="ed-ligne"><button id="ed-refaire" style="flex:1">Refaire</button><button id="ed-dl" style="flex:1">Télécharger</button><button class="p" id="ed-envoi" style="flex:2">Envoyer au client</button></div>' +
         '<div class="md-barre" id="ed-barre" hidden style="height:10px;background:var(--card2);border-radius:6px;overflow:hidden"><i id="ed-bi" style="display:block;height:100%;width:0;background:var(--acc)"></i></div>' +
-        '<div class="lib" id="ed-msg">Revois ta correction (' + Math.max(1, Math.round(E.blob.size / 1048576 * 10) / 10) + ' Mo), puis envoie-la.</div>';
+        '<div class="lib" id="ed-msg">Revois ta correction (' + Math.max(1, Math.round(E.blob.size / 1048576 * 10) / 10) + ' Mo), puis envoie-la. « Télécharger » te permet de la garder ou de la publier (sur iPad : « Enregistrer la vidéo »).</div>';
       $('#ed-refaire').onclick = function () { if (E.occupe) return; if (E.apercuUrl) URL.revokeObjectURL(E.apercuUrl); E.apercuUrl = ''; E.blob = null; reinit(); };
+      $('#ed-dl').onclick = donner;
       $('#ed-envoi').onclick = envoyer;
     }
     function reinit() {
@@ -243,19 +391,19 @@
     function envoyer() {
       if (E.occupe || !E.blob) return;
       E.occupe = true;
-      $('#ed-envoi').disabled = true; $('#ed-refaire').disabled = true;
+      $('#ed-envoi').disabled = true; $('#ed-refaire').disabled = true; $('#ed-dl').disabled = true;
       var barre = $('#ed-barre'); barre.hidden = false;
       msg('Envoi en cours… garde l’écran allumé.');
       Promise.resolve(cfg.envoyer(E.blob, (E.blob.type || 'video/mp4').split(';')[0], function (p) { var i = $('#ed-bi'); if (i) i.style.width = p + '%'; }))
         .then(function () { fermer(true); if (cfg.fin) cfg.fin(); })
-        .catch(function () { E.occupe = false; var e1 = $('#ed-envoi'), e2 = $('#ed-refaire'); if (e1) e1.disabled = false; if (e2) e2.disabled = false; msg('Envoi impossible pour le moment. Vérifie la connexion et réessaie : ta correction est conservée.', true); });
+        .catch(function () { E.occupe = false; var e1 = $('#ed-envoi'), e2 = $('#ed-refaire'), e3 = $('#ed-dl'); if (e1) e1.disabled = false; if (e2) e2.disabled = false; if (e3) e3.disabled = false; msg('Envoi impossible pour le moment. Vérifie la connexion et réessaie : ta correction est conservée.', true); });
     }
 
     $('#ed-rec').onclick = function () { if (E.rec) arreter(); else demarrer(); };
 
     /* ----- Fermeture ----- */
     function fermer(sans) {
-      vivant = false; cancelAnimationFrame(raf);
+      vivant = false; cancelAnimationFrame(raf); clearInterval(veille);
       try { if (recorder && E.rec) { recorder.onstop = null; recorder.stop(); } } catch (e) {}
       E.rec = false; arreterCamera();
       try { vd.pause(); vd.removeAttribute('src'); vd.load(); } catch (e) {}
