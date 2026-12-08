@@ -1,5 +1,5 @@
-/* Onglet « Vidéos » : envoi de vidéos d'exécution au coach (actions API media_init, media_liste, media_suppr).
-   Le fichier part directement du téléphone vers Google Drive (session d'envoi ouverte par l'API), dans un dossier privé du client. */
+/* Onglet « Corrections » : liste des vidéos envoyées depuis le logbook et lecture des corrections du coach (actions API media_liste, media_suppr, correction_morceau, correction_vue).
+   L'envoi lui-même est dans envoi.js. */
 (function () {
   'use strict';
   var MAX = 300 * 1024 * 1024;
@@ -39,12 +39,10 @@
 
   function dessiner(v, esc, api) {
     if (!actif()) return;
-    var h = '<h1>Vidéos</h1>';
-    h += '<div class="card"><div class="lib" style="margin-bottom:10px">Pour filmer une série, utilise le bouton « Filmer cette série » dans ton logbook : ton coach reçoit alors tous les détails. Ici, tu peux envoyer une autre vidéo (caméra ou galerie). Tu pourras la rogner avant l’envoi.</div>' +
-      '<label class="lib" for="md-titre">Sujet (facultatif)</label>' +
-      '<input class="md-champ" id="md-titre" type="text" maxlength="80" placeholder="Ex. Squat, question technique" value="' + esc(M.titre) + '">';
+    var h = '<h1>Corrections</h1>';
+    h += '<div class="card"><div class="lib">Pour envoyer une série à ton coach, utilise le bouton « Filmer cette série » dans ton logbook. Tes vidéos envoyées et les corrections de ton coach apparaissent ici.</div>';
     if (M.msg) h += '<div class="' + (M.ko ? 'md-ko ' : '') + 'lib" style="margin-top:6px">' + esc(M.msg) + '</div>';
-    h += '<button class="p" id="md-choisir" style="width:100%;margin-top:12px">Choisir ou filmer une vidéo</button></div>';
+    h += '</div>';
 
     h += '<h2>Mes vidéos envoyées</h2><div class="card">';
     if (M.liste == null) h += '<div class="lib">' + (M.charge ? 'Chargement…' : 'Liste indisponible hors ligne.') + '</div>';
@@ -60,13 +58,6 @@
     h += '</div>';
     v.innerHTML = h;
 
-    var t = v.querySelector('#md-titre');
-    if (t) t.oninput = function () { M.titre = t.value; };
-    var c = v.querySelector('#md-choisir');
-    if (c) c.onclick = function () {
-      M.msg = '';
-      window.envoyerVideo({ api: api, info: function () { return { exo: M.titre }; }, fin: function () { M.titre = ''; M.msg = 'Vidéo envoyée à ton coach.'; M.ko = false; charger(v, esc, api); } });
-    };
     v.querySelectorAll('[data-corr]').forEach(function (b) { b.onclick = function () { lire(b.dataset.corr, b.dataset.src, v, esc, api); }; });
     v.querySelectorAll('[data-x]').forEach(function (b) { b.onclick = function () { M.conf = b.dataset.x; dessiner(v, esc, api); }; });
     v.querySelectorAll('[data-non]').forEach(function (b) { b.onclick = function () { M.conf = null; dessiner(v, esc, api); }; });
@@ -118,50 +109,10 @@
     })(0);
   }
 
-  function barre() {
-    var b = document.getElementById('md-barre'), p = document.getElementById('md-pct');
-    if (b) b.style.width = M.pct + '%';
-    if (p) p.textContent = 'Envoi en cours : ' + M.pct + ' % — garde l’écran allumé';
-  }
-
   function charger(v, esc, api) {
     M.charge = true;
     api({ a: 'media_liste' }).then(function (r) { M.charge = false; M.liste = r.videos || []; if (!M.occupe) dessiner(v, esc, api); })
       .catch(function () { M.charge = false; if (!M.occupe) dessiner(v, esc, api); });
-  }
-
-  function fin(v, esc, api, ok, msg) {
-    M.occupe = false; M.pct = null; M.msg = msg; M.ko = !ok;
-    if (ok) { M.fichier = null; M.titre = ''; }
-    dessiner(v, esc, api);
-    if (ok) charger(v, esc, api);
-  }
-
-  function envoyer(v, esc, api) {
-    var f = M.fichier;
-    if (!f || M.occupe) return;
-    var t = v.querySelector('#md-titre'); if (t) M.titre = t.value;
-    M.occupe = true; M.pct = 0; M.msg = ''; M.ko = false;
-    dessiner(v, esc, api);
-    var type = f.type || 'video/mp4', ext = (f.name.match(/\.([A-Za-z0-9]{2,5})$/) || [])[1] || 'mp4';
-    api({ a: 'media_init', titre: M.titre, type: type, taille: f.size, ext: ext }).then(function (r) {
-      return new Promise(function (ok, ko) {
-        var x = new XMLHttpRequest();
-        x.open('PUT', r.url);
-        x.setRequestHeader('Content-Type', type);
-        x.upload.onprogress = function (e) { if (e.lengthComputable) { M.pct = Math.round(e.loaded * 100 / e.total); barre(); } };
-        x.onload = function () { if (x.status >= 200 && x.status < 300) { var id = ''; try { id = JSON.parse(x.responseText).id || ''; } catch (e) {} ok(id); } else ko({ err: 'ENVOI' }); };
-        x.onerror = function () { ko({ err: 'ENVOI' }); };
-        x.ontimeout = x.onerror;
-        x.send(f);
-      });
-    }).then(function (id) {
-      /* Prévient le coach (e-mail sans nom ni contenu). Si l'identifiant n'est pas lisible, on retrouve la vidéo la plus récente. */
-      var fini = id ? api({ a: 'media_fin', id: id }) : api({ a: 'media_liste' }).then(function (r) { return r.videos && r.videos[0] ? api({ a: 'media_fin', id: r.videos[0].id }) : null; });
-      return fini.catch(function () {}).then(function () { fin(v, esc, api, true, 'Vidéo envoyée à ton coach.'); });
-    }).catch(function (er) {
-      fin(v, esc, api, false, ERREURS[er && er.err] || 'Envoi impossible pour le moment. Vérifie ta connexion et réessaie.');
-    });
   }
 
   window.rendreMedias = function (v, api, esc) {
