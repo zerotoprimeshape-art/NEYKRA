@@ -2,13 +2,17 @@
 (function () {
   'use strict';
   var CLE = 'nk_repas', CLE_J = 'nk_repas_jour';
-  var R = { data: null, jour: null, charge: false, edit: null, res: [], msg: '', occupe: false };
+  var R = { data: null, jour: null, charge: false, edit: null, res: [], msg: '', occupe: false, recettes: [], conf: null };
+  try { R.recettes = JSON.parse(localStorage.getItem('nk_recettes') || '[]') || []; } catch (e) {}
   try { R.data = JSON.parse(localStorage.getItem(CLE) || 'null'); } catch (e) {}
 
   var st = document.createElement('style');
   st.textContent =
-    'nav#tabs:has([data-t="bilan"]:not([hidden])){grid-template-columns:repeat(7,minmax(0,1fr))}' +
-    'nav#tabs button{font-size:11.5px}' +
+    'nav#tabs:has([data-t="bilan"]:not([hidden])){grid-template-columns:repeat(5,minmax(0,1fr))}' +
+    '.rp-tete{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}.rp-tete h1{margin:0}' +
+    '.rp-x{flex:none;width:44px;height:44px;margin:-6px -6px 0 0;background:none;border:0;border-radius:12px;color:var(--mut);font:700 20px var(--font)}' +
+    '.rp-conf{margin:10px 0;padding:12px;background:var(--card2);border:1px solid var(--acc);border-radius:12px;line-height:1.4}' +
+    '.rp-mac{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-top:10px}.rp-mac .prog{margin:4px 0 2px}' +
     '.rp-ligne{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;box-sizing:border-box;min-height:52px;padding:10px 0;background:none;border:0;border-bottom:1px solid var(--line);color:var(--txt);text-align:left;font:600 16px var(--font)}' +
     '.rp-ajout{display:block;width:100%;min-height:48px;margin-top:8px;background:none;border:1px dashed var(--line);border-radius:12px;color:var(--acc2);font:700 15px var(--font)}' +
     '.rp-fond{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:20;display:flex;align-items:flex-end}' +
@@ -28,6 +32,7 @@
     for (var i = 0; i < jours.length; i++) if (String(jours[i].nom).toLowerCase().indexOf(n) === 0) return i;
     return 0;
   }
+  function fk(s) { return String(s == null ? '' : s).replace(/KCAL/g, 'kcal'); }
   function sauve() { try { localStorage.setItem(CLE, JSON.stringify(R.data)); } catch (e) {} }
   function toast(t) { var el = document.querySelector('#toast'); if (!el) return; el.textContent = t; el.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(function () { el.hidden = true; }, 3500); }
   function actif() { var b = document.querySelector('#tabs button.on'); return b && b.dataset.t === 'repas'; }
@@ -41,18 +46,30 @@
 
   function resume(esc, j) {
     var t = j.totaux, o = j.objectifs;
-    return '<div class="card"><div class="lib">Calories du jour</div><div style="font-weight:800;font-size:22px">' + esc(t.kcal || '0 kcal') + '</div>' +
-      '<div class="lib">Objectif : ' + esc(o.kcal || '—') + '</div>' + barre(t.kcal, o.kcal) +
-      '<div class="lib" style="margin-top:8px">' + esc(t.p || '—') + ' P · ' + esc(t.g || '—') + ' G · ' + esc(t.l || '—') + ' L</div></div>';
+    var mac = [['p', 'Protéines'], ['g', 'Glucides'], ['l', 'Lipides']].map(function (d) {
+      return '<div><div class="lib">' + d[1] + '</div><div style="font-weight:700">' + esc(fk(t[d[0]]) || '—') + '</div><div class="lib">/ ' + esc(fk(o[d[0]]) || '—') + '</div>' + barre(t[d[0]], o[d[0]]).replace(/<span.*$/, '') + '</div>';
+    }).join('');
+    return '<div class="card"><div class="lib">Calories du jour</div><div style="font-weight:800;font-size:22px">' + esc(fk(t.kcal) || '0 kcal') + '</div>' +
+      '<div class="lib">Objectif : ' + esc(fk(o.kcal) || '—') + '</div>' + barre(t.kcal, o.kcal) + '<div class="rp-mac">' + mac + '</div></div>';
   }
 
   function carte(esc, s, lecture) {
-    var h = '<div class="card"><h1>' + esc(s.label || 'Repas') + '</h1>';
-    if (s.recette || s.total) h += '<div class="lib">' + esc(s.recette || '') + (s.total ? ' · ' + esc(s.total) : '') + '</div>';
+    var vide = !s.items.length && !s.recette;
+    var h = '<div class="card"><div class="rp-tete"><div><h1>' + esc(s.label || 'Repas') + '</h1>';
+    if (s.recette || s.total) h += '<div class="lib">' + esc(s.recette || '') + (s.recette && s.total ? ' · ' : '') + esc(fk(s.total || '')) + '</div>';
+    h += '</div>' + (!lecture && !vide ? '<button class="rp-x" data-vider="' + s.m + '" aria-label="Effacer ce repas" title="Effacer ce repas">✕</button>' : '') + '</div>';
+    if (!lecture && R.conf && R.conf.m === s.m) {
+      h += '<div class="rp-conf">' + (R.conf.k === 'vider' ? 'Effacer tous les aliments de ce repas ?' : 'Remplacer les aliments de ce repas par « ' + esc(R.conf.nom) + ' » ?') +
+        '<div class="rp-act"><button class="s" data-conf="non">Annuler</button><button class="p" data-conf="oui"' + (R.occupe ? ' disabled' : '') + '>' + (R.conf.k === 'vider' ? 'Effacer' : 'Remplacer') + '</button></div></div>';
+    }
+    if (!lecture && R.recettes.length) {
+      h += '<label class="log-choix" style="margin:8px 0"><span>Recette</span><select data-rec="' + s.m + '"><option value="">Insérer une recette…</option>' +
+        R.recettes.map(function (n) { return '<option value="' + esc(n) + '">' + esc(n) + '</option>'; }).join('') + '</select></label>';
+    }
     h += s.items.map(function (it) {
       var unite = s.m === 0 ? '' : ' g/ml';
       var corps = '<span>' + esc(it.a) + (it.note ? '<br><span class="lib">' + esc(it.note) + '</span>' : '') + '</span>' +
-        '<span style="text-align:right;white-space:nowrap">' + esc(it.qa || it.q) + unite + '<br><span class="lib">' + esc(it.kcal) + '</span></span>';
+        '<span style="text-align:right;white-space:nowrap">' + esc(it.qa || it.q) + unite + '<br><span class="lib">' + esc(fk(it.kcal)) + '</span></span>';
       return lecture ? '<div class="rp-ligne">' + corps + '</div>' : '<button class="rp-ligne" data-m="' + s.m + '" data-n="' + it.n + '">' + corps + '</button>';
     }).join('');
     if (!lecture && s.libre >= 0) h += '<button class="rp-ajout" data-m="' + s.m + '" data-n="' + s.libre + '">+ Ajouter un aliment</button>';
@@ -79,6 +96,7 @@
     h += '<div class="lib">Quantité (g / ml)</div><input id="rp-qte" type="number" inputmode="decimal" min="1" step="any" placeholder="Ex. 150" value="' + esc(e.q) + '">';
     h += '<div class="lib">Note (facultatif)</div><input id="rp-note" type="text" maxlength="80" placeholder="Ex. cuit, marque…" value="' + esc(e.note) + '">';
     h += '<div class="rp-act"><button class="s" id="rp-annuler">Annuler</button><button class="p" id="rp-ok"' + (R.occupe ? ' disabled' : '') + '>Enregistrer</button></div>';
+    if (!e.existe) h += '<button class="s" id="rp-suite" style="width:100%;margin-top:8px"' + (R.occupe ? ' disabled' : '') + '>Enregistrer et ajouter un autre</button>';
     if (e.existe) h += '<button class="s" id="rp-suppr" style="width:100%;margin-top:8px"' + (R.occupe ? ' disabled' : '') + '>Supprimer cet aliment</button>';
     return h + '</div></div>';
   }
@@ -88,7 +106,7 @@
     if (!d || !d.jours || !d.jours.length) { v.innerHTML = '<h1>Mes repas</h1><div class="vide">' + (R.charge ? 'Chargement…' : 'Repas indisponibles hors ligne.') + '</div>'; return; }
     if (R.jour == null || R.jour >= d.jours.length) { R.jour = parseInt(localStorage.getItem(CLE_J), 10); if (isNaN(R.jour) || R.jour >= d.jours.length) R.jour = aujourdhui(d.jours); }
     var pause = !d.semaine;
-    var h = '<h1>Mes repas</h1>';
+    var h = '<div class="rp-tete"><h1>Mes repas</h1><button class="s" id="rp-maj" style="min-height:40px;padding:0 14px" aria-label="Actualiser">↻</button></div>';
     h += pause ? '<div class="pause">Semaine clôturée. Ton coach prépare la suivante : la saisie reprendra dès son ouverture.</div>' : '<div class="lib">' + esc(/^\d+$/.test(String(d.semaine)) ? 'Semaine ' + d.semaine : d.semaine) + ' · touche un aliment pour le modifier</div>';
     h += '<div style="display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin:12px 0">' + d.jours.map(function (j, i) {
       return '<button data-j="' + i + '" class="s" style="min-height:44px;padding:0;font-size:13px;' + (i === R.jour ? 'background:var(--btn);color:#fff' : '') + '">' + esc(nomCourt(j.nom)) + '</button>';
@@ -122,6 +140,21 @@
           .catch(function (e) { toast(e && e.err === 'PAUSE' ? 'Semaine clôturée : choix impossible.' : e && e.err === 'ARCHIVE' ? 'Semaine déjà clôturée.' : 'Enregistrement impossible. Vérifie ta connexion.'); charger(esc, api, true); });
       };
     });
+    var btnMaj = v.querySelector('#rp-maj'); if (btnMaj) btnMaj.onclick = function () { charger(esc, api, true); toast('Actualisation…'); };
+    v.querySelectorAll('[data-vider]').forEach(function (b) { b.onclick = function () { R.conf = { k: 'vider', m: +b.dataset.vider }; dessiner(v, esc, api); }; });
+    v.querySelectorAll('select[data-rec]').forEach(function (sel) {
+      sel.onchange = function () {
+        if (!sel.value) return;
+        var m = +sel.dataset.rec, sec = R.data.jours[R.jour].sections[m];
+        if (sec.items.length) { R.conf = { k: 'recette', m: m, nom: sel.value }; dessiner(v, esc, api); } else appliquer(v, esc, api, 'repas_recette', m, sel.value);
+      };
+    });
+    v.querySelectorAll('[data-conf]').forEach(function (b) {
+      b.onclick = function () {
+        var c = R.conf; if (b.dataset.conf !== 'oui') { R.conf = null; dessiner(v, esc, api); return; }
+        appliquer(v, esc, api, c.k === 'vider' ? 'repas_vider' : 'repas_recette', c.m, c.nom);
+      };
+    });
     if (!R.edit) return;
     var q = v.querySelector('#rp-q'), minuteur = null;
     q.oninput = function () {
@@ -140,10 +173,17 @@
       var qte = num(v.querySelector('#rp-qte').value), note = v.querySelector('#rp-note').value;
       if (!R.edit.aliment) { toast('Choisis un aliment dans la liste.'); return; }
       if (qte == null || !(qte > 0) || qte > 5000) { toast('Indique une quantité valide (en g ou ml).'); return; }
-      envoyer(v, esc, api, R.edit.aliment, qte, note);
+      envoyer(v, esc, api, R.edit.aliment, qte, note, false);
+    };
+    var suite = v.querySelector('#rp-suite');
+    if (suite) suite.onclick = function () {
+      var qte = num(v.querySelector('#rp-qte').value), note = v.querySelector('#rp-note').value;
+      if (!R.edit.aliment) { toast('Choisis un aliment dans la liste.'); return; }
+      if (qte == null || !(qte > 0) || qte > 5000) { toast('Indique une quantité valide (en g ou ml).'); return; }
+      envoyer(v, esc, api, R.edit.aliment, qte, note, true);
     };
     var sup = v.querySelector('#rp-suppr');
-    if (sup) sup.onclick = function () { envoyer(v, esc, api, '', '', ''); };
+    if (sup) sup.onclick = function () { envoyer(v, esc, api, '', '', '', false); };
   }
 
   function liaisonRes(v, esc) {
@@ -161,16 +201,36 @@
     liaisonRes(v, esc);
   }
 
-  function envoyer(v, esc, api, aliment, qte, note) {
+  var ERREURS = { SEMAINE: 'La semaine a changé : recharge de l’écran.', PAUSE: 'Semaine clôturée : saisie impossible.', PROTEGE: 'Ce repas contient une cellule protégée.', QUANTITE: 'Quantité invalide.', ALIMENT: 'Aliment introuvable : choisis-le dans la liste.', RECETTE: 'Recette introuvable.', VIDE: 'Cette recette ne contient aucun aliment.' };
+
+  function envoyer(v, esc, api, aliment, qte, note, suite) {
     var e = R.edit;
     R.occupe = true; dessiner(v, esc, api);
     api({ a: 'repas_ecrire', sem: R.data.semaine, j: e.j, m: e.m, n: e.n, aliment: aliment, q: qte, note: note }).then(function (r) {
-      R.data.jours[e.j] = r.jour; sauve(); R.occupe = false; R.edit = null; toast(aliment ? 'Aliment enregistré' : 'Aliment supprimé'); relire(v, esc, api);
+      R.data.jours[e.j] = r.jour; sauve(); R.occupe = false; R.edit = null;
+      var sec = r.jour.sections[e.m];
+      if (suite && sec.libre >= 0) {
+        R.edit = { j: e.j, m: e.m, n: sec.libre, label: e.label, existe: false, aliment: '', q: '', note: '', recherche: '' }; R.res = []; R.msg = '';
+        toast('Aliment enregistré · ajoute le suivant');
+      } else toast(aliment ? 'Aliment enregistré' : 'Aliment supprimé');
+      relire(v, esc, api);
     }).catch(function (er) {
       R.occupe = false;
-      var m = { SEMAINE: 'La semaine a changé : recharge de l’écran.', PAUSE: 'Semaine clôturée : saisie impossible.', PROTEGE: 'Cette ligne est protégée.', QUANTITE: 'Quantité invalide.', ALIMENT: 'Aliment introuvable : choisis-le dans la liste.' }[er && er.err] || 'Enregistrement impossible. Vérifie ta connexion et réessaie.';
-      toast(m);
+      toast(ERREURS[er && er.err] || 'Enregistrement impossible. Vérifie ta connexion et réessaie.');
       if (er && (er.err === 'SEMAINE' || er.err === 'PAUSE')) { R.edit = null; charger(esc, api, true); } else relire(v, esc, api);
+    });
+  }
+
+  function appliquer(v, esc, api, action, m, nom) {
+    var j = R.jour;
+    R.occupe = true; dessiner(v, esc, api);
+    api({ a: action, sem: R.data.semaine, j: j, m: m, recette: nom }).then(function (r) {
+      R.data.jours[j] = r.jour; sauve(); R.occupe = false; R.conf = null;
+      toast(action === 'repas_vider' ? 'Repas effacé' : 'Recette insérée'); relire(v, esc, api);
+    }).catch(function (er) {
+      R.occupe = false; R.conf = null;
+      toast(ERREURS[er && er.err] || 'Opération impossible. Vérifie ta connexion et réessaie.');
+      if (er && (er.err === 'SEMAINE' || er.err === 'PAUSE')) charger(esc, api, true); else relire(v, esc, api);
     });
   }
 
@@ -185,9 +245,15 @@
     }).catch(function () { R.charge = false; if (!R.data && actif()) relire(null, esc, api); });
   }
 
+  function chargerRecettes(api, esc) {
+    api({ a: 'recettes' }).then(function (j) { R.recettes = j.recettes || []; try { localStorage.setItem('nk_recettes', JSON.stringify(R.recettes)); } catch (e) {} if (!R.edit && !R.conf && R.recettes.length) relire(null, esc, api); }).catch(function () {});
+  }
+
   window.rendreRepas = function (v, api, esc) {
     window.__nkApi = api;
+    R.charge = true; R.conf = null;
     dessiner(v, esc, api);
     charger(esc, api, false);
+    if (!R.recettes.length) chargerRecettes(api, esc);
   };
 })();
