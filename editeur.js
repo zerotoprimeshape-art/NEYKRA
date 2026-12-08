@@ -11,6 +11,7 @@
   st.textContent =
     '.ed{position:fixed;inset:0;z-index:30;background:#0b0c0d;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}' +
     '.ed-haut{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 12px;color:#fff}' +
+    '.ed-info{white-space:pre-line;font-size:13px;color:var(--mut);padding:0 12px 6px;max-height:84px;overflow:auto}' +
     '.ed-zone{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;background:#000;position:relative}' +
     '.ed-zone canvas,.ed-zone video.ed-apercu{max-width:100%;max-height:100%;touch-action:none;background:#000}' +
     '.ed-bas{padding:8px 12px 10px;display:grid;gap:8px}' +
@@ -46,6 +47,7 @@
         '<div class="lib" id="ed-msg">Dessine sur la vidéo, puis appuie sur Enregistrer et explique à voix haute : tout est capturé dans une seule vidéo.</div>' +
       '</div>';
     document.body.appendChild(ov);
+    if (cfg.info) { var di = document.createElement('div'); di.className = 'ed-info'; di.textContent = cfg.info; ov.insertBefore(di, ov.children[1]); }
     var $ = function (s) { return ov.querySelector(s); };
 
     var c = $('#ed-c'), ctx = c.getContext('2d');
