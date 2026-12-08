@@ -300,6 +300,9 @@
     $('#ed-cam').onchange = function () { E.cam = this.checked; };
     function barreVitesse() {
       $('#ed-vit').innerHTML = '<span class="lib" style="margin-right:2px">Vitesse</span>' + VITESSES.map(function (v) { return '<button data-v="' + v + '"' + (E.vit === v ? ' class="on"' : '') + '>' + (v < 1 ? '÷' + (1 / v) : '×' + v).replace('.', ',') + '</button>'; }).join('');
+      $('#ed-vit').insertAdjacentHTML('beforeend', '<button id="ed-i-" aria-label="Image précédente">‹ Image</button><button id="ed-i+" aria-label="Image suivante">Image ›</button>');
+      function pas(d) { vd.pause(); vd.currentTime = Math.max(0, Math.min(vd.duration || 0, vd.currentTime + d / 30)); }
+      $('#ed-i-').onclick = function () { pas(-1); }; $('#ed-i+').onclick = function () { pas(1); };
       ov.querySelectorAll('[data-v]').forEach(function (b) { b.onclick = function () { E.vit = Number(b.dataset.v); vd.playbackRate = E.vit; barreVitesse(); }; });
     }
     barreVitesse();
