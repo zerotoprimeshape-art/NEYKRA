@@ -86,7 +86,7 @@
         var id = e.dataset.editer, L = T.lecture[id];
         if (!L || !L.url || !window.ouvrirEditeur) return;
         var xi = (T.liste || []).filter(function (y) { return y.id === id; })[0] || {};
-        window.ouvrirEditeur({ url: L.url, info: xi.desc || '', envoyer: function (blob, type, prog) { return envoyerCorrection(id, blob, type, prog); }, fin: function () { T.msg[id] = { t: 'Correction envoyée : le client voit le bouton « Consulter la correction ».', ko: false }; charger(); } });
+        window.ouvrirEditeur({ url: L.url, info: xi.desc || '', taille: xi.taille || 0, envoyer: function (blob, type, prog) { return envoyerCorrection(id, blob, type, prog); }, fin: function () { T.msg[id] = { t: 'Correction envoyée : le client voit le bouton « Consulter la correction ».', ko: false }; charger(); } });
       };
     });
     vue.querySelectorAll('[data-joindre]').forEach(function (e) {
