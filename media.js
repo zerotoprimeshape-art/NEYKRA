@@ -40,7 +40,7 @@
   function dessiner(v, esc, api) {
     if (!actif()) return;
     var h = '<h1>Corrections</h1>';
-    h += '<div class="card"><div class="lib">Pour envoyer une série à ton coach, utilise le bouton « Filmer cette série » dans ton logbook. Tes vidéos envoyées et les corrections de ton coach apparaissent ici.</div>';
+    h += '<div class="card"><div class="lib">Pour envoyer une série à ton coach, utilise le bouton « Filmer cette série » dans ton logbook. Tes vidéos envoyées et les corrections de ton coach apparaissent ici.</div><div class="lib" style="margin-top:8px">Conseil de tournage : filme en 1080p à 30 i/s (iPhone : Réglages › Appareil photo › Enregistrer une vidéo). L’envoi est plus rapide et ton coach reçoit une vidéo plus fluide. Cadre-toi en entier, de profil ou de face selon l’exercice, téléphone fixe.</div>';
     if (M.msg) h += '<div class="' + (M.ko ? 'md-ko ' : '') + 'lib" style="margin-top:6px">' + esc(M.msg) + '</div>';
     h += '</div>';
 
