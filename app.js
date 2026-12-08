@@ -131,7 +131,7 @@
     document.querySelectorAll('#tabs button').forEach(function (b) { b.classList.toggle('on', b.dataset.t === S.tab); });
     if (!S.etat) { if (TOKEN) v.innerHTML = '<div class="vide">Chargement…</div>'; return; }
     if (S.tab === 'bilan') return rendreBilan(v);
-    if (S.tab === 'medias') return rendreAcademie(v);
+    if (S.tab === 'medias') return window.rendreMedias ? window.rendreMedias(v, api, esc) : rendreAcademie(v);
     if (S.tab === 'histo') return rendreHisto(v);
     if (S.tab === 'plan') return window.rendrePlan ? window.rendrePlan(v, api, esc) : null;
     if (S.tab === 'repas') return window.rendreRepas ? window.rendreRepas(v, api, esc) : null;
@@ -528,7 +528,7 @@
   document.querySelectorAll('#tabs button').forEach(function (b) { b.onclick = function () { S.tab = b.dataset.t; rendre(); scrollTo(0, 0); }; });
   document.addEventListener('visibilitychange', function () { if (!document.hidden) { tic(); vider(); } });
 
-  $('[data-t="medias"]').textContent = 'Académie';
+  $('[data-t="medias"]').textContent = 'Vidéos';
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {});
   charger(false);
 })();
