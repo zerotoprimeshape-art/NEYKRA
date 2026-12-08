@@ -158,11 +158,25 @@
     return h;
   }
 
+  function progressionSeance(seance) {
+    var series = seance.exos.flatMap(function (exercice) { return exercice.series; });
+    return series.length ? Math.round(series.filter(fait).length / series.length * 100) : 0;
+  }
+
   function rendreExo(v) {
     var D = S.data, ex = D.exos[S.e]; if (!ex) { S.e = 0; ex = D.exos[0]; }
-    var nbF = ex.series.filter(fait).length;
-    var h = '<div class="row"><div class="grow"><h2>' + esc(D.titre || 'Séance') + ' · exercice ' + (S.e + 1) + '/' + D.exos.length + '</h2></div><button class="s" id="chg" style="min-height:40px;padding:0 12px;font-size:14px">Changer</button></div>';
-    h += '<div class="prog"><i style="width:' + Math.round((S.e + (nbF / ex.series.length)) / D.exos.length * 100) + '%"></i></div>';
+    if (!ex) return rendreChoix(v);
+    var h = '<div class="row"><label class="f grow"><span>Séance</span><select id="log-seance">' +
+      S.etat.seances.map(function (seance) {
+        return '<option value="' + seance.i + '"' + (+seance.i === S.s ? ' selected' : '') + '>' +
+          esc(seance.titre || 'Séance ' + (+seance.i + 1)) + '</option>';
+      }).join('') + '</select></label></div>';
+    h += '<label class="f"><span>Exercice prévu</span><select id="log-exercice">' +
+      D.exos.map(function (item, i) {
+        return '<option value="' + i + '"' + (i === S.e ? ' selected' : '') + '>' +
+          (i + 1) + '. ' + esc(item.nom) + '</option>';
+      }).join('') + '</select></label>';
+    h += '<div class="prog" aria-label="Progression des séries"><i style="width:' + progressionSeance(D) + '%"></i></div>';
     if (enPause()) h += '<div class="pause">Semaine clôturée. Ton coach prépare la suivante : la saisie reprendra dès son ouverture.</div>';
     h += '<h1>' + esc(ex.nom) + '</h1>';
     h += '<div class="tags">' + (ex.muscle ? '<span class="tag">' + esc(ex.muscle) + '</span>' : '') + (ex.variante ? '<span class="tag">' + esc(ex.variante) + '</span>' : '') + '</div>';
@@ -184,7 +198,10 @@
     h += '<div class="nav"><button class="s" id="prec"' + (S.e === 0 ? ' disabled' : '') + '>← Précédent</button><button class="p" id="suiv">' + (S.e >= D.exos.length - 1 ? 'Terminer' : 'Suivant →') + '</button></div>';
     v.innerHTML = h;
 
-    $('#chg').onclick = function () { S.s = null; S.data = null; S.vid = -1; rendre(); };
+    $('#log-seance').onchange = function () { choisirSeance(+this.value); scrollTo(0, 0); };
+    $('#log-exercice').onchange = function () {
+      S.e = +this.value; LS.s('nk_e', S.e); S.vid = -1; rendre(); scrollTo(0, 0);
+    };
     var vd = $('#vid');
     if (vd) vd.addEventListener('toggle', function () {
       S.vid = vd.open ? ex.e : -1;
@@ -210,7 +227,7 @@
         b.parentNode.querySelector('.serie').classList.add('ok');
         b.textContent = 'Série enregistrée · relancer le repos';
         var pg = document.querySelector('.prog i');
-        if (pg) pg.style.width = Math.round((S.e + (ex.series.filter(fait).length / ex.series.length)) / D.exos.length * 100) + '%';
+        if (pg) pg.style.width = progressionSeance(D) + '%';
       };
     });
     $('#rem').onchange = function () { ex.remarque = this.value; sauver([{ e: ex.e, c: 'rem', v: this.value }]); };
@@ -226,7 +243,7 @@
     D.exos.forEach(function (ex, i) {
       var f = ex.series.filter(fait).length; tot += ex.series.length; fts += f;
       ex.series.forEach(function (x) { if (fait(x) && x.kg != null) ton += x.reps * x.kg; });
-      h += '<div class="card row" data-i="' + i + '" style="cursor:pointer"><div class="grow"><b>' + esc(ex.nom) + '</b><div class="lib">' + f + '/' + ex.series.length + ' séries</div></div><span class="tag">' + (f === ex.series.length ? 'Fait' : 'Ouvrir') + '</span></div>';
+      h += '<div class="card row" data-i="' + i + '" style="cursor:pointer"><div class="grow"><b>' + (i + 1) + '. ' + esc(ex.nom) + '</b><div class="lib">' + f + '/' + ex.series.length + ' séries</div></div><span class="tag">' + (f === ex.series.length ? 'Fait' : 'Ouvrir') + '</span></div>';
     });
     h += '<div class="card"><h2>Bilan de la séance</h2><div><b>' + fts + '</b> / ' + tot + ' séries · tonnage <b>' + Math.round(ton).toLocaleString('fr-FR') + ' kg</b></div></div>';
     h += '<button class="s" id="rl" style="width:100%">Actualiser depuis le serveur</button>';
