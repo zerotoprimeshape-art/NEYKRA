@@ -546,7 +546,7 @@
   document.querySelectorAll('#tabs button').forEach(function (b) { b.onclick = function () { S.tab = b.dataset.t; rendre(); scrollTo(0, 0); }; });
   document.addEventListener('visibilitychange', function () { if (!document.hidden) { tic(); vider(); } });
 
-  $('[data-t="medias"]').textContent = 'Vidéos';
+  $('[data-t="medias"]').textContent = 'Corrections';
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {});
   charger(false);
 })();
