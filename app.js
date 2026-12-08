@@ -158,6 +158,40 @@
     return h;
   }
 
+  var echauffements = [
+    { titre: 'Échauffement haut du corps', mouvements: [] },
+    { titre: 'Échauffement bas du corps', mouvements: [] },
+    { titre: 'Montée en gamme', mouvements: [] }
+  ];
+
+  function echauffementHtml() {
+    return '<details id="echauffement"><summary>Avant la séance</summary>' +
+      echauffements.map(function (routine) {
+        return '<details><summary>' + esc(routine.titre) + '</summary>' +
+          (routine.mouvements.length ? routine.mouvements.map(function (mouvement) {
+            var id = ytId(mouvement.video);
+            return '<div class="card"><h2>' + esc(mouvement.titre) + '</h2>' +
+              (id ? '<div data-echauffement-video="' + esc(mouvement.video) + '"></div>' : '') +
+              (mouvement.consigne ? '<p class="notes">' + esc(mouvement.consigne) + '</p>' : '') + '</div>';
+          }).join('') : '<p class="notes">Vidéo à venir.</p>') + '</details>';
+      }).join('') + '</details>';
+  }
+
+  function connecterEchauffement(v) {
+    var panneau = v.querySelector('#echauffement');
+    panneau.querySelectorAll('details').forEach(function (routine) {
+      routine.addEventListener('toggle', function () {
+        routine.querySelectorAll('[data-echauffement-video]').forEach(function (lecteur) {
+          var url = lecteur.dataset.echauffementVideo;
+          lecteur.innerHTML = routine.open && panneau.open ? videoHtml(url, ytId(url)) : '';
+        });
+      });
+    });
+    panneau.addEventListener('toggle', function () {
+      if (!panneau.open) panneau.querySelectorAll('details').forEach(function (routine) { routine.open = false; });
+    });
+  }
+
   function progressionSeance(seance) {
     var series = seance.exos.flatMap(function (exercice) { return exercice.series; });
     return series.length ? Math.round(series.filter(fait).length / series.length * 100) : 0;
@@ -178,6 +212,7 @@
       }).join('') + '</select></label>';
     h += '<div class="prog" aria-label="Progression des séries"><i style="width:' + progressionSeance(D) + '%"></i></div>';
     if (enPause()) h += '<div class="pause">Semaine clôturée. Ton coach prépare la suivante : la saisie reprendra dès son ouverture.</div>';
+    h += echauffementHtml();
     h += '<h1>' + esc(ex.nom) + '</h1>';
     h += '<div class="tags">' + (ex.muscle ? '<span class="tag">' + esc(ex.muscle) + '</span>' : '') + (ex.variante ? '<span class="tag">' + esc(ex.variante) + '</span>' : '') + '</div>';
     var yid = ytId(ex.video);
@@ -198,6 +233,7 @@
     h += '<div class="nav"><button class="s" id="prec"' + (S.e === 0 ? ' disabled' : '') + '>← Précédent</button><button class="p" id="suiv">' + (S.e >= D.exos.length - 1 ? 'Terminer' : 'Suivant →') + '</button></div>';
     v.innerHTML = h;
 
+    connecterEchauffement(v);
     $('#log-seance').onchange = function () { choisirSeance(+this.value); scrollTo(0, 0); };
     $('#log-exercice').onchange = function () {
       S.e = +this.value; LS.s('nk_e', S.e); S.vid = -1; rendre(); scrollTo(0, 0);
