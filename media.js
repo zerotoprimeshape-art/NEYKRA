@@ -40,15 +40,11 @@
   function dessiner(v, esc, api) {
     if (!actif()) return;
     var h = '<h1>Vidéos</h1>';
-    h += '<div class="card"><div class="lib" style="margin-bottom:10px">Envoie une vidéo d’exécution à ton coach pour qu’il corrige ta technique. Elle reste privée : seuls toi et ton coach y avez accès.</div>' +
-      '<label class="lib" for="md-titre">Exercice et série (facultatif)</label>' +
-      '<input class="md-champ" id="md-titre" type="text" maxlength="80" placeholder="Ex. Squat, série 2" value="' + esc(M.titre) + '"' + (M.occupe ? ' disabled' : '') + '>' +
-      '<input id="md-fic" type="file" accept="video/*" hidden>' +
-      '<button class="s" id="md-choisir" style="width:100%"' + (M.occupe ? ' disabled' : '') + '>' + (M.fichier ? 'Choisir une autre vidéo' : 'Choisir ou filmer une vidéo') + '</button>';
-    if (M.fichier) h += '<div class="md-nom" style="margin-top:10px">' + esc(M.fichier.name) + '<br><span class="lib">' + taille(M.fichier.size) + '</span></div>';
-    if (M.pct != null) h += '<div class="md-barre"><i id="md-barre" style="width:' + M.pct + '%"></i></div><div class="lib" id="md-pct">Envoi en cours : ' + M.pct + ' % — garde l’écran allumé</div>';
-    if (M.msg) h += '<div class="' + (M.ko ? 'md-ko ' : '') + 'lib" style="margin-top:10px">' + esc(M.msg) + '</div>';
-    h += '<button class="p" id="md-envoyer" style="width:100%;margin-top:12px"' + (!M.fichier || M.occupe ? ' disabled' : '') + '>' + (M.occupe ? 'Envoi en cours…' : 'Envoyer à mon coach') + '</button></div>';
+    h += '<div class="card"><div class="lib" style="margin-bottom:10px">Pour filmer une série, utilise le bouton « Filmer cette série » dans ton logbook : ton coach reçoit alors tous les détails. Ici, tu peux envoyer une autre vidéo (caméra ou galerie). Tu pourras la rogner avant l’envoi.</div>' +
+      '<label class="lib" for="md-titre">Sujet (facultatif)</label>' +
+      '<input class="md-champ" id="md-titre" type="text" maxlength="80" placeholder="Ex. Squat, question technique" value="' + esc(M.titre) + '">';
+    if (M.msg) h += '<div class="' + (M.ko ? 'md-ko ' : '') + 'lib" style="margin-top:6px">' + esc(M.msg) + '</div>';
+    h += '<button class="p" id="md-choisir" style="width:100%;margin-top:12px">Choisir ou filmer une vidéo</button></div>';
 
     h += '<h2>Mes vidéos envoyées</h2><div class="card">';
     if (M.liste == null) h += '<div class="lib">' + (M.charge ? 'Chargement…' : 'Liste indisponible hors ligne.') + '</div>';
@@ -66,19 +62,11 @@
 
     var t = v.querySelector('#md-titre');
     if (t) t.oninput = function () { M.titre = t.value; };
-    var f = v.querySelector('#md-fic'), c = v.querySelector('#md-choisir');
-    if (c) c.onclick = function () { f.click(); };
-    if (f) f.onchange = function () {
-      var x = f.files && f.files[0];
-      if (!x) return;
-      M.msg = ''; M.ko = false;
-      if (x.type && x.type.indexOf('video/') !== 0) { M.fichier = null; M.msg = ERREURS.TYPE; M.ko = true; }
-      else if (x.size > MAX) { M.fichier = null; M.msg = ERREURS.TAILLE; M.ko = true; }
-      else M.fichier = x;
-      dessiner(v, esc, api);
+    var c = v.querySelector('#md-choisir');
+    if (c) c.onclick = function () {
+      M.msg = '';
+      window.envoyerVideo({ api: api, info: function () { return { exo: M.titre }; }, fin: function () { M.titre = ''; M.msg = 'Vidéo envoyée à ton coach.'; M.ko = false; charger(v, esc, api); } });
     };
-    var e = v.querySelector('#md-envoyer');
-    if (e) e.onclick = function () { envoyer(v, esc, api); };
     v.querySelectorAll('[data-corr]').forEach(function (b) { b.onclick = function () { lire(b.dataset.corr, b.dataset.src, v, esc, api); }; });
     v.querySelectorAll('[data-x]').forEach(function (b) { b.onclick = function () { M.conf = b.dataset.x; dessiner(v, esc, api); }; });
     v.querySelectorAll('[data-non]').forEach(function (b) { b.onclick = function () { M.conf = null; dessiner(v, esc, api); }; });
