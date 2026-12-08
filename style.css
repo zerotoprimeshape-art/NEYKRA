@@ -39,6 +39,9 @@ details summary{color:var(--acc);font-weight:700;padding:8px 0;min-height:44px}
 .serie .info b{color:var(--acc2)}
 label.f{display:block;position:relative}
 label.f span{position:absolute;top:6px;left:12px;font-size:11px;color:var(--mut)}
+.log-choix{display:grid;gap:6px;min-width:0;margin-bottom:10px}
+.log-choix span{color:var(--mut);font-size:13px}
+.log-choix select{box-sizing:border-box;width:100%;min-width:0;min-height:44px;padding:8px 12px;color:var(--txt);background:var(--card2);border:1px solid var(--line);border-radius:12px;font:600 16px var(--font);color-scheme:dark}
 input,textarea{width:100%;background:var(--card2);border:1px solid var(--line);border-radius:12px;color:var(--txt);font:600 18px var(--font);padding:22px 12px 8px;min-height:56px;font-variant-numeric:tabular-nums}
 textarea{padding:12px;font-weight:500;font-size:16px;min-height:90px;resize:vertical}
 input:focus,textarea:focus{outline:2px solid var(--acc);border-color:transparent}
