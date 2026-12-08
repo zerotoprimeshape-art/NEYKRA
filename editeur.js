@@ -3,6 +3,7 @@
 (function () {
   'use strict';
   var COULEURS = ['#ff3b30', '#ffd60a', '#0770F9', '#ffffff'];
+  var VITESSES = [0.25, 0.5, 1, 2];
   var OUTILS = [['stylo', 'Stylo'], ['fleche', 'Flèche'], ['cercle', 'Cercle']];
   var MIMES = ['video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm'];
 
@@ -29,7 +30,7 @@
   function fmt(s) { s = Math.max(0, Math.floor(s || 0)); return Math.floor(s / 60) + ':' + ('0' + (s % 60)).slice(-2); }
 
   window.ouvrirEditeur = function (cfg) {
-    var E = { outil: 'stylo', couleur: COULEURS[0], traits: [], cour: null, penVu: false, cam: true, rec: false, t0: 0, blob: null, apercuUrl: '', occupe: false, conf: false };
+    var E = { outil: 'stylo', couleur: COULEURS[0], traits: [], vit: 1, cour: null, penVu: false, cam: true, rec: false, t0: 0, blob: null, apercuUrl: '', occupe: false, conf: false };
     var vivant = true, raf = 0, recorder = null, chunks = [], camStream = null, camVid = null, mime = '', verrou = null, W = 0, H = 0;
 
     var ov = document.createElement('div');
@@ -40,6 +41,7 @@
       '<div class="ed-bas" id="ed-bas">' +
         '<div class="ed-ligne" id="ed-outils"></div>' +
         '<div class="ed-ligne"><button id="ed-pp" style="min-width:56px">▶</button><button id="ed-m5">−5 s</button><input type="range" id="ed-seek" min="0" max="1000" value="0"><button id="ed-p5">+5 s</button><span class="ed-t" id="ed-tps">0:00</span></div>' +
+        '<div class="ed-ligne" id="ed-vit"></div>' +
         '<div class="ed-ligne"><label><input type="checkbox" id="ed-cam" checked>Ma caméra</label><button class="rec" id="ed-rec" style="flex:1">● Enregistrer ma correction</button></div>' +
         '<div class="lib" id="ed-msg">Dessine sur la vidéo, puis appuie sur Enregistrer et explique à voix haute : tout est capturé dans une seule vidéo.</div>' +
       '</div>';
@@ -127,6 +129,7 @@
       var vw = vd.videoWidth || 720, vh = vd.videoHeight || 1280, s = Math.min(1, 1280 / Math.max(vw, vh));
       W = Math.max(2, Math.round(vw * s / 2) * 2); H = Math.max(2, Math.round(vh * s / 2) * 2);
       c.width = W; c.height = H;
+      vd.playbackRate = E.vit;
       try { vd.currentTime = 0.05; } catch (e) {}
     });
     vd.addEventListener('error', function () { msg('Impossible de lire cette vidéo dans l’éditeur. Ferme et réessaie.', true); });
@@ -162,6 +165,11 @@
     $('#ed-p5').onclick = function () { vd.currentTime = Math.min(vd.duration || 0, vd.currentTime + 5); };
     $('#ed-seek').oninput = function () { if (vd.duration) vd.currentTime = this.value / 1000 * vd.duration; };
     $('#ed-cam').onchange = function () { E.cam = this.checked; };
+    function barreVitesse() {
+      $('#ed-vit').innerHTML = '<span class="lib" style="margin-right:2px">Vitesse</span>' + VITESSES.map(function (v) { return '<button data-v="' + v + '"' + (E.vit === v ? ' class="on"' : '') + '>' + (v < 1 ? '÷' + (1 / v) : '×' + v).replace('.', ',') + '</button>'; }).join('');
+      ov.querySelectorAll('[data-v]').forEach(function (b) { b.onclick = function () { E.vit = Number(b.dataset.v); vd.playbackRate = E.vit; barreVitesse(); }; });
+    }
+    barreVitesse();
 
     /* ----- Enregistrement ----- */
     function arreterCamera() {
