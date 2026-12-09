@@ -15,6 +15,7 @@
   function emo(n) { var m = String(n).match(RE); return m ? m[1] : '🍽️'; }
   function titre(n) { var t = String(n).replace(RE, '').replace(/\s*\[\d+\]\s*$/, '').trim(); return t.charAt(0).toUpperCase() + t.slice(1); }
   function duree(m) { m = Math.round(m); return m >= 60 ? Math.floor(m / 60) + ' h' + (m % 60 ? ' ' + ('0' + (m % 60)).slice(-2) : '') : m + ' min'; }
+  function photo(id, w, big) { return '<div class="rc-ph' + (big ? ' big' : '') + '"><img loading="lazy" alt="" src="https://drive.google.com/thumbnail?id=' + encodeURIComponent(id) + '&sz=w' + w + '" onerror="this.parentNode.style.display=\'none\'"></div>'; }
   function typeTxt(t) { return t === 'pd' ? 'Petit-déj / collation' : 'Déj / dîner'; }
   var ERR = { TITRE: 'Le nom doit contenir de 2 à 60 caractères.', DOUBLON: 'Une recette porte déjà ce nom.', ALIMENT: 'Choisis chaque aliment dans la liste proposée.', QUANTITE: 'Quantité invalide (maximum 5 000).', PORTIONS: 'Nombre de portions : de 1 à 12.', TEMPS: 'Temps invalide (0 à 600 minutes).', PREP: 'Préparation trop longue (2 500 caractères maximum).', OCCUPE: 'Cet emplacement est déjà utilisé.', EMPLACEMENT: 'Aucun emplacement disponible.', PROTEGE: 'Cette recette ne peut pas être modifiée ici.', RECETTE: 'Recette introuvable.', INDEX: 'Liste de recettes pleine : contacte ton coach.' };
 
@@ -30,6 +31,8 @@
     'select.rc-in{background:var(--card2);color:var(--txt);border:1px solid var(--line);border-radius:12px}' +
     '.rc-grille{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:10px}' +
     '.rc-carte{position:relative;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;cursor:pointer;min-width:0}' +
+    '.rc-ph{aspect-ratio:1000/430;overflow:hidden;border-radius:10px;background:var(--card2);margin:0 0 8px}.rc-ph.big{border-radius:14px;margin:4px 0 12px}.rc-ph img{width:100%;height:100%;object-fit:cover;object-position:top;display:block}' +
+    '.rc-et{margin:8px 0 0;padding-left:22px;line-height:1.45;font-size:15px}.rc-et li{margin-bottom:8px}' +
     '.rc-emo{font-size:40px;line-height:1.1;margin:4px 0 6px}' +
     '.rc-tit{font:700 15px var(--font);line-height:1.25;overflow-wrap:anywhere;margin-bottom:6px}' +
     '.rc-bad{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:6px}' +
@@ -81,7 +84,7 @@
     h += v.length ? '<div class="rc-grille">' + v.map(function (f) {
       var fav = S.fav.indexOf(f.n) >= 0;
       return '<div class="rc-carte" data-n="' + esc(f.n) + '"><button class="rc-fav' + (fav ? ' on' : '') + '" data-f="' + esc(f.n) + '" aria-label="Favori">' + (fav ? '♥' : '♡') + '</button>' +
-        '<div class="rc-emo">' + esc(emo(f.n)) + '</div><div class="rc-tit">' + esc(titre(f.n)) + '</div>' +
+        (f.img ? photo(f.img, 400) : '<div class="rc-emo">' + esc(emo(f.n)) + '</div>') + '<div class="rc-tit">' + esc(titre(f.n)) + '</div>' +
         '<div class="rc-bad"><span>' + typeTxt(f.t) + '</span>' + (f.tt > 0 ? '<span>⏱ ' + duree(f.tt) + '</span>' : '') + (f.pe ? '<span>Perso</span>' : '') + '</div>' +
         '<div class="lib">' + (f.k > 0 ? f.k + ' kcal · ' + f1(f.p) + ' g prot.' : 'Valeurs non disponibles') + '</div></div>';
     }).join('') + '</div>' : '<div class="vide" style="margin-top:14px">Aucune recette pour ce filtre.</div>';
@@ -113,7 +116,7 @@
   function dessinerFiche() {
     var f = S.fiche, e = ecran(), fav = S.fav.indexOf(f.n) >= 0;
     var h = '<div class="rc-tete"><button class="s" id="rc-ret">← Recettes</button><span style="flex:1"></span><button class="s rc-fav-d" id="rc-fav" style="font-size:20px">' + (fav ? '♥' : '♡') + '</button></div>';
-    h += '<div class="rc-emo" style="font-size:56px">' + esc(emo(f.n)) + '</div><h1>' + esc(titre(f.n).replace(PREF, '')) + '</h1>';
+    h += (f.img ? photo(f.img, 800, 1) : '<div class="rc-emo" style="font-size:56px">' + esc(emo(f.n)) + '</div>') + '<h1>' + esc(titre(f.n).replace(PREF, '')) + '</h1>';
     h += '<div class="rc-bad" style="margin-top:8px"><span>' + typeTxt(f.t) + '</span>' + (f.tt > 0 ? '<span>⏱ ' + duree(f.tt) + '</span>' : '') + (f.pe ? '<span>Perso</span>' : '') + '</div>';
     if (f.tp > 0 || f.tc > 0) h += '<div class="lib">' + (f.tp > 0 ? 'Préparation ' + duree(f.tp) : '') + (f.tp > 0 && f.tc > 0 ? ' · ' : '') + (f.tc > 0 ? 'Cuisson ' + duree(f.tc) : '') + '</div>';
     h += '<div class="lib" style="margin-top:10px">Pour 1 portion' + (f.po > 1 ? ' (recette pour ' + f.po + ' portions)' : '') + '</div>';
@@ -124,7 +127,7 @@
         (f.edit ? '<input class="rc-in" data-q="' + i + '" type="number" inputmode="decimal" min="0" step="any" value="' + esc(r.q) + '"><span class="lib">' + (unite(r.al) || '') + '</span>' : '<div style="font-weight:700">' + esc(r.q) + unite(r.al) + '</div>') + '</div>';
     }).join('') : '<div class="lib">Ingrédients non disponibles.</div>';
     if (f.edit && f.ing.length) h += '<div class="lib" style="margin-top:8px">Tu peux ajuster les quantités : elles sont enregistrées dans ton classeur et reprises quand tu insères cette recette dans un repas.</div><button class="p" id="rc-qs" style="width:100%;margin-top:8px" disabled>Enregistrer mes quantités</button>';
-    if (f.prep) h += '<h2 style="margin-top:18px">Préparation</h2><div class="rc-prep">' + esc(f.prep.replace(/^👨‍🍳\s*Préparation\s*:\s*/, '')) + '</div>';
+    if (f.et && f.et.length) h += '<h2 style="margin-top:18px">Préparation</h2><ol class="rc-et">' + f.et.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ol>'; else if (f.prep) h += '<h2 style="margin-top:18px">Préparation</h2><div class="rc-prep">' + esc(f.prep.replace(/^👨‍🍳\s*Préparation\s*:\s*/, '')) + '</div>';
     if (f.pe) h += '<div class="rc-2" style="margin-top:18px"><button class="s" id="rc-mod">Modifier</button><button class="s" id="rc-sup">Supprimer</button></div>';
     e.innerHTML = h;
     e.scrollTop = 0;
