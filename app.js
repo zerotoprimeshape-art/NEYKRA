@@ -135,6 +135,7 @@
     if (S.tab === 'histo') return rendreHisto(v);
     if (S.tab === 'plan') return window.rendrePlan ? window.rendrePlan(v, api, esc) : null;
     if (S.tab === 'repas') return window.rendreRepas ? window.rendreRepas(v, api, esc) : null;
+    if (S.tab === 'tracking') return window.rendreTracking ? window.rendreTracking(v, api, esc) : null;
     if (S.s == null || !S.data) return rendreChoix(v);
     if (S.tab === 'seance') return rendreSeance(v);
     rendreExo(v);
