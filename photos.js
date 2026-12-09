@@ -22,6 +22,8 @@
     '.ph-msg{min-height:20px;font-size:14px;color:var(--acc2);margin:10px 0 0}' +
     '.ph-vis{margin:14px 0 0}.ph-vis img{width:100%;display:block;border-radius:12px;border:1px solid var(--line)}' +
     '.ph-dl{display:grid;place-items:center;min-height:48px;border-radius:12px;background:var(--card2);border:1px solid var(--line);color:var(--txt);font:700 16px var(--font);text-decoration:none;padding:0 18px;margin-top:8px}' +
+    '.ph-lb{position:fixed;top:0;left:0;right:0;bottom:0;z-index:99;background:#000;display:flex;overflow-x:auto;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch}.ph-lb img{flex:0 0 100%;width:100%;height:100%;object-fit:contain;scroll-snap-align:center}' +
+    '.ph-lbx{position:fixed;top:calc(env(safe-area-inset-top) + 12px);right:12px;z-index:100;width:46px;height:46px;border-radius:50%;border:0;background:rgba(255,255,255,.22);color:#fff;font-size:26px;line-height:1;padding:0}' +
     '.ph-sel{width:100%;min-width:0;min-height:44px;padding:8px 12px;color:var(--txt);background:var(--card2);border:1px solid var(--line);border-radius:12px;font:600 16px var(--font);color-scheme:dark}';
   document.head.appendChild(st);
   try { var c0 = JSON.parse(localStorage.getItem(CLE) || 'null'); if (c0) { P.liste = c0.liste; P.prenom = c0.prenom || ''; } } catch (e) {}
@@ -47,6 +49,7 @@
     });
     return Object.keys(g).sort().map(function (k) { return g[k]; });
   }
+  function semLib(date) { var G = groupes(); return 'Semaine ' + (G.length ? Math.max(0, Math.round((Date.parse(date) - Date.parse(G[0].date)) / 6048e5)) : 0); }
   function groupe(date) { return groupes().filter(function (g) { return g.date === date; })[0]; }
   function msg(t) { P.msg = t; var e = R.v && R.v.querySelector('.ph-msg'); if (e) e.textContent = t; }
   function actif() { var b = document.querySelector('#tabs button.on'); return b && b.dataset.t === 'photos'; }
@@ -119,10 +122,38 @@
   }
   function fond(x, W, H, img) {
     x.fillStyle = '#1a1a1a'; x.fillRect(0, 0, W, H);
-    if (img) { x.imageSmoothingQuality = 'high'; x.drawImage(flou(img, W, H), 0, 0, W, H); }
+    if (img) { x.imageSmoothingQuality = 'high'; couvrir(x, img, 0, 0, W, H, 0.1); }
     var g = x.createLinearGradient(0, 0, 0, H);
-    g.addColorStop(0, 'rgba(12,12,12,.80)'); g.addColorStop(0.5, 'rgba(18,18,18,.66)'); g.addColorStop(1, 'rgba(8,8,8,.88)');
+    g.addColorStop(0, 'rgba(12,12,12,.80)'); g.addColorStop(0.5, 'rgba(18,18,18,.80)'); g.addColorStop(1, 'rgba(8,8,8,.88)');
     x.fillStyle = g; x.fillRect(0, 0, W, H);
+  }
+  // Recadrage automatique : repère le corps (pixels colorés ou sombres sur le rideau clair) et cadre serré au ratio demandé.
+  function cible(img, ratio) {
+    var W = img.naturalWidth, H = img.naturalHeight, cw0 = Math.min(W, H * ratio), ch0 = cw0 / ratio;
+    if (ch0 > H) { ch0 = H; cw0 = H * ratio; }
+    var def = { x: (W - cw0) / 2, y: (H - ch0) * 0.25, w: cw0, h: ch0 };
+    try {
+      var k = 160 / Math.max(W, H), w = Math.max(8, Math.round(W * k)), h = Math.max(8, Math.round(H * k));
+      var c = document.createElement('canvas'); c.width = w; c.height = h;
+      var g = c.getContext('2d'); g.drawImage(img, 0, 0, w, h);
+      var d = g.getImageData(0, 0, w, h).data, col = [], row = [], i, X, Y;
+      for (i = 0; i < w; i++) col[i] = 0; for (i = 0; i < h; i++) row[i] = 0;
+      for (Y = 0; Y < h; Y++) for (X = 0; X < w; X++) {
+        var o = (Y * w + X) * 4, r = d[o], gg = d[o + 1], b = d[o + 2], mx = Math.max(r, gg, b), mn = Math.min(r, gg, b);
+        if ((mx ? (mx - mn) / mx : 0) > 0.28 || 0.299 * r + 0.587 * gg + 0.114 * b < 80) { col[X]++; row[Y]++; }
+      }
+      var x0 = -1, x1 = -1, y0 = -1, y1 = -1;
+      for (X = 0; X < w; X++) if (col[X] >= h * 0.04) { if (x0 < 0) x0 = X; x1 = X; }
+      for (Y = 0; Y < h; Y++) if (row[Y] >= w * 0.03) { if (y0 < 0) y0 = Y; y1 = Y; }
+      if (x0 < 0 || y0 < 0 || (x1 - x0) < w * 0.15 || (y1 - y0) < h * 0.4) return def;
+      var bx0 = x0 / w * W, bx1 = (x1 + 1) / w * W, by0 = y0 / h * H, by1 = (y1 + 1) / h * H, bw = bx1 - bx0, bh = by1 - by0;
+      var ch = bh * 1.07, cw = ch * ratio;
+      if (cw < bw * 1.12) { cw = bw * 1.12; ch = cw / ratio; }
+      if (cw > W) { cw = W; ch = cw / ratio; }
+      if (ch > H) { ch = H; cw = ch * ratio; }
+      var cx = (bx0 + bx1) / 2, top = by0 - (ch - bh) * 0.45;
+      return { x: Math.max(0, Math.min(W - cw, cx - cw / 2)), y: Math.max(0, Math.min(H - ch, top)), w: cw, h: ch };
+    } catch (e) { return def; }
   }
   function cadre(x, img, a, b, w, h, mode, couleur) {
     x.save(); rr(x, a, b, w, h, 10); x.clip();
@@ -132,7 +163,7 @@
       x.fillStyle = 'rgba(0,0,0,.35)'; x.fillRect(a, b, w, h);
       var k = Math.min(w / img.naturalWidth, h / img.naturalHeight), dw = img.naturalWidth * k, dh = img.naturalHeight * k;
       x.drawImage(img, a + (w - dw) / 2, b + (h - dh) / 2, dw, dh);
-    } else couvrir(x, img, a, b, w, h, 0.25);
+    } else { var cr = cible(img, w / h); x.imageSmoothingQuality = 'high'; x.drawImage(img, cr.x, cr.y, cr.w, cr.h, a, b, w, h); }
     x.restore();
     x.lineWidth = 4; x.strokeStyle = couleur; rr(x, a + 2, b + 2, w - 4, h - 4, 9); x.stroke();
   }
@@ -165,7 +196,7 @@
     var S = o.fmt === 'story', W = 1080, H = S ? 1920 : 1350, c = document.createElement('canvas');
     c.width = W; c.height = H;
     var x = c.getContext('2d');
-    fond(x, W, H, o.ap.img);
+    fond(x, W, H, o.fond || o.ap.img);
     var ty = S ? 372 : 203, ts = S ? 150 : 140;
     texte(x, String(o.titre || '').toUpperCase(), W / 2, ty, ts, 800, function (s) { var g = x.createLinearGradient(0, ty - s * 0.72, 0, ty); g.addColorStop(0, '#2b8bff'); g.addColorStop(1, '#0a56d8'); return g; }, 900);
     texte(x, o.sous, W / 2, S ? 448 : 247, S ? 52 : 48, 800, '#ffffff', 960);
@@ -187,7 +218,7 @@
     else { marque(x, 540, 628, 567, '#ffffff'); texte(x, 'La précision au service de ta transformation.', 540, 716, 32, 500, '#d8d8d8', 900); }
     return c;
   }
-  window.visuelsPhotos = { visuel: visuel, pageFin: pageFin, polices: polices };
+  window.visuelsPhotos = { cible: cible, visuel: visuel, pageFin: pageFin, polices: polices };
   function blob(c) { return new Promise(function (ok) { c.toBlob(ok, 'image/jpeg', 0.92); }); }
 
   /* ---------- Actions ---------- */
@@ -228,10 +259,11 @@
     if (!titre) return msg('Indique le titre (prénom).');
     try { localStorage.setItem(CLE_T, JSON.stringify(P.titre)); } catch (e) {}
     P.occupe = true; P.vis.forEach(function (o) { URL.revokeObjectURL(o.url); }); P.vis = []; msg('Création des visuels…');
-    polices().then(function () {
+    var pFond = gb.poses.dos ? donnee(gb.poses.dos.id).then(image).catch(function () { return null; }) : Promise.resolve(null);
+    polices().then(function () { return pFond; }).then(function (fd) {
       return Promise.all(poses.map(function (p) {
         return Promise.all([donnee(ga.poses[p[0]].id), donnee(gb.poses[p[0]].id)]).then(function (d) { return Promise.all([image(d[0]), image(d[1])]); })
-          .then(function (im) { return { nom: p[1], c: visuel({ fmt: P.fmt, titre: titre, sous: sousTitre(ga, gb), av: { img: im[0], date: ga.date, poids: ga.poids }, ap: { img: im[1], date: gb.date, poids: gb.poids }, cadre: P.cadre }) }; });
+          .then(function (im) { return { nom: p[1], c: visuel({ fmt: P.fmt, titre: titre, sous: sousTitre(ga, gb), av: { img: im[0], date: ga.date, poids: ga.poids }, ap: { img: im[1], date: gb.date, poids: gb.poids }, cadre: P.cadre, fond: fd }) }; });
       }));
     }).then(function (liste) {
       if (P.fmt === 'carrousel') liste.push({ nom: 'Page finale', c: pageFin() });
@@ -243,7 +275,15 @@
       }));
     }).then(function (vis) { P.vis = vis; P.msg = vis.length + ' visuel' + (vis.length > 1 ? 's' : '') + ' prêt' + (vis.length > 1 ? 's' : '') + '.'; })
       .catch(function (e) { P.msg = 'Création impossible' + (e && e.err ? ' (' + e.err + ')' : '') + '. Vérifie la connexion.'; })
-      .then(function () { P.occupe = false; if (actif()) dessiner(); });
+      .then(function () { P.occupe = false; if (actif()) dessiner(); if (P.vis.length) ouvrir(0); });
+  }
+  function fermer() { ['ph-lb', 'ph-lbx'].forEach(function (id) { var e = document.getElementById(id); if (e) e.parentNode.removeChild(e); }); }
+  function ouvrir(i) {
+    fermer();
+    var lb = document.createElement('div'); lb.className = 'ph-lb'; lb.id = 'ph-lb';
+    P.vis.forEach(function (o) { var im = document.createElement('img'); im.src = o.url; im.alt = o.nom; lb.appendChild(im); });
+    var bx = document.createElement('button'); bx.className = 'ph-lbx'; bx.id = 'ph-lbx'; bx.textContent = '×'; bx.setAttribute('aria-label', 'Fermer'); bx.onclick = fermer;
+    document.body.appendChild(lb); document.body.appendChild(bx); lb.scrollLeft = i * lb.clientWidth;
   }
   function partager() {
     var fs = P.vis.map(function (o) { return o.fichier; });
@@ -271,7 +311,7 @@
     h += '<div class="card"><h2>Mes photos</h2>';
     if (!d.length) h += '<p class="notes">Aucune photo pour l’instant : elles arriveront après ton prochain bilan photo.</p>';
     d.forEach(function (g) {
-      h += '<div class="ph-g"><div class="ph-gt"><b>' + esc(dateCourte(g.date)) + '</b><span>' + (g.poids != null ? esc(kg(g.poids)) + ' kg' : '') + '</span></div><div class="ph-grid">';
+      h += '<div class="ph-g"><div class="ph-gt"><b>' + esc((G.length > 1 ? semLib(g.date) + ' · ' : '') + dateCourte(g.date)) + '</b><span>' + (g.poids != null ? esc(kg(g.poids)) + ' kg' : '') + '</span></div><div class="ph-grid">';
       POSES.forEach(function (p) {
         var ph = g.poses[p[0]];
         h += '<figure>' + (ph ? '<img class="ph-th" data-id="' + esc(ph.id) + '" alt="' + esc(p[1]) + '" src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==">' : '<div class="ph-vide">—</div>') + '<figcaption>' + esc(p[1]) + '</figcaption></figure>';
@@ -280,7 +320,7 @@
     });
     h += '</div>';
     if (G.length >= 2) {
-      var opt = function (sel) { return G.map(function (g) { return '<option value="' + g.date + '"' + (sel === g.date ? ' selected' : '') + '>' + esc(dateCourte(g.date)) + (g.poids != null ? ' · ' + esc(kg(g.poids)) + ' kg' : '') + '</option>'; }).join(''); };
+      var opt = function (sel) { return G.map(function (g) { return '<option value="' + g.date + '"' + (sel === g.date ? ' selected' : '') + '>' + esc((G.length > 1 ? semLib(g.date) + ' · ' : '') + dateCourte(g.date)) + (g.poids != null ? ' · ' + esc(kg(g.poids)) + ' kg' : '') + '</option>'; }).join(''); };
       h += '<div class="card"><h2>Comparer et partager</h2>' +
         '<label class="log-choix"><span>Avant</span><select id="ph-a">' + opt(P.a) + '</select></label>' +
         '<label class="log-choix"><span>Après</span><select id="ph-b">' + opt(P.b) + '</select></label>' +
@@ -289,7 +329,7 @@
         '<label class="log-choix"><span>Cadrage des photos</span><select id="ph-cadre"><option value="remplir"' + (P.cadre === 'remplir' ? ' selected' : '') + '>Remplir le cadre (recadre les côtés)</option><option value="entier"' + (P.cadre === 'entier' ? ' selected' : '') + '>Photo entière (bords floutés)</option></select></label>' +
         '<button class="p" id="ph-go" style="width:100%"' + (P.occupe ? ' disabled' : '') + '>Créer les visuels</button>';
       if (P.vis.length) {
-        h += P.vis.map(function (o) { return '<div class="ph-vis"><img src="' + o.url + '" alt="' + esc(o.nom) + '"><a class="ph-dl" href="' + o.url + '" download="' + esc(o.dl) + '">Enregistrer · ' + esc(o.nom) + '</a></div>'; }).join('');
+        h += '<p class="notes" style="margin-top:12px">Touche un visuel pour l’afficher en grand ; glisse pour passer au suivant.</p>' + P.vis.map(function (o) { return '<div class="ph-vis"><img src="' + o.url + '" alt="' + esc(o.nom) + '"><a class="ph-dl" href="' + o.url + '" download="' + esc(o.dl) + '">Enregistrer · ' + esc(o.nom) + '</a></div>'; }).join('');
         h += '<button class="p" id="ph-share" style="width:100%;margin-top:14px">Partager tout</button>';
       }
       h += '</div>';
@@ -305,6 +345,7 @@
       $('#ph-go').onclick = generer;
       if ($('#ph-share')) $('#ph-share').onclick = partager;
     }
+    Array.prototype.forEach.call(v.querySelectorAll('.ph-vis img'), function (im, i) { im.onclick = function () { ouvrir(i); }; });
     miniatures();
   }
 
