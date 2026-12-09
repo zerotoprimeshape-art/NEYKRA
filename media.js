@@ -7,8 +7,6 @@
 
   var st = document.createElement('style');
   st.textContent =
-    'nav#tabs:has([data-t="medias"]:not([hidden])){grid-template-columns:repeat(5,minmax(0,1fr))}' +
-    'nav#tabs:has([data-t="medias"]:not([hidden])):has([data-t="bilan"]:not([hidden])){grid-template-columns:repeat(6,minmax(0,1fr))}' +
     '.md-ligne{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:52px;padding:10px 0;border-bottom:1px solid var(--line)}' +
     '.md-ligne:last-child{border-bottom:0}.md-nom{overflow-wrap:anywhere}' +
     '.md-x{flex:none;width:44px;height:44px;background:none;border:0;border-radius:12px;color:var(--mut);font:700 20px var(--font)}' +
