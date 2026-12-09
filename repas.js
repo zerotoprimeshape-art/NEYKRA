@@ -97,6 +97,7 @@
     h += '<div class="lib">Note (facultatif)</div><input id="rp-note" type="text" maxlength="80" placeholder="Ex. cuit, marque…" value="' + esc(e.note) + '">';
     h += '<div class="rp-act"><button class="s" id="rp-annuler">Annuler</button><button class="p" id="rp-ok"' + (R.occupe ? ' disabled' : '') + '>Enregistrer</button></div>';
     if (!e.existe) h += '<button class="s" id="rp-suite" style="width:100%;margin-top:8px"' + (R.occupe ? ' disabled' : '') + '>Enregistrer et ajouter un autre</button>';
+    if (e.existe && e.aliment) h += '<button class="s" id="rp-subst" style="width:100%;margin-top:8px">Substituer par un équivalent</button>';
     if (e.existe) h += '<button class="s" id="rp-suppr" style="width:100%;margin-top:8px"' + (R.occupe ? ' disabled' : '') + '>Supprimer cet aliment</button>';
     return h + '</div></div>';
   }
@@ -107,6 +108,7 @@
     if (R.jour == null || R.jour >= d.jours.length) { R.jour = parseInt(localStorage.getItem(CLE_J), 10); if (isNaN(R.jour) || R.jour >= d.jours.length) R.jour = aujourdhui(d.jours); }
     var pause = !d.semaine;
     var h = '<div class="rp-tete"><h1>Mes repas</h1><button class="s" id="rp-maj" style="min-height:40px;padding:0 14px" aria-label="Actualiser">↻</button></div>';
+    h += '<button class="s" id="rp-cour" style="width:100%;min-height:44px;margin:8px 0">Ma liste de courses</button>';
     h += pause ? '<div class="pause">Semaine clôturée. Ton coach prépare la suivante : la saisie reprendra dès son ouverture.</div>' : '<div class="lib">' + esc(/^\d+$/.test(String(d.semaine)) ? 'Semaine ' + d.semaine : d.semaine) + ' · touche un aliment pour le modifier</div>';
     h += '<div style="display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin:12px 0">' + d.jours.map(function (j, i) {
       return '<button data-j="' + i + '" class="s" style="min-height:44px;padding:0;font-size:13px;' + (i === R.jour ? 'background:var(--btn);color:#fff' : '') + '">' + esc(nomCourt(j.nom)) + '</button>';
@@ -139,6 +141,7 @@
           .catch(function (e) { toast(e && e.err === 'PAUSE' ? 'Semaine clôturée : choix impossible.' : e && e.err === 'ARCHIVE' ? 'Semaine déjà clôturée.' : 'Enregistrement impossible. Vérifie ta connexion.'); charger(esc, api, true); });
       };
     });
+    var btnCo = v.querySelector('#rp-cour'); if (btnCo) btnCo.onclick = function () { if (window.NK_EQ) window.NK_EQ.courses(api); };
     var btnMaj = v.querySelector('#rp-maj'); if (btnMaj) btnMaj.onclick = function () { charger(esc, api, true); toast('Actualisation…'); };
     v.querySelectorAll('[data-vider]').forEach(function (b) { b.onclick = function () { R.conf = { k: 'vider', m: +b.dataset.vider }; dessiner(v, esc, api); }; });
     v.querySelectorAll('select[data-rec]').forEach(function (sel) {
@@ -180,6 +183,12 @@
       if (!R.edit.aliment) { toast('Choisis un aliment dans la liste.'); return; }
       if (qte == null || !(qte > 0) || qte > 5000) { toast('Indique une quantité valide (en g ou ml).'); return; }
       envoyer(v, esc, api, R.edit.aliment, qte, note, true);
+    };
+    var sub = v.querySelector('#rp-subst');
+    if (sub) sub.onclick = function () {
+      var e0 = R.edit, qv = v.querySelector('#rp-qte').value, nt = v.querySelector('#rp-note').value;
+      if (!window.NK_EQ) { toast('Équivalences indisponibles.'); return; }
+      window.NK_EQ.substituer({ aliment: e0.aliment, q: qv, api: api, toast: toast, choisir: function (nom, qte) { envoyer(v, esc, api, nom, qte, nt, false); } });
     };
     var sup = v.querySelector('#rp-suppr');
     if (sup) sup.onclick = function () { envoyer(v, esc, api, '', '', '', false); };
