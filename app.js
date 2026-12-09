@@ -129,12 +129,14 @@
   function rendre() {
     var v = $('#vue');
     document.querySelectorAll('#tabs button').forEach(function (b) { b.classList.toggle('on', b.dataset.t === S.tab); });
+    var ongletOn = document.querySelector('#tabs button.on'); if (ongletOn && ongletOn.scrollIntoView) { try { ongletOn.scrollIntoView({ block: 'nearest', inline: 'center' }); } catch (e) {} }
     if (!S.etat) { if (TOKEN) v.innerHTML = '<div class="vide">Chargement…</div>'; return; }
     if (S.tab === 'bilan') return rendreBilan(v);
     if (S.tab === 'medias') return window.rendreMedias ? window.rendreMedias(v, api, esc) : rendreAcademie(v);
     if (S.tab === 'plan') return window.rendrePlan ? window.rendrePlan(v, api, esc) : null;
     if (S.tab === 'repas') return window.rendreRepas ? window.rendreRepas(v, api, esc) : null;
     if (S.tab === 'tracking') return window.rendreTracking ? window.rendreTracking(v, api, esc) : null;
+    if (S.tab === 'roadmap') return window.rendreRoadmap ? window.rendreRoadmap(v, api, esc) : null;
     if (S.s == null || !S.data) return rendreChoix(v);
     if (S.tab === 'seance') return rendreSeance(v);
     rendreExo(v);
