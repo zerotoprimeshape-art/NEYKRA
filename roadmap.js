@@ -113,7 +113,7 @@
       var ex = '';
       if (m[1] === '2' && d.act && d.act.nom) { var nm = String(d.act.nom).replace(/\s*\([\d.,]+\)\s*$/, ''), mn = String(d.act.min || '').trim(); if (/^\d+$/.test(mn)) mn += ' min'; ex = '<div class="rm-t" style="margin-top:6px;color:var(--mut)">Exemple : ' + esc(nm) + (mn ? ' · ' + esc(mn) + ' par jour' : '') + '</div>'; }
       return '<div class="rm-box"><div class="rm-t" style="font-size:15px;font-weight:700">' + esc(m[3]) + '</div>' + ex + '</div>';
-    }).join('') + '<div class="lib">Quand tu fais une activité chronométrée, pose ta montre et ton téléphone, et note le résultat dans l’onglet Tracking.</div>';
+    }).join('') + '<div style="margin-top:10px;padding:10px 12px;border:1px solid #ff1a1a;border-radius:12px;color:#ff1a1a;font-weight:700;line-height:1.4">⚠️ Quand tu fais la machine à escalier, du vélo d’appartement ou de la marche inclinée, pose ta montre et ton téléphone et note le résultat dans l’onglet Tracking.</div>';
     if (d.prog) h += '<div class="rm-box"><h2>Progression</h2><div class="rm-bar"><i style="width:' + Math.min(100, +pc) + '%"></i></div><div class="rm-t">' + esc(d.prog.replace(/[█░]+\s*/g, '')) + '</div></div>';
     (d.cartes || []).forEach(function (c) { h += cartes(esc, c.t, c.champs); });
     if (autres.length) h += '<div class="rm-box"><h2>Stratégie</h2><div class="rm-t">' + esc(autres.join('\n')) + '</div></div>';
