@@ -297,7 +297,7 @@
       if (!b64) { cur.etat = 'erreur'; cur.msg = 'Image illisible : réessaie avec une autre photo.'; phDessine(); return; }
       api({ a: 'photo_repas', img: b64 }).then(function (r) {
         if (PH !== cur) return;
-        cur.items = (r.items || []).map(function (x) { return { nom: x.nom, g: x.g, cands: x.cands || [], sel: 0 }; });
+        cur.items = (r.items || []).map(function (x) { return { nom: x.nom, g: x.g, cands: x.cands || [], sel: 0, auto: !!x.auto, ml: x.ml }; });
         if (!cur.items.length) { cur.etat = 'erreur'; cur.msg = 'Aucun aliment reconnu. Réessaie avec une photo plus nette, prise de dessus.'; } else cur.etat = 'liste';
         phDessine();
       }).catch(function (er) {
@@ -317,7 +317,7 @@
       h += '<div class="lib" style="margin-bottom:8px">Estimations à vérifier : ajuste les aliments et les quantités avant d’ajouter.</div>';
       h += '<select id="ph-m" style="' + sel + '">' + phSections().map(function (s) { return '<option value="' + s.m + '"' + (s.m === PH.m ? ' selected' : '') + (s.libre < 0 ? ' disabled' : '') + '>' + esc(s.label) + '</option>'; }).join('') + '</select>';
       h += PH.items.map(function (it, i) {
-        return '<div class="card" style="margin:8px 0"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span class="lib">Détecté : ' + esc(it.nom) + '</span><button class="rp-x" data-px="' + i + '" style="margin:0" aria-label="Retirer">✕</button></div>' +
+        return '<div class="card" style="margin:8px 0"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span class="lib">' + (it.auto ? 'Ajouté par défaut (≈ ' + esc(String(it.ml)) + ' ml) : retire-le si tu n’en as pas mis' : 'Détecté : ' + esc(it.nom)) + '</span><button class="rp-x" data-px="' + i + '" style="margin:0" aria-label="Retirer">✕</button></div>' +
           '<select data-ps="' + i + '" style="' + sel + '">' + optsAl(it, esc) + '</select>' +
           '<input type="search" data-pr="' + i + '" placeholder="Chercher un autre aliment" autocomplete="off">' +
           '<div style="display:flex;gap:8px;align-items:center"><input type="number" inputmode="decimal" min="1" step="any" data-pq="' + i + '" value="' + esc(String(it.g)) + '" style="margin:6px 0"><span class="lib" style="white-space:nowrap">g (estimé)</span></div></div>';
@@ -364,7 +364,7 @@
       if (nb >= liste.length) { fin(nb + ' aliment' + (nb > 1 ? 's ajoutés' : ' ajouté') + ' · quantités estimées'); return; }
       if (n < 0) { fin('Repas plein : ' + nb + ' aliment(s) ajouté(s) sur ' + liste.length + '.'); return; }
       var it = liste[nb];
-      api({ a: 'repas_ecrire', sem: R.data.semaine, j: j, m: m, n: n, aliment: it.cands[it.sel], q: it.g, note: 'estimé photo' }).then(function (r) {
+      api({ a: 'repas_ecrire', sem: R.data.semaine, j: j, m: m, n: n, aliment: it.cands[it.sel], q: it.g, note: it.auto ? 'huile par défaut' : 'estimé photo' }).then(function (r) {
         R.data.jours[j] = r.jour; nb++; suite(r.jour.sections[m].libre);
       }).catch(function (er) {
         if (er && (er.err === 'SEMAINE' || er.err === 'PAUSE')) { phFerme(); toast(ERREURS[er.err]); charger(esc, api, true); return; }
@@ -373,6 +373,30 @@
     }
     suite(sec.libre);
   }
+
+  /* ---------- Fenêtres : croix fixe + glisser vers le bas pour fermer ---------- */
+  (function () {
+    var FERM = '[data-eq-x],#ph-x,#rp-annuler';
+    function derniere() { var l = document.querySelectorAll('.rp-fond'); return l.length ? l[l.length - 1] : null; }
+    function fermer(o) { var b = o && o.querySelector(FERM); if (b) b.click(); else if (o && o.parentNode) o.parentNode.removeChild(o); }
+    var cr = document.createElement('button');
+    cr.id = 'rp-fx'; cr.setAttribute('aria-label', 'Fermer'); cr.textContent = '✕'; cr.hidden = true;
+    cr.style.cssText = 'position:fixed;top:calc(env(safe-area-inset-top) + 12px);right:12px;z-index:60;width:46px;height:46px;border-radius:50%;border:1px solid var(--line);background:rgba(32,34,37,.96);color:var(--txt);font:700 20px var(--font)';
+    cr.onclick = function () { fermer(derniere()); };
+    document.body.appendChild(cr);
+    function maj() { cr.hidden = !derniere(); }
+    if (window.MutationObserver) new MutationObserver(maj).observe(document.body, { childList: true, subtree: true });
+    var dep = null;
+    document.addEventListener('touchstart', function (e) {
+      var f = e.target.closest && e.target.closest('.rp-feuille');
+      dep = f ? { y: e.touches[0].clientY, f: f, haut: f.scrollTop <= 0 } : null;
+    }, { passive: true });
+    document.addEventListener('touchend', function (e) {
+      if (!dep) return;
+      var d = dep, dy = e.changedTouches[0].clientY - d.y; dep = null;
+      if (dy > 110 && d.haut && d.f.scrollTop <= 0) fermer(d.f.closest('.rp-fond'));
+    }, { passive: true });
+  })();
 
   window.rendreRepas = function (v, api, esc) {
     window.__nkApi = api;
