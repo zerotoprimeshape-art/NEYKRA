@@ -88,7 +88,7 @@
   function modesHtml() {
     var m = [['jour', 'Jour'], ['semaine', 'Semaine'], ['supp', 'Compléments']];
     return '<div class="seances" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0">' + m.map(function (x) {
-      return '<button data-mode="' + x[0] + '" class="' + (P.mode === x[0] ? 'on' : '') + '">' + x[1] + '</button>';
+      return '<button data-mode="' + x[0] + '" style="padding-left:8px;padding-right:8px;font-size:14px" class="' + (P.mode === x[0] ? 'on' : '') + '">' + x[1] + '</button>';
     }).join('') + '</div>';
   }
   function lier(v, esc, api) {
