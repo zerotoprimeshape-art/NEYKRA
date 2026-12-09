@@ -66,20 +66,26 @@
   }
 
   function chargerImages(v, api, si, sc) {
-    sc.exos.forEach(function (ex) {
-      var cle = si + '|' + ex.e;
+    var boxes = v.querySelectorAll('.ev-box[data-e]');
+    function charger(box) {
+      var e = +box.getAttribute('data-e'), cle = si + '|' + e;
       E.file = E.file.then(function () {
         var bouton = document.querySelector('#tabs button.on');
-        if (!bouton || bouton.dataset.t !== 'evolution' || E.s !== si) return;
+        if (!bouton || bouton.dataset.t !== 'evolution' || E.s !== si || !document.body.contains(box)) return;
         var p = E.img.get(cle);
-        if (!p) { p = api({ a: 'illustration_exercice', s: si, e: ex.e }).catch(function () { return null; }); E.img.set(cle, p); }
+        if (!p) { p = api({ a: 'illustration_exercice', s: si, e: e }).catch(function () { return null; }); E.img.set(cle, p); }
         return p.then(function (j) {
           if (!j || !j.image) return;
-          var im = document.querySelector('#vue .ev-box[data-e="' + ex.e + '"] .ev-img');
+          var im = box.querySelector('.ev-img');
           if (im && E.s === si) { im.src = j.image; im.hidden = false; }
         });
       }).catch(function () {});
-    });
+    }
+    if (!('IntersectionObserver' in window)) { boxes.forEach(charger); return; }
+    var obs = new IntersectionObserver(function (es) {
+      es.forEach(function (x) { if (x.isIntersecting) { obs.unobserve(x.target); charger(x.target); } });
+    }, { rootMargin: '200px 0px' });
+    boxes.forEach(function (b) { obs.observe(b); });
   }
 
   function dessiner(v, api, esc) {
