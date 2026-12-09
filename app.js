@@ -231,6 +231,38 @@
     });
   }
 
+  /* Corrections du coach pour l'exercice affiché : vidéos envoyées depuis le logbook, rapprochées par nom d'exercice (donc visibles aussi la semaine suivante). */
+  var CORR = { t: 0, liste: LS.g('nk_corr', null), charge: null };
+  function normNom(x) { return String(x || '').replace(/\s+/g, ' ').trim().toLowerCase(); }
+  function jourCourt(iso) { var d = new Date(iso); return isNaN(d) ? '' : d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }); }
+  function afficherCorrection(v, ex) {
+    var zone = v.querySelector('#corr-ex');
+    if (!zone || !window.NK_CORR) return;
+    function dessiner() {
+      if (!zone.isConnected) return;
+      var l = (CORR.liste || []).filter(function (x) { return x.corr && x.exo && normNom(x.exo) === normNom(ex.nom); });
+      if (!l.length) { zone.innerHTML = ''; return; }
+      var neuf = l.some(function (x) { return !x.vue; });
+      var h = '<details' + (zone.dataset.ouvert === '1' ? ' open' : '') + '><summary>🎥 Correction du coach' + (neuf ? ' <span class="corr-new">nouveau</span>' : '') + '</summary>';
+      l.forEach(function (x) {
+        h += '<div class="card"><div class="lib">' + (x.serie ? 'Série ' + x.serie + ' · ' : '') + esc(jourCourt(x.date)) + '</div>' + window.NK_CORR.blocHtml(x, esc) +
+          '<button class="' + (x.vue ? 's' : 'p') + '" style="width:100%;margin-top:8px" data-lire="' + esc(x.corr) + '" data-src="' + esc(x.id) + '">' + (x.vue ? '✓ ' : '') + 'Voir la vidéo de correction</button></div>';
+      });
+      zone.innerHTML = h + '</details>';
+      var d = zone.querySelector('details');
+      d.addEventListener('toggle', function () { zone.dataset.ouvert = d.open ? '1' : '0'; });
+      zone.querySelectorAll('[data-lire]').forEach(function (b) { b.onclick = function () { window.NK_CORR.lire(b.dataset.lire, b.dataset.src, esc, api); }; });
+    }
+    dessiner();
+    if (CORR.charge) { CORR.charge.then(dessiner); return; }
+    if (Date.now() - CORR.t < 45000) return;
+    CORR.charge = window.NK_CORR.liste(api).then(function (l) {
+      CORR.liste = l; CORR.t = Date.now(); CORR.charge = null;
+      LS.s('nk_corr', l.filter(function (x) { return x.corr; }));
+      dessiner();
+    }).catch(function () { CORR.charge = null; });
+  }
+
   function rendreExo(v) {
     var D = S.data, ex = D.exos[S.e]; if (!ex) { S.e = 0; ex = D.exos[0]; }
     if (!ex) return rendreChoix(v);
@@ -256,6 +288,7 @@
         (S.vid === ex.e ? videoHtml(ex.video, yid) : '') + '</div></details>';
     }
     if (ex.notes) h += '<details><summary>Réglages et consignes</summary><div class="notes">' + esc(ex.notes) + '</div></details>';
+    h += '<div id="corr-ex"></div>';
     if (ex.historique) h += '<div class="lib">Semaine précédente : ' + esc(ex.historique) + '</div>';
     ex.series.forEach(function (x, n) {
       h += '<div class="card"><div class="serie' + (fait(x) ? ' ok' : '') + '"><div class="n">' + x.n + '</div>' +
@@ -272,6 +305,7 @@
     remplirHisto(v, ex);
     connecterEchauffement(v);
     afficherIllustrationExercice(v, ex);
+    afficherCorrection(v, ex);
     $('#log-seance').onchange = function () { choisirSeance(+this.value); scrollTo(0, 0); };
     $('#log-exercice').onchange = function () {
       S.e = +this.value; LS.s('nk_e', S.e); S.vid = -1; rendre(); scrollTo(0, 0);
