@@ -8,8 +8,6 @@
 
   var st = document.createElement('style');
   st.textContent =
-    'nav#tabs{grid-template-columns:none!important;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);overflow-x:auto}' +
-    '@media(max-width:430px){nav#tabs button{font-size:11px;padding-left:0;padding-right:0}}' +
     '.tk-tete{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}.tk-tete h1{margin:0}' +
     '.tk-jours{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin:12px 0}' +
     '.tk-jours button{background:var(--card);border:1px solid var(--line);border-radius:12px;color:var(--txt);font:700 13px var(--font);min-height:54px;padding:4px 0;line-height:1.25}' +
@@ -44,6 +42,9 @@
   }
   function minutes(s) { var m = /^(\d{1,2}):(\d{2})$/.exec(String(s || '').trim()); return m ? (+m[1]) * 60 + (+m[2]) : -1; }
 
+  var PAL = ['#2E8B57', '#7FA83A', '#D1B02F', '#D9812F', '#C94A44'];
+  function teinte(bon, val) { var n = parseInt(val, 10); if (!(n >= 1 && n <= 5)) return ''; var col = PAL[bon === 'b' ? 5 - n : n - 1]; return 'background:' + col + '40;border-color:' + col; }
+
   var ERREURS = {
     SEMAINE: 'La semaine a changé : recharge de l’écran.',
     PAUSE: 'Semaine clôturée : saisie impossible.',
@@ -57,7 +58,7 @@
     var u = c.u ? '<span class="tk-u">' + esc(c.u) + '</span>' : '';
     if (c.l) return '<div class="tk-l ro"><div class="tk-n">' + esc(c.t) + '</div><div class="tk-val" data-ro="' + c.c + '">' + esc(aff || '—') + '</div></div>';
     var ko = T.pend[j + '|' + c.c] != null ? ' ko' : '';
-    var h = '<div class="tk-l' + ko + '" data-ligne="' + c.c + '"><label class="tk-n" for="' + id + '">' + esc(c.t) + u + '</label>';
+    var h = '<div class="tk-l' + ko + '" data-ligne="' + c.c + '"><label class="tk-n" for="' + id + '">' + esc((c.g === 'ÉCARTS ALIMENTAIRES' && /^quantit/i.test(c.t)) ? 'Aliment et quantité' : c.t) + u + '</label>';
     if (c.y === 'bool') {
       var suite = d.champs.map(function (x, k) { return { x: x, k: k }; }).filter(function (o) { return o.x.s === c.c; });
       if (suite.length) {
@@ -72,7 +73,8 @@
       }
     } else if (c.y === 'list' || (c.y === 'time' && c.o && c.o.length)) {
       var cur = c.y === 'time' ? minutes(hhmm(raw)) : String(raw == null ? '' : raw);
-      h += '<select id="' + id + '" data-c="' + c.c + '"><option value="">—</option>' + c.o.map(function (o) {
+      var ress = (c.g === 'RESSENTI' && c.n) ? (/[ée]nerg|motiv|sommeil/i.test(c.t) ? 'b' : 'm') : '';
+      h += '<select id="' + id + '" data-c="' + c.c + '"' + (ress ? ' data-ress="' + ress + '" style="' + teinte(ress, cur) + '"' : '') + '><option value="">—</option>' + c.o.map(function (o) {
         var sel = c.y === 'time' ? minutes(o) === cur : o === cur;
         return '<option value="' + esc(o) + '"' + (sel ? ' selected' : '') + '>' + esc(o) + '</option>';
       }).join('') + '</select>';
@@ -81,7 +83,7 @@
     } else if (c.y === 'num') {
       h += '<input type="number" inputmode="decimal" step="any" min="0" id="' + id + '" data-c="' + c.c + '" value="' + (typeof raw === 'number' ? raw : '') + '">';
     } else {
-      h += '<input type="text" id="' + id + '" data-c="' + c.c + '" maxlength="500" value="' + esc(raw == null ? '' : raw) + '">';
+      h += '<input type="text" id="' + id + '" data-c="' + c.c + '" maxlength="500"' + (c.g === 'ÉCARTS ALIMENTAIRES' ? ' placeholder="Ex. 1 barre Mars"' : '') + ' value="' + esc(raw == null ? '' : raw) + '">';
     }
     return h + '</div>';
   }
@@ -123,6 +125,7 @@
     v.querySelectorAll('[data-c]').forEach(function (el) {
       el.onchange = function () {
         var val = el.type === 'checkbox' ? el.checked : el.value;
+        if (el.dataset.ress) el.style.cssText = teinte(el.dataset.ress, el.value);
         envoyer(el.dataset.c, val, esc, api);
       };
     });
