@@ -3,6 +3,7 @@
   'use strict';
   var CLE = 'nk_plan', CLE_J = 'nk_plan_jour', CLE_M = 'nk_plan_mode';
   var P = { data: null, jour: null, mode: 'jour', charge: false };
+  var CLE_S = 'nk_supp', SP = { data: null, charge: false };
   var COUL = { green: '#34c26b', orange: '#ff9f0a', red: '#ff5a4f' };
   var st = document.createElement('style');
   st.textContent =
@@ -12,10 +13,14 @@
     '.mc-groupe>summary::-webkit-details-marker{display:none}.mc-res{display:flex;gap:10px;font:700 13px var(--font);white-space:nowrap}' +
     '.mc-corps{padding:4px 14px 8px}.mc-ligne{padding:10px 0;border-bottom:1px solid var(--line)}.mc-ligne:last-child{border-bottom:0}' +
     '.mc-t,.mc-s{display:flex;justify-content:space-between;gap:10px}.mc-t{font-size:15px}.mc-s{font-size:12px;color:var(--mut);margin-top:3px}' +
+    '.sp-n{font-size:15px;line-height:1.35}.sp-n small{color:var(--mut);font-size:12px}.sp-l{padding:10px 0;border-bottom:1px solid var(--line)}.sp-l:last-child{border-bottom:0}.sp-l.sus{opacity:.6}' +
+    '.sp-a{display:inline-block;margin-top:8px;padding:9px 14px;border:1px solid var(--line);border-radius:12px;color:var(--acc2);text-decoration:none;font:700 13px var(--font);background:var(--card2)}.sp-b{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:9px;background:var(--card2);color:var(--acc2);font-size:11px;font-weight:700}' +
     '.mc-barre{height:9px;margin-top:6px;background:var(--card2);border-radius:5px;overflow:hidden}.mc-barre i{display:block;height:100%;border-radius:5px}';
   document.head.appendChild(st);
   try { P.data = JSON.parse(localStorage.getItem(CLE) || 'null'); } catch (e) {}
   try { P.mode = JSON.parse(localStorage.getItem(CLE_M) || '"jour"'); } catch (e) {}
+  try { SP.data = JSON.parse(localStorage.getItem(CLE_S) || 'null'); } catch (e) {}
+  if (P.mode !== 'jour' && P.mode !== 'semaine' && P.mode !== 'supp') P.mode = 'jour';
 
   function num(t) { var s = String(t == null ? '' : t).replace(/[^\d,.\-]/g, '').replace(',', '.'); var f = parseFloat(s); return isNaN(f) ? null : f; }
   function maj(s) { s = String(s || ''); return s.charAt(0).toUpperCase() + s.slice(1).toLowerCase(); }
@@ -80,25 +85,75 @@
     return h;
   }
 
+  function modesHtml() {
+    var m = [['jour', 'Jour'], ['semaine', 'Semaine'], ['supp', 'Compléments']];
+    return '<div class="seances" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0">' + m.map(function (x) {
+      return '<button data-mode="' + x[0] + '" class="' + (P.mode === x[0] ? 'on' : '') + '">' + x[1] + '</button>';
+    }).join('') + '</div>';
+  }
+  function lier(v, esc, api) {
+    v.querySelectorAll('[data-mode]').forEach(function (b) {
+      b.onclick = function () {
+        P.mode = b.dataset.mode; try { localStorage.setItem(CLE_M, JSON.stringify(P.mode)); } catch (e) {}
+        dessiner(v, esc, api);
+        if (P.mode === 'supp') chargerSupp(esc, api);
+      };
+    });
+    v.querySelectorAll('[data-j]').forEach(function (b) { b.onclick = function () { P.jour = +b.dataset.j; dessiner(v, esc, api); scrollTo(0, 0); }; });
+  }
+  function suppHtml(esc) {
+    var d = SP.data;
+    if (!d) return '<div class="vide">' + (SP.charge ? 'Chargement…' : 'Compléments indisponibles pour le moment.') + '</div>';
+    if (!d.groupes || !d.groupes.length) return '<div class="vide">Ton coach n’a pas encore renseigné de compléments dans ton classeur.</div>';
+    var h = '';
+    d.groupes.forEach(function (g) {
+      h += '<div class="card"><h2>' + esc(g.t) + '</h2>' + g.items.map(function (it) {
+        var m = /^(.*?)\s*\((.*)\)\s*$/.exec(it.n || ''), nom = m ? m[1] : it.n, unite = m ? m[2] : '';
+        var st = String(it.s || '').toUpperCase(), sus = /SUSPENS/.test(st), ach = /ACHETER/.test(st);
+        var det = [it.q ? 'Quantité : ' + esc(it.q) : '', it.d ? esc(it.d) : ''].filter(String).join(' · ');
+        var lien = /^https:\/\//i.test(it.l || '') ? '<a class="sp-a" href="' + esc(it.l) + '" target="_blank" rel="noopener noreferrer">🛒 Acheter</a>' : '';
+        return '<div class="sp-l' + (sus ? ' sus' : '') + '"><div class="sp-n"><b>' + esc(nom) + '</b>' + (unite ? ' <small>(' + esc(unite) + ')</small>' : '') +
+          (sus ? '<span class="sp-b">En suspens</span>' : ach ? '<span class="sp-b">À acheter</span>' : '') + '</div>' +
+          (det ? '<div class="lib">' + det + '</div>' : '') + lien + '</div>';
+      }).join('') + '</div>';
+    });
+    return h + '<p class="lib">Plan établi avec ton coach. Lecture seule : les modifications se font avec lui. Un complément ne remplace pas l’avis d’un professionnel de santé.</p>';
+  }
+  function chargerSupp(esc, api) {
+    SP.charge = true;
+    api({ a: 'supplementation' }).then(function (j) {
+      var avant = JSON.stringify(SP.data);
+      SP.data = j; SP.charge = false;
+      try { localStorage.setItem(CLE_S, JSON.stringify(j)); } catch (e) {}
+      var b = document.querySelector('#tabs button.on');
+      if (JSON.stringify(j) !== avant && b && b.dataset.t === 'plan' && P.mode === 'supp') dessiner(document.querySelector('#vue'), esc, api);
+    }).catch(function () {
+      SP.charge = false;
+      var b = document.querySelector('#tabs button.on');
+      if (!SP.data && b && b.dataset.t === 'plan' && P.mode === 'supp') dessiner(document.querySelector('#vue'), esc, api);
+    });
+  }
+
   function dessiner(v, esc, api) {
+    if (P.mode === 'supp') { v.innerHTML = '<h1>Plan</h1>' + modesHtml() + suppHtml(esc); lier(v, esc, api); return; }
     var d = P.data;
-    if (!d || !d.jours || !d.jours.length) { v.innerHTML = '<h1>Plan alimentaire</h1><div class="vide">' + (P.charge ? 'Chargement…' : 'Plan indisponible.') + '</div>'; return; }
+    if (!d || !d.jours || !d.jours.length) { v.innerHTML = '<h1>Plan alimentaire</h1>' + modesHtml() + '<div class="vide">' + (P.charge ? 'Chargement…' : 'Plan indisponible.') + '</div>'; lier(v, esc, api); return; }
     if (P.jour == null || P.jour >= d.jours.length) P.jour = jourAujourdhui(d.jours);
     var h = '<h1>Plan alimentaire</h1><div class="lib">Lecture seule · modifie ton plan dans le classeur</div>';
-    h += '<div class="seances" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0"><button data-mode="jour" class="' + (P.mode === 'jour' ? 'on' : '') + '">Jour</button><button data-mode="semaine" class="' + (P.mode === 'semaine' ? 'on' : '') + '">Semaine</button></div>';
+    h += modesHtml();
     if (P.mode === 'jour') {
       h += '<div style="display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-bottom:8px">' + d.jours.map(function (j, i) {
         return '<button data-j="' + i + '" class="s" style="min-height:44px;padding:0;font-size:13px;' + (i === P.jour ? 'background:var(--btn);color:#fff' : '') + '">' + esc(maj(j.nom).slice(0, 3)) + '</button>';
       }).join('') + '</div><h1>' + esc(maj(d.jours[P.jour].nom)) + '</h1>' + jourHtml(esc, d.jours[P.jour]);
     } else h += semaineHtml(esc, d);
     v.innerHTML = h;
-    v.querySelectorAll('[data-mode]').forEach(function (b) { b.onclick = function () { P.mode = b.dataset.mode; try { localStorage.setItem(CLE_M, JSON.stringify(P.mode)); } catch (e) {} dessiner(v, esc, api); }; });
-    v.querySelectorAll('[data-j]').forEach(function (b) { b.onclick = function () { P.jour = +b.dataset.j; dessiner(v, esc, api); scrollTo(0, 0); }; });
+    lier(v, esc, api);
   }
 
   window.rendrePlan = function (v, api, esc) {
     P.charge = true;
     dessiner(v, esc, api);
+    if (P.mode === 'supp') chargerSupp(esc, api);
     api({ a: 'plan' }).then(function (j) {
       var avant = JSON.stringify(P.data);
       P.data = j; P.charge = false;
@@ -106,7 +161,8 @@
       if (JSON.stringify(j) !== avant && document.querySelector('#tabs button.on') && document.querySelector('#tabs button.on').dataset.t === 'plan') dessiner(document.querySelector('#vue'), esc, api);
     }).catch(function () {
       P.charge = false;
-      if (!P.data && document.querySelector('#vue')) document.querySelector('#vue').innerHTML = '<h1>Plan alimentaire</h1><div class="vide">Plan indisponible hors ligne.</div>';
+      var b = document.querySelector('#tabs button.on');
+      if (!P.data && b && b.dataset.t === 'plan' && P.mode !== 'supp') dessiner(document.querySelector('#vue'), esc, api);
     });
   };
 })();
