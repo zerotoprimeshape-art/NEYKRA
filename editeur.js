@@ -399,7 +399,7 @@
       msg('Envoi en cours… garde l’écran allumé.');
       Promise.resolve(cfg.envoyer(E.blob, (E.blob.type || 'video/mp4').split(';')[0], function (p) { var i = $('#ed-bi'); if (i) i.style.width = p + '%'; }))
         .then(function () { fermer(true); if (cfg.fin) cfg.fin(); })
-        .catch(function () { E.occupe = false; var e1 = $('#ed-envoi'), e2 = $('#ed-refaire'), e3 = $('#ed-dl'); if (e1) e1.disabled = false; if (e2) e2.disabled = false; if (e3) e3.disabled = false; msg('Envoi impossible pour le moment. Vérifie la connexion et réessaie : ta correction est conservée.', true); });
+        .catch(function (err) { E.occupe = false; var e1 = $('#ed-envoi'), e2 = $('#ed-refaire'), e3 = $('#ed-dl'); if (e1) e1.disabled = false; if (e2) e2.disabled = false; if (e3) e3.disabled = false; msg(err && err.annule ? 'Envoi annulé : ta correction est conservée.' : 'Envoi impossible pour le moment. Vérifie la connexion et réessaie : ta correction est conservée.', !(err && err.annule)); });
     }
 
     $('#ed-rec').onclick = function () { if (E.rec) arreter(); else demarrer(); };
