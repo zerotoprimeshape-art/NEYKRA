@@ -15,7 +15,9 @@
     '.md-barre{height:10px;margin:12px 0 4px;background:var(--card2);border-radius:6px;overflow:hidden}.md-barre i{display:block;height:100%;width:0;background:var(--acc);transition:width .2s}' +
     '.md-champ{width:100%;box-sizing:border-box;padding:10px 12px;min-height:48px;margin:6px 0 10px}' +
     '.md-ligne{flex-wrap:wrap}.md-bas{flex:0 0 100%;display:flex;align-items:center;gap:10px}.md-attente{color:var(--mut);font-size:13px}.md-corr{width:100%;min-height:52px;border:0;border-radius:12px;color:#fff;font:700 16px var(--font);background:#E8731A}.md-corr.vue{background:#2E9E5B}.md-lec{position:fixed;inset:0;z-index:20;background:#000;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top)}.md-lec video{flex:1;min-height:0;width:100%;background:#000}.md-lec .md-haut{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 14px;color:#fff}.md-lec .md-etat{padding:18px;color:var(--mut);text-align:center}' +
-    '.md-act{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}.md-ko{color:#ff6b6b}';
+    '.md-act{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}.md-ko{color:#ff6b6b}' +
+    '.md-pts{flex:0 0 100%;box-sizing:border-box;margin:8px 0;padding:8px 12px;border-radius:10px;background:var(--card2);font-size:14px;line-height:1.4;white-space:pre-line}.md-pts ol{margin:4px 0 0 18px;padding:0;white-space:normal}.md-pts b{color:var(--acc2)}' +
+    '.corr-new{background:#E8731A;color:#fff;border-radius:99px;padding:1px 8px;font-size:11px;font-weight:700;margin-left:6px}';
   document.head.appendChild(st);
 
   var ERREURS = {
@@ -37,6 +39,13 @@
   }
   function actif() { var b = document.querySelector('#tabs button.on'); return !!b && b.dataset.t === 'medias'; }
 
+  /* Points clés (3 max) et remarque du coach, rédigés côté coach. */
+  function blocHtml(x, esc) {
+    var p = (x.pts || []).filter(String), h = '';
+    if (p.length) h += '<div class="md-pts"><b>À retenir</b><ol>' + p.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ol></div>';
+    if (x.rem) h += '<div class="md-pts"><b>Remarque du coach</b><br>' + esc(x.rem) + '</div>';
+    return h;
+  }
   function dessiner(v, esc, api) {
     if (!actif()) return;
     var h = '<h1>Corrections</h1>';
@@ -53,7 +62,7 @@
         : '<div class="md-bas md-attente">En attente de la correction de ton coach</div>';
       return '<div class="md-ligne"><span class="md-nom">' + esc(x.nom) + '<br><span class="lib">' + esc(quand(x.date)) + ' · ' + taille(x.taille) + '</span></span>' +
         (conf ? '<span class="md-act" style="margin:0;min-width:170px"><button class="s" data-non="1">Annuler</button><button class="p" data-oui="' + esc(x.id) + '">Retirer</button></span>'
-          : '<button class="md-x" data-x="' + esc(x.id) + '" aria-label="Retirer cette vidéo" title="Retirer cette vidéo">✕</button>') + bas + '</div>';
+          : '<button class="md-x" data-x="' + esc(x.id) + '" aria-label="Retirer cette vidéo" title="Retirer cette vidéo">✕</button>') + bas + (x.corr ? blocHtml(x, esc) : '') + '</div>';
     }).join('');
     h += '</div>';
     v.innerHTML = h;
@@ -123,6 +132,13 @@
     api({ a: 'media_liste' }).then(function (r) { M.charge = false; M.liste = r.videos || []; if (!M.occupe) dessiner(v, esc, api); })
       .catch(function () { M.charge = false; if (!M.occupe) dessiner(v, esc, api); });
   }
+
+  /* Utilisé par le logbook : liste des vidéos (avec corrections et points clés), lecture d'une correction, bloc de points. */
+  window.NK_CORR = {
+    liste: function (api) { return api({ a: 'media_liste' }).then(function (r) { M.liste = r.videos || []; return M.liste; }); },
+    lire: function (corr, src, esc, api) { lire(corr, src, null, esc, api); },
+    blocHtml: blocHtml
+  };
 
   window.rendreMedias = function (v, api, esc) {
     M.conf = null;
