@@ -6,6 +6,7 @@
   st.textContent =
     '.rm-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0}' +
     '.rm-c{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px}.rm-c b{display:block;font-size:12px;color:var(--mut);font-weight:700}.rm-c span{display:block;margin-top:3px;font-size:17px;font-weight:800;overflow-wrap:anywhere}' +
+    '.rm-obj{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:8px 0 14px}.rm-o{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 6px;text-align:center}.rm-o b{display:block;font-size:12px;color:var(--mut);font-weight:700}.rm-o span{display:block;margin-top:4px;font-size:20px;font-weight:800;color:var(--acc2)}.rm-o small{display:block;margin-top:2px;font-size:12px;color:var(--mut)}.rm-big{grid-column:1/-1}.rm-big span{font-size:26px}' +
     '.rm-box{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin:10px 0}.rm-box h2{margin:0 0 8px;font-size:15px}' +
     '.rm-bar{height:10px;background:var(--card2);border-radius:6px;overflow:hidden;margin:8px 0}.rm-bar i{display:block;height:100%;background:var(--acc2);border-radius:6px}' +
     '.rm-t{font-size:13px;line-height:1.5;white-space:pre-line}.rm-leg{display:flex;gap:14px;font-size:12px;color:var(--mut);margin-top:6px}' +
@@ -64,12 +65,27 @@
     return h + '</details>';
   }
 
+  function nombre(s) { var n = parseInt(String(s || '').replace(/[^\d]/g, ''), 10); return isNaN(n) ? null : n; }
+  function milliers(n) { return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '\u202f'); }
+
+  function objectifs(esc, d) {
+    var mc = d.macros || {}, pas = null, sems = d.semaines || [];
+    var cours = sems.filter(function (w) { return /COURS/i.test(w.st); });
+    cours.concat(sems).forEach(function (w) { if (pas == null) w.ch.forEach(function (c) { if (pas == null && /^Objectif pas$/i.test(c[0])) pas = nombre(c[1]); }); });
+    var t = [];
+    if (!vide(mc.kcal)) t.push('<div class="rm-o rm-big"><b>Calories</b><span>' + esc(mc.kcal) + '</span></div>');
+    [['Protéines', mc.prot], ['Glucides', mc.gluc], ['Lipides', mc.lip]].forEach(function (x) { if (!vide(x[1])) t.push('<div class="rm-o"><b>' + x[0] + '</b><span>' + esc(x[1]) + '</span></div>'); });
+    if (pas) t.push('<div class="rm-o rm-big"><b>Pas</b><span>' + milliers(Math.round(pas / 7)) + ' pas/jour</span><small>soit ' + milliers(pas) + ' par semaine</small></div>');
+    return t.length ? '<div class="lib">Tes objectifs quotidiens</div><div class="rm-obj">' + t.join('') + '</div>' : '';
+  }
+
   function dessiner(v, esc) {
     var d = R.data;
     if (!d) { v.innerHTML = '<h1>Roadmap</h1><div class="vide">Chargement…</div>'; return; }
     if (!d.ok) { v.innerHTML = '<h1>Roadmap</h1><div class="vide">Roadmap indisponible pour le moment.</div>'; return; }
     var pc = (/(\d+)\s*%/.exec(d.prog || '') || [0, 0])[1];
     var h = '<h1>Roadmap</h1><div class="lib">Lecture seule · modifie ta roadmap dans le classeur' + (d.debut ? ' · début le ' + esc(d.debut) : '') + '</div>';
+    h += objectifs(esc, d);
     if (d.prog) h += '<div class="rm-box"><h2>Progression</h2><div class="rm-bar"><i style="width:' + Math.min(100, +pc) + '%"></i></div><div class="rm-t">' + esc(d.prog.replace(/[█░]+\s*/g, '')) + '</div></div>';
     (d.cartes || []).forEach(function (c) { h += cartes(esc, c.t, c.champs); });
     var strat = (d.strat || []).filter(function (l) { return l && !/^(perdre|prendre|gagner|maintenir)\b/i.test(l.trim()); });
