@@ -8,7 +8,6 @@
 
   var st = document.createElement('style');
   st.textContent =
-    'nav#tabs:has([data-t="bilan"]:not([hidden])){grid-template-columns:repeat(5,minmax(0,1fr))}' +
     '.rp-tete{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}.rp-tete h1{margin:0}' +
     '.rp-x{flex:none;width:44px;height:44px;margin:-6px -6px 0 0;background:none;border:0;border-radius:12px;color:var(--mut);font:700 20px var(--font)}' +
     '.rp-conf{margin:10px 0;padding:12px;background:var(--card2);border:1px solid var(--acc);border-radius:12px;line-height:1.4}' +
@@ -23,6 +22,7 @@
     '.rp-choix{display:block;width:100%;box-sizing:border-box;text-align:left;margin-bottom:8px;padding:12px;background:var(--card2);border:2px solid var(--line);border-radius:12px;color:var(--txt);font:600 15px var(--font);line-height:1.4}' +
     '.rp-choix.on{border-color:var(--acc);color:var(--acc2)}';
   document.head.appendChild(st);
+  (function () { var nv = document.getElementById('tabs'); if (!nv || !window.MutationObserver) return; new MutationObserver(function () { var on = nv.querySelector('button.on'); if (on && on.scrollIntoView) on.scrollIntoView({ inline: 'center', block: 'nearest' }); }).observe(nv, { attributes: true, subtree: true, attributeFilter: ['class'] }); })();
 
   function num(t) { var f = parseFloat(String(t == null ? '' : t).replace(/[^\d,.\-]/g, '').replace(',', '.')); return isNaN(f) ? null : f; }
   function maj(s) { s = String(s || ''); return s.charAt(0).toUpperCase() + s.slice(1).toLowerCase(); }
