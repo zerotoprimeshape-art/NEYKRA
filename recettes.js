@@ -138,7 +138,7 @@
         e.querySelectorAll('[data-q]').forEach(function (x) { var n = num(x.value); if (n == null || !(n > 0) || n > 5000) ok = false; q.push(n); });
         if (!ok) { toast('Indique une quantité valide pour chaque aliment.'); return; }
         qs.disabled = true;
-        S.o.api({ a: 'recette_qte', n: f.n, q: q }).then(function (r) { S.fiche = r; toast('Quantités enregistrées'); recharge(function () { dessinerFiche(); }); })
+        S.o.api({ a: 'recette_qte', n: f.n, q: q }).then(function (r) { S.fiche = r; toast('Quantités enregistrées'); dessinerFiche(); recharge(function () {}); })
           .catch(function (er) { toast(erreur(er)); qs.disabled = false; });
       };
     }
