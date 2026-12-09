@@ -13,7 +13,7 @@
     '.mc-groupe>summary::-webkit-details-marker{display:none}.mc-res{display:flex;gap:10px;font:700 13px var(--font);white-space:nowrap}' +
     '.mc-corps{padding:4px 14px 8px}.mc-ligne{padding:10px 0;border-bottom:1px solid var(--line)}.mc-ligne:last-child{border-bottom:0}' +
     '.mc-t,.mc-s{display:flex;justify-content:space-between;gap:10px}.mc-t{font-size:15px}.mc-s{font-size:12px;color:var(--mut);margin-top:3px}' +
-    '.sp-n{font-size:15px;line-height:1.35}.sp-n small{color:var(--mut);font-size:12px}.sp-l{padding:10px 0;border-bottom:1px solid var(--line)}.sp-l:last-child{border-bottom:0}.sp-l.sus{opacity:.6}' +
+    '.sp-n{font-size:15px;line-height:1.35}.sp-n small{color:var(--mut);font-size:12px}.sp-l{padding:10px 0;border-bottom:1px solid var(--line)}.sp-l:last-child{border-bottom:0}.sp-l.sus{opacity:.6}.sp-d{margin-top:6px}.sp-d summary{cursor:pointer;color:var(--acc2);font-weight:700;font-size:13px;padding:8px 0}.sp-i{margin:6px 0;font-size:13px;line-height:1.4}.sp-i b{display:block;color:var(--mut);font-size:12px}.sp-i div{white-space:pre-line}' +
     '.sp-a{display:inline-block;margin-top:8px;padding:9px 14px;border:1px solid var(--line);border-radius:12px;color:var(--acc2);text-decoration:none;font:700 13px var(--font);background:var(--card2)}.sp-b{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:9px;background:var(--card2);color:var(--acc2);font-size:11px;font-weight:700}' +
     '.mc-barre{height:9px;margin-top:6px;background:var(--card2);border-radius:5px;overflow:hidden}.mc-barre i{display:block;height:100%;border-radius:5px}';
   document.head.appendChild(st);
@@ -101,6 +101,13 @@
     });
     v.querySelectorAll('[data-j]').forEach(function (b) { b.onclick = function () { P.jour = +b.dataset.j; dessiner(v, esc, api); scrollTo(0, 0); }; });
   }
+  function infoHtml(it, esc) {
+    var L = [['Utilité', it.u], ['Moment de prise', it.m], ['Forme conseillée', it.f]].filter(function (x) { return x[1]; });
+    if (!L.length) return '';
+    return '<details class="sp-d"><summary>Utilité et moment de prise</summary>' + L.map(function (x) {
+      return '<div class="sp-i"><b>' + x[0] + '</b><div>' + esc(x[1]) + '</div></div>';
+    }).join('') + '</details>';
+  }
   function suppHtml(esc) {
     var d = SP.data;
     if (!d) return '<div class="vide">' + (SP.charge ? 'Chargement…' : 'Compléments indisponibles pour le moment.') + '</div>';
@@ -114,7 +121,7 @@
         var lien = /^https:\/\//i.test(it.l || '') ? '<a class="sp-a" href="' + esc(it.l) + '" target="_blank" rel="noopener noreferrer">🛒 Acheter</a>' : '';
         return '<div class="sp-l' + (sus ? ' sus' : '') + '"><div class="sp-n"><b>' + esc(nom) + '</b>' + (unite ? ' <small>(' + esc(unite) + ')</small>' : '') +
           (sus ? '<span class="sp-b">En suspens</span>' : ach ? '<span class="sp-b">À acheter</span>' : '') + '</div>' +
-          (det ? '<div class="lib">' + det + '</div>' : '') + lien + '</div>';
+          (det ? '<div class="lib">' + det + '</div>' : '') + lien + infoHtml(it, esc) + '</div>';
       }).join('') + '</div>';
     });
     return h + '<p class="lib">Plan établi avec ton coach. Lecture seule : les modifications se font avec lui. Un complément ne remplace pas l’avis d’un professionnel de santé.</p>';
