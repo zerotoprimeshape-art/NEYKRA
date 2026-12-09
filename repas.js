@@ -109,6 +109,7 @@
     var pause = !d.semaine;
     var h = '<div class="rp-tete"><h1>Mes repas</h1><button class="s" id="rp-maj" style="min-height:40px;padding:0 14px" aria-label="Actualiser">↻</button></div>';
     h += '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0"><button class="s" id="rp-rec" style="min-height:44px">Mes recettes</button><button class="s" id="rp-cour" style="min-height:44px">Ma liste de courses</button></div>';
+    if (!pause) h += '<button class="s" id="rp-ph" style="width:100%;min-height:44px;margin-bottom:8px">📷 Photo du plat</button><input type="file" id="rp-phf" accept="image/*" hidden>';
     h += pause ? '<div class="pause">Semaine clôturée. Ton coach prépare la suivante : la saisie reprendra dès son ouverture.</div>' : '<div class="lib">' + esc(/^\d+$/.test(String(d.semaine)) ? 'Semaine ' + d.semaine : d.semaine) + ' · touche un aliment pour le modifier</div>';
     h += '<div style="display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin:12px 0">' + d.jours.map(function (j, i) {
       return '<button data-j="' + i + '" class="s" style="min-height:44px;padding:0;font-size:13px;' + (i === R.jour ? 'background:var(--btn);color:#fff' : '') + '">' + esc(nomCourt(j.nom)) + '</button>';
@@ -143,6 +144,8 @@
     });
     var btnRc = v.querySelector('#rp-rec'); if (btnRc) btnRc.onclick = function () { if (window.NK_RCP) window.NK_RCP.ouvrir({ api: api, toast: toast, maj: function () { chargerRecettes(api, esc); } }); };
     var btnCo = v.querySelector('#rp-cour'); if (btnCo) btnCo.onclick = function () { if (window.NK_EQ) window.NK_EQ.courses(api); };
+    var bph = v.querySelector('#rp-ph'), fph = v.querySelector('#rp-phf');
+    if (bph && fph) { bph.onclick = function () { fph.value = ''; fph.click(); }; fph.onchange = function () { var f = fph.files && fph.files[0]; if (f) phOuvre(f, esc, api); }; }
     var btnMaj = v.querySelector('#rp-maj'); if (btnMaj) btnMaj.onclick = function () { charger(esc, api, true); toast('Actualisation…'); };
     v.querySelectorAll('[data-vider]').forEach(function (b) { b.onclick = function () { R.conf = { k: 'vider', m: +b.dataset.vider }; dessiner(v, esc, api); }; });
     v.querySelectorAll('select[data-rec]').forEach(function (sel) {
@@ -256,6 +259,110 @@
 
   function chargerRecettes(api, esc) {
     api({ a: 'recettes' }).then(function (j) { R.recettes = j.recettes || []; try { localStorage.setItem('nk_recettes', JSON.stringify(R.recettes)); } catch (e) {} if (!R.edit && !R.conf && R.recettes.length) relire(null, esc, api); }).catch(function () {});
+  }
+
+  /* ---------- Photo du plat : estimation par IA, toujours corrigeable avant ajout ---------- */
+  var PH = null;
+  var PH_ERR = { QUOTA: 'Limite de photos atteinte pour aujourd’hui. Ajoute tes aliments à la main.', OCCUPE: 'Service occupé, réessaie dans un instant.', IMAGE: 'Image non valide : réessaie avec une autre photo.' };
+  function reduire(file, cb) {
+    var url = URL.createObjectURL(file), im = new Image();
+    im.onload = function () {
+      var k = Math.min(1, 1024 / Math.max(im.width, im.height)), c = document.createElement('canvas');
+      c.width = Math.max(1, Math.round(im.width * k)); c.height = Math.max(1, Math.round(im.height * k));
+      c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(url); cb(c.toDataURL('image/jpeg', 0.8).split(',')[1]);
+    };
+    im.onerror = function () { URL.revokeObjectURL(url); cb(null); };
+    im.src = url;
+  }
+  function phFerme() { var o = document.getElementById('ph-fond'); if (o) o.parentNode.removeChild(o); PH = null; }
+  function phSections() { return R.data.jours[PH.j].sections.filter(function (s) { return s.m >= 1; }); }
+  function phOuvre(f, esc, api) {
+    if (!R.data || !R.data.semaine) { toast('Semaine clôturée : saisie impossible.'); return; }
+    var j = R.jour, libres = R.data.jours[j].sections.filter(function (s) { return s.m >= 1 && s.libre >= 0; });
+    if (!libres.length) { toast('Aucun emplacement libre ce jour-là.'); return; }
+    var cur = PH = { etat: 'analyse', j: j, m: libres[0].m, items: [], msg: '', esc: esc, api: api };
+    phDessine();
+    reduire(f, function (b64) {
+      if (PH !== cur) return;
+      if (!b64) { cur.etat = 'erreur'; cur.msg = 'Image illisible : réessaie avec une autre photo.'; phDessine(); return; }
+      api({ a: 'photo_repas', img: b64 }).then(function (r) {
+        if (PH !== cur) return;
+        cur.items = (r.items || []).map(function (x) { return { nom: x.nom, g: x.g, cands: x.cands || [], sel: 0 }; });
+        if (!cur.items.length) { cur.etat = 'erreur'; cur.msg = 'Aucun aliment reconnu. Réessaie avec une photo plus nette, prise de dessus.'; } else cur.etat = 'liste';
+        phDessine();
+      }).catch(function (er) {
+        if (PH !== cur) return;
+        cur.etat = 'erreur'; cur.msg = PH_ERR[er && er.err] || 'Analyse indisponible pour le moment. Ajoute tes aliments à la main.'; phDessine();
+      });
+    });
+  }
+  function phDessine() {
+    var esc = PH.esc, o = document.getElementById('ph-fond');
+    if (!o) { o = document.createElement('div'); o.id = 'ph-fond'; o.className = 'rp-fond'; document.body.appendChild(o); }
+    var h = '<div class="rp-feuille"><h1>Photo du plat</h1>';
+    if (PH.etat === 'analyse') h += '<div class="lib" style="margin:14px 0">Analyse de la photo…</div><button class="s" id="ph-x" style="width:100%">Annuler</button>';
+    else if (PH.etat === 'erreur') h += '<div class="rp-conf">' + esc(PH.msg) + '</div><button class="s" id="ph-x" style="width:100%">Fermer</button>';
+    else {
+      var sel = 'width:100%;box-sizing:border-box;min-height:48px;margin:6px 0;padding:0 10px;background:var(--card2);color:var(--txt);border:1px solid var(--line);border-radius:12px;font:600 15px var(--font)';
+      h += '<div class="lib" style="margin-bottom:8px">Estimations à vérifier : ajuste les aliments et les quantités avant d’ajouter.</div>';
+      h += '<select id="ph-m" style="' + sel + '">' + phSections().map(function (s) { return '<option value="' + s.m + '"' + (s.m === PH.m ? ' selected' : '') + (s.libre < 0 ? ' disabled' : '') + '>' + esc(s.label) + '</option>'; }).join('') + '</select>';
+      h += PH.items.map(function (it, i) {
+        return '<div class="card" style="margin:8px 0"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span class="lib">Détecté : ' + esc(it.nom) + '</span><button class="rp-x" data-px="' + i + '" style="margin:0" aria-label="Retirer">✕</button></div>' +
+          '<select data-ps="' + i + '" style="' + sel + '">' + optsAl(it, esc) + '</select>' +
+          '<input type="search" data-pr="' + i + '" placeholder="Chercher un autre aliment" autocomplete="off">' +
+          '<div style="display:flex;gap:8px;align-items:center"><input type="number" inputmode="decimal" min="1" step="any" data-pq="' + i + '" value="' + esc(String(it.g)) + '" style="margin:6px 0"><span class="lib" style="white-space:nowrap">g (estimé)</span></div></div>';
+      }).join('');
+      h += '<div class="rp-act"><button class="s" id="ph-x">Annuler</button><button class="p" id="ph-ok"' + (PH.occupe ? ' disabled' : '') + '>Ajouter au repas</button></div>';
+    }
+    o.innerHTML = h + '</div>';
+    phLier(o);
+  }
+  function optsAl(it, esc) {
+    return it.cands.length ? it.cands.map(function (n, k) { return '<option value="' + k + '"' + (k === it.sel ? ' selected' : '') + '>' + esc(n) + '</option>'; }).join('') : '<option value="-1">Aucun aliment trouvé : cherche ci-dessous</option>';
+  }
+  function phLier(o) {
+    var esc = PH.esc, api = PH.api, x = o.querySelector('#ph-x'); if (x) x.onclick = phFerme;
+    var m = o.querySelector('#ph-m'); if (m) m.onchange = function () { PH.m = +m.value; };
+    o.querySelectorAll('[data-px]').forEach(function (b) { b.onclick = function () { PH.items.splice(+b.dataset.px, 1); if (!PH.items.length) phFerme(); else phDessine(); }; });
+    o.querySelectorAll('[data-ps]').forEach(function (s) { s.onchange = function () { PH.items[+s.dataset.ps].sel = +s.value; }; });
+    o.querySelectorAll('[data-pq]').forEach(function (q) { q.oninput = function () { var n = num(q.value); PH.items[+q.dataset.pq].g = n == null ? '' : n; }; });
+    o.querySelectorAll('[data-pr]').forEach(function (inp) {
+      var tm = null;
+      inp.oninput = function () {
+        clearTimeout(tm); var i = +inp.dataset.pr, texte = inp.value;
+        if (texte.trim().length < 2) return;
+        tm = setTimeout(function () {
+          api({ a: 'aliments', q: texte }).then(function (j) {
+            if (!PH || inp.value !== texte) return;
+            var it = PH.items[i]; it.cands = (j.res || []).slice(0, 30); it.sel = 0;
+            var s = o.querySelector('[data-ps="' + i + '"]'); if (s) s.innerHTML = optsAl(it, esc);
+          }).catch(function () {});
+        }, 350);
+      };
+    });
+    var ok = o.querySelector('#ph-ok'); if (ok) ok.onclick = phAjoute;
+  }
+  function phAjoute() {
+    var esc = PH.esc, api = PH.api, j = PH.j, m = PH.m, v = document.querySelector('#vue');
+    var liste = PH.items.filter(function (it) { return it.cands.length && it.cands[it.sel] && it.g > 0 && it.g <= 5000; });
+    if (!liste.length) { toast('Choisis un aliment et une quantité pour au moins une ligne.'); return; }
+    var sec = R.data.jours[j].sections[m]; if (!sec || sec.libre < 0) { toast('Plus de place dans ce repas.'); return; }
+    PH.occupe = true; phDessine();
+    var nb = 0;
+    function fin(msg) { phFerme(); sauve(); toast(msg); relire(v, esc, api); }
+    function suite(n) {
+      if (nb >= liste.length) { fin(nb + ' aliment' + (nb > 1 ? 's ajoutés' : ' ajouté') + ' · quantités estimées'); return; }
+      if (n < 0) { fin('Repas plein : ' + nb + ' aliment(s) ajouté(s) sur ' + liste.length + '.'); return; }
+      var it = liste[nb];
+      api({ a: 'repas_ecrire', sem: R.data.semaine, j: j, m: m, n: n, aliment: it.cands[it.sel], q: it.g, note: 'estimé photo' }).then(function (r) {
+        R.data.jours[j] = r.jour; nb++; suite(r.jour.sections[m].libre);
+      }).catch(function (er) {
+        if (er && (er.err === 'SEMAINE' || er.err === 'PAUSE')) { phFerme(); toast(ERREURS[er.err]); charger(esc, api, true); return; }
+        fin((ERREURS[er && er.err] || 'Enregistrement interrompu. Vérifie ta connexion.') + (nb ? ' (' + nb + ' ajouté(s))' : ''));
+      });
+    }
+    suite(sec.libre);
   }
 
   window.rendreRepas = function (v, api, esc) {
