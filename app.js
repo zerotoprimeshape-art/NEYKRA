@@ -110,7 +110,7 @@
       $('#sem').textContent = c.semaine || '—';
       setSync(S.pending.length ? 'En attente (' + S.pending.length + ')' : 'À jour ✓');
       vider();
-      chargerHisto().catch(function () {});
+      chargerHisto().then(majHisto).catch(function () {});
       signalerBilan();
       var ae = document.activeElement;
       var saisie = ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA');
@@ -132,7 +132,6 @@
     if (!S.etat) { if (TOKEN) v.innerHTML = '<div class="vide">Chargement…</div>'; return; }
     if (S.tab === 'bilan') return rendreBilan(v);
     if (S.tab === 'medias') return window.rendreMedias ? window.rendreMedias(v, api, esc) : rendreAcademie(v);
-    if (S.tab === 'histo') return rendreHisto(v);
     if (S.tab === 'plan') return window.rendrePlan ? window.rendrePlan(v, api, esc) : null;
     if (S.tab === 'repas') return window.rendreRepas ? window.rendreRepas(v, api, esc) : null;
     if (S.tab === 'tracking') return window.rendreTracking ? window.rendreTracking(v, api, esc) : null;
@@ -260,13 +259,15 @@
       h += '<div class="card"><div class="serie' + (fait(x) ? ' ok' : '') + '"><div class="n">' + x.n + '</div>' +
         '<label class="f"><span>Reps</span><input inputmode="numeric" type="number" min="0" max="200" data-n="' + n + '" data-c="reps" value="' + (x.reps == null ? '' : x.reps) + '"></label>' +
         '<label class="f"><span>Poids (kg)</span><input inputmode="decimal" type="number" step="0.25" min="0" data-n="' + n + '" data-c="kg" value="' + (x.kg == null ? '' : x.kg) + '"></label>' +
-        '<div class="info">Objectif <b>' + esc(x.cible || '—') + '</b> · ' + esc(x.rir || '') + ' · repos ' + esc(x.repos || '—') + (x.indic ? '<br>' + esc(x.indic) : '') + '</div></div>' +
+        '<div class="info">Objectif <b>' + esc(x.cible || '—') + '</b> · ' + esc(x.rir || '') + ' · repos ' + esc(x.repos || '—') + (x.indic ? '<br>' + esc(x.indic) : '') + '<div class="lib" data-hs="' + n + '"></div></div></div>' +
         '<button class="p" style="width:100%" data-ok="' + n + '">' + (fait(x) ? 'Série enregistrée · relancer le repos' : 'Série terminée') + '</button><button class="s" style="width:100%;margin-top:8px" data-film="' + n + '">Filmer cette série pour mon coach</button></div>';
     });
+    h += '<details id="hx"><summary>Historique de cet exercice</summary><div id="hx-b" style="padding:4px 0"></div></details>';
     h += '<label class="f"><textarea id="rem" placeholder="Tes remarques sur cet exercice">' + esc(ex.remarque) + '</textarea></label>';
     h += '<div class="nav"><button class="s" id="prec"' + (S.e === 0 ? ' disabled' : '') + '>← Précédent</button><button class="p" id="suiv">' + (S.e >= D.exos.length - 1 ? 'Terminer' : 'Suivant →') + '</button></div>';
     v.innerHTML = h;
 
+    remplirHisto(v, ex);
     connecterEchauffement(v);
     afficherIllustrationExercice(v, ex);
     $('#log-seance').onchange = function () { choisirSeance(+this.value); scrollTo(0, 0); };
@@ -341,29 +342,41 @@
     $('#rl').onclick = function () { charger(false); };
   }
 
-  function dessinerHisto(v, j) {
-    if (!j.lignes.length) { v.innerHTML = '<h1>Historique</h1><div class="vide">Aucune semaine clôturée pour le moment.</div>'; return; }
-    var gr = {}; j.lignes.forEach(function (l) { (gr[l.sem] = gr[l.sem] || []).push(l); });
-    var h = '<h1>Historique</h1>';
-    Object.keys(gr).reverse().forEach(function (sem) {
-      h += '<div class="card"><h2>Semaine ' + esc(sem) + '</h2><table>';
-      gr[sem].forEach(function (l) {
-        var s = []; for (var i = 0; i < 12; i += 2) { if (String(l.v[i]).trim()) s.push(esc(l.v[i]) + '×' + esc(l.v[i + 1])); }
-        h += '<tr><td><b>' + esc(l.nom) + '</b><div class="lib">' + s.join(' · ') + '</div></td></tr>';
-      });
-      h += '</table></div>';
-    });
-    v.innerHTML = h;
-  }
+  /* ---------- Historique des séries (intégré au logbook) ---------- */
   function chargerHisto() {
     return api({ a: 'historique' }).then(function (j) { S.histo = j; LS.s('nk_histo', j); return j; });
   }
-  function rendreHisto(v) {
-    S.histo = S.histo || LS.g('nk_histo', null);
-    if (S.histo) dessinerHisto(v, S.histo); else v.innerHTML = '<h1>Historique</h1><div class="vide">Chargement…</div>';
-    var avant = JSON.stringify(S.histo);
-    chargerHisto().then(function (j) { if (S.tab === 'histo' && JSON.stringify(j) !== avant) dessinerHisto($('#vue'), j); })
-      .catch(function () { if (!S.histo) v.innerHTML = '<h1>Historique</h1><div class="vide">Indisponible hors ligne.</div>'; });
+  function numSem(t) { var m = /(\d+)/.exec(String(t)); return m ? +m[1] : 0; }
+  function histoExo(ex) {
+    var H = S.histo || (S.histo = LS.g('nk_histo', null));
+    if (!H || !H.lignes) return null;
+    var nom = String(ex.nom).trim().toLowerCase(), cur = S.data && S.data.semaine;
+    return H.lignes.map(function (l, i) { return { l: l, i: i }; })
+      .filter(function (o) { return String(o.l.nom).trim().toLowerCase() === nom && o.l.sem !== cur; })
+      .sort(function (a, b) { return numSem(a.l.sem) - numSem(b.l.sem) || a.i - b.i; })
+      .map(function (o) { return o.l; });
+  }
+  function serieTxt(l, n) {
+    var r = String(l.v[2 * n] == null ? '' : l.v[2 * n]).trim(), k = String(l.v[2 * n + 1] == null ? '' : l.v[2 * n + 1]).trim();
+    return r ? esc(r) + ' × ' + (k ? esc(k) + ' kg' : '—') : '';
+  }
+  function remplirHisto(v, ex) {
+    var L = histoExo(ex), prev = L && L.length ? L[L.length - 1] : null;
+    v.querySelectorAll('[data-hs]').forEach(function (el) {
+      var t = prev ? serieTxt(prev, +el.dataset.hs) : '';
+      el.innerHTML = t ? 'Semaine précédente (' + esc(prev.sem) + ') : <b>' + t + '</b>' : '';
+    });
+    var b = v.querySelector('#hx-b'); if (!b) return;
+    if (L === null) { b.innerHTML = '<div class="lib">Chargement…</div>'; return; }
+    if (!L.length) { b.innerHTML = '<div class="lib">Aucune semaine clôturée pour cet exercice.</div>'; return; }
+    b.innerHTML = L.slice().reverse().slice(0, 12).map(function (l) {
+      var s = []; for (var i = 0; i < 6; i++) { var t = serieTxt(l, i); if (t) s.push(t); }
+      return '<div style="padding:8px 0;border-bottom:1px solid var(--line)"><b>Semaine ' + esc(l.sem) + '</b><div class="lib">' + (s.join(' · ') || '—') + '</div></div>';
+    }).join('');
+  }
+  function majHisto() {
+    var ex = S.data && S.data.exos && S.data.exos[S.e], v = $('#vue');
+    if (S.tab === 'logbook' && ex && v && v.querySelector('#hx-b')) remplirHisto(v, ex);
   }
 
   /* ---------- Bilan hebdomadaire ---------- */
