@@ -1,0 +1,95 @@
+/* Onglet « Roadmap » : feuille ROADMAP en lecture seule (action API « roadmap »). */
+(function () {
+  'use strict';
+  var CLE = 'nk_roadmap', R = { data: null };
+  var st = document.createElement('style');
+  st.textContent =
+    '.rm-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0}' +
+    '.rm-c{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px}.rm-c b{display:block;font-size:12px;color:var(--mut);font-weight:700}.rm-c span{display:block;margin-top:3px;font-size:17px;font-weight:800;overflow-wrap:anywhere}' +
+    '.rm-box{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin:10px 0}.rm-box h2{margin:0 0 8px;font-size:15px}' +
+    '.rm-bar{height:10px;background:var(--card2);border-radius:6px;overflow:hidden;margin:8px 0}.rm-bar i{display:block;height:100%;background:var(--acc2);border-radius:6px}' +
+    '.rm-t{font-size:13px;line-height:1.5;white-space:pre-line}.rm-leg{display:flex;gap:14px;font-size:12px;color:var(--mut);margin-top:6px}' +
+    '.rm-sem{margin:10px 0;border:1px solid var(--line);border-radius:14px;background:var(--card);overflow:hidden}' +
+    '.rm-sem>summary{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:14px;cursor:pointer;list-style:none;font:800 15px var(--font)}.rm-sem>summary::-webkit-details-marker{display:none}' +
+    '.rm-sem>summary small{display:block;font:600 12px var(--font);color:var(--mut);margin-top:2px}' +
+    '.rm-st{font:700 11px var(--font);padding:3px 9px;border-radius:9px;background:var(--card2);color:var(--mut);white-space:nowrap}.rm-st.cours{background:var(--acc2);color:#fff}.rm-st.fait{background:#34c26b;color:#06210f}' +
+    '.rm-l{display:flex;justify-content:space-between;gap:12px;padding:9px 14px;border-top:1px solid var(--line);font-size:14px}.rm-l span{color:var(--mut)}.rm-l b{text-align:right;white-space:pre-line;font-weight:700;overflow-wrap:anywhere}';
+  document.head.appendChild(st);
+  try { R.data = JSON.parse(localStorage.getItem(CLE) || 'null'); } catch (e) {}
+
+  function vide(x) { return x == null || x === '' || /^[-–—\s]*$/.test(String(x)); }
+  function kg(x) { return String(x.toFixed(1)).replace('.', ','); }
+
+  function cartes(esc, titre, champs) {
+    return '<div class="lib">' + esc(titre) + '</div><div class="rm-grid">' + champs.map(function (c) {
+      return '<div class="rm-c"><b>' + esc(c[0]) + '</b><span>' + (vide(c[1]) ? '—' : esc(c[1])) + '</span></div>';
+    }).join('') + '</div>';
+  }
+
+  function graphe(esc, poids) {
+    var pts = poids.filter(function (x) { return x.p != null; });
+    if (!pts.length) return '<div class="rm-box"><h2>Évolution du poids</h2><div class="lib">Aucune pesée enregistrée pour l’instant.</div></div>';
+    var W = 340, H = 190, L = 38, Rr = 10, T = 12, B = 26, N = poids.length;
+    var vals = [];
+    poids.forEach(function (x) { if (x.p != null) vals.push(x.p); if (x.m != null) vals.push(x.m); });
+    var mn = Math.min.apply(null, vals), mx = Math.max.apply(null, vals);
+    if (mx - mn < 1) { mn -= 0.5; mx += 0.5; }
+    mn = Math.floor(mn * 2) / 2 - 0.5; mx = Math.ceil(mx * 2) / 2 + 0.5;
+    var X = function (i) { return N < 2 ? L : L + i * (W - L - Rr) / (N - 1); };
+    var Y = function (y) { return T + (mx - y) * (H - T - B) / (mx - mn); };
+    var g = '';
+    for (var k = 0; k <= 3; k++) {
+      var yv = mn + k * (mx - mn) / 3, yy = Y(yv);
+      g += '<line x1="' + L + '" x2="' + (W - Rr) + '" y1="' + yy + '" y2="' + yy + '" style="stroke:var(--line)" stroke-width="1"/><text x="' + (L - 5) + '" y="' + (yy + 4) + '" text-anchor="end" font-size="10" style="fill:var(--mut)">' + kg(yv) + '</text>';
+    }
+    poids.forEach(function (x, i) {
+      if (i % 5 === 0 || i === N - 1) g += '<text x="' + X(i) + '" y="' + (H - 8) + '" text-anchor="middle" font-size="10" style="fill:var(--mut)">' + esc(x.s) + '</text>';
+    });
+    function ligne(cle, style, extra) {
+      var d = '';
+      poids.forEach(function (x, i) { if (x[cle] != null) d += (d ? ' L' : 'M') + X(i).toFixed(1) + ' ' + Y(x[cle]).toFixed(1); });
+      return d ? '<path d="' + d + '" fill="none" style="' + style + '" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" ' + (extra || '') + '/>' : '';
+    }
+    g += ligne('m', 'stroke:var(--mut)', 'stroke-dasharray="5 4"') + ligne('p', 'stroke:var(--acc2)');
+    poids.forEach(function (x, i) { if (x.p != null) g += '<circle cx="' + X(i).toFixed(1) + '" cy="' + Y(x.p).toFixed(1) + '" r="3.5" style="fill:var(--acc2)"/>'; });
+    return '<div class="rm-box"><h2>Évolution du poids</h2><svg viewBox="0 0 ' + W + ' ' + H + '" width="100%" role="img" aria-label="Courbe du poids par semaine">' + g + '</svg>' +
+      '<div class="rm-leg"><span><b style="color:var(--acc2)">●</b> Poids (kg)</span><span>╌ Moyenne glissante</span></div></div>';
+  }
+
+  function semaine(esc, w) {
+    var cl = /TERMIN/i.test(w.st) ? 'fait' : (/COURS/i.test(w.st) ? 'cours' : '');
+    var h = '<details class="rm-sem"' + (cl === 'cours' ? ' open' : '') + '><summary><div>' + esc(w.s) + (w.d ? ' · ' + esc(w.d) : '') + '<small>' + (w.a ? 'Semaine ' + esc(w.a.replace(/^S/, '')) + ' de l’année' : '') + '</small></div><span class="rm-st ' + cl + '">' + esc(w.st || '') + '</span></summary>';
+    if (!w.ch.length) h += '<div class="rm-l"><span>Rien de renseigné</span></div>';
+    w.ch.forEach(function (c) { h += '<div class="rm-l"><span>' + esc(c[0]) + '</span><b>' + esc(c[1]) + '</b></div>'; });
+    return h + '</details>';
+  }
+
+  function dessiner(v, esc) {
+    var d = R.data;
+    if (!d) { v.innerHTML = '<h1>Roadmap</h1><div class="vide">Chargement…</div>'; return; }
+    if (!d.ok) { v.innerHTML = '<h1>Roadmap</h1><div class="vide">Roadmap indisponible pour le moment.</div>'; return; }
+    var pc = (/(\d+)\s*%/.exec(d.prog || '') || [0, 0])[1];
+    var h = '<h1>Roadmap</h1><div class="lib">Lecture seule · modifie ta roadmap dans le classeur' + (d.debut ? ' · début le ' + esc(d.debut) : '') + '</div>';
+    if (d.prog) h += '<div class="rm-box"><h2>Progression</h2><div class="rm-bar"><i style="width:' + Math.min(100, +pc) + '%"></i></div><div class="rm-t">' + esc(d.prog.replace(/[█░]+\s*/g, '')) + '</div></div>';
+    (d.cartes || []).forEach(function (c) { h += cartes(esc, c.t, c.champs); });
+    var strat = (d.strat || []).filter(function (l) { return l && !/^(perdre|prendre|gagner|maintenir)\b/i.test(l.trim()); });
+    if (strat.length) h += '<div class="rm-box"><h2>Stratégie</h2><div class="rm-t">' + esc(strat.join('\n')) + '</div></div>';
+    h += graphe(esc, d.poids || []);
+    h += '<h1>Semaine par semaine</h1>' + (d.semaines || []).map(function (w) { return semaine(esc, w); }).join('');
+    v.innerHTML = h;
+  }
+
+  window.rendreRoadmap = function (v, api, esc) {
+    dessiner(v, esc);
+    api({ a: 'roadmap' }).then(function (j) {
+      var avant = JSON.stringify(R.data);
+      R.data = j;
+      try { localStorage.setItem(CLE, JSON.stringify(j)); } catch (e) {}
+      var b = document.querySelector('#tabs button.on');
+      if (JSON.stringify(j) !== avant && b && b.dataset.t === 'roadmap') dessiner(document.querySelector('#vue'), esc);
+    }).catch(function () {
+      var b = document.querySelector('#tabs button.on');
+      if (!R.data && b && b.dataset.t === 'roadmap') { R.data = { ok: false }; dessiner(document.querySelector('#vue'), esc); }
+    });
+  };
+})();
