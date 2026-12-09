@@ -311,6 +311,6 @@
   window.rendrePhotos = function (v, api, esc) {
     R.v = v; R.api = api; R.esc = esc;
     dessiner();
-    rafraichir().catch(function () { if (!P.liste) msg('Photos indisponibles hors ligne.'); });
+    R.api({ a: 'photo_sync' }).catch(function () { return null; }).then(function (s) { return rafraichir().then(function () { if (s && s.restant > 0) return R.api({ a: 'photo_sync' }).then(rafraichir); }); }).catch(function () { if (!P.liste) msg('Photos indisponibles hors ligne.'); });
   };
 })();
