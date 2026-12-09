@@ -122,7 +122,7 @@
   }
   function fond(x, W, H, img) {
     x.fillStyle = '#1a1a1a'; x.fillRect(0, 0, W, H);
-    if (img) { x.imageSmoothingQuality = 'high'; couvrir(x, img, 0, 0, W, H, 0.1); }
+    if (img) { x.imageSmoothingQuality = 'high'; var cr = cible(img, W / H); x.imageSmoothingQuality = 'high'; x.drawImage(img, cr.x, cr.y, cr.w, cr.h, 0, 0, W, H); }
     var g = x.createLinearGradient(0, 0, 0, H);
     g.addColorStop(0, 'rgba(12,12,12,.80)'); g.addColorStop(0.5, 'rgba(18,18,18,.80)'); g.addColorStop(1, 'rgba(8,8,8,.88)');
     x.fillStyle = g; x.fillRect(0, 0, W, H);
@@ -259,11 +259,10 @@
     if (!titre) return msg('Indique le titre (prénom).');
     try { localStorage.setItem(CLE_T, JSON.stringify(P.titre)); } catch (e) {}
     P.occupe = true; P.vis.forEach(function (o) { URL.revokeObjectURL(o.url); }); P.vis = []; msg('Création des visuels…');
-    var pFond = gb.poses.dos ? donnee(gb.poses.dos.id).then(image).catch(function () { return null; }) : Promise.resolve(null);
-    polices().then(function () { return pFond; }).then(function (fd) {
+    polices().then(function () {
       return Promise.all(poses.map(function (p) {
         return Promise.all([donnee(ga.poses[p[0]].id), donnee(gb.poses[p[0]].id)]).then(function (d) { return Promise.all([image(d[0]), image(d[1])]); })
-          .then(function (im) { return { nom: p[1], c: visuel({ fmt: P.fmt, titre: titre, sous: sousTitre(ga, gb), av: { img: im[0], date: ga.date, poids: ga.poids }, ap: { img: im[1], date: gb.date, poids: gb.poids }, cadre: P.cadre, fond: fd }) }; });
+          .then(function (im) { return { nom: p[1], c: visuel({ fmt: P.fmt, titre: titre, sous: sousTitre(ga, gb), av: { img: im[0], date: ga.date, poids: ga.poids }, ap: { img: im[1], date: gb.date, poids: gb.poids }, cadre: P.cadre }) }; });
       }));
     }).then(function (liste) {
       if (P.fmt === 'carrousel') liste.push({ nom: 'Page finale', c: pageFin() });
