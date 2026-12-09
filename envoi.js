@@ -9,7 +9,7 @@
   st.textContent =
     '.ev{position:fixed;inset:0;z-index:40;background:#0b0c0d;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom);overflow:auto}' +
     '.ev-haut{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 14px;color:#fff;flex:none}' +
-    '.ev-zone{flex:1 1 auto;min-height:150px;display:flex;align-items:center;justify-content:center;background:#000}' +
+    '.ev-zone{flex:none;height:42vh;min-height:190px;position:sticky;top:0;z-index:2;display:flex;align-items:center;justify-content:center;background:#000}' +
     '.ev-zone video{max-width:100%;max-height:100%;background:#000}' +
     '.ev-bas{flex:none;padding:10px 14px 14px;display:grid;gap:10px}' +
     '.ev-ligne{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap}' +
@@ -18,7 +18,7 @@
     '.ev input[type=range]{width:100%;min-height:36px;padding:0;background:none;border:0}' +
     '.ev input[type=number]{padding:8px 12px;min-height:46px;font-size:16px;width:100%}' +
     '.ev label.cm{display:grid;gap:4px;flex:1;color:var(--mut);font-size:13px}' +
-    '.ev-piste{height:8px;background:var(--card2);border-radius:5px;position:relative;overflow:hidden}.ev-piste i{position:absolute;top:0;bottom:0;background:var(--acc)}' +
+    '.ev-piste{height:16px;background:#2a2d31;border-radius:6px;position:relative;overflow:hidden}.ev-piste i{position:absolute;top:0;bottom:0;background:rgba(255,255,255,.28);border-left:5px solid #2fbf6b;border-right:5px solid #ff5a3c;box-sizing:border-box}.ev button.bd{background:#1f9d55;border-color:#2fbf6b;color:#fff}.ev button.bf{background:#d9482b;border-color:#ff5a3c;color:#fff}.ev input[type=range]{accent-color:#fff}.cd{color:#2fbf6b}.cf{color:#ff5a3c}' +
     '.ev-plage{font-variant-numeric:tabular-nums;color:var(--acc2);font-weight:700;text-align:center;flex:1}' +
     '.ev-barre{height:10px;background:var(--card2);border-radius:6px;overflow:hidden}.ev-barre i{display:block;height:100%;width:0;background:var(--acc)}' +
     '.ev .ko{color:#ff6b6b}';
@@ -117,7 +117,7 @@
         '<div class="lib">Avance jusqu’au début de ton exécution, appuie sur « Début ici », puis fais pareil pour la fin avec « Fin ici ». Ton coach ne verra que l’extrait.</div>' +
         '<input type="range" id="ev-pos" min="0" max="1000" value="0">' +
         '<div class="ev-piste"><i id="ev-sel"></i></div>' +
-        '<div class="ev-ligne"><button id="ev-deb">Début ici</button><span class="ev-plage" id="ev-plage"></span><button id="ev-fin">Fin ici</button></div>' +
+        '<div class="ev-ligne"><button id="ev-deb" class="bd">▶| Début ici</button><span class="ev-plage" id="ev-plage"></span><button id="ev-fin" class="bf">Fin ici |■</button></div>' +
         '<div class="ev-ligne"><button id="ev-lire" style="flex:1">▶ Voir l’extrait</button></div>' +
         (avecSerie ? '<div class="ev-ligne"><label class="cm">Répétitions<input id="ev-reps" type="number" inputmode="numeric" min="0" max="200" value="' + (inf0.reps == null ? '' : inf0.reps) + '"></label><label class="cm">Charge (kg)<input id="ev-kg" type="number" inputmode="decimal" step="0.25" min="0" value="' + (inf0.kg == null ? '' : inf0.kg) + '"></label></div>' : '') +
         '<div class="lib" id="ev-msg"></div>' +
@@ -136,12 +136,13 @@
     function msg(t, ko) { var m = $('#ev-msg'); m.textContent = t || ''; m.className = ko ? 'ko' : 'lib'; }
     function maj() {
       var d = D.dur || 0;
-      $('#ev-plage').textContent = d ? fmt(D.deb) + ' → ' + fmt(D.fin) + ' (' + fmt(D.fin - D.deb) + ')' : 'Chargement…';
+      $('#ev-plage').innerHTML = d ? '<span class="cd">' + fmt(D.deb) + '</span> → <span class="cf">' + fmt(D.fin) + '</span> (' + fmt(D.fin - D.deb) + ')' : 'Chargement…';
       var sv = $('#ev-save'); if (sv) sv.hidden = true;
       var s = $('#ev-sel'); if (d) { s.style.left = (D.deb / d * 100) + '%'; s.style.width = ((D.fin - D.deb) / d * 100) + '%'; }
     }
     vd.addEventListener('loadedmetadata', function () {
       D.dur = isFinite(vd.duration) ? vd.duration : 0; D.fin = D.dur; maj();
+      try { vd.currentTime = 0.001; } catch (e) {}
       if (!D.dur) msg('Durée de la vidéo illisible : elle sera envoyée en entier.', true);
       else if (Math.max(vd.videoWidth || 0, vd.videoHeight || 0) > 1920 || f.size > 100 * 1024 * 1024) msg('Vidéo très lourde (4K ou 60 i/s probable) : rogne-la sur ta série pour qu’elle soit compressée vite. Prochaine fois, filme en 1080p à 30 i/s (Réglages › Appareil photo › Enregistrer une vidéo).', false);
     });
@@ -151,14 +152,14 @@
     $('#ev-deb').onclick = function () {
       if (!D.dur) return;
       var t = vd.currentTime;
-      if (t > D.fin - 0.5) { msg('Le début doit être avant la fin.', true); return; }
-      D.deb = Math.max(0, t); msg(''); maj();
+      if (t > D.fin - 0.5) { if (t < D.dur - 0.5) { D.fin = D.dur; } else { msg('Tu es à ' + fmt(t) + ', trop près de la fin de la vidéo : recule avec la barre, puis appuie sur « Début ici ».', true); return; } }
+      D.deb = Math.max(0, t); msg('Début placé à ' + fmt(D.deb) + '.'); maj();
     };
     $('#ev-fin').onclick = function () {
       if (!D.dur) return;
       var t = vd.currentTime;
-      if (t < D.deb + 0.5) { msg('La fin doit être après le début.', true); return; }
-      D.fin = Math.min(D.dur, t); msg(''); maj();
+      if (t < D.deb + 0.5) { msg('Tu es à ' + fmt(t) + ', le début est déjà à ' + fmt(D.deb) + ' : avance avec la barre jusqu’à la fin de ton exécution, puis appuie sur « Fin ici ».', true); return; }
+      D.fin = Math.min(D.dur, t); msg('Fin placée à ' + fmt(D.fin) + '.'); maj();
     };
     function arreterLecture() { clearInterval(D.boucle); D.boucle = 0; vd.pause(); $('#ev-lire').textContent = '▶ Voir l’extrait'; }
     $('#ev-lire').onclick = function () {
