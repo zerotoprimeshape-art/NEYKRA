@@ -60,8 +60,9 @@
   function semaine(esc, w) {
     var cl = /TERMIN/i.test(w.st) ? 'fait' : (/COURS/i.test(w.st) ? 'cours' : '');
     var h = '<details class="rm-sem"' + (cl === 'cours' ? ' open' : '') + '><summary><div>' + esc(w.s) + (w.d ? ' · ' + esc(w.d) : '') + '<small>' + (w.a ? 'Semaine ' + esc(w.a.replace(/^S/, '')) + ' de l’année' : '') + '</small></div><span class="rm-st ' + cl + '">' + esc(w.st || '') + '</span></summary>';
-    if (!w.ch.length) h += '<div class="rm-l"><span>Rien de renseigné</span></div>';
-    w.ch.forEach(function (c) { h += '<div class="rm-l"><span>' + esc(c[0]) + '</span><b>' + esc(c[1]) + '</b></div>'; });
+    var ch = w.ch.filter(function (c) { return !/^Échéance$/i.test(c[0]); });
+    if (!ch.length) h += '<div class="rm-l"><span>Rien de renseigné</span></div>';
+    ch.forEach(function (c) { h += '<div class="rm-l"><span>' + esc(c[0]) + '</span><b>' + esc(c[1]) + '</b></div>'; });
     return h + '</details>';
   }
 
@@ -85,11 +86,14 @@
     if (!d.ok) { v.innerHTML = '<h1>Roadmap</h1><div class="vide">Roadmap indisponible pour le moment.</div>'; return; }
     var pc = (/(\d+)\s*%/.exec(d.prog || '') || [0, 0])[1];
     var h = '<h1>Roadmap</h1><div class="lib">Lecture seule · modifie ta roadmap dans le classeur' + (d.debut ? ' · début le ' + esc(d.debut) : '') + '</div>';
+    var strat = (d.strat || []).filter(function (l) { return l && !/^(perdre|prendre|gagner|maintenir)\b/i.test(l.trim()); });
+    var opts = [], autres = [];
+    strat.forEach(function (l) { var m = /OPTION\s*(\d+)\s*\/\s*"?([^":]*?)"?\s*:\s*(.+)$/i.exec(l); if (m) opts.push(m); else autres.push(l); });
     h += objectifs(esc, d);
+    if (opts.length) h += '<div class="lib">Ton objectif d’activité : choisis une option</div>' + opts.map(function (m) { return '<div class="rm-box"><h2>Option ' + esc(m[1]) + ' · ' + esc(m[2]) + '</h2><div class="rm-t">' + esc(m[3]) + '</div></div>'; }).join('');
     if (d.prog) h += '<div class="rm-box"><h2>Progression</h2><div class="rm-bar"><i style="width:' + Math.min(100, +pc) + '%"></i></div><div class="rm-t">' + esc(d.prog.replace(/[█░]+\s*/g, '')) + '</div></div>';
     (d.cartes || []).forEach(function (c) { h += cartes(esc, c.t, c.champs); });
-    var strat = (d.strat || []).filter(function (l) { return l && !/^(perdre|prendre|gagner|maintenir)\b/i.test(l.trim()); });
-    if (strat.length) h += '<div class="rm-box"><h2>Stratégie</h2><div class="rm-t">' + esc(strat.join('\n')) + '</div></div>';
+    if (autres.length) h += '<div class="rm-box"><h2>Stratégie</h2><div class="rm-t">' + esc(autres.join('\n')) + '</div></div>';
     h += graphe(esc, d.poids || []);
     h += '<h1>Semaine par semaine</h1>' + (d.semaines || []).map(function (w) { return semaine(esc, w); }).join('');
     v.innerHTML = h;
