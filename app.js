@@ -292,6 +292,8 @@
     if (ex.notes) h += '<details><summary>Réglages et consignes</summary><div class="notes">' + esc(ex.notes) + '</div></details>';
     h += '<div id="corr-ex"></div>';
     if (ex.historique) h += '<div class="lib">Semaine précédente : ' + esc(ex.historique) + '</div>';
+    h += '<div class="card" style="padding:10px 12px"><div class="lib" style="margin-bottom:6px">Chrono de repos</div><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px">' +
+      [[30, '30 s'], [60, '1 min'], [90, '1 min 30'], [150, '2 min 30'], [180, '3 min'], [300, '5 min']].map(function (c) { return '<button class="s" style="min-height:44px" data-cr="' + c[0] + '">' + c[1] + '</button>'; }).join('') + '</div></div>';
     ex.series.forEach(function (x, n) {
       h += '<div class="card"><div class="serie' + (fait(x) ? ' ok' : '') + '"><div class="n">' + x.n + '</div>' +
         '<label class="f"><span>Reps</span><input inputmode="numeric" type="number" min="0" max="200" data-n="' + n + '" data-c="reps" value="' + (x.reps == null ? '' : x.reps) + '"></label>' +
@@ -306,6 +308,7 @@
 
     remplirHisto(v, ex);
     connecterEchauffement(v);
+    v.querySelectorAll('[data-cr]').forEach(function (b) { b.onclick = function () { chrono(b.dataset.cr + 's'); }; });
     afficherIllustrationExercice(v, ex);
     afficherCorrection(v, ex);
     $('#log-seance').onchange = function () { choisirSeance(+this.value); scrollTo(0, 0); };
