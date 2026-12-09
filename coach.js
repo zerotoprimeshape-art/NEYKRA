@@ -5,7 +5,7 @@
   var CLE = 'nk_coach_token', MAX = 300 * 1024 * 1024;
   var $ = function (s) { return document.querySelector(s); };
   var vue = $('#vue');
-  var T = { liste: null, charge: false, ouvert: null, lecture: {}, msg: {}, pct: {}, occupe: {} };
+  var T = { liste: null, charge: false, ouvert: null, lecture: {}, msg: {}, pct: {}, occupe: {}, pts: {} };
   var TOKEN = '';
 
   try {
@@ -58,6 +58,7 @@
     '.md-barre{height:10px;margin:12px 0 4px;background:var(--card2);border-radius:6px;overflow:hidden}.md-barre i{display:block;height:100%;width:0;background:var(--acc)}' +
     '.ko{color:#ff6b6b}.bar{display:flex;justify-content:space-between;align-items:center;gap:10px}' +
     '.an{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-top:1px solid var(--line)}.an:first-of-type{border-top:0}.an b{color:var(--acc2)}' +
+    '.md-champ{width:100%;box-sizing:border-box;padding:10px 12px;min-height:48px;margin:6px 0}.cv-pts{margin-top:12px;padding:10px 12px;border-radius:12px;background:var(--card2)}' +
     '.fi{display:grid;grid-template-columns:1fr;gap:2px;margin:8px 0;padding:8px 10px;border-radius:10px;background:var(--card2);font-size:14px;line-height:1.4}.fi span{color:var(--acc2);font-weight:700;font-size:12px}';
   document.head.appendChild(st);
 
@@ -75,6 +76,30 @@
     };
   }
 
+  /* Points clés (3 max) et remarque destinés au client : brouillon gardé par vidéo, modifiable avant et après l'envoi. */
+  function ptsDe(id) {
+    if (!T.pts[id]) {
+      var x = (T.liste || []).filter(function (y) { return y.id === id; })[0] || {};
+      T.pts[id] = { p: [x.pts && x.pts[0] || '', x.pts && x.pts[1] || '', x.pts && x.pts[2] || ''], r: x.rem || '' };
+    }
+    return T.pts[id];
+  }
+  function ptsPropres(id) { var P = ptsDe(id); return { p: P.p.map(function (t) { return String(t || '').trim(); }).filter(String), r: String(P.r || '').trim() }; }
+  /* Validation avant envoi : le coach relit ce que le client verra. */
+  function validerPoints(id) {
+    var P = ptsPropres(id);
+    if (!P.p.length && !P.r) return window.confirm('Aucun point clé ni remarque pour le client.\n\nEnvoyer la correction sans résumé ? (tu pourras les ajouter ensuite)');
+    return window.confirm('Le client verra ces points avec ta correction :\n\n' + P.p.map(function (t, i) { return (i + 1) + '. ' + t; }).join('\n') + (P.r ? '\n\nRemarque : ' + P.r : '') + '\n\nEnvoyer ?');
+  }
+  function blocPoints(x) {
+    var P = ptsDe(x.id);
+    return '<div class="cv-pts"><div class="lib" style="margin-bottom:4px"><b>Points clés pour le client</b> (3 maximum, courts ; dicte avec le micro du clavier)</div>' +
+      [0, 1, 2].map(function (i) { return '<input class="md-champ" data-pt="' + i + '" data-id="' + esc(x.id) + '" maxlength="160" placeholder="Point clé ' + (i + 1) + '" value="' + esc(P.p[i]) + '">'; }).join('') +
+      '<textarea class="md-champ" data-pr="' + esc(x.id) + '" maxlength="400" rows="2" placeholder="Remarque du coach (facultatif)">' + esc(P.r) + '</textarea>' +
+      '<button class="s" data-pts-sauver="' + esc(x.id) + '" style="width:100%;margin-top:4px">Enregistrer les points</button>' +
+      (T.msg['p' + x.id] ? '<div class="lib" style="margin-top:6px">' + esc(T.msg['p' + x.id]) + '</div>' : '') + '</div>';
+  }
+
   function carte(x) {
     var o = T.ouvert === x.id, h = '<div class="cv"><div class="cv-t"><div class="cv-nom"><span class="cv-cl">' + esc(x.client) + '</span><br><span class="lib">' + esc(x.nom) + '<br>' + esc(quand(x.date)) + ' · ' + taille(x.taille) + '</span>' + (x.desc ? '<div class="cv-desc">' + esc(x.desc) + '</div>' : '') + '</div>';
     h += x.corr ? '<span class="bad ' + (x.vue ? 'v' : 'o') + '">' + (x.vue ? 'Correction vue' : 'Envoyée, pas vue') + '</span>' : '<span class="bad g">À corriger</span>';
@@ -84,6 +109,7 @@
       if (L && L.url) h += '<video controls playsinline src="' + L.url + '"></video>';
       else h += '<div class="lib" style="margin-top:10px">' + esc((L && L.txt) || 'Chargement…') + '</div>';
       var up = T.occupe[x.id];
+      h += blocPoints(x);
       var ok = !!(L && L.url);
       var ed = ok ? '<button class="p" data-editer="' + esc(x.id) + '" style="grid-column:1/3">Lancer la correction (stylet, voix, caméra)</button>' : '<button class="p" disabled style="grid-column:1/3">Chargement de la vidéo…</button>';
       h += '<div class="cv-act">' + ed + '<input id="f-' + esc(x.id) + '" type="file" accept="video/*" hidden>' +
@@ -156,6 +182,15 @@
     $('#rafr').onclick = charger;
     vue.querySelectorAll('[data-voir]').forEach(function (e) { e.onclick = function () { voir(e.dataset.voir); }; });
     vue.querySelectorAll('[data-fermer]').forEach(function (e) { e.onclick = function () { T.ouvert = null; dessiner(); }; });
+    vue.querySelectorAll('[data-pt]').forEach(function (e) { e.oninput = function () { ptsDe(e.dataset.id).p[+e.dataset.pt] = e.value; }; });
+    vue.querySelectorAll('[data-pr]').forEach(function (e) { e.oninput = function () { ptsDe(e.dataset.pr).r = e.value; }; });
+    vue.querySelectorAll('[data-pts-sauver]').forEach(function (e) {
+      e.onclick = function () {
+        var id = e.dataset.ptsSauver, P = ptsPropres(id);
+        api({ a: 'coach_points', src: id, pts: P.p, rem: P.r }).then(function () { T.msg['p' + id] = 'Points enregistrés : le client les voit avec sa correction.'; dessiner(); })
+          .catch(function () { T.msg['p' + id] = 'Enregistrement impossible pour le moment.'; dessiner(); });
+      };
+    });
     vue.querySelectorAll('[data-fiche]').forEach(function (e) { e.onclick = function () { ouvrirFiche(e.dataset.fiche); }; });
     vue.querySelectorAll('[data-remplir]').forEach(function (e) { e.onclick = function () { remplirFiche(e.dataset.remplir); }; });
     vue.querySelectorAll('[data-editer]').forEach(function (e) {
@@ -163,7 +198,7 @@
         var id = e.dataset.editer, L = T.lecture[id];
         if (!L || !L.url || !window.ouvrirEditeur) return;
         var xi = (T.liste || []).filter(function (y) { return y.id === id; })[0] || {};
-        window.ouvrirEditeur({ url: L.url, info: xi.desc || '', taille: xi.taille || 0, envoyer: function (blob, type, prog) { return envoyerCorrection(id, blob, type, prog); }, fin: function () { T.msg[id] = { t: 'Correction envoyée : le client voit le bouton « Consulter la correction ».', ko: false }; charger(); } });
+        window.ouvrirEditeur({ url: L.url, info: xi.desc || '', taille: xi.taille || 0, envoyer: function (blob, type, prog) { if (!validerPoints(id)) return Promise.reject({ annule: true }); return envoyerCorrection(id, blob, type, prog); }, fin: function () { T.msg[id] = { t: 'Correction envoyée : le client voit le bouton « Consulter la correction ».', ko: false }; charger(); } });
       };
     });
     vue.querySelectorAll('[data-dl]').forEach(function (e) {
@@ -246,11 +281,12 @@
         x.onerror = function () { ko({}); };
         x.send(blob);
       });
-    }).then(function (corr) { return api({ a: 'coach_corr_fin', src: src, corr: corr }); });
+    }).then(function (corr) { var P = ptsPropres(src); return api({ a: 'coach_corr_fin', src: src, corr: corr, pts: P.p, rem: P.r }); });
   }
 
   function joindre(src, f) {
     if (T.occupe[src]) return;
+    if (!validerPoints(src)) return;
     if (f.type && f.type.indexOf('video/') !== 0) { T.msg[src] = { t: 'Ce fichier n’est pas une vidéo.', ko: true }; return dessiner(); }
     if (f.size > MAX) { T.msg[src] = { t: 'Vidéo trop lourde (300 Mo maximum).', ko: true }; return dessiner(); }
     T.occupe[src] = true; T.pct[src] = 0; T.msg[src] = null; dessiner();
@@ -264,7 +300,7 @@
         x.onerror = function () { ko({}); };
         x.send(f);
       });
-    }).then(function (corr) { return api({ a: 'coach_corr_fin', src: src, corr: corr }); })
+    }).then(function (corr) { var P = ptsPropres(src); return api({ a: 'coach_corr_fin', src: src, corr: corr, pts: P.p, rem: P.r }); })
       .then(function () { T.occupe[src] = false; T.pct[src] = null; T.msg[src] = { t: 'Correction envoyée : le client voit le bouton « Consulter la correction ».', ko: false }; return api({ a: 'coach_liste' }).then(function (r) { T.liste = r.videos || []; dessiner(); }); })
       .catch(function () { T.occupe[src] = false; T.pct[src] = null; T.msg[src] = { t: 'Envoi impossible pour le moment. Réessaie.', ko: true }; dessiner(); });
   }
