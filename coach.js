@@ -56,7 +56,9 @@
     '.cv-act{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}' +
     '.bad{display:inline-block;border-radius:99px;padding:3px 10px;font-size:12px;font-weight:700;color:#fff}.bad.o{background:#E8731A}.bad.v{background:#2E9E5B}.bad.g{background:var(--slate);color:var(--acc2)}' +
     '.md-barre{height:10px;margin:12px 0 4px;background:var(--card2);border-radius:6px;overflow:hidden}.md-barre i{display:block;height:100%;width:0;background:var(--acc)}' +
-    '.ko{color:#ff6b6b}.bar{display:flex;justify-content:space-between;align-items:center;gap:10px}';
+    '.ko{color:#ff6b6b}.bar{display:flex;justify-content:space-between;align-items:center;gap:10px}' +
+    '.an{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-top:1px solid var(--line)}.an:first-of-type{border-top:0}.an b{color:var(--acc2)}' +
+    '.fi{display:grid;grid-template-columns:1fr;gap:2px;margin:8px 0;padding:8px 10px;border-radius:10px;background:var(--card2);font-size:14px;line-height:1.4}.fi span{color:var(--acc2);font-weight:700;font-size:12px}';
   document.head.appendChild(st);
 
   function toast(t) { var el = $('#toast'); el.textContent = t; el.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(function () { el.hidden = true; }, 3500); }
@@ -93,9 +95,57 @@
     return h + '</div>';
   }
 
+  function jourTxt(x) { return x.jours === 0 ? 'aujourd’hui' : (x.jours === 1 ? 'demain' : 'dans ' + x.jours + ' jours'); }
+  function blocClients() {
+    var C = T.cl;
+    if (!C) return '';
+    var h = '<h2>Anniversaires</h2><div class="card">';
+    var n = (C.aujourdhui || []).length + (C.semaine || []).length;
+    if (!n) h += '<div class="lib">Aucun anniversaire aujourd’hui ni dans les 7 prochains jours.</div>';
+    (C.aujourdhui || []).forEach(function (x) { h += '<div class="an"><span>🎂 <b>' + esc(x.nom) + '</b> fête ses ' + x.age + ' ans</span><b>Aujourd’hui</b></div>'; });
+    (C.semaine || []).forEach(function (x) { h += '<div class="an"><span>🎂 ' + esc(x.nom) + ' (' + x.age + ' ans)</span><span>' + jourTxt(x) + '</span></div>'; });
+    var sans = (C.clients || []).filter(function (x) { return !x.naissance; }).length;
+    if (sans) h += '<div class="lib" style="margin-top:8px">' + sans + ' client(s) sans date de naissance dans PROFIL.</div>';
+    h += '</div><h2 style="margin-top:22px">Fiches clients</h2>';
+    (C.clients || []).forEach(function (x) {
+      var o = T.fiche && T.fiche.ref === x.ref;
+      h += '<div class="cv"><div class="cv-t"><div class="cv-nom"><span class="cv-cl">' + esc(x.nom) + '</span></div><button class="s" data-fiche="' + esc(x.ref) + '" style="min-height:40px">' + (o ? 'Fermer' : 'Voir la fiche') + '</button></div>';
+      if (o) {
+        var F = T.fiche;
+        if (F.txt) h += '<div class="lib" style="margin-top:10px">' + esc(F.txt) + '</div>';
+        else {
+          h += '<div class="lib" style="margin-top:10px">' + esc(F.maj || '') + '</div>';
+          (F.champs || []).forEach(function (c) { h += '<div class="fi"><span>' + esc(c.l) + '</span>' + esc(c.v || '—') + '</div>'; });
+          h += '<button class="s" data-remplir="' + esc(x.ref) + '" style="width:100%;margin-top:6px;min-height:40px">Compléter les cases vides depuis le questionnaire</button>';
+          if (F.msg) h += '<div class="lib" style="margin-top:8px">' + esc(F.msg) + '</div>';
+        }
+      }
+      h += '</div>';
+    });
+    return h;
+  }
+  function chargerClients() {
+    api({ a: 'coach_clients' }).then(function (r) { T.cl = r; dessiner(); }).catch(function () {});
+  }
+  function ouvrirFiche(ref) {
+    if (T.fiche && T.fiche.ref === ref) { T.fiche = null; dessiner(); return; }
+    T.fiche = { ref: ref, txt: 'Chargement…' }; dessiner();
+    api({ a: 'coach_profil', ref: ref }).then(function (r) { T.fiche = { ref: ref, maj: r.maj, champs: r.champs }; dessiner(); })
+      .catch(function () { T.fiche = { ref: ref, txt: 'Fiche indisponible pour ce client.' }; dessiner(); });
+  }
+  function remplirFiche(ref) {
+    api({ a: 'coach_profil_remplir', ref: ref, sec: true }).then(function (s) {
+      var n = (s.remplis || []).length;
+      if (!n) { T.fiche.msg = 'Rien à compléter : toutes les cases utiles sont déjà remplies' + (s.naissance ? '.' : ' (ou aucune réponse au questionnaire).'); dessiner(); return; }
+      if (!window.confirm(n + ' case(s) vide(s) de PROFIL vont être complétées depuis le questionnaire. Les cases déjà remplies ne sont jamais modifiées. Continuer ?')) return;
+      return api({ a: 'coach_profil_remplir', ref: ref }).then(function () { T.fiche.msg = n + ' case(s) complétée(s).'; chargerClients(); return api({ a: 'coach_profil', ref: ref }).then(function (r) { T.fiche = { ref: ref, maj: r.maj, champs: r.champs, msg: n + ' case(s) complétée(s).' }; dessiner(); }); });
+    }).catch(function (e) { T.fiche.msg = (e && e.err === 'REPONSES') ? 'Aucune réponse au questionnaire trouvée dans ce classeur.' : 'Action impossible pour le moment.'; dessiner(); });
+  }
+
   function dessiner() {
     var l = T.liste;
-    var h = '<div class="bar"><h1>Corrections vidéo</h1><button class="s" id="rafr" style="min-height:44px">Actualiser</button></div>';
+    var h = blocClients();
+    h += '<div class="bar" style="margin-top:22px"><h1>Corrections vidéo</h1><button class="s" id="rafr" style="min-height:44px">Actualiser</button></div>';
     if (l == null) h += '<div class="vide">' + (T.charge ? 'Chargement…' : 'Liste indisponible.') + '</div>';
     else {
       var a = l.filter(function (x) { return !x.corr; }), b = l.filter(function (x) { return x.corr; });
@@ -106,6 +156,8 @@
     $('#rafr').onclick = charger;
     vue.querySelectorAll('[data-voir]').forEach(function (e) { e.onclick = function () { voir(e.dataset.voir); }; });
     vue.querySelectorAll('[data-fermer]').forEach(function (e) { e.onclick = function () { T.ouvert = null; dessiner(); }; });
+    vue.querySelectorAll('[data-fiche]').forEach(function (e) { e.onclick = function () { ouvrirFiche(e.dataset.fiche); }; });
+    vue.querySelectorAll('[data-remplir]').forEach(function (e) { e.onclick = function () { remplirFiche(e.dataset.remplir); }; });
     vue.querySelectorAll('[data-editer]').forEach(function (e) {
       e.onclick = function () {
         var id = e.dataset.editer, L = T.lecture[id];
@@ -136,6 +188,7 @@
   function charger() {
     T.charge = true;
     if (T.liste == null) dessiner();
+    chargerClients();
     api({ a: 'coach_liste' }).then(function (r) { T.charge = false; T.liste = r.videos || []; dessiner(); })
       .catch(function (e) { T.charge = false; if (e && e.err === 'ACCES') { try { localStorage.removeItem(CLE); } catch (x) {} TOKEN = ''; acces(); } else { dessiner(); toast('Liste indisponible. Vérifie ta connexion.'); } });
   }
