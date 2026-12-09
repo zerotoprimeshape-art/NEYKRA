@@ -138,6 +138,7 @@
     if (S.tab === 'tracking') return window.rendreTracking ? window.rendreTracking(v, api, esc) : null;
     if (S.tab === 'roadmap') return window.rendreRoadmap ? window.rendreRoadmap(v, api, esc) : null;
     if (S.tab === 'evolution') return window.rendreEvolution ? window.rendreEvolution(v, api, esc) : null;
+    if (S.tab === 'photos') return window.rendrePhotos ? window.rendrePhotos(v, api, esc) : null;
     if (S.s == null || !S.data) return rendreChoix(v);
     if (S.tab === 'seance') return rendreSeance(v);
     rendreExo(v);
