@@ -8,6 +8,7 @@
   var st = document.createElement('style');
   st.textContent =
     '.mc-leg{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px}.mc-leg i,.mc-res i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px}' +
+    '.mc-fr{margin:14px 0;padding:12px 14px;border:2px solid var(--fc);border-radius:14px;background:var(--card)}.mc-fr h1,.mc-fr h2{color:var(--fc);margin-top:0}' +
     '.mc-groupe{margin:14px 0;border:2px solid var(--gc);border-radius:14px;overflow:hidden;background:var(--card)}' +
     '.mc-groupe>summary{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:14px;background:var(--gc);color:#fff;font:800 16px var(--font);cursor:pointer;list-style:none}' +
     '.mc-groupe>summary::-webkit-details-marker{display:none}.mc-res{display:flex;gap:10px;font:700 13px var(--font);white-space:nowrap}' +
@@ -45,18 +46,37 @@
     }).join('');
   }
 
+  function couleurPlan(m) {
+    var s = String(m.label || '').toLowerCase(), t = String(m.titre || '').toLowerCase();
+    if (m.supp) return /soir|coucher|sommeil/.test(t) || /collation 3/.test(s) ? '#E07A5F' : '#D9A441';
+    if (/ptit|petit/.test(s)) return '#4C9BE8';
+    if (/d[ée]jeuner|midi/.test(s)) return '#3FAE7A';
+    if (/collation 1/.test(s)) return '#C77DBA';
+    if (/d[îi]ner/.test(s)) return '#8B7BE0';
+    return '#90AED6';
+  }
+  function couleurSupp(g) {
+    var s = String(g || '').toLowerCase();
+    if (/r[ée]v[ée]il/.test(s)) return '#D9A441';
+    if (/sommeil|coucher/.test(s)) return '#6C7BD6';
+    if (/shaker/.test(s)) return '#2BB5B5';
+    if (/petit|ptit/.test(s)) return '#4C9BE8';
+    if (/midi/.test(s)) return '#3FAE7A';
+    if (/soir/.test(s)) return '#E07A5F';
+    return '#90AED6';
+  }
   function jourHtml(esc, j) {
     var h = '<h2>Bilan du jour</h2>' + macrosHtml(esc, j.totaux, j.objectifs);
     var repas = j.repas.filter(function (m) { return !m.supp && m.items.length; });
     var supp = j.repas.filter(function (m) { return m.supp && m.items.length; });
     function carte(m) {
-      return '<div class="card"><h1>' + esc(m.label) + '</h1><div class="lib">' + esc(m.titre || '') + (m.kcal ? ' · ' + esc(m.kcal) : '') + (m.p ? ' · ' + esc(m.p) : '') + '</div><table>' +
+      return '<div class="mc-fr" style="--fc:' + couleurPlan(m) + '"><h1>' + esc(m.label) + '</h1><div class="lib">' + esc(m.titre || '') + (m.kcal ? ' · ' + esc(m.kcal) : '') + (m.p ? ' · ' + esc(m.p) : '') + '</div><table>' +
         m.items.map(function (it) {
           return '<tr><td>' + esc(it.n) + (it.note ? '<br><span class="lib">' + esc(it.note) + '</span>' : '') + '</td><td style="text-align:right;white-space:nowrap">' + esc(it.q) + '<br><span class="lib">' + esc(it.kcal) + ' · ' + esc(it.p) + '</span></td></tr>';
         }).join('') + '</table></div>';
     }
-    h += '<h2>Repas</h2>' + (repas.length ? repas.map(carte).join('') : '<div class="vide">Aucun repas renseigné pour ce jour.</div>');
-    if (supp.length) h += '<details class="card"><summary>Compléments</summary>' + supp.map(carte).join('') + '</details>';
+    var tous = j.repas.filter(function (m) { return m.items.length; });
+    h += '<h2>Journée</h2>' + (tous.length ? tous.map(carte).join('') : '<div class="vide">Aucun repas renseigné pour ce jour.</div>');
     return h;
   }
 
@@ -114,7 +134,7 @@
     if (!d.groupes || !d.groupes.length) return '<div class="vide">Ton coach n’a pas encore renseigné de compléments dans ton classeur.</div>';
     var h = '';
     d.groupes.forEach(function (g) {
-      h += '<div class="card"><h2>' + esc(g.t) + '</h2>' + g.items.map(function (it) {
+      h += '<div class="mc-fr" style="--fc:' + couleurSupp(g.t) + '"><h2>' + esc(g.t) + '</h2>' + g.items.map(function (it) {
         var m = /^(.*?)\s*\((.*)\)\s*$/.exec(it.n || ''), nom = m ? m[1] : it.n, unite = m ? m[2] : '';
         var st = String(it.s || '').toUpperCase(), sus = /SUSPENS/.test(st), ach = /ACHETER/.test(st);
         var det = [it.q ? 'Quantité : ' + esc(it.q) : '', it.d ? esc(it.d) : ''].filter(String).join(' · ');
