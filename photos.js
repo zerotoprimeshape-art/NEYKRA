@@ -267,20 +267,14 @@
       if (!groupe(P.a)) P.a = G[0].date;
       if (!groupe(P.b)) P.b = G[G.length - 1].date;
     }
-    var h = '<h1>Photos</h1><p class="notes">Quatre poses : face, dos, profil et profil bras tendu. Même lieu, même lumière, même distance à chaque fois, pour que la comparaison reste honnête.</p>';
-    h += '<div class="card"><h2>Ajouter une photo</h2>' +
-      '<label class="log-choix"><span>Pose</span><select id="ph-pose">' + POSES.map(function (p) { return '<option value="' + p[0] + '"' + (P.f.pose === p[0] ? ' selected' : '') + '>' + p[1] + '</option>'; }).join('') + '</select></label>' +
-      '<div class="row"><label class="f grow"><span>Date</span><input type="date" id="ph-date" value="' + esc(P.f.date) + '"></label>' +
-      '<label class="f grow"><span>Poids (kg)</span><input id="ph-poids" inputmode="decimal" placeholder="ex. 72,8" value="' + esc(P.f.poids) + '"></label></div>' +
-      '<button class="p" id="ph-ajout" style="width:100%;margin-top:12px"' + (P.occupe ? ' disabled' : '') + '>Choisir ou prendre une photo</button>' +
-      '<input type="file" id="ph-fichier" accept="image/*" hidden><div class="ph-msg">' + esc(P.msg) + '</div></div>';
+    var h = '<h1>Photos</h1><p class="notes">Tes photos de suivi, en consultation. Elles sont ajoutées lors de ton bilan (semaines 8, 16 et 24) via le formulaire photo : elles apparaissent ici ensuite, pour comparer ton évolution.</p>';
     h += '<div class="card"><h2>Mes photos</h2>';
-    if (!d.length) h += '<p class="notes">Aucune photo pour l’instant.</p>';
+    if (!d.length) h += '<p class="notes">Aucune photo pour l’instant : elles arriveront après ton prochain bilan photo.</p>';
     d.forEach(function (g) {
       h += '<div class="ph-g"><div class="ph-gt"><b>' + esc(dateCourte(g.date)) + '</b><span>' + (g.poids != null ? esc(kg(g.poids)) + ' kg' : '') + '</span></div><div class="ph-grid">';
       POSES.forEach(function (p) {
         var ph = g.poses[p[0]];
-        h += '<figure>' + (ph ? '<img class="ph-th" data-id="' + esc(ph.id) + '" alt="' + esc(p[1]) + '" src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw=="><button class="ph-x" data-x="' + esc(ph.id) + '" aria-label="Supprimer">×</button>' : '<div class="ph-vide">—</div>') + '<figcaption>' + esc(p[1]) + '</figcaption></figure>';
+        h += '<figure>' + (ph ? '<img class="ph-th" data-id="' + esc(ph.id) + '" alt="' + esc(p[1]) + '" src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==">' : '<div class="ph-vide">—</div>') + '<figcaption>' + esc(p[1]) + '</figcaption></figure>';
       });
       h += '</div></div>';
     });
@@ -302,12 +296,6 @@
     } else if (G.length === 1) h += '<p class="notes">Ajoute des photos à une seconde date pour les comparer.</p>';
     v.innerHTML = h;
     var $ = function (s) { return v.querySelector(s); };
-    $('#ph-pose').onchange = function () { P.f.pose = this.value; };
-    $('#ph-date').oninput = function () { P.f.date = this.value; };
-    $('#ph-poids').oninput = function () { P.f.poids = this.value; };
-    $('#ph-ajout').onclick = function () { $('#ph-fichier').click(); };
-    $('#ph-fichier').onchange = function () { var f = this.files && this.files[0]; this.value = ''; if (f) envoyer(f); };
-    v.querySelectorAll('[data-x]').forEach(function (b) { b.onclick = function () { supprimer(b.dataset.x); }; });
     if ($('#ph-a')) {
       $('#ph-a').onchange = function () { P.a = this.value; };
       $('#ph-b').onchange = function () { P.b = this.value; };
