@@ -16,7 +16,7 @@
   function titre(n) { var t = String(n).replace(RE, '').replace(/\s*\[\d+\]\s*$/, '').trim(); return t.charAt(0).toUpperCase() + t.slice(1); }
   function duree(m) { m = Math.round(m); return m >= 60 ? Math.floor(m / 60) + ' h' + (m % 60 ? ' ' + ('0' + (m % 60)).slice(-2) : '') : m + ' min'; }
   function photo(id, w, big) { return '<div class="rc-ph' + (big ? ' big' : '') + '"><img loading="lazy" alt="" src="https://drive.google.com/thumbnail?id=' + encodeURIComponent(id) + '&sz=w' + w + '" onerror="this.parentNode.style.display=\'none\'"></div>'; }
-  function typeTxt(t) { return t === 'pd' ? 'Petit-déj / collation' : 'Déj / dîner'; }
+  function typeTxt(t) { return t === 'pd' ? 'Petit-déj / collation' : (t === 'dv' ? 'Divers' : 'Déj / dîner'); }
   var ERR = { TITRE: 'Le nom doit contenir de 2 à 60 caractères.', DOUBLON: 'Une recette porte déjà ce nom.', ALIMENT: 'Choisis chaque aliment dans la liste proposée.', QUANTITE: 'Quantité invalide (maximum 5 000).', PORTIONS: 'Nombre de portions : de 1 à 12.', TEMPS: 'Temps invalide (0 à 600 minutes).', PREP: 'Préparation trop longue (2 500 caractères maximum).', OCCUPE: 'Cet emplacement est déjà utilisé.', EMPLACEMENT: 'Aucun emplacement disponible.', PROTEGE: 'Cette recette ne peut pas être modifiée ici.', RECETTE: 'Recette introuvable.', INDEX: 'Liste de recettes pleine : contacte ton coach.' };
 
   var st = document.createElement('style');
@@ -66,6 +66,7 @@
     return (S.liste.fiches || []).filter(function (f) {
       if (S.filtre === 'pd' && f.t !== 'pd') return false;
       if (S.filtre === 'dj' && f.t !== 'dj') return false;
+    if (S.filtre === 'dv' && f.t !== 'dv') return false;
       if (S.filtre === 'fav' && S.fav.indexOf(f.n) < 0) return false;
       if (S.filtre === 'perso' && !f.pe) return false;
       return !q || titre(f.n).toLowerCase().indexOf(q) >= 0;
@@ -77,7 +78,7 @@
     if (!L) { e.innerHTML = h + '<div class="lib">Chargement…</div>'; e.querySelector('#rc-x').onclick = ferme; return; }
     var libres = (L.libres || []).length, max = L.max || 0;
     h += '<input class="rc-in" id="rc-q" type="search" placeholder="Rechercher une recette" value="' + esc(S.q) + '">';
-    h += '<div class="rc-puces">' + [['tous', 'Toutes'], ['pd', 'Petit-déj / collation'], ['dj', 'Déj / dîner'], ['fav', '♥ Favoris'], ['perso', 'Mes recettes']].map(function (p) { return '<button data-fl="' + p[0] + '" class="' + (S.filtre === p[0] ? 'on' : '') + '">' + p[1] + '</button>'; }).join('') + '</div>';
+    h += '<div class="rc-puces">' + [['tous', 'Toutes'], ['pd', 'Petit-déj / collation'], ['dj', 'Déj / dîner'], ['dv', 'Divers'], ['fav', '♥ Favoris'], ['perso', 'Mes recettes']].map(function (p) { return '<button data-fl="' + p[0] + '" class="' + (S.filtre === p[0] ? 'on' : '') + '">' + p[1] + '</button>'; }).join('') + '</div>';
     h += '<button class="p" id="rc-nouv" style="width:100%"' + (libres ? '' : ' disabled') + '>＋ Ajouter ma recette</button>';
     h += '<div class="lib" style="margin:6px 0 0">' + (max ? (max - libres) + ' / ' + max + ' emplacements utilisés' : '') + '</div>';
     var v = visibles();
