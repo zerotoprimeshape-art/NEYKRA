@@ -27,6 +27,7 @@
     '.rc-puces button{flex:none;min-height:40px;padding:0 14px;border-radius:99px;border:1px solid var(--line);background:var(--card2);color:var(--txt);font:700 14px var(--font)}' +
     '.rc-puces button.on{background:var(--btn);border-color:var(--btn);color:#fff}' +
     '.rc-in{padding:10px 12px;min-height:46px;font-size:16px}' +
+    'select.rc-in{background:var(--card2);color:var(--txt);border:1px solid var(--line);border-radius:12px}' +
     '.rc-grille{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:10px}' +
     '.rc-carte{position:relative;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;cursor:pointer;min-width:0}' +
     '.rc-emo{font-size:40px;line-height:1.1;margin:4px 0 6px}' +
@@ -138,7 +139,7 @@
         e.querySelectorAll('[data-q]').forEach(function (x) { var n = num(x.value); if (n == null || !(n > 0) || n > 5000) ok = false; q.push(n); });
         if (!ok) { toast('Indique une quantité valide pour chaque aliment.'); return; }
         qs.disabled = true;
-        S.o.api({ a: 'recette_qte', n: f.n, q: q }).then(function (r) { S.fiche = r; toast('Quantités enregistrées'); dessinerFiche(); recharge(function () {}); })
+        S.o.api({ a: 'recette_qte', n: f.n, q: q }).then(function (r) { S.fiche = r; toast('Quantités enregistrées'); recharge(function () { dessinerFiche(); }); })
           .catch(function (er) { toast(erreur(er)); qs.disabled = false; });
       };
     }
