@@ -59,7 +59,8 @@
     '.ko{color:#ff6b6b}.bar{display:flex;justify-content:space-between;align-items:center;gap:10px}' +
     '.an{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-top:1px solid var(--line)}.an:first-of-type{border-top:0}.an b{color:var(--acc2)}' +
     '.md-champ{width:100%;box-sizing:border-box;padding:10px 12px;min-height:48px;margin:6px 0}.cv-pts{margin-top:12px;padding:10px 12px;border-radius:12px;background:var(--card2)}' +
-    '.fi{display:grid;grid-template-columns:1fr;gap:2px;margin:8px 0;padding:8px 10px;border-radius:10px;background:var(--card2);font-size:14px;line-height:1.4}.fi span{color:var(--acc2);font-weight:700;font-size:12px}';
+    '.fi{display:grid;grid-template-columns:1fr;gap:2px;margin:8px 0;padding:8px 10px;border-radius:10px;background:var(--card2);font-size:14px;line-height:1.4}.fi span{color:var(--acc2);font-weight:700;font-size:12px}' +
+    '.cv-prec{margin-top:12px;padding:10px 12px;border-radius:12px;border:1px solid var(--acc)}.cv-prec ol{margin:6px 0 0;padding-left:20px;line-height:1.4}';
   document.head.appendChild(st);
 
   function toast(t) { var el = $('#toast'); el.textContent = t; el.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(function () { el.hidden = true; }, 3500); }
@@ -100,6 +101,27 @@
       (T.msg['p' + x.id] ? '<div class="lib" style="margin-top:6px">' + esc(T.msg['p' + x.id]) + '</div>' : '') + '</div>';
   }
 
+  /* Rappel des points donnés la fois précédente sur le même exercice, pour le même client (vidéos rapprochées par nom d'exercice, au moins 36 h avant). */
+  function normExo(s) { return String(s || '').replace(/\s+/g, ' ').trim().toLowerCase(); }
+  function jourCourt(iso) { var d = new Date(iso); return isNaN(d) ? '' : d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }); }
+  function precDe(x) {
+    if (!x.exo) return null;
+    var t = new Date(x.date).getTime() - 36 * 3600000;
+    var l = (T.liste || []).filter(function (y) { return y.id !== x.id && y.client === x.client && normExo(y.exo) === normExo(x.exo) && new Date(y.date).getTime() < t; })
+      .sort(function (a, b) { return new Date(b.date) - new Date(a.date); });
+    var avec = l.filter(function (y) { return (y.pts && y.pts.length) || y.rem; });
+    return avec[0] || l[0] || null;
+  }
+  function blocPrec(x) {
+    var p = precDe(x); if (!p) return '';
+    var pts = (p.pts || []).filter(String);
+    var h = '<div class="cv-prec"><div class="lib"><b>↺ Rappel : tes points de la fois précédente</b> · ' + esc(jourCourt(p.date)) + (p.serie ? ' · série ' + esc(p.serie) : '') + '</div>';
+    if (pts.length) h += '<ol>' + pts.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ol>';
+    else h += '<div class="lib" style="margin-top:4px">Aucun point clé enregistré sur cette vidéo.</div>';
+    if (p.rem) h += '<div class="lib" style="margin-top:6px">Remarque : ' + esc(p.rem) + '</div>';
+    return h + '</div>';
+  }
+
   function carte(x) {
     var o = T.ouvert === x.id, h = '<div class="cv"><div class="cv-t"><div class="cv-nom"><span class="cv-cl">' + esc(x.client) + '</span><br><span class="lib">' + esc(x.nom) + '<br>' + esc(quand(x.date)) + ' · ' + taille(x.taille) + '</span>' + (x.desc ? '<div class="cv-desc">' + esc(x.desc) + '</div>' : '') + '</div>';
     h += x.corr ? '<span class="bad ' + (x.vue ? 'v' : 'o') + '">' + (x.vue ? 'Correction vue' : 'Envoyée, pas vue') + '</span>' : '<span class="bad g">À corriger</span>';
@@ -109,6 +131,7 @@
       if (L && L.url) h += '<video controls playsinline src="' + L.url + '"></video>';
       else h += '<div class="lib" style="margin-top:10px">' + esc((L && L.txt) || 'Chargement…') + '</div>';
       var up = T.occupe[x.id];
+      h += blocPrec(x);
       h += blocPoints(x);
       var ok = !!(L && L.url);
       var ed = ok ? '<button class="p" data-editer="' + esc(x.id) + '" style="grid-column:1/3">Lancer la correction (stylet, voix, caméra)</button>' : '<button class="p" disabled style="grid-column:1/3">Chargement de la vidéo…</button>';
@@ -117,7 +140,7 @@
         '<button class="s" data-joindre="' + esc(x.id) + '"' + (up ? ' disabled' : '') + ' style="grid-column:1/3;min-height:40px;font-weight:600">' + (x.corr ? 'Remplacer par une vidéo déjà prête (galerie ou caméra)' : 'Ou joindre une vidéo de correction déjà prête') + '</button></div>';
       if (T.pct[x.id] != null) h += '<div class="md-barre"><i style="width:' + T.pct[x.id] + '%"></i></div><div class="lib">Envoi : ' + T.pct[x.id] + ' %</div>';
       if (T.msg[x.id]) h += '<div class="lib ' + (T.msg[x.id].ko ? 'ko' : '') + '" style="margin-top:8px">' + esc(T.msg[x.id].t) + '</div>';
-    } else h += '<div class="cv-act" style="grid-template-columns:1fr"><button class="p" data-voir="' + esc(x.id) + '">Effectuer la correction</button></div>';
+    } else h += (precDe(x) ? '<div class="lib" style="margin-top:8px">↺ Déjà corrigé sur cet exercice le ' + esc(jourCourt(precDe(x).date)) + '</div>' : '') + '<div class="cv-act" style="grid-template-columns:1fr"><button class="p" data-voir="' + esc(x.id) + '">Effectuer la correction</button></div>';
     return h + '</div>';
   }
 
