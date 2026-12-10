@@ -4,7 +4,7 @@
   'use strict';
   var COULEURS = ['#ff3b30', '#ffd60a', '#0770F9', '#ffffff'];
   var VITESSES = [0.25, 0.5, 1, 2];
-  var OUTILS = [['stylo', 'Stylo'], ['fleche', 'Flèche'], ['cercle', 'Cercle'], ['angle', 'Angle'], ['a90', '90°'], ['a45', '45°'], ['a15', '15°'], ['flou', 'Flou']];
+  var OUTILS = [['stylo', 'Stylo'], ['fleche', 'Flèche'], ['pointille', 'Pointillé'], ['cercle', 'Cercle'], ['plomb', 'Plomb'], ['niveau', 'Niveau'], ['angle', 'Angle'], ['a90', '90°'], ['a45', '45°'], ['a15', '15°'], ['flou', 'Flou']];
   var ANGLES = { a90: 90, a45: 45, a15: 15 };
   var ZMAX = 6;
   var MIMES = ['video/mp4;codecs=avc1,mp4a.40.2', 'video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm'];
@@ -27,7 +27,15 @@
     '.ed input[type=checkbox]{width:22px;height:22px;min-height:22px;padding:0;margin:0 6px 0 0}' +
     '.ed label{display:flex;align-items:center;color:var(--txt);font-weight:600}' +
     '.ed .ed-t{font-variant-numeric:tabular-nums;color:var(--mut);min-width:84px;text-align:right}' +
-    '.ed .pt-rec{display:inline-block;width:10px;height:10px;border-radius:50%;background:#ff3b30;margin-right:6px;animation:cl 1s steps(2) infinite}';
+    '.ed .pt-rec{display:inline-block;width:10px;height:10px;border-radius:50%;background:#ff3b30;margin-right:6px;animation:cl 1s steps(2) infinite}' +
+    '.ed-cv{flex:1;min-width:0;min-height:0;align-self:stretch;position:relative}' +
+    '.ed-cv canvas{position:absolute;inset:0;margin:auto}' +
+    '.ed-zone.tuto{flex-direction:row;gap:3px}' +
+    '@media (orientation:portrait){.ed-zone.tuto{flex-direction:column}}' +
+    '.ed-tuto{flex:1;min-width:0;min-height:0;display:flex;flex-direction:column;background:#111;padding:4px;gap:4px;align-self:stretch}' +
+    '.ed-tf{flex:1;min-height:0;position:relative;background:#000}.ed-tf iframe{position:absolute;inset:0;width:100%;height:100%;border:0}' +
+    '.ed-tuto select{min-height:40px;border-radius:10px;background:var(--card2);color:var(--txt);border:1px solid var(--line);font:600 14px var(--font);padding:0 8px;width:100%}' +
+    '.ed-tuto button{min-height:40px;padding:0 8px;font-size:14px}';
   document.head.appendChild(st);
 
   function fmt(s) { s = Math.max(0, Math.floor(s || 0)); return Math.floor(s / 60) + ':' + ('0' + (s % 60)).slice(-2); }
@@ -41,8 +49,8 @@
     var ov = document.createElement('div');
     ov.className = 'ed';
     ov.innerHTML =
-      '<div class="ed-haut"><button id="ed-x">Fermer</button><b>Correction annotée</b><span class="ed-t" id="ed-chr"></span></div>' +
-      '<div class="ed-zone" id="ed-zone"><canvas id="ed-c" width="720" height="1280"></canvas></div>' +
+      '<div class="ed-haut"><button id="ed-x">Fermer</button><b>Correction annotée</b><button id="ed-tu" hidden>📺 Tutoriel</button><span class="ed-t" id="ed-chr"></span></div>' +
+      '<div class="ed-zone" id="ed-zone"><div class="ed-cv"><canvas id="ed-c" width="720" height="1280"></canvas></div></div>' +
       '<div class="ed-bas" id="ed-bas">' +
         '<div class="ed-ligne" id="ed-outils"></div>' +
         '<div class="ed-ligne"><button id="ed-pp" style="min-width:56px">▶</button><button id="ed-m5">−5 s</button><input type="range" id="ed-seek" min="0" max="1000" value="0"><button id="ed-p5">+5 s</button><span class="ed-t" id="ed-tps">0:00</span></div>' +
@@ -126,6 +134,14 @@
         ctx.moveTo(p[0][0], p[0][1]);
         for (var i = 1; i < p.length; i++) ctx.lineTo(p[i][0], p[i][1]);
         if (p.length === 1) ctx.lineTo(p[0][0] + 0.1, p[0][1]);
+        ctx.stroke();
+      } else if (t.o === 'pointille') {
+        var d0 = p[0], d1 = p[p.length - 1];
+        if (dist(d0, d1) < 4) return;
+        ctx.setLineDash([L0 * 2.5, L0 * 2.5]); ctx.moveTo(d0[0], d0[1]); ctx.lineTo(d1[0], d1[1]); ctx.stroke(); ctx.setLineDash([]);
+      } else if (t.o === 'plomb' || t.o === 'niveau') {
+        var q9 = p[p.length - 1]; ctx.lineWidth = Math.max(2, L0 * 0.6);
+        if (t.o === 'plomb') { ctx.moveTo(q9[0], 0); ctx.lineTo(q9[0], H); } else { ctx.moveTo(0, q9[1]); ctx.lineTo(W, q9[1]); }
         ctx.stroke();
       } else if (t.o === 'fleche') {
         var a = p[0], b = p[p.length - 1], dx = b[0] - a[0], dy = b[1] - a[1], L = Math.sqrt(dx * dx + dy * dy);
@@ -261,7 +277,7 @@
       if (E.geste) { majGeste(); return; }
       if (!E.cour || E.cour.id !== e.pointerId) return;
       var q = monde(q0.s);
-      if (E.cour.o === 'stylo') E.cour.p.push(q); else if (E.cour.o === 'angle') E.cour.p = [q]; else E.cour.p = [E.cour.p[0], q];
+      if (E.cour.o === 'stylo') E.cour.p.push(q); else if (E.cour.o === 'angle' || E.cour.o === 'plomb' || E.cour.o === 'niveau') E.cour.p = [q]; else E.cour.p = [E.cour.p[0], q];
     });
     function fin(e) {
       var t = E.cour;
@@ -272,6 +288,7 @@
         if (E.ang.p.length >= 3) { E.traits.push({ o: 'angle', c: t.c, p: E.ang.p.slice(0, 3) }); E.ang.p = []; }
         return;
       }
+      if (t.o === 'plomb' || t.o === 'niveau') { E.traits.push({ o: t.o, c: t.c, p: [t.p[t.p.length - 1]] }); return; }
       if (t.o !== 'stylo' && t.p.length > 1 && dist(t.p[0], t.p[t.p.length - 1]) * E.vue.k < 6) return;
       if (t.o !== 'stylo' && t.p.length < 2) return;
       if (t.p.length) E.traits.push({ o: t.o, c: t.c, s: t.s, p: t.p });
@@ -306,6 +323,39 @@
       ov.querySelectorAll('[data-v]').forEach(function (b) { b.onclick = function () { E.vit = Number(b.dataset.v); vd.playbackRate = E.vit; barreVitesse(); }; });
     }
     barreVitesse();
+
+    /* ----- Tutoriel YouTube à côté de la vidéo du client (affichage seulement : YouTube interdit de dessiner dessus ou de l'enregistrer) ----- */
+    var TU = { i: 0 };
+    function idYt(u) { var m = String(u || '').match(/(?:v=|youtu\.be\/|shorts\/|embed\/)([\w-]{11})/); return m ? m[1] : ''; }
+    function cmdYt(func, args) { var f = ov.querySelector('#ed-tf iframe'); if (f && f.contentWindow) { try { f.contentWindow.postMessage(JSON.stringify({ event: 'command', func: func, args: args || [] }), '*'); } catch (e) {} } }
+    function panneauTuto() {
+      var z = $('#ed-zone'), p = $('#ed-tuto'), L = cfg.tutos || [];
+      if (p) { cmdYt('pauseVideo'); p.remove(); z.classList.remove('tuto'); $('#ed-tu').classList.remove('on'); return; }
+      if (!L.length) return;
+      p = document.createElement('div'); p.id = 'ed-tuto'; p.className = 'ed-tuto';
+      var h = '';
+      if (L.length > 1) h += '<select id="ed-tsel">' + L.map(function (t, i) { return '<option value="' + i + '"' + (i === TU.i ? ' selected' : '') + '>' + (t.exact ? '★ ' : '') + String(t.exo || '').replace(/[&<>"]/g, '') + '</option>'; }).join('') + '</select>';
+      h += '<div class="ed-tf" id="ed-tf"></div><div class="ed-ligne" id="ed-tv"></div>';
+      p.innerHTML = h;
+      z.insertBefore(p, z.firstChild); z.classList.add('tuto'); $('#ed-tu').classList.add('on');
+      chargeTuto();
+      var sl = $('#ed-tsel'); if (sl) sl.onchange = function () { TU.i = Number(this.value) || 0; chargeTuto(); };
+    }
+    function chargeTuto() {
+      var t = (cfg.tutos || [])[TU.i], f = $('#ed-tf'); if (!t || !f) return;
+      var id = idYt(t.url);
+      f.innerHTML = id ? '<iframe src="https://www.youtube.com/embed/' + id + '?enablejsapi=1&playsinline=1&rel=0&origin=' + encodeURIComponent(location.origin) + '" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>' : '<div class="lib" style="padding:10px">Lien YouTube non reconnu.</div>';
+      $('#ed-tv').innerHTML = '<button id="ed-tpp">▶/❚❚</button>' + [0.25, 0.5, 1, 2].map(function (v) { return '<button data-tv="' + v + '">' + (v < 1 ? '÷' + (1 / v) : '×' + v) + '</button>'; }).join('') + '<button id="ed-both">▶▶ Les deux</button><a class="lib" target="_blank" rel="noopener" href="' + String(t.url).replace(/"/g, '') + '" style="align-self:center">Ouvrir sur YouTube</a>';
+      var ts = false;
+      $('#ed-tpp').onclick = function () { ts = !ts; cmdYt(ts ? 'playVideo' : 'pauseVideo'); };
+      ov.querySelectorAll('[data-tv]').forEach(function (b) { b.onclick = function () { cmdYt('setPlaybackRate', [Number(b.dataset.tv)]); }; });
+      $('#ed-both').onclick = function () { cmdYt('playVideo'); ts = true; if (vd.paused) vd.play().catch(function () {}); };
+    }
+    if ($('#ed-tu')) {
+      $('#ed-tu').onclick = panneauTuto;
+      if (cfg.tutos && cfg.tutos.length) $('#ed-tu').hidden = false;
+      Promise.resolve(cfg.tutosP).then(function (l) { if (l && l.length && $('#ed-tu')) { cfg.tutos = l; $('#ed-tu').hidden = false; } }).catch(function () {});
+    }
 
     /* ----- Enregistrement ----- */
     function arreterCamera() {
