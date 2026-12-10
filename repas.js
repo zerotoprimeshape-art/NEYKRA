@@ -87,7 +87,7 @@
 
   function choixHtml(esc, c, enPause) {
     if (!c || !c.semaine) return '';
-    var h = '<h2>Clôture de la semaine</h2><div class="card">';
+    var h = '<h2>🔒 Clôture de la semaine</h2><div class="card">';
     if (c.archive) return h + '<div class="lib">Cette semaine est déjà clôturée : ton choix a été pris en compte.</div></div>';
     h += '<div class="lib" style="margin-bottom:10px">Que veux-tu faire à la clôture ? Ton coach finalise ensuite la clôture.</div>' +
       '<button class="rp-choix' + (c.choix === 'Oui' ? ' on' : '') + '" data-c="Oui">Repartir d’une semaine vierge<br><span class="lib">Je ressaisis tous mes aliments et mes quantités.</span></button>' +
@@ -117,7 +117,7 @@
     if (R.jour == null || R.jour >= d.jours.length) { R.jour = parseInt(localStorage.getItem(CLE_J), 10); if (isNaN(R.jour) || R.jour >= d.jours.length) R.jour = aujourdhui(d.jours); }
     var pause = !d.semaine;
     var h = '<div class="rp-tete"><h1>Mes repas</h1><button class="s" id="rp-maj" style="min-height:40px;padding:0 14px" aria-label="Actualiser">↻</button></div>';
-    h += '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0"><button class="s" id="rp-rec" style="min-height:44px">Mes recettes</button><button class="s" id="rp-cour" style="min-height:44px">Ma liste de courses</button></div>';
+    h += '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0"><button class="s" id="rp-rec" style="min-height:44px">📖 Mes recettes</button><button class="s" id="rp-cour" style="min-height:44px">🛒 Ma liste de courses</button></div>';
     if (!pause) h += '<button class="s" id="rp-ph" style="width:100%;min-height:44px;margin-bottom:8px">📷 Photo du plat</button><input type="file" id="rp-phf" accept="image/*" hidden>';
     h += pause ? '<div class="pause">Semaine clôturée. Ton coach prépare la suivante : la saisie reprendra dès son ouverture.</div>' : '<div class="lib">' + esc(/^\d+$/.test(String(d.semaine)) ? 'Semaine ' + d.semaine : d.semaine) + ' · touche un aliment pour le modifier</div>';
     h += '<div style="display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin:12px 0">' + d.jours.map(function (j, i) {
