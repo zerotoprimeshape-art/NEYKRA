@@ -96,7 +96,7 @@
     if (d.pause || !d.sem) { v.innerHTML = '<div class="pause">Semaine clôturée. Ton coach prépare la suivante : la saisie reprendra dès son ouverture.</div>'; return; }
     if (T.j == null || T.j >= d.jours.length) T.j = aujourdhui(d.jours);
     var j = T.j;
-    var h = '<div class="tk-tete"><div><h1>Tracking</h1><h2>Semaine ' + esc(d.sem.replace(/^S/, '')) + '</h2></div>' +
+    var h = '<div class="tk-tete"><div><h1>Tracking</h1><h2>📅 Semaine ' + esc(d.sem.replace(/^S/, '')) + '</h2></div>' +
       '<button class="s" id="tk-maj" aria-label="Actualiser">Actualiser</button></div>';
     if (Object.keys(T.pend).length) h += '<div class="pause" id="tk-pend">Certaines saisies ne sont pas encore enregistrées (⚠). <button class="s" id="tk-retry" style="margin-top:8px">Réessayer</button></div>';
     h += '<div class="tk-jours">' + d.jours.map(function (x, i) {
