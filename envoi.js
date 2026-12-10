@@ -203,7 +203,7 @@
     /* Fichier à envoyer ou à télécharger : la vidéo d'origine, ou l'extrait rogné (ré-encodé une seule fois par plage). */
     function preparer(pourEnvoi) {
       var ext0 = (f.name.match(/\.([A-Za-z0-9]{2,5})$/) || [])[1] || 'mp4';
-      var lourd = !!pourEnvoi && !D.entier && !!D.dur && f.size > 30 * 1024 * 1024;
+      var lourd = !!pourEnvoi && !D.entier && !!D.dur && (f.size > 80 * 1024 * 1024 || Math.max(vd.videoWidth || 0, vd.videoHeight || 0) > 1920);
       if (estEntier() && !lourd) return Promise.resolve({ blob: f, type: (f.type && f.type.indexOf('video/') === 0) ? f.type : 'video/mp4', ext: ext0, entier: true });
       var deb = estEntier() ? 0 : D.deb, fin = estEntier() ? D.dur : D.fin, cle = deb + '-' + fin;
       if (D.cache && D.cache.cle === cle) return Promise.resolve(D.cache.res);
