@@ -24,7 +24,7 @@
     '.ph-dl{display:grid;place-items:center;min-height:48px;border-radius:12px;background:var(--card2);border:1px solid var(--line);color:var(--txt);font:700 16px var(--font);text-decoration:none;padding:0 18px;margin-top:8px}' +
     '.ph-lb{position:fixed;top:0;left:0;right:0;bottom:0;z-index:99;background:#000;display:flex;overflow-x:auto;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch}.ph-lb img{flex:0 0 100%;width:100%;height:100%;object-fit:contain;scroll-snap-align:center}' +
     '.ph-lbx{position:fixed;top:calc(env(safe-area-inset-top) + 12px);right:12px;z-index:100;width:46px;height:46px;border-radius:50%;border:0;background:rgba(255,255,255,.22);color:#fff;font-size:26px;line-height:1;padding:0}' +
-    '.ph-ups{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0 4px}.ph-up{display:grid;place-items:center;min-height:58px;border-radius:12px;background:var(--card2);border:1px solid var(--line);color:var(--txt);font:600 15px var(--font);text-align:center;padding:8px;cursor:pointer}.ph-up.ok{border-color:var(--acc2);color:var(--acc2)}' +
+    '.ph-ups{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0 4px}.ph-up{display:grid;place-items:center;min-height:58px;border-radius:12px;background:#14171b;border:1px dashed #3a414a;color:#8a939d;font:600 15px var(--font);text-align:center;padding:8px;cursor:pointer}.ph-up.ok{background:rgba(34,197,94,.14);border:2px solid #22c55e;color:#4ade80}.ph-dt{display:block;width:100%;max-width:100%;min-width:0;box-sizing:border-box;-webkit-appearance:none;appearance:none;min-height:44px;padding:8px 12px;color:var(--txt);background:var(--card2);border:1px solid var(--line);border-radius:12px;font:600 16px var(--font);color-scheme:dark}.ph-cr{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px}.ph-cp{font-size:13px;font-weight:700;color:var(--txt);margin-top:14px}.ph-grid figure{position:relative}' +
     '.ph-sel{width:100%;min-width:0;min-height:44px;padding:8px 12px;color:var(--txt);background:var(--card2);border:1px solid var(--line);border-radius:12px;font:600 16px var(--font);color-scheme:dark}';
   document.head.appendChild(st);
   try { var c0 = JSON.parse(localStorage.getItem(CLE) || 'null'); if (c0) { P.liste = c0.liste; P.prenom = c0.prenom || ''; } } catch (e) {}
@@ -307,36 +307,36 @@
       if (!groupe(P.a)) P.a = G[0].date;
       if (!groupe(P.b)) P.b = G[G.length - 1].date;
     }
-    var h = '<h1>Photos</h1><p class="notes">Ajoute tes 4 photos lors de ton bilan (semaines 8, 16 et 24), compare ton évolution et crée des visuels avant/après.</p>';
+    var h = '<h1>📸 Photos</h1><p class="notes">Tes photos de départ viennent du questionnaire initial. Ajoute les suivantes lors de tes bilans (semaines 8, 16 et 24) et compare ton évolution.</p>';
     var okP = function (p) { var g = groupe(P.f.date); return (g && g.poses[p]) || (P.ok && P.ok[p + '|' + P.f.date]); };
-    h += '<div class="card"><h2>Ajouter mes photos</h2><p class="notes">Corps entier et visage visibles, même lumière et même distance à chaque bilan. Touche une pose pour choisir la photo ou la prendre.</p>' +
-      '<label class="f" style="margin-bottom:10px"><span>Date</span><input type="date" id="ph-date" value="' + esc(P.f.date) + '"></label>' +
+    h += '<div class="card"><h2>📤 Ajouter mes photos</h2><p class="notes">Corps entier et visage visibles, même lumière et même distance à chaque bilan. Touche une pose pour choisir la photo ou la prendre.</p>' +
+      '<label class="f" style="margin-bottom:10px"><span>Date</span><input type="date" class="ph-dt" id="ph-date" value="' + esc(P.f.date) + '"></label>' +
       '<label class="f"><span>Poids du jour en kg (facultatif)</span><input id="ph-poids" inputmode="decimal" value="' + esc(P.f.poids) + '"></label>' +
-      '<div class="ph-ups">' + POSES.map(function (p) { return '<label class="ph-up' + (okP(p[0]) ? ' ok' : '') + '">' + (okP(p[0]) ? '✓ ' : '') + esc(p[1]) + '<input type="file" accept="image/*" data-pose="' + p[0] + '" style="display:none"' + (P.occupe ? ' disabled' : '') + '></label>'; }).join('') + '</div><p class="ph-msg">' + esc(P.msg) + '</p></div>';
-    h += '<div class="card"><h2>Mes photos</h2>';
+      '<div class="ph-ups">' + POSES.map(function (p) { return '<label class="ph-up' + (okP(p[0]) ? ' ok' : '') + '">' + (okP(p[0]) ? '✓ ' : '＋ ') + esc(p[1]) + '<input type="file" accept="image/*" data-pose="' + p[0] + '" style="display:none"' + (P.occupe ? ' disabled' : '') + '></label>'; }).join('') + '</div><p class="ph-msg">' + esc(P.msg) + '</p></div>';
+    h += '<div class="card"><h2>🖼️ Mes photos</h2>';
     if (!d.length) h += '<p class="notes">Aucune photo pour l’instant : ajoute tes 4 photos ci-dessus.</p>';
     d.forEach(function (g) {
       h += '<div class="ph-g"><div class="ph-gt"><b>' + esc((G.length > 1 ? semLib(g.date) + ' · ' : '') + dateCourte(g.date)) + '</b><span>' + (g.poids != null ? esc(kg(g.poids)) + ' kg' : '') + '</span></div><div class="ph-grid">';
       POSES.forEach(function (p) {
         var ph = g.poses[p[0]];
-        h += '<figure>' + (ph ? '<img class="ph-th" data-id="' + esc(ph.id) + '" alt="' + esc(p[1]) + '" src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==">' : '<div class="ph-vide">—</div>') + '<figcaption>' + esc(p[1]) + '</figcaption></figure>';
+        h += '<figure>' + (ph ? '<img class="ph-th" data-id="' + esc(ph.id) + '" alt="' + esc(p[1]) + '" src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw=="><button class="ph-x" data-sup="' + esc(ph.id) + '" aria-label="Supprimer">✕</button>' : '<div class="ph-vide">—</div>') + '<figcaption>' + esc(p[1]) + '</figcaption></figure>';
       });
       h += '</div></div>';
     });
     h += '</div>';
     if (G.length >= 2) {
-      var opt = function (sel) { return G.map(function (g) { return '<option value="' + g.date + '"' + (sel === g.date ? ' selected' : '') + '>' + esc((G.length > 1 ? semLib(g.date) + ' · ' : '') + dateCourte(g.date)) + (g.poids != null ? ' · ' + esc(kg(g.poids)) + ' kg' : '') + '</option>'; }).join(''); };
-      h += '<div class="card"><h2>Comparer et partager</h2>' +
+      var opt = function (sel) { return G.map(function (g) { return '<option value="' + g.date + '"' + (sel === g.date ? ' selected' : '') + '>' + esc(semLib(g.date) + ' · ' + dateCourte(g.date)) + (g.poids != null ? ' · ' + esc(kg(g.poids)) + ' kg' : '') + '</option>'; }).join(''); };
+      var ga = groupe(P.a), gb = groupe(P.b);
+      h += '<div class="card"><h2>🔍 Comparer mon évolution</h2>' +
         '<label class="log-choix"><span>Avant</span><select id="ph-a">' + opt(P.a) + '</select></label>' +
-        '<label class="log-choix"><span>Après</span><select id="ph-b">' + opt(P.b) + '</select></label>' +
-        '<label class="f" style="margin-bottom:10px"><span>Titre (prénom)</span><input id="ph-titre" value="' + esc(P.titre || P.prenom) + '"></label>' +
-        '<label class="log-choix"><span>Format</span><select id="ph-fmt"><option value="carrousel"' + (P.fmt === 'carrousel' ? ' selected' : '') + '>Carrousel Instagram (4:5)</option><option value="story"' + (P.fmt === 'story' ? ' selected' : '') + '>Story (9:16)</option></select></label>' +
-        '<label class="log-choix"><span>Cadrage des photos</span><select id="ph-cadre"><option value="remplir"' + (P.cadre === 'remplir' ? ' selected' : '') + '>Remplir le cadre (recadre les côtés)</option><option value="entier"' + (P.cadre === 'entier' ? ' selected' : '') + '>Photo entière (bords floutés)</option></select></label>' +
-        '<button class="p" id="ph-go" style="width:100%"' + (P.occupe ? ' disabled' : '') + '>Créer les visuels</button><p class="ph-msg">' + esc(P.msg) + '</p>';
-      if (P.vis.length) {
-        h += '<p class="notes" style="margin-top:12px">Touche un visuel pour l’afficher en grand ; glisse pour passer au suivant.</p>' + P.vis.map(function (o) { return '<div class="ph-vis"><img src="' + o.url + '" alt="' + esc(o.nom) + '"><a class="ph-dl" href="' + o.url + '" download="' + esc(o.dl) + '">Enregistrer · ' + esc(o.nom) + '</a></div>'; }).join('');
-        h += '<button class="p" id="ph-share" style="width:100%;margin-top:14px">Partager tout</button>';
-      }
+        '<label class="log-choix"><span>Après</span><select id="ph-b">' + opt(P.b) + '</select></label>';
+      if (ga && gb && ga.poids != null && gb.poids != null) { var ec = Math.round((gb.poids - ga.poids) * 10) / 10; h += '<p class="notes" style="margin:10px 0 0">Écart de poids : ' + (ec > 0 ? '+' : '') + esc(kg(ec)) + ' kg</p>'; }
+      POSES.forEach(function (p) {
+        var a = ga && ga.poses[p[0]], b = gb && gb.poses[p[0]];
+        if (!a && !b) return;
+        var im = function (x) { return x ? '<img class="ph-th" data-id="' + esc(x.id) + '" alt="' + esc(p[1]) + '" src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==">' : '<div class="ph-vide">—</div>'; };
+        h += '<div class="ph-cp">' + esc(p[1]) + '</div><div class="ph-cr">' + im(a) + im(b) + '</div>';
+      });
       h += '</div>';
     } else if (G.length === 1) h += '<p class="notes">Ajoute des photos à une seconde date pour les comparer.</p>';
     v.innerHTML = h;
@@ -345,14 +345,10 @@
     $('#ph-poids').oninput = function () { P.f.poids = this.value; };
     Array.prototype.forEach.call(v.querySelectorAll('input[data-pose]'), function (inp) { inp.onchange = function () { var f = this.files && this.files[0]; if (f) envoyer(f, this.dataset.pose); }; });
     if ($('#ph-a')) {
-      $('#ph-a').onchange = function () { P.a = this.value; };
-      $('#ph-b').onchange = function () { P.b = this.value; };
-      $('#ph-titre').oninput = function () { P.titre = this.value; };
-      $('#ph-fmt').onchange = function () { P.fmt = this.value; };
-      $('#ph-cadre').onchange = function () { P.cadre = this.value; };
-      $('#ph-go').onclick = generer;
-      if ($('#ph-share')) $('#ph-share').onclick = partager;
+      $('#ph-a').onchange = function () { P.a = this.value; dessiner(); };
+      $('#ph-b').onchange = function () { P.b = this.value; dessiner(); };
     }
+    Array.prototype.forEach.call(v.querySelectorAll('[data-sup]'), function (b) { b.onclick = function (e) { e.stopPropagation(); supprimer(this.dataset.sup); }; });
     Array.prototype.forEach.call(v.querySelectorAll('.ph-vis img'), function (im, i) { im.onclick = function () { ouvrir(i); }; });
     miniatures();
   }
