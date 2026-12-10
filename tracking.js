@@ -97,7 +97,7 @@
     if (T.j == null || T.j >= d.jours.length) T.j = aujourdhui(d.jours);
     var j = T.j;
     var h = '<div class="tk-tete"><div><h1>Tracking</h1><h2>📅 Semaine ' + esc(d.sem.replace(/^S/, '')) + '</h2></div>' +
-      '<button class="s" id="tk-maj" aria-label="Actualiser">Actualiser</button></div>';
+      '<button class="s" id="tk-maj" aria-label="Actualiser">Actualiser</button></div>' + (window.nkBandeau ? window.nkBandeau(d.sem) : '');
     if (Object.keys(T.pend).length) h += '<div class="pause" id="tk-pend">Certaines saisies ne sont pas encore enregistrées (⚠). <button class="s" id="tk-retry" style="margin-top:8px">Réessayer</button></div>';
     h += '<div class="tk-jours">' + d.jours.map(function (x, i) {
       var jr = String(x.date || '').split('/')[0];
