@@ -136,6 +136,7 @@
     if (S.tab === 'plan') return window.rendrePlan ? window.rendrePlan(v, api, esc) : null;
     if (S.tab === 'repas') return window.rendreRepas ? window.rendreRepas(v, api, esc) : null;
     if (S.tab === 'tracking') return window.rendreTracking ? window.rendreTracking(v, api, esc) : null;
+    if (S.tab === 'messages') return window.rendreMessagerie ? window.rendreMessagerie(v, api, esc) : null;
     if (S.tab === 'roadmap') return window.rendreRoadmap ? window.rendreRoadmap(v, api, esc) : null;
     if (S.tab === 'evolution') return window.rendreEvolution ? window.rendreEvolution(v, api, esc) : null;
     if (S.tab === 'photos') return window.rendrePhotos ? window.rendrePhotos(v, api, esc) : null;
