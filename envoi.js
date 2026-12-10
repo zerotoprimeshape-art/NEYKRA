@@ -131,7 +131,9 @@
     document.body.appendChild(ov);
     var $ = function (s) { return ov.querySelector(s); };
     var vd = $('#ev-v');
-    vd.src = url;
+    vd.muted = true; vd.setAttribute('muted', ''); vd.src = url + '#t=0.001';
+    var tPeint = 0;
+    function peindre() { clearTimeout(tPeint); tPeint = setTimeout(function () { if (D.boucle) return; var p; try { p = vd.play(); } catch (e) {} if (p && p.then) p.then(function () { vd.pause(); }).catch(function () {}); }, 150); }
 
     function msg(t, ko) { var m = $('#ev-msg'); m.textContent = t || ''; m.className = ko ? 'ko' : 'lib'; }
     function maj() {
@@ -143,12 +145,13 @@
     vd.addEventListener('loadedmetadata', function () {
       D.dur = isFinite(vd.duration) ? vd.duration : 0; D.fin = D.dur; maj();
       try { vd.currentTime = 0.001; } catch (e) {}
+      peindre();
       if (!D.dur) msg('Durée de la vidéo illisible : elle sera envoyée en entier.', true);
       else if (Math.max(vd.videoWidth || 0, vd.videoHeight || 0) > 1920 || f.size > 100 * 1024 * 1024) msg('Vidéo très lourde (4K ou 60 i/s probable) : rogne-la sur ta série pour qu’elle soit compressée vite. Prochaine fois, filme en 1080p à 30 i/s (Réglages › Appareil photo › Enregistrer une vidéo).', false);
     });
     vd.addEventListener('error', function () { msg('Impossible de lire cette vidéo sur cet appareil. Choisis-en une autre.', true); $('#ev-envoi').disabled = true; });
     vd.addEventListener('timeupdate', function () { if (D.dur && document.activeElement !== $('#ev-pos')) $('#ev-pos').value = Math.round(vd.currentTime / D.dur * 1000); });
-    $('#ev-pos').oninput = function () { if (D.dur) { vd.pause(); vd.currentTime = this.value / 1000 * D.dur; } };
+    $('#ev-pos').oninput = function () { if (D.dur) { vd.pause(); vd.currentTime = this.value / 1000 * D.dur; peindre(); } };
     $('#ev-deb').onclick = function () {
       if (!D.dur) return;
       var t = vd.currentTime;
