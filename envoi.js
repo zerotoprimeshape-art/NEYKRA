@@ -147,7 +147,7 @@
       try { vd.currentTime = 0.001; } catch (e) {}
       peindre();
       if (!D.dur) msg('Durée de la vidéo illisible : elle sera envoyée en entier.', true);
-      else if (Math.max(vd.videoWidth || 0, vd.videoHeight || 0) > 1920 || f.size > 100 * 1024 * 1024) msg('Vidéo très lourde (4K ou 60 i/s probable) : rogne-la sur ta série pour qu’elle soit compressée vite. Prochaine fois, filme en 1080p à 30 i/s (Réglages › Appareil photo › Enregistrer une vidéo).', false);
+      else if (Math.max(vd.videoWidth || 0, vd.videoHeight || 0) > 1920 || f.size > 100 * 1024 * 1024) msg('Vidéo très lourde (4K ou 60 i/s probable) : rogne-la sur ta série pour qu’elle soit compressée vite. Prochaine fois, filme en 1080p à 30 i/s (Réglages › Caméra › Enregistrer une vidéo).', false);
     });
     vd.addEventListener('error', function () { msg('Impossible de lire cette vidéo sur cet appareil. Choisis-en une autre.', true); $('#ev-envoi').disabled = true; });
     vd.addEventListener('timeupdate', function () { if (D.dur && document.activeElement !== $('#ev-pos')) $('#ev-pos').value = Math.round(vd.currentTime / D.dur * 1000); });
