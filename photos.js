@@ -312,7 +312,13 @@
       if (!groupe(P.a)) P.a = G[0].date;
       if (!groupe(P.b)) P.b = G[G.length - 1].date;
     }
-    var h = '<h1>📸 Photos</h1>';
+    /* Bandeau de rappel : semaines 8, 16 et 24, le vendredi et le samedi. */
+    window.nkBandeau = window.nkBandeau || function (sem) {
+      var n = parseInt(String(sem).replace(/\D/g, ''), 10), j = new Date().getDay();
+      if (!(n === 8 || n === 16 || n === 24) || (j !== 5 && j !== 6)) return '';
+      return '<div class="pause" style="margin:8px 0 12px">📸📏 <b>Photos et mensurations de la semaine ' + n + '</b> : ' + (j === 6 ? 'dernier délai aujourd’hui (samedi). ' : 'à faire aujourd’hui (vendredi) ou demain au plus tard. ') + 'Fais-les à jeun, après être passé aux toilettes, puis ajoute tes photos dans l’onglet Photos.</div>';
+    };
+    var h = '<h1>📸 Photos</h1>' + window.nkBandeau((document.querySelector('#sem') || {}).textContent);
     var okP = function (p) { var g = groupe(P.f.date); return (g && g.poses[p]) || (P.ok && P.ok[p + '|' + P.f.date]); };
     h += '<div class="card"><h2>📤 Ajouter mes photos</h2><p class="notes">Corps entier et visage visibles, même lumière et même distance à chaque bilan. Place le téléphone à hauteur de ton nombril.</p><p class="notes">Astuce : plus simple qu’un minuteur, filme une courte vidéo de toi, puis dans ta galerie mets-la en pause sur la bonne image et fais une capture d’écran. Touche ensuite une pose pour choisir la photo.</p>' +
       '<p class="notes" style="margin-bottom:10px"><b>Date des photos :</b> samedi ' + esc(dateCourte(P.f.date)) + '</p>' +
