@@ -205,7 +205,7 @@
     var n = $('#tabs'); if (!n) return;
     var o = T.onglet || 'corr';
     n.innerHTML = [['photos', '📸', 'Photos'], ['corr', '🎥', 'Corrections'], ['clients', '👤', 'Clients'], ['conseils', '💡', 'Conseils']].map(function (t) { return '<button data-t="' + t[0] + '"' + (o === t[0] ? ' class="on"' : '') + '><span class="ic">' + t[1] + '</span>' + t[2] + '</button>'; }).join('');
-    Array.prototype.forEach.call(n.querySelectorAll('button'), function (b) { b.onclick = function () { if (T.onglet === b.dataset.t) return; T.onglet = b.dataset.t; try { localStorage.setItem('nk_coach_ong', T.onglet); } catch (e) {} dessiner(); window.scrollTo(0, 0); }; });
+    Array.prototype.forEach.call(n.querySelectorAll('button'), function (b) { b.onclick = function () { if (T.onglet === b.dataset.t) { if (T.ouvert) { T.ouvert = null; dessiner(); } window.scrollTo(0, 0); return; } T.onglet = b.dataset.t; try { localStorage.setItem('nk_coach_ong', T.onglet); } catch (e) {} dessiner(); window.scrollTo(0, 0); }; });
   }
   function chargerClients() {
     api({ a: 'coach_clients' }).then(function (r) { T.cl = r; dessiner(); }).catch(function () {});
@@ -252,7 +252,7 @@
     var l = T.liste;
     var o = T.onglet || (T.onglet = (function () { try { return localStorage.getItem('nk_coach_ong') || 'corr'; } catch (e) { return 'corr'; } })()), h = '';
     if (o === 'photos') h = blocPhotos(); else if (o === 'clients') h = blocClients(); else if (o === 'conseils') h = blocConseils();
-    else h += '<div class="bar"><h1>🎥 Corrections vidéo</h1><button class="s" id="rafr" style="min-height:44px">Actualiser</button></div>';
+    else h += '<div class="bar"><h1>🎥 Corrections vidéo</h1>' + (T.ouvert ? '<button class="s" data-fermer="1" style="min-height:44px">← Retour</button>' : '') + '<button class="s" id="rafr" style="min-height:44px">Actualiser</button></div>';
     if (o !== 'corr') { /* autre onglet */ } else if (l == null) h += '<div class="vide">' + (T.charge ? 'Chargement…' : 'Liste indisponible.') + '</div>';
     else {
       var a = l.filter(function (x) { return !x.corr; }), b = l.filter(function (x) { return x.corr; });
@@ -456,12 +456,24 @@
     var V = window.visuelsPhotos; V.cible(img, 0.5625); var b = V.cible.box;
     var W = img.naturalWidth, H = img.naturalHeight, c = document.createElement('canvas'); c.width = W; c.height = H;
     var g = c.getContext('2d'); g.drawImage(img, 0, 0);
-    var bx = b || { x0: W * 0.25, x1: W * 0.75, y0: H * 0.05, y1: H * 0.95 };
-    var bh = bx.y1 - bx.y0, hh = bh * 0.15 * taille, cx = (bx.x0 + bx.x1) / 2, cy = bx.y0 + hh * 0.55, rx = hh * 0.62, ry = hh * 0.72;
+    /* Tête : on repère le haut de la silhouette (cheveux compris) et son centre horizontal sur les premières lignes, indépendamment des bras tendus. */
+    var bx = b || { x0: W * 0.25, x1: W * 0.75, y0: H * 0.05, y1: H * 0.95 }, hx = (bx.x0 + bx.x1) / 2, hy0 = bx.y0, hw = 0;
+    try {
+      var k = 200 / Math.max(W, H), sw = Math.max(8, Math.round(W * k)), sh = Math.max(8, Math.round(H * k)), sc = document.createElement('canvas'); sc.width = sw; sc.height = sh;
+      var sg = sc.getContext('2d'); sg.drawImage(img, 0, 0, sw, sh); var sd = sg.getImageData(0, 0, sw, sh).data;
+      var Y0 = Math.max(0, Math.floor(bx.y0 * k)), Y1 = Math.min(sh - 1, Math.floor((bx.y0 + (bx.y1 - bx.y0) * 0.14) * k)), sx = 0, sn = 0, mnx = 1e9, mxx = -1, X, Y;
+      for (Y = Y0; Y <= Y1; Y++) for (X = 0; X < sw; X++) { var o = (Y * sw + X) * 4, r0 = sd[o], g0 = sd[o + 1], b0 = sd[o + 2], mx = Math.max(r0, g0, b0), mn = Math.min(r0, g0, b0); if ((mx ? (mx - mn) / mx : 0) > 0.28 || 0.299 * r0 + 0.587 * g0 + 0.114 * b0 < 110) { sx += X; sn++; if (X < mnx) mnx = X; if (X > mxx) mxx = X; } }
+      if (sn > 12) { hx = (sx / sn) / k; hw = (mxx - mnx) / k; }
+    } catch (e) {}
+    var bh = bx.y1 - bx.y0, hh = bh * 0.17 * taille, cx = hx, cy = hy0 + hh * 0.5, rx = Math.max(hh * 0.75, hw * 0.75), ry = hh * 0.72;
     var x0 = Math.max(0, Math.floor(cx - rx)), y0 = Math.max(0, Math.floor(cy - ry)), w = Math.min(W - x0, Math.ceil(rx * 2)), h = Math.min(H - y0, Math.ceil(ry * 2));
     var n = Math.max(10, Math.round(hh / 7)), t = document.createElement('canvas');
     t.width = Math.max(1, Math.round(w / n)); t.height = Math.max(1, Math.round(h / n));
-    t.getContext('2d').drawImage(c, x0, y0, w, h, 0, 0, t.width, t.height);
+    var tg = t.getContext('2d'); tg.drawImage(c, x0, y0, w, h, 0, 0, t.width, t.height);
+    /* Gris doux peu contrasté : jamais de blocs noirs. */
+    var td = tg.getImageData(0, 0, t.width, t.height), q = td.data, i2, L;
+    for (i2 = 0; i2 < q.length; i2 += 4) { L = 0.299 * q[i2] + 0.587 * q[i2 + 1] + 0.114 * q[i2 + 2]; L = 150 + (L - 150) * 0.3; q[i2] = q[i2 + 1] = q[i2 + 2] = L; }
+    tg.putImageData(td, 0, 0);
     g.save(); g.beginPath(); g.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2); g.clip(); g.imageSmoothingEnabled = false;
     g.drawImage(t, 0, 0, t.width, t.height, x0, y0, w, h); g.restore();
     return image(c.toDataURL('image/jpeg', 0.92));
