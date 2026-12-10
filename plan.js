@@ -66,7 +66,7 @@
     return '#90AED6';
   }
   function jourHtml(esc, j) {
-    var h = '<h2>Bilan du jour</h2>' + macrosHtml(esc, j.totaux, j.objectifs);
+    var h = '<h2>📝 Bilan du jour</h2>' + macrosHtml(esc, j.totaux, j.objectifs);
     var repas = j.repas.filter(function (m) { return !m.supp && m.items.length; });
     var supp = j.repas.filter(function (m) { return m.supp && m.items.length; });
     function carte(m) {
@@ -76,13 +76,13 @@
         }).join('') + '</table></div>';
     }
     var tous = j.repas.filter(function (m) { return m.items.length; });
-    h += '<h2>Journée</h2>' + (tous.length ? tous.map(carte).join('') : '<div class="vide">Aucun repas renseigné pour ce jour.</div>');
+    h += '<h2>☀️ Journée</h2>' + (tous.length ? tous.map(carte).join('') : '<div class="vide">Aucun repas renseigné pour ce jour.</div>');
     return h;
   }
 
   function semaineHtml(esc, d) {
     var s = d.semaine;
-    var h = '<h2>Moyenne par jour</h2>' + macrosHtml(esc, s.moyenne, s.objectifs);
+    var h = '<h2>📊 Moyenne par jour</h2>' + macrosHtml(esc, s.moyenne, s.objectifs);
     h += '<div class="card"><div class="lib">Total sur 7 jours</div><div>' + esc(s.total.kcal) + ' · ' + esc(s.total.p) + ' P · ' + esc(s.total.g) + ' G · ' + esc(s.total.l) + ' L · ' + esc(s.total.f) + ' fibres</div></div>';
     var legende = '<div class="card" style="margin-top:14px"><div class="lib" style="margin-bottom:6px">Lecture des barres (moyenne par jour, repères calculés par le classeur)</div>' +
       '<div class="mc-leg"><span><i style="background:' + COUL.green + '"></i>Dans la cible</span><span><i style="background:' + COUL.orange + '"></i>À surveiller</span><span><i style="background:' + COUL.red + '"></i>Écart important : carence ou dépassement d’une limite</span></div>' +
