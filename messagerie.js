@@ -26,11 +26,16 @@
   function vus() { try { return JSON.parse(localStorage.getItem(CLE) || '[]'); } catch (e) { return []; } }
   function jour(d) { return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); }
 
+  /* Samedi de la semaine en cours (le samedi précédent si on est dimanche), comme dans l'onglet Photos. */
+  function samediIso() { var d = new Date(), j = d.getDay(); d.setDate(d.getDate() + (j === 0 ? -1 : 6 - j)); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+  /* Photos déjà envoyées cette semaine (liste mise en cache par l'onglet Photos). */
+  function photosFaites() { try { var c = JSON.parse(localStorage.getItem('nk_ph') || '{}'), sa = samediIso(); return (c.liste || []).some(function (p) { return p.date === sa; }); } catch (e) { return false; } }
+
   /* Messages du jour : photos et mensurations (S8/16/24, vendredi et samedi), bilan (samedi), suivi du soir (après 20 h). */
   function messages() {
     var d = new Date(), j = d.getDay(), h = d.getHours(), k = jour(d), m = [];
     var sem = parseInt(String((document.querySelector('#sem') || {}).textContent || '').replace(/\D/g, ''), 10);
-    if ((sem === 8 || sem === 16 || sem === 24) && (j === 5 || j === 6)) {
+    if ((sem === 8 || sem === 16 || sem === 24) && (j === 5 || j === 6) && !photosFaites()) {
       m.push({ id: 'ph-' + sem + '-' + k, t: '📸📏 Photos et mensurations de la semaine ' + sem,
         x: (j === 6 ? 'Dernier délai aujourd’hui. ' : 'À faire demain matin à jeun, après être passé aux toilettes, samedi au plus tard. ') + 'Ajoute ensuite tes photos dans l’onglet Photos.' });
     }
