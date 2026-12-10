@@ -4,14 +4,14 @@
   'use strict';
   var COULEURS = ['#ff3b30', '#ffd60a', '#0770F9', '#ffffff'];
   var VITESSES = [0.25, 0.5];
-  var OUTILS = [['main', '✋ Main'], ['stylo', 'Stylo'], ['fleche', 'Flèche'], ['pointille', 'Pointillé'], ['cercle', 'Cercle'], ['plomb', 'Plomb'], ['niveau', 'Niveau'], ['angle', 'Angle'], ['a90', '90°'], ['a45', '45°'], ['a15', '15°'], ['flou', 'Flou']];
+  var OUTILS = [['main', '✋ Main'], ['stylo', 'Stylo'], ['fleche', 'Flèche'], ['pointille', 'Pointillé'], ['cercle', 'Cercle'], ['plomb', 'Plomb'], ['niveau', 'Niveau'], ['angle', 'Angle'], ['flou', 'Flou']];
   var ANGLES = { a90: 90, a45: 45, a15: 15 };
   var ZMAX = 4;
   var MIMES = ['video/mp4;codecs=avc1,mp4a.40.2', 'video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm'];
 
   var st = document.createElement('style');
   st.textContent =
-    '.ed{position:fixed;inset:0;z-index:30;background:#0b0c0d;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}' +
+    '.ed{position:fixed;inset:0;z-index:100;background:#0b0c0d;display:flex;flex-direction:column;padding-top:calc(env(safe-area-inset-top) + 12px);padding-bottom:env(safe-area-inset-bottom)}' +
     '.ed-haut{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 12px;color:#fff}' +
     '.ed-info{white-space:pre-line;font-size:12px;color:var(--mut);padding:0 12px 4px;max-height:34px;overflow:auto}' +
     '.ed-zone{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;background:#000;position:relative}' +
@@ -29,7 +29,8 @@
     '.ed .ed-t{font-variant-numeric:tabular-nums;color:var(--mut);min-width:84px;text-align:right}' +
     '.ed .pt-rec{display:inline-block;width:10px;height:10px;border-radius:50%;background:#ff3b30;margin-right:6px;animation:cl 1s steps(2) infinite}' +
     '.ed-cv{flex:1;min-width:0;min-height:0;align-self:stretch;position:relative}' +
-    '.ed{touch-action:manipulation;overscroll-behavior:none}.ed-mid{flex:1;min-height:0;display:flex;overflow:hidden}.ed-mid .ed-zone{min-width:0}' +
+    '.ed,.ed *{touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}.ed{overscroll-behavior:none}.ed select{-webkit-user-select:auto}.ed-zone canvas{touch-action:none}' +
+    '.ed-mid{flex:1;min-height:0;display:flex;overflow:hidden}.ed-mid .ed-zone{min-width:0}' +
     '.ed-rail{display:flex;flex-direction:column;gap:6px;padding:6px 4px;overflow-y:auto;scrollbar-width:none;align-items:center;background:#0b0c0d}.ed-rail::-webkit-scrollbar{display:none}' +
     '.ed .ed-rail button{min-height:36px;width:100%;padding:0 4px;font-size:12px;flex:0 0 auto}.ed .ed-rail.g{width:50px}.ed .ed-rail.d{width:76px}' +
     '.ed .ed-rail .pt{width:32px;height:32px;min-height:32px;padding:0;border-width:2px}' +
@@ -69,7 +70,7 @@
       '<div class="ed-bas" id="ed-bas">' +
                 '<div class="ed-ligne"><button id="ed-pp" style="min-width:56px">▶</button><button id="ed-m5" style="display:none">−5 s</button><input type="range" id="ed-seek" min="0" max="1000" value="0"><button id="ed-p5" style="display:none">+5 s</button><span class="ed-t" id="ed-tps">0:00</span></div>' +
         '<div class="ed-ligne" id="ed-vit"></div>' +
-        '<div class="ed-ligne"><label><input type="checkbox" id="ed-cam" checked>Ma caméra</label><button class="rec" id="ed-rec" style="flex:1">● Enregistrer ma correction</button></div>' +
+        '<div class="ed-ligne"><label><input type="checkbox" id="ed-cam" checked><span id="ed-camt">Caméra + micro</span></label><button class="rec" id="ed-rec" style="flex:1">● Enregistrer ma correction</button></div>' +
         '<div class="lib" id="ed-msg">Dessine sur la vidéo (pince à deux doigts pour zoomer), puis appuie sur Enregistrer et explique à voix haute : tout est capturé dans une seule vidéo.</div>' +
       '</div>';
     document.body.appendChild(ov);
@@ -88,17 +89,15 @@
 
     /* ----- Outils ----- */
     function barreOutils() {
-      var h = OUTILS.map(function (o) { return '<button data-o="' + o[0] + '"' + (E.outil === o[0] ? ' class="on"' : '') + '>' + o[1] + '</button>'; }).join('');
+      var btn = function (o) { return '<button data-o="' + o[0] + '"' + (E.outil === o[0] ? ' class="on"' : '') + '>' + o[1] + '</button>'; };
+      var h = OUTILS.map(function (o, i) { return (i === 5 ? '<button id="ed-undo" aria-label="Annuler" style="font-size:22px">↶</button>' : '') + btn(o); }).join('');
       if (ANGLES[E.outil]) h += '<button id="ed-sens">Sens ' + (E.sens > 0 ? '↻' : '↺') + '</button>';
-      h += '<button id="ed-clr">Effacer</button><button id="ed-zoom">Zoom ×' + E.vue.k.toFixed(1).replace('.', ',') + '</button>';
       $('#ed-outils').innerHTML = h;
-      $('#ed-gauche').innerHTML = '<button id="ed-undo" aria-label="Annuler le dernier trait" style="font-size:20px">↶</button>' + COULEURS.map(function (k) { return '<button class="pt' + (E.couleur === k ? ' on' : '') + '" data-k="' + k + '" style="background:' + k + '" aria-label="Couleur"></button>'; }).join('');
+      $('#ed-gauche').innerHTML = COULEURS.map(function (k) { return '<button class="pt' + (E.couleur === k ? ' on' : '') + '" data-k="' + k + '" style="background:' + k + '" aria-label="Couleur"></button>'; }).join('');
       ov.querySelectorAll('[data-o]').forEach(function (b) { b.onclick = function () { E.outil = b.dataset.o; E.ang.p = []; barreOutils(); }; });
       ov.querySelectorAll('[data-k]').forEach(function (b) { b.onclick = function () { E.couleur = b.dataset.k; barreOutils(); }; });
-      var s = $('#ed-sens'); if (s) s.onclick = function () { E.sens = -E.sens; barreOutils(); };
+      var sn = $('#ed-sens'); if (sn) sn.onclick = function () { E.sens = -E.sens; barreOutils(); };
       $('#ed-undo').onclick = function () { if (E.ang.p.length) E.ang.p.pop(); else E.traits.pop(); };
-      $('#ed-clr').onclick = function () { E.traits = []; E.ang.p = []; };
-      $('#ed-zoom').onclick = function () { E.vue = { k: 1, x: 0, y: 0 }; };
     }
     barreOutils();
 
@@ -225,6 +224,7 @@
         $('#ed-tps') && ($('#ed-tps').textContent = fmt(vd.currentTime) + ' / ' + fmt(dur));
         var sk = $('#ed-seek'); if (sk && dur && document.activeElement !== sk) sk.value = Math.round(vd.currentTime / dur * 1000);
         var pp = $('#ed-pp'); if (pp) pp.textContent = vd.paused ? '▶' : '❚❚';
+        var pp2 = $('#ed-pp2'); if (pp2) pp2.textContent = vd.paused ? '▶' : '❚❚';
         var z = $('#ed-zoom'); if (z) { var tz = 'Zoom ×' + E.vue.k.toFixed(1).replace('.', ','); if (z.textContent !== tz) z.textContent = tz; }
         if (E.rec) { var ch = $('#ed-chr'); if (ch) ch.innerHTML = '<span class="pt-rec"></span>' + fmt((Date.now() - E.t0) / 1000); }
       } catch (e) {}
@@ -330,10 +330,11 @@
     $('#ed-m5').onclick = function () { vd.currentTime = Math.max(0, vd.currentTime - 5); };
     $('#ed-p5').onclick = function () { vd.currentTime = Math.min(vd.duration || 0, vd.currentTime + 5); };
     $('#ed-seek').oninput = function () { if (vd.duration) vd.currentTime = this.value / 1000 * vd.duration; };
-    $('#ed-cam').onchange = function () { E.cam = this.checked; };
+    $('#ed-cam').onchange = function () { E.cam = this.checked; $('#ed-camt').textContent = this.checked ? 'Caméra + micro' : 'Micro seul'; };
     function barreVitesse() {
       $('#ed-vit').innerHTML = '' + VITESSES.map(function (v) { return '<button data-v="' + v + '"' + (E.vit === v ? ' class="on"' : '') + '>' + (v < 1 ? '÷' + (1 / v) : '×' + v).replace('.', ',') + '</button>'; }).join('');
-      $('#ed-vit').insertAdjacentHTML('beforeend', '<button id="ed-i-" aria-label="Image précédente">‹ Img</button><button id="ed-i+" aria-label="Image suivante">Img ›</button>');
+      $('#ed-vit').insertAdjacentHTML('beforeend', '<button id="ed-i-" aria-label="Image précédente">‹ Img</button><button id="ed-i+" aria-label="Image suivante">Img ›</button><button id="ed-pp2" aria-label="Lecture ou pause" style="min-width:56px">❚❚</button>');
+      $('#ed-pp2').onclick = function () { if (vd.paused) vd.play().catch(function () {}); else vd.pause(); };
       function pas(d) { vd.pause(); vd.currentTime = Math.max(0, Math.min(vd.duration || 0, vd.currentTime + d / 30)); }
       $('#ed-i-').onclick = function () { pas(-1); }; ov.querySelector('[id="ed-i+"]').onclick = function () { pas(1); };
       ov.querySelectorAll('[data-v]').forEach(function (b) { b.onclick = function () { var vv = Number(b.dataset.v); E.vit = (E.vit === vv) ? 1 : vv; vd.playbackRate = E.vit; barreVitesse(); }; });
@@ -347,14 +348,15 @@
     function cmdYt(func, args) { var f = ov.querySelector('#ed-tf iframe'); if (f && f.contentWindow) { try { f.contentWindow.postMessage(JSON.stringify({ event: 'command', func: func, args: args || [] }), '*'); } catch (e) {} } }
     function panneauTuto() {
       var z = $('#ed-zone'), p = $('#ed-tuto'), L = cfg.tutos || [];
-      if (p) { cmdYt('pauseVideo'); p.remove(); z.classList.remove('tuto', 'mh', 'mv', 'inv'); window.dispatchEvent(new Event('resize')); $('#ed-tu').classList.remove('on'); return; }
+      if (p) { cmdYt('pauseVideo'); var tb0 = $('#ed-tv'); if (tb0) tb0.remove(); p.remove(); z.classList.remove('tuto', 'mh', 'mv', 'inv'); window.dispatchEvent(new Event('resize')); $('#ed-tu').classList.remove('on'); return; }
       if (!L.length) return;
       p = document.createElement('div'); p.id = 'ed-tuto'; p.className = 'ed-tuto';
       var h = '';
       if (L.length > 1) h += '<select id="ed-tsel">' + L.map(function (t, i) { return '<option value="' + i + '"' + (i === TU.i ? ' selected' : '') + '>' + (t.exact ? '★ ' : '') + String(t.exo || '').replace(/[&<>"]/g, '') + '</option>'; }).join('') + '</select>';
-      h += '<div class="ed-tf" id="ed-tf"></div><div class="ed-ligne" id="ed-tv"></div>';
+      h += '<div class="ed-tf" id="ed-tf"></div>';
       p.innerHTML = h;
       z.insertBefore(p, z.firstChild); z.classList.add('tuto'); $('#ed-tu').classList.add('on');
+      var tbar = document.createElement('div'); tbar.className = 'ed-ligne'; tbar.id = 'ed-tv'; tbar.style.cssText = 'padding:2px 8px 4px'; ov.insertBefore(tbar, $('.ed-mid'));
       chargeTuto();
       var sl = $('#ed-tsel'); if (sl) sl.onchange = function () { TU.i = Number(this.value) || 0; chargeTuto(); };
     }
