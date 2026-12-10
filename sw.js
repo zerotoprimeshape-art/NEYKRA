@@ -1,6 +1,6 @@
 // Cache de l'enveloppe de l'application (jamais des données client).
-var V = 'neykra-v59';
-var FICHIERS = ['./', 'index.html', 'style.css?v=nav2', 'app.js?v=chr3', 'evolution.js?v=evo2', 'photos.js?v=ph11', 'plan.js?v=sup5', 'equiv.js?v=eq1', 'repas.js?v=repas10', 'recettes.js?v=rcp4', 'tracking.js?v=trk3', 'roadmap.js?v=rm8', 'echauffement.js?v=ech1', 'envoi.js?v=env7', 'media.js?v=med11', 'config.js', 'manifest.webmanifest', 'icon.svg'];
+var V = 'neykra-v60';
+var FICHIERS = ['./', 'index.html', 'style.css?v=nav2', 'app.js?v=chr3', 'evolution.js?v=evo2', 'photos.js?v=ph11', 'plan.js?v=sup5', 'equiv.js?v=eq1', 'repas.js?v=repas10', 'recettes.js?v=rcp4', 'tracking.js?v=trk3', 'roadmap.js?v=rm8', 'echauffement.js?v=ech1', 'envoi.js?v=env8', 'media.js?v=med11', 'config.js', 'manifest.webmanifest', 'icon.svg'];
 self.addEventListener('install', function (e) { e.waitUntil(caches.open(V).then(function (c) { return c.addAll(FICHIERS.map(function (f) { return new Request(f, { cache: 'reload' }); })); })); self.skipWaiting(); });
 self.addEventListener('activate', function (e) { e.waitUntil(caches.keys().then(function (k) { return Promise.all(k.filter(function (x) { return x !== V; }).map(function (x) { return caches.delete(x); })); })); self.clients.claim(); });
 self.addEventListener('fetch', function (e) {
