@@ -13,7 +13,7 @@
   st.textContent =
     '.ed{position:fixed;inset:0;z-index:30;background:#0b0c0d;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}' +
     '.ed-haut{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 12px;color:#fff}' +
-    '.ed-info{white-space:pre-line;font-size:13px;color:var(--mut);padding:0 12px 6px;max-height:84px;overflow:auto}' +
+    '.ed-info{white-space:pre-line;font-size:12px;color:var(--mut);padding:0 12px 4px;max-height:34px;overflow:auto}' +
     '.ed-zone{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;background:#000;position:relative}' +
     '.ed-zone canvas,.ed-zone video.ed-apercu{max-width:100%;max-height:100%;touch-action:none;background:#000}' +
     '.ed-bas{padding:8px 12px 10px;display:grid;gap:8px}' +
@@ -29,6 +29,10 @@
     '.ed .ed-t{font-variant-numeric:tabular-nums;color:var(--mut);min-width:84px;text-align:right}' +
     '.ed .pt-rec{display:inline-block;width:10px;height:10px;border-radius:50%;background:#ff3b30;margin-right:6px;animation:cl 1s steps(2) infinite}' +
     '.ed-cv{flex:1;min-width:0;min-height:0;align-self:stretch;position:relative}' +
+    '.ed-bas{padding:4px 8px 6px;gap:4px}.ed-ligne{flex-wrap:nowrap;overflow-x:auto;gap:6px;scrollbar-width:none;-webkit-overflow-scrolling:touch}.ed-ligne::-webkit-scrollbar{display:none}' +
+    '.ed-ligne>*{flex:0 0 auto}.ed .ed-ligne button{min-height:38px;padding:0 10px;font-size:13px}.ed .ed-ligne .pt{width:28px;height:28px;min-height:28px;padding:0;border-width:2px}' +
+    '.ed .ed-ligne input[type=range]{flex:1 0 90px;min-width:90px;min-height:30px}.ed .ed-t{min-width:0;font-size:12px}' +
+    '.ed-bas .lib{font-size:11px;line-height:1.25;max-height:2.5em;overflow:hidden}.ed-haut{padding:4px 10px}.ed .ed-haut button{min-height:34px;font-size:13px}' +
     '.ed-cv canvas{position:absolute;inset:0;margin:auto}' +
     '.ed-zone.tuto{flex-direction:row;gap:3px}' +
     '@media (orientation:portrait){.ed-zone.tuto{flex-direction:column}}' +
@@ -71,7 +75,7 @@
     vd.src = cfg.url;
 
     function msg(t, ko) { var m = $('#ed-msg'); if (m) { m.textContent = t; m.style.color = ko ? '#ff6b6b' : ''; } }
-    if (cfg.taille > 60 * 1048576) msg('Cette vidéo pèse ' + Math.round(cfg.taille / 1048576) + ' Mo : elle peut figer l’éditeur sur iPad. Si ça arrive, demande au client de la rogner (elle sera alors compressée) ou corrige-la sur ordinateur.', true);
+    if (cfg.taille > 60 * 1048576) msg('Vidéo de ' + Math.round(cfg.taille / 1048576) + ' Mo : l’éditeur peut ramer ou se figer.', true);
 
     /* ----- Outils ----- */
     function barreOutils() {
@@ -317,8 +321,8 @@
     $('#ed-seek').oninput = function () { if (vd.duration) vd.currentTime = this.value / 1000 * vd.duration; };
     $('#ed-cam').onchange = function () { E.cam = this.checked; };
     function barreVitesse() {
-      $('#ed-vit').innerHTML = '<span class="lib" style="margin-right:2px">Vitesse</span>' + VITESSES.map(function (v) { return '<button data-v="' + v + '"' + (E.vit === v ? ' class="on"' : '') + '>' + (v < 1 ? '÷' + (1 / v) : '×' + v).replace('.', ',') + '</button>'; }).join('');
-      $('#ed-vit').insertAdjacentHTML('beforeend', '<button id="ed-i-" aria-label="Image précédente">‹ Image</button><button id="ed-i+" aria-label="Image suivante">Image ›</button>');
+      $('#ed-vit').innerHTML = '' + VITESSES.map(function (v) { return '<button data-v="' + v + '"' + (E.vit === v ? ' class="on"' : '') + '>' + (v < 1 ? '÷' + (1 / v) : '×' + v).replace('.', ',') + '</button>'; }).join('');
+      $('#ed-vit').insertAdjacentHTML('beforeend', '<button id="ed-i-" aria-label="Image précédente">‹ Img</button><button id="ed-i+" aria-label="Image suivante">Img ›</button>');
       function pas(d) { vd.pause(); vd.currentTime = Math.max(0, Math.min(vd.duration || 0, vd.currentTime + d / 30)); }
       $('#ed-i-').onclick = function () { pas(-1); }; $('#ed-i+').onclick = function () { pas(1); };
       ov.querySelectorAll('[data-v]').forEach(function (b) { b.onclick = function () { E.vit = Number(b.dataset.v); vd.playbackRate = E.vit; barreVitesse(); }; });
