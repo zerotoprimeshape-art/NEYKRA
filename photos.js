@@ -5,7 +5,7 @@
   var MOIS = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
   var FONT = '"Barlow Condensed","Arial Narrow","Roboto Condensed",Impact,sans-serif';
   var CLE = 'nk_ph', CLE_T = 'nk_ph_titre';
-  var P = { liste: null, prenom: '', f: null, a: '', b: '', titre: '', fmt: 'carrousel', cadre: 'remplir', vis: [], occupe: false, msg: '' };
+  var P = { liste: null, mes: null, prenom: '', f: null, a: '', b: '', titre: '', fmt: 'carrousel', cadre: 'remplir', vis: [], occupe: false, msg: '' };
   var R = { v: null, api: null, esc: null };
   var LOGO = null;
   // Logo NEYKRA + devise (PNG blanc transparent, fourni par Jérôme) : logotype en haut, devise en dessous.
@@ -28,6 +28,7 @@
     '.ph-sel{width:100%;min-width:0;min-height:44px;padding:8px 12px;color:var(--txt);background:var(--card2);border:1px solid var(--line);border-radius:12px;font:600 16px var(--font);color-scheme:dark}';
   document.head.appendChild(st);
   try { var c0 = JSON.parse(localStorage.getItem(CLE) || 'null'); if (c0) { P.liste = c0.liste; P.prenom = c0.prenom || ''; } } catch (e) {}
+  try { P.mes = JSON.parse(localStorage.getItem('nk_ph_mes') || 'null'); } catch (e) {}
   try { P.titre = JSON.parse(localStorage.getItem(CLE_T) || '""') || ''; } catch (e) {}
 
   /* ---------- Outils ---------- */
@@ -303,11 +304,41 @@
     imgs.forEach(function (i) { io.observe(i); });
   }
 
+  /* Poids du jour proposé : pesée du samedi dans le suivi 7 jours, sinon moyenne de la semaine (dimanche à samedi). */
+  function jourIso(iso, n) { var d = new Date(iso + 'T12:00:00'); d.setDate(d.getDate() + n); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+  function poidsAuto() {
+    var m = P.mes; if (!m || !m.p7) return null;
+    var sa = samedi(), deb = jourIso(sa, -6), v = [], pS = null;
+    m.p7.forEach(function (x) { if (x.p == null || x.d < deb || x.d > sa) return; v.push(x.p); if (x.d === sa) pS = x.p; });
+    if (pS != null) return { t: kg(pS), s: 'pesée du samedi' };
+    if (v.length) return { t: kg(v.reduce(function (a, b) { return a + b; }, 0) / v.length), s: 'moyenne de la semaine (' + v.length + ' pesée' + (v.length > 1 ? 's' : '') + ')' };
+    return null;
+  }
+  /* Poids et mensurations des jalons S0/S8/S16/S24 (saisis au bilan), avec l'écart depuis S0 sous chaque valeur. */
+  function tableMes(esc) {
+    var m = P.mes; if (!m || !m.lignes) return '';
+    var cols = [0, 1, 2, 3].filter(function (j) { return m.lignes.some(function (l) { return l.v[j] != null; }); });
+    if (!cols.length) return '';
+    var lib = ['S0', 'S8', 'S16', 'S24'], bd = 'border-top:1px solid rgba(255,255,255,.12);';
+    var h = '<div style="margin:0 0 14px"><p class="notes" style="margin:0 0 6px"><b>📏 Poids et mensurations</b> · l’écart depuis S0 est sous chaque valeur</p><table style="width:100%;border-collapse:collapse;text-align:center;font-size:.85rem"><tr><th></th>' + cols.map(function (j) { return '<th style="padding:4px 2px">' + lib[j] + '</th>'; }).join('') + '</tr>';
+    m.lignes.forEach(function (l) {
+      if (!l.v.some(function (x) { return x != null; })) return;
+      var u = /^poids/i.test(l.l) ? 'kg' : 'cm';
+      h += '<tr><td style="text-align:left;padding:5px 2px;' + bd + '">' + esc(l.l) + ' (' + u + ')</td>' + cols.map(function (j) {
+        var x = l.v[j]; if (x == null) return '<td style="' + bd + '">—</td>';
+        var e = (j > 0 && l.v[0] != null) ? Math.round((x - l.v[0]) * 10) / 10 : null;
+        return '<td style="padding:5px 2px;' + bd + '">' + kg(x) + (e != null ? '<br><small style="opacity:.75">' + (e > 0 ? '+' : e < 0 ? '−' : '') + kg(Math.abs(e)) + '</small>' : '') + '</td>';
+      }).join('') + '</tr>';
+    });
+    return h + '</table></div>';
+  }
+
   /* ---------- Affichage ---------- */
   function dessiner() {
     var v = R.v, esc = R.esc, G = groupes(), d = G.slice().reverse();
     if (!P.f) P.f = { pose: 'face', date: samedi(), poids: '' };
     P.f.date = samedi();
+    if (!P.f.touche) { var pa = poidsAuto(); P.f.poids = pa ? pa.t : ''; P.f.src = pa ? pa.s : ''; }
     if (G.length >= 2) {
       if (!groupe(P.a)) P.a = G[0].date;
       if (!groupe(P.b)) P.b = G[G.length - 1].date;
@@ -323,8 +354,9 @@
     h += '<div class="card"><h2>📤 Ajouter mes photos</h2><p class="notes">Corps entier et visage visibles, même lumière et même distance à chaque bilan. Place le téléphone à hauteur de ton nombril.</p><p class="notes">Astuce : plus simple qu’un minuteur, filme une courte vidéo de toi, puis dans ta galerie mets-la en pause sur la bonne image et fais une capture d’écran. Touche ensuite une pose pour choisir la photo.</p>' +
       '<p class="notes" style="margin-bottom:10px"><b>Date des photos :</b> samedi ' + esc(dateCourte(P.f.date)) + '</p>' +
       '<label class="f"><span>Poids du jour en kg (facultatif)</span><input id="ph-poids" inputmode="decimal" value="' + esc(P.f.poids) + '"></label>' +
+      (P.f.src && !P.f.touche ? '<p class="notes" style="margin:-4px 0 10px">Rempli automatiquement : ' + esc(P.f.src) + '. Tu peux le modifier.</p>' : '') +
       '<div class="ph-ups">' + POSES.map(function (p) { return '<label class="ph-up' + (okP(p[0]) ? ' ok' : '') + '">' + (okP(p[0]) ? '✓ ' : '＋ ') + esc(p[1]) + '<input type="file" accept="image/*" data-pose="' + p[0] + '" style="display:none"' + (P.occupe ? ' disabled' : '') + '></label>'; }).join('') + '</div><p class="ph-msg">' + esc(P.msg) + '</p></div>';
-    h += '<div class="card"><h2>🖼️ Mes photos</h2>';
+    h += '<div class="card"><h2>🖼️ Mes photos</h2>' + tableMes(esc);
     if (!d.length) h += '<p class="notes">Aucune photo pour l’instant : ajoute tes 4 photos ci-dessus.</p>';
     d.forEach(function (g) {
       h += '<div class="ph-g"><div class="ph-gt"><b>' + esc((G.length > 1 ? semLib(g.date) + ' · ' : '') + dateCourte(g.date)) + '</b><span>' + (g.poids != null ? esc(kg(g.poids)) + ' kg' : '') + '</span></div><div class="ph-grid">';
@@ -352,7 +384,7 @@
     } else if (G.length === 1) h += '<p class="notes">Ajoute des photos à une seconde date pour les comparer.</p>';
     v.innerHTML = h;
     var $ = function (s) { return v.querySelector(s); };
-    $('#ph-poids').oninput = function () { P.f.poids = this.value; };
+    $('#ph-poids').oninput = function () { P.f.poids = this.value; P.f.touche = true; };
     Array.prototype.forEach.call(v.querySelectorAll('input[data-pose]'), function (inp) { inp.onchange = function () { var f = this.files && this.files[0]; if (f) envoyer(f, this.dataset.pose); }; });
     if ($('#ph-a')) {
       $('#ph-a').onchange = function () { P.a = this.value; dessiner(); };
@@ -366,6 +398,7 @@
   window.rendrePhotos = function (v, api, esc) {
     R.v = v; R.api = api; R.esc = esc; P.msg = '';
     dessiner();
+    R.api({ a: 'photo_mesures' }).then(function (r) { if (r && r.ok) { P.mes = r; try { localStorage.setItem('nk_ph_mes', JSON.stringify(r)); } catch (e) {} if (actif()) dessiner(); } }).catch(function () {});
     R.api({ a: 'photo_sync' }).catch(function () { return null; }).then(function (s) { return rafraichir().then(function () { if (s && s.restant > 0) return R.api({ a: 'photo_sync' }).then(rafraichir); }); }).catch(function () { if (!P.liste) msg('Photos indisponibles hors ligne.'); });
   };
 })();
