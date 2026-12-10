@@ -32,6 +32,8 @@
 
   /* ---------- Outils ---------- */
   function auj() { var d = new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+  /* Date des photos : toujours le samedi de la semaine en cours (le dimanche, le samedi qui vient de passer). */
+  function samedi() { var d = new Date(), j = d.getDay(); d.setDate(d.getDate() + (j === 0 ? -1 : 6 - j)); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
   function dateCourte(iso) { var p = String(iso).split('-'); return Number(p[2]) + ' ' + MOIS[Number(p[1]) - 1] + ' ' + p[0]; }
   function kg(p) { return (Math.round(p * 10) / 10).toFixed(1).replace('.', ','); }
   function semaines(a, b) { return Math.max(1, Math.round((Date.parse(b) - Date.parse(a)) / 6048e5)); }
@@ -77,13 +79,13 @@
   }
   function image(src) { return new Promise(function (ok, ko) { var i = new Image(); i.onload = function () { ok(i); }; i.onerror = function () { ko(new Error('image')); }; i.src = src; }); }
   function miniature(id) {
-    return bdLire(id + 't').then(function (m) {
+    return bdLire(id + 't8').then(function (m) {
       if (m) return m;
       return donnee(id).then(image).then(function (i) {
-        var k = 320 / Math.max(i.naturalWidth, i.naturalHeight), c = document.createElement('canvas');
+        var k = Math.min(1, 800 / Math.max(i.naturalWidth, i.naturalHeight)), c = document.createElement('canvas');
         c.width = Math.round(i.naturalWidth * k); c.height = Math.round(i.naturalHeight * k);
         c.getContext('2d').drawImage(i, 0, 0, c.width, c.height);
-        var s = c.toDataURL('image/jpeg', 0.75); bdEcrire(id + 't', s); return s;
+        var s = c.toDataURL('image/jpeg', 0.85); bdEcrire(id + 't8', s); return s;
       });
     });
   }
@@ -249,7 +251,7 @@
   function supprimer(id) {
     if (!window.confirm('Supprimer cette photo ?')) return;
     msg('Suppression…');
-    R.api({ a: 'photo_suppr', id: id }).then(function () { bdSuppr(id); bdSuppr(id + 't'); P.msg = ''; return rafraichir(); })
+    R.api({ a: 'photo_suppr', id: id }).then(function () { bdSuppr(id); bdSuppr(id + 't'); bdSuppr(id + 't8'); P.msg = ''; return rafraichir(); })
       .catch(function () { msg('Suppression impossible.'); });
   }
   function generer() {
@@ -304,15 +306,16 @@
   /* ---------- Affichage ---------- */
   function dessiner() {
     var v = R.v, esc = R.esc, G = groupes(), d = G.slice().reverse();
-    if (!P.f) P.f = { pose: 'face', date: auj(), poids: '' };
+    if (!P.f) P.f = { pose: 'face', date: samedi(), poids: '' };
+    P.f.date = samedi();
     if (G.length >= 2) {
       if (!groupe(P.a)) P.a = G[0].date;
       if (!groupe(P.b)) P.b = G[G.length - 1].date;
     }
-    var h = '<h1>📸 Photos</h1><p class="notes">Tes photos de départ viennent du questionnaire initial. Ajoute les suivantes lors de tes bilans (semaines 8, 16 et 24) et compare ton évolution.</p>';
+    var h = '<h1>📸 Photos</h1>';
     var okP = function (p) { var g = groupe(P.f.date); return (g && g.poses[p]) || (P.ok && P.ok[p + '|' + P.f.date]); };
-    h += '<div class="card"><h2>📤 Ajouter mes photos</h2><p class="notes">Corps entier et visage visibles, même lumière et même distance à chaque bilan. Touche une pose pour choisir la photo ou la prendre.</p>' +
-      '<label class="f" style="margin-bottom:10px"><span>Date</span><input type="date" class="ph-dt" id="ph-date" value="' + esc(P.f.date) + '"></label>' +
+    h += '<div class="card"><h2>📤 Ajouter mes photos</h2><p class="notes">Corps entier et visage visibles, même lumière et même distance à chaque bilan. Place le téléphone à hauteur de ton nombril.</p><p class="notes">Astuce : plus simple qu’un minuteur, filme une courte vidéo de toi, puis dans ta galerie mets-la en pause sur la bonne image et fais une capture d’écran. Touche ensuite une pose pour choisir la photo.</p>' +
+      '<p class="notes" style="margin-bottom:10px"><b>Date des photos :</b> samedi ' + esc(dateCourte(P.f.date)) + '</p>' +
       '<label class="f"><span>Poids du jour en kg (facultatif)</span><input id="ph-poids" inputmode="decimal" value="' + esc(P.f.poids) + '"></label>' +
       '<div class="ph-ups">' + POSES.map(function (p) { return '<label class="ph-up' + (okP(p[0]) ? ' ok' : '') + '">' + (okP(p[0]) ? '✓ ' : '＋ ') + esc(p[1]) + '<input type="file" accept="image/*" data-pose="' + p[0] + '" style="display:none"' + (P.occupe ? ' disabled' : '') + '></label>'; }).join('') + '</div><p class="ph-msg">' + esc(P.msg) + '</p></div>';
     h += '<div class="card"><h2>🖼️ Mes photos</h2>';
@@ -343,7 +346,6 @@
     } else if (G.length === 1) h += '<p class="notes">Ajoute des photos à une seconde date pour les comparer.</p>';
     v.innerHTML = h;
     var $ = function (s) { return v.querySelector(s); };
-    $('#ph-date').onchange = function () { P.f.date = this.value; dessiner(); };
     $('#ph-poids').oninput = function () { P.f.poids = this.value; };
     Array.prototype.forEach.call(v.querySelectorAll('input[data-pose]'), function (inp) { inp.onchange = function () { var f = this.files && this.files[0]; if (f) envoyer(f, this.dataset.pose); }; });
     if ($('#ph-a')) {
