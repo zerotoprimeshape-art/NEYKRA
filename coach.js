@@ -204,7 +204,7 @@
   function nav() {
     var n = $('#tabs'); if (!n) return;
     var o = T.onglet || 'corr';
-    n.innerHTML = [['photos', '📸', 'Photos'], ['corr', '🎥', 'Corrections'], ['clients', '👤', 'Clients']].map(function (t) { return '<button data-t="' + t[0] + '"' + (o === t[0] ? ' class="on"' : '') + '><span class="ic">' + t[1] + '</span>' + t[2] + '</button>'; }).join('');
+    n.innerHTML = [['photos', '📸', 'Photos'], ['corr', '🎥', 'Corrections'], ['clients', '👤', 'Clients'], ['conseils', '💡', 'Conseils']].map(function (t) { return '<button data-t="' + t[0] + '"' + (o === t[0] ? ' class="on"' : '') + '><span class="ic">' + t[1] + '</span>' + t[2] + '</button>'; }).join('');
     Array.prototype.forEach.call(n.querySelectorAll('button'), function (b) { b.onclick = function () { if (T.onglet === b.dataset.t) return; T.onglet = b.dataset.t; try { localStorage.setItem('nk_coach_ong', T.onglet); } catch (e) {} dessiner(); window.scrollTo(0, 0); }; });
   }
   function chargerClients() {
@@ -225,10 +225,33 @@
     }).catch(function (e) { T.fiche.msg = (e && e.err === 'REPONSES') ? 'Aucune réponse au questionnaire trouvée dans ce classeur.' : 'Action impossible pour le moment.'; dessiner(); });
   }
 
+  function blocConseils() {
+    function sec(t, ouvert, items) { return '<details' + (ouvert ? ' open' : '') + ' style="background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:10px 0"><summary style="font-weight:800;font-size:15px">' + t + '</summary><ul style="margin:10px 0 0;padding-left:18px;line-height:1.5;font-size:14px">' + items.map(function (i) { return '<li style="margin:6px 0">' + i + '</li>'; }).join('') + '</ul></details>'; }
+    return '<div class="bar"><h1>💡 Conseils</h1></div>' +
+      sec('🎥 Corrections : éviter que l’app plante', true, [
+        '<b>Batterie :</b> vise plus de 30 %, ou branche le téléphone. Constaté le 10/12 : une correction s’est interrompue (page blanche, retour à la liste) avec 3 % de batterie.',
+        '<b>Ferme les autres applications :</b> glisse depuis le bas de l’écran en marquant une pause, puis balaie vers le haut les applications ouvertes.',
+        '<b>Mode économie d’énergie :</b> désactive-le pendant la correction (Réglages › Batterie).',
+        '<b>Panneau Tutoriel :</b> il n’est pas enregistré dans ta vidéo et consomme de la mémoire. Si l’app plante, ferme-le avant de lancer l’enregistrement.',
+        '<b>Pas d’enregistrement d’écran en même temps :</b> ça alourdit encore le téléphone.',
+        '<b>Corrections courtes :</b> quelques minutes au maximum. Pour une vidéo longue, fais plusieurs corrections courtes.',
+        '<b>Garde l’écran allumé</b> et ne change pas d’application pendant l’enregistrement.',
+        '<b>Si la page se recharge :</b> la correction en cours est perdue, il faut la refaire.'
+      ]) +
+      sec('📤 Envoi de la correction', false, [
+        'Utilise le Wi-Fi quand c’est possible.',
+        'Attends la fin de l’envoi avant de fermer l’app ou de verrouiller le téléphone.'
+      ]) +
+      sec('📥 Vidéos des clients', false, [
+        'Les vidéos « À corriger » se préchargent quand l’app est ouverte (2 maximum à la fois). Laisse-lui un moment avant d’ouvrir la première.',
+        'Une vidéo lourde se charge moins vite : demande aux clients de filmer en 1080p, 30 images/s, et de rogner avant l’envoi.'
+      ]);
+  }
+
   function dessiner() {
     var l = T.liste;
     var o = T.onglet || (T.onglet = (function () { try { return localStorage.getItem('nk_coach_ong') || 'corr'; } catch (e) { return 'corr'; } })()), h = '';
-    if (o === 'photos') h = blocPhotos(); else if (o === 'clients') h = blocClients();
+    if (o === 'photos') h = blocPhotos(); else if (o === 'clients') h = blocClients(); else if (o === 'conseils') h = blocConseils();
     else h += '<div class="bar"><h1>🎥 Corrections vidéo</h1><button class="s" id="rafr" style="min-height:44px">Actualiser</button></div>';
     if (o !== 'corr') { /* autre onglet */ } else if (l == null) h += '<div class="vide">' + (T.charge ? 'Chargement…' : 'Liste indisponible.') + '</div>';
     else {
