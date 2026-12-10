@@ -122,13 +122,13 @@
     if (f.tp > 0 || f.tc > 0) h += '<div class="lib">' + (f.tp > 0 ? 'Préparation ' + duree(f.tp) : '') + (f.tp > 0 && f.tc > 0 ? ' · ' : '') + (f.tc > 0 ? 'Cuisson ' + duree(f.tc) : '') + '</div>';
     h += '<div class="lib" style="margin-top:10px">Pour 1 portion' + (f.po > 1 ? ' (recette pour ' + f.po + ' portions)' : '') + '</div>';
     h += f.k > 0 ? '<div class="rc-macros"><div>' + f.k + '<small>kcal</small></div><div>' + f1(f.p) + '<small>prot. g</small></div><div>' + f1(f.g) + '<small>gluc. g</small></div><div>' + f1(f.l) + '<small>lip. g</small></div></div>' : '';
-    h += '<h2 style="margin-top:14px">Ingrédients (1 portion)</h2>';
+    h += '<h2 style="margin-top:14px">🥕 Ingrédients (1 portion)</h2>';
     h += f.ing.length ? f.ing.map(function (r, i) {
       return '<div class="rc-ligne"><div class="nom">' + esc(r.al) + (r.note ? '<br><span class="lib">' + esc(r.note) + '</span>' : '') + '</div>' +
         (f.edit ? '<input class="rc-in" data-q="' + i + '" type="number" inputmode="decimal" min="0" step="any" value="' + esc(r.q) + '"><span class="lib">' + (unite(r.al) || '') + '</span>' : '<div style="font-weight:700">' + esc(r.q) + unite(r.al) + '</div>') + '</div>';
     }).join('') : '<div class="lib">Ingrédients non disponibles.</div>';
     if (f.edit && f.ing.length) h += '<div class="lib" style="margin-top:8px">Tu peux ajuster les quantités : elles sont enregistrées dans ton classeur et reprises quand tu insères cette recette dans un repas.</div><button class="p" id="rc-qs" style="width:100%;margin-top:8px" disabled>Enregistrer mes quantités</button>';
-    if (f.et && f.et.length) h += '<h2 style="margin-top:18px">Préparation</h2><ol class="rc-et">' + f.et.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ol>'; else if (f.prep) h += '<h2 style="margin-top:18px">Préparation</h2><div class="rc-prep">' + esc(f.prep.replace(/^👨‍🍳\s*Préparation\s*:\s*/, '')) + '</div>';
+    if (f.et && f.et.length) h += '<h2 style="margin-top:18px">👩‍🍳 Préparation</h2><ol class="rc-et">' + f.et.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ol>'; else if (f.prep) h += '<h2 style="margin-top:18px">👩‍🍳 Préparation</h2><div class="rc-prep">' + esc(f.prep.replace(/^👨‍🍳\s*Préparation\s*:\s*/, '')) + '</div>';
     if (f.pe) h += '<div class="rc-2" style="margin-top:18px"><button class="s" id="rc-mod">Modifier</button><button class="s" id="rc-sup">Supprimer</button></div>';
     e.innerHTML = h;
     e.scrollTop = 0;
@@ -181,7 +181,7 @@
       '<div><label class="rc-champ">Portions préparées</label><input class="rc-in" id="rf-po" type="number" inputmode="numeric" min="1" max="12" value="' + esc(F.po) + '"></div></div>';
     h += '<div class="rc-2"><div><label class="rc-champ">Préparation (min)</label><input class="rc-in" id="rf-tp" type="number" inputmode="numeric" min="0" value="' + esc(F.tp) + '"></div>' +
       '<div><label class="rc-champ">Cuisson (min)</label><input class="rc-in" id="rf-tc" type="number" inputmode="numeric" min="0" value="' + esc(F.tc) + '"></div></div>';
-    h += '<h2 style="margin-top:16px">Ingrédients (quantités pour 1 portion)</h2>';
+    h += '<h2 style="margin-top:16px">🥕 Ingrédients (quantités pour 1 portion)</h2>';
     F.ing.forEach(function (r, i) {
       h += '<div class="rc-ing"><input class="rc-in" data-ai="' + i + '" placeholder="Aliment (tape 2 lettres)" value="' + esc(r.al) + '"' + (r.ok ? ' style="border-color:var(--acc)"' : '') + '><div class="rc-res" data-ri="' + i + '"></div>' +
         '<div class="rc-2" style="margin-top:6px"><input class="rc-in" data-qi="' + i + '" type="number" inputmode="decimal" min="0" step="any" placeholder="Quantité (g ou ml)" value="' + esc(r.q) + '"><button class="s" data-di="' + i + '">Retirer</button></div></div>';
