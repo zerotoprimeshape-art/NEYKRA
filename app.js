@@ -299,7 +299,7 @@
         '<label class="f"><span>Reps</span><input inputmode="numeric" type="number" min="0" max="200" data-n="' + n + '" data-c="reps" value="' + (x.reps == null ? '' : x.reps) + '"></label>' +
         '<label class="f"><span>Poids (kg)</span><input inputmode="decimal" type="number" step="0.25" min="0" data-n="' + n + '" data-c="kg" value="' + (x.kg == null ? '' : x.kg) + '"></label>' +
         '<div class="info">Objectif <b>' + esc(x.cible || '—') + '</b> · ' + esc(x.rir || '') + ' · repos ' + esc(x.repos || '—') + (x.indic ? '<br>' + esc(x.indic) : '') + '<div class="lib" data-hs="' + n + '"></div></div></div>' +
-        '<button class="p" style="width:100%" data-ok="' + n + '">' + (fait(x) ? 'Série enregistrée · relancer le repos' : 'Série terminée') + '</button><button class="s" style="width:100%;margin-top:8px" data-film="' + n + '">Filmer cette série pour mon coach</button></div>';
+        '<button class="p" style="width:100%" data-ok="' + n + '">' + (fait(x) ? 'Série enregistrée · relancer le repos' : 'Série terminée') + '</button><button class="s" style="width:100%;margin-top:8px" data-film="' + n + '">Envoyer une vidéo à mon coach</button></div>';
     });
     h += '<details id="hx"><summary>Historique de cet exercice</summary><div id="hx-b" style="padding:4px 0"></div></details>';
     h += '<label class="f"><textarea id="rem" placeholder="Tes remarques sur cet exercice">' + esc(ex.remarque) + '</textarea></label>';
