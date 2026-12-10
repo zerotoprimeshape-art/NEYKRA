@@ -262,7 +262,8 @@
         var id = e.dataset.editer, L = T.lecture[id];
         if (!L || !L.url || !window.ouvrirEditeur) return;
         var xi = (T.liste || []).filter(function (y) { return y.id === id; })[0] || {};
-        window.ouvrirEditeur({ url: L.url, info: xi.desc || '', taille: xi.taille || 0, envoyer: function (blob, type, prog) { if (!validerPoints(id)) return Promise.reject({ annule: true }); return envoyerCorrection(id, blob, type, prog); }, fin: function () { T.msg[id] = { t: 'Correction envoyée : le client voit le bouton « Consulter la correction ».', ko: false }; charger(); } });
+        var tp = api({ a: 'coach_tuto', id: id }).then(function (r) { return r && r.ok ? (r.liens || []) : []; }).catch(function () { return []; });
+        window.ouvrirEditeur({ url: L.url, tutosP: tp, info: xi.desc || '', taille: xi.taille || 0, envoyer: function (blob, type, prog) { if (!validerPoints(id)) return Promise.reject({ annule: true }); return envoyerCorrection(id, blob, type, prog); }, fin: function () { T.msg[id] = { t: 'Correction envoyée : le client voit le bouton « Consulter la correction ».', ko: false }; charger(); } });
       };
     });
     vue.querySelectorAll('[data-dl]').forEach(function (e) {
