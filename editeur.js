@@ -6,7 +6,7 @@
   var VITESSES = [0.25, 0.5];
   var OUTILS = [['main', '✋ Main'], ['stylo', 'Stylo'], ['fleche', 'Flèche'], ['pointille', 'Pointillé'], ['cercle', 'Cercle'], ['plomb', 'Plomb'], ['niveau', 'Niveau'], ['angle', 'Angle'], ['a90', '90°'], ['a45', '45°'], ['a15', '15°'], ['flou', 'Flou']];
   var ANGLES = { a90: 90, a45: 45, a15: 15 };
-  var ZMAX = 6;
+  var ZMAX = 4;
   var MIMES = ['video/mp4;codecs=avc1,mp4a.40.2', 'video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm'];
 
   var st = document.createElement('style');
@@ -29,7 +29,7 @@
     '.ed .ed-t{font-variant-numeric:tabular-nums;color:var(--mut);min-width:84px;text-align:right}' +
     '.ed .pt-rec{display:inline-block;width:10px;height:10px;border-radius:50%;background:#ff3b30;margin-right:6px;animation:cl 1s steps(2) infinite}' +
     '.ed-cv{flex:1;min-width:0;min-height:0;align-self:stretch;position:relative}' +
-    '.ed-mid{flex:1;min-height:0;display:flex}.ed-mid .ed-zone{min-width:0}' +
+    '.ed{touch-action:manipulation;overscroll-behavior:none}.ed-mid{flex:1;min-height:0;display:flex;overflow:hidden}.ed-mid .ed-zone{min-width:0}' +
     '.ed-rail{display:flex;flex-direction:column;gap:6px;padding:6px 4px;overflow-y:auto;scrollbar-width:none;align-items:center;background:#0b0c0d}.ed-rail::-webkit-scrollbar{display:none}' +
     '.ed .ed-rail button{min-height:36px;width:100%;padding:0 4px;font-size:12px;flex:0 0 auto}.ed .ed-rail.g{width:50px}.ed .ed-rail.d{width:76px}' +
     '.ed .ed-rail .pt{width:32px;height:32px;min-height:32px;padding:0;border-width:2px}' +
@@ -57,6 +57,12 @@
 
     var ov = document.createElement('div');
     ov.className = 'ed';
+    /* Le zoom à deux doigts ne doit agir que dans l'aperçu : on bloque le zoom de la page (sinon les menus sortent de l'écran). */
+    var vpMeta = document.querySelector('meta[name="viewport"]'), vpAvant = vpMeta ? vpMeta.getAttribute('content') : null;
+    if (vpMeta) vpMeta.setAttribute('content', 'width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover');
+    ['gesturestart', 'gesturechange', 'gestureend'].forEach(function (n) { ov.addEventListener(n, function (e) { e.preventDefault(); }, { passive: false }); });
+    ov.addEventListener('touchmove', function (e) { if (e.touches.length > 1) e.preventDefault(); }, { passive: false });
+    ov.addEventListener('dblclick', function (e) { e.preventDefault(); });
     ov.innerHTML =
       '<div class="ed-haut"><button id="ed-x">Fermer</button><b>Correction annotée</b><button id="ed-tu" hidden>📺 Tutoriel</button><span class="ed-t" id="ed-chr"></span></div>' +
       '<div class="ed-mid"><div class="ed-rail g" id="ed-gauche"></div><div class="ed-zone" id="ed-zone"><div class="ed-cv"><canvas id="ed-c" width="720" height="1280"></canvas></div></div><div class="ed-rail d" id="ed-outils"></div></div>' +
@@ -475,6 +481,7 @@
       E.rec = false; arreterCamera();
       try { vd.pause(); vd.removeAttribute('src'); vd.load(); } catch (e) {}
       if (E.apercuUrl) { URL.revokeObjectURL(E.apercuUrl); E.apercuUrl = ''; }
+      if (vpMeta && vpAvant !== null) vpMeta.setAttribute('content', vpAvant);
       ov.remove();
     }
     $('#ed-x').onclick = function () {
