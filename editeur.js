@@ -32,6 +32,7 @@
     '.ed-cv canvas{position:absolute;inset:0;margin:auto}' +
     '.ed-zone.tuto{flex-direction:row;gap:3px}' +
     '@media (orientation:portrait){.ed-zone.tuto{flex-direction:column}}' +
+    '.ed-zone.tuto.mh{flex-direction:row}.ed-zone.tuto.mv{flex-direction:column}.ed-zone.tuto.mh.inv{flex-direction:row-reverse}.ed-zone.tuto.mv.inv{flex-direction:column-reverse}' +
     '.ed-tuto{flex:1;min-width:0;min-height:0;display:flex;flex-direction:column;background:#111;padding:4px;gap:4px;align-self:stretch}' +
     '.ed-tf{flex:1;min-height:0;position:relative;background:#000}.ed-tf iframe{position:absolute;inset:0;width:100%;height:100%;border:0}' +
     '.ed-tuto select{min-height:40px;border-radius:10px;background:var(--card2);color:var(--txt);border:1px solid var(--line);font:600 14px var(--font);padding:0 8px;width:100%}' +
@@ -325,12 +326,13 @@
     barreVitesse();
 
     /* ----- Tutoriel YouTube à côté de la vidéo du client (affichage seulement : YouTube interdit de dessiner dessus ou de l'enregistrer) ----- */
-    var TU = { i: 0 };
+    var TU = { i: 0, m: '', inv: false };
+    function majDispo() { var z = $('#ed-zone'); z.classList.remove('mh', 'mv', 'inv'); if (TU.m) z.classList.add(TU.m); if (TU.inv) z.classList.add('inv'); window.dispatchEvent(new Event('resize')); }
     function idYt(u) { var m = String(u || '').match(/(?:v=|youtu\.be\/|shorts\/|embed\/)([\w-]{11})/); return m ? m[1] : ''; }
     function cmdYt(func, args) { var f = ov.querySelector('#ed-tf iframe'); if (f && f.contentWindow) { try { f.contentWindow.postMessage(JSON.stringify({ event: 'command', func: func, args: args || [] }), '*'); } catch (e) {} } }
     function panneauTuto() {
       var z = $('#ed-zone'), p = $('#ed-tuto'), L = cfg.tutos || [];
-      if (p) { cmdYt('pauseVideo'); p.remove(); z.classList.remove('tuto'); $('#ed-tu').classList.remove('on'); return; }
+      if (p) { cmdYt('pauseVideo'); p.remove(); z.classList.remove('tuto', 'mh', 'mv', 'inv'); window.dispatchEvent(new Event('resize')); $('#ed-tu').classList.remove('on'); return; }
       if (!L.length) return;
       p = document.createElement('div'); p.id = 'ed-tuto'; p.className = 'ed-tuto';
       var h = '';
@@ -345,8 +347,11 @@
       var t = (cfg.tutos || [])[TU.i], f = $('#ed-tf'); if (!t || !f) return;
       var id = idYt(t.url);
       f.innerHTML = id ? '<iframe src="https://www.youtube.com/embed/' + id + '?enablejsapi=1&playsinline=1&rel=0&origin=' + encodeURIComponent(location.origin) + '" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>' : '<div class="lib" style="padding:10px">Lien YouTube non reconnu.</div>';
-      $('#ed-tv').innerHTML = '<button id="ed-tpp">▶/❚❚</button>' + [0.25, 0.5, 1, 2].map(function (v) { return '<button data-tv="' + v + '">' + (v < 1 ? '÷' + (1 / v) : '×' + v) + '</button>'; }).join('') + '<button id="ed-both">▶▶ Les deux</button><a class="lib" target="_blank" rel="noopener" href="' + String(t.url).replace(/"/g, '') + '" style="align-self:center">Ouvrir sur YouTube</a>';
+      $('#ed-tv').innerHTML = '<button id="ed-tpp">▶/❚❚</button>' + [0.25, 0.5, 1, 2].map(function (v) { return '<button data-tv="' + v + '">' + (v < 1 ? '÷' + (1 / v) : '×' + v) + '</button>'; }).join('') + '<button id="ed-both">▶▶ Les deux</button><button id="ed-dm">⇄ Côte à côte</button><button id="ed-dv">⇅ Empilées</button><button id="ed-di">↺ Inverser</button><a class="lib" target="_blank" rel="noopener" href="' + String(t.url).replace(/"/g, '') + '" style="align-self:center">Ouvrir sur YouTube</a>';
       var ts = false;
+      $('#ed-dm').onclick = function () { TU.m = 'mh'; majDispo(); };
+      $('#ed-dv').onclick = function () { TU.m = 'mv'; majDispo(); };
+      $('#ed-di').onclick = function () { TU.inv = !TU.inv; if (!TU.m) TU.m = (window.innerHeight > window.innerWidth) ? 'mv' : 'mh'; majDispo(); };
       $('#ed-tpp').onclick = function () { ts = !ts; cmdYt(ts ? 'playVideo' : 'pauseVideo'); };
       ov.querySelectorAll('[data-tv]').forEach(function (b) { b.onclick = function () { cmdYt('setPlaybackRate', [Number(b.dataset.tv)]); }; });
       $('#ed-both').onclick = function () { cmdYt('playVideo'); ts = true; if (vd.paused) vd.play().catch(function () {}); };
