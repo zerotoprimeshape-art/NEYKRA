@@ -20,7 +20,7 @@
 
   var ERREURS = {
     TYPE: 'Ce fichier n’est pas reconnu comme une vidéo.',
-    TAILLE: 'Vidéo trop lourde (120 Mo maximum). Filme en 1080p à 30 images/s (iPhone : Réglages › Appareil photo › Enregistrer une vidéo), pas en 4K ni en 60 i/s, et garde chaque vidéo à environ 1 minute.',
+    TAILLE: 'Vidéo trop lourde (120 Mo maximum). Utilise la fonction « Rogner » avant l’envoi pour la compresser. Filme en 1080p à 30 images/s (iPhone : Réglages › Appareil photo › Enregistrer une vidéo), pas en 4K ni en 60 i/s, et garde chaque vidéo à environ 1 minute.',
     DRIVE: 'Le stockage est momentanément indisponible. Réessaie dans quelques minutes.',
     ENVOI: 'Envoi interrompu. Reste sur cette page avec l’écran allumé, vérifie ta connexion et réessaie.',
     ACCES: 'Accès refusé : ouvre l’application avec ton lien personnel.'
@@ -47,7 +47,7 @@
   function dessiner(v, esc, api) {
     if (!actif()) return;
     var h = '<h1>Corrections</h1>';
-    h += '<div class="card"><div class="lib">Pour envoyer une série à ton coach, utilise le bouton « Filmer cette série » dans ton logbook. Tes vidéos envoyées et les corrections de ton coach apparaissent ici.</div><div class="lib" style="margin-top:8px">Conseil de tournage : filme en 1080p à 30 i/s (iPhone : Réglages › Appareil photo › Enregistrer une vidéo). L’envoi est plus rapide et ton coach reçoit une vidéo plus fluide. Cadre-toi en entier, de profil ou de face selon l’exercice, téléphone fixe.</div><div class="lib" style="margin-top:8px">Les vidéos et leurs corrections sont supprimées automatiquement 14 jours après la correction. Télécharge la tienne avant si tu veux la garder.</div>';
+    h += '<div class="card"><div class="lib">Pour envoyer une série à ton coach, utilise le bouton « Filmer cette série » dans ton logbook. Tes vidéos envoyées et les corrections de ton coach apparaissent ici.</div><div class="lib" style="margin-top:8px">Conseil de tournage : filme en 1080p à 30 i/s (iPhone : Réglages › Appareil photo › Enregistrer une vidéo). Avant d’envoyer, utilise la fonction « Rogner » : elle compresse la vidéo (envoi plus rapide, ton coach la reçoit plus fluide). Cadre-toi en entier, de profil ou de face selon l’exercice, téléphone fixe.</div><div class="lib" style="margin-top:8px">Les vidéos et leurs corrections sont supprimées automatiquement 14 jours après la correction. Télécharge la tienne avant si tu veux la garder.</div>';
     if (M.msg) h += '<div class="' + (M.ko ? 'md-ko ' : '') + 'lib" style="margin-top:6px">' + esc(M.msg) + '</div>';
     h += '</div>';
 
