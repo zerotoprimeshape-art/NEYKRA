@@ -188,7 +188,7 @@
           (F.champs || []).forEach(function (c) { h += '<div class="fi"><span>' + esc(c.l) + '</span>' + esc(c.v || '—') + '</div>'; });
           h += '<button class="s" data-remplir="' + esc(x.ref) + '" style="width:100%;margin-top:6px;min-height:40px">Compléter les cases vides depuis le questionnaire</button>';
         } else {
-          h += '<div class="fi" style="margin-top:10px"><span>📅 Jour du bilan</span>Dimanche (par défaut)</div><div class="lib" style="margin-top:8px">La clôture de la semaine se fait toujours dans le classeur du client : ROADMAP, la semaine en cours passe à TERMINÉ.</div>';
+          h += '<div class="fi" style="margin-top:10px"><span>📅 Jour du bilan</span><select data-jour="' + esc(x.ref) + '" style="width:100%;min-height:44px;margin-top:6px;font-size:16px">' + ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche'].map(function (j) { return '<option' + (j === (F.jour || 'Dimanche') ? ' selected' : '') + '>' + j + '</option>'; }).join('') + '</select></div><div class="lib" style="margin-top:8px">La clôture de la semaine se fait toujours dans le classeur du client : ROADMAP, la semaine en cours passe à TERMINÉ.</div>';
         }
         if (F.msg) h += '<div class="lib" style="margin-top:8px">' + esc(F.msg) + '</div>';
       }
@@ -198,7 +198,7 @@
   }
   function chargerFiche(ref) {
     T.fiche = { ref: ref, txt: 'Chargement…' }; dessiner();
-    api({ a: 'coach_profil', ref: ref }).then(function (r) { if (T.sel !== ref) return; T.fiche = { ref: ref, maj: r.maj, champs: r.champs }; dessiner(); })
+    api({ a: 'coach_profil', ref: ref }).then(function (r) { if (T.sel !== ref) return; T.fiche = { ref: ref, maj: r.maj, champs: r.champs, jour: r.jour }; dessiner(); })
       .catch(function () { if (T.sel !== ref) return; T.fiche = { ref: ref, txt: 'Fiche indisponible pour ce client.', err: true }; dessiner(); });
   }
   function nav() {
@@ -213,7 +213,7 @@
   function ouvrirFiche(ref) {
     if (T.fiche && T.fiche.ref === ref) { T.fiche = null; dessiner(); return; }
     T.fiche = { ref: ref, txt: 'Chargement…' }; dessiner();
-    api({ a: 'coach_profil', ref: ref }).then(function (r) { T.fiche = { ref: ref, maj: r.maj, champs: r.champs }; dessiner(); })
+    api({ a: 'coach_profil', ref: ref }).then(function (r) { T.fiche = { ref: ref, maj: r.maj, champs: r.champs, jour: r.jour }; dessiner(); })
       .catch(function () { T.fiche = { ref: ref, txt: 'Fiche indisponible pour ce client.' }; dessiner(); });
   }
   function remplirFiche(ref) {
@@ -254,6 +254,7 @@
       };
     });
     vue.querySelectorAll('[data-fiche]').forEach(function (e) { e.onclick = function () { ouvrirFiche(e.dataset.fiche); }; });
+    vue.querySelectorAll('[data-jour]').forEach(function (e) { e.onchange = function () { var j = e.value, ref = e.dataset.jour; api({ a: 'coach_jour_bilan', ref: ref, jour: j }).then(function () { if (T.fiche && T.fiche.ref === ref) { T.fiche.jour = j; T.fiche.msg = 'Jour du bilan enregistré : ' + j + '.'; dessiner(); } }).catch(function () { if (T.fiche) { T.fiche.msg = 'Enregistrement impossible, réessaie.'; dessiner(); } }); }; });
     vue.querySelectorAll('[data-remplir]').forEach(function (e) { e.onclick = function () { remplirFiche(e.dataset.remplir); }; });
     vue.querySelectorAll('[data-ong]').forEach(function (e) { e.onclick = function () { T.ong = e.dataset.ong; dessiner(); }; });
     if (T.fiche && T.fiche.ong === 'ph' && document.getElementById('phc') && window.photosCoach) window.photosCoach(T.fiche.ref, document.getElementById('phc'), api, esc);
