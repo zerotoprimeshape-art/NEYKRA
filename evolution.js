@@ -58,8 +58,8 @@
 
   function total(esc, sc) {
     var t = sc.tot || [];
-    if (!t.length) return '<div class="ev-box"><h2>Tonnage total · 2 dernières semaines</h2><div class="lib">Pas encore de tonnage enregistré pour cette séance.</div></div>';
-    var d = t.slice(-2), h = '<div class="ev-box"><h2>Tonnage total · 2 dernières semaines</h2>';
+    if (!t.length) return '<div class="ev-box"><h2>📈 Tonnage total · 2 dernières semaines</h2><div class="lib">Pas encore de tonnage enregistré pour cette séance.</div></div>';
+    var d = t.slice(-2), h = '<div class="ev-box"><h2>📈 Tonnage total · 2 dernières semaines</h2>';
     d.forEach(function (x) { h += '<div class="ev-tot"><span>Semaine ' + x[0] + '</span><b>' + milliers(x[1]) + ' kg</b></div>'; });
     if (d.length === 2 && d[0][1] > 0) { var p = (d[1][1] / d[0][1] - 1) * 100; h += '<div class="ev-tot"><span>Écart</span><b>' + signe(Math.round(p * 10) / 10) + ' %</b></div>'; }
     return h + '</div>';
