@@ -163,10 +163,23 @@
         var F = T.fiche;
         if (F.txt) h += '<div class="lib" style="margin-top:10px">' + esc(F.txt) + '</div>';
         else {
-          h += '<div class="lib" style="margin-top:10px">' + esc(F.maj || '') + '</div>';
-          (F.champs || []).forEach(function (c) { h += '<div class="fi"><span>' + esc(c.l) + '</span>' + esc(c.v || '—') + '</div>'; });
-          h += '<button class="s" data-remplir="' + esc(x.ref) + '" style="width:100%;margin-top:6px;min-height:40px">Compléter les cases vides depuis le questionnaire</button>';
-          h += '<button class="s" data-phcoach="' + esc(x.ref) + '" style="width:100%;margin-top:6px;min-height:40px">' + (F.ph ? '📸 Masquer les photos' : '📸 Photos et visuels') + '</button>' + (F.ph ? '<div id="phc"></div>' : '');
+          var ong = F.ong || 'profil', onglets = [['profil', '👤 Profil'], ['ph', '📸 Avant/après'], ['bilan', '📅 Bilan']];
+          h += '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:10px">';
+          onglets.forEach(function (o) { h += '<button class="s" data-ong="' + o[0] + '" style="min-height:44px;padding:0;font-size:13px;' + (ong === o[0] ? 'background:var(--btn);color:#fff' : '') + '">' + o[1] + '</button>'; });
+          h += '</div>';
+          if (ong === 'profil') {
+            if (x.naissance) {
+              var nm = String(x.naissance), mois = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'], nj = new Date(), ag = nj.getFullYear() - +nm.slice(0, 4) - ((nj.getMonth() + 1 < +nm.slice(5, 7) || (nj.getMonth() + 1 === +nm.slice(5, 7) && nj.getDate() < +nm.slice(8, 10))) ? 1 : 0);
+              h += '<div class="fi" style="margin-top:10px"><span>🎂 Anniversaire</span>' + (+nm.slice(8, 10)) + ' ' + mois[+nm.slice(5, 7) - 1] + ' ' + nm.slice(0, 4) + ' · ' + ag + ' ans</div>';
+            } else h += '<div class="lib" style="margin-top:10px">🎂 Date de naissance non renseignée dans PROFIL.</div>';
+            h += '<div class="lib" style="margin-top:10px">' + esc(F.maj || '') + '</div>';
+            (F.champs || []).forEach(function (c) { h += '<div class="fi"><span>' + esc(c.l) + '</span>' + esc(c.v || '—') + '</div>'; });
+            h += '<button class="s" data-remplir="' + esc(x.ref) + '" style="width:100%;margin-top:6px;min-height:40px">Compléter les cases vides depuis le questionnaire</button>';
+          } else if (ong === 'ph') {
+            h += '<div id="phc"></div>';
+          } else {
+            h += '<div class="fi" style="margin-top:10px"><span>📅 Jour du bilan</span>Dimanche (par défaut)</div><div class="lib" style="margin-top:8px">La clôture de la semaine se fait toujours dans le classeur du client : ROADMAP, la semaine en cours passe à TERMINÉ.</div>';
+          }
           if (F.msg) h += '<div class="lib" style="margin-top:8px">' + esc(F.msg) + '</div>';
         }
       }
@@ -217,8 +230,8 @@
     });
     vue.querySelectorAll('[data-fiche]').forEach(function (e) { e.onclick = function () { ouvrirFiche(e.dataset.fiche); }; });
     vue.querySelectorAll('[data-remplir]').forEach(function (e) { e.onclick = function () { remplirFiche(e.dataset.remplir); }; });
-    vue.querySelectorAll('[data-phcoach]').forEach(function (e) { e.onclick = function () { T.fiche.ph = !T.fiche.ph; dessiner(); }; });
-    if (T.fiche && T.fiche.ph && document.getElementById('phc') && window.photosCoach) window.photosCoach(T.fiche.ref, document.getElementById('phc'), api, esc);
+    vue.querySelectorAll('[data-ong]').forEach(function (e) { e.onclick = function () { T.fiche.ong = e.dataset.ong; dessiner(); }; });
+    if (T.fiche && T.fiche.ong === 'ph' && document.getElementById('phc') && window.photosCoach) window.photosCoach(T.fiche.ref, document.getElementById('phc'), api, esc);
     vue.querySelectorAll('[data-editer]').forEach(function (e) {
       e.onclick = function () {
         var id = e.dataset.editer, L = T.lecture[id];
