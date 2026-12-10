@@ -127,7 +127,7 @@
 
   /* ---------- Rendu ---------- */
   function rendre() {
-    var v = $('#vue');
+    var v = $('#vue'); v.setAttribute('data-tab', S.tab);
     document.querySelectorAll('#tabs button').forEach(function (b) { b.classList.toggle('on', b.dataset.t === S.tab); });
     var ongletOn = document.querySelector('#tabs button.on'); if (ongletOn && ongletOn.scrollIntoView) { try { ongletOn.scrollIntoView({ block: 'nearest', inline: 'center' }); } catch (e) {} }
     if (!S.etat) { if (TOKEN) v.innerHTML = '<div class="vide">Chargement…</div>'; return; }
@@ -433,8 +433,7 @@
   function rendreBilan(v) {
     var b = S.bilan;
     if (!b) return;
-    var status = b.valide ? 'Bilan validé' : 'Semaine ' + b.semaine;
-    var html = '<h1>Bilan hebdomadaire</h1><p class="pill">' + esc(status) + '</p><form id="bilan-form">';
+    var html = '<h1>📝 Bilan hebdomadaire</h1>' + (b.valide ? '<p class="pill" style="background:rgba(34,197,94,.16);color:#4ade80;border:1px solid #22c55e">✅ Terminé · semaine ' + esc(b.semaine) + '</p><p class="notes">Ton bilan est envoyé à ton coach. Les questions se rouvriront à la prochaine semaine.</p><details><summary>Revoir mes réponses</summary>' : '<p class="pill" style="background:rgba(245,158,11,.16);color:#fbbf24;border:1px solid #f59e0b">⏳ À faire · semaine ' + esc(b.semaine) + '</p>') + '<form id="bilan-form">';
     var disabled = b.valide || S.bilanSauvegarde ? ' disabled' : '';
     b.questions.forEach(function (q, i) {
       var value = b.reponses[i];
@@ -460,7 +459,7 @@
       html += '<div class="nav"><button class="s" type="submit"' + disabled + '>Enregistrer</button>' +
         '<button class="p" type="submit" data-valider' + disabled + '>Valider le bilan</button></div>';
     }
-    v.innerHTML = html + '</form>';
+    v.innerHTML = html + '</form>' + (b.valide ? '</details>' : '');
     var semaineBilan = Number(b.semaine);
     var semaineSuivi = Number(S.etat && S.etat.semaine);
     if (b.physique && semaineSuivi === semaineBilan && [8, 16, 24].includes(semaineBilan)) {
@@ -519,7 +518,7 @@
     var p = b.physique;
     var section = document.createElement('section');
     section.className = 'card';
-    var html = '<h2>Mensurations · S' + esc(b.semaine) + '</h2>';
+    var html = '<h2>📏 Mensurations · S' + esc(b.semaine) + '</h2>';
     if (!p.champs) {
       section.innerHTML = html + '<p class="notes">Choisis le profil Homme ou Femme dans le classeur de suivi, puis recharge le bilan.</p>';
       v.appendChild(section);
@@ -532,7 +531,7 @@
         esc(champ.valeur) + '"></div>';
     });
     html += '<button class="s" type="submit">Enregistrer les mensurations</button><p class="notes" role="status"></p></form>';
-    html += '<h2>Photos · S' + esc(b.semaine) + '</h2>' +
+    html += '<h2>📸 Photos · S' + esc(b.semaine) + '</h2>' +
       '<ol class="notes"><li>Face relâchée</li><li>Profil relâché</li><li>Profil bras tendus</li><li>Dos relâché</li></ol>';
     if (p.photos === 'DISPONIBLES' && /^https:\/\/docs\.google\.com\/forms\//.test(p.lienPhoto)) {
       html += '<a class="s" href="' + esc(p.lienPhoto) + '" target="_blank" rel="noopener noreferrer">Ouvrir les quatre dépôts photo</a>';
