@@ -290,14 +290,40 @@
     T.charge = true;
     if (T.liste == null) dessiner();
     chargerClients();
-    api({ a: 'coach_liste' }).then(function (r) { T.charge = false; T.liste = r.videos || []; dessiner(); })
+    api({ a: 'coach_liste' }).then(function (r) { T.charge = false; T.liste = r.videos || []; dessiner(); precharger(); })
       .catch(function (e) { T.charge = false; if (e && e.err === 'ACCES') { try { localStorage.removeItem(CLE); } catch (x) {} TOKEN = ''; acces(); } else { dessiner(); toast('Liste indisponible. Vérifie ta connexion.'); } });
   }
+
+  /* Préchargement : les vidéos « À corriger » (3 max, 120 Mo max chacune) sont téléchargées une par une dès que l'app est ouverte,
+     puis la liste est rafraîchie toutes les 5 minutes tant que l'app est affichée. iOS interdit tout téléchargement app fermée. */
+  function precharger() {
+    if (T.pre || !TOKEN) return;
+    var L = (T.liste || []).filter(function (x) { return !x.corr && !T.lecture[x.id] && Number(x.taille) > 0 && Number(x.taille) <= 120 * 1048576; });
+    if (!L.length || Object.keys(T.lecture).filter(function (k) { return T.lecture[k].url; }).length >= 3) return;
+    var x = L[0]; T.pre = true;
+    T.lecture[x.id] = { txt: 'Recherche sur cet appareil…' };
+    function fini() { var l = T.lecture[x.id]; return !l || l.url || !/^(Chargement|Recherche)/.test(l.txt || ''); }
+    function suite() { if (!fini()) return setTimeout(suite, 1500); T.pre = false; if (T.ouvert === x.id) dessiner(); precharger(); }
+    lireCache(x.id, x.taille).then(function (b) {
+      if (b && b.size === Number(x.taille)) { T.lecture[x.id] = { url: URL.createObjectURL(b) }; if (T.ouvert === x.id) dessiner(); T.pre = false; precharger(); }
+      else { telecharger(x.id, x); setTimeout(suite, 1500); }
+    }).catch(function () { T.pre = false; });
+  }
+  function rafraichir() {
+    if (!TOKEN || T.ouvert || document.visibilityState !== 'visible') return;
+    api({ a: 'coach_liste' }).then(function (r) {
+      var n = r.videos || [], av = (T.liste || []).map(function (y) { return y.id + (y.corr ? 'c' : ''); }).join(), ap = n.map(function (y) { return y.id + (y.corr ? 'c' : ''); }).join();
+      T.liste = n; if (av !== ap) dessiner(); precharger();
+    }).catch(function () {});
+  }
+  setInterval(rafraichir, 300000);
+  document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') rafraichir(); });
 
   function voir(id) {
     T.ouvert = id; dessiner();
     var L = T.lecture[id];
     if (L && L.url) return;
+    if (L && L.txt && /^(Chargement|Recherche)/.test(L.txt)) return;
     var x = (T.liste || []).filter(function (y) { return y.id === id; })[0] || {};
     T.lecture[id] = { txt: 'Recherche sur cet appareil…' };
     lireCache(id, x.taille).then(function (b) {
