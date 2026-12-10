@@ -297,9 +297,9 @@
   /* Préchargement : les vidéos « À corriger » (3 max, 120 Mo max chacune) sont téléchargées une par une dès que l'app est ouverte,
      puis la liste est rafraîchie toutes les 5 minutes tant que l'app est affichée. iOS interdit tout téléchargement app fermée. */
   function precharger() {
-    if (T.pre || !TOKEN) return;
+    if (T.pre || !TOKEN || document.querySelector('.ed')) return;
     var L = (T.liste || []).filter(function (x) { return !x.corr && !T.lecture[x.id] && Number(x.taille) > 0 && Number(x.taille) <= 120 * 1048576; });
-    if (!L.length || Object.keys(T.lecture).filter(function (k) { return T.lecture[k].url; }).length >= 3) return;
+    if (!L.length || Object.keys(T.lecture).filter(function (k) { return T.lecture[k].url; }).length >= 2) return;
     var x = L[0]; T.pre = true;
     T.lecture[x.id] = { txt: 'Recherche sur cet appareil…' };
     function fini() { var l = T.lecture[x.id]; return !l || l.url || !/^(Chargement|Recherche)/.test(l.txt || ''); }
