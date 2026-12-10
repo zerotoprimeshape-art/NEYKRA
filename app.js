@@ -334,7 +334,7 @@
         var n = +b.dataset.ok, x = ex.series[n];
         var r = v.querySelector('[data-n="' + n + '"][data-c="reps"]').value, k = v.querySelector('[data-n="' + n + '"][data-c="kg"]').value;
         if (r === '') { toast('Renseigne les répétitions.'); return; }
-        x.reps = parseFloat(r); x.kg = k === '' ? null : parseFloat(k);
+        x.reps = parseFloat(r); x.kg = k === '' ? null : parseFloat(k); marquerTemps();
         sauver([{ e: ex.e, n: n, c: 'reps', v: x.reps }, { e: ex.e, n: n, c: 'kg', v: k === '' ? '' : x.kg }]);
         if (n < ex.series.length - 1) chrono(x.repos);
         // Mise à jour sur place (sans recharger l'écran, pour ne pas relancer la vidéo)
@@ -369,6 +369,29 @@
     };
   }
 
+  /* ---------- Récap de séance partageable ---------- */
+  // Heure de la première et de la dernière série validées : sert à calculer la durée de la séance.
+  function marquerTemps() {
+    var k = (S.data && S.data.semaine) + '|' + S.s, t = LS.g('nk_tm', null), n = Date.now();
+    if (!t || t.k !== k || n - t.t1 > 4 * 3600000) t = { k: k, t0: n };
+    t.t1 = n; LS.s('nk_tm', t);
+  }
+  function donneesRecap() {
+    var D = S.data, seances = (S.etat && S.etat.seances) || [], idx = -1, i, exos = [];
+    for (i = 0; i < seances.length; i++) if (+seances[i].i === S.s) idx = i;
+    D.exos.forEach(function (ex) {
+      var fs = ex.series.filter(fait).map(function (x) { return { reps: x.reps, kg: x.kg }; });
+      if (!fs.length) return;
+      var L = histoExo(ex), p = L && L.length ? L[L.length - 1] : null, prev = null;
+      if (p && p.v) { prev = 0; for (var n = 0; n < 6; n++) { var r = parseFloat(p.v[2 * n]), k = parseFloat(p.v[2 * n + 1]); if (isFinite(r) && isFinite(k)) prev += r * k; } if (!(prev > 0)) prev = null; }
+      exos.push({ nom: ex.nom, series: fs, prev: prev });
+    });
+    var d = new Date(), M = ['JANV.', 'FÉVR.', 'MARS', 'AVR.', 'MAI', 'JUIN', 'JUIL.', 'AOÛT', 'SEPT.', 'OCT.', 'NOV.', 'DÉC.'];
+    var tm = LS.g('nk_tm', null), dur = null;
+    if (tm && tm.k === (D.semaine + '|' + S.s) && tm.t1 - tm.t0 >= 60000) dur = Math.round((tm.t1 - tm.t0) / 60000);
+    return { titre: D.titre || 'Ma séance', num: idx >= 0 ? idx + 1 : 0, total: seances.length, dateTxt: d.getDate() + ' ' + M[d.getMonth()] + ' ' + d.getFullYear(), duree: dur, exos: exos };
+  }
+
   function rendreSeance(v) {
     var D = S.data, ton = 0, tot = 0, fts = 0;
     var h = '<h1>' + esc(D.titre || 'Ma séance') + '</h1><h2>Semaine ' + esc(D.semaine) + '</h2>';
@@ -378,10 +401,11 @@
       h += '<div class="card row" data-i="' + i + '" style="cursor:pointer"><div class="grow"><b>' + (i + 1) + '. ' + esc(ex.nom) + '</b><div class="lib">' + f + '/' + ex.series.length + ' séries</div></div><span class="tag">' + (f === ex.series.length ? 'Fait' : 'Ouvrir') + '</span></div>';
     });
     h += '<div class="card"><h2>Bilan de la séance</h2><div><b>' + fts + '</b> / ' + tot + ' séries · tonnage <b>' + Math.round(ton).toLocaleString('fr-FR') + ' kg</b></div></div>';
-    h += '<button class="s" id="rl" style="width:100%">Actualiser depuis le serveur</button>';
+    h += (fts ? '<button class="p" id="rcp" style="width:100%;margin-bottom:8px">📤 Partager ma séance</button>' : '') + '<button class="s" id="rl" style="width:100%">Actualiser depuis le serveur</button>';
     v.innerHTML = h;
     v.querySelectorAll('[data-i]').forEach(function (c) { c.onclick = function () { S.e = +c.dataset.i; LS.s('nk_e', S.e); S.tab = 'logbook'; rendre(); scrollTo(0, 0); }; });
     $('#rl').onclick = function () { charger(false); };
+    var bp = $('#rcp'); if (bp) bp.onclick = function () { if (!window.recapSeance) { toast('Recharge l’application.'); return; } window.recapSeance.ouvrir(donneesRecap()); };
   }
 
   /* ---------- Historique des séries (intégré au logbook) ---------- */
