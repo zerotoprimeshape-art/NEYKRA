@@ -4,7 +4,7 @@
   'use strict';
   var COULEURS = ['#ff3b30', '#ffd60a', '#0770F9', '#ffffff'];
   var VITESSES = [0.25, 0.5];
-  var OUTILS = [['main', '✋ Main'], ['stylo', 'Stylo'], ['fleche', 'Flèche'], ['pointille', 'Pointillé'], ['cercle', 'Cercle'], ['plomb', 'Plomb'], ['niveau', 'Niveau'], ['angle', 'Angle'], ['flou', 'Flou']];
+  var OUTILS = [['main', '✋ Main'], ['stylo', 'Stylo'], ['fleche', 'Flèche'], ['pointille', 'Pointillé'], ['cercle', 'Cercle'], ['plomb', 'Plomb'], ['niveau', 'Niveau'], ['angle', 'Angle'], ['texte', 'Texte'], ['flou', 'Flou']];
   var ANGLES = { a90: 90, a45: 45, a15: 15 };
   var ZMAX = 4;
   var MIMES = ['video/mp4;codecs=avc1,mp4a.40.2', 'video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm'];
@@ -52,7 +52,10 @@
   function dist(a, b) { var x = a[0] - b[0], y = a[1] - b[1]; return Math.sqrt(x * x + y * y); }
 
   window.ouvrirEditeur = function (cfg) {
-    var E = { outil: 'stylo', couleur: COULEURS[0], traits: [], ang: { p: [] }, sens: 1, vue: { k: 1, x: 0, y: 0 }, pts: {}, geste: null, vit: 1, cour: null, penVu: false, cam: true, rec: false, t0: 0, blob: null, apercuUrl: '', occupe: false, conf: false, lastT: -1, fige: 0 };
+    var E = { outil: 'stylo', couleur: COULEURS[0], traits: [], ang: { p: [] }, sens: 1, vue: { k: 1, x: 0, y: 0 }, pts: {}, geste: null, vit: 1, cour: null, penVu: false, cam: true, rec: false, t0: 0, blob: null, apercuUrl: '', occupe: false, conf: false, lastT: -1, fige: 0, marks: [] };
+    var PREF = {}; try { PREF = JSON.parse(localStorage.getItem('nk_ed_pref') || '{}') || {}; } catch (e) {}
+    if (COULEURS.indexOf(PREF.c) >= 0) E.couleur = PREF.c; if (PREF.cam === false) E.cam = false;
+    function savePref() { try { localStorage.setItem('nk_ed_pref', JSON.stringify({ c: E.couleur, cam: E.cam, m: TU.m, inv: TU.inv })); } catch (e) {} }
     var vivant = true, raf = 0, recorder = null, chunks = [], camStream = null, camVid = null, mime = '', verrou = null, W = 0, H = 0, veille = 0;
     var px = document.createElement('canvas'), pctx = px.getContext('2d');
 
@@ -95,7 +98,7 @@
       $('#ed-outils').innerHTML = h;
       $('#ed-gauche').innerHTML = COULEURS.map(function (k) { return '<button class="pt' + (E.couleur === k ? ' on' : '') + '" data-k="' + k + '" style="background:' + k + '" aria-label="Couleur"></button>'; }).join('');
       ov.querySelectorAll('[data-o]').forEach(function (b) { b.onclick = function () { E.outil = b.dataset.o; E.ang.p = []; barreOutils(); }; });
-      ov.querySelectorAll('[data-k]').forEach(function (b) { b.onclick = function () { E.couleur = b.dataset.k; barreOutils(); }; });
+      ov.querySelectorAll('[data-k]').forEach(function (b) { b.onclick = function () { E.couleur = b.dataset.k; savePref(); barreOutils(); }; });
       var sn = $('#ed-sens'); if (sn) sn.onclick = function () { E.sens = -E.sens; barreOutils(); };
       $('#ed-undo').onclick = function () { if (E.ang.p.length) E.ang.p.pop(); else E.traits.pop(); };
     }
@@ -142,6 +145,7 @@
       if (!p.length) return;
       ctx.strokeStyle = t.c; ctx.fillStyle = t.c; ctx.lineWidth = L0; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
       if (t.o === 'flou') { flou(p[0], p[p.length - 1]); return; }
+      if (t.o === 'texte') { var ft = Math.round(W / 20 / k); ctx.font = '800 ' + ft + 'px sans-serif'; ctx.textBaseline = 'middle'; ctx.lineWidth = Math.max(2, ft / 5); ctx.strokeStyle = '#000'; ctx.strokeText(t.t, p[0][0], p[0][1]); ctx.fillText(t.t, p[0][0], p[0][1]); return; }
       ctx.beginPath();
       if (t.o === 'stylo') {
         ctx.moveTo(p[0][0], p[0][1]);
@@ -283,6 +287,8 @@
       if (e.pointerType === 'touch' && E.penVu) return;
       if (E.geste) return;
       if (E.outil === 'main') { E.tap = { id: e.pointerId, s: s }; return; }
+      if (E.outil === 'texte') { E.tapT = { id: e.pointerId, s: s }; return; }
+      if (!E.rec && !vd.paused) vd.pause();
       E.cour = { o: E.outil, c: E.couleur, s: E.sens, p: [monde(s)], id: e.pointerId };
     });
     c.addEventListener('pointermove', function (e) {
@@ -309,6 +315,7 @@
       if (t.p.length) E.traits.push({ o: t.o, c: t.c, s: t.s, p: t.p });
     }
     function relache(e) {
+      if (E.tapT && E.tapT.id === e.pointerId) { var qT = ecran(e), tT = E.tapT; E.tapT = null; if (e.type === 'pointerup' && dist(qT, tT.s) < 14) { var tx = window.prompt('Texte à écrire sur la vidéo :', ''); if (tx && tx.trim()) E.traits.push({ o: 'texte', c: E.couleur, p: [monde(tT.s)], t: tx.trim().slice(0, 40) }); } }
       if (E.tap && E.tap.id === e.pointerId) { var q9 = ecran(e); if (dist(q9, E.tap.s) < 14 && e.type === 'pointerup') { if (vd.paused) vd.play().catch(function () {}); else vd.pause(); } E.tap = null; }
       delete E.pts[e.pointerId];
       if (E.geste) { if (touches().length < 2) E.geste = null; E.cour = null; return; }
@@ -330,11 +337,16 @@
     $('#ed-m5').onclick = function () { vd.currentTime = Math.max(0, vd.currentTime - 5); };
     $('#ed-p5').onclick = function () { vd.currentTime = Math.min(vd.duration || 0, vd.currentTime + 5); };
     $('#ed-seek').oninput = function () { if (vd.duration) vd.currentTime = this.value / 1000 * vd.duration; };
-    $('#ed-cam').onchange = function () { E.cam = this.checked; $('#ed-camt').textContent = this.checked ? 'Caméra + micro' : 'Micro seul'; };
+    $('#ed-cam').onchange = function () { E.cam = this.checked; $('#ed-camt').textContent = this.checked ? 'Caméra + micro' : 'Micro seul'; savePref(); };
+    if (!E.cam) { $('#ed-cam').checked = false; $('#ed-camt').textContent = 'Micro seul'; }
     function barreVitesse() {
       $('#ed-vit').innerHTML = '' + VITESSES.map(function (v) { return '<button data-v="' + v + '"' + (E.vit === v ? ' class="on"' : '') + '>' + (v < 1 ? '÷' + (1 / v) : '×' + v).replace('.', ',') + '</button>'; }).join('');
       $('#ed-vit').insertAdjacentHTML('beforeend', '<button id="ed-i-" aria-label="Image précédente">‹ Img</button><button id="ed-i+" aria-label="Image suivante">Img ›</button><button id="ed-pp2" aria-label="Lecture ou pause" style="min-width:56px">❚❚</button>');
       $('#ed-pp2').onclick = function () { if (vd.paused) vd.play().catch(function () {}); else vd.pause(); };
+      $('#ed-vit').insertAdjacentHTML('beforeend', '<button id="ed-mk">⚑ Repère</button>' + E.marks.map(function (t, i) { return '<button data-mk="' + i + '">' + fmt(t) + '</button>'; }).join('') + (E.marks.length ? '<button id="ed-mkx">✕</button>' : ''));
+      $('#ed-mk').onclick = function () { E.marks.push(vd.currentTime); E.marks.sort(function (a, b) { return a - b; }); barreVitesse(); };
+      ov.querySelectorAll('[data-mk]').forEach(function (b) { b.onclick = function () { vd.pause(); vd.currentTime = E.marks[Number(b.dataset.mk)]; }; });
+      var mx = $('#ed-mkx'); if (mx) mx.onclick = function () { E.marks = []; barreVitesse(); };
       function pas(d) { vd.pause(); vd.currentTime = Math.max(0, Math.min(vd.duration || 0, vd.currentTime + d / 30)); }
       $('#ed-i-').onclick = function () { pas(-1); }; ov.querySelector('[id="ed-i+"]').onclick = function () { pas(1); };
       ov.querySelectorAll('[data-v]').forEach(function (b) { b.onclick = function () { var vv = Number(b.dataset.v); E.vit = (E.vit === vv) ? 1 : vv; vd.playbackRate = E.vit; barreVitesse(); }; });
@@ -342,8 +354,8 @@
     barreVitesse();
 
     /* ----- Tutoriel YouTube à côté de la vidéo du client (affichage seulement : YouTube interdit de dessiner dessus ou de l'enregistrer) ----- */
-    var TU = { i: 0, m: '', inv: false };
-    function majDispo() { var z = $('#ed-zone'); z.classList.remove('mh', 'mv', 'inv'); if (TU.m) z.classList.add(TU.m); if (TU.inv) z.classList.add('inv'); window.dispatchEvent(new Event('resize')); }
+    var TU = { i: 0, m: PREF.m || '', inv: !!PREF.inv };
+    function majDispo() { var z = $('#ed-zone'); z.classList.remove('mh', 'mv', 'inv'); if (TU.m) z.classList.add(TU.m); if (TU.inv) z.classList.add('inv'); savePref(); window.dispatchEvent(new Event('resize')); }
     function idYt(u) { var m = String(u || '').match(/(?:v=|youtu\.be\/|shorts\/|embed\/)([\w-]{11})/); return m ? m[1] : ''; }
     function cmdYt(func, args) { var f = ov.querySelector('#ed-tf iframe'); if (f && f.contentWindow) { try { f.contentWindow.postMessage(JSON.stringify({ event: 'command', func: func, args: args || [] }), '*'); } catch (e) {} } }
     function panneauTuto() {
@@ -356,7 +368,7 @@
       h += '<div class="ed-tf" id="ed-tf"></div>';
       p.innerHTML = h;
       z.insertBefore(p, z.firstChild); z.classList.add('tuto'); $('#ed-tu').classList.add('on');
-      var tbar = document.createElement('div'); tbar.className = 'ed-ligne'; tbar.id = 'ed-tv'; tbar.style.cssText = 'padding:2px 8px 4px'; ov.insertBefore(tbar, $('.ed-mid'));
+      var tbar = document.createElement('div'); tbar.className = 'ed-ligne'; tbar.id = 'ed-tv'; tbar.style.cssText = 'padding:2px 8px 4px'; ov.insertBefore(tbar, $('.ed-mid')); majDispo();
       chargeTuto();
       var sl = $('#ed-tsel'); if (sl) sl.onchange = function () { TU.i = Number(this.value) || 0; chargeTuto(); };
     }
@@ -391,7 +403,15 @@
       return '';
     }
     function demarrer() {
-      if (E.rec || E.occupe) return;
+      if (E.rec || E.occupe || E.cd) return;
+      E.cd = true; vd.pause();
+      var rb0 = $('#ed-rec'), n = 3, zc = $('#ed-zone'), cd = document.createElement('div');
+      cd.style.cssText = 'position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:800 96px var(--font);color:#fff;text-shadow:0 2px 12px #000;pointer-events:none;z-index:5';
+      zc.appendChild(cd); rb0.disabled = true;
+      (function tic() { if (!vivant) return; if (n > 0) { cd.textContent = n; n--; setTimeout(tic, 1000); } else { cd.remove(); E.cd = false; rb0.disabled = false; demarrer0(); } })();
+    }
+    function demarrer0() {
+      if (!vivant || E.rec || E.occupe) return;
       mime = choisirMime();
       if (mime === null || !c.captureStream) { msg('Ce navigateur ne sait pas enregistrer la vidéo. Utilise Safari à jour sur iPad ou iPhone.', true); return; }
       var rb = $('#ed-rec'); rb.disabled = true;
