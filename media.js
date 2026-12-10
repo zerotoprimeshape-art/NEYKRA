@@ -2,7 +2,7 @@
    L'envoi lui-même est dans envoi.js. */
 (function () {
   'use strict';
-  var MAX = 300 * 1024 * 1024;
+  var MAX = 120 * 1024 * 1024;
   var M = { cache: {}, liste: null, charge: false, fichier: null, titre: '', msg: '', ko: false, pct: null, occupe: false, conf: null };
 
   var st = document.createElement('style');
@@ -20,7 +20,7 @@
 
   var ERREURS = {
     TYPE: 'Ce fichier n’est pas reconnu comme une vidéo.',
-    TAILLE: 'Vidéo trop lourde (300 Mo maximum). Filme en 1080p ou raccourcis la vidéo.',
+    TAILLE: 'Vidéo trop lourde (120 Mo maximum). Filme en 1080p à 30 images/s (iPhone : Réglages › Appareil photo › Enregistrer une vidéo), pas en 4K ni en 60 i/s, et garde chaque vidéo à environ 1 minute.',
     DRIVE: 'Le stockage est momentanément indisponible. Réessaie dans quelques minutes.',
     ENVOI: 'Envoi interrompu. Reste sur cette page avec l’écran allumé, vérifie ta connexion et réessaie.',
     ACCES: 'Accès refusé : ouvre l’application avec ton lien personnel.'
