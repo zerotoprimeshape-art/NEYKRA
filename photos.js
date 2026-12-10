@@ -130,6 +130,7 @@
   }
   // Recadrage automatique : repère le corps (pixels colorés ou sombres sur le rideau clair) et cadre serré au ratio demandé.
   function cible(img, ratio) {
+    cible.box = null;
     var W = img.naturalWidth, H = img.naturalHeight, cw0 = Math.min(W, H * ratio), ch0 = cw0 / ratio;
     if (ch0 > H) { ch0 = H; cw0 = H * ratio; }
     var def = { x: (W - cw0) / 2, y: (H - ch0) * 0.25, w: cw0, h: ch0 };
@@ -152,6 +153,7 @@
       if (cw < bw * 1.12) { cw = bw * 1.12; ch = cw / ratio; }
       if (cw > W) { cw = W; ch = cw / ratio; }
       if (ch > H) { ch = H; cw = ch * ratio; }
+      cible.box = { x0: bx0, x1: bx1, y0: by0, y1: by1 };
       var cx = (bx0 + bx1) / 2, top = by0 - bh * 0.075;
       return { x: Math.max(0, Math.min(W - cw, cx - cw / 2)), y: Math.max(0, Math.min(H - ch, top)), w: cw, h: ch };
     } catch (e) { return def; }
