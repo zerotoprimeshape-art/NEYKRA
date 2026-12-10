@@ -65,27 +65,57 @@
     return h + '</div>';
   }
 
+  /* Images d'exercices : sauvegardées sur l'appareil (IndexedDB) pour s'afficher tout de suite ; préchargées en arrière-plan, 3 à la fois. */
+  var IDB = null, actifs = 0, attente = [];
+  function idb() {
+    if (!IDB) IDB = new Promise(function (ok) {
+      try { var r = indexedDB.open('nk_ill', 1); r.onupgradeneeded = function () { r.result.createObjectStore('i'); }; r.onsuccess = function () { ok(r.result); }; r.onerror = function () { ok(null); }; } catch (e) { ok(null); }
+    });
+    return IDB;
+  }
+  function idbGet(k) {
+    return idb().then(function (d) {
+      if (!d) return null;
+      return new Promise(function (ok) { try { var q = d.transaction('i').objectStore('i').get(k); q.onsuccess = function () { ok(q.result || null); }; q.onerror = function () { ok(null); }; } catch (e) { ok(null); } });
+    });
+  }
+  function idbPut(k, v) { return idb().then(function (d) { if (!d) return; try { d.transaction('i', 'readwrite').objectStore('i').put(v, k); } catch (e) {} }); }
+  function pool(fn) {
+    return new Promise(function (ok) {
+      function go() { actifs++; var p; try { p = Promise.resolve(fn()); } catch (e) { p = Promise.resolve(null); } p.then(ok, function () { ok(null); }).then(function () { actifs--; var n = attente.shift(); if (n) n(); }); }
+      if (actifs < 3) go(); else attente.push(go);
+    });
+  }
+  function obtenir(api, si, e, nom) {
+    var cle = si + '|' + e + '|' + nom;
+    if (E.img.has(cle)) return E.img.get(cle);
+    var p = idbGet(cle).then(function (v) {
+      if (v) return v;
+      return pool(function () {
+        return api({ a: 'illustration_exercice', s: si, e: e }).then(function (j) { if (j && j.image) { idbPut(cle, j.image); return j.image; } return null; }).catch(function () { return null; });
+      });
+    });
+    E.img.set(cle, p);
+    p.then(function (v) { if (!v) E.img.delete(cle); });
+    return p;
+  }
   function chargerImages(v, api, si, sc) {
     var boxes = v.querySelectorAll('.ev-box[data-e]');
     function charger(box) {
-      var e = +box.getAttribute('data-e'), cle = si + '|' + e;
-      E.file = E.file.then(function () {
-        var bouton = document.querySelector('#tabs button.on');
-        if (!bouton || bouton.dataset.t !== 'evolution' || E.s !== si || !document.body.contains(box)) return;
-        var p = E.img.get(cle);
-        if (!p) { p = api({ a: 'illustration_exercice', s: si, e: e }).catch(function () { return null; }); E.img.set(cle, p); }
-        return p.then(function (j) {
-          if (!j || !j.image) return;
-          var im = box.querySelector('.ev-img');
-          if (im && E.s === si) { im.src = j.image; im.hidden = false; }
-        });
-      }).catch(function () {});
+      var e = +box.getAttribute('data-e'), nm = box.querySelector('.ev-nom'), nom = nm ? nm.textContent : '';
+      obtenir(api, si, e, nom).then(function (img) {
+        var im = box.querySelector('.ev-img');
+        if (img && im && E.s === si && document.body.contains(box)) { im.src = img; im.hidden = false; }
+      });
     }
     if (!('IntersectionObserver' in window)) { boxes.forEach(charger); return; }
     var obs = new IntersectionObserver(function (es) {
       es.forEach(function (x) { if (x.isIntersecting) { obs.unobserve(x.target); charger(x.target); } });
-    }, { rootMargin: '200px 0px' });
+    }, { rootMargin: '600px 0px' });
     boxes.forEach(function (b) { obs.observe(b); });
+  }
+  function precharger(api, d) {
+    (d.seances || []).forEach(function (sc) { (sc.exos || []).forEach(function (ex) { obtenir(api, sc.i, ex.e, ex.nom); }); });
   }
 
   function dessiner(v, api, esc) {
@@ -109,6 +139,7 @@
       dessiner(v, api, esc);
     };
     chargerImages(v, api, E.s, sc);
+    setTimeout(function () { precharger(api, d); }, 1500);
   }
 
   window.rendreEvolution = function (v, api, esc) {
