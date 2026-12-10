@@ -145,47 +145,67 @@
   }
 
   function jourTxt(x) { return x.jours === 0 ? 'aujourd’hui' : (x.jours === 1 ? 'demain' : 'dans ' + x.jours + ' jours'); }
+  function selClient() {
+    var C = T.cl;
+    if (!C || !(C.clients || []).length) return '<div class="lib">Aucun client trouvé.</div>';
+    if (!T.sel || !C.clients.some(function (x) { return x.ref === T.sel; })) {
+      var m = ''; try { m = localStorage.getItem('nk_coach_sel') || ''; } catch (e) {}
+      T.sel = C.clients.some(function (x) { return x.ref === m; }) ? m : C.clients[0].ref;
+    }
+    return '<label class="log-choix"><span>Client</span><select id="cl-sel">' + C.clients.map(function (x) { return '<option value="' + esc(x.ref) + '"' + (x.ref === T.sel ? ' selected' : '') + '>' + esc(x.nom) + '</option>'; }).join('') + '</select></label>';
+  }
+  function blocPhotos() {
+    if (!T.cl) return '<h1>📸 Photos</h1><div class="vide">Chargement…</div>';
+    return '<h1>📸 Photos</h1>' + selClient() + '<div id="phc"></div>';
+  }
   function blocClients() {
     var C = T.cl;
-    if (!C) return '';
-    var h = '<h2>Anniversaires</h2><div class="card">';
+    if (!C) return '<h1>👤 Clients</h1><div class="vide">Chargement…</div>';
+    var h = '<h1>👤 Clients</h1><h2>Anniversaires</h2><div class="card">';
     var n = (C.aujourdhui || []).length + (C.semaine || []).length;
     if (!n) h += '<div class="lib">Aucun anniversaire aujourd’hui ni dans les 7 prochains jours.</div>';
     (C.aujourdhui || []).forEach(function (x) { h += '<div class="an"><span>🎂 <b>' + esc(x.nom) + '</b> fête ses ' + x.age + ' ans</span><b>Aujourd’hui</b></div>'; });
     (C.semaine || []).forEach(function (x) { h += '<div class="an"><span>🎂 ' + esc(x.nom) + ' (' + x.age + ' ans)</span><span>' + jourTxt(x) + '</span></div>'; });
     var sans = (C.clients || []).filter(function (x) { return !x.naissance; }).length;
     if (sans) h += '<div class="lib" style="margin-top:8px">' + sans + ' client(s) sans date de naissance dans PROFIL.</div>';
-    h += '</div><h2 style="margin-top:22px">Fiches clients</h2>';
-    (C.clients || []).forEach(function (x) {
-      var o = T.fiche && T.fiche.ref === x.ref;
-      h += '<div class="cv"><div class="cv-t"><div class="cv-nom"><span class="cv-cl">' + esc(x.nom) + '</span></div><button class="s" data-fiche="' + esc(x.ref) + '" style="min-height:40px">' + (o ? 'Fermer' : 'Voir la fiche') + '</button></div>';
-      if (o) {
-        var F = T.fiche;
-        if (F.txt) h += '<div class="lib" style="margin-top:10px">' + esc(F.txt) + '</div>';
-        else {
-          var ong = F.ong || 'profil', onglets = [['profil', '👤 Profil'], ['ph', '📸 Avant/après'], ['bilan', '📅 Bilan']];
-          h += '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:10px">';
-          onglets.forEach(function (o) { h += '<button class="s" data-ong="' + o[0] + '" style="min-height:44px;padding:0;font-size:13px;' + (ong === o[0] ? 'background:var(--btn);color:#fff' : '') + '">' + o[1] + '</button>'; });
-          h += '</div>';
-          if (ong === 'profil') {
-            if (x.naissance) {
-              var nm = String(x.naissance), mois = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'], nj = new Date(), ag = nj.getFullYear() - +nm.slice(0, 4) - ((nj.getMonth() + 1 < +nm.slice(5, 7) || (nj.getMonth() + 1 === +nm.slice(5, 7) && nj.getDate() < +nm.slice(8, 10))) ? 1 : 0);
-              h += '<div class="fi" style="margin-top:10px"><span>🎂 Anniversaire</span>' + (+nm.slice(8, 10)) + ' ' + mois[+nm.slice(5, 7) - 1] + ' ' + nm.slice(0, 4) + ' · ' + ag + ' ans</div>';
-            } else h += '<div class="lib" style="margin-top:10px">🎂 Date de naissance non renseignée dans PROFIL.</div>';
-            h += '<div class="lib" style="margin-top:10px">' + esc(F.maj || '') + '</div>';
-            (F.champs || []).forEach(function (c) { h += '<div class="fi"><span>' + esc(c.l) + '</span>' + esc(c.v || '—') + '</div>'; });
-            h += '<button class="s" data-remplir="' + esc(x.ref) + '" style="width:100%;margin-top:6px;min-height:40px">Compléter les cases vides depuis le questionnaire</button>';
-          } else if (ong === 'ph') {
-            h += '<div id="phc"></div>';
-          } else {
-            h += '<div class="fi" style="margin-top:10px"><span>📅 Jour du bilan</span>Dimanche (par défaut)</div><div class="lib" style="margin-top:8px">La clôture de la semaine se fait toujours dans le classeur du client : ROADMAP, la semaine en cours passe à TERMINÉ.</div>';
-          }
-          if (F.msg) h += '<div class="lib" style="margin-top:8px">' + esc(F.msg) + '</div>';
+    h += '</div><h2 style="margin-top:22px">Fiche client</h2>' + selClient();
+    var x = (C.clients || []).filter(function (y) { return y.ref === T.sel; })[0];
+    if (x) {
+      var F = (T.fiche && T.fiche.ref === x.ref) ? T.fiche : { txt: 'Chargement…' };
+      h += '<div class="cv">';
+      if (F.txt) h += '<div class="lib">' + esc(F.txt) + '</div>';
+      else {
+        var ong = T.ong || 'profil', onglets = [['profil', '👤 Profil'], ['bilan', '📅 Bilan']];
+        h += '<div style="display:grid;grid-template-columns:repeat(2,1fr);gap:6px">';
+        onglets.forEach(function (o) { h += '<button class="s" data-ong="' + o[0] + '" style="min-height:44px;padding:0;font-size:13px;' + (ong === o[0] ? 'background:var(--btn);color:#fff' : '') + '">' + o[1] + '</button>'; });
+        h += '</div>';
+        if (ong === 'profil') {
+          if (x.naissance) {
+            var nm = String(x.naissance), mois = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'], nj = new Date(), ag = nj.getFullYear() - +nm.slice(0, 4) - ((nj.getMonth() + 1 < +nm.slice(5, 7) || (nj.getMonth() + 1 === +nm.slice(5, 7) && nj.getDate() < +nm.slice(8, 10))) ? 1 : 0);
+            h += '<div class="fi" style="margin-top:10px"><span>🎂 Anniversaire</span>' + (+nm.slice(8, 10)) + ' ' + mois[+nm.slice(5, 7) - 1] + ' ' + nm.slice(0, 4) + ' · ' + ag + ' ans</div>';
+          } else h += '<div class="lib" style="margin-top:10px">🎂 Date de naissance non renseignée dans PROFIL.</div>';
+          h += '<div class="lib" style="margin-top:10px">' + esc(F.maj || '') + '</div>';
+          (F.champs || []).forEach(function (c) { h += '<div class="fi"><span>' + esc(c.l) + '</span>' + esc(c.v || '—') + '</div>'; });
+          h += '<button class="s" data-remplir="' + esc(x.ref) + '" style="width:100%;margin-top:6px;min-height:40px">Compléter les cases vides depuis le questionnaire</button>';
+        } else {
+          h += '<div class="fi" style="margin-top:10px"><span>📅 Jour du bilan</span>Dimanche (par défaut)</div><div class="lib" style="margin-top:8px">La clôture de la semaine se fait toujours dans le classeur du client : ROADMAP, la semaine en cours passe à TERMINÉ.</div>';
         }
+        if (F.msg) h += '<div class="lib" style="margin-top:8px">' + esc(F.msg) + '</div>';
       }
       h += '</div>';
-    });
+    }
     return h;
+  }
+  function chargerFiche(ref) {
+    T.fiche = { ref: ref, txt: 'Chargement…' }; dessiner();
+    api({ a: 'coach_profil', ref: ref }).then(function (r) { if (T.sel !== ref) return; T.fiche = { ref: ref, maj: r.maj, champs: r.champs }; dessiner(); })
+      .catch(function () { if (T.sel !== ref) return; T.fiche = { ref: ref, txt: 'Fiche indisponible pour ce client.', err: true }; dessiner(); });
+  }
+  function nav() {
+    var n = $('#tabs'); if (!n) return;
+    var o = T.onglet || 'corr';
+    n.innerHTML = [['photos', '📸', 'Photos'], ['corr', '🎥', 'Corrections'], ['clients', '👤', 'Clients']].map(function (t) { return '<button data-t="' + t[0] + '"' + (o === t[0] ? ' class="on"' : '') + '><span class="ic">' + t[1] + '</span>' + t[2] + '</button>'; }).join('');
+    Array.prototype.forEach.call(n.querySelectorAll('button'), function (b) { b.onclick = function () { if (T.onglet === b.dataset.t) return; T.onglet = b.dataset.t; try { localStorage.setItem('nk_coach_ong', T.onglet); } catch (e) {} dessiner(); window.scrollTo(0, 0); }; });
   }
   function chargerClients() {
     api({ a: 'coach_clients' }).then(function (r) { T.cl = r; dessiner(); }).catch(function () {});
@@ -207,16 +227,21 @@
 
   function dessiner() {
     var l = T.liste;
-    var h = blocClients();
-    h += '<div class="bar" style="margin-top:22px"><h1>Corrections vidéo</h1><button class="s" id="rafr" style="min-height:44px">Actualiser</button></div>';
-    if (l == null) h += '<div class="vide">' + (T.charge ? 'Chargement…' : 'Liste indisponible.') + '</div>';
+    var o = T.onglet || (T.onglet = (function () { try { return localStorage.getItem('nk_coach_ong') || 'corr'; } catch (e) { return 'corr'; } })()), h = '';
+    if (o === 'photos') h = blocPhotos(); else if (o === 'clients') h = blocClients();
+    else h += '<div class="bar"><h1>🎥 Corrections vidéo</h1><button class="s" id="rafr" style="min-height:44px">Actualiser</button></div>';
+    if (o !== 'corr') { /* autre onglet */ } else if (l == null) h += '<div class="vide">' + (T.charge ? 'Chargement…' : 'Liste indisponible.') + '</div>';
     else {
       var a = l.filter(function (x) { return !x.corr; }), b = l.filter(function (x) { return x.corr; });
       h += '<h2>À corriger (' + a.length + ')</h2>' + (a.length ? a.map(carte).join('') : '<div class="lib">Rien à corriger pour le moment.</div>');
       if (b.length) h += '<h2 style="margin-top:22px">Déjà corrigées (' + b.length + ')</h2>' + b.map(carte).join('');
     }
     vue.innerHTML = h;
-    $('#rafr').onclick = charger;
+    nav();
+    if ($('#rafr')) $('#rafr').onclick = charger;
+    var cs = $('#cl-sel'); if (cs) cs.onchange = function () { T.sel = this.value; try { localStorage.setItem('nk_coach_sel', T.sel); } catch (e) {} dessiner(); };
+    if (o === 'photos' && T.sel && $('#phc')) window.photosCoach(T.sel, $('#phc'), api, esc);
+    if (o === 'clients' && T.sel && T.cl && (!T.fiche || T.fiche.ref !== T.sel)) chargerFiche(T.sel);
     vue.querySelectorAll('[data-voir]').forEach(function (e) { e.onclick = function () { voir(e.dataset.voir); }; });
     vue.querySelectorAll('[data-fermer]').forEach(function (e) { e.onclick = function () { T.ouvert = null; dessiner(); }; });
     vue.querySelectorAll('[data-pt]').forEach(function (e) { e.oninput = function () { ptsDe(e.dataset.id).p[+e.dataset.pt] = e.value; }; });
@@ -230,7 +255,7 @@
     });
     vue.querySelectorAll('[data-fiche]').forEach(function (e) { e.onclick = function () { ouvrirFiche(e.dataset.fiche); }; });
     vue.querySelectorAll('[data-remplir]').forEach(function (e) { e.onclick = function () { remplirFiche(e.dataset.remplir); }; });
-    vue.querySelectorAll('[data-ong]').forEach(function (e) { e.onclick = function () { T.fiche.ong = e.dataset.ong; dessiner(); }; });
+    vue.querySelectorAll('[data-ong]').forEach(function (e) { e.onclick = function () { T.ong = e.dataset.ong; dessiner(); }; });
     if (T.fiche && T.fiche.ong === 'ph' && document.getElementById('phc') && window.photosCoach) window.photosCoach(T.fiche.ref, document.getElementById('phc'), api, esc);
     vue.querySelectorAll('[data-editer]').forEach(function (e) {
       e.onclick = function () {
@@ -394,7 +419,7 @@
   window.photosCoach = function (ref, box, api, esc) {
     var S = ST[ref] || (ST[ref] = { fmt: 'carrousel', cadre: 'remplir', flou: '0', taille: '1', vis: [], msg: '' });
     function sel(id, val, opts) { return '<select id="' + id + '" class="ph-sel">' + opts.map(function (o) { return '<option value="' + esc(o[0]) + '"' + (String(val) === String(o[0]) ? ' selected' : '') + '>' + esc(o[1]) + '</option>'; }).join('') + '</select>'; }
-    function lab(t, h) { return '<label class="f" style="display:block;margin:0 0 10px"><span style="display:block;font-size:13px;color:var(--mut);margin-bottom:4px">' + t + '</span>' + h + '</label>'; }
+    function lab(t, h) { return '<label class="log-choix"><span>' + t + '</span>' + h + '</label>'; }
     function dessiner() {
       var G = S.liste ? groupes(S.liste) : [], h = '<div class="card" style="margin-top:10px">';
       if (!S.liste) h += '<div class="lib">' + (S.err || 'Chargement des photos…') + '</div>';
@@ -402,7 +427,7 @@
       else {
         var opt = G.map(function (g, i) { return [g.date, 'Semaine ' + Math.max(0, Math.round((Date.parse(g.date) - Date.parse(G[0].date)) / 6048e5)) + ' · ' + dc(g.date) + (g.poids != null ? ' · ' + kg(g.poids) + ' kg' : '')]; });
         h += lab('Avant', sel('phc-a', S.a, opt)) + lab('Après', sel('phc-b', S.b, opt)) +
-          lab('Titre (prénom)', '<input id="phc-t" class="ph-dt" value="' + esc(S.titre || '') + '">') +
+          '<div id="phc-ap"></div>' + lab('Titre (prénom)', '<input id="phc-t" class="ph-dt" value="' + esc(S.titre || '') + '">') +
           lab('Format', sel('phc-f', S.fmt, [['carrousel', 'Carrousel Instagram (4:5)'], ['story', 'Story (9:16)']])) +
           lab('Cadrage', sel('phc-c', S.cadre, [['remplir', 'Remplir le cadre'], ['entier', 'Photo entière (bords floutés)']])) +
           lab('Visage', sel('phc-x', S.flou, [['0', 'Visible'], ['1', 'Flouté (mosaïque)']])) +
@@ -417,17 +442,32 @@
       box.innerHTML = h + '</div>';
       var $ = function (s) { return box.querySelector(s); };
       if ($('#phc-a')) {
-        $('#phc-a').onchange = function () { S.a = this.value; };
-        $('#phc-b').onchange = function () { S.b = this.value; };
+        $('#phc-a').onchange = function () { S.a = this.value; apercu(); };
+        $('#phc-b').onchange = function () { S.b = this.value; apercu(); };
         $('#phc-t').oninput = function () { S.titre = this.value; };
         $('#phc-f').onchange = function () { S.fmt = this.value; };
         $('#phc-c').onchange = function () { S.cadre = this.value; };
         $('#phc-x').onchange = function () { S.flou = this.value; dessiner(); };
         if ($('#phc-z')) $('#phc-z').onchange = function () { S.taille = this.value; };
         $('#phc-go').onclick = generer;
+        apercu();
       }
       if ($('#phc-save')) $('#phc-save').onclick = function () { partager(S.vis.map(function (o) { return o.fichier; })); };
       Array.prototype.forEach.call(box.querySelectorAll('[data-un]'), function (b) { b.onclick = function () { partager([S.vis[+b.dataset.un].fichier]); }; });
+    }
+    function apercu() {
+      var el = box.querySelector('#phc-ap'); if (!el || !S.liste) return;
+      var G = groupes(S.liste), ga = G.filter(function (g) { return g.date === S.a; })[0], gb = G.filter(function (g) { return g.date === S.b; })[0];
+      var h = '<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;font-size:13px;font-weight:700;margin:4px 0 0"><span>Avant' + (ga ? ' · ' + dc(ga.date) : '') + '</span><span>Après' + (gb ? ' · ' + dc(gb.date) : '') + '</span></div>';
+      POSES.forEach(function (p) {
+        var a = ga && ga.poses[p[0]], b = gb && gb.poses[p[0]];
+        if (!a && !b) return;
+        var im = function (x) { return x ? '<img class="ph-th" data-pid="' + esc(x.id) + '" alt="' + esc(p[1]) + '" src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==">' : '<div class="ph-vide">—</div>'; };
+        h += '<div class="ph-cp">' + esc(p[1]) + '</div><div class="ph-cr">' + im(a) + im(b) + '</div>';
+      });
+      h += '<div style="height:12px"></div>';
+      el.innerHTML = h;
+      Array.prototype.forEach.call(el.querySelectorAll('img[data-pid]'), function (i) { don(api, ref, i.dataset.pid).then(function (d) { i.src = d; }).catch(function () {}); });
     }
     function msg(t) { S.msg = t; var e = box.querySelector('#phc-m'); if (e) e.textContent = t; }
     function partager(fs) {
