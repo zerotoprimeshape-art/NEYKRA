@@ -39,10 +39,11 @@
   function kg(p) { return (Math.round(p * 10) / 10).toFixed(1).replace('.', ','); }
   function semaines(a, b) { return Math.max(1, Math.round((Date.parse(b) - Date.parse(a)) / 6048e5)); }
   function sousTitre(av, ap) {
-    var s = semaines(av.date, ap.date), dur = s + (s > 1 ? ' semaines' : ' semaine');
+    var s = semaines(av.date, ap.date), dur = s < 8 ? s + (s > 1 ? ' semaines' : ' semaine') : Math.round(s / 4.33) + ' mois';
     if (av.poids == null || ap.poids == null) return 'En ' + dur;
-    var d = Math.round((ap.poids - av.poids) * 10) / 10, sg = d < 0 ? '- ' : d > 0 ? '+ ' : '';
-    return sg + Math.abs(d).toFixed(1).replace('.', ',') + ' kg en ' + dur;
+    var d = Math.round((ap.poids - av.poids) * 10) / 10;
+    if (d === 0) return 'Poids stable en ' + dur;
+    return (d < 0 ? '- ' : '+ ') + Math.abs(d).toFixed(1).replace('.', ',') + ' kg en ' + dur;
   }
   function groupes() {
     var g = {};
@@ -110,6 +111,9 @@
     if (!document.fonts || !document.fonts.load) return lg;
     return Promise.all([
       lg,
+      document.fonts.load('800 100px Montserrat', 'AVANT/APRÈS'),
+      document.fonts.load('100px Anton', 'ÉÔÈ0123456789 kg'),
+      document.fonts.load('italic 600 40px "Roboto Condensed"', '0123456789 OCT.'),
       document.fonts.load('italic 800 100px "Barlow Condensed"', 'ÉÔÈéèô0123456789 kgJ'),
       document.fonts.load('italic 500 40px "Barlow Condensed"', 'ÉÔÈéèô0123456789 .jan')
     ]).catch(function () {});
@@ -161,7 +165,8 @@
       return { x: Math.max(0, Math.min(W - cw, cx - cw / 2)), y: Math.max(0, Math.min(H - ch, top)), w: cw, h: ch };
     } catch (e) { return def; }
   }
-  function cadre(x, img, a, b, w, h, mode, couleur) {
+  function cadre(x, img, a, b, w, h, mode, couleur, ep) {
+    ep = ep || 4;
     x.save(); rr(x, a, b, w, h, 10); x.clip();
     x.fillStyle = '#111'; x.fillRect(a, b, w, h);
     if (mode === 'entier') {
@@ -171,7 +176,7 @@
       x.drawImage(img, a + (w - dw) / 2, b + (h - dh) / 2, dw, dh);
     } else { var cr = cible(img, w / h); x.imageSmoothingQuality = 'high'; x.drawImage(img, cr.x, cr.y, cr.w, cr.h, a, b, w, h); }
     x.restore();
-    x.lineWidth = 4; x.strokeStyle = couleur; rr(x, a + 2, b + 2, w - 4, h - 4, 9); x.stroke();
+    x.lineWidth = ep; x.strokeStyle = couleur; rr(x, a + ep / 2, b + ep / 2, w - ep, h - ep, 9); x.stroke();
   }
   function texte(x, t, cx, y, taille, poids, couleur, maxL) {
     var s = taille; x.font = 'italic ' + poids + ' ' + s + 'px ' + FONT;
@@ -197,24 +202,61 @@
     var k = L / 400, dw = 404 * k, dh = 31 * k;
     x.imageSmoothingQuality = 'high'; x.drawImage(LOGO, 35, 0, 404, 31, cx - dw / 2, cy - dh / 2, dw, dh);
   }
-  // o : { fmt, titre, sous, av:{img,date,poids}, ap:{img,date,poids}, cadre }
+  // Mise en page reprise du modèle Canva « Avant-Après 2027 » (polices Gotham/Druk remplacées par Montserrat/Anton).
+  var MISE = {
+    story: { W: 1080, H: 1920, L: [12, 693, 521, 927], R: [547, 693, 521, 927], tcy: 478, tw: 682, ts: 93, ncy: 565, nw: 435, dcy: 644, dw: 310, dtcy: 1650, dtw: 187, wtcy: 1695, wtw: 114, lgcy: 1762, lgw: 335, bscy: 1800, bsw: 390, fl: [455, 391, 162], cadre: true },
+    carrousel: { W: 1080, H: 1350, L: [28, 285, 497, 883], R: [558, 285, 497, 883], tcy: 128, tw: 505, ts: 69, ncy: 200, nw: 315, dcy: 256, dw: 255, dtcy: 1196, dtw: 205, wtcy: 1243, wtw: 92, lgcy: 1283, lgw: 292, bscy: 1317, bsw: 340, fl: [487, 60, 118], cadre: false }
+  };
+  var F_TIT = function (s) { return '800 ' + s + 'px Montserrat,Manrope,Arial,sans-serif'; };
+  var F_DRUK = function (s) { return s + 'px Anton,"Barlow Condensed",Impact,sans-serif'; };
+  var F_DATE = function (s) { return 'italic 600 ' + s + 'px "Roboto Condensed","Barlow Condensed","Arial Narrow",sans-serif'; };
+  var FLECHE_PTS = [5,31,22,19,38,12,49,9,57,8,72,8,85,11,98,16,111,24,122,32,120,34,109,34,107,35,106,37,107,39,108,41,138,44,142,42,143,39,138,11,136,8,134,7,131,10,131,24,130,24,113,14,102,9,88,4,78,3,76,2,64,2,56,3,36,9,28,13,14,22];
+  // Flèche courbe du modèle Canva (contour repris du design), coin haut-gauche en (ox, oy), largeur w.
+  function fleche(x, ox, oy, w) {
+    var k = w / 146, p = FLECHE_PTS, i; x.save(); x.beginPath(); x.moveTo(ox + p[0] * k, oy + p[1] * k);
+    for (i = 2; i < p.length; i += 2) x.lineTo(ox + p[i] * k, oy + p[i + 1] * k);
+    x.closePath(); x.fillStyle = 'rgba(236,236,236,.62)'; x.strokeStyle = 'rgba(236,236,236,.62)'; x.lineWidth = 1.5 * k; x.lineJoin = 'round'; x.fill(); x.stroke(); x.restore();
+  }
+  // Taille de police qui donne la largeur voulue pour un texte de référence.
+  function taille(x, fam, ref, larg) { x.font = fam(100); return 100 * larg / x.measureText(ref).width; }
+  // Texte centré façon Canva : dégradé vertical, inclinaison, ombre portée (angle 34, noir, décalage et flou proportionnels).
+  function fx(x, t, cx, cy, size, fam, stops, o) {
+    o = o || {}; x.save(); x.font = fam(size); x.textAlign = 'center'; x.textBaseline = 'alphabetic';
+    var m = x.measureText(t), asc = m.actualBoundingBoxAscent, desc = m.actualBoundingBoxDescent;
+    x.translate(cx, cy + (asc - desc) / 2); if (o.pench) x.transform(1, 0, -o.pench, 1, 0, 0);
+    var fill = stops;
+    if (typeof stops !== 'string') { fill = x.createLinearGradient(0, -asc, 0, desc); stops.forEach(function (q) { fill.addColorStop(q[0], q[1]); }); }
+    if (o.omb) { var a = 34 * Math.PI / 180, d = 0.15 * o.omb; x.shadowColor = '#000'; x.shadowOffsetX = d * Math.cos(a); x.shadowOffsetY = d * Math.sin(a); x.shadowBlur = 0.22 * o.omb; }
+    x.fillStyle = fill;
+    if (o.gras) { x.strokeStyle = fill; x.lineWidth = o.gras; x.lineJoin = 'round'; x.strokeText(t, 0, 0); }
+    x.fillText(t, 0, 0); x.restore();
+  }
+  function logoCanva(x, cx, cy, L) { if (!LOGO) return marque(x, cx, cy, L, '#ffffff'); var k = L / 405; x.imageSmoothingQuality = 'high'; x.drawImage(LOGO, 35, 2, 405, 26, cx - L / 2, cy - 13 * k, L, 26 * k); }
+  function devise(x, cx, cy, L) { if (!LOGO) return; var k = L / 464; x.imageSmoothingQuality = 'high'; x.drawImage(LOGO, 2, 52, 464, 18, cx - L / 2, cy - 9 * k, L, 18 * k); }
+  // o : { fmt, titre (prénom), sous, av:{img,date,poids}, ap:{img,date,poids}, cadre }
   function visuel(o) {
-    var S = o.fmt === 'story', W = 1080, H = S ? 1920 : 1350, c = document.createElement('canvas');
-    c.width = W; c.height = H;
-    var x = c.getContext('2d');
-    fond(x, W, H, o.fond || o.ap.img);
-    var ty = S ? 372 : 203, ts = S ? 150 : 140;
-    texte(x, String(o.titre || '').toUpperCase(), W / 2, ty, ts, 800, function (s) { var g = x.createLinearGradient(0, ty - s * 0.72, 0, ty); g.addColorStop(0, '#2b8bff'); g.addColorStop(1, '#0a56d8'); return g; }, 900);
-    texte(x, o.sous, W / 2, S ? 448 : 247, S ? 52 : 48, 800, '#ffffff', 960);
-    var fw = S ? 482 : 473, fh = S ? 857 : 841, fy = S ? 540 : 283, gap = S ? 36 : 46, ax = Math.round((W - 2 * fw - gap) / 2), bx = ax + fw + gap;
-    cadre(x, o.av.img, ax, fy, fw, fh, o.cadre, '#ffffff');
-    cadre(x, o.ap.img, bx, fy, fw, fh, o.cadre, '#0770f9');
-    var yd = fy + fh + 40, yp = fy + fh + 82;
-    texte(x, dateCourte(o.av.date).toUpperCase(), ax + fw / 2, yd, 40, 500, '#ffffff');
-    texte(x, dateCourte(o.ap.date).toUpperCase(), bx + fw / 2, yd, 40, 500, '#ffffff');
-    if (o.av.poids != null) texte(x, kg(o.av.poids) + ' kg', ax + fw / 2, yp, 40, 800, '#ffffff');
-    if (o.ap.poids != null) texte(x, kg(o.ap.poids) + ' kg', bx + fw / 2, yp, 40, 800, '#0770f9');
-    logo(x, W / 2, S ? 1585 : 1312, 272);
+    var M = MISE[o.fmt === 'story' ? 'story' : 'carrousel'], W = M.W, H = M.H, c = document.createElement('canvas');
+    c.width = W; c.height = H; var x = c.getContext('2d');
+    x.fillStyle = '#1a1a1a'; x.fillRect(0, 0, W, H);
+    var im = o.fond || o.ap.img, cr = cible(im, W / H); x.imageSmoothingQuality = 'high'; x.drawImage(im, cr.x, cr.y, cr.w, cr.h, 0, 0, W, H);
+    x.fillStyle = 'rgba(0,0,0,.75)'; x.fillRect(0, 0, W, H);
+    if (M.cadre) { x.lineWidth = 8; x.strokeStyle = '#0770f9'; x.strokeRect(0, 0, W, H); }
+    x.save(); x.globalAlpha = 0.92; cadre(x, o.av.img, M.L[0], M.L[1], M.L[2], M.L[3], o.cadre, '#d9d9d9', 4); x.restore();
+    cadre(x, o.ap.img, M.R[0], M.R[1], M.R[2], M.R[3], o.cadre, '#0770f9', 5);
+    var TIT = [[0, '#ffffff'], [0.45, '#e8e8ea'], [1, '#5c5c62']], NOM = [[0, '#1684ff'], [0.35, '#076ef4'], [0.7, '#03378c'], [1, '#010e30']], DEL = [[0, '#ffffff'], [0.5, '#e8e8ea'], [1, '#64646a']];
+    var ts = taille(x, F_TIT, 'AVANT/APRÈS', M.tw), ns = taille(x, F_DRUK, 'JÉRÔME', M.nw), ds = taille(x, F_DRUK, '- 8,0 kg en 6 semaines', M.dw);
+    var nom = String(o.titre || '').toUpperCase(); x.font = F_DRUK(ns); if (x.measureText(nom).width > W - 140) ns *= (W - 140) / x.measureText(nom).width;
+    var sous = String(o.sous || ''); x.font = F_DRUK(ds); if (x.measureText(sous).width > W - 140) ds *= (W - 140) / x.measureText(sous).width;
+    fx(x, 'AVANT/APRÈS', W / 2, M.tcy, ts, F_TIT, TIT, { omb: M.ts });
+    fx(x, nom, W / 2, M.ncy, ns, F_DRUK, NOM, { pench: 0.2, gras: 2, omb: M.ts * 1.4 });
+    fx(x, sous, W / 2, M.dcy, ds, F_DRUK, DEL, { pench: 0.2, gras: 1, omb: M.ts * 0.5 });
+    fleche(x, M.fl[0], M.fl[1], M.fl[2]);
+    var cxa = M.L[0] + M.L[2] / 2, cxb = M.R[0] + M.R[2] / 2, dts = taille(x, F_DATE, '12 OCT. 2026', M.dtw), wts = taille(x, F_DRUK, '80,8 kg', M.wtw);
+    fx(x, dateCourte(o.av.date).toUpperCase(), cxa, M.dtcy, dts, F_DATE, '#d9d9d9');
+    fx(x, dateCourte(o.ap.date).toUpperCase(), cxb, M.dtcy, dts, F_DATE, '#ffffff');
+    if (o.av.poids != null) fx(x, kg(o.av.poids) + ' kg', cxa, M.wtcy, wts, F_DRUK, '#d9d9d9', { pench: 0.2 });
+    if (o.ap.poids != null) fx(x, kg(o.ap.poids) + ' kg', cxb, M.wtcy, wts, F_DRUK, '#0770f9', { pench: 0.2 });
+    logoCanva(x, W / 2, M.lgcy, M.lgw); devise(x, W / 2, M.bscy, M.bsw);
     return c;
   }
   function pageFin() {
