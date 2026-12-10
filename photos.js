@@ -266,7 +266,7 @@
     else { marque(x, 540, 628, 567, '#ffffff'); texte(x, 'La précision au service de ta transformation.', 540, 716, 32, 500, '#d8d8d8', 900); }
     return c;
   }
-  window.visuelsPhotos = { cible: cible, visuel: visuel, pageFin: pageFin, polices: polices };
+  window.visuelsPhotos = { cible: cible, visuel: visuel, pageFin: pageFin, polices: polices, logoCanva: logoCanva, devise: devise };
   function blob(c) { return new Promise(function (ok) { c.toBlob(ok, 'image/jpeg', 0.92); }); }
 
   /* ---------- Actions ---------- */
