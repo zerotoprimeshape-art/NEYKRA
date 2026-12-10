@@ -1,5 +1,6 @@
-/* Onglet « Messages » : rappels essentiels (bilan, vidéos, photos et mensurations, partage). Contenu fixe, sans appel serveur. */
+/* Onglet « Messages » : messages du jour (calculés sur l'appareil), bulle de non-lus et rappels essentiels. Aucun appel serveur. */
 (function () {
+  var CLE = 'nk_msg_vus';
   var RAPPELS = [
     ['📝', 'Ton bilan', [
       'Ton bilan se fait chaque samedi.',
@@ -22,12 +23,48 @@
     ]]
   ];
 
+  function vus() { try { return JSON.parse(localStorage.getItem(CLE) || '[]'); } catch (e) { return []; } }
+  function jour(d) { return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); }
+
+  /* Messages du jour : photos et mensurations (S8/16/24, vendredi et samedi), bilan (samedi), suivi du soir (après 20 h). */
+  function messages() {
+    var d = new Date(), j = d.getDay(), h = d.getHours(), k = jour(d), m = [];
+    var sem = parseInt(String((document.querySelector('#sem') || {}).textContent || '').replace(/\D/g, ''), 10);
+    if ((sem === 8 || sem === 16 || sem === 24) && (j === 5 || j === 6)) {
+      m.push({ id: 'ph-' + sem + '-' + k, t: '📸📏 Photos et mensurations de la semaine ' + sem,
+        x: (j === 6 ? 'Dernier délai aujourd’hui. ' : 'À faire demain matin à jeun, après être passé aux toilettes, samedi au plus tard. ') + 'Ajoute ensuite tes photos dans l’onglet Photos.' });
+    }
+    if (j === 6) m.push({ id: 'bilan-' + k, t: '📝 C’est jour de bilan', x: 'Vérifie que tes journées de la semaine sont remplies, puis ouvre l’onglet Bilan.' });
+    if (h >= 20) m.push({ id: 'soir-' + k, t: '🌙 Ton suivi du jour', x: 'Avant de dormir, pense à compléter ton alimentation, tes pas et ton biofeedback du jour.' });
+    return m;
+  }
+
+  function badge() {
+    var bt = document.querySelector('#tabs [data-t="messages"]'); if (!bt) return;
+    var v = vus(), n = messages().filter(function (x) { return v.indexOf(x.id) < 0; }).length, b = bt.querySelector('.bulle');
+    if (!n) { if (b) b.parentNode.removeChild(b); return; }
+    if (!b) {
+      b = document.createElement('span'); b.className = 'bulle';
+      b.style.cssText = 'position:absolute;top:4px;right:4px;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:#e5484d;color:#fff;font:700 11px/18px sans-serif;text-align:center;box-sizing:border-box';
+      bt.style.position = 'relative'; bt.appendChild(b);
+    }
+    b.textContent = n;
+  }
+
   window.rendreMessagerie = function (v, api, esc) {
-    var h = '<h1>💬 Messages</h1><p class="notes">Les rappels essentiels. Touche un titre pour l’ouvrir.</p>';
+    var ms = messages(), h = '<h1>💬 Messages</h1>';
+    h += ms.length ? '<h2>Aujourd’hui</h2>' + ms.map(function (x) { return '<div class="card" style="margin-bottom:10px"><b>' + esc(x.t) + '</b><p class="notes" style="margin:6px 0 0">' + esc(x.x) + '</p></div>'; }).join('') : '<p class="notes">Aucun nouveau message.</p>';
+    h += '<h2 style="margin-top:18px">Rappels essentiels</h2>';
     RAPPELS.forEach(function (r) {
       h += '<details class="card" style="margin-bottom:10px"><summary style="font-weight:700;font-size:16px">' + r[0] + ' ' + esc(r[1]) + '</summary><ul style="margin:10px 0 0;padding-left:20px">' +
         r[2].map(function (t) { return '<li style="margin:6px 0">' + esc(t) + '</li>'; }).join('') + '</ul></details>';
     });
     v.innerHTML = h;
+    try { var u = vus(); ms.forEach(function (x) { if (u.indexOf(x.id) < 0) u.push(x.id); }); localStorage.setItem(CLE, JSON.stringify(u.slice(-60))); } catch (e) {}
+    badge();
   };
+
+  setTimeout(badge, 1500);
+  setInterval(badge, 60000);
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) badge(); });
 })();
