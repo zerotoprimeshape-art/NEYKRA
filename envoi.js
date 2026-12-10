@@ -151,7 +151,10 @@
     });
     vd.addEventListener('error', function () { msg('Impossible de lire cette vidéo sur cet appareil. Choisis-en une autre.', true); $('#ev-envoi').disabled = true; });
     vd.addEventListener('timeupdate', function () { if (D.dur && document.activeElement !== $('#ev-pos')) $('#ev-pos').value = Math.round(vd.currentTime / D.dur * 1000); });
-    $('#ev-pos').oninput = function () { if (D.dur) { vd.pause(); vd.currentTime = this.value / 1000 * D.dur; peindre(); } };
+    var enSaut = false, saut = null, tSaut = 0;
+    function aller(t) { if (enSaut) { saut = t; return; } enSaut = true; clearTimeout(tSaut); tSaut = setTimeout(function () { enSaut = false; }, 900); try { vd.currentTime = t; } catch (e) { enSaut = false; } }
+    vd.addEventListener('seeked', function () { enSaut = false; clearTimeout(tSaut); if (saut != null) { var p = saut; saut = null; aller(p); } });
+    $('#ev-pos').oninput = function () { if (D.dur) { vd.pause(); aller(this.value / 1000 * D.dur); peindre(); } };
     $('#ev-deb').onclick = function () {
       if (!D.dur) return;
       var t = vd.currentTime;
