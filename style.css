@@ -72,3 +72,13 @@ nav#tabs::-webkit-scrollbar{display:none}
 .bilan-question select{width:100%;min-height:44px;background:var(--card2);border:1px solid var(--line);border-radius:12px;color:var(--txt);font:600 16px var(--font)}
 
 .seances button.on{border-color:var(--acc);color:var(--acc2)}
+nav#tabs button .ic{display:block;font-size:19px;line-height:1.1;margin-bottom:2px}
+#vue[data-tab="logbook"] .card{border-left:3px solid #3b82f6}
+#vue[data-tab="evolution"] .card{border-left:3px solid #a78bfa}
+#vue[data-tab="photos"] .card{border-left:3px solid #ec4899}
+#vue[data-tab="plan"] .card{border-left:3px solid #14b8a6}
+#vue[data-tab="repas"] .card{border-left:3px solid #f59e0b}
+#vue[data-tab="tracking"] .card{border-left:3px solid #ef4444}
+#vue[data-tab="roadmap"] .card{border-left:3px solid #22c55e}
+#vue[data-tab="bilan"] .card{border-left:3px solid #eab308}
+#vue[data-tab="medias"] .card{border-left:3px solid #06b6d4}
