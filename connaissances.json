@@ -121,5 +121,252 @@
    "Elles ne mesurent donc pas la qualité d’une séance. Les vrais repères sont tes charges, tes répétitions et ta technique qui progressent sur plusieurs semaines.",
    "Une douleur vive, localisée ou qui dure plusieurs jours n’est pas une courbature : signale-la à ton coach."
   ]
+ },
+ {
+  "id": "K011",
+  "r": "Mindset",
+  "type": "citation",
+  "t": "Le progrès silencieux",
+  "p": [
+   "Le progrès ne fait pas de bruit : il s’accumule, séance après séance, jusqu’au jour où il se voit."
+  ],
+  "s": [
+   "Citation originale NEYKRA"
+  ]
+ },
+ {
+  "id": "K012",
+  "r": "Nutrition",
+  "type": "article",
+  "min": 2,
+  "t": "Le sel fait bouger la balance, pas ta graisse",
+  "p": [
+   "Repas très salé la veille, et la balance affiche plus le lendemain ? En général, ce n’est pas de la graisse. C’est de l’eau.",
+   "Le sodium, principal composant du sel, aide ton corps à réguler son volume d’eau. Quand tu en manges nettement plus que d’habitude, ton organisme retient temporairement davantage d’eau pour garder un équilibre stable dans le sang. La hausse varie selon les personnes et la quantité de sel.",
+   "L’inverse est vrai aussi : après quelques jours moins salés, le poids peut redescendre sans que ta masse grasse ait changé. Ces variations se résorbent généralement en quelques jours, le temps que les reins éliminent le surplus.",
+   "Ce n’est pas une raison pour bannir le sel, qui est nécessaire au corps. En revanche, la plupart des adultes en consomment plus que les recommandations. Ce sel vient souvent du pain, de la charcuterie, du fromage et des plats préparés, plus que de la salière.",
+   "À appliquer : si ta pesée grimpe après un repas salé, note-le dans ton suivi et juge ta progression sur la moyenne de la semaine, pas sur un seul matin."
+  ],
+  "s": [
+   "OMS, Lignes directrices sur l’apport en sodium chez l’adulte et l’enfant, 2012",
+   "ANSES, actualisation des repères alimentaires du PNNS, 2016",
+   "Mécanisme sodium / rétention d’eau : manuels de physiologie rénale – à vérifier"
+  ]
+ },
+ {
+  "id": "K013",
+  "r": "Entraînement",
+  "type": "quiz",
+  "min": 1,
+  "t": "Comment progresser sur une charge",
+  "q": "Tu réussis proprement 3 séries de 8 au développé couché. Quelle progression est la plus raisonnable ?",
+  "o": [
+   "Doubler le nombre de séries",
+   "Changer d’exercice",
+   "Viser 9 ou 10 répétitions, puis augmenter la charge",
+   "Ajouter 10 kg d’un coup"
+  ],
+  "ok": 2,
+  "e": "La « double progression » consiste à gagner d’abord des répétitions dans une fourchette, puis à augmenter légèrement la charge. C’est une méthode simple et courante, mais pas la seule. L’essentiel est une progression mesurable, avec une technique qui reste stable.",
+  "s": [
+   "ACSM, Position Stand « Progression Models in Resistance Training for Healthy Adults », Medicine & Science in Sports & Exercise, 2009"
+  ]
+ },
+ {
+  "id": "K014",
+  "r": "Corps",
+  "type": "article",
+  "min": 2,
+  "t": "Ton cycle peut faire bouger la balance",
+  "p": [
+   "Si tu as des règles, tu as peut-être déjà vu ton poids monter juste avant, alors que tu n’as rien changé. C’est fréquent, et en général ce n’est pas de la graisse.",
+   "Pendant le cycle menstruel, les variations d’œstrogènes et de progestérone influencent la façon dont le corps gère l’eau. Beaucoup de personnes constatent une rétention d’eau plus marquée dans les jours qui précèdent les règles, parfois avec des ballonnements ou une sensation de gonflement.",
+   "L’ampleur varie beaucoup d’une personne à l’autre : certaines ne voient presque rien, d’autres un écart net. Les études sur le sujet donnent des résultats assez variables. Il vaut donc mieux observer ton propre schéma que te fier à une règle générale.",
+   "À appliquer : note le jour de ton cycle à côté de chaque pesée. Après deux ou trois cycles, compare tes poids au même moment du cycle plutôt que d’une semaine à l’autre. Si tes cycles sont très irréguliers ou très douloureux, ou si les gonflements te gênent, parles-en à un médecin."
+  ],
+  "s": [
+   "Stachenfeld, Exercise and Sport Sciences Reviews, 2008, revue sur les hormones sexuelles et la régulation des liquides",
+   "White et al., BMC Women’s Health, 2011, étude de cohorte sur la rétention d’eau au cours du cycle – à vérifier"
+  ]
+ },
+ {
+  "id": "K015",
+  "r": "Sommeil",
+  "type": "astuce",
+  "min": 1,
+  "t": "Fixe d’abord ton heure de lever",
+  "p": [
+   "Pour mieux dormir, on pense souvent à se coucher plus tôt. Pourtant, l’heure de lever est souvent le repère le plus simple à stabiliser : elle aide à caler ton horloge interne et ton envie de dormir le soir.",
+   "À appliquer : choisis une heure de lever réaliste et garde-la, à peu près, même le week-end. Si tu travailles en horaires décalés, applique la même logique à tes jours de repos autant que possible."
+  ],
+  "s": [
+   "Phillips et al., Scientific Reports, 2017, étude d’association sur la régularité du sommeil – à vérifier",
+   "INSV (Institut national du sommeil et de la vigilance), recommandations grand public – à vérifier"
+  ]
+ },
+ {
+  "id": "K016",
+  "r": "Matériel",
+  "type": "article",
+  "min": 2,
+  "t": "La ceinture ne remplace pas ton gainage",
+  "p": [
+   "Une ceinture de force ne tient pas ton dos à ta place. Elle sert surtout d’appui contre lequel tes abdominaux poussent.",
+   "Quand tu inspires et bloques ta respiration avant une charge lourde, la pression augmente dans ton abdomen, ce qui rend ton tronc plus rigide. La ceinture offre une paroi contre laquelle pousser. Chez beaucoup de pratiquants, elle aide à augmenter cette pression et à se sentir plus stable.",
+   "Ce qu’on sait moins bien, c’est son effet sur le risque de blessure. Les données disponibles ne permettent pas d’affirmer qu’elle protège le dos en elle-même. C’est un outil de performance pour les séries lourdes, pas une assurance.",
+   "Elle n’a en général pas d’intérêt à l’échauffement, sur les charges légères ou sur les exercices qui sollicitent peu le tronc. La porter partout peut t’empêcher d’apprendre à te gainer seul.",
+   "À appliquer : apprends d’abord à inspirer dans le ventre et à pousser dans toutes les directions sans ceinture. Ajoute-la ensuite seulement sur tes séries les plus lourdes de squat ou de soulevé de terre."
+  ],
+  "s": [
+   "Harman et al., Medicine & Science in Sports & Exercise, 1989, étude expérimentale sur la pression intra-abdominale avec ceinture – à vérifier",
+   "NIOSH, Workplace Use of Back Belts, revue, 1994 – à vérifier"
+  ]
+ },
+ {
+  "id": "K017",
+  "r": "Nutrition",
+  "type": "quiz",
+  "min": 1,
+  "t": "Le nutriment qui rassasie",
+  "q": "À calories égales, quel nutriment est en général le plus rassasiant ?",
+  "o": [
+   "Les glucides",
+   "Les protéines",
+   "Les lipides",
+   "L’alcool"
+  ],
+  "ok": 1,
+  "e": "En moyenne, les études montrent que les protéines rassasient davantage. Mais la satiété dépend aussi des fibres, du volume de l’assiette, de la texture et de tes habitudes. Mettre une source de protéines à chaque repas est souvent un bon point de départ.",
+  "s": [
+   "Westerterp-Plantenga et al., Annual Review of Nutrition, 2009, revue sur les protéines, la satiété et le maintien du poids"
+  ]
+ },
+ {
+  "id": "K018",
+  "r": "Corps",
+  "type": "quiz",
+  "min": 1,
+  "t": "Le poids du lendemain",
+  "q": "Le lendemain d’un repas copieux, ta balance affiche plus. Qu’est-ce qui explique souvent la plus grande partie de cette hausse ?",
+  "o": [
+   "De la graisse nouvellement stockée",
+   "Du muscle perdu",
+   "Une balance déréglée",
+   "Le contenu digestif et l’eau"
+  ],
+  "ok": 3,
+  "e": "Les aliments pas encore digérés ni éliminés, et l’eau qui les accompagne, pèsent sur la balance. Stocker de la graisse est un processus bien plus lent. Si ton transit est lent, l’effet peut durer un peu plus longtemps. Regarde la tendance sur plusieurs jours.",
+  "s": [
+   "Physiologie digestive, transit et contenu intestinal : manuels de physiologie – à vérifier"
+  ]
+ },
+ {
+  "id": "K019",
+  "r": "Entraînement",
+  "type": "article",
+  "min": 2,
+  "t": "Ton échauffement doit ressembler à ta séance",
+  "p": [
+   "Vingt minutes de vélo avant un squat lourd ? Ce n’est souvent pas le plus utile. Un bon échauffement prépare surtout les mouvements que tu vas faire.",
+   "Une courte phase générale, avec quelques minutes de cardio léger ou de mobilité, fait monter la température des muscles et te met en route. Les synthèses de recherche suggèrent que s’échauffer améliore la performance dans la majorité des cas. Elles ne permettent pas pour autant de désigner un format idéal pour tout le monde.",
+   "En musculation, la partie la plus utile est en général spécifique : des séries d’approche sur ton premier exercice. Tu commences léger, puis tu augmentes la charge par étapes en faisant moins de répétitions, sans te fatiguer.",
+   "Ces séries servent aussi de contrôle technique. Tu vérifies tes appuis et ton amplitude, et tu repères une gêne inhabituelle avant de charger lourd.",
+   "À appliquer : sur ton premier exercice, fais quelques séries d’approche de plus en plus lourdes, avec de moins en moins de répétitions, jusqu’à approcher ta charge de travail. Pour les exercices suivants, une série légère suffit souvent."
+  ],
+  "s": [
+   "Fradkin, Zazryn, Smoliga, Journal of Strength and Conditioning Research, 2010, revue systématique et méta-analyse sur l’échauffement",
+   "ACSM’s Guidelines for Exercise Testing and Prescription, 11e édition, 2021"
+  ]
+ },
+ {
+  "id": "K020",
+  "r": "Mindset",
+  "type": "citation",
+  "t": "L’habitude qui tient",
+  "p": [
+   "Une habitude solide, c’est celle qui reste possible les jours où tu n’as aucune envie."
+  ],
+  "s": [
+   "Citation originale NEYKRA"
+  ]
+ },
+ {
+  "id": "K021",
+  "r": "Corps",
+  "type": "astuce",
+  "min": 1,
+  "t": "Reprise du sport, balance en hausse ?",
+  "p": [
+   "Tu reprends l’entraînement ou tu changes de programme, et ton poids monte un peu ? C’est fréquent. Après des efforts nouveaux, les muscles sollicités se réparent et retiennent temporairement plus d’eau.",
+   "Cet effet diminue en général quand ton corps s’habitue aux séances. À appliquer : pendant les deux premières semaines d’un nouveau programme, juge surtout ta régularité et tes performances, pas la balance seule."
+  ],
+  "s": [
+   "Clarkson & Hubal, American Journal of Physical Medicine & Rehabilitation, 2002, revue sur les dommages musculaires induits par l’exercice"
+  ]
+ },
+ {
+  "id": "K022",
+  "r": "Nutrition",
+  "type": "astuce",
+  "min": 1,
+  "t": "Lis l’étiquette dans le bon ordre",
+  "p": [
+   "Le devant d’un emballage sert à vendre, l’arrière sert à informer. Deux repères suffisent souvent. D’abord, les ingrédients sont listés du plus présent au moins présent en poids : le premier de la liste est donc le principal.",
+   "Ensuite, compare les produits avec la colonne « pour 100 g » plutôt que « par portion », car la taille des portions change d’un produit à l’autre. À appliquer : à ton prochain achat, compare deux produits similaires sur ces deux points."
+  ],
+  "s": [
+   "Règlement (UE) n° 1169/2011 concernant l’information des consommateurs sur les denrées alimentaires (INCO)"
+  ]
+ },
+ {
+  "id": "K023",
+  "r": "Sommeil",
+  "type": "quiz",
+  "min": 1,
+  "t": "Combien d’heures de sommeil ?",
+  "q": "Combien d’heures de sommeil par nuit les sociétés savantes recommandent-elles pour la plupart des adultes ?",
+  "o": [
+   "Au moins 7 heures, régulièrement",
+   "5 heures suffisent",
+   "Exactement 8 heures",
+   "Au moins 10 heures"
+  ],
+  "ok": 0,
+  "e": "Un consensus d’experts publié en 2015 recommande au moins 7 heures de sommeil par nuit, de façon régulière. Ce n’est pas un chiffre magique, car les besoins varient d’une personne à l’autre. Si tu dors assez mais que tu te réveilles épuisé ou que tu ronfles fort, parles-en à un médecin.",
+  "s": [
+   "Watson et al., Sleep, 2015, consensus de l’American Academy of Sleep Medicine et de la Sleep Research Society"
+  ]
+ },
+ {
+  "id": "K024",
+  "r": "Entraînement",
+  "type": "article",
+  "min": 2,
+  "t": "Plus de séries, pas toujours plus de résultats",
+  "p": [
+   "Si 10 séries fonctionnent, est-ce que 30 fonctionneraient trois fois mieux ? Non. Le volume d’entraînement agit plutôt comme une dose : utile jusqu’à un certain point, puis de moins en moins rentable.",
+   "Le volume, c’est à peu près le nombre de séries vraiment exigeantes que tu fais pour un muscle sur une semaine. Les méta-analyses montrent en général qu’en faire davantage favorise la prise de muscle, surtout quand tu pars d’un volume faible.",
+   "Mais chaque série ajoutée rapporte un peu moins que la précédente. La limite dépend de ton niveau, de ton sommeil, de ton stress et de ta récupération. Au-delà, la fatigue s’accumule, la qualité des séries baisse et tes charges peuvent stagner.",
+   "Pour un débutant, un volume modéré et bien exécuté suffit souvent à progresser longtemps. Augmenter le volume est un levier, pas un réflexe.",
+   "À appliquer : compte tes séries par muscle sur une semaine. Si tu progresses, ne change rien. Si tu stagnes alors que tu récupères bien, ajoute une ou deux séries pour ce muscle et observe le résultat pendant quelques semaines."
+  ],
+  "s": [
+   "Schoenfeld, Ogborn, Krieger, Journal of Sports Sciences, 2017, méta-analyse dose-réponse sur le volume et l’hypertrophie",
+   "ACSM, Position Stand « Progression Models in Resistance Training for Healthy Adults », Medicine & Science in Sports & Exercise, 2009"
+  ]
+ },
+ {
+  "id": "K025",
+  "r": "Matériel",
+  "type": "astuce",
+  "min": 1,
+  "t": "Chaussures : la stabilité d’abord",
+  "p": [
+   "En squat ou en soulevé de terre, une semelle très amortissante peut s’écraser sous la charge et rendre tes appuis moins stables. Une semelle plate et ferme assure en général un meilleur contact avec le sol.",
+   "Les chaussures à talon surélevé peuvent aider les personnes peu mobiles de la cheville à garder le buste plus droit en squat. À appliquer : évite les semelles très molles sur tes exercices lourds."
+  ],
+  "s": [
+   "Sato, Fortenbaugh, Hydock, Journal of Strength and Conditioning Research, 2012, étude biomécanique sur les chaussures d’haltérophilie en squat – à vérifier"
+  ]
  }
 ]
