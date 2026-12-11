@@ -4409,5 +4409,131 @@
    "NEYKRA, ÉDUCATION, « Auto persuasion et visualisation auto-réalisatrice » (support de coaching)"
   ],
   "lk": []
+ },
+ {
+  "id": "K271",
+  "r": "Entraînement",
+  "type": "astuce",
+  "min": 1,
+  "t": "Hack squat : tester tes appuis avant de charger",
+  "p": [
+   "Le hack squat guide le mouvement du chariot. Sur un même modèle, tu peux tester une hauteur et une largeur d’appui différentes pour trouver une position où tu gardes les pieds stables et une descente contrôlée.",
+   "Vérifie les sécurités, teste un seul changement à la fois avec une charge facile et note le réglage que tu veux reproduire."
+  ],
+  "s": [
+   "OpenStax, moment d’une force — https://openstax.org/books/college-physics-2e/pages/9-2-the-second-condition-for-equilibrium",
+   "NEYKRA, ÉDUCATION, « Analyse du hack squat » (support de coaching)"
+  ],
+  "lk": []
+ },
+ {
+  "id": "K272",
+  "r": "Matériel",
+  "type": "astuce",
+  "min": 1,
+  "t": "Installer ton trépied pour filmer une série",
+  "p": [
+   "Pose ton téléphone sur un support stable en dehors du passage. Fais une répétition d’essai et vérifie que le cadre montre tes appuis, ton corps et la charge du début à la fin.",
+   "Repère la hauteur et l’angle du téléphone. Lors de la prochaine séance, tu pourras comparer les deux vidéos avec le même cadrage."
+  ],
+  "s": [
+   "NEYKRA, ÉDUCATION, « Comment créer un bon trépied pour se filmer » (support de coaching)"
+  ],
+  "lk": []
+ },
+ {
+  "id": "K273",
+  "r": "Matériel",
+  "type": "astuce",
+  "min": 1,
+  "t": "Sangle à cliquet : vérifier l’usage avant de l’installer",
+  "p": [
+   "Une sangle à cliquet permet de maintenir une tension une fois réglée. Avant de l’utiliser en salle, vérifie que l’accessoire et le poste sont conçus pour cet usage et que l’équipe valide l’installation.",
+   "Repère comment la relâcher avant de commencer. Contrôle qu’elle ne gêne ni la trajectoire de la machine ni l’accès à ses sécurités."
+  ],
+  "s": [
+   "NEYKRA, ÉDUCATION, « Utiliser une sangle à cliquet » (support de coaching)"
+  ],
+  "lk": []
+ },
+ {
+  "id": "K274",
+  "r": "Entraînement",
+  "type": "astuce",
+  "min": 1,
+  "t": "Orienter le câble pour charger le mouvement voulu",
+  "p": [
+   "Sur une élévation latérale à la poulie, la direction du câble et sa distance à l’épaule changent au cours du geste. Monter le chariot ou t’éloigner peut déplacer la zone où la résistance est la plus exigeante.",
+   "Teste deux réglages à charge légère, avec la même amplitude. Note où l’effort augmente et lequel correspond à ce que tu veux travailler."
+  ],
+  "s": [
+   "OpenStax, moment d’une force — https://openstax.org/books/college-physics-2e/pages/9-2-the-second-condition-for-equilibrium",
+   "NEYKRA, ÉDUCATION, « Alignement d’une résistance et des fibres musculaires » (support de coaching)"
+  ],
+  "lk": []
+ },
+ {
+  "id": "K275",
+  "r": "Nutrition",
+  "type": "astuce",
+  "min": 1,
+  "t": "Varier tes repas avec les épices et les herbes",
+  "p": [
+   "Prépare la même base de riz, légumes et poulet ou tofu. Change l’assaisonnement selon le repas. Essaie paprika et cumin un jour, puis citron et persil le lendemain.",
+   "Prépare deux mélanges simples avec ce que tu as déjà dans le placard. Tu gardes la même liste de courses et tu changes le goût."
+  ],
+  "s": [
+   "Santé Canada, ingrédients pour préparer les repas — https://www.canada.ca/fr/sante-canada/services/guide-alimentaire/explorez/recommandations-matiere-alimentation-saine/limitez-hautement-transformes/ingredients-sains-preparer-repas-collations.html",
+   "NEYKRA, ÉDUCATION, « Les épices et les herbes » (support de coaching)"
+  ],
+  "lk": []
+ },
+ {
+  "id": "K276",
+  "r": "Nutrition",
+  "type": "astuce",
+  "min": 1,
+  "t": "Carottes : trois façons de les intégrer",
+  "p": [
+   "La carotte est une source de bêta-carotène, que le corps peut convertir en vitamine A. Tu peux la manger râpée, rôtie au four ou ajoutée à une soupe.",
+   "Si tu veux en avoir sous la main pour plusieurs repas, prépare une partie crue pour une salade et une partie à cuire pour tes plats chauds."
+  ],
+  "s": [
+   "Anses, vitamine A et caroténoïdes provitaminiques — https://www.anses.fr/fr/article/vitamine-carotenoides-provitaminiques",
+   "Anses, table Ciqual de composition des aliments — https://www.anses.fr/fr/article/table-composition-nutritionnelle-du-ciqual"
+  ],
+  "lk": []
+ },
+ {
+  "id": "K277",
+  "r": "Nutrition",
+  "type": "astuce",
+  "min": 1,
+  "t": "Comparer le beurre et les matières grasses allégées",
+  "p": [
+   "Sur deux produits que tu tartines, compare l’énergie et les lipides pour 100 g, puis pense à la quantité que tu utilises vraiment.",
+   "Si tu veux les utiliser en cuisson, vérifie l’usage indiqué sur l’emballage. Certains produits allégés contiennent davantage d’eau et ont un comportement différent à la poêle."
+  ],
+  "s": [
+   "Règlement (UE) n° 1169/2011, déclaration nutritionnelle — https://eur-lex.europa.eu/eli/reg/2011/1169/oj/fra",
+   "Anses, table Ciqual de composition des aliments — https://www.anses.fr/fr/article/table-composition-nutritionnelle-du-ciqual"
+  ],
+  "lk": []
+ },
+ {
+  "id": "K278",
+  "r": "Nutrition",
+  "type": "astuce",
+  "min": 1,
+  "t": "Burger maison : une base facile à adapter",
+  "p": [
+   "Assemble un pain burger, un steak bien cuit ou une galette végétale, des crudités et une sauce. Essaie par exemple une sauce au yaourt nature et à la moutarde.",
+   "Si tu suis un plan, utilise les portions prévues pour le pain et la source de protéines. Note séparément le fromage et la sauce si tu les ajoutes."
+  ],
+  "s": [
+   "NEYKRA, ÉDUCATION, « Recette burger, thème du support de coaching » (support de coaching)",
+   "NEYKRA, variante originale pour Savoir"
+  ],
+  "lk": []
  }
 ]
