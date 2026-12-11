@@ -262,7 +262,21 @@
       pending.then(function () { if (T.knWrites[id] === pending) delete T.knWrites[id]; });
       return pending;
     }
-    function majBoutons(d, st) { Array.prototype.forEach.call(d.querySelectorAll('[data-s]'), function (b) { var on = b.dataset.s === st; b.style.background = on ? COUL[b.dataset.s] : ''; b.style.color = on ? '#000' : ''; }); var p = d.querySelector('[data-pt]'); if (p) p.textContent = st ? LAB[st] : '⚪ Pas encore trié'; var e = d.querySelector('[data-env]'); if (e) e.textContent = st === 'g' ? '· 🟢 envoyé aux clients' : '· non envoyé'; }
+    function libelleSuppression(st) {
+      if (st === 'g') return '🗑️ Retirer des clients';
+      if (st === 's') return '↩ Restaurer';
+      return LAB.s;
+    }
+    function majBoutons(d, st) {
+      Array.prototype.forEach.call(d.querySelectorAll('[data-s]'), function (b) {
+        var on = b.dataset.s === st;
+        b.style.background = on ? COUL[b.dataset.s] : '';
+        b.style.color = on ? '#000' : '';
+        if (b.dataset.s === 's') b.textContent = libelleSuppression(st);
+      });
+      var p = d.querySelector('[data-pt]'); if (p) p.textContent = st ? LAB[st] : '⚪ Pas encore trié';
+      var e = d.querySelector('[data-env]'); if (e) e.textContent = st === 'g' ? '· 🟢 envoyé aux clients' : '· non envoyé';
+    }
     function majCompteur() { var c = { g: 0, m: 0, s: 0 }, n = (T.kn || []).length; (T.kn || []).forEach(function (x) { var s = Sx(x.id).st; if (c[s] != null) c[s]++; }); var e = document.getElementById('kn-cpt'); if (e) e.textContent = '✅ ' + c.g + ' · ✏️ ' + c.m + ' · 🗑️ ' + c.s + ' · ⚪ ' + (n - c.g - c.m - c.s) + ' non triés'; }
     function dansFiltre(st, filtre) {
       if (filtre === '-') return !st;
@@ -292,6 +306,7 @@
           else majBoutons(d, apres);
           majCompteur();
         } else if (document.getElementById('kn-f')) dessiner();
+        if (apres === 's') msg(avant === 'g' ? '✔ Fiche retirée de Savoir côté client. Tu peux la restaurer dans Supprimées.' : '✔ Fiche déplacée dans Supprimées.');
       });
     };
     window.nkNote = function (id, v) {
@@ -439,7 +454,7 @@
       var src = (b.s || []).length ? '<p class="lib" style="margin:10px 0 0">Sources (non visibles par les clients) : ' + b.s.map(esc).join(' · ') + '</p>' : '';
       var btn = '<button class="s" data-s="g" onclick="window.nkTri(\'' + esc(b.id) + '\',\'g\',this)" style="flex:1;min-height:44px;padding:4px' + (q.st === 'g' ? ';background:' + COUL.g + ';color:#000' : '') + '">' + LAB.g + '</button>' +
         '<button class="s" onclick="window.nkEd(\'' + esc(b.id) + '\')" style="flex:1;min-height:44px;padding:4px">✏️ Modifier</button>' +
-        '<button class="s" data-s="s" onclick="window.nkTri(\'' + esc(b.id) + '\',\'s\',this)" style="flex:1;min-height:44px;padding:4px' + (q.st === 's' ? ';background:' + COUL.s + ';color:#000' : '') + '">' + (q.st === 's' ? '↩ Restaurer' : LAB.s) + '</button>';
+        '<button class="s" data-s="s" onclick="window.nkTri(\'' + esc(b.id) + '\',\'s\',this)" style="flex:1;min-height:44px;padding:4px' + (q.st === 's' ? ';background:' + COUL.s + ';color:#000' : '') + '">' + libelleSuppression(q.st) + '</button>';
       h += '<details data-kid="' + esc(b.id) + '" ontoggle="window.nkImgShow(\'' + esc(b.id) + '\',this)"' + (ouvert ? ' open' : '') + ' style="background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:8px 0"><summary style="font-weight:700;font-size:15px">N° ' + esc(b.id) + ' · ' + esc(b.r) + ' · ' + (b.type === 'produit' && b.r === 'Nutrition' ? '🛒 Complément' : (ty[b.type] || esc(b.type))) + '<br><span style="font-weight:400">' + esc(x.t) + '</span><br><span class="lib" data-pt>' + (q.st ? LAB[q.st] : '⚪ Pas encore trié') + '</span> <span class="lib" data-env>' + (q.st === 'g' ? '· 🟢 envoyé aux clients' : '· non envoyé') + '</span>' + (q.ed ? ' <span class="lib">· ✏️ texte modifié</span>' : '') + '</summary>' + corps + (edition ? '' : src +
         '<div style="display:flex;gap:6px;margin-top:12px">' + btn + '</div><textarea rows="2" placeholder="Ta remarque (ce qui ne va pas, ce qu’il faut changer)" oninput="window.nkNote(\'' + esc(b.id) + '\',this.value)" style="width:100%;margin-top:8px;box-sizing:border-box">' + esc(q.n || '') + '</textarea>') + '</details>';
     });
