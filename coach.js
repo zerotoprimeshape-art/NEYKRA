@@ -171,6 +171,7 @@
     h += '</div><h2 style="margin-top:22px">Fiche client</h2>' + selClient();
     var x = (C.clients || []).filter(function (y) { return y.ref === T.sel; })[0];
     if (x) {
+      h += window.neykraGestionCoach.questionnaire(x, esc);
       var F = (T.fiche && T.fiche.ref === x.ref) ? T.fiche : { txt: 'Chargement…' };
       h += '<div class="cv">';
       if (F.txt) h += '<div class="lib">' + esc(F.txt) + '</div>';
@@ -204,7 +205,15 @@
   function nav() {
     var n = $('#tabs'); if (!n) return;
     var o = T.onglet || 'corr';
-    n.innerHTML = [['photos', '📸', 'Photos'], ['corr', '🎥', 'Corrections'], ['clients', '👤', 'Clients'], ['conseils', '💡', 'Conseils'], ['savoir', '📚', 'Savoir']].map(function (t) { return '<button data-t="' + t[0] + '"' + (o === t[0] ? ' class="on"' : '') + '><span class="ic">' + t[1] + '</span>' + t[2] + '</button>'; }).join('');
+    var position = n.scrollLeft;
+    var rappels = window.neykraGestionCoach.nbRappels();
+    n.innerHTML = [['photos', '📸', 'Photos'], ['corr', '🎥', 'Corrections'], ['clients', '👤', 'Clients'], ['conseils', '💡', 'Conseils'], ['savoir', '📚', 'Savoir'], ['messages', '💬', 'Messages' + (rappels ? ' (' + rappels + ')' : '')], ['paiements', '💶', 'Paiements']].map(function (t) { return '<button data-t="' + t[0] + '"' + (o === t[0] ? ' class="on"' : '') + '><span class="ic">' + t[1] + '</span>' + t[2] + '</button>'; }).join('');
+    n.scrollLeft = position;
+    var actif = n.querySelector('button.on');
+    if (actif) {
+      if (actif.offsetLeft < n.scrollLeft) n.scrollLeft = actif.offsetLeft;
+      else if (actif.offsetLeft + actif.offsetWidth > n.scrollLeft + n.clientWidth) n.scrollLeft = actif.offsetLeft + actif.offsetWidth - n.clientWidth;
+    }
     Array.prototype.forEach.call(n.querySelectorAll('button'), function (b) { b.onclick = function () { if (T.onglet === b.dataset.t) { if (T.ouvert) { T.ouvert = null; dessiner(); } window.scrollTo(0, 0); return; } T.onglet = b.dataset.t; try { localStorage.setItem('nk_coach_ong', T.onglet); } catch (e) {} dessiner(); window.scrollTo(0, 0); }; });
   }
   function chargerClients() {
@@ -489,6 +498,8 @@
     var l = T.liste;
     var o = T.onglet || (T.onglet = (function () { try { return localStorage.getItem('nk_coach_ong') || 'corr'; } catch (e) { return 'corr'; } })()), h = '';
     if (o === 'photos') h = blocPhotos(); else if (o === 'clients') h = blocClients(); else if (o === 'conseils') h = blocConseils(); else if (o === 'savoir') h = blocSavoir();
+    else if (o === 'messages') h = window.neykraGestionCoach.messages(esc);
+    else if (o === 'paiements') h = window.neykraGestionCoach.paiements((T.cl && T.cl.clients) || [], esc);
     else h += '<div class="bar"><h1>🎥 Corrections vidéo</h1>' + (T.ouvert ? '<button class="s" data-fermer="1" style="min-height:44px">← Retour</button>' : '') + '<button class="s" id="rafr" style="min-height:44px">Actualiser</button></div>';
     if (o !== 'corr') { /* autre onglet */ } else if (l == null) h += '<div class="vide">' + (T.charge ? 'Chargement…' : 'Liste indisponible.') + '</div>';
     else {
@@ -498,6 +509,7 @@
     }
     vue.innerHTML = h;
     nav();
+    if (o === 'clients' || o === 'messages' || o === 'paiements') window.neykraGestionCoach.lier(vue, (T.cl && T.cl.clients) || [], dessiner, esc);
     if ($('#rafr')) $('#rafr').onclick = charger;
     var cs = $('#cl-sel'); if (cs) cs.onchange = function () { T.sel = this.value; try { localStorage.setItem('nk_coach_sel', T.sel); } catch (e) {} dessiner(); };
     if (o === 'savoir' && $('#kn-f')) $('#kn-f').onchange = function () { T.knf = this.value; dessiner(); }; if (o === 'photos' && T.sel && $('#phc')) window.photosCoach(T.sel, $('#phc'), api, esc);
