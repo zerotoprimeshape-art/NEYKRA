@@ -266,7 +266,7 @@
     else { marque(x, 540, 628, 567, '#ffffff'); texte(x, 'La précision au service de ta transformation.', 540, 716, 32, 500, '#d8d8d8', 900); }
     return c;
   }
-  window.visuelsPhotos = { cible: cible, visuel: visuel, pageFin: pageFin, polices: polices, logoCanva: logoCanva, devise: devise };
+  window.visuelsPhotos = { cible: cible, visuel: visuel, pageFin: pageFin, polices: polices, logoCanva: logoCanva, devise: devise, tableMes: tableMes };
   function blob(c) { return new Promise(function (ok) { c.toBlob(ok, 'image/jpeg', 0.92); }); }
 
   /* ---------- Actions ---------- */
@@ -357,8 +357,8 @@
     return null;
   }
   /* Poids et mensurations des jalons S0/S8/S16/S24 (saisis au bilan), avec l'écart depuis S0 sous chaque valeur. */
-  function tableMes(esc) {
-    var m = P.mes; if (!m || !m.lignes) return '';
+  function tableMes(esc, mm) {
+    var m = mm || P.mes; if (!m || !m.lignes) return '';
     var cols = [0, 1, 2, 3].filter(function (j) { return m.lignes.some(function (l) { return l.v[j] != null; }); });
     if (!cols.length) return '';
     var lib = ['S0', 'S8', 'S16', 'S24'], bd = 'border-top:1px solid rgba(255,255,255,.12);';
