@@ -627,5 +627,6 @@
 
   $('[data-t="medias"]').innerHTML = '<span class="ic">🎥</span>Corrections';
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {});
+  setTimeout(function () { if (window.nkMsgInit) window.nkMsgInit(api); }, 0);
   charger(false);
 })();
