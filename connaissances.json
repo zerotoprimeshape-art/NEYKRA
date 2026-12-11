@@ -2165,5 +2165,236 @@
   "s": [
    "Fiche « Les accessoires utiles en musculation », NEYKRA (2025)"
   ]
+ },
+ {
+  "id": "K131",
+  "r": "Entraînement",
+  "type": "article",
+  "min": 1,
+  "t": "Surcharge progressive : quand monter la charge ?",
+  "p": [
+   "Pour continuer à progresser, fais évoluer la difficulté au fil des séances. Tu peux commencer par gagner des répétitions avec la même charge, la même amplitude et la même marge d’effort.",
+   "Si ton objectif est 8 à 12 répétitions, augmente légèrement la charge une fois que tu atteins 12 sur toutes les séries prévues avec la marge demandée. Repars vers le bas de la fourchette."
+  ],
+  "s": [
+   "ACSM (2009), modèles de progression en musculation — https://pubmed.ncbi.nlm.nih.gov/19204579/"
+  ],
+  "lk": []
+ },
+ {
+  "id": "K132",
+  "r": "Entraînement",
+  "type": "article",
+  "min": 1,
+  "t": "Comment le muscle grossit",
+  "p": [
+   "L’hypertrophie, c’est l’augmentation de la taille du muscle. Elle se construit en répétant des séances qui sollicitent suffisamment le muscle et que tu peux récupérer.",
+   "Plusieurs plages de répétitions peuvent fonctionner. Choisis une charge que tu contrôles et compare tes performances sur plusieurs semaines."
+  ],
+  "s": [
+   "ACSM (2026), recommandations sur l’entraînement en résistance — https://pubmed.ncbi.nlm.nih.gov/41843416/"
+  ],
+  "lk": []
+ },
+ {
+  "id": "K133",
+  "r": "Entraînement",
+  "type": "article",
+  "min": 1,
+  "t": "Concentrique et excentrique : les deux phases",
+  "p": [
+   "Sur un curl, la phase concentrique correspond à la montée : le biceps se raccourcit. Pendant la descente, il reste sous tension tout en s’allongeant : c’est la phase excentrique.",
+   "Contrôle la charge dans les deux sens et garde une exécution comparable d’une séance à l’autre."
+  ],
+  "s": [
+   "ACSM (2026), recommandations sur l’entraînement en résistance — https://pubmed.ncbi.nlm.nih.gov/41843416/",
+   "NEYKRA, onglet ÉDUCATION, vocabulaire de la musculation (support interne de coaching)"
+  ],
+  "lk": []
+ },
+ {
+  "id": "K134",
+  "r": "Entraînement",
+  "type": "article",
+  "min": 1,
+  "t": "Reconnaître l’échec sur une série",
+  "p": [
+   "L’échec concentrique survient quand tu ne peux plus terminer une répétition malgré ton effort. Si la prochaine répétition exigerait de tricher ou de raccourcir l’amplitude prévue, arrête la série.",
+   "Tu peux gagner du muscle en gardant quelques répétitions en réserve. Suis la marge d’effort prévue dans ton programme."
+  ],
+  "s": [
+   "Grgic et al. (2022), méta-analyse sur l’entraînement à l’échec — https://pubmed.ncbi.nlm.nih.gov/33497853/"
+  ],
+  "lk": []
+ },
+ {
+  "id": "K135",
+  "r": "Entraînement",
+  "type": "article",
+  "min": 1,
+  "t": "RIR : combien de répétitions te restent ?",
+  "p": [
+   "Le RIR estime le nombre de répétitions propres que tu aurais encore pu faire à la fin d’une série. RIR 3 : environ trois de plus. RIR 1 : environ une de plus. RIR 0 : aucune.",
+   "Si tu t’arrêtes à 10 répétitions et que tu penses pouvoir en faire 2 de plus avec la même technique, note 10 répétitions à RIR 2. Ton estimation s’affine avec la pratique."
+  ],
+  "s": [
+   "Zourdos et al. (2016), échelle d’effort fondée sur les répétitions en réserve — https://pubmed.ncbi.nlm.nih.gov/26049792/"
+  ],
+  "lk": []
+ },
+ {
+  "id": "K136",
+  "r": "Entraînement",
+  "type": "article",
+  "min": 1,
+  "t": "Intensité : la charge et l’effort",
+  "p": [
+   "En musculation, « intensité » peut désigner la charge relative à ton maximum ou l’effort fourni sur une série. Ton 1RM est la charge maximale que tu peux soulever une fois sur un exercice donné.",
+   "Une série lourde arrêtée tôt peut te laisser plus de marge qu’une série légère poussée près de l’échec. Dans ton logbook, note la charge et le RIR pour garder les deux informations."
+  ],
+  "s": [
+   "ACSM (2026), recommandations sur l’entraînement en résistance — https://pubmed.ncbi.nlm.nih.gov/41843416/",
+   "Zourdos et al. (2016), échelle d’effort fondée sur les répétitions en réserve — https://pubmed.ncbi.nlm.nih.gov/26049792/"
+  ],
+  "lk": []
+ },
+ {
+  "id": "K137",
+  "r": "Entraînement",
+  "type": "astuce",
+  "min": 1,
+  "t": "Échauffement bas du corps",
+  "p": [
+   "Avant un squat ou une presse, répète le mouvement avec une charge facile. Profites-en pour caler le placement des pieds et l’amplitude que tu utiliseras sur tes séries.",
+   "Monte ensuite la charge par paliers en faisant moins de répétitions à mesure que tu t’approches de ta charge de travail. Garde de la marge à chaque palier."
+  ],
+  "s": [
+   "Fradkin et al. (2010), méta-analyse sur l’échauffement et la performance — https://pubmed.ncbi.nlm.nih.gov/19996770/",
+   "NEYKRA, onglet ÉDUCATION, échauffement du bas du corps (support interne de coaching)"
+  ],
+  "lk": []
+ },
+ {
+  "id": "K138",
+  "r": "Entraînement",
+  "type": "astuce",
+  "min": 1,
+  "t": "Échauffement haut du corps",
+  "p": [
+   "Avant un développé ou un tirage, commence par une série légère sur le mouvement prévu. Utilise-la pour régler le siège, la prise et la trajectoire.",
+   "Ajoute un ou plusieurs paliers si ta première série de travail est nettement plus lourde. Termine l’échauffement avec des répétitions contrôlées et une marge confortable."
+  ],
+  "s": [
+   "Fradkin et al. (2010), méta-analyse sur l’échauffement et la performance — https://pubmed.ncbi.nlm.nih.gov/19996770/",
+   "NEYKRA, onglet ÉDUCATION, échauffement du haut du corps (support interne de coaching)"
+  ],
+  "lk": []
+ },
+ {
+  "id": "K139",
+  "r": "Entraînement",
+  "type": "astuce",
+  "min": 1,
+  "t": "Quoi noter dans ton logbook",
+  "p": [
+   "Après chaque série de travail, note la charge, les répétitions réalisées et le RIR estimé. Ajoute le réglage de la machine ou la variante si ça t’aide à reproduire le mouvement.",
+   "À la séance suivante, relis tes meilleures séries comparables pour choisir ta charge et ton objectif de répétitions."
+  ],
+  "s": [
+   "NEYKRA, onglet ÉDUCATION, logbook (support interne de coaching)"
+  ],
+  "lk": []
+ },
+ {
+  "id": "K140",
+  "r": "Entraînement",
+  "type": "astuce",
+  "min": 1,
+  "t": "Te filmer pour ajuster ta technique",
+  "p": [
+   "Pose ton téléphone sur un support stable. Cadre ton corps et la charge pendant toute la série. De profil, tu peux souvent mieux voir l’amplitude et le mouvement du buste.",
+   "Au visionnage, compare la première et la dernière répétition. Choisis un seul point à travailler à la prochaine séance."
+  ],
+  "s": [
+   "NEYKRA, onglet ÉDUCATION, pourquoi se filmer (support interne de coaching)"
+  ],
+  "lk": []
+ },
+ {
+  "id": "K141",
+  "r": "Entraînement",
+  "type": "article",
+  "min": 1,
+  "t": "Le vocabulaire de ta séance",
+  "p": [
+   "Une répétition correspond à un mouvement complet. Une série regroupe plusieurs répétitions. Le repos est la pause entre deux séries.",
+   "Les séries de travail sont les séries prescrites après l’échauffement. Si tu lis « 3 × 8–12 », prévois trois séries de travail et vise entre 8 et 12 répétitions à chaque série."
+  ],
+  "s": [
+   "NEYKRA, onglet ÉDUCATION, lexique de la musculation (support interne de coaching)"
+  ],
+  "lk": []
+ },
+ {
+  "id": "K142",
+  "r": "Entraînement",
+  "type": "article",
+  "min": 1,
+  "t": "Volume : compter tes séries de travail",
+  "p": [
+   "Pour suivre ton volume, tu peux commencer par compter tes séries de travail par muscle sur une semaine. Sépare les séries d’échauffement dans ton suivi.",
+   "Avant d’ajouter des séries, regarde si tu progresses déjà et si tu récupères entre tes séances. Si tu ajustes le volume, change une chose à la fois."
+  ],
+  "s": [
+   "ACSM (2026), recommandations sur l’entraînement en résistance — https://pubmed.ncbi.nlm.nih.gov/41843416/"
+  ],
+  "lk": []
+ },
+ {
+  "id": "K143",
+  "r": "Entraînement",
+  "type": "article",
+  "min": 1,
+  "t": "Fréquence : répartir tes séries dans la semaine",
+  "p": [
+   "La fréquence indique combien de fois par semaine tu entraînes un muscle. Tu peux par exemple répartir six séries entre deux séances de trois séries.",
+   "À volume comparable, augmenter la fréquence ne garantit pas plus de croissance. Répartis tes séries selon ton emploi du temps et la qualité que tu peux garder sur chaque séance."
+  ],
+  "s": [
+   "ACSM (2026), recommandations sur l’entraînement en résistance — https://pubmed.ncbi.nlm.nih.gov/41843416/"
+  ],
+  "lk": []
+ },
+ {
+  "id": "K144",
+  "r": "Entraînement",
+  "type": "astuce",
+  "min": 1,
+  "t": "Amplitude : un repère pour comparer tes séries",
+  "p": [
+   "L’amplitude est la distance parcourue entre le début et la fin d’une répétition. Sur une presse, repère jusqu’où tu peux descendre en gardant un mouvement contrôlé et adapte-toi à l’amplitude demandée.",
+   "Garde le même repère la fois suivante. Si l’amplitude change, note-le dans ton logbook avant de comparer les charges ou les répétitions."
+  ],
+  "s": [
+   "ACSM (2026), recommandations sur l’entraînement en résistance — https://pubmed.ncbi.nlm.nih.gov/41843416/",
+   "NEYKRA, onglet ÉDUCATION, amplitude de mouvement (support interne de coaching)"
+  ],
+  "lk": []
+ },
+ {
+  "id": "K145",
+  "r": "Entraînement",
+  "type": "astuce",
+  "min": 1,
+  "t": "Lire une ligne de ton programme",
+  "p": [
+   "Exemple : « 3 × 8–12, RIR 2, repos 2 min ». Fais trois séries de travail de 8 à 12 répétitions. Arrête chaque série quand tu estimes qu’il te reste environ deux répétitions propres.",
+   "Prends deux minutes entre les séries. Note ce que tu as réellement fait pour ajuster ta charge à la prochaine séance."
+  ],
+  "s": [
+   "Zourdos et al. (2016), échelle d’effort fondée sur les répétitions en réserve — https://pubmed.ncbi.nlm.nih.gov/26049792/",
+   "NEYKRA, onglet ÉDUCATION, guide d’entraînement (support interne de coaching)"
+  ],
+  "lk": []
  }
 ]
