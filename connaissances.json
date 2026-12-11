@@ -368,5 +368,254 @@
   "s": [
    "Sato, Fortenbaugh, Hydock, Journal of Strength and Conditioning Research, 2012, étude biomécanique sur les chaussures d’haltérophilie en squat – à vérifier"
   ]
+ },
+ {
+  "id": "K026",
+  "r": "Mindset",
+  "type": "citation",
+  "t": "Décider avant",
+  "p": [
+   "La discipline, c’est souvent décider à l’avance pour ne pas avoir à négocier sur le moment."
+  ],
+  "s": [
+   "Citation originale NEYKRA"
+  ]
+ },
+ {
+  "id": "K027",
+  "r": "Nutrition",
+  "type": "article",
+  "min": 2,
+  "t": "Les fibres, l’alliée discrète de ta satiété",
+  "p": [
+   "On parle beaucoup des protéines et beaucoup moins des fibres. Pourtant, la plupart des adultes en France n’en mangent pas assez par rapport aux repères officiels.",
+   "Les fibres sont la partie des végétaux que ton intestin grêle ne digère pas. On en trouve dans les légumes, les fruits, les légumineuses, les céréales complètes et les oléagineux. Elles donnent du volume à l’assiette, ralentissent souvent la digestion et favorisent un transit régulier.",
+   "Les grandes études d’observation associent une consommation élevée de fibres à un risque plus faible de plusieurs maladies chroniques. Une association ne prouve pas à elle seule que les fibres en sont la cause, mais l’ensemble des données est jugé solide.",
+   "Si tu en ajoutes trop d’un coup, tu peux avoir des ballonnements et des gaz, et voir la balance monter un peu à cause du contenu digestif. Ce n’est pas de la graisse.",
+   "À appliquer : ajoute une portion de légumes ou de légumineuses à un repas par jour pendant une semaine, puis une autre la semaine suivante, en buvant suffisamment."
+  ],
+  "s": [
+   "ANSES, actualisation des repères alimentaires du PNNS, 2016",
+   "ANSES, étude individuelle nationale des consommations alimentaires INCA 3, 2017",
+   "Reynolds et al., The Lancet, 2019, revues systématiques et méta-analyses sur la qualité des glucides et les fibres"
+  ]
+ },
+ {
+  "id": "K028",
+  "r": "Entraînement",
+  "type": "quiz",
+  "min": 1,
+  "t": "Le bon temps de repos",
+  "q": "Sur les gros exercices, quel temps de repos entre les séries est souvent le plus adapté pour progresser en force et en muscle ?",
+  "o": [
+   "30 secondes maximum",
+   "Le moins possible pour transpirer",
+   "Aucun repos, en enchaînant",
+   "Environ 2 minutes ou plus"
+  ],
+  "ok": 3,
+  "e": "Avec des repos plus longs, tu gardes en général plus de répétitions sur les séries suivantes, ce qui aide la progression. Sur les petits exercices d’isolation, des repos plus courts peuvent suffire. Le bon repos est celui qui te permet de refaire une série de qualité.",
+  "s": [
+   "Schoenfeld et al., Journal of Strength and Conditioning Research, 2016, essai contrôlé sur la durée des repos",
+   "Grgic et al., Sports Medicine, 2018, revue systématique sur la durée des repos et l’hypertrophie"
+  ]
+ },
+ {
+  "id": "K029",
+  "r": "Corps",
+  "type": "article",
+  "min": 2,
+  "t": "Le stress peut aussi se voir sur la balance",
+  "p": [
+   "Semaine difficile, alimentation identique, et pourtant ton poids stagne ou monte ? Le stress peut y être pour quelque chose, mais rarement de façon directe.",
+   "Chez beaucoup de personnes, une période de stress modifie l’appétit : plus de grignotage pour certains, moins de faim pour d’autres. Elle peut aussi dégrader le sommeil, réduire les mouvements spontanés de la journée et perturber le transit. Chacun de ces effets peut faire varier la balance à court terme.",
+   "On parle souvent du cortisol, une hormone liée au stress, et de la rétention d’eau. Ce mécanisme existe, mais on connaît mal son poids réel sur la balance au quotidien. Mieux vaut ne pas tout lui attribuer.",
+   "Une hausse pendant une période stressante n’est donc pas forcément de la graisse. Elle vient souvent d’un mélange de facteurs que tu peux observer.",
+   "À appliquer : ajoute dans ton suivi quotidien une note de stress de 1 à 5. Après quelques semaines, regarde si tes variations de poids, de faim ou de sommeil suivent tes périodes chargées. Si le stress devient envahissant, parles-en à un médecin."
+  ],
+  "s": [
+   "Torres & Nowson, Nutrition, 2007, revue sur le stress et le comportement alimentaire",
+   "Adam & Epel, Physiology & Behavior, 2007, revue sur le stress, l’alimentation et le système de récompense"
+  ]
+ },
+ {
+  "id": "K030",
+  "r": "Sommeil",
+  "type": "astuce",
+  "min": 1,
+  "t": "Ton café de l’après-midi peut te suivre au lit",
+  "p": [
+   "La caféine peut rester active plusieurs heures dans l’organisme, et la sensibilité varie beaucoup d’une personne à l’autre. Même si tu t’endors facilement, elle peut rendre ton sommeil plus léger sans que tu t’en rendes compte.",
+   "À appliquer : pendant deux semaines, arrête le café, le thé et les boissons énergisantes au moins six heures avant ton coucher, et note comment tu te sens au réveil. Compare ensuite avec tes habitudes."
+  ],
+  "s": [
+   "Drake et al., Journal of Clinical Sleep Medicine, 2013, essai contrôlé sur la caféine prise 0, 3 et 6 heures avant le coucher"
+  ]
+ },
+ {
+  "id": "K031",
+  "r": "Nutrition",
+  "type": "quiz",
+  "min": 1,
+  "t": "Bois-tu assez ?",
+  "q": "Quel repère simple t’aide le mieux à savoir si tu bois assez au quotidien ?",
+  "o": [
+   "Ne boire que quand tu as très soif",
+   "Boire 5 litres par jour",
+   "Une urine jaune pâle la plupart du temps",
+   "Finir ta gourde avant midi"
+  ],
+  "ok": 2,
+  "e": "Une urine jaune pâle est un repère pratique, mais imparfait : certains aliments peuvent changer sa couleur. Tes besoins varient avec la chaleur, l’activité et ton gabarit. L’eau contenue dans les aliments compte aussi dans tes apports.",
+  "s": [
+   "EFSA, Scientific Opinion on Dietary Reference Values for water, 2010"
+  ]
+ },
+ {
+  "id": "K032",
+  "r": "Entraînement",
+  "type": "article",
+  "min": 2,
+  "t": "Tu stagnes ? Regarde d’abord autour de la barre",
+  "p": [
+   "Quand les charges ne montent plus, le premier réflexe est souvent de changer de programme. Pourtant, la cause se trouve fréquemment ailleurs.",
+   "Ta progression dépend aussi de ce qui se passe hors de la salle : sommeil, alimentation suffisante, stress et régularité. Une semaine de nuits courtes ou une période où tu manges moins peut suffire à freiner tes performances, sans que ton programme soit en cause.",
+   "Vérifie ensuite tes mesures. Est-ce que tu notes vraiment tes charges et tes répétitions ? Sans trace écrite, une stagnation peut n’être qu’une impression. Et si ta technique change d’une séance à l’autre, les comparaisons deviennent trompeuses.",
+   "Si tout cela est en place depuis plusieurs semaines, ajuster le programme a du sens : changer la fourchette de répétitions ou le volume, ou prévoir une semaine plus légère pour récupérer. Ces leviers sont courants, mais aucun ne fonctionne pour tout le monde.",
+   "À appliquer : avant de changer quoi que ce soit, fais le point sur tes quatre dernières semaines (sommeil, alimentation, régularité, charges notées). Ensuite, modifie un seul paramètre à la fois."
+  ],
+  "s": [
+   "ACSM, Position Stand « Progression Models in Resistance Training for Healthy Adults », Medicine & Science in Sports & Exercise, 2009",
+   "Fullagar et al., Sports Medicine, 2015, revue sur le sommeil et la performance sportive"
+  ]
+ },
+ {
+  "id": "K033",
+  "r": "Corps",
+  "type": "astuce",
+  "min": 1,
+  "t": "Mesure ta taille toujours de la même façon",
+  "p": [
+   "Ton tour de taille peut varier sensiblement selon l’endroit mesuré, l’heure, ta respiration ou un repas récent. Sans méthode fixe, tu compares des chiffres qui ne disent pas grand-chose.",
+   "À appliquer : mesure le matin, à jeun, après être passé aux toilettes, debout, à la fin d’une expiration normale. Prends toujours le même repère, par exemple celui de l’OMS : à mi-distance entre la dernière côte et le haut de la hanche. Une mesure toutes les une à deux semaines suffit souvent."
+  ],
+  "s": [
+   "OMS, Waist Circumference and Waist-Hip Ratio: Report of a WHO Expert Consultation, 2008"
+  ]
+ },
+ {
+  "id": "K034",
+  "r": "Matériel",
+  "type": "quiz",
+  "min": 1,
+  "t": "Ce que change une bande élastique",
+  "q": "Pourquoi une bande élastique ajoutée à un exercice change-t-elle la difficulté au cours du mouvement ?",
+  "o": [
+   "Elle allège la charge partout",
+   "Sa résistance augmente à mesure qu’elle s’étire",
+   "Elle supprime le travail des muscles stabilisateurs",
+   "Elle remplace l’échauffement"
+  ],
+  "ok": 1,
+  "e": "Plus la bande s’étire, plus elle résiste. L’exercice devient donc plus dur en fin de mouvement, là où tu es souvent le plus fort. En moyenne, les études qui comparent les bandes aux charges classiques trouvent des résultats proches : c’est un outil de plus, pas une méthode supérieure.",
+  "s": [
+   "Lopes et al., SAGE Open Medicine, 2019, revue systématique et méta-analyse bandes élastiques vs résistance classique – à vérifier"
+  ]
+ },
+ {
+  "id": "K035",
+  "r": "Nutrition",
+  "type": "astuce",
+  "min": 1,
+  "t": "Répartis tes protéines sur la journée",
+  "p": [
+   "Beaucoup de gens mangent peu de protéines le matin et à midi, puis beaucoup le soir. La quantité totale de la journée compte le plus, mais les répartir sur plusieurs repas est une stratégie raisonnable et facile à appliquer.",
+   "À appliquer : vérifie que chacun de tes repas principaux contient une vraie source de protéines (œufs, produits laitiers, viande, poisson, tofu, légumineuses). Commence par le repas qui en manque le plus."
+  ],
+  "s": [
+   "Jäger et al., Journal of the International Society of Sports Nutrition, 2017, prise de position de l’ISSN sur les protéines et l’exercice"
+  ]
+ },
+ {
+  "id": "K036",
+  "r": "Mindset",
+  "type": "citation",
+  "t": "Rester",
+  "p": [
+   "Ton corps change moins vite que ton envie de le voir changer, mais il change si tu tiens bon."
+  ],
+  "s": [
+   "Citation originale NEYKRA"
+  ]
+ },
+ {
+  "id": "K037",
+  "r": "Corps",
+  "type": "quiz",
+  "min": 1,
+  "t": "La balance du lendemain de soirée",
+  "q": "Après une soirée arrosée, ta balance affiche parfois moins le lendemain. Pourquoi ?",
+  "o": [
+   "Surtout une perte d’eau",
+   "L’alcool fait fondre la graisse",
+   "Tu as gagné du muscle",
+   "La balance est plus précise le matin"
+  ],
+  "ok": 0,
+  "e": "L’alcool fait uriner davantage et peut te déshydrater, ce qui entraîne une baisse temporaire. Elle disparaît en général une fois que tu t’es réhydraté, et le poids peut même remonter ensuite si le repas était copieux et salé. Ça n’a rien à voir avec une perte de graisse.",
+  "s": [
+   "Polhuis et al., Nutrients, 2017, étude sur l’effet diurétique des boissons alcoolisées – à vérifier"
+  ]
+ },
+ {
+  "id": "K038",
+  "r": "Entraînement",
+  "type": "astuce",
+  "min": 1,
+  "t": "Tes pas comptent même les jours sans séance",
+  "p": [
+   "Une séance d’une heure ne représente qu’une petite partie de ta journée. Le reste de ton activité, comme la marche, pèse souvent plus qu’on ne le croit dans ta dépense quotidienne, et varie beaucoup d’une personne à l’autre.",
+   "À appliquer : regarde ta moyenne de pas sur une semaine. Essaie d’ajouter environ 1 000 pas par jour à cette moyenne et tiens ce niveau quelques semaines avant d’augmenter encore."
+  ],
+  "s": [
+   "Paluch et al., The Lancet Public Health, 2022, méta-analyse sur le nombre de pas quotidiens et la mortalité",
+   "Levine, Best Practice & Research Clinical Endocrinology & Metabolism, 2002, revue sur la dépense liée à l’activité hors exercice (NEAT)"
+  ]
+ },
+ {
+  "id": "K039",
+  "r": "Sommeil",
+  "type": "article",
+  "min": 2,
+  "t": "La sieste courte, un outil sous-estimé",
+  "p": [
+   "Faire la sieste, ce n’est pas de la paresse. Chez beaucoup d’adultes, une sieste courte améliore la vigilance pour le reste de la journée.",
+   "Les études en laboratoire montrent qu’une sieste d’environ 10 à 20 minutes améliore souvent l’éveil et l’attention, sans trop de sensation de lourdeur au réveil. Si elle dure plus longtemps, tu peux entrer en sommeil profond et te réveiller engourdi pendant un moment.",
+   "Elle peut aussi aider si tu travailles en horaires décalés ou si ta nuit a été courte. Elle complète le sommeil de nuit, elle ne le remplace pas.",
+   "Attention : chez certaines personnes, une sieste trop tardive rend l’endormissement plus difficile. Et si tu as besoin de faire la sieste tous les jours de façon irrésistible alors que tes nuits sont suffisantes, parles-en à un médecin.",
+   "À appliquer : si tu en ressens le besoin, essaie une sieste de 15 à 20 minutes assez tôt dans ta journée d’éveil, avec un réveil. Observe pendant une semaine l’effet sur ton énergie et sur tes nuits."
+  ],
+  "s": [
+   "Brooks & Lack, Sleep, 2006, étude comparant des siestes de 5, 10, 20 et 30 minutes",
+   "Ruggiero & Redeker, Biological Research for Nursing, 2014, revue sur les siestes chez les travailleurs postés – à vérifier"
+  ]
+ },
+ {
+  "id": "K040",
+  "r": "Entraînement",
+  "type": "article",
+  "min": 2,
+  "t": "Amplitude complète : une règle avec des nuances",
+  "p": [
+   "« Descends jusqu’en bas » est un bon conseil par défaut. Mais la recherche récente nuance l’idée qu’une amplitude complète serait toujours supérieure.",
+   "L’amplitude, c’est la distance parcourue par l’articulation pendant le mouvement. En général, travailler sur une grande amplitude donne des résultats au moins équivalents à une amplitude partielle pour la force et le muscle, et te rend fort dans plus de positions.",
+   "Plusieurs études récentes suggèrent que la partie du mouvement où le muscle est le plus étiré serait particulièrement intéressante pour la prise de muscle. Ces données sont prometteuses mais encore limitées : pas de quoi bouleverser ton entraînement.",
+   "Le vrai piège est ailleurs. Raccourcir le mouvement pour soulever plus lourd rend souvent ta progression difficile à mesurer, et peut masquer un manque de mobilité ou de contrôle.",
+   "À appliquer : sur chaque exercice, choisis la plus grande amplitude que tu contrôles sans douleur ni compensation. Garde-la identique d’une séance à l’autre pour comparer tes charges honnêtement."
+  ],
+  "s": [
+   "Pallarés et al., Scandinavian Journal of Medicine & Science in Sports, 2021, revue systématique et méta-analyse sur l’amplitude de mouvement",
+   "Schoenfeld & Grgic, SAGE Open Medicine, 2020, revue sur l’amplitude et les adaptations musculaires – à vérifier"
+  ]
  }
 ]
