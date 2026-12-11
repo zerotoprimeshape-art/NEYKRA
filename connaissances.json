@@ -1085,5 +1085,261 @@
   "s": [
    "Strathern, « Improving ratings: audit in the British University system », European Review, 1997 (formulation de la loi de Goodhart)"
   ]
+ },
+ {
+  "id": "K071",
+  "r": "Nutrition",
+  "type": "article",
+  "min": 2,
+  "t": "Quand la perte de poids ralentit",
+  "p": [
+   "Tu perdais du poids régulièrement, puis plus rien depuis deux ou trois semaines ? Ce n’est pas forcément que tu fais quelque chose de travers.",
+   "En perdant du poids, ton corps dépense un peu moins d’énergie. Un corps plus léger demande moins d’énergie pour bouger, et beaucoup de gens bougent moins sans s’en rendre compte quand ils mangent moins. L’écart entre ce que tu manges et ce que tu dépenses se réduit donc peu à peu.",
+   "Ton métabolisme s’adapte aussi en partie, mais l’ampleur de cet effet varie selon les personnes et fait encore débat. Pas besoin d’imaginer un métabolisme « cassé » : ce n’est pas ce que montrent les études.",
+   "Avant de parler de plateau, regarde ta tendance sur au moins deux ou trois semaines. Pendant quelques jours, une rétention d’eau peut cacher une vraie perte.",
+   "À appliquer : si la tendance est vraiment stable, commence par le levier le plus simple. Vérifie tes portions, puis tes pas quotidiens, avant de réduire encore ce que tu manges."
+  ],
+  "s": [
+   "Hall et al., The Lancet, 2011, modélisation de l’effet d’un changement d’apport énergétique sur le poids",
+   "Rosenbaum & Leibel, International Journal of Obesity, 2010, revue sur l’adaptation de la dépense énergétique après une perte de poids"
+  ]
+ },
+ {
+  "id": "K072",
+  "r": "Entraînement",
+  "type": "quiz",
+  "min": 1,
+  "t": "Lourd ou léger pour le muscle ?",
+  "q": "Pour prendre du muscle, faut-il forcément soulever lourd avec peu de répétitions ?",
+  "o": [
+   "Oui, au-delà de 6 répétitions, ça ne sert à rien",
+   "Oui, seules les charges maximales comptent",
+   "Non, seules les séries longues comptent",
+   "Non, lourd ou léger peut marcher si l’effort est suffisant"
+  ],
+  "ok": 3,
+  "e": "Les méta-analyses montrent une prise de muscle comparable avec des charges lourdes ou plus légères, à condition de pousser les séries assez près de l’échec. Les charges lourdes restent plus efficaces pour développer la force maximale.",
+  "s": [
+   "Schoenfeld et al., Journal of Strength and Conditioning Research, 2017, méta-analyse charges lourdes vs légères"
+  ]
+ },
+ {
+  "id": "K073",
+  "r": "Corps",
+  "type": "astuce",
+  "min": 1,
+  "t": "En voyage, ta balance voyage aussi",
+  "p": [
+   "Après un voyage, le poids monte souvent temporairement. Plusieurs causes s’additionnent : transit plus lent, repas plus salés, moins de mouvement, et parfois déshydratation pendant le trajet puis réhydratation à l’arrivée. En général, ce n’est pas de la graisse.",
+   "À appliquer : pendant le voyage, bois régulièrement, marche dès que tu peux et garde des légumes ou des fruits à chaque repas. Au retour, attends quelques jours de routine avant de juger ta pesée."
+  ],
+  "s": [
+   "Effets du voyage sur le transit et l’hydratation : données générales de physiologie – à vérifier",
+   "OMS, Lignes directrices sur l’apport en sodium chez l’adulte et l’enfant, 2012"
+  ]
+ },
+ {
+  "id": "K074",
+  "r": "Nutrition",
+  "type": "quiz",
+  "min": 1,
+  "t": "Boire plus, gonfler plus ?",
+  "q": "Boire beaucoup d’eau fait-il gonfler ou retenir de l’eau ?",
+  "o": [
+   "Non, en général les reins éliminent le surplus",
+   "Oui, chaque verre s’ajoute durablement au poids",
+   "Oui, surtout le soir",
+   "Seulement avec l’eau gazeuse"
+  ],
+  "ok": 0,
+  "e": "Chez une personne en bonne santé, les reins s’adaptent à ce que tu bois : boire davantage fait surtout uriner davantage. Le poids peut varier juste après avoir bu, mais ça ne dure pas. En cas de maladie du cœur ou des reins, suis l’avis de ton médecin.",
+  "s": [
+   "EFSA, Scientific Opinion on Dietary Reference Values for water, 2010"
+  ]
+ },
+ {
+  "id": "K075",
+  "r": "Sommeil",
+  "type": "article",
+  "min": 2,
+  "t": "Moins tu dors, plus tu as faim",
+  "p": [
+   "Après une nuit courte, tu as plus envie de grignoter ? Ce n’est pas seulement un manque de volonté.",
+   "Des études en laboratoire montrent qu’après un manque de sommeil, on mange souvent davantage le lendemain, surtout des aliments très caloriques. On a aussi observé des changements dans les hormones de l’appétit, mais leur rôle exact reste discuté.",
+   "La fatigue joue aussi. Plus de temps éveillé, c’est plus d’occasions de manger, et moins d’énergie pour cuisiner ou résister à une envie.",
+   "Ce n’est donc pas toujours ton alimentation qu’il faut corriger en premier. Parfois, mieux dormir est le moyen le plus efficace de mieux manger.",
+   "À appliquer : après une nuit courte, prévois à l’avance un repas simple et rassasiant, avec des protéines et des légumes, et garde les tentations hors de portée ce jour-là."
+  ],
+  "s": [
+   "Al Khatib et al., European Journal of Clinical Nutrition, 2017, revue systématique et méta-analyse sur la privation de sommeil et l’apport alimentaire",
+   "Spiegel et al., Annals of Internal Medicine, 2004, étude sur la privation de sommeil et les hormones de l’appétit"
+  ]
+ },
+ {
+  "id": "K076",
+  "r": "Entraînement",
+  "type": "article",
+  "min": 2,
+  "t": "Le cardio ne détruit pas tes muscles",
+  "p": [
+   "« Le cardio fait fondre le muscle » : l’idée a la vie dure, mais les données récentes sont plutôt rassurantes.",
+   "Faire de la musculation et de l’endurance en parallèle s’appelle l’entraînement concurrent. Les premières études suggéraient que l’endurance freinait les gains de muscle et de force. Les méta-analyses plus récentes montrent en général que, chez la plupart des gens, ni la prise de muscle ni la force maximale ne sont nettement freinées.",
+   "Une exception semble plus solide : la puissance explosive, par exemple pour les sauts, peut moins bien progresser quand le volume d’endurance est élevé.",
+   "Le cardio a aussi ses propres bénéfices pour le cœur et la santé en général, et l’OMS le recommande.",
+   "À appliquer : si tu fais les deux le même jour, commence par ce qui compte le plus pour toi. Si possible, laisse quelques heures entre une séance lourde de jambes et un cardio intense."
+  ],
+  "s": [
+   "Schumann et al., Sports Medicine, 2022, revue systématique et méta-analyse sur l’entraînement concurrent",
+   "Wilson et al., Journal of Strength and Conditioning Research, 2012, méta-analyse sur l’entraînement concurrent",
+   "OMS, Lignes directrices sur l’activité physique et la sédentarité, 2020"
+  ]
+ },
+ {
+  "id": "K077",
+  "r": "Matériel",
+  "type": "astuce",
+  "min": 1,
+  "t": "Les bandes de poignet ne sont pas des sangles",
+  "p": [
+   "Les bandes de poignet servent à garder le poignet aligné sur les mouvements de poussée, comme le développé couché ou le développé militaire. Contrairement aux sangles de tirage, elles ne t’aident pas à tenir la barre. Les études sur leur effet restent rares.",
+   "À appliquer : réserve-les à tes séries lourdes si ton poignet a tendance à se plier vers l’arrière, et travaille aussi la position de ta prise."
+  ],
+  "s": [
+   "Peu d’études spécifiques sur les bandes de poignet en musculation – à vérifier"
+  ]
+ },
+ {
+  "id": "K078",
+  "r": "Nutrition",
+  "type": "quiz",
+  "min": 1,
+  "t": "« Sans sucres ajoutés »",
+  "q": "Que signifie la mention « sans sucres ajoutés » sur un produit ?",
+  "o": [
+   "Le produit ne contient aucun sucre",
+   "Le produit est forcément peu calorique",
+   "Aucun sucre n’a été ajouté, mais il peut en contenir naturellement",
+   "Le produit convient à tous les régimes"
+  ],
+  "ok": 2,
+  "e": "Cette mention interdit d’ajouter des sucres ou des ingrédients utilisés pour sucrer. Le produit peut quand même contenir des sucres naturels, par exemple ceux des fruits ou du lait. Regarde la ligne « dont sucres » du tableau nutritionnel.",
+  "s": [
+   "Règlement (CE) n° 1924/2006 concernant les allégations nutritionnelles et de santé, annexe"
+  ]
+ },
+ {
+  "id": "K079",
+  "r": "Mindset",
+  "type": "article",
+  "min": 2,
+  "t": "Le piège du tout ou rien",
+  "p": [
+   "« J’ai mangé une part de gâteau, ma journée est fichue. » Cette pensée fait souvent plus de dégâts que le gâteau lui-même.",
+   "Les psychologues appellent ça la pensée dichotomique : tout est soit parfait, soit raté, sans nuance. Des études d’observation l’associent à une reprise de poids plus importante après un régime. C’est une association, pas une preuve de cause, mais le mécanisme est facile à comprendre : un petit écart devient un prétexte pour tout lâcher.",
+   "Une transformation durable ressemble rarement à une ligne droite. Ce qui compte, c’est la part de bons choix sur plusieurs semaines, pas l’absence totale d’erreurs.",
+   "Le même piège existe à l’entraînement : une séance manquée ne rend pas toute la semaine inutile.",
+   "À appliquer : remplace « parfait ou raté » par une échelle. Chaque soir, note ta journée de 1 à 5 plutôt qu’en réussite ou échec, et vise une moyenne correcte sur la semaine."
+  ],
+  "s": [
+   "Palascha, van Kleef, van Trijp, Journal of Health Psychology, 2015, étude d’observation sur la pensée dichotomique et le maintien du poids"
+  ]
+ },
+ {
+  "id": "K080",
+  "r": "Corps",
+  "type": "article",
+  "min": 2,
+  "t": "Tu ne choisis pas où tu perds",
+  "p": [
+   "Des abdos tous les jours pour faire fondre le ventre ? L’idée paraît logique, mais les études ne la confirment pas.",
+   "La perte de graisse localisée, c’est l’idée qu’entraîner une zone fait perdre la graisse juste au-dessus. Plusieurs essais contrôlés n’ont pas trouvé plus de perte sur la zone entraînée que sur le reste du corps. Quelques études suggèrent un petit effet local, mais leurs résultats se contredisent.",
+   "En général, la graisse se perd sur l’ensemble du corps, dans un ordre qui dépend notamment de ta génétique, de ton sexe et de ton âge. Chez certaines personnes, le ventre fait partie des zones qui changent le plus lentement.",
+   "Les abdominaux restent utiles pour renforcer le tronc. Mais ils ne remplacent ni une alimentation adaptée, ni un entraînement de tout le corps.",
+   "À appliquer : garde tes exercices de gainage pour renforcer ton tronc, et suis tes progrès sur l’ensemble du corps : tour de taille, photos et performances."
+  ],
+  "s": [
+   "Vispute et al., Journal of Strength and Conditioning Research, 2011, essai contrôlé sur l’entraînement abdominal",
+   "Ramírez-Campillo et al., Journal of Strength and Conditioning Research, 2013, essai sur l’entraînement localisé"
+  ]
+ },
+ {
+  "id": "K081",
+  "r": "Sommeil",
+  "type": "quiz",
+  "min": 1,
+  "t": "Rattraper son sommeil le week-end",
+  "q": "Dormir beaucoup le week-end compense-t-il complètement une semaine de nuits courtes ?",
+  "o": [
+   "Oui, entièrement",
+   "Pas complètement, selon les études",
+   "Oui, si tu dors plus de 12 heures",
+   "Non, le sommeil ne se rattrape jamais"
+  ],
+  "ok": 1,
+  "e": "Dormir plus le week-end aide en partie. Mais une étude contrôlée a montré que ça ne suffisait pas à corriger certains effets d’une semaine de manque de sommeil sur le métabolisme. Dormir de façon régulière en semaine reste plus efficace que rattraper.",
+  "s": [
+   "Depner et al., Current Biology, 2019, essai contrôlé sur le sommeil de récupération du week-end"
+  ]
+ },
+ {
+  "id": "K082",
+  "r": "Entraînement",
+  "type": "astuce",
+  "min": 1,
+  "t": "Note tes séances",
+  "p": [
+   "Sans trace écrite, tu te fies à ta mémoire, et elle arrondit souvent. En notant tes charges, tes répétitions et tes sensations, tu sais si tu progresses vraiment et quand ajuster.",
+   "À appliquer : après chaque exercice, note la charge, les répétitions de chaque série et un mot sur la difficulté. Avant la séance suivante, relis la précédente et fixe-toi un objectif précis."
+  ],
+  "s": [
+   "ACSM, Position Stand « Progression Models in Resistance Training for Healthy Adults », Medicine & Science in Sports & Exercise, 2009"
+  ]
+ },
+ {
+  "id": "K083",
+  "r": "Matériel",
+  "type": "quiz",
+  "min": 1,
+  "t": "À quoi sert la magnésie ?",
+  "q": "À quoi sert principalement la magnésie (la craie blanche) en musculation ?",
+  "o": [
+   "À absorber la transpiration pour mieux tenir la barre",
+   "À renforcer les tendons",
+   "À remplacer l’échauffement des mains",
+   "À augmenter la force des muscles"
+  ],
+  "ok": 0,
+  "e": "La magnésie absorbe l’humidité des mains et améliore l’adhérence, ce qui aide surtout sur les tirages lourds. Elle n’a aucun effet sur les muscles. Certaines salles l’interdisent ou la limitent : renseigne-toi avant.",
+  "s": [
+   "Effet de la magnésie sur l’adhérence : études en escalade – à vérifier"
+  ]
+ },
+ {
+  "id": "K084",
+  "r": "Nutrition",
+  "type": "astuce",
+  "min": 1,
+  "t": "Prépare avant d’avoir faim",
+  "p": [
+   "Quand tu choisis quoi manger en ayant faim et sans rien de prêt, tu vas souvent vers le plus rapide. Des études d’observation associent la planification des repas à une alimentation de meilleure qualité.",
+   "À appliquer : choisis un moment fixe dans la semaine pour prévoir tes repas principaux, et cuisine une base (protéine, féculent, légumes) en plusieurs portions."
+  ],
+  "s": [
+   "Ducrot et al., International Journal of Behavioral Nutrition and Physical Activity, 2017, étude d’observation NutriNet-Santé sur la planification des repas"
+  ]
+ },
+ {
+  "id": "K085",
+  "r": "Entraînement",
+  "type": "astuce",
+  "min": 1,
+  "t": "Contrôle la descente, sans compter les secondes",
+  "p": [
+   "Laisser tomber la charge en descente réduit le contrôle, et souvent l’amplitude. Mais inutile de compter des secondes très lentes : une méta-analyse a trouvé une prise de muscle similaire sur une large plage de vitesses d’exécution. Les répétitions extrêmement lentes semblaient même moins efficaces.",
+   "À appliquer : descends de façon contrôlée, sans rebond, et remonte avec intention. Garde le même rythme d’une séance à l’autre pour pouvoir comparer tes charges."
+  ],
+  "s": [
+   "Schoenfeld, Ogborn, Krieger, Sports Medicine, 2015, méta-analyse sur la durée des répétitions et l’hypertrophie"
+  ]
  }
 ]
