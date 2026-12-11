@@ -228,43 +228,104 @@
   function blocSavoir() {
     if (!T.kn && !T.knCharge) {
       T.knCharge = true;
-      fetch('connaissances.json?z=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (a) { T.kn = a; }).catch(function () { T.knErr = true; }).then(function () { T.knCharge = false; dessiner(); });
+      var p1 = fetch('connaissances.json?z=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.json(); });
+      var p2 = api({ a: 'coach_kn_get' }).then(function (j) { return j.d || {}; }).catch(function () { return null; });
+      Promise.all([p1, p2]).then(function (r) {
+        T.kn = r[0]; T.knS = r[1] || {}; T.knSErr = (r[1] === null);
+        if (!T.knSErr && !Object.keys(T.knS).length) {
+          try {
+            var lo = JSON.parse(localStorage.getItem('nk_kn_tri') || '{}');
+            Object.keys(lo).forEach(function (id) { var q = lo[id] || {}; if (q.s || q.n) { T.knS[id] = { st: q.s === 'x' ? 's' : (q.s || ''), n: q.n || '' }; sauver(id); } });
+          } catch (e) {}
+        }
+      }).catch(function () { T.knErr = true; }).then(function () { T.knCharge = false; dessiner(); });
     }
-    function triLire() { try { return JSON.parse(localStorage.getItem('nk_kn_tri') || '{}'); } catch (e) { return {}; } }
-    function triEcrire(t) { try { localStorage.setItem('nk_kn_tri', JSON.stringify(t)); } catch (e) {} }
-    var LAB = { g: '✅ Garder', m: '✏️ Modifier', x: '🗑️ Supprimer' }, COUL = { g: '#22c55e', m: '#f59e0b', x: '#e5484d' };
-    function majBoutons(d, st) { Array.prototype.forEach.call(d.querySelectorAll('[data-s]'), function (b) { var on = b.dataset.s === st; b.style.background = on ? COUL[b.dataset.s] : ''; b.style.color = on ? '#000' : ''; }); var p = d.querySelector('[data-pt]'); if (p) p.textContent = st ? LAB[st] : '⚪ Pas encore trié'; }
-    function majCompteur() { var t = triLire(), c = { g: 0, m: 0, x: 0 }, n = (T.kn || []).length, k; (T.kn || []).forEach(function (x) { var s = (t[x.id] || {}).s; if (c[s] != null) c[s]++; }); var e = document.getElementById('kn-cpt'); if (e) e.textContent = '✅ ' + c.g + ' · ✏️ ' + c.m + ' · 🗑️ ' + c.x + ' · ⚪ ' + (n - c.g - c.m - c.x) + ' non triés'; }
-    window.nkTri = function (id, st, el) { var t = triLire(); t[id] = t[id] || {}; t[id].s = (t[id].s === st ? '' : st); triEcrire(t); var d = el.closest('details'); if (d) majBoutons(d, t[id].s); majCompteur(); };
-    window.nkNote = function (id, v) { var t = triLire(); t[id] = t[id] || {}; t[id].n = v; triEcrire(t); };
+    var LAB = { g: '✅ Garder', m: '✏️ Modifier', s: '🗑️ Supprimer' }, COUL = { g: '#22c55e', m: '#f59e0b', s: '#e5484d' };
+    function Sx(id) { return (T.knS || {})[id] || {}; }
+    function eff(x) { var e = Sx(x.id).ed; if (!e) return x; var o = {}, k; for (k in x) o[k] = x[k]; for (k in e) o[k] = e[k]; return o; }
+    function msg(t) { var m = document.getElementById('kn-m'); if (m) m.textContent = t; }
+    function sauver(id) {
+      var e = T.knS[id];
+      if (e && !e.st && !e.n && !e.ed) { delete T.knS[id]; e = null; }
+      return api({ a: 'coach_kn_set', id: id, e: e || null }).then(function () { msg('✔ Enregistré'); }).catch(function () { msg('⚠️ Échec de l’enregistrement : réessaie.'); });
+    }
+    function majBoutons(d, st) { Array.prototype.forEach.call(d.querySelectorAll('[data-s]'), function (b) { var on = b.dataset.s === st; b.style.background = on ? COUL[b.dataset.s] : ''; b.style.color = on ? '#000' : ''; }); var p = d.querySelector('[data-pt]'); if (p) p.textContent = st ? LAB[st] : '⚪ Pas encore trié'; var e = d.querySelector('[data-env]'); if (e) e.textContent = st === 'g' ? '· 🟢 envoyé aux clients' : '· non envoyé'; }
+    function majCompteur() { var c = { g: 0, m: 0, s: 0 }, n = (T.kn || []).length; (T.kn || []).forEach(function (x) { var s = Sx(x.id).st; if (c[s] != null) c[s]++; }); var e = document.getElementById('kn-cpt'); if (e) e.textContent = '✅ ' + c.g + ' · ✏️ ' + c.m + ' · 🗑️ ' + c.s + ' · ⚪ ' + (n - c.g - c.m - c.s) + ' non triés'; }
+    window.nkTri = function (id, st, el) {
+      if (T.knSErr) { msg('⚠️ Le serveur ne répond pas : recharge la page.'); return; }
+      var e = T.knS[id] = T.knS[id] || {}; e.st = (e.st === st ? '' : st); var d = el.closest('details'); if (d) majBoutons(d, e.st); majCompteur(); sauver(id);
+    };
+    window.nkNote = function (id, v) { if (T.knSErr) return; var e = T.knS[id] = T.knS[id] || {}; e.n = v; clearTimeout(T.knTm); T.knTm = setTimeout(function () { sauver(id); }, 900); };
     window.nkFiltre = function (v) { T.kns = v; dessiner(); };
+    window.nkEd = function (id) { T.knO = id; T.knE = id; dessiner(); };
+    window.nkEdAnnuler = function () { T.knE = null; dessiner(); };
+    window.nkEdPar = function (el) { var r = el.parentNode; r.parentNode.removeChild(r); };
+    function ligne(t) { return '<div style="display:flex;gap:6px;margin:6px 0"><textarea rows="4" class="kn-p" style="flex:1;box-sizing:border-box">' + esc(t) + '</textarea><button class="s" onclick="window.nkEdPar(this)" style="min-height:44px">🗑️</button></div>'; }
+    window.nkEdAjout = function (id) { var z = document.getElementById('kn-pp-' + id); if (z) z.insertAdjacentHTML('beforeend', ligne('')); };
+    window.nkEdOrig = function (id) { if (T.knSErr) return; var e = T.knS[id]; if (e) delete e.ed; T.knE = null; sauver(id); dessiner(); };
+    window.nkEdSave = function (id) {
+      if (T.knSErr) { msg('⚠️ Le serveur ne répond pas : recharge la page.'); return; }
+      var f = document.getElementById('kn-ed-' + id); if (!f) return;
+      var base = (T.kn || []).filter(function (x) { return x.id === id; })[0] || {}, ed = {}, v = function (s) { var e = f.querySelector(s); return e ? e.value.trim() : null; };
+      ed.t = v('.kn-t'); if (!ed.t) { msg('Le titre ne peut pas être vide.'); return; }
+      if (base.type === 'quiz') {
+        ed.q = v('.kn-q'); ed.e = v('.kn-e'); ed.o = Array.prototype.map.call(f.querySelectorAll('.kn-o'), function (i) { return i.value.trim(); });
+        var r = f.querySelector('input[name=kn-ok-' + id + ']:checked'); ed.ok = r ? parseInt(r.value, 10) : base.ok;
+        if (!ed.q || ed.o.length !== 4 || ed.o.some(function (o) { return !o; })) { msg('Question et 4 réponses obligatoires.'); return; }
+      } else {
+        ed.p = Array.prototype.map.call(f.querySelectorAll('.kn-p'), function (i) { return i.value.trim(); }).filter(function (t) { return t; });
+        if (!ed.p.length) { msg('Il faut au moins un paragraphe.'); return; }
+        ['a', 'vo', 'c'].forEach(function (k) { var z = v('.kn-' + k); if (z !== null) ed[k] = z; });
+      }
+      var e = T.knS[id] = T.knS[id] || {}; e.ed = ed; if (e.st !== 'g') e.st = 'm';
+      T.knE = null; sauver(id); dessiner();
+    };
     window.nkCopier = function () {
-      var t = triLire(), L = [];
-      (T.kn || []).forEach(function (x) { var q = t[x.id]; if (q && (q.s || q.n)) L.push(x.id + ' : ' + ({ g: 'GARDER', m: 'MODIFIER', x: 'SUPPRIMER' }[q.s] || 'non trié') + (q.n ? ' — ' + q.n : '')); });
-      var txt = L.join('\n'), m = document.getElementById('kn-m');
-      if (!txt) { if (m) m.textContent = 'Rien à copier : trie d’abord quelques contenus.'; return; }
-      var ok = function () { if (m) m.textContent = '📋 Tri copié (' + L.length + ' lignes). Colle-le dans la conversation avec Claude.'; };
+      var L = [];
+      (T.kn || []).forEach(function (x) { var q = Sx(x.id); if (q.st || q.n) L.push(x.id + ' : ' + ({ g: 'GARDER', m: 'MODIFIER', s: 'SUPPRIMER' }[q.st] || 'non trié') + (q.n ? ' — ' + q.n : '')); });
+      var txt = L.join('\n');
+      if (!txt) { msg('Rien à copier : trie d’abord quelques contenus.'); return; }
+      var ok = function () { msg('📋 Tri copié (' + L.length + ' lignes).'); };
       if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(ok).catch(function () { window.prompt('Copie ce texte :', txt); });
       else window.prompt('Copie ce texte :', txt);
     };
     var h = '<div class="bar"><h1>📚 Savoir (contenu du jour des clients)</h1></div>';
     if (!T.kn) return h + '<p class="lib">' + (T.knErr ? 'Contenus indisponibles.' : 'Chargement…') + '</p>';
-    var rub = {}, tri = triLire();
+    var rub = {};
     T.kn.forEach(function (x) { rub[x.r] = (rub[x.r] || 0) + 1; });
     var f = T.knf || '', fs = T.kns || '', ty = { citation: '🧠 Citation', article: '📖 Article', quiz: '❓ Quiz', astuce: '💡 Astuce' };
-    var nv = T.kn.filter(function (x) { return x.v === 1; }).length;
-    h += '<p class="lib">' + T.kn.length + ' contenus, dont ' + nv + ' validé(s) et envoyé(s) aux clients. Les autres ne sont envoyés à personne tant que tu ne les as pas validés.</p>' +
+    var nv = T.kn.filter(function (x) { return Sx(x.id).st === 'g'; }).length;
+    h += (T.knSErr ? '<p class="lib" style="color:#e5484d;font-weight:700">⚠️ Le serveur ne répond pas : ton tri ne peut pas être enregistré. Recharge la page.</p>' : '') +
+      '<p class="lib">' + T.kn.length + ' contenus, dont ' + nv + ' validé(s) (✅ Garder) et envoyé(s) aux clients. Tout le reste n’est envoyé à personne. Ton tri et tes modifications sont enregistrés sur le serveur : tu les retrouves sur tous tes appareils.</p>' +
       '<p class="lib" id="kn-cpt" style="font-weight:700"></p>' +
       '<select id="kn-f" class="ph-sel" style="margin:6px 0">' + '<option value="">Toutes les rubriques (' + T.kn.length + ')</option>' + Object.keys(rub).sort().map(function (r) { return '<option value="' + esc(r) + '"' + (f === r ? ' selected' : '') + '>' + esc(r) + ' (' + rub[r] + ')</option>'; }).join('') + '</select>' +
-      '<select class="ph-sel" style="margin:6px 0" onchange="window.nkFiltre(this.value)">' + [['', 'Tous les statuts'], ['-', 'Pas encore triés'], ['g', 'À garder'], ['m', 'À modifier'], ['x', 'À supprimer']].map(function (o) { return '<option value="' + o[0] + '"' + (fs === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select>' +
-      '<button class="p" style="width:100%;margin:6px 0 4px" onclick="window.nkCopier()">📋 Copier mon tri</button><p class="lib" id="kn-m" style="margin:0 0 10px"></p>';
-    T.kn.filter(function (x) { var s = (tri[x.id] || {}).s || ''; return (!f || x.r === f) && (!fs || (fs === '-' ? !s : s === fs)); }).forEach(function (x) {
-      var q = tri[x.id] || {}, corps = x.type === 'quiz' ? '<p style="margin:8px 0"><b>' + esc(x.q) + '</b></p><ol type="A" style="margin:0 0 8px;padding-left:22px">' + x.o.map(function (o, k) { return '<li style="margin:3px 0' + (k === x.ok ? ';font-weight:800;color:#4ade80' : '') + '">' + esc(o) + '</li>'; }).join('') + '</ol><p style="margin:0">' + esc(x.e) + '</p>'
-        : (x.p || []).map(function (t) { return '<p style="margin:8px 0 0">' + esc(t) + '</p>'; }).join('') + (x.a ? '<p style="margin:8px 0 0;font-weight:700">— ' + esc(x.a) + '</p>' : '') + (x.vo ? '<p class="lib" style="margin:4px 0 0;font-style:italic">' + esc(x.vo) + '</p>' : '') + (x.c ? '<p class="lib" style="margin:8px 0 0">Commentaire : ' + esc(x.c) + '</p>' : '');
-      var src = (x.s || []).length ? '<p class="lib" style="margin:10px 0 0">Sources (non visibles par les clients) : ' + x.s.map(esc).join(' · ') + '</p>' : '';
-      var btn = ['g', 'm', 'x'].map(function (k) { return '<button class="s" data-s="' + k + '" onclick="window.nkTri(\'' + esc(x.id) + '\',\'' + k + '\',this)" style="flex:1;min-height:44px;padding:4px' + (q.s === k ? ';background:' + COUL[k] + ';color:#000' : '') + '">' + LAB[k] + '</button>'; }).join('');
-      h += '<details style="background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:8px 0"><summary style="font-weight:700;font-size:15px">N° ' + esc(x.id) + ' · ' + esc(x.r) + ' · ' + (ty[x.type] || esc(x.type)) + '<br><span style="font-weight:400">' + esc(x.t) + '</span><br><span class="lib" data-pt>' + (q.s ? LAB[q.s] : '⚪ Pas encore trié') + '</span> <span class="lib">· ' + (x.v === 1 ? '🟢 envoyé aux clients' : 'non envoyé') + '</span></summary>' + corps + src +
-        '<div style="display:flex;gap:6px;margin-top:12px">' + btn + '</div><textarea rows="2" placeholder="Ta remarque (ce qui ne va pas, ce qu’il faut changer)" oninput="window.nkNote(\'' + esc(x.id) + '\',this.value)" style="width:100%;margin-top:8px;box-sizing:border-box">' + esc(q.n || '') + '</textarea></details>';
+      '<select class="ph-sel" style="margin:6px 0" onchange="window.nkFiltre(this.value)">' + [['', 'Tous les statuts'], ['-', 'Pas encore triés'], ['g', 'À garder'], ['m', 'À modifier / modifiés'], ['s', 'À supprimer']].map(function (o) { return '<option value="' + o[0] + '"' + (fs === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select>' +
+      '<button class="p" style="width:100%;margin:6px 0 4px" onclick="window.nkCopier()">📋 Copier mon tri (facultatif)</button><p class="lib" id="kn-m" style="margin:0 0 10px"></p>';
+    T.kn.filter(function (x) { var s = Sx(x.id).st || ''; return (!f || x.r === f) && (!fs || (fs === '-' ? !s : s === fs)); }).forEach(function (b) {
+      var x = eff(b), q = Sx(b.id), ouvert = T.knO === b.id, edition = T.knE === b.id, corps;
+      if (edition) {
+        var lf = 'width:100%;box-sizing:border-box;margin:4px 0';
+        corps = '<div id="kn-ed-' + esc(b.id) + '"><p class="lib" style="margin:10px 0 2px">Titre</p><input class="kn-t" style="' + lf + '" value="' + esc(x.t) + '">';
+        if (b.type === 'quiz') {
+          corps += '<p class="lib" style="margin:8px 0 2px">Question</p><textarea class="kn-q" rows="3" style="' + lf + '">' + esc(x.q) + '</textarea><p class="lib" style="margin:8px 0 2px">Réponses (coche la bonne)</p>' +
+            x.o.map(function (o, k) { return '<div style="display:flex;gap:6px;align-items:center;margin:4px 0"><input type="radio" name="kn-ok-' + esc(b.id) + '" value="' + k + '"' + (k === x.ok ? ' checked' : '') + ' style="width:22px;height:22px"><input class="kn-o" style="flex:1;box-sizing:border-box" value="' + esc(o) + '"></div>'; }).join('') +
+            '<p class="lib" style="margin:8px 0 2px">Explication</p><textarea class="kn-e" rows="4" style="' + lf + '">' + esc(x.e) + '</textarea>';
+        } else {
+          corps += '<p class="lib" style="margin:8px 0 2px">Paragraphes (🗑️ pour en supprimer un)</p><div id="kn-pp-' + esc(b.id) + '">' + (x.p || []).map(ligne).join('') + '</div><button class="s" style="width:100%;min-height:44px" onclick="window.nkEdAjout(\'' + esc(b.id) + '\')">➕ Ajouter un paragraphe</button>';
+          if (b.a != null || x.a != null) corps += '<p class="lib" style="margin:8px 0 2px">Auteur</p><input class="kn-a" style="' + lf + '" value="' + esc(x.a || '') + '"><p class="lib" style="margin:8px 0 2px">Texte original</p><textarea class="kn-vo" rows="3" style="' + lf + '">' + esc(x.vo || '') + '</textarea><p class="lib" style="margin:8px 0 2px">Commentaire</p><textarea class="kn-c" rows="3" style="' + lf + '">' + esc(x.c || '') + '</textarea>';
+        }
+        corps += '<div style="display:flex;gap:6px;margin-top:12px"><button class="p" style="flex:2;min-height:44px" onclick="window.nkEdSave(\'' + esc(b.id) + '\')">💾 Enregistrer</button><button class="s" style="flex:1;min-height:44px" onclick="window.nkEdAnnuler()">Annuler</button></div>' +
+          (q.ed ? '<button class="s" style="width:100%;min-height:44px;margin-top:6px" onclick="window.nkEdOrig(\'' + esc(b.id) + '\')">↩️ Revenir au texte original</button>' : '') + '</div>';
+      } else {
+        corps = b.type === 'quiz' ? '<p style="margin:8px 0"><b>' + esc(x.q) + '</b></p><ol type="A" style="margin:0 0 8px;padding-left:22px">' + x.o.map(function (o, k) { return '<li style="margin:3px 0' + (k === x.ok ? ';font-weight:800;color:#4ade80' : '') + '">' + esc(o) + '</li>'; }).join('') + '</ol><p style="margin:0">' + esc(x.e) + '</p>'
+          : (x.p || []).map(function (t) { return '<p style="margin:8px 0 0">' + esc(t) + '</p>'; }).join('') + (x.a ? '<p style="margin:8px 0 0;font-weight:700">— ' + esc(x.a) + '</p>' : '') + (x.vo ? '<p class="lib" style="margin:4px 0 0;font-style:italic">' + esc(x.vo) + '</p>' : '') + (x.c ? '<p class="lib" style="margin:8px 0 0">Commentaire : ' + esc(x.c) + '</p>' : '');
+      }
+      var src = (b.s || []).length ? '<p class="lib" style="margin:10px 0 0">Sources (non visibles par les clients) : ' + b.s.map(esc).join(' · ') + '</p>' : '';
+      var btn = '<button class="s" data-s="g" onclick="window.nkTri(\'' + esc(b.id) + '\',\'g\',this)" style="flex:1;min-height:44px;padding:4px' + (q.st === 'g' ? ';background:' + COUL.g + ';color:#000' : '') + '">' + LAB.g + '</button>' +
+        '<button class="s" onclick="window.nkEd(\'' + esc(b.id) + '\')" style="flex:1;min-height:44px;padding:4px">✏️ Modifier</button>' +
+        '<button class="s" data-s="s" onclick="window.nkTri(\'' + esc(b.id) + '\',\'s\',this)" style="flex:1;min-height:44px;padding:4px' + (q.st === 's' ? ';background:' + COUL.s + ';color:#000' : '') + '">' + LAB.s + '</button>';
+      h += '<details' + (ouvert ? ' open' : '') + ' style="background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:8px 0"><summary style="font-weight:700;font-size:15px">N° ' + esc(b.id) + ' · ' + esc(b.r) + ' · ' + (ty[b.type] || esc(b.type)) + '<br><span style="font-weight:400">' + esc(x.t) + '</span><br><span class="lib" data-pt>' + (q.st ? LAB[q.st] : '⚪ Pas encore trié') + '</span> <span class="lib" data-env>' + (q.st === 'g' ? '· 🟢 envoyé aux clients' : '· non envoyé') + '</span>' + (q.ed ? ' <span class="lib">· ✏️ texte modifié</span>' : '') + '</summary>' + corps + (edition ? '' : src +
+        '<div style="display:flex;gap:6px;margin-top:12px">' + btn + '</div><textarea rows="2" placeholder="Ta remarque (ce qui ne va pas, ce qu’il faut changer)" oninput="window.nkNote(\'' + esc(b.id) + '\',this.value)" style="width:100%;margin-top:8px;box-sizing:border-box">' + esc(q.n || '') + '</textarea>') + '</details>';
     });
     setTimeout(majCompteur, 0);
     return h;
