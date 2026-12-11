@@ -3401,5 +3401,159 @@
     "u": "https://www.decathlon.fr/nutrition-sante/boissons-electrolytes"
    }
   ]
+ },
+ {
+  "id": "K206",
+  "r": "Mindset",
+  "type": "astuce",
+  "min": 1,
+  "t": "À quoi ressemble ton 1 % cette semaine ?",
+  "p": [
+   "Choisis un détail que tu peux améliorer cette semaine. Si tu oublies de noter tes charges, commence par renseigner ton premier exercice à chaque séance.",
+   "À la fin de la semaine, regarde si tu as tenu ce changement. Le « 1 % » est une image pour choisir une petite action mesurable."
+  ],
+  "s": [
+   "NEYKRA, ÉDUCATION, « 1% meilleur chaque jour » (support de coaching)"
+  ],
+  "lk": []
+ },
+ {
+  "id": "K207",
+  "r": "Mindset",
+  "type": "astuce",
+  "min": 1,
+  "t": "Construis une habitude en version mini",
+  "p": [
+   "Choisis un geste assez court pour une journée chargée. Par exemple, après le déjeuner, mets tes chaussures et marche deux minutes.",
+   "Garde le même déclencheur quelques jours. Quand le geste devient plus naturel, prolonge la marche si ton emploi du temps le permet."
+  ],
+  "s": [
+   "Lally et al. (2010), étude sur la formation d’habitudes au quotidien — https://doi.org/10.1002/ejsp.674",
+   "NEYKRA, ÉDUCATION, « Les mini-habitudes » (support de coaching)"
+  ],
+  "lk": []
+ },
+ {
+  "id": "K208",
+  "r": "Mindset",
+  "type": "astuce",
+  "min": 1,
+  "t": "Remets d’aplomb le détail qui te bloque",
+  "p": [
+   "La « vitre cassée » sert ici d’image. Si ton plan alimentaire devient pénible parce que ta balance de cuisine est toujours rangée derrière les casseroles, commence par la changer de place.",
+   "Repère un obstacle que tu rencontres souvent. Corrige-le une fois, puis vois si l’action devient plus simple."
+  ],
+  "s": [
+   "NEYKRA, ÉDUCATION, « La théorie de la vitre cassée » (support de coaching)"
+  ],
+  "lk": []
+ },
+ {
+  "id": "K209",
+  "r": "Mindset",
+  "type": "astuce",
+  "min": 1,
+  "t": "Pareto : quel effort te rapportera le plus ?",
+  "p": [
+   "Liste les deux difficultés qui reviennent le plus dans tes bilans. Si tu rates souvent tes séances parce qu’aucun créneau n’est bloqué, commence par fixer tes jours d’entraînement.",
+   "Le repère 80/20 sert à choisir une priorité. À ton prochain bilan, regarde si cette action a réglé le problème visé."
+  ],
+  "s": [
+   "Juran Institute, principe de Pareto et choix des priorités — https://www.juran.com/blog/a-guide-to-the-pareto-principle-80-20-rule-pareto-analysis/",
+   "NEYKRA, ÉDUCATION, « La loi de Pareto » (support de coaching)"
+  ],
+  "lk": []
+ },
+ {
+  "id": "K210",
+  "r": "Mindset",
+  "type": "astuce",
+  "min": 1,
+  "t": "Mets sous les yeux ce que tu veux utiliser",
+  "p": [
+   "Place au premier plan du frigo les repas que tu as préparés pour les prochains jours. Garde visibles les portions à prendre en premier.",
+   "Applique la même idée ailleurs. Mets par exemple ton carnet ou ton téléphone près de la gourde si tu oublies de noter tes séries."
+  ],
+  "s": [
+   "Lally et al. (2010), étude sur la formation d’habitudes au quotidien — https://doi.org/10.1002/ejsp.674",
+   "NEYKRA, ÉDUCATION, « Fais de la place chez toi » (support de coaching)"
+  ],
+  "lk": []
+ },
+ {
+  "id": "K211",
+  "r": "Mindset",
+  "type": "astuce",
+  "min": 1,
+  "t": "Le sac prêt avant le moment de partir",
+  "p": [
+   "Si tu t’entraînes après le travail, prépare ton sac la veille et pose-le près de tes clés. Associe ce geste à une action que tu fais déjà, comme ranger la cuisine le soir.",
+   "Le lendemain, le départ demande une décision de moins. Si tu oublies encore ton sac, choisis un endroit que tu croises en sortant."
+  ],
+  "s": [
+   "Gollwitzer et Sheeran (2006), méta-analyse sur les plans « si… alors… » — https://www.socmot.uni-konstanz.de/publications/implementation-intentions-and-goal-achievement-meta-analysis-effects-and-processes",
+   "NEYKRA, ÉDUCATION, « Le sac de sport du go-muscu » (support de coaching)"
+  ],
+  "lk": []
+ },
+ {
+  "id": "K212",
+  "r": "Nutrition",
+  "type": "astuce",
+  "min": 1,
+  "t": "Pilulier : garder une trace des compléments déjà prévus",
+  "p": [
+   "Si tu utilises déjà des compléments, un pilulier peut t’aider à voir ce que tu as préparé. Vérifie sur l’emballage si le produit se conserve hors de son contenant et garde son étiquette accessible.",
+   "Si une case est vide et que tu hésites sur ce qui a été pris, note le doute dans ton suivi."
+  ],
+  "s": [
+   "Anses, les compléments alimentaires, une consommation éclairée — https://www.anses.fr/fr/content/les-complements-alimentaires-necessite-dune-consommation-eclairee"
+  ],
+  "lk": []
+ },
+ {
+  "id": "K213",
+  "r": "Entraînement",
+  "type": "astuce",
+  "min": 1,
+  "t": "Montre et téléphone : éviter de compter deux fois tes pas",
+  "p": [
+   "Si ta montre affiche 6 000 pas et que ton téléphone en affiche 5 000 le même jour, les deux appareils ont pu enregistrer les mêmes marches.",
+   "Utilise le total d’une seule application de référence. Si elle reçoit des pas de plusieurs appareils, vérifie quelles sources elle utilise et leur ordre de priorité."
+  ],
+  "s": [
+   "Apple, gestion et priorité des sources de données dans Santé — https://support.apple.com/en-gb/108779"
+  ],
+  "lk": []
+ },
+ {
+  "id": "K214",
+  "r": "Nutrition",
+  "type": "astuce",
+  "min": 1,
+  "t": "Ton objectif calorique inclut-il déjà ton activité ?",
+  "p": [
+   "Si tes calories ont été fixées avec ton niveau d’activité habituel, les pas de ta journée peuvent déjà faire partie de l’estimation de départ. Ajouter les calories de la montre à ton budget peut compter deux fois la même activité.",
+   "Avant d’ajuster ton alimentation, vérifie comment ton objectif a été calculé. Suis ensuite tes tendances de poids et d’activité."
+  ],
+  "s": [
+   "NIDDK, fonctionnement du Body Weight Planner — https://www.niddk.nih.gov/health-information/weight-management/body-weight-planner/"
+  ],
+  "lk": []
+ },
+ {
+  "id": "K215",
+  "r": "Mindset",
+  "type": "astuce",
+  "min": 1,
+  "t": "Prépare un plan B pour la journée chargée",
+  "p": [
+   "Prends un imprévu fréquent et prépare ta réponse. « Si je termine tard lundi, alors je fais ma séance mardi sur le créneau déjà bloqué. »",
+   "Fais pareil pour un repas. Si tu rentres sans rien de prêt, choisis à l’avance une option simple que tu as habituellement chez toi."
+  ],
+  "s": [
+   "Gollwitzer et Sheeran (2006), méta-analyse sur les plans « si… alors… » — https://www.socmot.uni-konstanz.de/publications/implementation-intentions-and-goal-achievement-meta-analysis-effects-and-processes"
+  ],
+  "lk": []
  }
 ]
