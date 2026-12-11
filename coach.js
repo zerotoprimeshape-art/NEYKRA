@@ -484,7 +484,7 @@
     function sel(id, val, opts) { return '<select id="' + id + '" class="ph-sel">' + opts.map(function (o) { return '<option value="' + esc(o[0]) + '"' + (String(val) === String(o[0]) ? ' selected' : '') + '>' + esc(o[1]) + '</option>'; }).join('') + '</select>'; }
     function lab(t, h) { return '<label class="log-choix"><span>' + t + '</span>' + h + '</label>'; }
     function dessiner() {
-      var G = S.liste ? groupes(S.liste) : [], h = '<div class="card" style="margin-top:10px">';
+      var G = S.liste ? groupes(S.liste) : [], h = '<div class="card" style="margin-top:10px">' + (S.mes && window.visuelsPhotos && window.visuelsPhotos.tableMes ? window.visuelsPhotos.tableMes(esc, S.mes) : '');
       if (!S.liste) h += '<div class="lib">' + (S.err || 'Chargement des photos…') + '</div>';
       else if (G.length < 2) h += '<div class="lib">' + (G.length ? 'Une seule date de photos : il en faut deux pour créer un avant/après.' : 'Aucune photo pour ce client.') + '</div>';
       else {
@@ -565,6 +565,10 @@
         .then(function () { S.occ = false; dessiner(); });
     }
     dessiner();
+    if (!S.mes && !S.chargeM) {
+      S.chargeM = true;
+      api({ a: 'coach_photo_mesures', ref: ref }).then(function (r) { if (r && r.ok) { S.mes = r; dessiner(); } }).catch(function () {}).then(function () { S.chargeM = false; });
+    }
     if (!S.liste && !S.charge) {
       S.charge = true;
       api({ a: 'coach_photos', ref: ref }).then(function (r) {
