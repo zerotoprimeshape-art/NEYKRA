@@ -3909,5 +3909,348 @@
    "USDA, conseils pour planifier les repas et les courses — https://www.nutrition.gov/topics/shopping-cooking-and-meal-planning/food-shopping-and-meal-planning"
   ],
   "lk": []
+ },
+ {
+  "id": "K239",
+  "r": "Matériel",
+  "type": "astuce",
+  "min": 1,
+  "t": "Cuff au poignet : quand l’utiliser ?",
+  "p": [
+   "Un cuff est une sangle qui se fixe au poignet et se clipse à la poulie. Sur une élévation latérale ou un pullover, il permet d’appliquer la tension sans avoir à serrer une poignée.",
+   "Vérifie que la sangle reste bien en place et teste la trajectoire avec une charge légère."
+  ],
+  "s": [
+   "NEYKRA, ÉDUCATION, « Utiliser des CUFFs en sangle de poignet » (support de coaching)"
+  ],
+  "lk": []
+ },
+ {
+  "id": "K240",
+  "r": "Matériel",
+  "type": "astuce",
+  "min": 1,
+  "t": "Poulie trop haute : abaisser le chariot de la crémaillère",
+  "p": [
+   "Ce réglage aide surtout si tu es de petite taille ou si le point de départ de la poulie est très haut. Place le chariot à une hauteur accessible et adaptée à ton exercice.",
+   "Avec la pile au repos, suis le mécanisme de réglage de la machine. Vérifie que le verrou se réengage avant de tirer. Si le chariot est hors de portée, demande à l’équipe de la salle."
+  ],
+  "s": [
+   "NEYKRA, ÉDUCATION, « Abaisser une crémaillère » (support de coaching)"
+  ],
+  "lk": []
+ },
+ {
+  "id": "K241",
+  "r": "Entraînement",
+  "type": "astuce",
+  "min": 1,
+  "t": "Modifier une courbe de résistance avec un élastique",
+  "p": [
+   "Un élastique tire davantage à mesure qu’il s’allonge. S’il s’étire surtout vers la fin de la montée, il peut rendre cette partie du mouvement plus exigeante.",
+   "Teste la variante sur un équipement qui prévoit ce montage. Note l’élastique utilisé et le réglage pour pouvoir reproduire la courbe."
+  ],
+  "s": [
+   "Shi et al. (2022), méta-analyse sur la résistance variable — https://pubmed.ncbi.nlm.nih.gov/35996662/",
+   "NEYKRA, ÉDUCATION, « Corriger une courbe de résistance » (support de coaching)"
+  ],
+  "lk": []
+ },
+ {
+  "id": "K242",
+  "r": "Matériel",
+  "type": "astuce",
+  "min": 1,
+  "t": "Élastique de délestage au hack squat : le principe",
+  "p": [
+   "Un élastique de délestage tire dans le sens qui aide le chariot à remonter. L’assistance peut être plus forte là où il est le plus étiré, selon le montage.",
+   "Utilise uniquement les points d’ancrage prévus pour cet usage. Demande à l’équipe de te montrer le montage compatible avec le modèle avant de l’essayer."
+  ],
+  "s": [
+   "OpenStax, moment d’une force — https://openstax.org/books/college-physics-2e/pages/9-2-the-second-condition-for-equilibrium",
+   "NEYKRA, ÉDUCATION, « Utiliser un élastique de délestage sur le hack squat » (support de coaching)"
+  ],
+  "lk": []
+ },
+ {
+  "id": "K243",
+  "r": "Matériel",
+  "type": "astuce",
+  "min": 1,
+  "t": "Blocs de yoga : créer un repère de position",
+  "p": [
+   "Un bloc de yoga peut te donner un repère visuel ou tactile. Par exemple, place-le à côté de ton tapis pour retrouver la même position de genou lors d’un exercice au sol.",
+   "Identifie le réglage que tu veux reproduire et note-le. Pour soutenir une charge ou ton poids en salle, utilise les accessoires prévus par le poste."
+  ],
+  "s": [
+   "NEYKRA, ÉDUCATION, « Utiliser des blocs de yoga » (support de coaching)"
+  ],
+  "lk": []
+ },
+ {
+  "id": "K244",
+  "r": "Entraînement",
+  "type": "astuce",
+  "min": 1,
+  "t": "Adapter un exercice à tes proportions",
+  "p": [
+   "Des fémurs relativement longs et un buste plus court peuvent changer la position que tu adoptes sur un squat. La mobilité, les appuis et la variante choisie comptent aussi.",
+   "Teste une largeur d’appui ou un réglage à la fois avec une charge légère. Retire surtout de l’essai une position contrôlable que tu peux reproduire."
+  ],
+  "s": [
+   "OpenStax, moment d’une force — https://openstax.org/books/college-physics-2e/pages/9-2-the-second-condition-for-equilibrium",
+   "NEYKRA, ÉDUCATION, « Analyse osseuse et implication sur l’entraînement » (support de coaching)"
+  ],
+  "lk": []
+ },
+ {
+  "id": "K245",
+  "r": "Entraînement",
+  "type": "astuce",
+  "min": 1,
+  "t": "Rest-pause : prolonger une série avec de courtes pauses",
+  "p": [
+   "Fais une première série exigeante, repose brièvement la charge, puis reprends avec le même poids pour quelques répétitions contrôlées.",
+   "Si tu testes cette méthode, choisis un exercice dont tu peux arrêter et reprendre facilement la charge. Note les répétitions de chaque partie."
+  ],
+  "s": [
+   "Enes et al. (2021), essai comparant rest-pause, drop sets et séries classiques — https://pubmed.ncbi.nlm.nih.gov/34260860/",
+   "Krzysztofik et al. (2019), revue des techniques avancées en musculation — https://pubmed.ncbi.nlm.nih.gov/31817252/"
+  ],
+  "lk": []
+ },
+ {
+  "id": "K246",
+  "r": "Entraînement",
+  "type": "astuce",
+  "min": 1,
+  "t": "Drop set avec baisse de charge",
+  "p": [
+   "Après une première série, réduis le poids et reprends avec peu de pause en gardant le même mouvement. Sur un curl à la poulie, tu abaisses la charge et gardes ta position.",
+   "Note le poids et les répétitions à chaque palier. Le drop set permet de concentrer du travail en peu de temps."
+  ],
+  "s": [
+   "Sødal et al. (2023), méta-analyse sur les drop sets — https://pubmed.ncbi.nlm.nih.gov/37523092/"
+  ],
+  "lk": []
+ },
+ {
+  "id": "K247",
+  "r": "Entraînement",
+  "type": "astuce",
+  "min": 1,
+  "t": "Drop set mécanique : rendre le mouvement plus facile",
+  "p": [
+   "Garde la même charge et passe vers une position plus favorable. Sur des pompes, surélever les mains sur un support stable permet généralement de continuer quand la version au sol devient trop difficile.",
+   "À la poulie, avancer ou reculer peut changer le bras de levier. Pour prolonger la série, choisis la position qui te facilite réellement la répétition."
+  ],
+  "s": [
+   "OpenStax, moment d’une force — https://openstax.org/books/college-physics-2e/pages/9-2-the-second-condition-for-equilibrium",
+   "Krzysztofik et al. (2019), revue des techniques avancées en musculation — https://pubmed.ncbi.nlm.nih.gov/31817252/"
+  ],
+  "lk": []
+ },
+ {
+  "id": "K248",
+  "r": "Entraînement",
+  "type": "astuce",
+  "min": 1,
+  "t": "Superset : enchaîner deux exercices",
+  "p": [
+   "Un superset associe deux exercices avec peu de repos entre les deux, puis une pause après le duo. Par exemple, enchaîne un curl et une extension des triceps.",
+   "Cette organisation peut raccourcir la séance. Si l’effort nuit à ta technique sur le deuxième exercice, ajuste le duo ou récupère davantage après."
+  ],
+  "s": [
+   "Zhang et al. (2025), méta-analyse sur les supersets — https://pubmed.ncbi.nlm.nih.gov/39903375/"
+  ],
+  "lk": []
+ },
+ {
+  "id": "K249",
+  "r": "Matériel",
+  "type": "astuce",
+  "min": 1,
+  "t": "Balle de préhension : ce qu’elle peut changer à l’épaule",
+  "p": [
+   "Serrer une balle change la façon dont tu engages la main. Des études de préhension montrent que serrer peut modifier l’activation de muscles qui stabilisent l’épaule, dont certains de la coiffe des rotateurs.",
+   "Teste la prise à charge légère si elle te donne un meilleur contrôle. On ne sait pas si cette balle réduit le risque de blessure."
+  ],
+  "s": [
+   "Alizadehkhaiyat et al. (2011), étude de l’activité musculaire de l’épaule pendant une tâche de préhension — https://pubmed.ncbi.nlm.nih.gov/21459609/",
+   "NEYKRA, ÉDUCATION, « Qu’est-ce qu’une balle de préhension ? » (support de coaching)"
+  ],
+  "lk": []
+ },
+ {
+  "id": "K250",
+  "r": "Entraînement",
+  "type": "astuce",
+  "min": 1,
+  "t": "Volume de maintien et volume de progression",
+  "p": [
+   "Le volume qui t’a aidé à progresser peut être supérieur à celui qui suffit pour conserver tes acquis pendant une période chargée. Le niveau nécessaire dépend de ce que tu veux maintenir et de ton contexte.",
+   "Garde des exercices repères et surveille tes performances avant d’ajuster le nombre de séries."
+  ],
+  "s": [
+   "Bickel et al. (2011), étude sur le volume d’entraînement nécessaire au maintien des adaptations — https://pubmed.ncbi.nlm.nih.gov/21131862/"
+  ],
+  "lk": []
+ },
+ {
+  "id": "K251",
+  "r": "Entraînement",
+  "type": "astuce",
+  "min": 1,
+  "t": "Volume et priorité dans ta séance",
+  "p": [
+   "Tu peux avoir davantage de séries pour le dos sur la semaine et donner la priorité aux quadriceps en plaçant leur exercice principal en début de séance.",
+   "Regarde ensemble le nombre de séries, leur place et tes objectifs de progression. L’ordre compte surtout pour la performance et la force sur les exercices placés en premier."
+  ],
+  "s": [
+   "Nunes et al. (2021), synthèse sur l’ordre des exercices — https://pubmed.ncbi.nlm.nih.gov/32077380/",
+   "NEYKRA, ÉDUCATION, « Ne pas confondre volume d’entraînement et priorisation » (support de coaching)"
+  ],
+  "lk": []
+ },
+ {
+  "id": "K252",
+  "r": "Nutrition",
+  "type": "article",
+  "min": 1,
+  "t": "Aminogramme : lire le profil d’une protéine",
+  "p": [
+   "Un aminogramme indique quels acides aminés contient une protéine et en quelle quantité. Repère d’abord l’unité : certains tableaux sont exprimés pour 100 g de produit, d’autres pour 100 g de protéines.",
+   "Pour comparer, prends la même base et regarde les acides aminés essentiels. L’aminogramme seul ne renseigne pas sur leur digestibilité."
+  ],
+  "s": [
+   "FAO (2013), évaluation de la qualité des protéines alimentaires — https://www.fao.org/4/i3124e/i3124e.pdf"
+  ],
+  "lk": []
+ },
+ {
+  "id": "K253",
+  "r": "Nutrition",
+  "type": "article",
+  "min": 1,
+  "t": "Fenêtre anabolique : quand manger autour de ta séance ?",
+  "p": [
+   "L’entraînement rend tes muscles plus réceptifs aux protéines pendant les heures qui suivent. Un repas pris avant la séance peut encore contribuer à cet apport après l’effort.",
+   "Organise tes repas selon ton planning et l’ensemble de la journée. Si ton dernier repas est loin, prévois une source de protéines au prochain repas accessible."
+  ],
+  "s": [
+   "Schoenfeld et Aragon (2013), revue sur la fenêtre anabolique — https://pubmed.ncbi.nlm.nih.gov/23360586/",
+   "Schoenfeld et al. (2017), essai comparant un apport de protéines avant ou après la séance — https://pubmed.ncbi.nlm.nih.gov/28070459/"
+  ],
+  "lk": []
+ },
+ {
+  "id": "K254",
+  "r": "Nutrition",
+  "type": "astuce",
+  "min": 1,
+  "t": "Supplémentation 20/80 : à quoi servirait ce produit ?",
+  "p": [
+   "Pose-toi trois questions avant de choisir un complément. Quel besoin précis veux-tu couvrir ? Quelles données soutiennent cet usage ? Le produit fait-il doublon avec ce que tu prends déjà ?",
+   "Si le besoin reste flou, commence par regarder où tu peux améliorer ton alimentation, ton entraînement ou ton sommeil."
+  ],
+  "s": [
+   "Comité international olympique (2018), consensus sur les compléments alimentaires chez les sportifs — https://pubmed.ncbi.nlm.nih.gov/29540367/",
+   "NEYKRA, ÉDUCATION, « Quelle supplémentation 20/80 ? » (support de coaching)"
+  ],
+  "lk": []
+ },
+ {
+  "id": "K255",
+  "r": "Corps",
+  "type": "article",
+  "min": 1,
+  "t": "Testostérone, récepteurs androgéniques et muscle",
+  "p": [
+   "La testostérone peut se lier à des récepteurs androgéniques dans les cellules musculaires. Cette liaison peut agir sur l’expression de certains gènes.",
+   "Dans une étude chez des hommes jeunes en bonne santé, la quantité de récepteurs musculaires était associée aux gains observés. Cette association ne permet pas de prédire tes gains à partir d’une prise de sang."
+  ],
+  "s": [
+   "Morton et al. (2018), étude sur les récepteurs androgéniques musculaires et l’hypertrophie — https://pubmed.ncbi.nlm.nih.gov/30356739/"
+  ],
+  "lk": []
+ },
+ {
+  "id": "K256",
+  "r": "Mindset",
+  "type": "astuce",
+  "min": 1,
+  "t": "La mouche contre la vitre : quand changer d’approche",
+  "p": [
+   "Une mouche peut revenir au même endroit sur une vitre alors qu’une fenêtre est ouverte à côté. Si tu rates toujours la séance du vendredi soir, regarde ce qui te bloque à ce créneau.",
+   "Teste une autre heure ou un autre jour. Au prochain bilan, regarde si ce changement t’a permis de faire la séance."
+  ],
+  "s": [
+   "NEYKRA, ÉDUCATION, « L’analogie de la mouche contre la vitre » (support de coaching)"
+  ],
+  "lk": []
+ },
+ {
+  "id": "K257",
+  "r": "Mindset",
+  "type": "astuce",
+  "min": 1,
+  "t": "Se réserver un créneau qui tient dans la semaine",
+  "p": [
+   "Regarde ton agenda et bloque un créneau que tu peux vraiment consacrer à ton entraînement ou à tes courses. Si les fins de journée débordent souvent, choisis un horaire plus fiable.",
+   "Prévois un créneau de secours. Tu sauras quand reporter ton rendez-vous avec toi-même si la journée change."
+  ],
+  "s": [
+   "Williamson et al. (2022), méta-analyse sur la fixation d’objectifs sportifs — https://doi.org/10.1080/1750984X.2022.2116723",
+   "NEYKRA, ÉDUCATION, « Pourquoi tu dois te prioriser » (support de coaching)"
+  ],
+  "lk": []
+ },
+ {
+  "id": "K258",
+  "r": "Mindset",
+  "type": "astuce",
+  "min": 1,
+  "t": "Garder une preuve des actions que tu as tenues",
+  "p": [
+   "À la fin de la semaine, note une action que tu as tenue malgré un imprévu. Par exemple, tu as déplacé une séance et tu l’as quand même faite.",
+   "Écris ce qui t’a permis de la réaliser. Tu pourras reproduire ce geste la prochaine fois que le même obstacle se présente."
+  ],
+  "s": [
+   "Williamson et al. (2022), méta-analyse sur la fixation d’objectifs sportifs — https://doi.org/10.1080/1750984X.2022.2116723",
+   "NEYKRA, ÉDUCATION, « Actions quotidiennes et estime de soi » (support de coaching)"
+  ],
+  "lk": []
+ },
+ {
+  "id": "K259",
+  "r": "Entraînement",
+  "type": "astuce",
+  "min": 1,
+  "t": "Ma séance et Logbook : où trouver quoi ?",
+  "p": [
+   "Dans Ma séance, tu retrouves le programme prévu et la liste des exercices. Touche un exercice pour passer au Logbook.",
+   "Dans le Logbook, utilise les objectifs affichés pour effectuer ta série, puis renseigne la charge et les répétitions que tu as réellement faites."
+  ],
+  "s": [
+   "NEYKRA, interface « Ma séance » et « Logbook »",
+   "NEYKRA, ÉDUCATION, « Guide d’utilisation de la section entraînement » (support de coaching)"
+  ],
+  "lk": []
+ },
+ {
+  "id": "K260",
+  "r": "Entraînement",
+  "type": "astuce",
+  "min": 1,
+  "t": "Modifier le training : comment demander un ajustement",
+  "p": [
+   "Si un exercice est indisponible ou inadapté au matériel de ta salle, indique à ton coach l’exercice, le réglage et les options que tu as sur place.",
+   "Une fois le changement apporté à ton programme, utilise Actualiser depuis le serveur dans Ma séance pour retrouver la version à jour."
+  ],
+  "s": [
+   "NEYKRA, interface « Ma séance » et « Logbook »",
+   "NEYKRA, ÉDUCATION, « Guide d’utilisation de la section modif training » (support de coaching)"
+  ],
+  "lk": []
  }
 ]
