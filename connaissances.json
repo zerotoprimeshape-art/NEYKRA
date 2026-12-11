@@ -1341,5 +1341,260 @@
   "s": [
    "Schoenfeld, Ogborn, Krieger, Sports Medicine, 2015, méta-analyse sur la durée des répétitions et l’hypertrophie"
   ]
+ },
+ {
+  "id": "K086",
+  "r": "Nutrition",
+  "type": "article",
+  "min": 2,
+  "t": "Pourquoi les protéines comptent quand tu t’entraînes",
+  "p": [
+   "Les protéines ne servent pas qu’à « faire du muscle ». Elles fournissent les acides aminés, les briques que ton corps utilise pour réparer et construire ses tissus, muscles compris.",
+   "Pour la population générale, l’ANSES fixe une référence d’environ 0,83 g de protéines par kilo de poids corporel et par jour. Pour les personnes qui font de la musculation, plusieurs sociétés savantes jugent souvent utile un apport plus élevé. La Société internationale de nutrition sportive cite une fourchette de 1,4 à 2,0 g par kilo et par jour.",
+   "Au-delà d’un certain niveau, les bénéfices supplémentaires sur la prise de muscle semblent faibles. Et sans entraînement, manger plus de protéines ne construit pas de muscle.",
+   "Les protéines aident aussi à te sentir rassasié, ce qui est souvent utile quand tu cherches à perdre du poids. Si tu as une maladie des reins, demande l’avis de ton médecin avant d’augmenter tes apports.",
+   "À appliquer : repère les sources de protéines dans tes repas d’une journée type. Si l’un d’eux n’en contient presque pas, commence par corriger celui-là."
+  ],
+  "s": [
+   "ANSES, Apport en protéines : consommation, qualité, besoins et recommandations, 2007",
+   "Jäger et al., Journal of the International Society of Sports Nutrition, 2017, prise de position de l’ISSN sur les protéines et l’exercice",
+   "Morton et al., British Journal of Sports Medicine, 2018, méta-analyse sur l’apport en protéines et les gains musculaires"
+  ]
+ },
+ {
+  "id": "K087",
+  "r": "Nutrition",
+  "type": "quiz",
+  "min": 1,
+  "t": "Le rôle des lipides",
+  "q": "Pourquoi ne faut-il pas supprimer les lipides de ton alimentation ?",
+  "o": [
+   "Ils sont la seule source d’énergie du cerveau",
+   "Ils font prendre du muscle",
+   "Ils sont indispensables, notamment pour absorber certaines vitamines",
+   "Ils remplacent les protéines"
+  ],
+  "ok": 2,
+  "e": "Les lipides apportent des acides gras essentiels que ton corps ne sait pas fabriquer. Ils permettent aussi d’absorber les vitamines A, D, E et K. Leur qualité compte : privilégie des huiles végétales variées, les oléagineux et les poissons gras.",
+  "s": [
+   "ANSES, Actualisation des apports nutritionnels conseillés pour les acides gras, 2011"
+  ]
+ },
+ {
+  "id": "K088",
+  "r": "Nutrition",
+  "type": "astuce",
+  "min": 1,
+  "t": "Le petit-déjeuner n’est pas obligatoire",
+  "p": [
+   "Le petit-déjeuner n’est pas indispensable pour perdre du poids. Une méta-analyse d’essais contrôlés n’a pas trouvé qu’en prendre un aidait à maigrir. Mais le sauter n’a rien de magique non plus.",
+   "À appliquer : décide selon ta faim et ton emploi du temps. Si tu en prends un, rends-le utile avec une source de protéines. Si tu n’en prends pas, évite d’arriver affamé au repas suivant."
+  ],
+  "s": [
+   "Sievert et al., BMJ, 2019, revue systématique et méta-analyse d’essais contrôlés sur le petit-déjeuner et le poids"
+  ]
+ },
+ {
+  "id": "K089",
+  "r": "Nutrition",
+  "type": "quiz",
+  "min": 1,
+  "t": "Les calories de l’alcool",
+  "q": "Combien d’énergie apporte un gramme d’alcool pur ?",
+  "o": [
+   "Aucune, il est éliminé",
+   "Environ 7 kcal",
+   "Environ 2 kcal",
+   "Environ 15 kcal"
+  ],
+  "ok": 1,
+  "e": "L’alcool apporte environ 7 kcal par gramme, presque autant que les lipides (9 kcal) et plus que les glucides ou les protéines (4 kcal). Il n’apporte aucun nutriment utile, et ces calories s’ajoutent souvent à des repas déjà copieux.",
+  "s": [
+   "Règlement (UE) n° 1169/2011, annexe XIV (coefficients de conversion pour le calcul de l’énergie)"
+  ]
+ },
+ {
+  "id": "K090",
+  "r": "Entraînement",
+  "type": "article",
+  "min": 2,
+  "t": "Pourquoi tu progresses si vite au début",
+  "p": [
+   "Pendant tes premières semaines de musculation, tes charges montent presque à chaque séance. Puis les progrès ralentissent. C’est normal, ce n’est pas un échec.",
+   "Au début, une grande partie des progrès de force vient du système nerveux. Tu apprends le mouvement, tu coordonnes mieux tes muscles et tu en sollicites davantage. Ces adaptations sont rapides.",
+   "La prise de muscle, elle, met plus de temps à devenir visible. Et en général, plus tu as d’expérience, plus la progression ralentit : chaque gain demande plus d’efforts.",
+   "Comprendre ce ralentissement t’évite deux erreurs : croire que tu stagnes alors que tu progresses normalement, ou changer sans cesse de programme pour retrouver le rythme des débuts.",
+   "À appliquer : compare tes performances d’un mois à l’autre plutôt que d’une séance à l’autre. Attends-toi à des progrès plus lents, mais réels."
+  ],
+  "s": [
+   "Sale, Medicine & Science in Sports & Exercise, 1988, revue sur les adaptations neurales à l’entraînement en force",
+   "ACSM, Position Stand « Progression Models in Resistance Training for Healthy Adults », Medicine & Science in Sports & Exercise, 2009"
+  ]
+ },
+ {
+  "id": "K091",
+  "r": "Entraînement",
+  "type": "quiz",
+  "min": 1,
+  "t": "S’étirer avant une séance lourde ?",
+  "q": "Faut-il faire de longs étirements statiques juste avant une séance lourde ?",
+  "o": [
+   "Oui, c’est indispensable contre les blessures",
+   "Oui, plus ils sont longs, plus tu seras fort",
+   "Non, il vaut mieux ne pas s’échauffer du tout",
+   "Pas nécessaire : très longs, ils peuvent réduire un peu la performance"
+  ],
+  "ok": 3,
+  "e": "D’après une revue de 2016, de courts étirements intégrés à un échauffement complet ont peu d’effet négatif. Tenus longtemps sur un même muscle, ils peuvent diminuer un peu la force juste après. Des mouvements dynamiques et des séries d’approche sont souvent plus utiles.",
+  "s": [
+   "Behm et al., Applied Physiology, Nutrition, and Metabolism, 2016, revue sur les effets aigus des étirements sur la performance"
+  ]
+ },
+ {
+  "id": "K092",
+  "r": "Entraînement",
+  "type": "astuce",
+  "min": 1,
+  "t": "La semaine allégée",
+  "p": [
+   "Une semaine allégée consiste à réduire volontairement le volume ou l’intensité pendant quelques jours pour récupérer. C’est une pratique très répandue, mais peu d’études l’ont évaluée directement : son intérêt repose surtout sur l’expérience des entraîneurs.",
+   "À appliquer : si tu cumules fatigue persistante, baisse de performances et perte d’envie, essaie une semaine avec nettement moins de séries, en gardant les mêmes exercices. Observe ensuite comment tu repars."
+  ],
+  "s": [
+   "Bell et al., Sports Medicine – Open, 2023, étude de consensus auprès d’entraîneurs sur les semaines allégées – à vérifier"
+  ]
+ },
+ {
+  "id": "K093",
+  "r": "Entraînement",
+  "type": "astuce",
+  "min": 1,
+  "t": "Garde tes exercices de base",
+  "p": [
+   "Si tu changes d’exercices à chaque séance, tu ne peux plus suivre tes progrès : impossible de savoir si tu es plus fort ou si l’exercice est simplement différent. La variété a sa place, mais elle doit servir ta progression, pas la remplacer.",
+   "À appliquer : garde quelques exercices de base identiques pendant plusieurs semaines et suis leur évolution. Fais varier les exercices secondaires si tu as besoin de nouveauté."
+  ],
+  "s": [
+   "ACSM, Position Stand « Progression Models in Resistance Training for Healthy Adults », Medicine & Science in Sports & Exercise, 2009"
+  ]
+ },
+ {
+  "id": "K094",
+  "r": "Corps",
+  "type": "article",
+  "min": 2,
+  "t": "Quand il fait chaud, ton corps retient de l’eau",
+  "p": [
+   "Chevilles gonflées, bagues qui serrent et balance en hausse pendant les fortes chaleurs ? C’est fréquent, et en général sans gravité.",
+   "Pour évacuer la chaleur, les vaisseaux de la peau se dilatent. Une partie du liquide peut alors s’accumuler dans les tissus, surtout dans les jambes et les pieds, après être resté longtemps debout ou assis. Pendant les premiers jours de chaleur, le corps s’adapte aussi en changeant sa façon de gérer l’eau et le sel.",
+   "Ces variations peuvent faire bouger la balance sans aucun lien avec ta masse grasse. En général, elles diminuent quand les températures baissent ou quand tu t’habitues à la chaleur.",
+   "En revanche, consulte rapidement un médecin si une seule jambe gonfle, si elle est douloureuse, ou si tu es essoufflé.",
+   "À appliquer : par forte chaleur, bois régulièrement, bouge souvent les jambes et surélève-les en fin de journée. Compare tes pesées d’été entre elles, pas avec celles de l’hiver."
+  ],
+  "s": [
+   "Périard, Racinais, Sawka, Scandinavian Journal of Medicine & Science in Sports, 2015, revue sur l’acclimatation à la chaleur",
+   "Œdème de chaleur : recommandations canicule de Santé publique France – à vérifier"
+  ]
+ },
+ {
+  "id": "K095",
+  "r": "Corps",
+  "type": "quiz",
+  "min": 1,
+  "t": "La balance « masse grasse »",
+  "q": "Une balance qui affiche ton taux de masse grasse est-elle fiable d’un jour à l’autre ?",
+  "o": [
+   "Peu : l’hydratation et le moment de la mesure faussent souvent le résultat",
+   "Oui, au dixième près",
+   "Oui, si tu la poses sur un tapis",
+   "Non, elle ne mesure que les muscles"
+  ],
+  "ok": 0,
+  "e": "Ces balances envoient un léger courant et estiment ta composition à partir de la résistance du corps, qui dépend surtout de l’eau. Un repas, une séance ou une nuit courte peuvent changer le chiffre. Utilise-la au mieux pour suivre une tendance, toujours dans les mêmes conditions.",
+  "s": [
+   "Kyle et al., Clinical Nutrition, 2004, recommandations ESPEN sur l’analyse par impédance bioélectrique (parties I et II)"
+  ]
+ },
+ {
+  "id": "K096",
+  "r": "Corps",
+  "type": "astuce",
+  "min": 1,
+  "t": "Des photos comparables",
+  "p": [
+   "Les photos montrent souvent des changements que la balance cache, surtout quand tu prends du muscle tout en perdant de la graisse. Mais il suffit d’une lumière ou d’un angle différent pour fausser la comparaison.",
+   "À appliquer : prends tes photos toutes les deux à quatre semaines, le matin, au même endroit, avec la même lumière, la même tenue et à la même distance. De face, de profil et de dos, en position détendue."
+  ],
+  "s": [
+   "Photos de suivi : pratique courante en coaching, standardisation des conditions – à vérifier"
+  ]
+ },
+ {
+  "id": "K097",
+  "r": "Sommeil",
+  "type": "article",
+  "min": 2,
+  "t": "Travailler de nuit et dormir quand même",
+  "p": [
+   "Dormir le jour est plus difficile que dormir la nuit, même quand tu es épuisé. Ton horloge interne te pousse à rester éveillé pendant la journée.",
+   "Le travail de nuit est associé à un sommeil plus court et de moins bonne qualité. En 2016, l’ANSES a conclu que ses effets sur le sommeil étaient avérés, et que des effets sur la santé métabolique étaient probables.",
+   "Quelques principes aident souvent : une chambre très sombre et calme, des heures de coucher aussi régulières que possible, et peu de lumière vive sur le trajet du retour. Une courte sieste avant de prendre ton poste peut aussi améliorer ta vigilance.",
+   "Les besoins et la tolérance varient beaucoup d’une personne à l’autre. Si tes difficultés de sommeil ou de vigilance persistent, parles-en à ton médecin du travail.",
+   "À appliquer : après ton poste, garde une plage de sommeil fixe, toujours aux mêmes heures. Rends ta chambre aussi sombre et calme que possible (rideaux occultants, téléphone en silencieux)."
+  ],
+  "s": [
+   "ANSES, Évaluation des risques sanitaires liés au travail de nuit, avis et rapport d’expertise, 2016",
+   "INRS, dossier Travail de nuit et travail posté – à vérifier"
+  ]
+ },
+ {
+  "id": "K098",
+  "r": "Sommeil",
+  "type": "quiz",
+  "min": 1,
+  "t": "Sport le soir et sommeil",
+  "q": "Faire du sport le soir empêche-t-il de bien dormir ?",
+  "o": [
+   "Oui, toujours",
+   "Oui, dès 18 h",
+   "Pas en général, sauf effort très intense juste avant le coucher",
+   "Non, c’est même obligatoire pour bien dormir"
+  ],
+  "ok": 2,
+  "e": "Une méta-analyse de 2019 n’a pas trouvé que le sport en soirée nuisait au sommeil, et a parfois observé un léger effet positif. En revanche, un effort très intense dans l’heure qui précède le coucher pourrait gêner l’endormissement. Observe comment tu réagis, toi.",
+  "s": [
+   "Stutz et al., Sports Medicine, 2019, revue systématique et méta-analyse sur l’exercice en soirée et le sommeil"
+  ]
+ },
+ {
+  "id": "K099",
+  "r": "Matériel",
+  "type": "article",
+  "min": 2,
+  "t": "Machines ou poids libres ?",
+  "p": [
+   "Les « vrais » ne s’entraîneraient qu’avec des poids libres ? Pour la prise de muscle, les études ne confirment pas ce cliché.",
+   "Une méta-analyse récente a comparé machines et poids libres : la prise de muscle était en général similaire. Pour la force, tu progresses surtout sur ce que tu pratiques : à la barre si tu t’entraînes à la barre, à la machine si tu t’entraînes à la machine.",
+   "Les machines guident le mouvement. Elles sont souvent plus simples à apprendre, pratiques pour cibler un muscle, et permettent de pousser près de l’échec en sécurité. Les poids libres demandent plus de stabilité et de coordination, et servent davantage pour certains gestes du quotidien ou du sport.",
+   "Le meilleur outil est celui qui te permet de progresser régulièrement avec une bonne technique.",
+   "À appliquer : combine les deux. Par exemple, utilise la barre ou les haltères sur tes exercices principaux, et les machines pour ajouter du volume sur certains muscles."
+  ],
+  "s": [
+   "Haugen et al., Sports Medicine – Open, 2023, revue systématique et méta-analyse machines vs poids libres – à vérifier"
+  ]
+ },
+ {
+  "id": "K100",
+  "r": "Matériel",
+  "type": "astuce",
+  "min": 1,
+  "t": "Un élastique pour t’entraîner partout",
+  "p": [
+   "Pas de salle en déplacement ? Un simple élastique de résistance tient dans un sac et permet de travailler presque tous les muscles. En moyenne, les études qui comparent élastiques et charges classiques trouvent des gains de force proches.",
+   "À appliquer : emporte un ou deux élastiques de résistances différentes. Prévois une séance courte avec des tirages, des poussées et des exercices de jambes, en approchant la fatigue sur chaque série."
+  ],
+  "s": [
+   "Lopes et al., SAGE Open Medicine, 2019, revue systématique et méta-analyse élastiques vs résistance classique – à vérifier"
+  ]
  }
 ]
