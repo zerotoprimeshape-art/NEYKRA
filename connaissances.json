@@ -2396,5 +2396,238 @@
    "NEYKRA, onglet ÉDUCATION, guide d’entraînement (support interne de coaching)"
   ],
   "lk": []
+ },
+ {
+  "id": "K146",
+  "r": "Matériel",
+  "type": "article",
+  "min": 1,
+  "t": "Poulie 1:1 ou 2:1 : que valent les kilos affichés ?",
+  "p": [
+   "Avec un rapport 1:1, la poignée et la pile parcourent la même distance. Si la poignée se déplace de 20 cm quand la pile monte de 10 cm, l’effort à la poignée vaut environ la moitié du poids de la pile, hors frottements.",
+   "Ce deuxième montage est souvent appelé 2:1. L’étiquette peut déjà indiquer la résistance à la poignée. Vérifie la notice et compare tes charges sur la même poulie."
+  ],
+  "s": [
+   "OpenStax, College Physics 2e, § 9.5, machines simples — https://openstax.org/books/college-physics-2e/pages/9-5-simple-machines",
+   "Life Fitness, documentation sur l’avantage mécanique des poulies — https://support.lifefitness.com/hc/fr/articles/360037410013-Avantage-M%C3%A9canique-de-la-Force-Life-Fitness"
+  ],
+  "lk": []
+ },
+ {
+  "id": "K147",
+  "r": "Matériel",
+  "type": "astuce",
+  "min": 1,
+  "t": "À quelle hauteur régler une poulie ?",
+  "p": [
+   "Le câble tire la poignée vers la sortie de la poulie. Déplacer cette sortie change la direction de la résistance. Sur un écarté, une poulie basse tire vers le bas et l’arrière, une poulie haute vers le haut et l’arrière.",
+   "Reproduis le réglage de ton programme, puis teste quelques répétitions légères. Note le cran et ta distance par rapport à la poulie."
+  ],
+  "s": [
+   "OpenStax, College Physics 2e, § 9.2, moment d’une force — https://openstax.org/books/college-physics-2e/pages/9-2-the-second-condition-for-equilibrium",
+   "NEYKRA, onglet ÉDUCATION, « Machine vs poulie vs poids libre » (support de coaching)"
+  ],
+  "lk": []
+ },
+ {
+  "id": "K148",
+  "r": "Matériel",
+  "type": "article",
+  "min": 1,
+  "t": "Machine, poulie ou poids libres : que choisir ?",
+  "p": [
+   "Une machine guide la trajectoire. Une poulie permet de choisir la direction de la résistance. Avec un haltère, la gravité tire vers le sol et tu guides toi-même le mouvement.",
+   "Pour prendre du muscle, les comparaisons entre machines et poids libres ne montrent pas d’avantage clair pour l’un des deux. Choisis l’outil qui te permet de reproduire le mouvement et de suivre ta progression."
+  ],
+  "s": [
+   "Haugen et al. (2023), synthèse comparant machines et poids libres — https://pubmed.ncbi.nlm.nih.gov/37582807/",
+   "NEYKRA, onglet ÉDUCATION, « Machine vs poulie vs poids libre » (support de coaching)"
+  ],
+  "lk": []
+ },
+ {
+  "id": "K149",
+  "r": "Entraînement",
+  "type": "article",
+  "min": 1,
+  "t": "Pourquoi un même poids paraît plus lourd selon l’angle",
+  "p": [
+   "Sur une élévation latérale avec haltère, le poids tire toujours vers le sol. Quand ton bras se rapproche de l’horizontale, la ligne de traction s’éloigne de l’épaule. L’haltère crée alors un effort de rotation plus important autour de l’articulation.",
+   "Cette distance, mesurée à angle droit entre l’articulation et la ligne de traction, s’appelle le bras de levier."
+  ],
+  "s": [
+   "OpenStax, College Physics 2e, § 9.2, moment d’une force — https://openstax.org/books/college-physics-2e/pages/9-2-the-second-condition-for-equilibrium",
+   "NEYKRA, onglet ÉDUCATION, « Bras de levier » (support de coaching)"
+  ],
+  "lk": []
+ },
+ {
+  "id": "K150",
+  "r": "Entraînement",
+  "type": "article",
+  "min": 1,
+  "t": "Où ton exercice est-il le plus exigeant ?",
+  "p": [
+   "La difficulté change au cours d’une répétition. Sur un curl debout avec haltère, le poids crée son plus grand effort de rotation au coude quand l’avant-bras est horizontal. À la poulie, la direction du câble change ce repère.",
+   "À charge légère, fais quelques répétitions contrôlées et repère la zone la plus dure. Ton ressenti dépend aussi de ta capacité à produire de la force à cet angle."
+  ],
+  "s": [
+   "OpenStax, College Physics 2e, § 9.2, moment d’une force — https://openstax.org/books/college-physics-2e/pages/9-2-the-second-condition-for-equilibrium",
+   "NEYKRA, onglet ÉDUCATION, « Corriger une courbe de résistance » (support de coaching)"
+  ],
+  "lk": []
+ },
+ {
+  "id": "K151",
+  "r": "Entraînement",
+  "type": "astuce",
+  "min": 1,
+  "t": "Respirer pendant une série",
+  "p": [
+   "Sur une série à charge modérée, prends un rythme simple. Sur une presse à cuisses, inspire pendant le retour et souffle pendant la poussée.",
+   "Si tu perds ton rythme, marque une courte pause dans une position stable. Reprends quand tu peux garder ta respiration et ta technique sous contrôle."
+  ],
+  "s": [
+   "NEYKRA, onglet ÉDUCATION, « Comment bien respirer pendant une série » (support de coaching)"
+  ],
+  "lk": []
+ },
+ {
+  "id": "K152",
+  "r": "Entraînement",
+  "type": "astuce",
+  "min": 1,
+  "t": "Trouver des appuis qui tiennent",
+  "p": [
+   "Sur un tirage assis, cale tes pieds et règle le siège pour pouvoir tirer sans que ton bassin glisse. Fais deux ou trois répétitions légères pour vérifier que tes appuis tiennent du début à la fin.",
+   "Note le réglage. Tu pourras te concentrer sur le tirage et comparer tes séries d’une séance à l’autre."
+  ],
+  "s": [
+   "NEYKRA, onglet ÉDUCATION, « Stabilité d’un exercice, force et gain musculaire » (support de coaching)"
+  ],
+  "lk": []
+ },
+ {
+  "id": "K153",
+  "r": "Matériel",
+  "type": "astuce",
+  "min": 1,
+  "t": "Ton sac de salle en deux minutes",
+  "p": [
+   "Prépare la base avant de partir : tenue, chaussures, eau et serviette. Garde ton programme à portée de main sur ton téléphone.",
+   "Ajoute uniquement le matériel prévu pour ta séance, comme tes sangles ou ton trépied. Au retour, sors le linge humide et remets tes accessoires à leur place."
+  ],
+  "s": [
+   "NEYKRA, onglet ÉDUCATION, « Le sac de sport du go-muscu » (support de coaching)"
+  ],
+  "lk": []
+ },
+ {
+  "id": "K154",
+  "r": "Matériel",
+  "type": "astuce",
+  "min": 1,
+  "t": "Régler une machine avant de charger",
+  "p": [
+   "Repère le schéma de la machine, règle le siège et vérifie que la goupille est bien engagée. Fais quelques répétitions légères pour vérifier que tu atteins la poignée et que la trajectoire te convient.",
+   "Note les crans du siège et du dossier. Retrouver les mêmes réglages t’aidera à comparer tes performances."
+  ],
+  "s": [
+   "NEYKRA, onglet ÉDUCATION, « Guide d’utilisation de la section entraînement » (support de coaching)"
+  ],
+  "lk": []
+ },
+ {
+  "id": "K155",
+  "r": "Matériel",
+  "type": "astuce",
+  "min": 1,
+  "t": "Repérer les sécurités du hack squat",
+  "p": [
+   "Avant de charger, repère comment le chariot se décroche, où il se raccroche et si le modèle possède des butées réglables. Les commandes varient selon la machine.",
+   "Demande une démonstration à l’équipe de la salle si le mécanisme est nouveau pour toi. Vérifie les réglages et répète la remise en sécurité avec le chariot à vide, selon la notice."
+  ],
+  "s": [
+   "NEYKRA, onglet ÉDUCATION, « Abaisser les sécurités d’un hack squat » (support de coaching)"
+  ],
+  "lk": []
+ },
+ {
+  "id": "K156",
+  "r": "Matériel",
+  "type": "astuce",
+  "min": 1,
+  "t": "Vérifier la poignée et le mousqueton",
+  "p": [
+   "Avant de tirer, laisse reposer la pile de poids. Vérifie que le mousqueton relie bien le câble à l’accessoire et que son doigt se referme complètement.",
+   "Si le câble paraît abîmé ou que le mousqueton ferme mal, signale-le à l’équipe de la salle et prends un autre poste."
+  ],
+  "s": [
+   "NEYKRA, onglet ÉDUCATION, « Guide d’utilisation de la section entraînement » (support de coaching)"
+  ],
+  "lk": []
+ },
+ {
+  "id": "K157",
+  "r": "Entraînement",
+  "type": "article",
+  "min": 1,
+  "t": "Polyarticulaire ou isolation : quelle différence ?",
+  "p": [
+   "Un exercice polyarticulaire mobilise plusieurs articulations. Au développé, l’épaule et le coude participent au mouvement. Sur un leg curl, le mouvement se concentre surtout autour du genou.",
+   "Tu peux utiliser un exercice polyarticulaire pour entraîner plusieurs groupes musculaires ensemble, puis un exercice d’isolation pour consacrer du travail à un muscle précis."
+  ],
+  "s": [
+   "ACSM (2026), recommandations sur l’entraînement en résistance — https://pubmed.ncbi.nlm.nih.gov/41843416/",
+   "NEYKRA, onglet ÉDUCATION, « Exercice poly-articulaire vs d’isolation » (support de coaching)"
+  ],
+  "lk": []
+ },
+ {
+  "id": "K158",
+  "r": "Matériel",
+  "type": "astuce",
+  "min": 1,
+  "t": "Comparer tes charges quand tu changes de machine",
+  "p": [
+   "Deux machines qui affichent 40 kg peuvent offrir des résistances différentes à la poignée. Le montage des câbles et la géométrie des leviers jouent sur ce que tu dois réellement déplacer.",
+   "Si tu changes de poste, commence avec une charge facile. Note le modèle, le réglage, les répétitions et le RIR pour te créer un nouveau repère."
+  ],
+  "s": [
+   "Life Fitness, documentation sur l’avantage mécanique des poulies — https://support.lifefitness.com/hc/fr/articles/360037410013-Avantage-M%C3%A9canique-de-la-Force-Life-Fitness",
+   "OpenStax, College Physics 2e, § 9.2, moment d’une force — https://openstax.org/books/college-physics-2e/pages/9-2-the-second-condition-for-equilibrium"
+  ],
+  "lk": []
+ },
+ {
+  "id": "K159",
+  "r": "Matériel",
+  "type": "astuce",
+  "min": 1,
+  "t": "Ajuster le banc à lombaires à ta taille",
+  "p": [
+   "Sur un banc à 45°, règle le coussin pour que tes hanches puissent se plier librement. Vérifie que tes pieds restent calés et teste le mouvement sans charge.",
+   "Si tu n’arrives pas à trouver un réglage où tu tiens bien en place, fais-toi aider pour régler le banc ou prends la variante de ton programme."
+  ],
+  "s": [
+   "NEYKRA, onglet ÉDUCATION, « Trop petit(e) sur le banc à lombaire ? » (support de coaching)"
+  ],
+  "lk": []
+ },
+ {
+  "id": "K160",
+  "r": "Matériel",
+  "type": "astuce",
+  "min": 1,
+  "t": "Sangles de tirage : garde un repère dans ton logbook",
+  "p": [
+   "Si tu ajoutes des sangles sur une série de tirage, note-le. Une prise moins limitante peut changer le nombre de répétitions que tu peux faire avec la même charge.",
+   "Pour savoir si tu as progressé, compare d’abord deux séries faites avec la même prise et le même usage des sangles."
+  ],
+  "s": [
+   "NEYKRA, onglet ÉDUCATION, « Utiliser des sangles de tirage » (support de coaching)",
+   "NEYKRA, onglet ÉDUCATION, « Noter ses performances sur son logbook » (support de coaching)"
+  ],
+  "lk": []
  }
 ]
