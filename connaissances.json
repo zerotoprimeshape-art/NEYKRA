@@ -1,0 +1,125 @@
+[
+ {
+  "id": "K001",
+  "r": "Mindset",
+  "type": "citation",
+  "t": "Une semaine terminée",
+  "p": [
+   "Tu n’as pas besoin d’une semaine parfaite. Tu as besoin d’une semaine terminée."
+  ]
+ },
+ {
+  "id": "K002",
+  "r": "Corps",
+  "type": "article",
+  "min": 2,
+  "t": "+1,5 kg en une nuit : est-ce du gras ?",
+  "p": [
+   "Presque jamais. Gagner 1,5 kg de graisse demanderait un surplus de plus de 10 000 kcal (ordre de grandeur), bien plus que n’importe quel repas, même copieux.",
+   "Ce qui bouge vite, c’est surtout l’eau et le contenu du tube digestif. Causes fréquentes : un repas plus salé (plat cuisiné, restaurant), plus de glucides (chaque gramme de glycogène stocké retient environ 3 g d’eau), une grosse séance qui provoque un peu d’inflammation dans les muscles, le stress, un transit pas encore terminé, ou le cycle menstruel.",
+   "Ce qu’il faut faire : ne juge pas un chiffre isolé. Pèse-toi dans les mêmes conditions (au réveil, après être passé aux toilettes) et regarde la moyenne de la semaine.",
+   "Si la prise est rapide et s’accompagne de jambes gonflées ou d’essoufflement, parles-en à un médecin."
+  ]
+ },
+ {
+  "id": "K003",
+  "r": "Sommeil",
+  "type": "article",
+  "min": 2,
+  "t": "Mieux dormir : 4 leviers simples",
+  "p": [
+   "Lève-toi à une heure assez régulière, même après une mauvaise nuit : c’est souvent plus utile que de chercher l’heure de coucher parfaite.",
+   "Prends de la lumière naturelle dans l’heure qui suit le réveil et baisse l’éclairage le soir.",
+   "Arrête le café et les boissons caféinées au moins 6 heures avant de te coucher : la caféine reste longtemps dans l’organisme.",
+   "Garde la chambre fraîche et sombre. L’alcool aide à s’endormir mais fragmente le sommeil.",
+   "Aucun de ces points n’est magique : essaie-en un seul pendant une semaine, puis observe ton sommeil dans ton suivi."
+  ]
+ },
+ {
+  "id": "K004",
+  "r": "Nutrition",
+  "type": "quiz",
+  "t": "Mini-quiz : le kilo de graisse",
+  "q": "En ordre de grandeur, combien de kcal de déficit faut-il cumuler pour perdre 1 kg de masse grasse ?",
+  "o": [
+   "1 500 kcal",
+   "4 500 kcal",
+   "7 700 kcal",
+   "12 000 kcal"
+  ],
+  "ok": 2,
+  "e": "On retient environ 7 700 kcal par kilo de graisse : c’est un ordre de grandeur, pas une règle exacte. Le poids affiché varie aussi avec l’eau, et ton métabolisme s’adapte quand tu manges moins. Juge donc la tendance sur plusieurs semaines plutôt que le calcul au kilo près."
+ },
+ {
+  "id": "K005",
+  "r": "Matériel",
+  "type": "astuce",
+  "min": 1,
+  "t": "À quoi servent les sangles de tirage ?",
+  "p": [
+   "Sur les tirages lourds (rowing, soulevé de terre, tractions lestées), ta prise peut lâcher avant que ton dos soit fatigué. Les sangles remplacent la prise : tu peux travailler ton dos jusqu’au bout de la série.",
+   "Garde des séries sans sangles pour continuer à développer la force de ta prise, et utilise-les surtout sur les séries lourdes ou les dernières séries.",
+   "Elles ne sont pas obligatoires : si ta prise ne limite pas tes séries, tu n’en as pas besoin."
+  ]
+ },
+ {
+  "id": "K006",
+  "r": "Entraînement",
+  "type": "article",
+  "min": 2,
+  "t": "Combien de répétitions garder en réserve ?",
+  "p": [
+   "Une série efficace n’a pas besoin d’aller à l’échec complet. Sur la plupart de tes séries, termine en gardant environ 1 à 3 répétitions en réserve : tu aurais pu en faire encore quelques-unes, mais l’effort est vraiment difficile.",
+   "Plus tu te rapproches de l’échec, plus la fatigue est importante et plus la récupération coûte. Réserve les séries très proches de l’échec aux exercices simples et sûrs (machines, isolation), pas aux mouvements lourds ou très techniques.",
+   "Note honnêtement ton ressenti dans tes remarques : ton coach s’en sert pour ajuster tes charges."
+  ]
+ },
+ {
+  "id": "K007",
+  "r": "Corps",
+  "type": "quiz",
+  "t": "Mini-quiz : glycogène et eau",
+  "q": "Quand ton corps stocke 1 g de glycogène, environ combien d’eau est stockée avec ?",
+  "o": [
+   "0,5 g",
+   "1 g",
+   "3 g",
+   "10 g"
+  ],
+  "ok": 2,
+  "e": "On estime environ 3 g d’eau par gramme de glycogène (selon les études, entre 3 et 4 g). C’est pour ça que la balance monte quand tu manges plus de glucides, sans que ce soit du gras."
+ },
+ {
+  "id": "K008",
+  "r": "Mindset",
+  "type": "citation",
+  "t": "Ta propre échelle",
+  "p": [
+   "Compare-toi à ta semaine dernière, pas à l’écran de quelqu’un d’autre."
+  ]
+ },
+ {
+  "id": "K009",
+  "r": "Nutrition",
+  "type": "astuce",
+  "min": 1,
+  "t": "Après un écart ou un restaurant : que faire ?",
+  "p": [
+   "Ne saute pas le repas suivant pour « compenser » : tu risques d’avoir très faim et de manger plus ensuite.",
+   "Reprends simplement ton plan normal au repas d’après.",
+   "Si la balance monte le lendemain, c’est surtout du sel, de l’eau et du contenu digestif, pas du gras : juge sur la moyenne de la semaine."
+  ]
+ },
+ {
+  "id": "K010",
+  "r": "Entraînement",
+  "type": "article",
+  "min": 2,
+  "t": "Courbatures : signe d’une bonne séance ?",
+  "p": [
+   "Pas forcément. Les courbatures apparaissent surtout quand tu fais quelque chose de nouveau ou avec beaucoup de phases de descente (excentrique). Avec l’habitude, elles diminuent alors que tu continues de progresser.",
+   "Elles ne mesurent donc pas la qualité d’une séance. Les vrais repères sont tes charges, tes répétitions et ta technique qui progressent sur plusieurs semaines.",
+   "Une douleur vive, localisée ou qui dure plusieurs jours n’est pas une courbature : signale-la à ton coach."
+  ]
+ }
+]
