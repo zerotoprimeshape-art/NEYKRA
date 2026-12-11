@@ -204,7 +204,7 @@
   function nav() {
     var n = $('#tabs'); if (!n) return;
     var o = T.onglet || 'corr';
-    n.innerHTML = [['photos', '📸', 'Photos'], ['corr', '🎥', 'Corrections'], ['clients', '👤', 'Clients'], ['conseils', '💡', 'Conseils']].map(function (t) { return '<button data-t="' + t[0] + '"' + (o === t[0] ? ' class="on"' : '') + '><span class="ic">' + t[1] + '</span>' + t[2] + '</button>'; }).join('');
+    n.innerHTML = [['photos', '📸', 'Photos'], ['corr', '🎥', 'Corrections'], ['clients', '👤', 'Clients'], ['conseils', '💡', 'Conseils'], ['savoir', '📚', 'Savoir']].map(function (t) { return '<button data-t="' + t[0] + '"' + (o === t[0] ? ' class="on"' : '') + '><span class="ic">' + t[1] + '</span>' + t[2] + '</button>'; }).join('');
     Array.prototype.forEach.call(n.querySelectorAll('button'), function (b) { b.onclick = function () { if (T.onglet === b.dataset.t) { if (T.ouvert) { T.ouvert = null; dessiner(); } window.scrollTo(0, 0); return; } T.onglet = b.dataset.t; try { localStorage.setItem('nk_coach_ong', T.onglet); } catch (e) {} dessiner(); window.scrollTo(0, 0); }; });
   }
   function chargerClients() {
@@ -225,6 +225,24 @@
     }).catch(function (e) { T.fiche.msg = (e && e.err === 'REPONSES') ? 'Aucune réponse au questionnaire trouvée dans ce classeur.' : 'Action impossible pour le moment.'; dessiner(); });
   }
 
+  function blocSavoir() {
+    if (!T.kn && !T.knCharge) {
+      T.knCharge = true;
+      fetch('connaissances.json?z=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (a) { T.kn = a; }).catch(function () { T.knErr = true; }).then(function () { T.knCharge = false; dessiner(); });
+    }
+    var h = '<div class="bar"><h1>📚 Savoir (contenu du jour des clients)</h1></div>';
+    if (!T.kn) return h + '<p class="lib">' + (T.knErr ? 'Contenus indisponibles.' : 'Chargement…') + '</p>';
+    var rub = {}, i; T.kn.forEach(function (x) { rub[x.r] = (rub[x.r] || 0) + 1; });
+    var f = T.knf || '', ty = { citation: '🧠 Citation', article: '📖 Article', quiz: '❓ Quiz', astuce: '💡 Astuce' };
+    h += '<p class="lib">' + T.kn.length + ' contenus. Chaque client en reçoit un par jour, tiré au hasard dans cette liste, sans répétition tant qu’il n’a pas tout vu.</p>' +
+      '<select id="kn-f" class="ph-sel" style="margin:8px 0 12px"><option value="">Toutes les rubriques (' + T.kn.length + ')</option>' + Object.keys(rub).sort().map(function (r) { return '<option value="' + esc(r) + '"' + (f === r ? ' selected' : '') + '>' + esc(r) + ' (' + rub[r] + ')</option>'; }).join('') + '</select>';
+    T.kn.filter(function (x) { return !f || x.r === f; }).forEach(function (x) {
+      var corps = x.type === 'quiz' ? '<p style="margin:8px 0"><b>' + esc(x.q) + '</b></p><ol type="A" style="margin:0 0 8px;padding-left:22px">' + x.o.map(function (o, k) { return '<li style="margin:3px 0' + (k === x.ok ? ';font-weight:800;color:#4ade80' : '') + '">' + esc(o) + '</li>'; }).join('') + '</ol><p style="margin:0">' + esc(x.e) + '</p>'
+        : (x.p || []).map(function (t) { return '<p style="margin:8px 0 0">' + esc(t) + '</p>'; }).join('');
+      h += '<details style="background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:8px 0"><summary style="font-weight:700;font-size:15px">' + esc(x.id) + ' · ' + esc(x.r) + ' · ' + (ty[x.type] || esc(x.type)) + '<br><span style="font-weight:400">' + esc(x.t) + '</span></summary>' + corps + '</details>';
+    });
+    return h;
+  }
   function blocConseils() {
     function sec(t, ouvert, items) { return '<details' + (ouvert ? ' open' : '') + ' style="background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:10px 0"><summary style="font-weight:800;font-size:15px">' + t + '</summary><ul style="margin:10px 0 0;padding-left:18px;line-height:1.5;font-size:14px">' + items.map(function (i) { return '<li style="margin:6px 0">' + i + '</li>'; }).join('') + '</ul></details>'; }
     return '<div class="bar"><h1>💡 Conseils</h1></div>' +
@@ -251,7 +269,7 @@
   function dessiner() {
     var l = T.liste;
     var o = T.onglet || (T.onglet = (function () { try { return localStorage.getItem('nk_coach_ong') || 'corr'; } catch (e) { return 'corr'; } })()), h = '';
-    if (o === 'photos') h = blocPhotos(); else if (o === 'clients') h = blocClients(); else if (o === 'conseils') h = blocConseils();
+    if (o === 'photos') h = blocPhotos(); else if (o === 'clients') h = blocClients(); else if (o === 'conseils') h = blocConseils(); else if (o === 'savoir') h = blocSavoir();
     else h += '<div class="bar"><h1>🎥 Corrections vidéo</h1>' + (T.ouvert ? '<button class="s" data-fermer="1" style="min-height:44px">← Retour</button>' : '') + '<button class="s" id="rafr" style="min-height:44px">Actualiser</button></div>';
     if (o !== 'corr') { /* autre onglet */ } else if (l == null) h += '<div class="vide">' + (T.charge ? 'Chargement…' : 'Liste indisponible.') + '</div>';
     else {
@@ -263,7 +281,7 @@
     nav();
     if ($('#rafr')) $('#rafr').onclick = charger;
     var cs = $('#cl-sel'); if (cs) cs.onchange = function () { T.sel = this.value; try { localStorage.setItem('nk_coach_sel', T.sel); } catch (e) {} dessiner(); };
-    if (o === 'photos' && T.sel && $('#phc')) window.photosCoach(T.sel, $('#phc'), api, esc);
+    if (o === 'savoir' && $('#kn-f')) $('#kn-f').onchange = function () { T.knf = this.value; dessiner(); }; if (o === 'photos' && T.sel && $('#phc')) window.photosCoach(T.sel, $('#phc'), api, esc);
     if (o === 'clients' && T.sel && T.cl && (!T.fiche || T.fiche.ref !== T.sel)) chargerFiche(T.sel);
     vue.querySelectorAll('[data-voir]').forEach(function (e) { e.onclick = function () { voir(e.dataset.voir); }; });
     vue.querySelectorAll('[data-fermer]').forEach(function (e) { e.onclick = function () { T.ouvert = null; dessiner(); }; });
