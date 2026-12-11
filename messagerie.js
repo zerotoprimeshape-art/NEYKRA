@@ -48,7 +48,7 @@
 
   /* ---------- Contenu du jour (connaissances.json) : un contenu par jour, tiré au hasard pour chaque client, jamais répété avant d'avoir tout vu ---------- */
   var RUB = { 'Mindset': '🧠', 'Nutrition': '🥗', 'Entraînement': '🏋️', 'Sommeil': '😴', 'Corps': '🫀', 'Matériel': '🧰' };
-  var TYPES = ['citation', 'article', 'quiz', 'astuce', 'article', 'quiz', 'article'];
+  var TYPES = ['citation', 'article', 'quiz', 'astuce', 'produit', 'quiz', 'article'];
   var ITEMS = []; try { ITEMS = JSON.parse(localStorage.getItem('nk_kn_cache') || '[]'); } catch (e) {}
   function lsj(c, d) { try { var x = JSON.parse(localStorage.getItem(c)); return x == null ? d : x; } catch (e) { return d; } }
   function lss(c, v) { try { localStorage.setItem(c, JSON.stringify(v)); } catch (e) {} }
@@ -70,8 +70,31 @@
     vus.push(it.id); lss('nk_kn_vus', vus.slice(-400)); lss('nk_kn_jour', { k: k, id: it.id });
     return it;
   }
+  var DEJA = {};
+  function fetchImg(id) {
+    if (!API || DEJA[id]) return; DEJA[id] = 1;
+    API({ a: 'kn_img', id: id }).then(function (j) {
+      if (!j || !j.src) return;
+      try { localStorage.setItem('nk_kn_img_' + id, j.src); } catch (e) {}
+      var l = document.querySelectorAll('img[data-kimg="' + id + '"]');
+      for (var i = 0; i < l.length; i++) l[i].src = j.src;
+    }).catch(function () { DEJA[id] = 0; });
+  }
+  function imgKn(it) {
+    if (!it.im) return '';
+    var c = null; try { c = localStorage.getItem('nk_kn_img_' + it.id); } catch (e) {}
+    if (!c) fetchImg(it.id);
+    return '<img data-kimg="' + it.id + '" alt="" ' + (c ? 'src="' + c + '" ' : '') + 'onclick="event.preventDefault();this.style.maxWidth=this.style.maxWidth===\'100%\'?\'140px\':\'100%\';this.style.maxHeight=this.style.maxWidth===\'100%\'?\'none\':\'140px\'" style="display:block;margin:10px 0 0;max-width:140px;max-height:140px;border-radius:10px;background:#fff">';
+  }
+  function achatKn(it, esc) {
+    var l = (it.lk || []).filter(function (x) { return x && /^https?:\/\//.test(x.u || ''); });
+    if (!l.length) return '';
+    return '<div style="margin-top:12px">' + l.map(function (x) {
+      return '<a class="s" href="' + esc(x.u) + '" target="_blank" rel="noopener noreferrer" style="display:inline-block;margin:0 8px 8px 0;padding:10px 14px;text-decoration:none">🛒 ' + esc(x.l || 'Acheter') + '</a>';
+    }).join('') + '<p class="notes" style="margin:2px 0 0">NEYKRA ne touche aucune commission sur ces liens : ils sont là pour t’aider à bien choisir.</p></div>';
+  }
   function carteKn(it, esc) {
-    var ent = '<span style="font-size:12px;font-weight:700;letter-spacing:.04em;color:#6db0ff;text-transform:uppercase">' + (RUB[it.r] || '💡') + ' ' + esc(it.r) + (it.type === 'quiz' ? ' · mini-quiz' : it.type === 'citation' ? ' · mindset' : it.type === 'astuce' ? ' · astuce' : '') + '</span>';
+    var ent = '<span style="font-size:12px;font-weight:700;letter-spacing:.04em;color:#6db0ff;text-transform:uppercase">' + (RUB[it.r] || '💡') + ' ' + esc(it.r) + (it.type === 'quiz' ? ' · mini-quiz' : it.type === 'citation' ? ' · mindset' : it.type === 'astuce' ? ' · astuce' : it.type === 'produit' ? ' · accessoire' : '') + '</span>';
     var st = 'margin-bottom:10px;border-color:#0770f9';
     if (it.type === 'citation') return '<div class="card" style="' + st + '">' + ent + '<p style="margin:10px 0 0;font-size:20px;line-height:1.35;font-weight:700">' + (it.a ? '« ' : '') + esc(it.p[0]) + (it.a ? ' »' : '') + '</p>' + (it.a ? '<p style="margin:8px 0 0;font-weight:700">— ' + esc(it.a) + '</p>' : '') + (it.vo ? '<p class="notes" style="margin:4px 0 0;font-style:italic">' + esc(it.vo) + '</p>' : '') + (it.c ? '<p class="notes" style="margin:10px 0 0">' + esc(it.c) + '</p>' : '') + '</div>';
     if (it.type === 'quiz') {
@@ -79,8 +102,8 @@
       return '<div class="card" style="' + st + '" data-kn="' + esc(it.id) + '">' + ent + '<p style="margin:10px 0;font-weight:700">' + esc(it.q) + '</p>' +
         it.o.map(function (o, i) { return '<button class="s" data-qi="' + i + '" style="width:100%;margin-bottom:6px;text-align:left"' + (rep != null ? ' disabled' : '') + '>' + esc(o) + '</button>'; }).join('') + '<p class="notes" data-qe style="margin:8px 0 0"></p></div>';
     }
-    return '<details class="card" style="' + st + '"><summary style="list-style:none;cursor:pointer">' + ent + '<div style="font-weight:700;font-size:17px;margin-top:6px">' + esc(it.t) + '</div><div class="notes" style="margin-top:4px">⏱ Lecture ' + (it.min || 1) + ' min · touche pour lire</div></summary>' +
-      it.p.map(function (t) { return '<p style="margin:10px 0 0">' + esc(t) + '</p>'; }).join('') + '</details>';
+    return '<details class="card" style="' + st + '"><summary style="list-style:none;cursor:pointer">' + ent + imgKn(it) + '<div style="font-weight:700;font-size:17px;margin-top:6px">' + esc(it.t) + '</div><div class="notes" style="margin-top:4px">⏱ Lecture ' + (it.min || 1) + ' min · touche pour lire</div></summary>' +
+      it.p.map(function (t) { return '<p style="margin:10px 0 0">' + esc(t) + '</p>'; }).join('') + achatKn(it, esc) + '</details>';
   }
   function brancherQuiz(v, it) {
     var bloc = v.querySelector('[data-kn]'); if (!bloc || !it || it.type !== 'quiz') return;
@@ -111,6 +134,7 @@
         if (e.st !== 'g' && x.v !== 1) return;
         var o = {}, k; for (k in x) o[k] = x[k];
         if (e.ed) for (k in e.ed) o[k] = e.ed[k];
+        o.im = e.im ? 1 : 0;
         out.push(o);
       });
       ITEMS = out; lss('nk_kn_cache', ITEMS); badge();
