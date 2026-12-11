@@ -3093,5 +3093,311 @@
    "Murphy et Koehler (2022), méta-analyse sur l’effet du déficit énergétique en musculation — https://pubmed.ncbi.nlm.nih.gov/34623696/"
   ],
   "lk": []
+ },
+ {
+  "id": "K191",
+  "r": "Nutrition",
+  "type": "produit",
+  "min": 1,
+  "t": "Créatine monohydrate : à quoi sert-elle ?",
+  "p": [
+   "La créatine peut aider sur des efforts courts et répétés, comme des séries de musculation. Le monohydrate est la forme la plus étudiée.",
+   "Si tu compares les produits, repère la mention « créatine monohydrate » et regarde si d’autres ingrédients ont été ajoutés."
+  ],
+  "s": [
+   "NIH Office of Dietary Supplements, synthèse sur les compléments et la performance sportive — https://ods.od.nih.gov/factsheets/ExerciseAndAthleticPerformance-HealthProfessional/"
+  ],
+  "lk": [
+   {
+    "l": "Acheter",
+    "u": "https://www.decathlon.fr/nutrition-sante/creatine"
+   }
+  ]
+ },
+ {
+  "id": "K192",
+  "r": "Nutrition",
+  "type": "produit",
+  "min": 1,
+  "t": "Whey : concentrée ou isolat ?",
+  "p": [
+   "La whey est une protéine issue du lait. L’isolat contient généralement une proportion plus élevée de protéines et moins de lactose que le concentré, avec des différences selon le produit.",
+   "Compare les protéines pour 100 g, les allergènes et les ingrédients sur l’étiquette."
+  ],
+  "s": [
+   "Australian Institute of Sport, fiche sur les protéines en poudre — https://www.ausport.gov.au/ais/nutrition/supplements/group_a/sports-foods2/isolated-protein-supplement2"
+  ],
+  "lk": [
+   {
+    "l": "Acheter",
+    "u": "https://www.decathlon.fr/nutrition-sante/whey-proteines"
+   }
+  ]
+ },
+ {
+  "id": "K193",
+  "r": "Nutrition",
+  "type": "produit",
+  "min": 1,
+  "t": "Protéines végétales en poudre : quoi comparer ?",
+  "p": [
+   "Tu peux trouver du soja, du pois, du riz ou des mélanges. Selon la source, la teneur en protéines et le profil en acides aminés varient.",
+   "Si tu compares deux poudres, regarde la quantité de protéines pour 100 g et lis les allergènes. Une poudre peut servir d’option pratique quand un repas est difficile à organiser."
+  ],
+  "s": [
+   "Australian Institute of Sport, fiche sur les protéines en poudre — https://www.ausport.gov.au/ais/nutrition/supplements/group_a/sports-foods2/isolated-protein-supplement2"
+  ],
+  "lk": [
+   {
+    "l": "Acheter",
+    "u": "https://www.decathlon.fr/nutrition-sante/proteines-vegetales"
+   }
+  ]
+ },
+ {
+  "id": "K194",
+  "r": "Nutrition",
+  "type": "produit",
+  "min": 1,
+  "t": "Bêta-alanine : pour quels efforts ?",
+  "p": [
+   "La bêta-alanine contribue à augmenter la carnosine musculaire, qui aide à tamponner l’acidité lors de certains efforts intenses. Les bénéfices observés varient selon le type et la durée de l’effort.",
+   "Les données sont plus pertinentes pour certains efforts soutenus d’environ une à quelques minutes que pour une répétition maximale."
+  ],
+  "s": [
+   "NIH Office of Dietary Supplements, synthèse sur les compléments et la performance sportive — https://ods.od.nih.gov/factsheets/ExerciseAndAthleticPerformance-HealthProfessional/"
+  ],
+  "lk": [
+   {
+    "l": "Acheter",
+    "u": "https://www.decathlon.fr/nutrition-sante/beta-alanine"
+   }
+  ]
+ },
+ {
+  "id": "K195",
+  "r": "Nutrition",
+  "type": "produit",
+  "min": 1,
+  "t": "Citrulline : ce que montrent les études",
+  "p": [
+   "La citrulline intervient dans la production d’oxyde nitrique, qui participe à la régulation des vaisseaux sanguins. Les études sur les performances en musculation donnent des résultats variables.",
+   "Sur l’étiquette, distingue la L-citrulline du malate de citrulline. Ce dernier associe la citrulline au malate."
+  ],
+  "s": [
+   "NIH Office of Dietary Supplements, synthèse sur les compléments et la performance sportive — https://ods.od.nih.gov/factsheets/ExerciseAndAthleticPerformance-HealthProfessional/"
+  ],
+  "lk": [
+   {
+    "l": "Acheter",
+    "u": "https://www.decathlon.fr/nutrition-sante/citrulline"
+   }
+  ]
+ },
+ {
+  "id": "K196",
+  "r": "Nutrition",
+  "type": "produit",
+  "min": 1,
+  "t": "Glutamine : quelle place en musculation ?",
+  "p": [
+   "La glutamine est un acide aminé présent dans l’alimentation et fabriqué par le corps. Chez les adultes en bonne santé, les études disponibles montrent peu d’intérêt pour gagner du muscle ou améliorer la performance en musculation.",
+   "Si un mélange promet plusieurs bénéfices, vérifie lesquels ont été étudiés pour la glutamine seule."
+  ],
+  "s": [
+   "NIH Office of Dietary Supplements, synthèse sur les compléments et la performance sportive — https://ods.od.nih.gov/factsheets/ExerciseAndAthleticPerformance-HealthProfessional/"
+  ],
+  "lk": [
+   {
+    "l": "Acheter",
+    "u": "https://www.decathlon.fr/nutrition-sante/glutamine"
+   }
+  ]
+ },
+ {
+  "id": "K197",
+  "r": "Nutrition",
+  "type": "produit",
+  "min": 1,
+  "t": "Oméga-3 : lire EPA et DHA sur l’étiquette",
+  "p": [
+   "La quantité totale d’huile et les quantités d’EPA et de DHA sont trois informations différentes. Deux huiles affichant le même poids total peuvent fournir des quantités différentes de ces oméga-3.",
+   "Pour comparer, regarde les lignes EPA et DHA sur une même base, par exemple par capsule."
+  ],
+  "s": [
+   "NIH Office of Dietary Supplements, fiche sur les oméga-3 — https://ods.od.nih.gov/factsheets/Omega3FattyAcids-Consumer/"
+  ],
+  "lk": [
+   {
+    "l": "Acheter",
+    "u": "https://www.decathlon.fr/nutrition-sante/omega-3"
+   }
+  ]
+ },
+ {
+  "id": "K198",
+  "r": "Nutrition",
+  "type": "produit",
+  "min": 1,
+  "t": "Multivitamines : repérer les doublons",
+  "p": [
+   "Les multivitamines regroupent plusieurs nutriments, avec des compositions qui varient selon le produit. Deux formules peuvent partager le même nom et contenir des ingrédients différents.",
+   "Si tu utilises déjà un produit séparé, compare ses ingrédients avec ceux de la formule. Tu verras les vitamines ou minéraux présents dans les deux."
+  ],
+  "s": [
+   "NIH Office of Dietary Supplements, fiche sur les multivitamines et minéraux — https://ods.od.nih.gov/factsheets/MVMS-Consumer/",
+   "Anses, compléments alimentaires et aliments enrichis chez les sportifs — https://www.anses.fr/fr/actualite/complements-alimentaires-aliments-enrichis-sportifs-consommations-risque"
+  ],
+  "lk": [
+   {
+    "l": "Acheter",
+    "u": "https://www.easypara.fr/complements-alimentaires/vitamines-et-vitalite/multivitamines.html"
+   }
+  ]
+ },
+ {
+  "id": "K199",
+  "r": "Nutrition",
+  "type": "produit",
+  "min": 1,
+  "t": "Vitamine D : reconnaître D2 et D3",
+  "p": [
+   "D2 et D3 sont deux formes de vitamine D. Elle joue notamment un rôle dans l’absorption du calcium.",
+   "Certaines formules associent la vitamine D à d’autres ingrédients. Lis la composition entière pour distinguer un produit seul d’un mélange."
+  ],
+  "s": [
+   "NIH Office of Dietary Supplements, fiche sur la vitamine D — https://ods.od.nih.gov/factsheets/VitaminD-Consumer/",
+   "Anses, références nutritionnelles pour les vitamines et minéraux — https://www.anses.fr/fr/article/references-nutritionnelles-vitamines-mineraux"
+  ],
+  "lk": [
+   {
+    "l": "Acheter",
+    "u": "https://www.easypara.fr/complements-alimentaires/vitamine-d.html"
+   }
+  ]
+ },
+ {
+  "id": "K200",
+  "r": "Nutrition",
+  "type": "produit",
+  "min": 1,
+  "t": "Magnésium : lire la quantité de magnésium élément",
+  "p": [
+   "L’étiquette peut indiquer à la fois le poids du composé et la quantité de magnésium qu’il contient. Le magnésium élément désigne la quantité de magnésium elle-même.",
+   "Pour comparer deux produits, prends la ligne « magnésium » sur la même base. Regarde aussi la forme déclarée dans les ingrédients."
+  ],
+  "s": [
+   "NIH Office of Dietary Supplements, fiche sur le magnésium — https://ods.od.nih.gov/factsheets/Magnesium-Consumer/",
+   "Anses, références nutritionnelles pour les vitamines et minéraux — https://www.anses.fr/fr/article/references-nutritionnelles-vitamines-mineraux"
+  ],
+  "lk": [
+   {
+    "l": "Acheter",
+    "u": "https://www.decathlon.fr/nutrition-sante/magnesium"
+   }
+  ]
+ },
+ {
+  "id": "K201",
+  "r": "Nutrition",
+  "type": "produit",
+  "min": 1,
+  "t": "Zinc : vérifier ce que contient la formule",
+  "p": [
+   "Le zinc intervient dans plusieurs fonctions de l’organisme, dont la synthèse des protéines et le fonctionnement immunitaire. Tu peux le trouver seul ou dans une formule multivitaminée.",
+   "Compare la ligne « zinc » et vérifie si le même minéral figure déjà dans un autre produit que tu utilises."
+  ],
+  "s": [
+   "NIH Office of Dietary Supplements, fiche sur le zinc — https://ods.od.nih.gov/factsheets/Zinc-Consumer/",
+   "Anses, références nutritionnelles pour les vitamines et minéraux — https://www.anses.fr/fr/article/references-nutritionnelles-vitamines-mineraux"
+  ],
+  "lk": [
+   {
+    "l": "Acheter",
+    "u": "https://www.decathlon.fr/nutrition-sante/zinc"
+   }
+  ]
+ },
+ {
+  "id": "K202",
+  "r": "Nutrition",
+  "type": "produit",
+  "min": 1,
+  "t": "Sélénium : vérifier les sources qui se cumulent",
+  "p": [
+   "Le sélénium entre dans la composition de protéines impliquées notamment dans le fonctionnement de la thyroïde. Il est présent dans certains aliments et peut aussi figurer dans les multivitamines.",
+   "Vérifie si une formule en contient déjà avant d’envisager un produit séparé. Pour comparer, utilise la ligne « sélénium » de l’étiquette."
+  ],
+  "s": [
+   "NIH Office of Dietary Supplements, fiche sur le sélénium — https://ods.od.nih.gov/factsheets/Selenium-Consumer/",
+   "Anses, références nutritionnelles pour les vitamines et minéraux — https://www.anses.fr/fr/article/references-nutritionnelles-vitamines-mineraux"
+  ],
+  "lk": [
+   {
+    "l": "Acheter",
+    "u": "https://www.easypara.fr/selenium-55-90-gelules-pure-encapsulations.html"
+   }
+  ]
+ },
+ {
+  "id": "K203",
+  "r": "Nutrition",
+  "type": "produit",
+  "min": 1,
+  "t": "Probiotiques : le nom de la souche compte",
+  "p": [
+   "Deux produits appelés « probiotiques » peuvent contenir des micro-organismes différents. Les résultats d’une étude dépendent des souches testées et de l’usage étudié.",
+   "Sur l’étiquette, cherche le nom complet et, quand il est précisé, le code de la souche. Le nombre de souches seul ne suffit pas pour comparer."
+  ],
+  "s": [
+   "NIH Office of Dietary Supplements, fiche sur les probiotiques — https://ods.od.nih.gov/factsheets/Probiotics-Consumer/"
+  ],
+  "lk": [
+   {
+    "l": "Acheter",
+    "u": "https://www.easypara.fr/complements-alimentaires/microbiotiques.html"
+   }
+  ]
+ },
+ {
+  "id": "K204",
+  "r": "Nutrition",
+  "type": "produit",
+  "min": 1,
+  "t": "Coenzyme Q10 : distinguer rôle et bénéfice",
+  "p": [
+   "La coenzyme Q10 participe aux réactions liées à la production d’énergie dans les cellules. Sur une étiquette, tu peux notamment retrouver les noms ubiquinone ou ubiquinol.",
+   "Son rôle dans la cellule ne suffit pas à démontrer qu’un complément améliore les performances ou la récupération."
+  ],
+  "s": [
+   "NCCIH, synthèse des données sur la coenzyme Q10 — https://www.nccih.nih.gov/health/coenzyme-q10"
+  ],
+  "lk": [
+   {
+    "l": "Acheter",
+    "u": "https://www.easypara.fr/complements-alimentaires/specifiques/coenzyme-q10.html"
+   }
+  ]
+ },
+ {
+  "id": "K205",
+  "r": "Nutrition",
+  "type": "produit",
+  "min": 1,
+  "t": "Électrolytes : regarder aussi le volume préparé",
+  "p": [
+   "Les électrolytes incluent notamment le sodium et le potassium. Les boissons qui en contiennent peuvent être utiles selon la durée de l’effort et les pertes de sueur.",
+   "Pour comparer deux poudres ou pastilles, lis la quantité de sodium pour le même volume de boisson préparée. Regarde aussi si la formule contient du sucre."
+  ],
+  "s": [
+   "NIH Office of Dietary Supplements, synthèse sur les compléments et la performance sportive — https://ods.od.nih.gov/factsheets/ExerciseAndAthleticPerformance-HealthProfessional/",
+   "Anses, références nutritionnelles pour les vitamines et minéraux — https://www.anses.fr/fr/article/references-nutritionnelles-vitamines-mineraux"
+  ],
+  "lk": [
+   {
+    "l": "Acheter",
+    "u": "https://www.decathlon.fr/nutrition-sante/boissons-electrolytes"
+   }
+  ]
  }
 ]
