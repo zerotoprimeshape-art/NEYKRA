@@ -40,8 +40,67 @@
         x: (j === 6 ? 'Dernier délai aujourd’hui. ' : 'À faire demain matin à jeun, après être passé aux toilettes, samedi au plus tard. ') + 'Ajoute ensuite tes photos dans l’onglet Photos.' });
     }
     if (j === 6) m.push({ id: 'bilan-' + k, t: '📝 C’est jour de bilan', x: 'Vérifie que tes journées de la semaine sont remplies, puis ouvre l’onglet Bilan.' });
+    var kn = contenuDuJour(); if (kn) m.push({ id: 'kn-' + k, t: kn.t, x: '', kn: kn });
     if (h >= 20) m.push({ id: 'soir-' + k, t: '🌙 Ton suivi du jour', x: 'Avant de dormir, pense à compléter ton alimentation, tes pas et ton biofeedback du jour.' });
     return m;
+  }
+
+
+  /* ---------- Contenu du jour (connaissances.json) : un contenu par jour, tiré au hasard pour chaque client, jamais répété avant d'avoir tout vu ---------- */
+  var RUB = { 'Mindset': '🧠', 'Nutrition': '🥗', 'Entraînement': '🏋️', 'Sommeil': '😴', 'Corps': '🫀', 'Matériel': '🧰' };
+  var TYPES = ['citation', 'article', 'quiz', 'astuce', 'article', 'quiz', 'article'];
+  var ITEMS = []; try { ITEMS = JSON.parse(localStorage.getItem('nk_kn_cache') || '[]'); } catch (e) {}
+  function lsj(c, d) { try { var x = JSON.parse(localStorage.getItem(c)); return x == null ? d : x; } catch (e) { return d; } }
+  function lss(c, v) { try { localStorage.setItem(c, JSON.stringify(v)); } catch (e) {} }
+  function graine() { var g = lsj('nk_kn_seed', 0); if (!g) { g = 1 + Math.floor(Math.random() * 4294967294); lss('nk_kn_seed', g); } return g; }
+  function rng(a) { return function () { a = (a + 0x6D2B79F5) | 0; var t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+  function contenuDuJour() {
+    if (!ITEMS.length) return null;
+    var d = new Date(), k = jour(d), c = lsj('nk_kn_jour', null), i;
+    if (c && c.k === k) { for (i = 0; i < ITEMS.length; i++) if (ITEMS[i].id === c.id) return ITEMS[i]; }
+    var N = Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5), sem = Math.floor((N + 3) / 7), t = TYPES.slice(), r = rng(graine() + sem * 7919);
+    for (i = t.length - 1; i > 0; i--) { var j2 = Math.floor(r() * (i + 1)), tmp = t[i]; t[i] = t[j2]; t[j2] = tmp; }
+    var type = t[(N + 3) % 7], vus = lsj('nk_kn_vus', []);
+    var jamais = function (x) { return vus.indexOf(x.id) < 0; };
+    var pool = ITEMS.filter(function (x) { return x.type === type && jamais(x); });
+    if (!pool.length) pool = ITEMS.filter(jamais);
+    if (!pool.length) { vus = []; pool = ITEMS.filter(function (x) { return x.type === type; }); }
+    if (!pool.length) pool = ITEMS;
+    var it = pool[Math.floor(rng(graine() + N)() * pool.length)];
+    vus.push(it.id); lss('nk_kn_vus', vus.slice(-400)); lss('nk_kn_jour', { k: k, id: it.id });
+    return it;
+  }
+  function carteKn(it, esc) {
+    var ent = '<span style="font-size:12px;font-weight:700;letter-spacing:.04em;color:#6db0ff;text-transform:uppercase">' + (RUB[it.r] || '💡') + ' ' + esc(it.r) + (it.type === 'quiz' ? ' · mini-quiz' : it.type === 'citation' ? ' · mindset' : it.type === 'astuce' ? ' · astuce' : '') + '</span>';
+    var st = 'margin-bottom:10px;border-color:#0770f9';
+    if (it.type === 'citation') return '<div class="card" style="' + st + '">' + ent + '<p style="margin:10px 0 0;font-size:20px;line-height:1.35;font-weight:700">' + esc(it.p[0]) + '</p></div>';
+    if (it.type === 'quiz') {
+      var rep = lsj('nk_kn_rep', {})[it.id];
+      return '<div class="card" style="' + st + '" data-kn="' + esc(it.id) + '">' + ent + '<p style="margin:10px 0;font-weight:700">' + esc(it.q) + '</p>' +
+        it.o.map(function (o, i) { return '<button class="s" data-qi="' + i + '" style="width:100%;margin-bottom:6px;text-align:left"' + (rep != null ? ' disabled' : '') + '>' + esc(o) + '</button>'; }).join('') + '<p class="notes" data-qe style="margin:8px 0 0"></p></div>';
+    }
+    return '<details class="card" style="' + st + '"><summary style="list-style:none;cursor:pointer">' + ent + '<div style="font-weight:700;font-size:17px;margin-top:6px">' + esc(it.t) + '</div><div class="notes" style="margin-top:4px">⏱ Lecture ' + (it.min || 1) + ' min · touche pour lire</div></summary>' +
+      it.p.map(function (t) { return '<p style="margin:10px 0 0">' + esc(t) + '</p>'; }).join('') + '</details>';
+  }
+  function brancherQuiz(v, it) {
+    var bloc = v.querySelector('[data-kn]'); if (!bloc || !it || it.type !== 'quiz') return;
+    var fin = function (choix) {
+      Array.prototype.forEach.call(bloc.querySelectorAll('[data-qi]'), function (b) {
+        var i = +b.dataset.qi; b.disabled = true;
+        if (i === it.ok) { b.style.borderColor = '#22c55e'; b.style.background = 'rgba(34,197,94,.16)'; }
+        else if (i === choix) { b.style.borderColor = '#e5484d'; b.style.background = 'rgba(229,72,77,.16)'; }
+      });
+      bloc.querySelector('[data-qe]').textContent = (choix === it.ok ? '✅ Bonne réponse. ' : '❌ Pas tout à fait. ') + it.e;
+    };
+    var rep = lsj('nk_kn_rep', {})[it.id]; if (rep != null) fin(rep);
+    Array.prototype.forEach.call(bloc.querySelectorAll('[data-qi]'), function (b) {
+      b.onclick = function () { var r = lsj('nk_kn_rep', {}); r[it.id] = +b.dataset.qi; lss('nk_kn_rep', r); fin(+b.dataset.qi); };
+    });
+  }
+  function chargerKn() {
+    fetch('connaissances.json?v=k1', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (a) {
+      if (a && a.length) { ITEMS = a; lss('nk_kn_cache', a); badge(); }
+    }).catch(function () {});
   }
 
   function badge() {
@@ -58,7 +117,7 @@
 
   window.rendreMessagerie = function (v, api, esc) {
     var ms = messages(), h = '<h1>💬 Messages</h1>';
-    h += ms.length ? '<h2>Aujourd’hui</h2>' + ms.map(function (x) { return '<div class="card" style="margin-bottom:10px"><b>' + esc(x.t) + '</b><p class="notes" style="margin:6px 0 0">' + esc(x.x) + '</p></div>'; }).join('') : '<p class="notes">Aucun nouveau message.</p>';
+    h += ms.length ? '<h2>Aujourd’hui</h2>' + ms.map(function (x) { if (x.kn) return carteKn(x.kn, esc); return '<div class="card" style="margin-bottom:10px"><b>' + esc(x.t) + '</b><p class="notes" style="margin:6px 0 0">' + esc(x.x) + '</p></div>'; }).join('') : '<p class="notes">Aucun nouveau message.</p>';
     h += '<h2 style="margin-top:18px">Rappels essentiels</h2>';
     RAPPELS.forEach(function (r) {
       h += '<details class="card" style="margin-bottom:10px"><summary style="font-weight:700;font-size:16px">' + r[0] + ' ' + esc(r[1]) + '</summary><ul style="margin:10px 0 0;padding-left:20px">' +
@@ -66,9 +125,11 @@
     });
     v.innerHTML = h;
     try { var u = vus(); ms.forEach(function (x) { if (u.indexOf(x.id) < 0) u.push(x.id); }); localStorage.setItem(CLE, JSON.stringify(u.slice(-60))); } catch (e) {}
+    brancherQuiz(v, (ms.filter(function (x) { return x.kn; })[0] || {}).kn);
     badge();
   };
 
+  chargerKn();
   setTimeout(badge, 1500);
   setInterval(badge, 60000);
   document.addEventListener('visibilitychange', function () { if (!document.hidden) badge(); });
