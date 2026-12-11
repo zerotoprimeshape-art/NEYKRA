@@ -49,7 +49,7 @@
   /* ---------- Contenu du jour (connaissances.json) : un contenu par jour, tiré au hasard pour chaque client, jamais répété avant d'avoir tout vu ---------- */
   var RUB = { 'Mindset': '🧠', 'Nutrition': '🥗', 'Entraînement': '🏋️', 'Sommeil': '😴', 'Corps': '🫀', 'Matériel': '🧰' };
   var TYPES = ['citation', 'article', 'quiz', 'astuce', 'article', 'quiz', 'article'];
-  var ITEMS = []; try { ITEMS = JSON.parse(localStorage.getItem('nk_kn_cache') || '[]'); } catch (e) {}
+  var ITEMS = []; try { ITEMS = JSON.parse(localStorage.getItem('nk_kn_cache') || '[]').filter(function (x) { return x.v === 1; }); } catch (e) {}
   function lsj(c, d) { try { var x = JSON.parse(localStorage.getItem(c)); return x == null ? d : x; } catch (e) { return d; } }
   function lss(c, v) { try { localStorage.setItem(c, JSON.stringify(v)); } catch (e) {} }
   function graine() { var g = lsj('nk_kn_seed', 0); if (!g) { g = 1 + Math.floor(Math.random() * 4294967294); lss('nk_kn_seed', g); } return g; }
@@ -99,7 +99,7 @@
   }
   function chargerKn() {
     fetch('connaissances.json?v=k1', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (a) {
-      if (a && a.length) { ITEMS = a; lss('nk_kn_cache', a); badge(); }
+      if (a && a.length) { ITEMS = a.filter(function (x) { return x.v === 1; }); lss('nk_kn_cache', ITEMS); badge(); }
     }).catch(function () {});
   }
 
