@@ -171,7 +171,7 @@
     h += '</div><h2 style="margin-top:22px">Fiche client</h2>' + selClient();
     var x = (C.clients || []).filter(function (y) { return y.ref === T.sel; })[0];
     if (x) {
-      h += window.neykraGestionCoach.questionnaire(x, esc);
+      h += window.neykraGestionCoach.questionnaire(x, esc) + window.neykraGestionCoach.entrainement(x, esc);
       var F = (T.fiche && T.fiche.ref === x.ref) ? T.fiche : { txt: 'Chargement…' };
       h += '<div class="cv">';
       if (F.txt) h += '<div class="lib">' + esc(F.txt) + '</div>';
@@ -509,7 +509,10 @@
     }
     vue.innerHTML = h;
     nav();
-    if (o === 'clients' || o === 'messages' || o === 'paiements') window.neykraGestionCoach.lier(vue, (T.cl && T.cl.clients) || [], dessiner, esc);
+    if (o === 'clients' || o === 'messages' || o === 'paiements') {
+      window.neykraGestionCoach.connecter(api, dessiner);
+      window.neykraGestionCoach.lier(vue, (T.cl && T.cl.clients) || [], dessiner, esc);
+    }
     if ($('#rafr')) $('#rafr').onclick = charger;
     var cs = $('#cl-sel'); if (cs) cs.onchange = function () { T.sel = this.value; try { localStorage.setItem('nk_coach_sel', T.sel); } catch (e) {} dessiner(); };
     if (o === 'savoir' && $('#kn-f')) $('#kn-f').onchange = function () { T.knf = this.value; dessiner(); }; if (o === 'photos' && T.sel && $('#phc')) window.photosCoach(T.sel, $('#phc'), api, esc);

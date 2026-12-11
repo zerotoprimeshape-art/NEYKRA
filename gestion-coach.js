@@ -15,7 +15,7 @@
     presentiel: { nom: 'Retour sur les séances en présentiel', questions: ['Qu’est-ce que les séances t’ont aidé à comprendre ou à faire différemment ?', 'Quel exercice ou conseil t’a le plus marqué ?', 'Qu’aimerais-tu travailler la prochaine fois ?'] },
     fin: { nom: 'Bilan de fin de coaching', questions: ['Quel était ton point de départ ?', 'Quels résultats ou habitudes retiens-tu ?', 'Qu’est-ce que tu améliorerais dans l’accompagnement ?'] }
   };
-  var etat, erreur = '';
+  var etat, erreur = '', apiServeur, revision, enCours, charge, liensGoogle = {}, editeursGoogle = {};
 
   function lire() {
     try {
@@ -26,14 +26,63 @@
     }
   }
 
-  function enregistrer(changer) {
+  function vide(etat) {
+    return !etat.dossiers.length && !Object.keys(etat.liens).length && !Object.keys(etat.envois).length;
+  }
+
+  function connecter(api, dessiner) {
+    apiServeur = api;
+    if (charge) return;
+    charge = true;
+    Promise.all([
+      api({ a: 'coach_gestion_lire' }),
+      api({ a: 'coach_formulaires' }).catch(function () { return {}; })
+    ]).then(async function (r) {
+      revision = r[0].revision;
+      var local = etat, distant = r[0].etat;
+      if (distant) etat = distant;
+      else if (!vide(local)) await sauvegarder(local);
+      Object.keys(r[1].formulaires || {}).forEach(function (k) {
+        liensGoogle[k] = r[1].formulaires[k].url;
+        editeursGoogle[k] = r[1].formulaires[k].edition;
+      });
+      if (distant) {
+        var ids = new Set(distant.dossiers.map(function (d) { return d.id; }));
+        var aImporter = local.dossiers.filter(function (d) { return !ids.has(d.id); });
+        var fusion = {
+          dossiers: distant.dossiers.concat(aImporter),
+          liens: Object.assign({}, local.liens, distant.liens),
+          envois: Object.assign({}, local.envois, distant.envois)
+        };
+        if (JSON.stringify(fusion) !== JSON.stringify(distant)) await sauvegarder(fusion);
+      }
+    }).catch(function () {
+      erreur = 'Synchronisation indisponible. Recharge la page pour réessayer.';
+      revision = undefined;
+    }).finally(dessiner);
+  }
+
+  async function sauvegarder(suivant) {
+    var r = await apiServeur({ a: 'coach_gestion_ecrire', revision: revision, etat: suivant });
+    revision = r.revision;
+    etat = suivant;
+    try { localStorage.removeItem(CLE); } catch (e) {}
+  }
+
+  async function enregistrer(changer) {
+    if (revision === undefined || enCours) {
+      erreur = enCours ? 'Enregistrement en cours.' : 'Connexion au suivi indisponible.';
+      return;
+    }
+    enCours = true;
     var suivant = JSON.parse(JSON.stringify(etat));
-    changer(suivant);
     try {
-      localStorage.setItem(CLE, JSON.stringify(suivant));
-      etat = suivant;
+      changer(suivant);
+      await sauvegarder(suivant);
       erreur = '';
-    } catch (e) { erreur = 'Enregistrement impossible sur cet appareil.'; }
+    } catch (e) {
+      erreur = e && e.err === 'CONFLIT' ? 'Le suivi a changé sur un autre appareil. Recharge la page avant de réessayer.' : 'Enregistrement impossible sur le serveur.';
+    } finally { enCours = false; }
   }
 
   function dateLocale() {
@@ -89,7 +138,7 @@
     return dates.filter(function (r) { return !statutEnvoi(r.cle); }).sort(function (a, b) { return a.date.localeCompare(b.date); });
   }
 
-  function titre(s) { return '<h1>' + s + '</h1><p class="lib">Données enregistrées dans ce navigateur sur cet appareil.</p>'; }
+  function titre(s) { return '<h1>' + s + '</h1><p class="lib">' + (revision === undefined ? 'Chargement du suivi synchronisé…' : 'Suivi synchronisé sur ton compte coach.') + '</p>'; }
   function options(liste, valeur, esc) {
     return liste.map(function (item) { return '<option value="' + esc(item[0]) + '"' + (item[0] === valeur ? ' selected' : '') + '>' + esc(item[1]) + '</option>'; }).join('');
   }
@@ -151,12 +200,14 @@
       '<details class="card"><summary>Configurer les formulaires</summary><form data-g-form="liens">' +
       Object.keys(formulaires).map(function (k) {
         var f = formulaires[k];
-        return '<label>' + f.nom + '<input name="' + k + '" type="url" placeholder="https://…" value="' + esc(etat.liens[k] || '') + '"></label><ul class="lib">' +
-          f.questions.map(function (q) { return '<li>' + esc(q) + '</li>'; }).join('') + '<li>Acceptes-tu qu’un extrait de tes réponses soit utilisé comme témoignage ? Oui / Non.</li></ul>';
+        return '<label>' + f.nom + '<input name="' + k + '" type="url" placeholder="https://…" value="' + esc(etat.liens[k] || liensGoogle[k] || '') + '"></label><ul class="lib">' +
+          f.questions.map(function (q) { return '<li>' + esc(q) + '</li>'; }).join('') + '<li>Autorisation facultative d’utiliser un extrait anonymisé comme témoignage.</li></ul>' +
+          (editeursGoogle[k] ? '<p><a href="' + esc(editeursGoogle[k]) + '" target="_blank" rel="noopener noreferrer">Ouvrir les réponses dans Google Forms</a></p>' : '');
       }).join('') + '<button class="p">Enregistrer les liens</button></form></details>';
   }
 
   function lier(vue, clients, dessiner, esc) {
+    lierEntrainement(vue, esc);
     var nouveau = vue.querySelector('[data-g-form="dossier"]');
     if (nouveau) {
       var champs = nouveau.elements;
@@ -171,12 +222,12 @@
       };
     }
     vue.querySelectorAll('[data-g-form]').forEach(function (f) {
-      f.onsubmit = function (ev) {
+      f.onsubmit = async function (ev) {
         ev.preventDefault();
         var data = new FormData(f), a = f.dataset.gForm, id = f.dataset.id, date = f.dataset.date;
         function val(k) { return String(data.get(k) || '').trim(); }
         if (a === 'questionnaire') {
-          var type = val('type'), url = etat.liens[type], box = f.querySelector('[data-g-message]');
+          var type = val('type'), url = etat.liens[type] || liensGoogle[type], box = f.querySelector('[data-g-message]');
           if (!url) { box.textContent = 'Renseigne le lien dans Messages → Configurer les formulaires.'; return; }
           var rappel = rappels(dateLocale()).find(function (r) { return r.type === type && cleClient(r.d) === f.dataset.client; });
           var cle = f.dataset.cle || (rappel && rappel.cle) || cleRappel(f.dataset.client, type);
@@ -186,14 +237,14 @@
             var input = box.querySelector('textarea'); input.focus(); input.select();
             if (navigator.clipboard) navigator.clipboard.writeText(msg).then(function () { box.querySelector('[role="status"]').textContent = 'Message copié.'; }).catch(function () {});
           };
-          box.querySelector('[data-g-envoye]').onclick = function () { enregistrer(function (s) { s.envois[cle] = dateLocale(); }); dessiner(); };
+          box.querySelector('[data-g-envoye]').onclick = async function () { await enregistrer(function (s) { s.envois[cle] = dateLocale(); }); dessiner(); };
           return;
         }
         if (a === 'liens' && Object.keys(formulaires).some(function (k) { return val(k) && !/^https:\/\//i.test(val(k)); })) {
           vue.querySelector('[data-g-erreur]').textContent = 'Utilise les liens HTTPS des formulaires à remplir.'; return;
         }
         if (a === 'dossier' && !val('prenom')) { f.elements.prenom.reportValidity(); return; }
-        enregistrer(function (s) {
+        await enregistrer(function (s) {
           if (a === 'liens') { Object.keys(formulaires).forEach(function (k) { s.liens[k] = val(k); }); return; }
           if (a === 'dossier') {
             s.dossiers.push({ id: crypto.randomUUID(), ref: val('ref'), prenom: val('prenom'), nom: val('nom'), offre: val('offre'), debut: val('debut'), duree: Number(val('duree')), mode: val('mode'), montant: Math.round(Number(val('montant')) * 100), renouvelable: val('mode') === 'mensuel' && data.has('renouvelable'), seances: [], paye: {} });
@@ -219,6 +270,69 @@
     });
   }
 
+  function entrainement(client, esc) {
+    return '<details class="card" data-g-training="' + esc(client.ref) + '"><summary>Saisir une séance</summary><div data-tr-scope></div></details>';
+  }
+
+  function lierEntrainement(vue, esc) {
+    var bloc = vue.querySelector('[data-g-training]');
+    if (!bloc) return;
+    var ref = bloc.dataset.gTraining, cible = bloc.querySelector('[data-tr-scope]'), charge = false;
+    bloc.ontoggle = async function () {
+      if (!bloc.open || charge) return;
+      charge = true;
+      cible.textContent = 'Chargement des semaines…';
+      try {
+        var r = await apiServeur({ a: 'coach_training_semaines', ref: ref });
+        if (!r.semaines.length) { cible.textContent = 'Aucune semaine disponible.'; return; }
+        var seances = Array.from({length:7}, function (_, i) {
+          var s = r.seances.find(function (x) { return x.i === i; });
+          return [String(i), s && s.titre ? s.titre : 'Séance ' + (i + 1)];
+        });
+        cible.innerHTML = '<form data-g-form="training"><label>Semaine<select name="w">' +
+          options(r.semaines.map(function (w) { return [String(w), 'Semaine ' + w + (w === r.active ? ' · en cours' : '')]; }), String(r.active || r.semaines[0]), esc) +
+          '</select></label><label>Séance<select name="s">' + options(seances, '', esc) + '</select></label><div data-tr-exos></div></form>';
+        var f = cible.querySelector('form'), out = f.querySelector('[data-tr-exos]'), numero = 0, lecture;
+        async function chargerSeance(garderMessage) {
+          var id = ++numero;
+          var w = Number(f.elements.w.value), s = Number(f.elements.s.value);
+          out.textContent = garderMessage || 'Chargement de la séance…';
+          try {
+            var seance = await apiServeur({ a: 'coach_training_lire', ref: ref, w: w, s: s });
+            if (id !== numero) return;
+            lecture = { w: w, s: s, seance: seance };
+            if (!seance.exos.length) { out.textContent = 'Aucun exercice enregistré pour cette séance et cette semaine.'; return; }
+            out.innerHTML = '<p class="lib" data-tr-msg role="status">' + esc(garderMessage || '') + '</p>' + seance.exos.map(function (x) {
+              return '<details><summary>' + esc(x.nom) + '</summary>' + x.series.map(function (serie, n) {
+                return '<div class="g-ligne"><strong>Série ' + (n + 1) + '</strong>' + ['reps', 'kg'].map(function (k) {
+                  return '<label>' + (k === 'reps' ? 'Répétitions' : 'Charge (kg)') + '<input data-e="' + x.e + '" data-n="' + n + '" data-c="' + k + '" type="number" min="0" max="' + (k === 'reps' ? 200 : 1000) + '" step="' + (k === 'reps' ? 1 : 'any') + '" value="' + esc(serie[k]) + '"></label>';
+                }).join('') + '</div>';
+              }).join('') + '</details>';
+            }).join('') + '<button type="submit" class="p">Enregistrer les performances</button>';
+          } catch (e) { if (id === numero) out.textContent = 'Séance indisponible pour cette semaine.'; }
+        }
+        f.elements.w.onchange = f.elements.s.onchange = function () { chargerSeance(); };
+        f.onsubmit = async function (ev) {
+          ev.preventDefault();
+          var message = out.querySelector('[data-tr-msg]'), bouton = out.querySelector('button');
+          if (!message || !lecture || bouton.disabled) return;
+          var cells = Array.from(out.querySelectorAll('input[data-e]')).filter(function (x) { return x.value !== x.defaultValue; }).map(function (x) {
+            var e = Number(x.dataset.e);
+            return { e:e, n:Number(x.dataset.n), c:x.dataset.c, v:x.value, nom:lecture.seance.exos.find(function (ex) { return ex.e === e; }).nom };
+          });
+          if (!cells.length) { message.textContent = 'Aucune modification.'; return; }
+          bouton.disabled = f.elements.w.disabled = f.elements.s.disabled = true;
+          try {
+            var result = await apiServeur({ a: 'coach_training_ecrire', ref: ref, w: lecture.w, s: lecture.s, cells: cells });
+            await chargerSeance(result.ecrit ? 'Performances enregistrées dans le classeur du client.' : 'Aucune valeur enregistrée.');
+          } catch (e) { message.textContent = 'Enregistrement impossible. Vérifie la semaine et réessaie.'; }
+          finally { bouton.disabled = f.elements.w.disabled = f.elements.s.disabled = false; }
+        };
+        await chargerSeance();
+      } catch (e) { charge = false; cible.textContent = 'Suivi des séances indisponible.'; }
+    };
+  }
+
   etat = lire();
-  window.neykraGestionCoach = { paiements: paiements, messages: messages, questionnaire: questionnaire, lier: lier, nbRappels: function () { return rappels(dateLocale()).length; } };
+  window.neykraGestionCoach = { connecter: connecter, entrainement: entrainement, paiements: paiements, messages: messages, questionnaire: questionnaire, lier: lier, nbRappels: function () { return rappels(dateLocale()).length; } };
 }());
