@@ -865,5 +865,225 @@
   "s": [
    "Citation originale NEYKRA"
   ]
+ },
+ {
+  "id": "K056",
+  "r": "Mindset",
+  "type": "citation",
+  "t": "Le jugement",
+  "a": "Épictète",
+  "p": [
+   "Ce qui trouble les hommes, ce ne sont pas les choses, mais les jugements qu’ils portent sur les choses."
+  ],
+  "vo": "Ταράσσει τοὺς ἀνθρώπους οὐ τὰ πράγματα, ἀλλὰ τὰ περὶ τῶν πραγμάτων δόγματα.",
+  "c": "Stoïcisme : une pesée en hausse est un fait. Le drame, c’est toi qui l’ajoutes.",
+  "s": [
+   "Épictète, Manuel, § 5 (traduction courante)"
+  ]
+ },
+ {
+  "id": "K057",
+  "r": "Mindset",
+  "type": "citation",
+  "t": "Oser d’abord",
+  "a": "Sénèque",
+  "p": [
+   "Ce n’est pas parce que les choses sont difficiles que nous n’osons pas, c’est parce que nous n’osons pas qu’elles sont difficiles."
+  ],
+  "vo": "Non quia difficilia sunt non audemus, sed quia non audemus, difficilia sunt.",
+  "c": "L’action précède l’aisance : la difficulté baisse dès que tu commences.",
+  "s": [
+   "Sénèque, Lettres à Lucilius, lettre 104, 26"
+  ]
+ },
+ {
+  "id": "K058",
+  "r": "Mindset",
+  "type": "citation",
+  "t": "Le pourquoi",
+  "a": "Friedrich Nietzsche",
+  "p": [
+   "Si l’on a son pourquoi de la vie, on s’accommode de presque n’importe quel comment."
+  ],
+  "vo": "Hat man sein warum? des Lebens, so verträgt man sich fast mit jedem wie?",
+  "c": "Le sens soutient l’effort : sans raison claire, chaque séance devient une négociation.",
+  "s": [
+   "Nietzsche, Crépuscule des idoles, 1888, « Maximes et pointes », 12"
+  ]
+ },
+ {
+  "id": "K059",
+  "r": "Mindset",
+  "type": "citation",
+  "t": "L’école de guerre de la vie",
+  "a": "Friedrich Nietzsche",
+  "p": [
+   "Ce qui ne me tue pas me rend plus fort."
+  ],
+  "vo": "Was mich nicht umbringt, macht mich stärker.",
+  "c": "Adaptation : le corps se renforce face à un stress dosé, à condition de récupérer.",
+  "s": [
+   "Nietzsche, Crépuscule des idoles, 1888, « Maximes et pointes », 8"
+  ]
+ },
+ {
+  "id": "K060",
+  "r": "Mindset",
+  "type": "citation",
+  "t": "La friction",
+  "a": "Carl von Clausewitz",
+  "p": [
+   "À la guerre, tout est très simple, mais la chose la plus simple est difficile."
+  ],
+  "vo": "Es ist im Kriege alles sehr einfach, aber das Einfachste ist schwierig.",
+  "c": "La friction : ton plan est simple, mais la fatigue et l’imprévu le rendent dur. Anticipe-les.",
+  "s": [
+   "Clausewitz, De la guerre, livre I, chapitre 7"
+  ]
+ },
+ {
+  "id": "K061",
+  "r": "Mindset",
+  "type": "citation",
+  "t": "La vitre brisée",
+  "a": "James Q. Wilson et George L. Kelling",
+  "p": [
+   "Si une vitre d’un bâtiment est brisée et n’est pas réparée, toutes les autres vitres seront bientôt brisées."
+  ],
+  "vo": "If a window in a building is broken and is left unrepaired, all the rest of the windows will soon be broken.",
+  "c": "Théorie de la vitre brisée : un relâchement laissé sans réponse en appelle d’autres.",
+  "s": [
+   "Wilson & Kelling, « Broken Windows », The Atlantic Monthly, mars 1982 (théorie débattue en criminologie, utilisée ici comme image)"
+  ]
+ },
+ {
+  "id": "K062",
+  "r": "Mindset",
+  "type": "citation",
+  "t": "L’excellence",
+  "a": "Will Durant",
+  "p": [
+   "Nous sommes ce que nous faisons de manière répétée. L’excellence n’est donc pas un acte, mais une habitude."
+  ],
+  "vo": "We are what we repeatedly do. Excellence, then, is not an act, but a habit.",
+  "c": "Identité par la répétition : ce sont tes cent séances qui te définissent, pas une seule.",
+  "s": [
+   "Will Durant, The Story of Philosophy, 1926, chapitre sur Aristote (phrase de Durant, souvent attribuée à tort à Aristote)"
+  ]
+ },
+ {
+  "id": "K063",
+  "r": "Mindset",
+  "type": "citation",
+  "t": "L’interdit qui obsède",
+  "a": "Paul Watzlawick",
+  "p": [
+   "Plus la négation est active, plus l’objet de cette négation s’impose avec force à ceux qui la nient."
+  ],
+  "c": "Effet rebond de l’interdit : plus tu combats une envie, plus elle prend de place.",
+  "s": [
+   "Watzlawick, Les Cheveux du baron de Münchhausen, Éditions du Seuil, 2000, p. 240"
+  ]
+ },
+ {
+  "id": "K064",
+  "r": "Mindset",
+  "type": "citation",
+  "t": "La prophétie",
+  "a": "Paul Watzlawick",
+  "p": [
+   "La prédiction de l’évènement mène à la réalisation de la prédiction."
+  ],
+  "c": "Prophétie autoréalisatrice : te dire « je craque toujours le week-end » prépare le craquage.",
+  "s": [
+   "Watzlawick, Les Cheveux du baron de Münchhausen, Éditions du Seuil, 2000, p. 140"
+  ]
+ },
+ {
+  "id": "K065",
+  "r": "Mindset",
+  "type": "citation",
+  "t": "Une seule réalité",
+  "a": "Paul Watzlawick",
+  "p": [
+   "De toutes les illusions, la plus périlleuse consiste à penser qu’il n’existe qu’une seule réalité."
+  ],
+  "c": "Constructivisme : aucune méthode n’est la seule vraie. Ce qui compte, c’est ce qui marche pour toi.",
+  "s": [
+   "Watzlawick, La Réalité de la réalité, Éditions du Seuil, 1978, p. 7"
+  ]
+ },
+ {
+  "id": "K066",
+  "r": "Mindset",
+  "type": "citation",
+  "t": "Le système",
+  "a": "Henri Laborit",
+  "p": [
+   "Le monde n’est pas un magasin de pièces détachées."
+  ],
+  "c": "Pensée systémique : sommeil, stress, alimentation et entraînement agissent ensemble, jamais séparément.",
+  "s": [
+   "Laborit, La Nouvelle Grille, Gallimard, coll. Folio Essais, quatrième de couverture"
+  ]
+ },
+ {
+  "id": "K067",
+  "r": "Mindset",
+  "type": "citation",
+  "t": "Le tigre de chaque nuit",
+  "a": "Giorgio Nardone",
+  "p": [
+   "Chacun de nous, dit un proverbe chinois, va se coucher chaque nuit auprès d’un tigre. On ne peut savoir si, au réveil, il voudra nous lécher ou nous dévorer."
+  ],
+  "c": "Chevaucher son tigre : tes limites ne disparaissent pas, tu apprends à les mener.",
+  "s": [
+   "Nardone, Chevaucher son tigre : l’art du stratagème, trad. Nathalie Koralnik, Points, 2023, présentation de l’éditeur"
+  ]
+ },
+ {
+  "id": "K068",
+  "r": "Mindset",
+  "type": "citation",
+  "t": "Le principe de Pareto",
+  "a": "Joseph M. Juran",
+  "p": [
+   "Les quelques éléments vitaux et la multitude d’éléments triviaux."
+  ],
+  "vo": "The vital few and the trivial many.",
+  "c": "Principe de Pareto : quelques leviers font l’essentiel du résultat. Maîtrise-les avant les détails.",
+  "s": [
+   "Juran, Quality Control Handbook, 1951 (Juran a donné au principe le nom de Pareto, qui n’a jamais formulé la règle des « 80/20 »)"
+  ]
+ },
+ {
+  "id": "K069",
+  "r": "Mindset",
+  "type": "citation",
+  "t": "La loi de Parkinson",
+  "a": "Cyril Northcote Parkinson",
+  "p": [
+   "Le travail s’étend de façon à occuper le temps disponible pour son achèvement."
+  ],
+  "vo": "Work expands so as to fill the time available for its completion.",
+  "c": "Loi de Parkinson : une séance sans limite de temps s’éternise. Fixe la durée.",
+  "s": [
+   "Parkinson, « Parkinson’s Law », The Economist, 19 novembre 1955"
+  ]
+ },
+ {
+  "id": "K070",
+  "r": "Mindset",
+  "type": "citation",
+  "t": "Mesure et objectif",
+  "a": "Marilyn Strathern",
+  "p": [
+   "Quand une mesure devient un objectif, elle cesse d’être une bonne mesure."
+  ],
+  "vo": "When a measure becomes a target, it ceases to be a good measure.",
+  "c": "Loi de Goodhart : obsédé par la balance, tu finis par tromper le chiffre au lieu de progresser.",
+  "s": [
+   "Strathern, « Improving ratings: audit in the British University system », European Review, 1997 (formulation de la loi de Goodhart)"
+  ]
  }
 ]
