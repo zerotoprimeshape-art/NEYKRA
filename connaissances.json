@@ -3568,5 +3568,190 @@
   ],
   "s": [],
   "lk": []
+ },
+ {
+  "id": "K217",
+  "r": "Sommeil",
+  "type": "astuce",
+  "min": 1,
+  "t": "Quoi noter dans ton journal de sommeil",
+  "p": [
+   "Pendant une semaine, note ton heure de coucher, ton heure de lever et ton ressenti au réveil. Remplis ton journal le matin, quand tes souvenirs sont frais.",
+   "Si tu repères plusieurs nuits difficiles, regarde ce qui se répète. Ça peut être un coucher décalé, un réveil imposé plus tôt ou une soirée particulièrement chargée."
+  ],
+  "s": [
+   "Carney et al. (2012), journal de sommeil standardisé — https://pubmed.ncbi.nlm.nih.gov/22294820/"
+  ],
+  "lk": []
+ },
+ {
+  "id": "K218",
+  "r": "Sommeil",
+  "type": "article",
+  "min": 1,
+  "t": "Ce que ta montre sait de ton sommeil",
+  "p": [
+   "Ta montre estime tes horaires et tes phases de sommeil à partir de signaux comme les mouvements et le rythme cardiaque. Les appareils testés distinguent les stades avec une précision variable.",
+   "Pour ton bilan, regarde surtout les tendances sur plusieurs nuits et compare-les à ton ressenti au réveil."
+  ],
+  "s": [
+   "Chinoy et al. (2021), comparaison de sept capteurs grand public de sommeil à la polysomnographie — https://pubmed.ncbi.nlm.nih.gov/33378539/"
+  ],
+  "lk": []
+ },
+ {
+  "id": "K219",
+  "r": "Sommeil",
+  "type": "astuce",
+  "min": 1,
+  "t": "Prévoir l’heure à laquelle tu commences à décrocher",
+  "p": [
+   "Si tes soirées s’allongent souvent, mets un rappel avant l’heure à laquelle tu veux aller te coucher. Utilise-le pour terminer ce que tu fais, baisser la lumière et préparer le lendemain.",
+   "Teste une routine assez courte pour la refaire même un soir de travail. Note si elle t’aide à tenir l’horaire que tu avais prévu."
+  ],
+  "s": [
+   "Walsh et al. (2021), consensus sur le sommeil chez les sportifs — https://pubmed.ncbi.nlm.nih.gov/33144349/",
+   "NIDDK, suivi des habitudes d’alimentation et d’activité — https://www.niddk.nih.gov/health-information/diet-nutrition/changing-habits-better-health"
+  ],
+  "lk": []
+ },
+ {
+  "id": "K220",
+  "r": "Entraînement",
+  "type": "astuce",
+  "min": 1,
+  "t": "Adapter ta séance après une nuit courte",
+  "p": [
+   "Si tu t’entraînes après une nuit courte, utilise tes premières séries d’approche pour vérifier comment tu bouges. Si une charge habituelle paraît nettement plus lourde, baisse-la sur la série suivante pour retrouver le RIR prévu.",
+   "Note la nuit courte dans ton logbook. Ça donnera du contexte quand tu compareras tes séances."
+  ],
+  "s": [
+   "Craven et al. (2022), méta-analyse sur la perte aiguë de sommeil et la performance — https://link.springer.com/article/10.1007/s40279-022-01706-y",
+   "Halson (2014), suivi de la charge d’entraînement et de la fatigue — https://link.springer.com/article/10.1007/s40279-014-0253-z"
+  ],
+  "lk": []
+ },
+ {
+  "id": "K221",
+  "r": "Entraînement",
+  "type": "astuce",
+  "min": 1,
+  "t": "Deux repères pour suivre ta récupération",
+  "p": [
+   "Avant la séance, note brièvement ton énergie. Après, note si une série repère a semblé plus facile, identique ou plus difficile que d’habitude à charge et répétitions comparables.",
+   "Regarde si les deux évoluent ensemble sur plusieurs séances. Fais remonter cette tendance au bilan avec les changements de sommeil ou de planning."
+  ],
+  "s": [
+   "Saw et al. (2016), revue systématique sur le ressenti et le suivi de la réponse à l’entraînement — https://pubmed.ncbi.nlm.nih.gov/26423706/",
+   "Halson (2014), suivi de la charge d’entraînement et de la fatigue — https://link.springer.com/article/10.1007/s40279-014-0253-z"
+  ],
+  "lk": []
+ },
+ {
+  "id": "K222",
+  "r": "Entraînement",
+  "type": "astuce",
+  "min": 1,
+  "t": "Reprendre après une semaine sans salle",
+  "p": [
+   "Utilise ton dernier logbook comme point de départ. Sur la première séance, monte en charge par paliers et choisis ta charge de travail selon ta technique et la marge que tu veux garder.",
+   "Si l’effort te semble plus élevé que prévu, note le résultat et reconstruis ton repère au fil des séances."
+  ],
+  "s": [
+   "ACSM (2026), recommandations sur l’entraînement en résistance — https://pubmed.ncbi.nlm.nih.gov/41843416/"
+  ],
+  "lk": []
+ },
+ {
+  "id": "K223",
+  "r": "Mindset",
+  "type": "astuce",
+  "min": 1,
+  "t": "Mesurer ta régularité avec les séances prévues",
+  "p": [
+   "À la fin de la semaine, note les séances réalisées sur celles prévues. Trois séances faites sur quatre donnent une information concrète sur la place de l’entraînement dans ton agenda.",
+   "Si le même créneau saute souvent, change ce créneau pour la semaine suivante et regarde ce qui se passe."
+  ],
+  "s": [
+   "NIDDK, suivi des habitudes d’alimentation et d’activité — https://www.niddk.nih.gov/health-information/diet-nutrition/changing-habits-better-health"
+  ],
+  "lk": []
+ },
+ {
+  "id": "K224",
+  "r": "Corps",
+  "type": "astuce",
+  "min": 1,
+  "t": "Donner du contexte à une mesure inhabituelle",
+  "p": [
+   "Quand ton poids ou ton tour de taille s’écarte de ton repère habituel, note ce qui a changé autour de la mesure. Par exemple, un déplacement, une pesée plus tardive ou un repas inhabituel.",
+   "Garde la mesure datée et compare-la aux suivantes. Ton coach pourra lire la tendance avec son contexte."
+  ],
+  "s": [
+   "Hall et al. (2011), modélisation de l’effet d’un déséquilibre énergétique sur le poids — https://pubmed.ncbi.nlm.nih.gov/21872751/",
+   "NIDDK, suivi des habitudes d’alimentation et d’activité — https://www.niddk.nih.gov/health-information/diet-nutrition/changing-habits-better-health"
+  ],
+  "lk": []
+ },
+ {
+  "id": "K225",
+  "r": "Mindset",
+  "type": "astuce",
+  "min": 1,
+  "t": "Écrire un bilan que ton coach peut exploiter",
+  "p": [
+   "Associe une observation à un exemple précis. « Mes deux séances du soir ont sauté parce que j’ai fini tard » donne un point de départ concret.",
+   "Ajoute une question ou un ajustement à discuter pour la semaine suivante. Tu peux demander quel créneau déplacer ou quelle version courte utiliser."
+  ],
+  "s": [
+   "NIDDK, suivi des habitudes d’alimentation et d’activité — https://www.niddk.nih.gov/health-information/diet-nutrition/changing-habits-better-health"
+  ],
+  "lk": []
+ },
+ {
+  "id": "K226",
+  "r": "Entraînement",
+  "type": "astuce",
+  "min": 1,
+  "t": "Marquer le début d’un nouveau repère dans ton logbook",
+  "p": [
+   "Si tu changes un exercice, un réglage ou ta façon de l’exécuter, note-le à côté de la date. Ta première séance avec cette version devient ton nouveau point de départ.",
+   "Utilise ensuite quelques séances comparables pour voir comment les répétitions ou la charge évoluent."
+  ],
+  "s": [
+   "ACSM (2026), recommandations sur l’entraînement en résistance — https://pubmed.ncbi.nlm.nih.gov/41843416/",
+   "Halson (2014), suivi de la charge d’entraînement et de la fatigue — https://link.springer.com/article/10.1007/s40279-014-0253-z"
+  ],
+  "lk": []
+ },
+ {
+  "id": "K227",
+  "r": "Mindset",
+  "type": "astuce",
+  "min": 1,
+  "t": "Choisir un indicateur quand le planning change",
+  "p": [
+   "Pendant une semaine de déplacement, choisis un indicateur que tu pourras encore suivre, comme le nombre de séances courtes réalisées. Fixe un objectif qui tient dans tes créneaux disponibles.",
+   "Au bilan, compare ce que tu as fait à ce que tu avais prévu pour cette semaine particulière."
+  ],
+  "s": [
+   "NIDDK, suivi des habitudes d’alimentation et d’activité — https://www.niddk.nih.gov/health-information/diet-nutrition/changing-habits-better-health"
+  ],
+  "lk": []
+ },
+ {
+  "id": "K228",
+  "r": "Mindset",
+  "type": "astuce",
+  "min": 1,
+  "t": "Garder une décision claire après chaque bilan",
+  "p": [
+   "Écris le changement décidé, la date où tu le démarres et le repère à observer. Par exemple, « dès lundi, je décale ma séance du jeudi au mercredi et je vérifie si j’arrive à la tenir ».",
+   "Relis cette décision au bilan suivant pour savoir ce que tu veux garder ou ajuster."
+  ],
+  "s": [
+   "NIDDK, suivi des habitudes d’alimentation et d’activité — https://www.niddk.nih.gov/health-information/diet-nutrition/changing-habits-better-health"
+  ],
+  "lk": []
  }
 ]
