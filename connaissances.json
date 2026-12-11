@@ -617,5 +617,253 @@
    "Pallarés et al., Scandinavian Journal of Medicine & Science in Sports, 2021, revue systématique et méta-analyse sur l’amplitude de mouvement",
    "Schoenfeld & Grgic, SAGE Open Medicine, 2020, revue sur l’amplitude et les adaptations musculaires – à vérifier"
   ]
+ },
+ {
+  "id": "K041",
+  "r": "Mindset",
+  "type": "citation",
+  "t": "Le mardi ordinaire",
+  "p": [
+   "Ce que tu répètes un mardi ordinaire compte plus que ce que tu promets un lundi."
+  ],
+  "s": [
+   "Citation originale NEYKRA"
+  ]
+ },
+ {
+  "id": "K042",
+  "r": "Corps",
+  "type": "article",
+  "min": 2,
+  "t": "Ton ventre du soir n’est pas celui du matin",
+  "p": [
+   "Ventre plat au réveil, gonflé le soir ? Tu n’as pas pris de ventre dans la journée. C’est un phénomène normal chez la plupart des gens.",
+   "Au fil des repas, ton estomac et ton intestin se remplissent d’aliments, de liquides et des gaz produits par la digestion. Le ventre se distend, surtout après des repas copieux, riches en fibres ou accompagnés de boissons gazeuses. La nuit, la digestion avance et le ventre se dégonfle en général.",
+   "C’est pour cette raison qu’une photo du soir ne se compare pas à une photo du matin. Il en va de même pour un tour de taille mesuré à des moments différents.",
+   "En revanche, consulte un médecin si le ballonnement est très douloureux ou s’aggrave, ou s’il s’accompagne d’une perte de poids inexpliquée, de sang dans les selles ou de troubles du transit qui durent.",
+   "À appliquer : prends tes photos de suivi et tes mesures toujours le matin, à jeun, dans les mêmes conditions, et ne juge pas ton ventre en fin de journée."
+  ],
+  "s": [
+   "Lacy et al., Gastroenterology, 2021, mise au point de l’AGA sur les ballonnements et la distension abdominale – à vérifier",
+   "Physiologie de la distension abdominale après les repas : manuels de gastro-entérologie – à vérifier"
+  ]
+ },
+ {
+  "id": "K043",
+  "r": "Nutrition",
+  "type": "quiz",
+  "min": 1,
+  "t": "Manger tard fait-il grossir ?",
+  "q": "Manger tard le soir fait-il grossir davantage que manger le même repas à midi ?",
+  "o": [
+   "Oui, toujours",
+   "Pas forcément : l’apport total compte d’abord",
+   "Non, c’est même préférable",
+   "Seulement si le repas contient des glucides"
+  ],
+  "ok": 1,
+  "e": "Sur la durée, c’est surtout l’apport total qui compte. Certaines études suggèrent que manger tard pourrait un peu augmenter la faim ou modifier la dépense, mais les preuves restent limitées. Un repas tardif peut aussi gêner le sommeil et alourdir la pesée du lendemain matin.",
+  "s": [
+   "Vujović et al., Cell Metabolism, 2022, essai contrôlé randomisé sur les repas tardifs"
+  ]
+ },
+ {
+  "id": "K044",
+  "r": "Entraînement",
+  "type": "article",
+  "min": 2,
+  "t": "Une ou deux fois par semaine pour chaque muscle ?",
+  "p": [
+   "Une séance par muscle chaque semaine, ou deux ? Le débat semble important, mais à volume égal la différence est souvent faible.",
+   "La fréquence, c’est le nombre de fois où tu entraînes un muscle dans la semaine. Les méta-analyses suggèrent qu’à nombre de séries hebdomadaires égal, entraîner un muscle une ou plusieurs fois par semaine donne des résultats assez proches pour la prise de muscle.",
+   "Répartir a surtout un intérêt pratique. Quand tu as beaucoup de séries à faire, les étaler sur deux séances évite les séances interminables où les dernières séries sont bâclées. Et répéter un mouvement plus souvent aide en général à progresser techniquement, surtout en force.",
+   "Le meilleur choix dépend donc de ton emploi du temps et du programme que tu arrives à tenir dans la durée.",
+   "À appliquer : si tes séances sont longues et que la qualité baisse vers la fin, essaie de répartir le travail d’un muscle sur deux jours de la semaine, sans augmenter le total de séries."
+  ],
+  "s": [
+   "Schoenfeld, Grgic, Krieger, Journal of Sports Sciences, 2019, méta-analyse sur la fréquence d’entraînement à volume égal",
+   "Grgic et al., Sports Medicine, 2018, méta-analyse sur la fréquence d’entraînement et la force"
+  ]
+ },
+ {
+  "id": "K045",
+  "r": "Sommeil",
+  "type": "quiz",
+  "min": 1,
+  "t": "Ce qui règle ton horloge",
+  "q": "Qu’est-ce qui aide le plus ton horloge interne à se caler chaque jour ?",
+  "o": [
+   "Un dîner riche en glucides",
+   "Une douche chaude le soir",
+   "Un réveil avec plusieurs alarmes",
+   "La lumière du jour après ton réveil"
+  ],
+  "ok": 3,
+  "e": "La lumière est le principal signal qui règle l’horloge interne. T’exposer à la lumière naturelle peu après ton réveil aide en général à stabiliser ton rythme. Ce n’est pas le seul facteur : la régularité de tes horaires compte aussi beaucoup.",
+  "s": [
+   "Blume, Garbazza, Spitschan, Somnologie, 2019, revue sur les effets de la lumière sur le rythme circadien et le sommeil"
+  ]
+ },
+ {
+  "id": "K046",
+  "r": "Nutrition",
+  "type": "astuce",
+  "min": 1,
+  "t": "Ralentis pour laisser venir la satiété",
+  "p": [
+   "Quand tu manges vite, les signaux de satiété n’ont pas toujours le temps d’arriver. Plusieurs essais montrent qu’en mangeant plus lentement, on mange en général un peu moins pendant le repas, sans forcément avoir plus faim ensuite.",
+   "À appliquer : pose tes couverts entre les bouchées pendant les cinq premières minutes du repas et, quand c’est possible, évite de manger devant un écran."
+  ],
+  "s": [
+   "Robinson et al., American Journal of Clinical Nutrition, 2014, revue systématique et méta-analyse sur la vitesse de repas",
+   "Robinson et al., American Journal of Clinical Nutrition, 2013, revue systématique sur l’attention pendant le repas"
+  ]
+ },
+ {
+  "id": "K047",
+  "r": "Mindset",
+  "type": "article",
+  "min": 2,
+  "t": "Compte sur l’habitude, pas sur la motivation",
+  "p": [
+   "Si ta régularité dépend de ta motivation, elle variera avec ton humeur, ta fatigue et ta semaine. Une habitude, elle, tient même les jours sans envie.",
+   "Une habitude, c’est un comportement déclenché presque automatiquement par un contexte : un lieu, un moment ou une action qui le précède. Une étude souvent citée a suivi des volontaires qui adoptaient un nouveau comportement. Il leur a fallu en moyenne un peu plus de deux mois pour qu’il devienne automatique, avec des écarts énormes d’une personne à l’autre.",
+   "Autre résultat de cette étude : rater une occasion de temps en temps ne semblait pas empêcher l’habitude de se former. La régularité d’ensemble comptait plus que la perfection.",
+   "Plus le geste est simple et accroché à un repère fixe, plus il a de chances de devenir automatique.",
+   "À appliquer : choisis un geste précis et formule-le ainsi : « Après [une action que tu fais déjà], je fais [le nouveau geste]. » Par exemple : « Après mon café du matin, je prépare mon sac de sport. »"
+  ],
+  "s": [
+   "Lally et al., European Journal of Social Psychology, 2010, étude sur la formation des habitudes en conditions réelles",
+   "Gardner, Lally, Wardle, British Journal of General Practice, 2012, revue sur la psychologie de la formation des habitudes"
+  ]
+ },
+ {
+  "id": "K048",
+  "r": "Corps",
+  "type": "astuce",
+  "min": 1,
+  "t": "Pèse-toi toujours dans les mêmes conditions",
+  "p": [
+   "Une pesée faite un jour après le petit déjeuner et le lendemain au réveil compare deux situations différentes. L’eau et le contenu digestif peuvent alors masquer ta vraie tendance.",
+   "À appliquer : pèse-toi au réveil, après être passé aux toilettes, avant de boire et de manger, avec la même tenue et sur la même balance posée au même endroit. Note le chiffre sans le commenter : c’est la tendance sur plusieurs jours qui compte."
+  ],
+  "s": [
+   "Conditions standardisées de pesée : pratique courante en recherche clinique – à vérifier"
+  ]
+ },
+ {
+  "id": "K049",
+  "r": "Entraînement",
+  "type": "quiz",
+  "min": 1,
+  "t": "Le squat profond et les genoux",
+  "q": "Chez une personne en bonne santé, le squat profond (cuisses sous l’horizontale) abîme-t-il les genoux ?",
+  "o": [
+   "Oui, à chaque fois",
+   "Oui, après 50 ans",
+   "Non, avec une technique et une charge adaptées",
+   "Seulement sans chaussures"
+  ],
+  "ok": 2,
+  "e": "Une revue de 2013 n’a pas trouvé de preuve qu’un squat profond bien exécuté augmente le risque de blessure au genou chez une personne en bonne santé. La technique et une progression de charge raisonnable restent essentielles. Une douleur au genou mérite un avis médical.",
+  "s": [
+   "Hartmann, Wirth, Klusemann, Sports Medicine, 2013, revue sur la profondeur du squat et les contraintes articulaires"
+  ]
+ },
+ {
+  "id": "K050",
+  "r": "Nutrition",
+  "type": "article",
+  "min": 2,
+  "t": "Les glucides ne sont pas ton ennemi",
+  "p": [
+   "Couper les glucides dès qu’on veut perdre du poids est un réflexe courant. Pourtant, ils ne font pas grossir à eux seuls : c’est d’abord l’apport total d’énergie qui compte.",
+   "Les glucides sont un carburant majeur pour les efforts intenses, comme les séries de musculation ou les sprints. Les repères officiels français leur donnent une place importante dans l’alimentation, en privilégiant les sources peu transformées.",
+   "Tous ne se valent pas. Les céréales complètes, les légumineuses, les fruits et les légumes apportent aussi des fibres, des vitamines et des minéraux. Les sucres ajoutés, eux, sont à limiter.",
+   "Quand des études comparent un régime pauvre en glucides et un régime pauvre en graisses, les pertes de poids sont en général proches. Le meilleur choix est souvent celui que tu arrives à tenir dans la durée.",
+   "À appliquer : au lieu de supprimer les glucides, choisis une source de qualité à chaque repas, et prévois une portion plus généreuse autour de tes entraînements."
+  ],
+  "s": [
+   "ANSES, actualisation des repères alimentaires du PNNS, 2016",
+   "Gardner et al., JAMA, 2018, essai randomisé DIETFITS (régime pauvre en graisses vs pauvre en glucides)",
+   "Thomas, Erdman, Burke, Medicine & Science in Sports & Exercise, 2016, prise de position commune ACSM / Academy of Nutrition and Dietetics / Dietitians of Canada"
+  ]
+ },
+ {
+  "id": "K051",
+  "r": "Matériel",
+  "type": "astuce",
+  "min": 1,
+  "t": "Manchons de genou : confort, pas protection",
+  "p": [
+   "Les manchons de genou en néoprène apportent surtout de la chaleur et une compression qui donne une sensation de stabilité. Certains pratiquants se sentent plus à l’aise sous la barre avec. En revanche, les preuves qu’ils préviennent les blessures restent limitées.",
+   "À appliquer : porte-les si tu te sens mieux sur tes squats lourds, mais ne t’en sers pas pour masquer une douleur. Une douleur persistante au genou mérite un avis médical."
+  ],
+  "s": [
+   "Peu d’études spécifiques sur les manchons de genou en musculation – à vérifier"
+  ]
+ },
+ {
+  "id": "K052",
+  "r": "Sommeil",
+  "type": "astuce",
+  "min": 1,
+  "t": "L’alcool t’endort, mais abîme ta nuit",
+  "p": [
+   "L’alcool peut aider à s’endormir plus vite, ce qui donne l’impression qu’il favorise le sommeil. Mais il perturbe souvent la seconde moitié de la nuit : sommeil plus léger, réveils plus fréquents, récupération moins bonne.",
+   "À appliquer : si tu bois, laisse plusieurs heures entre ton dernier verre et le coucher, et note la qualité de ton sommeil ces soirs-là. Compare ensuite avec tes nuits sans alcool."
+  ],
+  "s": [
+   "Ebrahim et al., Alcoholism: Clinical and Experimental Research, 2013, revue sur l’alcool et le sommeil"
+  ]
+ },
+ {
+  "id": "K053",
+  "r": "Corps",
+  "type": "quiz",
+  "min": 1,
+  "t": "Muscle ou graisse : qui pèse le plus ?",
+  "q": "Un kilo de muscle pèse-t-il plus lourd qu’un kilo de graisse ?",
+  "o": [
+   "Non, mais il prend moins de place",
+   "Oui, presque deux fois plus",
+   "Oui, légèrement",
+   "Non, et il prend autant de place"
+  ],
+  "ok": 0,
+  "e": "Un kilo reste un kilo. La différence vient de la densité : le muscle est plus dense que la graisse, donc à poids égal il prend moins de place. C’est une des raisons pour lesquelles tes mensurations peuvent changer alors que la balance bouge peu.",
+  "s": [
+   "Densité des tissus musculaire et adipeux : manuels de physiologie et de composition corporelle – à vérifier"
+  ]
+ },
+ {
+  "id": "K054",
+  "r": "Nutrition",
+  "type": "article",
+  "min": 2,
+  "t": "Le sucre des fruits n’est pas du sucre ajouté",
+  "p": [
+   "Éviter les fruits parce qu’ils sont sucrés ? C’est souvent un mauvais calcul. Pour l’OMS, le sucre naturellement présent dans les fruits entiers ne fait pas partie des sucres à limiter.",
+   "Les recommandations visent les sucres « libres » : ceux ajoutés par les fabricants ou par toi, plus ceux du miel, des sirops et des jus de fruits. Dans un fruit entier, le sucre est accompagné de fibres, d’eau, de vitamines et de minéraux, et le fait de mâcher ralentit la consommation.",
+   "Les études d’observation associent en général la consommation de fruits entiers à une meilleure santé. Ce ne sont que des associations, car les personnes qui mangent des fruits ont souvent d’autres bonnes habitudes. Mais rien ne justifie de les éviter quand tu veux perdre du poids.",
+   "Le jus de fruits, c’est autre chose : on en boit facilement beaucoup sans être rassasié, et il fait partie des sucres libres.",
+   "À appliquer : remplace un verre de jus ou un dessert sucré par un fruit entier, et garde des fruits sous la main comme collation pratique."
+  ],
+  "s": [
+   "OMS, Guideline: Sugars intake for adults and children, 2015",
+   "ANSES, actualisation des repères alimentaires du PNNS, 2016"
+  ]
+ },
+ {
+  "id": "K055",
+  "r": "Mindset",
+  "type": "citation",
+  "t": "Faite plutôt que parfaite",
+  "p": [
+   "Une séance moyenne faite aujourd’hui vaut mieux qu’une séance parfaite remise à demain."
+  ],
+  "s": [
+   "Citation originale NEYKRA"
+  ]
  }
 ]
