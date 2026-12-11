@@ -4252,5 +4252,162 @@
    "NEYKRA, ÉDUCATION, « Guide d’utilisation de la section modif training » (support de coaching)"
   ],
   "lk": []
+ },
+ {
+  "id": "K261",
+  "r": "Entraînement",
+  "type": "astuce",
+  "min": 1,
+  "t": "Comparer la résistance en début, au milieu et en fin de mouvement",
+  "p": [
+   "Sur un curl debout avec haltère, le poids crée généralement le plus grand moment au coude quand l’avant-bras est horizontal. À la poulie, le placement du câble peut déplacer ce point vers le début ou la fin du geste.",
+   "Pour comparer deux variantes, regarde la direction de la résistance à trois moments de la répétition. Le ressenti dépend aussi de ta force dans chaque position."
+  ],
+  "s": [
+   "OpenStax, College Physics, moment d’une force — https://openstax.org/books/college-physics-2e/pages/9-2-the-second-condition-for-equilibrium",
+   "NEYKRA, ÉDUCATION, « Exercices à forte tension selon la position » (support de coaching)"
+  ],
+  "lk": []
+ },
+ {
+  "id": "K262",
+  "r": "Entraînement",
+  "type": "astuce",
+  "min": 1,
+  "t": "Montée en gamme : un exemple avant ta première série",
+  "p": [
+   "Si ta série de travail au développé couché est prévue à 60 kg, tu peux essayer 20 kg pour 8 répétitions, 40 kg pour 4, puis 50 kg pour 2. Adapte les paliers au poste et à ton niveau.",
+   "Réduis les répétitions à mesure que tu montes en charge. Garde assez de marge pour commencer ta première série de travail sans fatigue inutile."
+  ],
+  "s": [
+   "Ribeiro et al. (2021), étude sur l’échauffement spécifique au développé couché et au squat — https://pubmed.ncbi.nlm.nih.gov/32971729/",
+   "NEYKRA, ÉDUCATION, « Faire une bonne montée en gamme » (support de coaching)"
+  ],
+  "lk": []
+ },
+ {
+  "id": "K263",
+  "r": "Entraînement",
+  "type": "astuce",
+  "min": 1,
+  "t": "Adapter ton repos à l’exercice et à l’effort",
+  "p": [
+   "Sur un mouvement exigeant comme la presse, donne-toi assez de temps pour retrouver tes appuis et tenir les répétitions prévues. Sur un exercice d’isolation, un repos plus court peut convenir si la série suivante reste maîtrisée.",
+   "Si tes répétitions chutent régulièrement à charge égale, teste un repos un peu plus long et compare tes séries."
+  ],
+  "s": [
+   "Schoenfeld et al. (2016), essai comparant deux temps de repos entre les séries — https://pubmed.ncbi.nlm.nih.gov/26605807/"
+  ],
+  "lk": []
+ },
+ {
+  "id": "K264",
+  "r": "Entraînement",
+  "type": "astuce",
+  "min": 1,
+  "t": "Quand le volume dépasse ta capacité de récupération",
+  "p": [
+   "Compare tes dernières séances sur les mêmes exercices. Si plusieurs séries repères baissent et que tu te sens encore fatigué à la séance suivante, regarde aussi ton sommeil et ta charge hors de la salle.",
+   "Avec ton coach, teste un petit ajustement du nombre de séries sur le groupe concerné. Garde des exercices repères pour voir si tu récupères mieux."
+  ],
+  "s": [
+   "Halson (2014), suivi de la charge et de la fatigue en sport — https://link.springer.com/article/10.1007/s40279-014-0253-z",
+   "NEYKRA, ÉDUCATION, « Capacité de récupération et volume d’entraînement » (support de coaching)"
+  ],
+  "lk": []
+ },
+ {
+  "id": "K265",
+  "r": "Entraînement",
+  "type": "astuce",
+  "min": 1,
+  "t": "Calories de la montre ou de la machine cardio : quoi en faire ?",
+  "p": [
+   "Une montre et un vélo d’intérieur peuvent afficher des dépenses différentes pour le même effort. Leurs chiffres viennent d’estimations. Les tests de montres au poignet montrent que l’erreur peut être importante.",
+   "Pour comparer tes séances, note plutôt la durée, la résistance ou l’allure sur le même appareil. Garde les calories affichées comme un repère approximatif."
+  ],
+  "s": [
+   "Shcherbina et al. (2017), étude de la précision des capteurs au poignet — https://pubmed.ncbi.nlm.nih.gov/28538708/",
+   "NEYKRA, ÉDUCATION, « Estimations caloriques : montre et machines cardio » (support de coaching)"
+  ],
+  "lk": []
+ },
+ {
+  "id": "K266",
+  "r": "Nutrition",
+  "type": "astuce",
+  "min": 1,
+  "t": "Gagner du temps avec une portion déjà mesurée",
+  "p": [
+   "Si ton plan prévoit 100 g d’un aliment et que le paquet en contient 400 g, répartis-le en quatre portions. Pour un aliment récurrent, tu peux aussi peser une fois ta portion habituelle dans ton bol et retrouver le niveau ensuite.",
+   "Si tu changes de produit, de contenant ou de préparation, vérifie de nouveau le repère."
+  ],
+  "s": [
+   "Santé Canada, planifier les repas — https://www.canada.ca/en/health-canada/services/food-guide/eating-support/kitchen/cooking-skills/meal-planning-start-finish-4-steps.html",
+   "NEYKRA, ÉDUCATION, « Comment s’affranchir de tout peser » (support de coaching)"
+  ],
+  "lk": []
+ },
+ {
+  "id": "K267",
+  "r": "Nutrition",
+  "type": "astuce",
+  "min": 1,
+  "t": "Les grandes familles d’acides gras",
+  "p": [
+   "Les acides gras peuvent être saturés, mono-insaturés ou polyinsaturés. Les oméga-3 et les oméga-6 font partie des polyinsaturés.",
+   "Les aliments contiennent généralement un mélange. L’huile d’olive est surtout une source d’acides gras mono-insaturés. Les noix et le colza apportent notamment de l’ALA, un oméga-3."
+  ],
+  "s": [
+   "FAO, rapport de consultation sur les lipides et acides gras — https://pubmed.ncbi.nlm.nih.gov/21812367/"
+  ],
+  "lk": []
+ },
+ {
+  "id": "K268",
+  "r": "Nutrition",
+  "type": "astuce",
+  "min": 1,
+  "t": "Ajuster les protéines quand tu es en déficit",
+  "p": [
+   "En déficit, les besoins en protéines se discutent avec ton coach en tenant compte de ton poids, de ton entraînement et de la façon dont tes repas sont répartis.",
+   "Relis une journée type pour voir où se trouvent tes sources de protéines. Si une portion manque souvent au même repas, commence par rendre ce repas plus facile à préparer."
+  ],
+  "s": [
+   "Longland et al. (2016), essai sur les apports protéiques et l’entraînement en déficit — https://pubmed.ncbi.nlm.nih.gov/26817506/",
+   "NEYKRA, ÉDUCATION, « Combien de grammes de protéines en déficit calorique ? » (support de coaching)"
+  ],
+  "lk": []
+ },
+ {
+  "id": "K269",
+  "r": "Mindset",
+  "type": "astuce",
+  "min": 1,
+  "t": "Trouver une raison qui tient les jours chargés",
+  "p": [
+   "Complète cette phrase avec un exemple de ta vie : « Je veux progresser pour pouvoir… » Choisis quelque chose que tu aimerais réellement faire, comme garder assez d’énergie pour marcher le week-end.",
+   "Relie cette raison à une action que tu contrôles cette semaine. Fixe un moment pour la faire et vérifie au bilan si elle t’a aidé."
+  ],
+  "s": [
+   "Williamson et al. (2022), méta-analyse sur les objectifs en sport — https://doi.org/10.1080/1750984X.2022.2116723",
+   "NEYKRA, ÉDUCATION, « Trouver son pourquoi » (support de coaching)"
+  ],
+  "lk": []
+ },
+ {
+  "id": "K270",
+  "r": "Mindset",
+  "type": "astuce",
+  "min": 1,
+  "t": "Visualiser ce que tu feras quand le planning déraille",
+  "p": [
+   "Imagine une situation précise. Tu arrives en salle et la machine est prise. Visualise les étapes de ta réponse, par exemple commencer par l’exercice suivant et revenir à la machine ensuite.",
+   "Écris ton plan en une phrase. Tu auras une réponse prête à utiliser quand la situation arrive."
+  ],
+  "s": [
+   "NEYKRA, ÉDUCATION, « Auto persuasion et visualisation auto-réalisatrice » (support de coaching)"
+  ],
+  "lk": []
  }
 ]
