@@ -2629,5 +2629,239 @@
    "NEYKRA, onglet ÉDUCATION, « Noter ses performances sur son logbook » (support de coaching)"
   ],
   "lk": []
+ },
+ {
+  "id": "K161",
+  "r": "Nutrition",
+  "type": "article",
+  "min": 1,
+  "t": "Une calorie, c’est quoi ?",
+  "p": [
+   "Une kilocalorie, abrégée kcal, mesure l’énergie. Quand on dit qu’un repas contient « 500 calories », on parle généralement de 500 kcal.",
+   "La valeur énergétique t’indique combien d’énergie le repas apporte. Pour comprendre ce qu’il contient, regarde aussi ses protéines, ses glucides, ses lipides et ses fibres."
+  ],
+  "s": [
+   "Règlement (UE) n° 1169/2011, art. 30 à 33 et annexe XIV — https://eur-lex.europa.eu/eli/reg/2011/1169/oj/fra"
+  ],
+  "lk": []
+ },
+ {
+  "id": "K162",
+  "r": "Nutrition",
+  "type": "article",
+  "min": 1,
+  "t": "Glucides, lipides et protéines : à quoi servent-ils ?",
+  "p": [
+   "Les glucides fournissent de l’énergie, notamment pendant l’entraînement. Les lipides fournissent aussi de l’énergie, apportent des acides gras essentiels et aident à absorber certaines vitamines.",
+   "Les protéines apportent des acides aminés que ton corps utilise notamment pour entretenir et réparer ses tissus. Dans ton plan, chaque macronutriment a une fonction."
+  ],
+  "s": [
+   "NEYKRA, ÉDUCATION, « Calorie et macronutriments » (support de coaching)",
+   "Anses, table officielle de composition des aliments Ciqual — https://www.anses.fr/fr/article/table-composition-nutritionnelle-du-ciqual"
+  ],
+  "lk": []
+ },
+ {
+  "id": "K163",
+  "r": "Nutrition",
+  "type": "article",
+  "min": 1,
+  "t": "Le repère 4–4–9 pour calculer les calories",
+  "p": [
+   "Pour estimer l’énergie issue des trois macronutriments, compte 4 kcal par gramme de protéines, 4 par gramme de glucides et 9 par gramme de lipides.",
+   "Exemple : 20 g de protéines, 30 g de glucides et 10 g de lipides donnent 290 kcal avec ce calcul. L’étiquette peut afficher un total différent selon la teneur en fibres ou en polyols et les arrondis."
+  ],
+  "s": [
+   "Règlement (UE) n° 1169/2011, art. 30 à 33 et annexe XIV — https://eur-lex.europa.eu/eli/reg/2011/1169/oj/fra"
+  ],
+  "lk": []
+ },
+ {
+  "id": "K164",
+  "r": "Nutrition",
+  "type": "astuce",
+  "min": 1,
+  "t": "Convertir une étiquette à ta portion",
+  "p": [
+   "Une étiquette indique 240 kcal et 10 g de protéines pour 100 g. Si tu manges 75 g, prends 75 % de ces valeurs. Ta portion apporte 180 kcal et 7,5 g de protéines.",
+   "Utilise la colonne « pour 100 g » pour comparer deux produits. Utilise le poids que tu manges pour calculer ton apport."
+  ],
+  "s": [
+   "Règlement (UE) n° 1169/2011, art. 30 à 33 et annexe XIV — https://eur-lex.europa.eu/eli/reg/2011/1169/oj/fra"
+  ],
+  "lk": []
+ },
+ {
+  "id": "K165",
+  "r": "Nutrition",
+  "type": "article",
+  "min": 1,
+  "t": "Comment fonctionne un déficit calorique ?",
+  "p": [
+   "Tu es en déficit quand, sur la durée, tes apports en énergie sont inférieurs à ta dépense. Ton corps puise alors dans ses réserves pour couvrir l’écart.",
+   "Ton suivi sert à voir si le déficit prévu se retrouve dans la tendance réelle. Observe l’évolution du poids sur plusieurs semaines, avec le tour de taille et les performances comme repères complémentaires."
+  ],
+  "s": [
+   "Hall et al. (2011), modélisation de l’effet d’un déséquilibre énergétique sur le poids — https://pubmed.ncbi.nlm.nih.gov/21872751/",
+   "NEYKRA, ÉDUCATION, « Qu’est-ce qu’un déficit calorique ? » (support de coaching)"
+  ],
+  "lk": []
+ },
+ {
+  "id": "K166",
+  "r": "Nutrition",
+  "type": "article",
+  "min": 1,
+  "t": "À quelle vitesse chercher à perdre du poids ?",
+  "p": [
+   "Compare les moyennes de deux semaines. Passer de 80,0 à 79,6 kg correspond à une baisse de 0,5 % du poids sur la semaine.",
+   "C’est un exemple de calcul. La vitesse qui te convient dépend de ton point de départ, de ta faim, de ta récupération et de tes performances. Un changement sur une seule semaine peut aussi refléter une variation d’eau."
+  ],
+  "s": [
+   "Garthe et al. (2011), comparaison de deux vitesses de perte de poids chez des athlètes — https://pubmed.ncbi.nlm.nih.gov/21558571/",
+   "Hall et al. (2011), modélisation de l’effet d’un déséquilibre énergétique sur le poids — https://pubmed.ncbi.nlm.nih.gov/21872751/"
+  ],
+  "lk": []
+ },
+ {
+  "id": "K167",
+  "r": "Nutrition",
+  "type": "astuce",
+  "min": 1,
+  "t": "Peser cru ou cuit : fais correspondre les deux",
+  "p": [
+   "La cuisson modifie souvent le poids en changeant la quantité d’eau. Quand tu pèses 80 g de riz cru, choisis l’entrée « riz cru » dans ton suivi. Si tu pèses ta portion après cuisson, choisis l’entrée « riz cuit ».",
+   "Pour une préparation à partager, pèse le total avant cuisson, puis répartis la préparation cuite selon le nombre de portions prévues."
+  ],
+  "s": [
+   "Anses, table officielle de composition des aliments Ciqual — https://www.anses.fr/fr/article/table-composition-nutritionnelle-du-ciqual",
+   "NEYKRA, ÉDUCATION, « Pourquoi peser ses aliments crus » (support de coaching)"
+  ],
+  "lk": []
+ },
+ {
+  "id": "K168",
+  "r": "Nutrition",
+  "type": "astuce",
+  "min": 1,
+  "t": "Batch cooking : retrouver le poids cru d’une portion",
+  "p": [
+   "Si 300 g de riz cru donnent 900 g cuits et que tu te sers 225 g cuits, tu as pris un quart du total, soit l’équivalent de 75 g crus.",
+   "Pèse le total cuit de ta préparation. Le poids gagné ou perdu à la cuisson dépend de l’aliment et de la méthode."
+  ],
+  "s": [
+   "Anses, table officielle de composition des aliments Ciqual — https://www.anses.fr/fr/article/table-composition-nutritionnelle-du-ciqual",
+   "NEYKRA, ÉDUCATION, « Pourquoi peser ses aliments crus » (support de coaching)"
+  ],
+  "lk": []
+ },
+ {
+  "id": "K169",
+  "r": "Nutrition",
+  "type": "astuce",
+  "min": 1,
+  "t": "Pesée quotidienne : calcule la moyenne de la semaine",
+  "p": [
+   "Si tu choisis de te peser chaque jour, fais-le au réveil, après être allé aux toilettes et avant de manger. Additionne les pesées de la semaine et divise par leur nombre.",
+   "Compare cette moyenne à celle de la semaine précédente. Si tu te pèses moins souvent, garde les mêmes jours et les mêmes conditions pour faciliter la comparaison."
+  ],
+  "s": [
+   "Madigan et al. (2015), revue systématique sur l’auto-pesée — https://pubmed.ncbi.nlm.nih.gov/26293454/",
+   "NEYKRA, ÉDUCATION, « Pourquoi le poids sur la balance ne reflète pas ta perte de gras » (support de coaching)"
+  ],
+  "lk": []
+ },
+ {
+  "id": "K170",
+  "r": "Nutrition",
+  "type": "article",
+  "min": 1,
+  "t": "NEAT : l’activité qui se passe hors de la salle",
+  "p": [
+   "Le NEAT, c’est l’énergie dépensée en bougeant en dehors des séances de sport. Marcher pour aller au travail, prendre les escaliers ou faire le ménage en font partie.",
+   "Tes pas mesurent une partie de cette activité. Regarde ta moyenne sur une semaine pour voir si ton quotidien devient plus ou moins actif."
+  ],
+  "s": [
+   "Levine (2002), revue sur la dépense liée à l’activité hors exercice — https://pubmed.ncbi.nlm.nih.gov/12468415/",
+   "NEYKRA, ÉDUCATION, « Qu’est-ce que le NEAT ? » (support de coaching)"
+  ],
+  "lk": []
+ },
+ {
+  "id": "K171",
+  "r": "Nutrition",
+  "type": "article",
+  "min": 1,
+  "t": "Ghréline : pourquoi la faim monte avant un repas",
+  "p": [
+   "La ghréline est une hormone qui participe aux signaux de faim. Dans une étude chez l’humain, son niveau montait avant les repas et baissait ensuite.",
+   "Quand la faim revient régulièrement au même moment, note l’heure et ce que tu as mangé au repas précédent. Tu auras un repère concret pour ajuster tes horaires ou tes portions."
+  ],
+  "s": [
+   "Cummings et al. (2001), étude sur les variations de ghréline autour des repas — https://pubmed.ncbi.nlm.nih.gov/11473029/"
+  ],
+  "lk": []
+ },
+ {
+  "id": "K172",
+  "r": "Nutrition",
+  "type": "article",
+  "min": 1,
+  "t": "Le rôle de l’insuline après un repas",
+  "p": [
+   "Après un repas, l’insuline aide le glucose à entrer dans les cellules, où il peut être utilisé ou stocké. Cette régulation fait partie de la réponse normale à l’alimentation.",
+   "Pour suivre une perte de gras, regarde l’équilibre énergétique sur la durée et les tendances du suivi. La réponse à un repas isolé ne permet pas de prédire ces tendances."
+  ],
+  "s": [
+   "NIDDK, rôle de l’insuline et du glucose — https://www.niddk.nih.gov/health-information/diabetes/overview/what-is-diabetes/type-2-diabetes",
+   "Hall et al. (2011), modélisation de l’effet d’un déséquilibre énergétique sur le poids — https://pubmed.ncbi.nlm.nih.gov/21872751/"
+  ],
+  "lk": []
+ },
+ {
+  "id": "K173",
+  "r": "Nutrition",
+  "type": "astuce",
+  "min": 1,
+  "t": "Faim ou envie ? Deux repères avant de choisir",
+  "p": [
+   "Demande-toi depuis combien de temps tu as mangé et si plusieurs aliments te conviendraient. Une envie peut aussi partir d’une odeur, d’une habitude ou d’un moment de stress.",
+   "Les deux peuvent coexister. Observer ce qui revient te permet de choisir une réponse concrète, comme avancer un repas ou prévoir une collation."
+  ],
+  "s": [
+   "NEYKRA, ÉDUCATION, « Les différents types d’appétit » (support de coaching)"
+  ],
+  "lk": []
+ },
+ {
+  "id": "K174",
+  "r": "Nutrition",
+  "type": "astuce",
+  "min": 1,
+  "t": "Construire un repas qui te cale",
+  "p": [
+   "Si tu as régulièrement faim peu après le déjeuner, teste une assiette qui associe une source de protéines, un féculent et des légumes. Par exemple, du poulet ou du tofu avec des pommes de terre et des haricots verts.",
+   "Observe combien de temps ce repas te rassasie avant de modifier à nouveau les portions."
+  ],
+  "s": [
+   "Holt et al. (1995), comparaison de la satiété après consommation de différents aliments — https://pubmed.ncbi.nlm.nih.gov/7498104/",
+   "NEYKRA, ÉDUCATION, « Les différents types d’appétit » (support de coaching)"
+  ],
+  "lk": []
+ },
+ {
+  "id": "K175",
+  "r": "Nutrition",
+  "type": "astuce",
+  "min": 1,
+  "t": "Préparer une sortie sans compliquer ta semaine",
+  "p": [
+   "Pour un resto prévu, garde tes repas habituels et regarde la carte à l’avance si ça t’aide. Décide ce qui te fait vraiment plaisir, puis choisis les portions selon ton appétit.",
+   "Si tu notes le repas dans ton suivi, une estimation suffit pour garder une trace. Reprends tes habitudes au repas suivant."
+  ],
+  "s": [
+   "NEYKRA, ÉDUCATION, « Comment bien gérer ses occasions sociales » (support de coaching)"
+  ],
+  "lk": []
  }
 ]
