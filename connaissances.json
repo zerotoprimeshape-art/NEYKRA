@@ -2863,5 +2863,235 @@
    "NEYKRA, ÉDUCATION, « Comment bien gérer ses occasions sociales » (support de coaching)"
   ],
   "lk": []
+ },
+ {
+  "id": "K176",
+  "r": "Corps",
+  "type": "article",
+  "min": 1,
+  "t": "Construire du muscle tout en perdant du gras",
+  "p": [
+   "Perdre du gras et gagner de la masse maigre en même temps est possible. Un essai l’a observé chez de jeunes hommes soumis à un programme d’entraînement intense et à une alimentation encadrée.",
+   "En moyenne, le déficit freine les gains de masse maigre. Suis ton tour de taille et tes performances sur plusieurs semaines pour voir comment tu réponds."
+  ],
+  "s": [
+   "Longland et al. (2016), essai contrôlé de courte durée sur l’exercice et l’alimentation en déficit — https://pubmed.ncbi.nlm.nih.gov/26817506/",
+   "Murphy et Koehler (2022), méta-analyse sur l’effet du déficit énergétique en musculation — https://pubmed.ncbi.nlm.nih.gov/34623696/"
+  ],
+  "lk": []
+ },
+ {
+  "id": "K177",
+  "r": "Entraînement",
+  "type": "astuce",
+  "min": 1,
+  "t": "Quoi suivre en musculation pendant un déficit",
+  "p": [
+   "Garde quelques exercices repères et note la charge, les répétitions et le RIR. Compare les séries faites avec la même technique et des réglages similaires.",
+   "Si les performances baissent sur plusieurs séances, regarde avec ton coach ce qui a changé dans ton alimentation, ton entraînement ou ton sommeil."
+  ],
+  "s": [
+   "Murphy et Koehler (2022), méta-analyse sur l’effet du déficit énergétique en musculation — https://pubmed.ncbi.nlm.nih.gov/34623696/"
+  ],
+  "lk": []
+ },
+ {
+  "id": "K178",
+  "r": "Corps",
+  "type": "article",
+  "min": 1,
+  "t": "Masse maigre et muscle : que mesure-t-on ?",
+  "p": [
+   "La masse maigre mesurée comprend notamment les muscles, les organes et l’eau. Les variations d’eau et de glycogène peuvent faire bouger l’estimation même sur une courte période.",
+   "Compare tes mesures dans des conditions similaires. Une variation isolée se lit mieux avec tes performances et les autres données de suivi."
+  ],
+  "s": [
+   "Bone et al. (2017), effet des variations de glycogène et d’eau sur les estimations de composition corporelle — https://pubmed.ncbi.nlm.nih.gov/28410328/"
+  ],
+  "lk": []
+ },
+ {
+  "id": "K179",
+  "r": "Nutrition",
+  "type": "astuce",
+  "min": 1,
+  "t": "Garder tes protéines quand tu réduis les portions",
+  "p": [
+   "Au moment d’alléger un repas, repère d’abord sa source de protéines. Si ton plan prévoit du poulet, du tofu ou des œufs, garde la portion prévue et ajuste les autres ingrédients selon le plan.",
+   "C’est un moyen simple de préserver la place des protéines quand tu réduis ton apport énergétique."
+  ],
+  "s": [
+   "Longland et al. (2016), essai contrôlé de courte durée sur l’exercice et l’alimentation en déficit — https://pubmed.ncbi.nlm.nih.gov/26817506/"
+  ],
+  "lk": []
+ },
+ {
+  "id": "K180",
+  "r": "Corps",
+  "type": "article",
+  "min": 1,
+  "t": "Pourquoi tu dépenses moins après une perte de poids",
+  "p": [
+   "Un corps plus léger demande moins d’énergie au repos et pour se déplacer. Pendant une perte de poids, la dépense peut aussi diminuer davantage que ce que le changement de composition corporelle laisse prévoir. C’est la thermogenèse adaptative.",
+   "L’ampleur varie selon les personnes et les conditions de mesure. Appuie tes ajustements sur ta tendance réelle."
+  ],
+  "s": [
+   "Hall et al. (2011), modélisation de l’effet d’un déséquilibre énergétique sur le poids — https://pubmed.ncbi.nlm.nih.gov/21872751/",
+   "Nunes et al. (2022), revue systématique sur la thermogenèse adaptative après une perte de poids — https://pubmed.ncbi.nlm.nih.gov/33762040/"
+  ],
+  "lk": []
+ },
+ {
+  "id": "K181",
+  "r": "Nutrition",
+  "type": "astuce",
+  "min": 1,
+  "t": "Quand faut-il revoir ton déficit ?",
+  "p": [
+   "Compare plusieurs moyennes hebdomadaires et le tour de taille pris dans les mêmes conditions. Si la tendance est stable, vérifie d’abord si les portions et ton activité ont changé.",
+   "Quand ces repères sont stables, discute d’un ajustement avec ton coach et observe le résultat sur plusieurs semaines."
+  ],
+  "s": [
+   "Hall et al. (2011), modélisation de l’effet d’un déséquilibre énergétique sur le poids — https://pubmed.ncbi.nlm.nih.gov/21872751/"
+  ],
+  "lk": []
+ },
+ {
+  "id": "K182",
+  "r": "Nutrition",
+  "type": "article",
+  "min": 1,
+  "t": "Leucine : son rôle après l’entraînement",
+  "p": [
+   "La leucine est un acide aminé essentiel présent notamment dans les produits laitiers, les œufs et le soja. Elle participe au signal qui stimule la synthèse des protéines musculaires.",
+   "Une mesure de cette synthèse après une prise alimentaire décrit une réponse de court terme. Le gain musculaire s’évalue sur la durée."
+  ],
+  "s": [
+   "Churchward-Venne et al. (2014), essai sur la réponse de synthèse protéique musculaire à la leucine et aux protéines après un effort — https://pubmed.ncbi.nlm.nih.gov/24284442/"
+  ],
+  "lk": []
+ },
+ {
+  "id": "K183",
+  "r": "Nutrition",
+  "type": "article",
+  "min": 1,
+  "t": "Ton corps dépense aussi de l’énergie pour digérer",
+  "p": [
+   "Digérer, absorber et utiliser les nutriments demande de l’énergie. C’est la thermogenèse alimentaire. À apport calorique égal, le coût de traitement des protéines est en moyenne plus élevé que celui des glucides et des lipides.",
+   "Cette dépense fait déjà partie de ta dépense énergétique totale. Suis la tendance réelle pour ajuster tes apports."
+  ],
+  "s": [
+   "Westerterp (2004), revue sur la thermogenèse alimentaire — https://link.springer.com/article/10.1186/1743-7075-1-5",
+   "Hall et al. (2011), modélisation de l’effet d’un déséquilibre énergétique sur le poids — https://pubmed.ncbi.nlm.nih.gov/21872751/"
+  ],
+  "lk": []
+ },
+ {
+  "id": "K184",
+  "r": "Nutrition",
+  "type": "astuce",
+  "min": 1,
+  "t": "Quand une boisson zéro peut être utile",
+  "p": [
+   "Si tu bois régulièrement un soda sucré, le remplacer par sa version zéro peut réduire l’énergie apportée par cette boisson. Le résultat dépend de ce que tu remplaces dans ton quotidien.",
+   "Compare les kcal pour 100 ml, puis regarde le volume que tu bois réellement. L’eau reste une option simple si elle te convient."
+  ],
+  "s": [
+   "McGlynn et al. (2022), méta-analyse sur le remplacement des boissons sucrées par des boissons peu ou non caloriques — https://pubmed.ncbi.nlm.nih.gov/35285920/",
+   "Règlement (UE) n° 1169/2011, déclaration nutritionnelle et valeur énergétique — https://eur-lex.europa.eu/eli/reg/2011/1169/oj/fra"
+  ],
+  "lk": []
+ },
+ {
+  "id": "K185",
+  "r": "Nutrition",
+  "type": "astuce",
+  "min": 1,
+  "t": "Lire une étiquette de boisson avec la bouteille en main",
+  "p": [
+   "Une bouteille de 330 ml affiche 42 kcal pour 100 ml. Si tu la bois entière, multiplie par 3,3. Ça donne environ 139 kcal.",
+   "Fais le même calcul pour les deux boissons que tu veux comparer. Tu verras l’écart à volume égal et l’apport pour ta portion."
+  ],
+  "s": [
+   "Règlement (UE) n° 1169/2011, déclaration nutritionnelle et valeur énergétique — https://eur-lex.europa.eu/eli/reg/2011/1169/oj/fra"
+  ],
+  "lk": []
+ },
+ {
+  "id": "K186",
+  "r": "Corps",
+  "type": "article",
+  "min": 1,
+  "t": "Ballonnement : sensation et tour de taille",
+  "p": [
+   "Le ballonnement est la sensation d’avoir le ventre plein ou gonflé. La distension correspond à une augmentation visible du volume du ventre. Tu peux ressentir l’un ou observer l’autre.",
+   "Pour suivre ton tour de taille, mesure-le au même moment de la journée, avec les mêmes repères. Compare tes mesures sur la durée."
+  ],
+  "s": [
+   "NIDDK, symptômes et causes des gaz digestifs — https://www.niddk.nih.gov/health-information/digestive-diseases/gas-digestive-tract/symptoms-causes"
+  ],
+  "lk": []
+ },
+ {
+  "id": "K187",
+  "r": "Corps",
+  "type": "astuce",
+  "min": 1,
+  "t": "Ventre gonflé : observer ce qui se répète",
+  "p": [
+   "Si la sensation revient après certains repas, note leur taille, les boissons gazeuses éventuelles et le délai avant la gêne. Plusieurs observations donnent plus de contexte qu’un repas isolé.",
+   "Si le gonflement persiste, change brusquement ou s’accompagne de douleurs, parle-en à un professionnel de santé."
+  ],
+  "s": [
+   "NIDDK, symptômes et causes des gaz digestifs — https://www.niddk.nih.gov/health-information/digestive-diseases/gas-digestive-tract/symptoms-causes"
+  ],
+  "lk": []
+ },
+ {
+  "id": "K188",
+  "r": "Nutrition",
+  "type": "article",
+  "min": 1,
+  "t": "Oméga-3 : comprendre ALA, EPA et DHA",
+  "p": [
+   "ALA, EPA et DHA sont trois oméga-3. Tu trouves surtout l’ALA dans le lin, les noix et le colza. Les poissons gras, comme les sardines et le maquereau, apportent de l’EPA et du DHA.",
+   "Ton corps peut convertir une partie de l’ALA en EPA et en DHA, avec une conversion limitée."
+  ],
+  "s": [
+   "NIH Office of Dietary Supplements, fiche de référence sur les acides gras oméga-3 — https://ods.od.nih.gov/factsheets/Omega3FattyAcids-HealthProfessional/"
+  ],
+  "lk": []
+ },
+ {
+  "id": "K189",
+  "r": "Nutrition",
+  "type": "astuce",
+  "min": 1,
+  "t": "Repérer les oméga-3 dans tes repas",
+  "p": [
+   "Regarde une semaine de repas et repère tes sources. Les noix et le colza apportent surtout de l’ALA. Les sardines et le maquereau apportent de l’EPA et du DHA.",
+   "Si tu cherches une source d’EPA ou de DHA, vérifie le nom de l’acide gras indiqué quand la composition est détaillée. Le terme « oméga-3 » regroupe plusieurs acides gras."
+  ],
+  "s": [
+   "NIH Office of Dietary Supplements, fiche de référence sur les acides gras oméga-3 — https://ods.od.nih.gov/factsheets/Omega3FattyAcids-HealthProfessional/"
+  ],
+  "lk": []
+ },
+ {
+  "id": "K190",
+  "r": "Corps",
+  "type": "astuce",
+  "min": 1,
+  "t": "Lire une semaine de suivi quand ton poids bouge peu",
+  "p": [
+   "Compare tes moyennes de poids, ton tour de taille et deux exercices repères. Si le poids bouge peu, une baisse du tour de taille avec des performances stables est une raison de continuer à observer la tendance.",
+   "Prends le temps de voir si ces signaux se répètent avant de modifier ton plan."
+  ],
+  "s": [
+   "Hall et al. (2011), modélisation de l’effet d’un déséquilibre énergétique sur le poids — https://pubmed.ncbi.nlm.nih.gov/21872751/",
+   "Murphy et Koehler (2022), méta-analyse sur l’effet du déficit énergétique en musculation — https://pubmed.ncbi.nlm.nih.gov/34623696/"
+  ],
+  "lk": []
  }
 ]
