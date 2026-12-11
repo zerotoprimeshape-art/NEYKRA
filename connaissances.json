@@ -3753,5 +3753,161 @@
    "NIDDK, suivi des habitudes d’alimentation et d’activité — https://www.niddk.nih.gov/health-information/diet-nutrition/changing-habits-better-health"
   ],
   "lk": []
+ },
+ {
+  "id": "K229",
+  "r": "Entraînement",
+  "type": "astuce",
+  "min": 1,
+  "t": "À quelle allure faire ton cardio modéré ?",
+  "p": [
+   "Sur le vélo ou en marchant vite, essaie de dire une phrase. À une intensité modérée, tu peux généralement parler, même si chanter demanderait plus d’effort.",
+   "Si tu dois reprendre ton souffle après quelques mots, réduis un peu l’allure si ta séance prévoit du cardio modéré."
+  ],
+  "s": [
+   "CDC, repères pour évaluer l’intensité de l’activité physique — https://www.cdc.gov/physical-activity-basics/measuring/index.html"
+  ],
+  "lk": []
+ },
+ {
+  "id": "K230",
+  "r": "Entraînement",
+  "type": "astuce",
+  "min": 1,
+  "t": "Reprendre le cardio avec un créneau facile à tenir",
+  "p": [
+   "Choisis une activité et un créneau simples à répéter, par exemple une marche rapide après le déjeuner deux jours dans la semaine.",
+   "Commence par une durée qui tient dans ton planning. Si tu veux faire évoluer la séance, augmente d’abord soit la durée, soit l’allure. Tu pourras mieux estimer ce que ce changement te coûte."
+  ],
+  "s": [
+   "OMS, lignes directrices sur l’activité physique et la sédentarité — https://www.who.int/europe/publications/i/item/9789240014886",
+   "CDC, repères pour évaluer l’intensité de l’activité physique — https://www.cdc.gov/physical-activity-basics/measuring/index.html"
+  ],
+  "lk": []
+ },
+ {
+  "id": "K231",
+  "r": "Entraînement",
+  "type": "astuce",
+  "min": 1,
+  "t": "Où placer le cardio quand tu entraînes les jambes ?",
+  "p": [
+   "Si tes séances de jambes sont prioritaires, évite de placer ton cardio le plus exigeant juste avant. Quand les deux tombent le même jour, teste la musculation d’abord ou espace les séances si tu as deux créneaux.",
+   "Compare tes séries de jambes et ton ressenti sur quelques semaines pour choisir l’organisation qui te convient."
+  ],
+  "s": [
+   "Schumann et al. (2022), méta-analyse sur l’entraînement combiné d’endurance et de musculation — https://pubmed.ncbi.nlm.nih.gov/34757594/"
+  ],
+  "lk": []
+ },
+ {
+  "id": "K232",
+  "r": "Entraînement",
+  "type": "astuce",
+  "min": 1,
+  "t": "Découper le temps passé assis",
+  "p": [
+   "Si tu passes plusieurs heures assis, choisis un repère concret pour te lever. Par exemple, marche pendant le prochain appel où tu n’as pas besoin d’écran.",
+   "Ces moments s’ajoutent au mouvement de ta journée. Choisis une pause que tu peux refaire au travail ou chez toi."
+  ],
+  "s": [
+   "OMS, lignes directrices sur l’activité physique et la sédentarité — https://www.who.int/europe/publications/i/item/9789240014886"
+  ],
+  "lk": []
+ },
+ {
+  "id": "K233",
+  "r": "Entraînement",
+  "type": "astuce",
+  "min": 1,
+  "t": "Pluie ou déplacement : prévoir ton plan B cardio",
+  "p": [
+   "Si la météo ou ton trajet bloque ta marche, choisis une solution de repli qui reste accessible, comme un parcours couvert ou du vélo d’intérieur.",
+   "Garde le niveau d’effort prévu. Pour remplacer un cardio modéré, vise une allure à laquelle tu peux encore parler."
+  ],
+  "s": [
+   "OMS, lignes directrices sur l’activité physique et la sédentarité — https://www.who.int/europe/publications/i/item/9789240014886",
+   "CDC, repères pour évaluer l’intensité de l’activité physique — https://www.cdc.gov/physical-activity-basics/measuring/index.html"
+  ],
+  "lk": []
+ },
+ {
+  "id": "K234",
+  "r": "Nutrition",
+  "type": "astuce",
+  "min": 1,
+  "t": "Transformer ton plan de repas en liste de courses",
+  "p": [
+   "Choisis les repas que tu vas préparer. Pour chaque ingrédient, additionne les quantités de la semaine dans la même unité, puis soustrais ce que tu as déjà.",
+   "Si deux recettes utilisent 300 g et 450 g de riz cru et que tu en as 200 g, il te reste 550 g à acheter."
+  ],
+  "s": [
+   "Santé Canada, planifier les repas en quatre étapes — https://www.canada.ca/en/health-canada/services/food-guide/eating-support/kitchen/cooking-skills/meal-planning-start-finish-4-steps.html"
+  ],
+  "lk": []
+ },
+ {
+  "id": "K235",
+  "r": "Nutrition",
+  "type": "astuce",
+  "min": 1,
+  "t": "Comparer le prix de deux formats en rayon",
+  "p": [
+   "Compare le prix au kilo ou au litre quand les emballages ont des tailles différentes. Pour une conserve, regarde aussi le poids égoutté si c’est la quantité que tu utilises en cuisine.",
+   "Choisis ensuite le format que tu pourras utiliser dans tes repas. Un grand paquet t’aide surtout si tu as prévu quoi faire du reste."
+  ],
+  "s": [
+   "Santé Canada, planifier les repas en quatre étapes — https://www.canada.ca/en/health-canada/services/food-guide/eating-support/kitchen/cooking-skills/meal-planning-start-finish-4-steps.html",
+   "USDA, conseils pour planifier les repas et les courses — https://www.nutrition.gov/topics/shopping-cooking-and-meal-planning/food-shopping-and-meal-planning"
+  ],
+  "lk": []
+ },
+ {
+  "id": "K236",
+  "r": "Nutrition",
+  "type": "astuce",
+  "min": 1,
+  "t": "Garder un repas de secours au placard",
+  "p": [
+   "Prévois un repas que tu peux assembler vite avec des ingrédients qui se gardent. Par exemple, pois chiches en conserve, semoule et légumes surgelés.",
+   "Inscris les trois ingrédients sur ta liste dès que tu utilises ton repas de secours. Tu pourras le refaire la prochaine fois que le planning change."
+  ],
+  "s": [
+   "Santé Canada, planifier les repas en quatre étapes — https://www.canada.ca/en/health-canada/services/food-guide/eating-support/kitchen/cooking-skills/meal-planning-start-finish-4-steps.html",
+   "USDA, conseils pour planifier les repas et les courses — https://www.nutrition.gov/topics/shopping-cooking-and-meal-planning/food-shopping-and-meal-planning"
+  ],
+  "lk": []
+ },
+ {
+  "id": "K237",
+  "r": "Nutrition",
+  "type": "astuce",
+  "min": 1,
+  "t": "Changer un ingrédient sans refaire tout ton plan",
+  "p": [
+   "Quand un ingrédient manque, commence par identifier sa place dans le repas. Si c’était la source de protéines, choisis une autre source que tu apprécies et retrouve la portion prévue dans tes équivalences.",
+   "Si tu compares les étiquettes, aligne la préparation et la portion avant de comparer les valeurs."
+  ],
+  "s": [
+   "Santé Canada, planifier les repas en quatre étapes — https://www.canada.ca/en/health-canada/services/food-guide/eating-support/kitchen/cooking-skills/meal-planning-start-finish-4-steps.html",
+   "Règlement (UE) n° 1169/2011, déclaration nutritionnelle — https://eur-lex.europa.eu/eli/reg/2011/1169/oj/fra"
+  ],
+  "lk": []
+ },
+ {
+  "id": "K238",
+  "r": "Nutrition",
+  "type": "astuce",
+  "min": 1,
+  "t": "Préparer deux repas avec une même base",
+  "p": [
+   "Cuisine une base que tu peux utiliser de deux façons. Des lentilles peuvent accompagner des légumes rôtis au déjeuner et servir dans une salade au dîner du lendemain.",
+   "Note à l’avance les deux usages sur ton plan de repas. Tu sauras quelle quantité préparer et quoi ajouter à ta liste de courses."
+  ],
+  "s": [
+   "Santé Canada, planifier les repas en quatre étapes — https://www.canada.ca/en/health-canada/services/food-guide/eating-support/kitchen/cooking-skills/meal-planning-start-finish-4-steps.html",
+   "USDA, conseils pour planifier les repas et les courses — https://www.nutrition.gov/topics/shopping-cooking-and-meal-planning/food-shopping-and-meal-planning"
+  ],
+  "lk": []
  }
 ]
