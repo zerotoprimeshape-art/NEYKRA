@@ -55,12 +55,14 @@
   "r": "Matériel",
   "type": "astuce",
   "min": 1,
-  "t": "À quoi servent les sangles de tirage ?",
+  "t": "Sangles de tirage : à quoi servent-elles ?",
   "p": [
-   "Sur les tirages lourds (rowing, soulevé de terre, tractions lestées), ta prise peut lâcher avant que ton dos soit fatigué. Les sangles remplacent la prise : tu peux travailler ton dos jusqu’au bout de la série.",
-   "Garde des séries sans sangles pour continuer à développer la force de ta prise, et utilise-les surtout sur les séries lourdes ou les dernières séries.",
-   "Elles ne sont pas obligatoires : si ta prise ne limite pas tes séries, tu n’en as pas besoin."
-  ]
+   "Une sangle de tirage est une bande de tissu qui relie ton poignet à la barre. Elle t’aide à tenir la charge quand ta prise fatigue avant les muscles que tu veux travailler, par exemple sur un rowing.",
+   "Passe ton poignet dans la boucle, enroule la bande autour de la barre, puis ferme la main par-dessus. Essaie d’abord avec une charge légère.",
+   "Utilise-les sur les séries où ta prise te limite. Garde des séries sans sangles si tu veux aussi entraîner ta prise."
+  ],
+  "img": "images/savoir/sangles-tirage.jpg",
+  "alt": "Gros plan d’une sangle noire autour du poignet et enroulée sous la main autour d’une barre de musculation."
  },
  {
   "id": "K006",

@@ -247,15 +247,61 @@
     function sauver(id) {
       var e = T.knS[id];
       if (e && !e.st && !e.n && !e.ed && !e.im) { delete T.knS[id]; e = null; }
-      return api({ a: 'coach_kn_set', id: id, e: e || null }).then(function () { msg('✔ Enregistré'); }).catch(function () { msg('⚠️ Échec de l’enregistrement : réessaie.'); });
+      T.knWrites = T.knWrites || {};
+      var payload = e ? JSON.parse(JSON.stringify(e)) : null;
+      var pending = (T.knWrites[id] || Promise.resolve()).then(function () {
+        return api({ a: 'coach_kn_set', id: id, e: payload });
+      }).then(function () {
+        msg('✔ Enregistré');
+        return true;
+      }).catch(function () {
+        msg('⚠️ Échec de l’enregistrement : réessaie.');
+        return false;
+      });
+      T.knWrites[id] = pending;
+      pending.then(function () { if (T.knWrites[id] === pending) delete T.knWrites[id]; });
+      return pending;
     }
     function majBoutons(d, st) { Array.prototype.forEach.call(d.querySelectorAll('[data-s]'), function (b) { var on = b.dataset.s === st; b.style.background = on ? COUL[b.dataset.s] : ''; b.style.color = on ? '#000' : ''; }); var p = d.querySelector('[data-pt]'); if (p) p.textContent = st ? LAB[st] : '⚪ Pas encore trié'; var e = d.querySelector('[data-env]'); if (e) e.textContent = st === 'g' ? '· 🟢 envoyé aux clients' : '· non envoyé'; }
     function majCompteur() { var c = { g: 0, m: 0, s: 0 }, n = (T.kn || []).length; (T.kn || []).forEach(function (x) { var s = Sx(x.id).st; if (c[s] != null) c[s]++; }); var e = document.getElementById('kn-cpt'); if (e) e.textContent = '✅ ' + c.g + ' · ✏️ ' + c.m + ' · 🗑️ ' + c.s + ' · ⚪ ' + (n - c.g - c.m - c.s) + ' non triés'; }
+    function dansFiltre(st, filtre) {
+      if (filtre === '-') return !st;
+      return filtre ? st === filtre : st !== 's';
+    }
     window.nkTri = function (id, st, el) {
       if (T.knSErr) { msg('⚠️ Le serveur ne répond pas : recharge la page.'); return; }
-      var e = T.knS[id] = T.knS[id] || {}; e.st = (e.st === st ? '' : st); var d = el.closest('details'); if (d) majBoutons(d, e.st); majCompteur(); sauver(id);
+      T.knTri = T.knTri || {};
+      if (T.knTri[id]) return;
+      var e = T.knS[id] = T.knS[id] || {};
+      var avant = e.st || '', apres = avant === st ? '' : st;
+      var d = el.closest('details');
+      if (T.knTm) clearTimeout(T.knTm[id]);
+      e.st = apres;
+      T.knTri[id] = true;
+      var buttons = d ? d.querySelectorAll('button[data-s]') : [];
+      Array.prototype.forEach.call(buttons, function (b) { b.disabled = true; });
+      return sauver(id).then(function (ok) {
+        delete T.knTri[id];
+        Array.prototype.forEach.call(buttons, function (b) { b.disabled = false; });
+        if (!ok) {
+          (T.knS[id] || (T.knS[id] = e)).st = avant;
+          return;
+        }
+        if (d && d.isConnected) {
+          if (!dansFiltre(apres, T.kns || '')) d.remove();
+          else majBoutons(d, apres);
+          majCompteur();
+        } else if (document.getElementById('kn-f')) dessiner();
+      });
     };
-    window.nkNote = function (id, v) { if (T.knSErr) return; var e = T.knS[id] = T.knS[id] || {}; e.n = v; clearTimeout(T.knTm); T.knTm = setTimeout(function () { sauver(id); }, 900); };
+    window.nkNote = function (id, v) {
+      if (T.knSErr) return;
+      var e = T.knS[id] = T.knS[id] || {};
+      e.n = v;
+      T.knTm = T.knTm || {};
+      clearTimeout(T.knTm[id]);
+      T.knTm[id] = setTimeout(function () { delete T.knTm[id]; sauver(id); }, 900);
+    };
     window.nkFiltre = function (v) { T.kns = v; dessiner(); };
     window.nkEd = function (id) { T.knO = id; T.knE = id; dessiner(); };
     window.nkEdAnnuler = function () { T.knE = null; dessiner(); };
@@ -335,7 +381,12 @@
         lk.map(function (l) { return '<div class="kn-lkr" style="margin:6px 0"><input class="kn-ll" placeholder="Acheter" style="width:100%;box-sizing:border-box;margin:2px 0" value="' + esc(l.l || '') + '"><input class="kn-lu" placeholder="https://…" inputmode="url" style="width:100%;box-sizing:border-box;margin:2px 0" value="' + esc(l.u || '') + '"></div>'; }).join('');
       s += '<p class="lib" style="margin:12px 0 2px">📷 Photo (miniature montrée aux clients)</p><img data-cimg="' + esc(id) + '" alt="" style="display:' + (q.im ? 'block' : 'none') + ';max-width:160px;max-height:160px;border-radius:10px;background:#fff;margin:4px 0"><input type="file" accept="image/*" onchange="window.nkImg(\'' + esc(id) + '\',this)" style="width:100%;margin:4px 0">' +
         (q.im ? '<button class="s" style="width:100%;min-height:44px" onclick="window.nkImgDel(\'' + esc(id) + '\')">🗑️ Retirer la photo</button>' : '');
+      if (!q.im) s += illustration(b, 280);
       return s;
+    }
+    function illustration(b, largeur) {
+      if (!/^images\/savoir\/[a-z0-9-]+\.jpg$/.test(b.img || '')) return '';
+      return '<img src="' + esc(b.img) + '" alt="' + esc(b.alt || '') + '" loading="lazy" style="display:block;width:100%;max-width:' + largeur + 'px;height:auto;border-radius:10px;margin:10px 0">';
     }
     function vueExtra(b, x) {
       var q = Sx(b.id), s = '';
@@ -362,9 +413,9 @@
       '<p class="lib">' + T.kn.length + ' contenus, dont ' + nv + ' validé(s) (✅ Garder) et envoyé(s) aux clients. Tout le reste n’est envoyé à personne. Ton tri et tes modifications sont enregistrés sur le serveur : tu les retrouves sur tous tes appareils.</p>' +
       '<p class="lib" id="kn-cpt" style="font-weight:700"></p>' +
       '<select id="kn-f" class="ph-sel" style="margin:6px 0">' + '<option value="">Toutes les rubriques (' + T.kn.length + ')</option>' + Object.keys(rub).sort().map(function (r) { return '<option value="' + esc(r) + '"' + (f === r ? ' selected' : '') + '>' + esc(r) + ' (' + rub[r] + ')</option>'; }).join('') + '</select>' +
-      '<select class="ph-sel" style="margin:6px 0" onchange="window.nkFiltre(this.value)">' + [['', 'Tous les statuts'], ['-', 'Pas encore triés'], ['g', 'À garder'], ['m', 'À modifier / modifiés'], ['s', 'À supprimer']].map(function (o) { return '<option value="' + o[0] + '"' + (fs === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select>' +
+      '<select class="ph-sel" style="margin:6px 0" onchange="window.nkFiltre(this.value)">' + [['', 'Fiches actives'], ['-', 'Pas encore triés'], ['g', 'À garder'], ['m', 'À modifier / modifiés'], ['s', 'Supprimées']].map(function (o) { return '<option value="' + o[0] + '"' + (fs === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select>' +
       '<button class="p" style="width:100%;margin:6px 0 4px" onclick="window.nkCopier()">📋 Copier mon tri (facultatif)</button><p class="lib" id="kn-m" style="margin:0 0 10px"></p>';
-    T.kn.filter(function (x) { var s = Sx(x.id).st || ''; return (!f || x.r === f) && (!fs || (fs === '-' ? !s : s === fs)); }).forEach(function (b) {
+    T.kn.filter(function (x) { var s = Sx(x.id).st || ''; return (!f || x.r === f) && dansFiltre(s, fs); }).forEach(function (b) {
       var x = eff(b), q = Sx(b.id), ouvert = T.knO === b.id, edition = T.knE === b.id, corps;
       if (edition) {
         var lf = 'width:100%;box-sizing:border-box;margin:4px 0';
@@ -384,12 +435,12 @@
         corps = b.type === 'quiz' ? '<p style="margin:8px 0"><b>' + esc(x.q) + '</b></p><ol type="A" style="margin:0 0 8px;padding-left:22px">' + x.o.map(function (o, k) { return '<li style="margin:3px 0' + (k === x.ok ? ';font-weight:800;color:#4ade80' : '') + '">' + esc(o) + '</li>'; }).join('') + '</ol><p style="margin:0">' + esc(x.e) + '</p>'
           : (x.p || []).map(function (t) { return '<p style="margin:8px 0 0">' + esc(t) + '</p>'; }).join('') + (x.a ? '<p style="margin:8px 0 0;font-weight:700">— ' + esc(x.a) + '</p>' : '') + (x.vo ? '<p class="lib" style="margin:4px 0 0;font-style:italic">' + esc(x.vo) + '</p>' : '') + (x.c ? '<p class="lib" style="margin:8px 0 0">Commentaire : ' + esc(x.c) + '</p>' : '');
       }
-      if (!edition) corps += vueExtra(b, x);
+      if (!edition) corps = (q.im ? '' : illustration(b, 480)) + corps + vueExtra(b, x);
       var src = (b.s || []).length ? '<p class="lib" style="margin:10px 0 0">Sources (non visibles par les clients) : ' + b.s.map(esc).join(' · ') + '</p>' : '';
       var btn = '<button class="s" data-s="g" onclick="window.nkTri(\'' + esc(b.id) + '\',\'g\',this)" style="flex:1;min-height:44px;padding:4px' + (q.st === 'g' ? ';background:' + COUL.g + ';color:#000' : '') + '">' + LAB.g + '</button>' +
         '<button class="s" onclick="window.nkEd(\'' + esc(b.id) + '\')" style="flex:1;min-height:44px;padding:4px">✏️ Modifier</button>' +
-        '<button class="s" data-s="s" onclick="window.nkTri(\'' + esc(b.id) + '\',\'s\',this)" style="flex:1;min-height:44px;padding:4px' + (q.st === 's' ? ';background:' + COUL.s + ';color:#000' : '') + '">' + LAB.s + '</button>';
-      h += '<details data-kid="' + esc(b.id) + '" ontoggle="window.nkImgShow(\'' + esc(b.id) + '\',this)"' + (ouvert ? ' open' : '') + ' style="background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:8px 0"><summary style="font-weight:700;font-size:15px">N° ' + esc(b.id) + ' · ' + esc(b.r) + ' · ' + (ty[b.type] || esc(b.type)) + '<br><span style="font-weight:400">' + esc(x.t) + '</span><br><span class="lib" data-pt>' + (q.st ? LAB[q.st] : '⚪ Pas encore trié') + '</span> <span class="lib" data-env>' + (q.st === 'g' ? '· 🟢 envoyé aux clients' : '· non envoyé') + '</span>' + (q.ed ? ' <span class="lib">· ✏️ texte modifié</span>' : '') + '</summary>' + corps + (edition ? '' : src +
+        '<button class="s" data-s="s" onclick="window.nkTri(\'' + esc(b.id) + '\',\'s\',this)" style="flex:1;min-height:44px;padding:4px' + (q.st === 's' ? ';background:' + COUL.s + ';color:#000' : '') + '">' + (q.st === 's' ? '↩ Restaurer' : LAB.s) + '</button>';
+      h += '<details data-kid="' + esc(b.id) + '" ontoggle="window.nkImgShow(\'' + esc(b.id) + '\',this)"' + (ouvert ? ' open' : '') + ' style="background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:8px 0"><summary style="font-weight:700;font-size:15px">N° ' + esc(b.id) + ' · ' + esc(b.r) + ' · ' + (b.type === 'produit' && b.r === 'Nutrition' ? '🛒 Complément' : (ty[b.type] || esc(b.type))) + '<br><span style="font-weight:400">' + esc(x.t) + '</span><br><span class="lib" data-pt>' + (q.st ? LAB[q.st] : '⚪ Pas encore trié') + '</span> <span class="lib" data-env>' + (q.st === 'g' ? '· 🟢 envoyé aux clients' : '· non envoyé') + '</span>' + (q.ed ? ' <span class="lib">· ✏️ texte modifié</span>' : '') + '</summary>' + corps + (edition ? '' : src +
         '<div style="display:flex;gap:6px;margin-top:12px">' + btn + '</div><textarea rows="2" placeholder="Ta remarque (ce qui ne va pas, ce qu’il faut changer)" oninput="window.nkNote(\'' + esc(b.id) + '\',this.value)" style="width:100%;margin-top:8px;box-sizing:border-box">' + esc(q.n || '') + '</textarea>') + '</details>';
     });
     setTimeout(majCompteur, 0);
