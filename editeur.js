@@ -46,6 +46,7 @@
     '.ed-tf{flex:1;min-height:0;position:relative;background:#000}.ed-tf iframe{position:absolute;inset:0;width:100%;height:100%;border:0}' +
     '.ed-tuto select{min-height:40px;border-radius:10px;background:var(--card2);color:var(--txt);border:1px solid var(--line);font:600 14px var(--font);padding:0 8px;width:100%}' +
     '.ed-tuto button{min-height:40px;padding:0 8px;font-size:14px}' +
+    '#ed-vit label{display:inline-flex;align-items:center;gap:4px}#ed-vit select{font:inherit;color:var(--txt);background:var(--card2);border:1px solid var(--line);border-radius:8px;min-height:44px;padding:4px 6px}' +
     '.ed-bas #ed-msg{max-height:none;overflow:visible}.ed-points{max-height:28dvh;overflow:auto;overscroll-behavior:contain}.ed-points input,.ed-points textarea{display:block;width:100%;box-sizing:border-box;font-size:16px;min-height:38px;margin:4px 0;user-select:text;-webkit-user-select:text}';
   document.head.appendChild(st);
 
@@ -53,7 +54,7 @@
   function dist(a, b) { var x = a[0] - b[0], y = a[1] - b[1]; return Math.sqrt(x * x + y * y); }
 
   window.ouvrirEditeur = function (cfg) {
-    var E = { outil: 'stylo', couleur: COULEURS[0], traits: [], ang: { p: [] }, sens: 1, vue: { k: 1, x: 0, y: 0 }, pts: {}, geste: null, vit: 1, cour: null, penVu: false, cam: true, rec: false, t0: 0, blob: null, apercuUrl: '', occupe: false, conf: false, lastT: -1, fige: 0, marks: [] };
+    var E = { outil: 'stylo', couleur: COULEURS[0], traits: [], ang: { p: [] }, sens: 1, vue: { k: 1, x: 0, y: 0 }, pts: {}, geste: null, vit: 1, cour: null, penVu: false, cam: true, rec: false, t0: 0, blob: null, apercuUrl: '', occupe: false, conf: false, lastT: -1, fige: 0, marks: [], segment: null };
     var PREF = {}; try { PREF = JSON.parse(localStorage.getItem('nk_ed_pref') || '{}') || {}; } catch (e) {}
     if (COULEURS.indexOf(PREF.c) >= 0) E.couleur = PREF.c; if (PREF.cam === false) E.cam = false;
     function savePref() { try { localStorage.setItem('nk_ed_pref', JSON.stringify({ c: E.couleur, cam: E.cam, m: TU.m, inv: TU.inv })); } catch (e) {} }
@@ -248,6 +249,12 @@
 
     function boucle(instant) {
       if (!vivant) return;
+      var segment = E.segment;
+      if (segment && !vd.paused && !vd.seeking && !scrub && !sautRAF &&
+          (vd.currentTime < segment.a - 0.03 || vd.currentTime >= segment.b)) {
+        E.fige = 0;
+        vd.currentTime = segment.a;
+      }
       if (instant - dernierRendu >= (E.rec ? (cadenceReduite ? 40 : 31) : 15) &&
           (imageSale || (frameId === null && !vd.paused) || (E.rec && ((camVid && camVid.readyState >= 2) || instant - dernierRendu >= 500)))) {
         dernierRendu = instant;
@@ -416,14 +423,70 @@
     };
     $('#ed-cam').onchange = function () { E.cam = this.checked; $('#ed-camt').textContent = this.checked ? 'Caméra + micro' : 'Micro seul'; savePref(); };
     if (!E.cam) { $('#ed-cam').checked = false; $('#ed-camt').textContent = 'Micro seul'; }
+    vd.addEventListener('ended', function () {
+      if (!E.segment || !vivant) return;
+      E.fige = 0;
+      vd.currentTime = E.segment.a;
+      vd.play().catch(function () {});
+    });
+    function repereLisible(t) {
+      return fmt(t) + ',' + (Math.floor(t * 10) % 10);
+    }
+
     function barreVitesse() {
       $('#ed-vit').innerHTML = '' + VITESSES.map(function (v) { return '<button data-v="' + v + '"' + (E.vit === v ? ' class="on"' : '') + '>' + (v < 1 ? '÷' + (1 / v) : '×' + v).replace('.', ',') + '</button>'; }).join('');
       $('#ed-vit').insertAdjacentHTML('beforeend', '<button id="ed-i-" aria-label="Image précédente">‹ Img</button><button id="ed-i+" aria-label="Image suivante">Img ›</button><button id="ed-pp2" aria-label="Lecture ou pause" style="min-width:56px">❚❚</button>');
       $('#ed-pp2').onclick = function () { if (vd.paused) vd.play().catch(function () {}); else vd.pause(); };
       $('#ed-vit').insertAdjacentHTML('beforeend', '<button id="ed-mk">⚑ Repère</button>' + E.marks.map(function (t, i) { return '<button data-mk="' + i + '">' + fmt(t) + '</button>'; }).join('') + (E.marks.length ? '<button id="ed-mkx">✕</button>' : ''));
-      $('#ed-mk').onclick = function () { E.marks.push(vd.currentTime); E.marks.sort(function (a, b) { return a - b; }); barreVitesse(); };
+      var bas = $('#ed-vit'), premier = E.marks[0], dernier = E.marks[E.marks.length - 1];
+      if (dernier - premier >= 0.1) {
+        bas.insertAdjacentHTML('beforeend', '<button id="ed-loop" aria-pressed="' + !!E.segment + '"' +
+          (E.segment ? ' class="on">Arrêter la boucle' : '>↻ Boucle A–B') + '</button>');
+        $('#ed-loop').onclick = function () {
+          var active = !E.segment;
+          E.segment = active ? { a: premier, b: E.marks.find(function (t) { return t - premier >= 0.1; }) } : null;
+          if (active) {
+            vd.currentTime = E.segment.a;
+            vd.play().catch(function () {});
+          }
+          barreVitesse();
+          $('#ed-loop').focus({ preventScroll: true });
+        };
+      }
+      if (E.segment) {
+        var bornes = [['a', 'Début'], ['b', 'Fin']].map(function (item) {
+          var k = item[0];
+          var options = E.marks.map(function (t, i) {
+            var possible = k === 'a' ? dernier - t >= 0.1 : t - premier >= 0.1;
+            return possible ? '<option value="' + i + '"' + (t === E.segment[k] ? ' selected' : '') + '>' + repereLisible(t) + '</option>' : '';
+          }).join('');
+          return '<label>' + item[1] + ' <select id="ed-loop-' + k + '">' + options + '</select></label>';
+        });
+        bas.insertAdjacentHTML('beforeend', bornes.join(''));
+        ['a', 'b'].forEach(function (k) {
+          $('#ed-loop-' + k).onchange = function () {
+            var t = E.marks[Number(this.value)];
+            E.segment[k] = t;
+            if (E.segment.b - E.segment.a < 0.1) {
+              var voisin = k === 'a' ? E.marks.find(function (r) { return r - t >= 0.1; }) :
+                E.marks.slice().reverse().find(function (r) { return t - r >= 0.1; });
+              E.segment[k === 'a' ? 'b' : 'a'] = voisin;
+            }
+            vd.currentTime = E.segment.a;
+            barreVitesse();
+            $('#ed-loop-' + k).focus({ preventScroll: true });
+          };
+        });
+      }
+      $('#ed-mk').onclick = function () {
+        var t = vd.currentTime;
+        if (E.marks.some(function (r) { return Math.abs(r - t) < 0.1; })) return;
+        E.marks.push(t);
+        E.marks.sort(function (a, b) { return a - b; });
+        barreVitesse();
+      };
       ov.querySelectorAll('[data-mk]').forEach(function (b) { b.onclick = function () { vd.pause(); vd.currentTime = E.marks[Number(b.dataset.mk)]; }; });
-      var mx = $('#ed-mkx'); if (mx) mx.onclick = function () { E.marks = []; barreVitesse(); };
+      var mx = $('#ed-mkx'); if (mx) mx.onclick = function () { E.marks = []; E.segment = null; barreVitesse(); };
       function pas(d) { vd.pause(); vd.currentTime = Math.max(0, Math.min(vd.duration || 0, vd.currentTime + d / 30)); }
       $('#ed-i-').onclick = function () { pas(-1); }; ov.querySelector('[id="ed-i+"]').onclick = function () { pas(1); };
       ov.querySelectorAll('[data-v]').forEach(function (b) { b.onclick = function () { var vv = Number(b.dataset.v); E.vit = (E.vit === vv) ? 1 : vv; vd.playbackRate = E.vit; barreVitesse(); }; });
