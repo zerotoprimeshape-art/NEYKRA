@@ -622,8 +622,11 @@
   $('#cr-plus').onclick = function () { CR.fin = Math.max(CR.fin, Date.now()) + 15000; $('#chrono').classList.remove('fin'); clearInterval(CR.iv); CR.iv = setInterval(tic, 250); tic(); };
 
   /* ---------- Onglets ---------- */
-  document.querySelectorAll('#tabs button').forEach(function (b) { b.onclick = function () { S.tab = b.dataset.t; rendre(); scrollTo(0, 0); }; });
-  document.addEventListener('visibilitychange', function () { if (!document.hidden) { tic(); vider(); } });
+  document.querySelectorAll('#tabs button').forEach(function (b) { b.onclick = function () {
+    S.tab = b.dataset.t; rendre(); scrollTo(0, 0);
+    if (TOKEN && S.etat && (S.tab === 'seance' || S.tab === 'logbook')) charger(false);
+  }; });
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) { tic(); vider(); if (TOKEN && S.etat && (S.tab === 'seance' || S.tab === 'logbook')) charger(false); } });
 
   $('[data-t="medias"]').innerHTML = '<span class="ic">🎥</span>Corrections';
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {});

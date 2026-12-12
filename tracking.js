@@ -53,21 +53,27 @@
     VALEUR: 'Valeur refusée. Vérifie ce que tu as saisi.'
   };
 
+  function valeurCalculee(c, aff, d, j) {
+    var activiteRenseignee = c.kcal && c.kcal.every(function (col) {
+      var i = d.champs.findIndex(function (ch) { return ch.c === col; });
+      return i >= 0 && d.v[j][i] !== '' && d.v[j][i] != null;
+    });
+    return aff || (activiteRenseignee && d.poidsActivite === false ? 'Pesée requise pour le calcul' : '—');
+  }
+
   function champ(c, i, j, d, esc) {
     var raw = d.v[j][i], aff = d.a[j][i], id = 'tk-' + c.c;
     var u = c.u ? '<span class="tk-u">' + esc(c.u) + '</span>' : '';
-    if (c.l) return '<div class="tk-l ro"><div class="tk-n">' + esc(c.t) + '</div><div class="tk-val" data-ro="' + c.c + '">' + esc(aff || '—') + '</div></div>';
+    if (c.l) return '<div class="tk-l ro"><div class="tk-n">' + esc(c.t) + '</div><div class="tk-val" data-ro="' + c.c + '">' + esc(valeurCalculee(c, aff, d, j)) + '</div></div>';
     var ko = T.pend[j + '|' + c.c] != null ? ' ko' : '';
     var h = '<div class="tk-l' + ko + '" data-ligne="' + c.c + '"><label class="tk-n" for="' + id + '">' + esc((c.g === 'ÉCARTS ALIMENTAIRES' && /^quantit/i.test(c.t)) ? 'Aliment et quantité' : c.t) + u + '</label>';
     if (c.y === 'bool') {
       var suite = d.champs.map(function (x, k) { return { x: x, k: k }; }).filter(function (o) { return o.x.s === c.c; });
       if (suite.length) {
         // plusieurs cases à cocher à la suite (ex. hydratation : 1 case = 0,5 L)
-        var n = (raw === true ? 1 : 0) + suite.filter(function (o) { return d.v[j][o.k] === true; }).length;
         h += '<div style="grid-column:1/-1;display:flex;flex-wrap:wrap;gap:10px">' +
           '<input type="checkbox" id="' + id + '" data-c="' + c.c + '"' + (raw === true ? ' checked' : '') + '>' +
-          suite.map(function (o) { return '<input type="checkbox" aria-label="' + esc(c.t) + '" data-c="' + o.x.c + '"' + (d.v[j][o.k] === true ? ' checked' : '') + '>'; }).join('') + '</div>' +
-          '<div class="lib" style="grid-column:1/-1">' + n + ' / ' + (suite.length + 1) + '</div>';
+          suite.map(function (o) { return '<input type="checkbox" aria-label="' + esc(c.t) + '" data-c="' + o.x.c + '"' + (d.v[j][o.k] === true ? ' checked' : '') + '>'; }).join('') + '</div>';
       } else {
         h += '<input type="checkbox" id="' + id + '" data-c="' + c.c + '"' + (raw === true ? ' checked' : '') + '>';
       }
@@ -77,7 +83,7 @@
       h += '<select id="' + id + '" data-c="' + c.c + '"' + (ress ? ' data-ress="' + ress + '" style="' + teinte(ress, cur) + '"' : '') + '><option value="">—</option>' + c.o.map(function (o) {
         var sel = c.y === 'time' ? minutes(o) === cur : o === cur;
         return '<option value="' + esc(o) + '"' + (sel ? ' selected' : '') + '>' + esc(o) + '</option>';
-      }).join('') + '</select>';
+      }).join('') + (c.y === 'list' && cur && c.o.indexOf(cur) < 0 ? '<option value="' + esc(cur) + '" selected disabled>' + esc(cur) + '</option>' : '') + '</select>';
     } else if (c.y === 'time') {
       h += '<input type="time" id="' + id + '" data-c="' + c.c + '" value="' + hhmm(raw) + '">';
     } else if (c.y === 'num') {
@@ -137,12 +143,13 @@
     if (!T.data || !r) return;
     if (r.v) T.data.v[j] = r.v;
     if (r.a) T.data.a[j] = r.a;
+    if (typeof r.poidsActivite === 'boolean') T.data.poidsActivite = r.poidsActivite;
     sauve();
     if (!actif() || T.j !== j) return;
     T.data.champs.forEach(function (c, i) {
       if (!c.l) return;
       var el = document.querySelector('[data-ro="' + c.c + '"]');
-      if (el) el.textContent = r.a[i] || '—';
+      if (el) el.textContent = valeurCalculee(c, T.data.a[j][i], T.data, j);
     });
   }
 
