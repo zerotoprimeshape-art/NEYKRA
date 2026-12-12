@@ -45,7 +45,8 @@
     '.ed-tuto{flex:1;min-width:0;min-height:0;display:flex;flex-direction:column;background:#111;padding:4px;gap:4px;align-self:stretch}' +
     '.ed-tf{flex:1;min-height:0;position:relative;background:#000}.ed-tf iframe{position:absolute;inset:0;width:100%;height:100%;border:0}' +
     '.ed-tuto select{min-height:40px;border-radius:10px;background:var(--card2);color:var(--txt);border:1px solid var(--line);font:600 14px var(--font);padding:0 8px;width:100%}' +
-    '.ed-tuto button{min-height:40px;padding:0 8px;font-size:14px}';
+    '.ed-tuto button{min-height:40px;padding:0 8px;font-size:14px}' +
+    '.ed-bas #ed-msg{max-height:none;overflow:visible}.ed-points{max-height:28dvh;overflow:auto;overscroll-behavior:contain}.ed-points input,.ed-points textarea{display:block;width:100%;box-sizing:border-box;font-size:16px;min-height:38px;margin:4px 0;user-select:text;-webkit-user-select:text}';
   document.head.appendChild(st);
 
   function fmt(s) { s = Math.max(0, Math.floor(s || 0)); return Math.floor(s / 60) + ':' + ('0' + (s % 60)).slice(-2); }
@@ -57,6 +58,8 @@
     if (COULEURS.indexOf(PREF.c) >= 0) E.couleur = PREF.c; if (PREF.cam === false) E.cam = false;
     function savePref() { try { localStorage.setItem('nk_ed_pref', JSON.stringify({ c: E.couleur, cam: E.cam, m: TU.m, inv: TU.inv })); } catch (e) {} }
     var vivant = true, raf = 0, recorder = null, chunks = [], camStream = null, camVid = null, mime = '', verrou = null, W = 0, H = 0, veille = 0;
+    var finVoulue = false, erreurCapture = '', sauvegarde = Promise.resolve(), disqueOk = true, derniereImage = null;
+    var stockage = window.neykraVideoCoach;
     var px = document.createElement('canvas'), pctx = px.getContext('2d');
 
     var ov = document.createElement('div');
@@ -208,6 +211,12 @@
     /* Une erreur sur une image ne doit jamais arrêter la boucle : sinon l'écran et l'enregistrement se figent. */
     function boucle() {
       if (!vivant) return;
+      var instant = performance.now();
+      if (E.rec && derniereImage !== null && instant - derniereImage < 39) {
+        raf = requestAnimationFrame(boucle);
+        return;
+      }
+      derniereImage = instant;
       try {
         if (W) {
           var v = E.vue;
@@ -236,9 +245,9 @@
     }
 
     vd.addEventListener('loadedmetadata', function () {
-      var vw = vd.videoWidth || 720, vh = vd.videoHeight || 1280, s = Math.min(1, 1280 / Math.max(vw, vh));
+      var vw = vd.videoWidth || 720, vh = vd.videoHeight || 1280, s = Math.min(1, 960 / Math.max(vw, vh));
       W = Math.max(2, Math.round(vw * s / 2) * 2); H = Math.max(2, Math.round(vh * s / 2) * 2);
-      c.width = W; c.height = H;
+      if (!E.rec) { c.width = W; c.height = H; }
       vd.playbackRate = E.vit;
       try { vd.currentTime = 0.05; } catch (e) {}
     });
@@ -251,7 +260,7 @@
       if (!vd.paused && !vd.ended && Math.abs(vd.currentTime - E.lastT) < 0.01) {
         E.fige++;
         if (E.fige === 2) { vd.play().catch(function () {}); }
-        if (E.fige >= 3) msg('La vidéo du client est figée : le fichier est probablement trop lourd pour cet appareil. Arrête, ferme, et demande une version rognée (plus légère), ou corrige-la sur ordinateur.', true);
+        if (E.fige === 3 && !erreurCapture) msg('Lecture source bloquée à ' + fmt(vd.currentTime) + '. Mets la vidéo en pause puis reprends la lecture. La prise peut être arrêtée et sauvegardée.', true);
       } else E.fige = 0;
       E.lastT = vd.currentTime;
     }, 1500);
@@ -412,16 +421,18 @@
     }
     function demarrer0() {
       if (!vivant || E.rec || E.occupe) return;
+      if (!W || vd.readyState < 2) { msg('Lecture source : attends que la première image soit disponible.', true); return; }
       mime = choisirMime();
       if (mime === null || !c.captureStream) { msg('Ce navigateur ne sait pas enregistrer la vidéo. Utilise Safari à jour sur iPad ou iPhone.', true); return; }
       var rb = $('#ed-rec'); rb.disabled = true;
       var md = navigator.mediaDevices;
-      var essai = md && md.getUserMedia ? md.getUserMedia({ audio: true, video: E.cam ? { facingMode: 'user', width: { ideal: 640 } } : false })
+      var essai = md && md.getUserMedia ? md.getUserMedia({ audio: true, video: E.cam ? { facingMode: 'user', width: { ideal: 320 }, height: { ideal: 240 }, frameRate: { ideal: 20, max: 24 } } : false })
         .catch(function () { return E.cam ? md.getUserMedia({ audio: true, video: false }) : Promise.reject(); })
         .catch(function () { return null; }) : Promise.resolve(null);
       essai.then(function (s) {
+        if (!vivant) { if (s) s.getTracks().forEach(function (t) { t.stop(); }); return; }
         camStream = s;
-        var flux = c.captureStream(25), micOk = false;
+        var flux = c.captureStream(24), micOk = false;
         if (s) {
           s.getAudioTracks().forEach(function (t) { flux.addTrack(t); micOk = true; });
           if (s.getVideoTracks().length) { camVid = document.createElement('video'); camVid.muted = true; camVid.playsInline = true; camVid.setAttribute('playsinline', ''); camVid.srcObject = new MediaStream(s.getVideoTracks()); camVid.play().catch(function () {}); }
@@ -429,23 +440,34 @@
         if (!micOk) msg('Micro non autorisé : la correction sera enregistrée sans voix. Autorise le micro dans les réglages du navigateur pour parler.', true);
         else msg('Enregistrement en cours. Joue la vidéo, dessine, explique à voix haute.');
         chunks = [];
-        try { recorder = new MediaRecorder(flux, mime ? { mimeType: mime, videoBitsPerSecond: 2500000 } : { videoBitsPerSecond: 2500000 }); }
+        try { recorder = new MediaRecorder(flux, mime ? { mimeType: mime, videoBitsPerSecond: 1600000, audioBitsPerSecond: 96000 } : { videoBitsPerSecond: 1600000, audioBitsPerSecond: 96000 }); }
         catch (e) { try { recorder = new MediaRecorder(flux); } catch (e2) { arreterCamera(); rb.disabled = false; msg('Enregistrement impossible sur cet appareil.', true); return; } }
-        recorder.ondataavailable = function (ev) { if (ev.data && ev.data.size) chunks.push(ev.data); };
-        recorder.onerror = function () { msg('L’enregistrement a rencontré une erreur. Arrête-le pour récupérer ce qui a été capturé.', true); };
+        finVoulue = false; erreurCapture = ''; disqueOk = true;
+        var type0 = recorder.mimeType || mime || 'video/mp4';
+        sauvegarde = cfg.id ? stockage.debut(cfg.id, type0).catch(function () { disqueOk = false; }) : Promise.resolve();
+        recorder.ondataavailable = function (ev) {
+          if (!ev.data || !ev.data.size) return;
+          var n = chunks.push(ev.data) - 1;
+          if (cfg.id) sauvegarde = sauvegarde.then(function () { if (disqueOk) return stockage.morceau(cfg.id, n, ev.data); }).catch(function () { disqueOk = false; });
+        };
+        recorder.onerror = function (ev) {
+          erreurCapture = 'Capture interrompue : ' + (ev.error && ev.error.name || 'encodeur') + ' à ' + fmt((Date.now() - E.t0) / 1000) + '.';
+          msg(erreurCapture, true);
+        };
         recorder.onstop = apercu;
-        recorder.start(2000);
+        try { recorder.start(2000); }
+        catch (err) { arreterCamera(); rb.disabled = false; msg('Capture : démarrage refusé (' + err.name + ').', true); return; }
         E.rec = true; E.t0 = Date.now();
-        try { if (navigator.wakeLock) navigator.wakeLock.request('screen').then(function (l) { verrou = l; }).catch(function () {}); } catch (e) {}
+        try { if (navigator.wakeLock) navigator.wakeLock.request('screen').then(function (l) { if (vivant && E.rec) verrou = l; else l.release().catch(function () {}); }).catch(function () {}); } catch (e) {}
         rb.disabled = false; rb.textContent = '■ Arrêter l’enregistrement';
         $('#ed-cam').disabled = true;
-      });
+      }).catch(function () { arreterCamera(); rb.disabled = false; msg('Capture : accès à la caméra ou au micro impossible.', true); });
     }
     function arreter() {
       if (!E.rec || !recorder) return;
-      E.rec = false; vd.pause();
-      try { recorder.stop(); } catch (e) {}
-      arreterCamera();
+      finVoulue = true; vd.pause();
+      $('#ed-rec').disabled = true;
+      if (recorder.state !== 'inactive') recorder.stop();
     }
     function lienTelechargement(nom) {
       var u = URL.createObjectURL(E.blob), a = document.createElement('a');
@@ -463,25 +485,50 @@
       } else lienTelechargement(nom);
     }
     function apercu() {
+      if (!vivant) return;
+      E.rec = false;
+      vd.pause();
+      arreterCamera();
       var type = (recorder && recorder.mimeType) || mime || 'video/mp4';
+      var secondes = (Date.now() - E.t0) / 1000;
       E.blob = new Blob(chunks, { type: type });
       chunks = [];
-      if (!E.blob.size) { E.blob = null; msg('Enregistrement vide. Réessaie.', true); reinit(); return; }
+      if (cfg.id) sauvegarde.then(function () { if (disqueOk) return stockage.fin(cfg.id, type, finVoulue && !erreurCapture, secondes); })
+        .catch(function () { disqueOk = false; }).then(function () {
+          if (!disqueOk && vivant) msg('Sauvegarde locale indisponible : télécharge la correction avant de quitter.', true);
+        });
+      if (!E.blob.size) { E.blob = null; msg('Capture : aucun fichier créé.', true); reinit(); return; }
+      afficherPrise(finVoulue && !erreurCapture, secondes);
+    }
+    function afficherPrise(complete, secondes) {
+      cancelAnimationFrame(raf);
+      clearInterval(veille);
+      vd.pause();
+      vd.removeAttribute('src'); vd.load();
       E.apercuUrl = URL.createObjectURL(E.blob);
       var z = $('#ed-zone');
       z.innerHTML = '<video class="ed-apercu" controls playsinline src="' + E.apercuUrl + '"></video>';
-      $('#ed-chr').textContent = '';
-      $('#ed-bas').innerHTML =
+      $('#ed-chr').textContent = secondes ? fmt(secondes) : '';
+      $('#ed-bas').innerHTML = (cfg.points ? '<div class="ed-points">' + cfg.points() + '</div>' : '') +
         '<div class="ed-ligne"><button id="ed-refaire" style="flex:1">Refaire</button><button id="ed-dl" style="flex:1">Télécharger</button><button class="p" id="ed-envoi" style="flex:2">Envoyer au client</button></div>' +
         '<div class="md-barre" id="ed-barre" hidden style="height:10px;background:var(--card2);border-radius:6px;overflow:hidden"><i id="ed-bi" style="display:block;height:100%;width:0;background:var(--acc)"></i></div>' +
-        '<div class="lib" id="ed-msg">Revois ta correction (' + Math.max(1, Math.round(E.blob.size / 1048576 * 10) / 10) + ' Mo), puis envoie-la. « Télécharger » te permet de la garder ou de la publier (sur iPad : « Enregistrer la vidéo »).</div>';
-      $('#ed-refaire').onclick = function () { if (E.occupe) return; if (E.apercuUrl) URL.revokeObjectURL(E.apercuUrl); E.apercuUrl = ''; E.blob = null; reinit(); };
+        '<div class="lib" id="ed-msg" role="status"></div>';
+      msg(complete ? 'Revois la correction, puis ajoute tes points clés.' : (erreurCapture || 'Prise récupérée après interruption.') + ' Vérifie la durée avant tout envoi.', !complete);
+      $('.ed-apercu').onerror = function () { $('#ed-envoi').disabled = true; msg('Lecture de la correction impossible : télécharge la prise pour la vérifier ou refais-la.', true); };
+      $('#ed-refaire').onclick = function () {
+        if (E.occupe || !window.confirm('Recommencer et effacer cette prise ?')) return;
+        E.occupe = true;
+        sauvegarde.then(function () { if (cfg.id) return stockage.supprimer(cfg.id); }).catch(function () {}).then(reinit);
+      };
       $('#ed-dl').onclick = donner;
-      $('#ed-envoi').onclick = envoyer;
+      $('#ed-envoi').onclick = function () {
+        if (!complete && !window.confirm('Cette prise a été interrompue. As-tu vérifié qu’elle contient toute ta correction ?')) return;
+        envoyer();
+      };
     }
     function reinit() {
       /* Retour à l'édition : on reconstruit simplement l'éditeur. */
-      var cb = cfg; fermer(true); window.ouvrirEditeur(cb);
+      var cb = cfg; cb.prise = null; fermer(true); window.ouvrirEditeur(cb);
     }
     function envoyer() {
       if (E.occupe || !E.blob) return;
@@ -489,12 +536,19 @@
       $('#ed-envoi').disabled = true; $('#ed-refaire').disabled = true; $('#ed-dl').disabled = true;
       var barre = $('#ed-barre'); barre.hidden = false;
       msg('Envoi en cours… garde l’écran allumé.');
-      Promise.resolve(cfg.envoyer(E.blob, (E.blob.type || 'video/mp4').split(';')[0], function (p) { var i = $('#ed-bi'); if (i) i.style.width = p + '%'; }))
-        .then(function () { fermer(true); if (cfg.fin) cfg.fin(); })
-        .catch(function (err) { E.occupe = false; var e1 = $('#ed-envoi'), e2 = $('#ed-refaire'), e3 = $('#ed-dl'); if (e1) e1.disabled = false; if (e2) e2.disabled = false; if (e3) e3.disabled = false; msg(err && err.annule ? 'Envoi annulé : ta correction est conservée.' : 'Envoi impossible pour le moment. Vérifie la connexion et réessaie : ta correction est conservée.', !(err && err.annule)); });
+      Promise.resolve().then(function () {
+        return cfg.envoyer(E.blob, (E.blob.type || 'video/mp4').split(';')[0], function (p) { var i = $('#ed-bi'); if (i) i.style.width = p + '%'; }, $('#ed-bas'));
+      }).then(function () {
+        return sauvegarde.then(function () { if (cfg.id) return stockage.supprimer(cfg.id); }).catch(function () {});
+      }).then(function () { fermer(true); if (cfg.fin) cfg.fin(); })
+        .catch(function (err) { E.occupe = false; var e1 = $('#ed-envoi'), e2 = $('#ed-refaire'), e3 = $('#ed-dl'); if (e1) e1.disabled = false; if (e2) e2.disabled = false; if (e3) e3.disabled = false; msg(err && err.annule ? 'Envoi annulé : ta correction est conservée.' : (err && err.etape ? err.etape + ' : ' : '') + 'envoi impossible. Vérifie la connexion et réessaie : ta correction est conservée.', !(err && err.annule)); });
     }
 
     $('#ed-rec').onclick = function () { if (E.rec) arreter(); else demarrer(); };
+    if (cfg.prise) {
+      E.blob = cfg.prise.blob;
+      afficherPrise(cfg.prise.fini, cfg.prise.secondes);
+    }
 
     /* ----- Fermeture ----- */
     function fermer(sans) {
@@ -507,7 +561,10 @@
       ov.remove();
     }
     $('#ed-x').onclick = function () {
-      var travail = E.rec || E.blob || E.traits.length;
+      if (E.occupe) return;
+      if (E.rec) { arreter(); return; }
+      if (E.blob && cfg.id && disqueOk) { sauvegarde.then(function () { if (disqueOk) fermer(true); }); return; }
+      var travail = E.blob || E.traits.length;
       if (!travail || E.conf) return fermer();
       E.conf = true;
       var b = $('#ed-x'); b.textContent = 'Abandonner ?'; b.className = 'rec';
