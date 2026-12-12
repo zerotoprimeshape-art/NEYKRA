@@ -1,7 +1,7 @@
 /* Équivalences d'aliments (« Substituer ») et liste de courses (« Acheter ») : actions API equivalences et courses (lecture seule). */
 (function () {
   'use strict';
-  var CE = 'nk_eq', CC = 'nk_courses';
+  var CE = 'nk_eq2', CC = 'nk_courses';
   function lire(c) { try { return JSON.parse(localStorage.getItem(c) || 'null'); } catch (e) { return null; } }
   function ecrire(c, v) { try { localStorage.setItem(c, JSON.stringify(v)); } catch (e) {} }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
@@ -52,7 +52,8 @@
       if (cat.type === 'prot') { if (!(it.p > 0) || !(ref.p > 0)) return; q2 = qte * ref.p / it.p; }
       else { if (!(it.k > 0) || !(ref.k > 0)) return; q2 = qte * ref.k / it.k; }
       if (!isFinite(q2) || q2 < 1 || q2 > 3000) return;
-      out.push({ n: it.n, q: Math.round(q2), kcal: q2 * it.k / 100, p: q2 * it.p / 100 });
+      q2 = Math.round(q2 * 10) / 10;
+      out.push({ n: it.n, q: q2, kcal: q2 * it.k / 100, p: q2 * it.p / 100 });
     });
     return out;
   }
@@ -75,8 +76,8 @@
         h += '<div class="lib">' + esc(sel.cat.t) + ' · pour garder les mêmes ' + (sel.cat.type === 'prot' ? 'protéines' : 'calories') + ' (' + esc(base) + ')</div>';
         var liste = calc(sel.cat, sel.it, qte);
         h += liste.length ? liste.map(function (r, i) {
-          var det = sel.cat.type === 'prot' ? f1(r.kcal) + ' kcal' : f1(r.p) + ' g de protéines';
-          return '<div class="eq-ligne"><div class="nom">' + esc(r.n) + '<br><span class="lib">' + esc(det) + '</span></div><div class="qte">' + r.q + ' g</div><button data-r="' + i + '">Remplacer</button></div>';
+          var det = f1(r.kcal) + ' kcal · ' + f1(r.p) + ' g de protéines';
+          return '<div class="eq-ligne"><div class="nom">' + esc(r.n) + '<br><span class="lib">' + esc(det) + '</span></div><div class="qte">' + f1(r.q) + ' g</div><button data-r="' + i + '">Remplacer</button></div>';
         }).join('') : '<div class="lib">Aucun équivalent calculable.</div>';
         h += '<button class="s" data-eq-x style="width:100%;margin-top:12px;min-height:48px">Fermer</button>';
         corps.innerHTML = h;

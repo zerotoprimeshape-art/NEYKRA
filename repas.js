@@ -286,6 +286,14 @@
   }
   function phFerme() { var o = document.getElementById('ph-fond'); if (o) o.parentNode.removeChild(o); PH = null; }
   function phSections() { return R.data.jours[PH.j].sections.filter(function (s) { return s.m >= 1; }); }
+  function phHuile(it) {
+    return /^(?:(?:un )?filet d['’]\s*)?huiles?\b/i.test(it.cands[it.sel] || it.nom);
+  }
+  function phChoix(it, sel, controle) {
+    it.sel = sel; it.inclureHuile = false;
+    controle.hidden = !phHuile(it);
+    controle.querySelector('input').checked = false;
+  }
   function phOuvre(f, esc, api) {
     if (!R.data || !R.data.semaine) { toast('Semaine clôturée : saisie impossible.'); return; }
     var j = R.jour, libres = R.data.jours[j].sections.filter(function (s) { return s.m >= 1 && s.libre >= 0; });
@@ -297,7 +305,7 @@
       if (!b64) { cur.etat = 'erreur'; cur.msg = 'Image illisible : réessaie avec une autre photo.'; phDessine(); return; }
       api({ a: 'photo_repas', img: b64 }).then(function (r) {
         if (PH !== cur) return;
-        cur.items = (r.items || []).map(function (x) { return { nom: x.nom, g: x.g, cands: x.cands || [], sel: 0, auto: !!x.auto, ml: x.ml }; });
+        cur.items = (r.items || []).filter(function (x) { return !x.auto; }).map(function (x) { return { nom: x.nom, g: x.g, cands: x.cands || [], sel: 0, inclureHuile: false }; });
         if (!cur.items.length) { cur.etat = 'erreur'; cur.msg = 'Aucun aliment reconnu. Réessaie avec une photo plus nette, prise de dessus.'; } else cur.etat = 'liste';
         phDessine();
       }).catch(function (er) {
@@ -317,9 +325,10 @@
       h += '<div class="lib" style="margin-bottom:8px">Estimations à vérifier : ajuste les aliments et les quantités avant d’ajouter.</div>';
       h += '<select id="ph-m" style="' + sel + '">' + phSections().map(function (s) { return '<option value="' + s.m + '"' + (s.m === PH.m ? ' selected' : '') + (s.libre < 0 ? ' disabled' : '') + '>' + esc(s.label) + '</option>'; }).join('') + '</select>';
       h += PH.items.map(function (it, i) {
-        return '<div class="card" style="margin:8px 0"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span class="lib">' + (it.auto ? 'Ajouté par défaut (≈ ' + esc(String(it.ml)) + ' ml) : retire-le si tu n’en as pas mis' : 'Détecté : ' + esc(it.nom)) + '</span><button class="rp-x" data-px="' + i + '" style="margin:0" aria-label="Retirer">✕</button></div>' +
+        return '<div class="card" style="margin:8px 0"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span class="lib">' + 'Détecté : ' + esc(it.nom) + '</span><button class="rp-x" data-px="' + i + '" style="margin:0" aria-label="Retirer">✕</button></div>' +
           '<select data-ps="' + i + '" style="' + sel + '">' + optsAl(it, esc) + '</select>' +
           '<input type="search" data-pr="' + i + '" placeholder="Chercher un autre aliment" autocomplete="off">' +
+          '<label data-ph-huile="' + i + '"' + (phHuile(it) ? '' : ' hidden') + '><input type="checkbox" data-ph-inclure="' + i + '"' + (it.inclureHuile ? ' checked' : '') + '> Inclure cette huile si tu en as utilisé</label>' +
           '<div style="display:flex;gap:8px;align-items:center"><input type="number" inputmode="decimal" min="1" step="any" data-pq="' + i + '" value="' + esc(String(it.g)) + '" style="margin:6px 0"><span class="lib" style="white-space:nowrap">g (estimé)</span></div></div>';
       }).join('');
       h += '<div class="rp-act"><button class="s" id="ph-x">Annuler</button><button class="p" id="ph-ok"' + (PH.occupe ? ' disabled' : '') + '>Ajouter au repas</button></div>';
@@ -334,7 +343,12 @@
     var esc = PH.esc, api = PH.api, x = o.querySelector('#ph-x'); if (x) x.onclick = phFerme;
     var m = o.querySelector('#ph-m'); if (m) m.onchange = function () { PH.m = +m.value; };
     o.querySelectorAll('[data-px]').forEach(function (b) { b.onclick = function () { PH.items.splice(+b.dataset.px, 1); if (!PH.items.length) phFerme(); else phDessine(); }; });
-    o.querySelectorAll('[data-ps]').forEach(function (s) { s.onchange = function () { PH.items[+s.dataset.ps].sel = +s.value; }; });
+    o.querySelectorAll('[data-ps]').forEach(function (s) {
+      s.onchange = function () { phChoix(PH.items[+s.dataset.ps], +s.value, o.querySelector('[data-ph-huile="' + s.dataset.ps + '"]')); };
+    });
+    o.querySelectorAll('[data-ph-inclure]').forEach(function (c) {
+      c.onchange = function () { PH.items[+c.dataset.phInclure].inclureHuile = c.checked; };
+    });
     o.querySelectorAll('[data-pq]').forEach(function (q) { q.oninput = function () { var n = num(q.value); PH.items[+q.dataset.pq].g = n == null ? '' : n; }; });
     o.querySelectorAll('[data-pr]').forEach(function (inp) {
       var tm = null;
@@ -343,8 +357,9 @@
         if (texte.trim().length < 2) return;
         tm = setTimeout(function () {
           api({ a: 'aliments', q: texte }).then(function (j) {
-            if (!PH || inp.value !== texte) return;
+            if (!PH || !inp.isConnected || inp.value !== texte) return;
             var it = PH.items[i]; it.cands = (j.res || []).slice(0, 30); it.sel = 0;
+            phChoix(it, 0, o.querySelector('[data-ph-huile="' + i + '"]'));
             var s = o.querySelector('[data-ps="' + i + '"]'); if (s) s.innerHTML = optsAl(it, esc);
           }).catch(function () {});
         }, 350);
@@ -354,7 +369,7 @@
   }
   function phAjoute() {
     var esc = PH.esc, api = PH.api, j = PH.j, m = PH.m, v = document.querySelector('#vue');
-    var liste = PH.items.filter(function (it) { return it.cands.length && it.cands[it.sel] && it.g > 0 && it.g <= 5000; });
+    var liste = PH.items.filter(function (it) { return it.cands.length && it.cands[it.sel] && it.g > 0 && it.g <= 5000 && (!phHuile(it) || it.inclureHuile); });
     if (!liste.length) { toast('Choisis un aliment et une quantité pour au moins une ligne.'); return; }
     var sec = R.data.jours[j].sections[m]; if (!sec || sec.libre < 0) { toast('Plus de place dans ce repas.'); return; }
     PH.occupe = true; phDessine();
@@ -364,7 +379,7 @@
       if (nb >= liste.length) { fin(nb + ' aliment' + (nb > 1 ? 's ajoutés' : ' ajouté') + ' · quantités estimées'); return; }
       if (n < 0) { fin('Repas plein : ' + nb + ' aliment(s) ajouté(s) sur ' + liste.length + '.'); return; }
       var it = liste[nb];
-      api({ a: 'repas_ecrire', sem: R.data.semaine, j: j, m: m, n: n, aliment: it.cands[it.sel], q: it.g, note: it.auto ? 'huile par défaut' : 'estimé photo' }).then(function (r) {
+      api({ a: 'repas_ecrire', sem: R.data.semaine, j: j, m: m, n: n, aliment: it.cands[it.sel], q: it.g, note: 'estimé photo' }).then(function (r) {
         R.data.jours[j] = r.jour; nb++; suite(r.jour.sections[m].libre);
       }).catch(function (er) {
         if (er && (er.err === 'SEMAINE' || er.err === 'PAUSE')) { phFerme(); toast(ERREURS[er.err]); charger(esc, api, true); return; }
