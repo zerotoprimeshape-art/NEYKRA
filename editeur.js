@@ -212,7 +212,7 @@
     function boucle() {
       if (!vivant) return;
       var instant = performance.now();
-      if (E.rec && derniereImage !== null && instant - derniereImage < 39) {
+      if (E.rec && derniereImage !== null && instant - derniereImage < 30) {
         raf = requestAnimationFrame(boucle);
         return;
       }
@@ -245,7 +245,7 @@
     }
 
     vd.addEventListener('loadedmetadata', function () {
-      var vw = vd.videoWidth || 720, vh = vd.videoHeight || 1280, s = Math.min(1, 960 / Math.max(vw, vh));
+      var vw = vd.videoWidth || 720, vh = vd.videoHeight || 1280, s = Math.min(1, 1920 / Math.max(vw, vh));
       W = Math.max(2, Math.round(vw * s / 2) * 2); H = Math.max(2, Math.round(vh * s / 2) * 2);
       if (!E.rec) { c.width = W; c.height = H; }
       vd.playbackRate = E.vit;
@@ -432,7 +432,7 @@
       essai.then(function (s) {
         if (!vivant) { if (s) s.getTracks().forEach(function (t) { t.stop(); }); return; }
         camStream = s;
-        var flux = c.captureStream(24), micOk = false;
+        var flux = c.captureStream(30), micOk = false;
         if (s) {
           s.getAudioTracks().forEach(function (t) { flux.addTrack(t); micOk = true; });
           if (s.getVideoTracks().length) { camVid = document.createElement('video'); camVid.muted = true; camVid.playsInline = true; camVid.setAttribute('playsinline', ''); camVid.srcObject = new MediaStream(s.getVideoTracks()); camVid.play().catch(function () {}); }
@@ -440,7 +440,7 @@
         if (!micOk) msg('Micro non autorisé : la correction sera enregistrée sans voix. Autorise le micro dans les réglages du navigateur pour parler.', true);
         else msg('Enregistrement en cours. Joue la vidéo, dessine, explique à voix haute.');
         chunks = [];
-        try { recorder = new MediaRecorder(flux, mime ? { mimeType: mime, videoBitsPerSecond: 1600000, audioBitsPerSecond: 96000 } : { videoBitsPerSecond: 1600000, audioBitsPerSecond: 96000 }); }
+        try { recorder = new MediaRecorder(flux, mime ? { mimeType: mime, videoBitsPerSecond: 3500000, audioBitsPerSecond: 96000 } : { videoBitsPerSecond: 3500000, audioBitsPerSecond: 96000 }); }
         catch (e) { try { recorder = new MediaRecorder(flux); } catch (e2) { arreterCamera(); rb.disabled = false; msg('Enregistrement impossible sur cet appareil.', true); return; } }
         finVoulue = false; erreurCapture = ''; disqueOk = true;
         var type0 = recorder.mimeType || mime || 'video/mp4';

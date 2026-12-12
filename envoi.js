@@ -57,8 +57,9 @@
         if (fini || rec) return;
         var flux = c.captureStream(30);
         if (dest) { try { if (ac.state === 'suspended') ac.resume(); dest.stream.getAudioTracks().forEach(function (t) { flux.addTrack(t); }); } catch (e) {} }
-        try { rec = new MediaRecorder(flux, mime ? { mimeType: mime, videoBitsPerSecond: 2500000 } : { videoBitsPerSecond: 2500000 }); }
+        try { rec = new MediaRecorder(flux, mime ? { mimeType: mime, videoBitsPerSecond: 4000000 } : { videoBitsPerSecond: 4000000 }); }
         catch (e) { try { rec = new MediaRecorder(flux); } catch (e2) { return echec(); } }
+        rec.onerror = echec;
         rec.ondataavailable = function (ev) { if (ev.data && ev.data.size) chunks.push(ev.data); };
         rec.onstop = function () {
           var type = (rec.mimeType || mime || 'video/mp4');
@@ -75,13 +76,14 @@
           try { ctx.drawImage(v, 0, 0, c.width, c.height); } catch (e) {}
           var p = Math.min(1, Math.max(0, (v.currentTime - deb) / Math.max(0.1, fin - deb)));
           prog(Math.round(p * 100));
-          if (v.currentTime >= fin - 0.03 || v.ended || (Date.now() - t0) / 1000 > (fin - deb) * 2.5 + 8) { try { v.pause(); } catch (e) {} setTimeout(function () { try { rec.stop(); } catch (e) { echec(); } }, 150); return; }
+          if ((Date.now() - t0) / 1000 > (fin - deb) * 2.5 + 8) return echec();
+          if (v.currentTime >= fin - 0.03 || v.ended) { try { v.pause(); } catch (e) {} setTimeout(function () { try { rec.stop(); } catch (e) { echec(); } }, 150); return; }
           raf = requestAnimationFrame(boucle);
         })();
       }
       v.addEventListener('error', echec);
       v.addEventListener('loadedmetadata', function () {
-        var vw = v.videoWidth || 720, vh = v.videoHeight || 1280, s = Math.min(1, 1280 / Math.max(vw, vh));
+        var vw = v.videoWidth || 720, vh = v.videoHeight || 1280, s = Math.min(1, 1920 / Math.max(vw, vh));
         c.width = Math.max(2, Math.round(vw * s / 2) * 2); c.height = Math.max(2, Math.round(vh * s / 2) * 2);
         var depart = false;
         function go() { if (depart) return; depart = true; setTimeout(lancer, 120); }
@@ -147,7 +149,8 @@
       try { vd.currentTime = 0.001; } catch (e) {}
       peindre();
       if (!D.dur) msg('Durée de la vidéo illisible : elle sera envoyée en entier.', true);
-      else if (Math.max(vd.videoWidth || 0, vd.videoHeight || 0) > 1920 || f.size > 100 * 1024 * 1024) msg('Vidéo très lourde (4K ou 60 i/s probable) : rogne-la sur ta série pour qu’elle soit compressée vite. Prochaine fois, filme en 1080p à 30 i/s (Réglages › Caméra › Enregistrer une vidéo).', false);
+      else if (f.size > MAX) msg('Fichier de plus de 300 Mo. NEYKRA le compressera à l’envoi. Tu peux aussi garder seulement ta série pour accélérer la préparation.', false);
+      else if (Math.max(vd.videoWidth, vd.videoHeight) > 1920) msg('Vidéo 4K prête. Envoie-la entière pour conserver la définition d’origine, ou rogne-la pour un envoi en 1080p.', false);
     });
     vd.addEventListener('error', function () { msg('Impossible de lire cette vidéo sur cet appareil. Choisis-en une autre.', true); $('#ev-envoi').disabled = true; });
     vd.addEventListener('timeupdate', function () { if (D.dur && document.activeElement !== $('#ev-pos')) $('#ev-pos').value = Math.round(vd.currentTime / D.dur * 1000); });
@@ -203,7 +206,7 @@
     /* Fichier à envoyer ou à télécharger : la vidéo d'origine, ou l'extrait rogné (ré-encodé une seule fois par plage). */
     function preparer(pourEnvoi) {
       var ext0 = (f.name.match(/\.([A-Za-z0-9]{2,5})$/) || [])[1] || 'mp4';
-      var lourd = !!pourEnvoi && !D.entier && !!D.dur && (f.size > 80 * 1024 * 1024 || Math.max(vd.videoWidth || 0, vd.videoHeight || 0) > 1920);
+      var lourd = pourEnvoi && f.size > MAX && D.dur;
       if (estEntier() && !lourd) return Promise.resolve({ blob: f, type: (f.type && f.type.indexOf('video/') === 0) ? f.type : 'video/mp4', ext: ext0, entier: true });
       var deb = estEntier() ? 0 : D.deb, fin = estEntier() ? D.dur : D.fin, cle = deb + '-' + fin;
       if (D.cache && D.cache.cle === cle) return Promise.resolve(D.cache.res);
@@ -266,7 +269,10 @@
       }).catch(function (er) {
         D.occupe = false;
         bloquer(false); $('#ev-barre').hidden = true;
-        if (er && er.err === 'ENC') { msg('Impossible de rogner sur cet appareil. Tu peux envoyer la vidéo entière : ton coach avancera lui-même au bon moment.', true); var be = $('#ev-entier'); be.hidden = false; be.disabled = false; }
+        if (er && er.err === 'ENC') {
+          if (f.size > MAX) msg('La préparation a échoué. Sélectionne un extrait plus court ou compresse la vidéo sur ton téléphone avant de réessayer.', true);
+          else { msg('Impossible de rogner sur cet appareil. Tu peux envoyer la vidéo entière : ton coach avancera lui-même au bon moment.', true); var be = $('#ev-entier'); be.hidden = false; be.disabled = false; }
+        }
         else msg(ERREURS[er && er.err] || 'Envoi impossible pour le moment. Vérifie ta connexion et réessaie.', true);
       });
     }

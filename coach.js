@@ -494,7 +494,7 @@
       ]) +
       sec('📥 Vidéos des clients', false, [
         'Les vidéos « À corriger » se préchargent quand l’app est ouverte (2 maximum à la fois). Laisse-lui un moment avant d’ouvrir la première.',
-        'Une vidéo lourde se charge moins vite : demande aux clients de filmer en 1080p, 30 images/s, et de rogner avant l’envoi.'
+        'Les vidéos 4K entières sont acceptées jusqu’à 300 Mo si ton navigateur sait les lire. Les extraits rognés sont préparés en 1080p maximum.'
       ]);
   }
 
