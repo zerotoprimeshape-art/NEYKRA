@@ -58,7 +58,9 @@
     if (COULEURS.indexOf(PREF.c) >= 0) E.couleur = PREF.c; if (PREF.cam === false) E.cam = false;
     function savePref() { try { localStorage.setItem('nk_ed_pref', JSON.stringify({ c: E.couleur, cam: E.cam, m: TU.m, inv: TU.inv })); } catch (e) {} }
     var vivant = true, raf = 0, recorder = null, chunks = [], camStream = null, camVid = null, mime = '', verrou = null, W = 0, H = 0, veille = 0;
-    var finVoulue = false, erreurCapture = '', sauvegarde = Promise.resolve(), disqueOk = true, derniereImage = null;
+    var finVoulue = false, erreurCapture = '', sauvegarde = Promise.resolve(), disqueOk = true;
+    var imageSale = true, frameId = null, dernierRendu = -Infinity, prochaineInterface = 0;
+    var modeFluide = false, cadenceReduite = false, debitVideo = null, surcharge = 0;
     var stockage = window.neykraVideoCoach;
     var px = document.createElement('canvas'), pctx = px.getContext('2d');
 
@@ -83,7 +85,7 @@
     if (cfg.info) { var di = document.createElement('div'); di.className = 'ed-info'; di.textContent = cfg.info; ov.insertBefore(di, ov.children[1]); }
     var $ = function (s) { return ov.querySelector(s); };
 
-    var c = $('#ed-c'), ctx = c.getContext('2d');
+    var c = $('#ed-c'), ctx = c.getContext('2d', { alpha: false });
     var vd = document.createElement('video');
     vd.muted = true; vd.playsInline = true; vd.setAttribute('playsinline', ''); vd.preload = 'auto';
     vd.style.cssText = 'position:absolute;width:2px;height:2px;opacity:.01;pointer-events:none;left:0;top:0';
@@ -91,7 +93,6 @@
     vd.src = cfg.url;
 
     function msg(t, ko) { var m = $('#ed-msg'); if (m) { m.textContent = t; m.style.color = ko ? '#ff6b6b' : ''; } }
-    if (cfg.taille > 60 * 1048576) msg('Vidéo de ' + Math.round(cfg.taille / 1048576) + ' Mo : l’éditeur peut ramer ou se figer.', true);
 
     /* ----- Outils ----- */
     function barreOutils() {
@@ -100,10 +101,10 @@
       if (ANGLES[E.outil]) h += '<button id="ed-sens">Sens ' + (E.sens > 0 ? '↻' : '↺') + '</button>';
       $('#ed-outils').innerHTML = h;
       $('#ed-gauche').innerHTML = COULEURS.map(function (k) { return '<button class="pt' + (E.couleur === k ? ' on' : '') + '" data-k="' + k + '" style="background:' + k + '" aria-label="Couleur"></button>'; }).join('');
-      ov.querySelectorAll('[data-o]').forEach(function (b) { b.onclick = function () { E.outil = b.dataset.o; E.ang.p = []; barreOutils(); }; });
-      ov.querySelectorAll('[data-k]').forEach(function (b) { b.onclick = function () { E.couleur = b.dataset.k; savePref(); barreOutils(); }; });
+      ov.querySelectorAll('[data-o]').forEach(function (b) { b.onclick = function () { E.outil = b.dataset.o; E.ang.p = []; imageSale = true; barreOutils(); }; });
+      ov.querySelectorAll('[data-k]').forEach(function (b) { b.onclick = function () { E.couleur = b.dataset.k; imageSale = true; savePref(); barreOutils(); }; });
       var sn = $('#ed-sens'); if (sn) sn.onclick = function () { E.sens = -E.sens; barreOutils(); };
-      $('#ed-undo').onclick = function () { if (E.ang.p.length) E.ang.p.pop(); else E.traits.pop(); };
+      $('#ed-undo').onclick = function () { if (E.ang.p.length) E.ang.p.pop(); else E.traits.pop(); imageSale = true; };
     }
     barreOutils();
 
@@ -208,51 +209,82 @@
       ctx.beginPath(); ctx.arc(x + d / 2, y + d / 2, d / 2, 0, Math.PI * 2);
       ctx.strokeStyle = '#fff'; ctx.lineWidth = Math.max(3, W / 160); ctx.stroke();
     }
-    /* Une erreur sur une image ne doit jamais arrêter la boucle : sinon l'écran et l'enregistrement se figent. */
-    function boucle() {
+    function tailleCanvas(max) {
+      var echelle = Math.min(1, max / Math.max(W, H));
+      var w = Math.max(2, Math.round(W * echelle / 2) * 2);
+      var h = Math.max(2, Math.round(H * echelle / 2) * 2);
+      if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
+      imageSale = true;
+    }
+
+    function peindre() {
+      if (!W || vd.readyState < 2) return;
+      var v = E.vue, sx = c.width / W, sy = c.height / H;
+      ctx.setTransform(sx * v.k, 0, 0, sy * v.k, sx * v.x, sy * v.y);
+      try { ctx.drawImage(vd, 0, 0, W, H); } catch (e) { return; }
+      E.traits.forEach(function (t) { try { tracer(t); } catch (e) {} });
+      try {
+        if (E.cour && E.cour.o !== 'angle') tracer(E.cour);
+        if (E.ang.p.length || (E.cour && E.cour.o === 'angle')) tracer({ o: 'angle', c: E.couleur, p: E.ang.p.concat(E.cour && E.cour.o === 'angle' ? E.cour.p : []) });
+        ctx.setTransform(sx, 0, 0, sy, 0, 0);
+        bulle();
+      } catch (e) {}
+    }
+
+    function imageRecue() {
+      if (!vivant || E.blob) return;
+      imageSale = true;
+      frameId = vd.requestVideoFrameCallback(imageRecue);
+    }
+    function arreterBoucle() {
+      cancelAnimationFrame(raf);
+      if (frameId !== null) vd.cancelVideoFrameCallback(frameId);
+      frameId = null;
+    }
+    if (vd.requestVideoFrameCallback && vd.cancelVideoFrameCallback) frameId = vd.requestVideoFrameCallback(imageRecue);
+    ['loadeddata', 'seeked', 'pause'].forEach(function (n) {
+      vd.addEventListener(n, function () { imageSale = true; });
+    });
+
+    function boucle(instant) {
       if (!vivant) return;
-      var instant = performance.now();
-      if (E.rec && derniereImage !== null && instant - derniereImage < 30) {
-        raf = requestAnimationFrame(boucle);
-        return;
+      if (instant - dernierRendu >= (E.rec ? (cadenceReduite ? 40 : 31) : 15) &&
+          (imageSale || (frameId === null && !vd.paused) || (E.rec && ((camVid && camVid.readyState >= 2) || instant - dernierRendu >= 500)))) {
+        dernierRendu = instant;
+        imageSale = false;
+        peindre();
       }
-      derniereImage = instant;
-      try {
-        if (W) {
-          var v = E.vue;
-          ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
-          ctx.setTransform(v.k, 0, 0, v.k, v.x, v.y);
-          try { ctx.drawImage(vd, 0, 0, W, H); } catch (e) {}
-          E.traits.forEach(function (t) { try { tracer(t); } catch (e) {} });
-          try {
-            if (E.cour && E.cour.o !== 'angle') tracer(E.cour);
-            if (E.ang.p.length || (E.cour && E.cour.o === 'angle')) tracer({ o: 'angle', c: E.couleur, p: E.ang.p.concat(E.cour && E.cour.o === 'angle' ? E.cour.p : []) });
-          } catch (e) {}
-          ctx.setTransform(1, 0, 0, 1, 0, 0);
-          try { bulle(); } catch (e) {}
+      if (instant >= prochaineInterface) {
+        prochaineInterface = instant + 100;
+        var dur = vd.duration || 0, t = $('#ed-tps'), txt = fmt(vd.currentTime) + ' / ' + fmt(dur);
+        if (t && t.textContent !== txt) t.textContent = txt;
+        var sk = $('#ed-seek'), position = Math.round(vd.currentTime / dur * 1000);
+        if (sk && dur && document.activeElement !== sk && !scrub && Number(sk.value) !== position) sk.value = position;
+        var pp = $('#ed-pp'), pp2 = $('#ed-pp2'), lecture = vd.paused ? '▶' : '❚❚';
+        if (pp && pp.textContent !== lecture) pp.textContent = lecture;
+        if (pp2 && pp2.textContent !== lecture) pp2.textContent = lecture;
+        var z = $('#ed-zoom'), tz = 'Zoom ×' + E.vue.k.toFixed(1).replace('.', ',');
+        if (z && z.textContent !== tz) z.textContent = tz;
+        if (E.rec) {
+          var chrono = $('#ed-chr'), secondes = fmt((Date.now() - E.t0) / 1000);
+          if (chrono && chrono.dataset.temps !== secondes) {
+            chrono.dataset.temps = secondes;
+            chrono.innerHTML = '<span class="pt-rec"></span>' + secondes;
+          }
         }
-      } catch (e) {}
-      try {
-        var dur = vd.duration || 0;
-        $('#ed-tps') && ($('#ed-tps').textContent = fmt(vd.currentTime) + ' / ' + fmt(dur));
-        var sk = $('#ed-seek'); if (sk && dur && document.activeElement !== sk) sk.value = Math.round(vd.currentTime / dur * 1000);
-        var pp = $('#ed-pp'); if (pp) pp.textContent = vd.paused ? '▶' : '❚❚';
-        var pp2 = $('#ed-pp2'); if (pp2) pp2.textContent = vd.paused ? '▶' : '❚❚';
-        var z = $('#ed-zoom'); if (z) { var tz = 'Zoom ×' + E.vue.k.toFixed(1).replace('.', ','); if (z.textContent !== tz) z.textContent = tz; }
-        if (E.rec) { var ch = $('#ed-chr'); if (ch) ch.innerHTML = '<span class="pt-rec"></span>' + fmt((Date.now() - E.t0) / 1000); }
-      } catch (e) {}
+      }
       raf = requestAnimationFrame(boucle);
     }
 
     vd.addEventListener('loadedmetadata', function () {
       var vw = vd.videoWidth || 720, vh = vd.videoHeight || 1280, s = Math.min(1, 1920 / Math.max(vw, vh));
       W = Math.max(2, Math.round(vw * s / 2) * 2); H = Math.max(2, Math.round(vh * s / 2) * 2);
-      if (!E.rec) { c.width = W; c.height = H; }
+      if (!E.rec) tailleCanvas(1920);
       vd.playbackRate = E.vit;
       try { vd.currentTime = 0.05; } catch (e) {}
     });
     vd.addEventListener('error', function () { msg('Impossible de lire cette vidéo dans l’éditeur. Ferme et réessaie.', true); });
-    boucle();
+    raf = requestAnimationFrame(boucle);
 
     /* Surveillance : si la vidéo du client est censée jouer mais n'avance plus, on prévient au lieu de laisser une image figée. */
     veille = setInterval(function () {
@@ -263,6 +295,27 @@
         if (E.fige === 3 && !erreurCapture) msg('Lecture source bloquée à ' + fmt(vd.currentTime) + '. Mets la vidéo en pause puis reprends la lecture. La prise peut être arrêtée et sauvegardée.', true);
       } else E.fige = 0;
       E.lastT = vd.currentTime;
+      if (cadenceReduite || (!E.rec && modeFluide) || vd.paused || vd.seeking || vd.ended || !vd.getVideoPlaybackQuality) {
+        debitVideo = null;
+        surcharge = 0;
+        return;
+      }
+      var q = vd.getVideoPlaybackQuality(), precedent = debitVideo;
+      debitVideo = q;
+      if (!precedent) return;
+      var total = q.totalVideoFrames - precedent.totalVideoFrames;
+      var perdu = q.droppedVideoFrames - precedent.droppedVideoFrames;
+      surcharge = total >= 12 && perdu / total >= 0.18 ? surcharge + 1 : 0;
+      if (surcharge >= 2) {
+        if (E.rec) {
+          cadenceReduite = true;
+          if (!erreurCapture) msg('Mode fluide activé. L’enregistrement continue.');
+        } else {
+          modeFluide = true;
+          tailleCanvas(1280);
+          msg('Mode fluide activé pour cette vidéo.');
+        }
+      }
     }, 1500);
 
     /* ----- Pointeurs : un doigt ou le stylet dessine, deux doigts zooment / déplacent ----- */
@@ -287,6 +340,7 @@
     }
     c.addEventListener('pointerdown', function (e) {
       if (E.blob) return;
+      imageSale = true;
       if (e.pointerType === 'pen') E.penVu = true;
       e.preventDefault();
       try { c.setPointerCapture(e.pointerId); } catch (x) {}
@@ -304,6 +358,7 @@
       var q0 = E.pts[e.pointerId]; if (!q0) return;
       e.preventDefault();
       q0.s = ecran(e);
+      imageSale = true;
       if (E.geste) { majGeste(); return; }
       if (!E.cour || E.cour.id !== e.pointerId) return;
       var q = monde(q0.s);
@@ -324,6 +379,7 @@
       if (t.p.length) E.traits.push({ o: t.o, c: t.c, s: t.s, p: t.p });
     }
     function relache(e) {
+      imageSale = true;
       if (E.tapT && E.tapT.id === e.pointerId) { var qT = ecran(e), tT = E.tapT; E.tapT = null; if (e.type === 'pointerup' && dist(qT, tT.s) < 14) { var tx = window.prompt('Texte à écrire sur la vidéo :', ''); if (tx && tx.trim()) E.traits.push({ o: 'texte', c: E.couleur, p: [monde(tT.s)], t: tx.trim().slice(0, 40) }); } }
       if (E.tap && E.tap.id === e.pointerId) { var q9 = ecran(e); if (dist(q9, E.tap.s) < 14 && e.type === 'pointerup') { if (vd.paused) vd.play().catch(function () {}); else vd.pause(); } E.tap = null; }
       delete E.pts[e.pointerId];
@@ -338,14 +394,26 @@
       e.preventDefault();
       var s = ecran(e), w = monde(s), v = E.vue;
       v.k = Math.max(1, Math.min(ZMAX, v.k * (e.deltaY < 0 ? 1.15 : 1 / 1.15)));
-      v.x = s[0] - w[0] * v.k; v.y = s[1] - w[1] * v.k; borner();
+      v.x = s[0] - w[0] * v.k; v.y = s[1] - w[1] * v.k; borner(); imageSale = true;
     }, { passive: false });
 
     /* ----- Lecture ----- */
     $('#ed-pp').onclick = function () { if (vd.paused) vd.play().catch(function () {}); else vd.pause(); };
     $('#ed-m5').onclick = function () { vd.currentTime = Math.max(0, vd.currentTime - 5); };
     $('#ed-p5').onclick = function () { vd.currentTime = Math.min(vd.duration || 0, vd.currentTime + 5); };
-    $('#ed-seek').oninput = function () { if (vd.duration) vd.currentTime = this.value / 1000 * vd.duration; };
+    var scrub = false, sautRAF = 0;
+    var seek = $('#ed-seek');
+    seek.addEventListener('pointerdown', function () { scrub = true; });
+    seek.addEventListener('lostpointercapture', function () { scrub = false; });
+    seek.addEventListener('pointerup', function () { scrub = false; });
+    seek.addEventListener('pointercancel', function () { scrub = false; });
+    seek.oninput = function () {
+      if (!vd.duration || sautRAF) return;
+      sautRAF = requestAnimationFrame(function () {
+        sautRAF = 0;
+        vd.currentTime = seek.value / 1000 * vd.duration;
+      });
+    };
     $('#ed-cam').onchange = function () { E.cam = this.checked; $('#ed-camt').textContent = this.checked ? 'Caméra + micro' : 'Micro seul'; savePref(); };
     if (!E.cam) { $('#ed-cam').checked = false; $('#ed-camt').textContent = 'Micro seul'; }
     function barreVitesse() {
@@ -432,7 +500,9 @@
       essai.then(function (s) {
         if (!vivant) { if (s) s.getTracks().forEach(function (t) { t.stop(); }); return; }
         camStream = s;
+        peindre();
         var flux = c.captureStream(30), micOk = false;
+        var debit = modeFluide ? 2200000 : 3500000;
         if (s) {
           s.getAudioTracks().forEach(function (t) { flux.addTrack(t); micOk = true; });
           if (s.getVideoTracks().length) { camVid = document.createElement('video'); camVid.muted = true; camVid.playsInline = true; camVid.setAttribute('playsinline', ''); camVid.srcObject = new MediaStream(s.getVideoTracks()); camVid.play().catch(function () {}); }
@@ -440,7 +510,7 @@
         if (!micOk) msg('Micro non autorisé : la correction sera enregistrée sans voix. Autorise le micro dans les réglages du navigateur pour parler.', true);
         else msg('Enregistrement en cours. Joue la vidéo, dessine, explique à voix haute.');
         chunks = [];
-        try { recorder = new MediaRecorder(flux, mime ? { mimeType: mime, videoBitsPerSecond: 3500000, audioBitsPerSecond: 96000 } : { videoBitsPerSecond: 3500000, audioBitsPerSecond: 96000 }); }
+        try { recorder = new MediaRecorder(flux, mime ? { mimeType: mime, videoBitsPerSecond: debit, audioBitsPerSecond: 96000 } : { videoBitsPerSecond: debit, audioBitsPerSecond: 96000 }); }
         catch (e) { try { recorder = new MediaRecorder(flux); } catch (e2) { arreterCamera(); rb.disabled = false; msg('Enregistrement impossible sur cet appareil.', true); return; } }
         finVoulue = false; erreurCapture = ''; disqueOk = true;
         var type0 = recorder.mimeType || mime || 'video/mp4';
@@ -457,7 +527,7 @@
         recorder.onstop = apercu;
         try { recorder.start(2000); }
         catch (err) { arreterCamera(); rb.disabled = false; msg('Capture : démarrage refusé (' + err.name + ').', true); return; }
-        E.rec = true; E.t0 = Date.now();
+        E.rec = true; E.t0 = Date.now(); imageSale = true;
         try { if (navigator.wakeLock) navigator.wakeLock.request('screen').then(function (l) { if (vivant && E.rec) verrou = l; else l.release().catch(function () {}); }).catch(function () {}); } catch (e) {}
         rb.disabled = false; rb.textContent = '■ Arrêter l’enregistrement';
         $('#ed-cam').disabled = true;
@@ -501,7 +571,8 @@
       afficherPrise(finVoulue && !erreurCapture, secondes);
     }
     function afficherPrise(complete, secondes) {
-      cancelAnimationFrame(raf);
+      arreterBoucle();
+      cancelAnimationFrame(sautRAF);
       clearInterval(veille);
       vd.pause();
       vd.removeAttribute('src'); vd.load();
@@ -552,7 +623,7 @@
 
     /* ----- Fermeture ----- */
     function fermer(sans) {
-      vivant = false; cancelAnimationFrame(raf); clearInterval(veille);
+      vivant = false; arreterBoucle(); cancelAnimationFrame(sautRAF); clearInterval(veille);
       try { if (recorder && E.rec) { recorder.onstop = null; recorder.stop(); } } catch (e) {}
       E.rec = false; arreterCamera();
       try { vd.pause(); vd.removeAttribute('src'); vd.load(); } catch (e) {}
