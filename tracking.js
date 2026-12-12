@@ -23,7 +23,9 @@
     '.tk-l input[type=text],.tk-l input[type=number],.tk-l input[type=time],.tk-l input:not([type]){padding:8px 10px;min-height:46px;font-size:16px}' +
     '.tk-l select{width:100%;min-height:46px;padding:8px 10px;color:var(--txt);background:var(--card2);border:1px solid var(--line);border-radius:12px;font:600 15px var(--font);color-scheme:dark}' +
     '.tk-l input[type=checkbox]{width:30px;height:30px;min-height:0;padding:0;justify-self:end;accent-color:#1B5EAC}' +
-    '.tk-note{color:var(--mut);font-size:13px;margin:6px 0 0}';
+    '.tk-note,.tk-aide{color:var(--mut);font-size:13px;line-height:1.45;margin:6px 0 0}' +
+    '.tk-l .tk-aide{grid-column:1/-1;margin:0 0 4px}' +
+    '.tk-consigne{margin:8px 0 10px;padding:8px 10px;border-left:3px solid #D9A441;background:var(--card2);border-radius:0 8px 8px 0}';
   document.head.appendChild(st);
 
   function maj(s) { s = String(s || '').trim(); return s.charAt(0).toUpperCase() + s.slice(1).toLowerCase(); }
@@ -61,36 +63,51 @@
     return aff || (activiteRenseignee && d.poidsActivite === false ? 'Pesée requise pour le calcul' : '—');
   }
 
-  function champ(c, i, j, d, esc) {
+  var ACTIVITES = ['Q', 'R', 'U', 'V', 'X', 'Y'];
+  var CONSIGNE_ACTIVITES = 'Pour la marche inclinée, le vélo d’appartement et la machine à escaliers, pose ta montre et ton téléphone pendant la séance, puis saisis la durée dans Tracking. Les calories de ces activités s’ajoutent à celles des pas. Si l’appareil a compté des pas pendant la séance, retire-les du total que tu saisis.';
+  var AIDES = {
+    I: 'Pèse-toi le matin, à jeun, après être passé aux toilettes et idéalement à la même heure.',
+    R: 'Indique uniquement les minutes effectuées en marche inclinée. La marche à plat est déjà comprise dans ton objectif de pas. La renseigner ici entraînerait un double comptage.'
+  };
+
+  function champ(c, i, j, d, esc, aideGroupe) {
     var raw = d.v[j][i], aff = d.a[j][i], id = 'tk-' + c.c;
     var u = c.u ? '<span class="tk-u">' + esc(c.u) + '</span>' : '';
     if (c.l) return '<div class="tk-l ro"><div class="tk-n">' + esc(c.t) + '</div><div class="tk-val" data-ro="' + c.c + '">' + esc(valeurCalculee(c, aff, d, j)) + '</div></div>';
     var ko = T.pend[j + '|' + c.c] != null ? ' ko' : '';
+    var aide = AIDES[c.c], descriptions = [];
+    if (aide) descriptions.push(id + '-aide');
+    if (aideGroupe === 'tk-activites' && (c.c === 'P' || ACTIVITES.indexOf(c.c) >= 0)) descriptions.push(aideGroupe);
+    if (aideGroupe === 'tk-sommeil' && (c.c === 'AK' || c.c === 'AL')) descriptions.push(aideGroupe);
+    if (aideGroupe === 'tk-boissons' && c.y === 'bool') descriptions.push(aideGroupe);
+    var attributs = ' id="' + id + '" data-c="' + c.c + '"' +
+      (descriptions.length ? ' aria-describedby="' + descriptions.join(' ') + '"' : '');
     var h = '<div class="tk-l' + ko + '" data-ligne="' + c.c + '"><label class="tk-n" for="' + id + '">' + esc((c.g === 'ÉCARTS ALIMENTAIRES' && /^quantit/i.test(c.t)) ? 'Aliment et quantité' : c.t) + u + '</label>';
     if (c.y === 'bool') {
       var suite = d.champs.map(function (x, k) { return { x: x, k: k }; }).filter(function (o) { return o.x.s === c.c; });
       if (suite.length) {
         // plusieurs cases à cocher à la suite (ex. hydratation : 1 case = 0,5 L)
         h += '<div style="grid-column:1/-1;display:flex;flex-wrap:wrap;gap:10px">' +
-          '<input type="checkbox" id="' + id + '" data-c="' + c.c + '"' + (raw === true ? ' checked' : '') + '>' +
+          '<input type="checkbox"' + attributs + (raw === true ? ' checked' : '') + '>' +
           suite.map(function (o) { return '<input type="checkbox" aria-label="' + esc(c.t) + '" data-c="' + o.x.c + '"' + (d.v[j][o.k] === true ? ' checked' : '') + '>'; }).join('') + '</div>';
       } else {
-        h += '<input type="checkbox" id="' + id + '" data-c="' + c.c + '"' + (raw === true ? ' checked' : '') + '>';
+        h += '<input type="checkbox"' + attributs + (raw === true ? ' checked' : '') + '>';
       }
     } else if (c.y === 'list' || (c.y === 'time' && c.o && c.o.length)) {
       var cur = c.y === 'time' ? minutes(hhmm(raw)) : String(raw == null ? '' : raw);
       var ress = (c.g === 'RESSENTI' && c.n) ? (/[ée]nerg|motiv|sommeil/i.test(c.t) ? 'b' : 'm') : '';
-      h += '<select id="' + id + '" data-c="' + c.c + '"' + (ress ? ' data-ress="' + ress + '" style="' + teinte(ress, cur) + '"' : '') + '><option value="">—</option>' + c.o.map(function (o) {
+      h += '<select' + attributs + (ress ? ' data-ress="' + ress + '" style="' + teinte(ress, cur) + '"' : '') + '><option value="">—</option>' + c.o.map(function (o) {
         var sel = c.y === 'time' ? minutes(o) === cur : o === cur;
         return '<option value="' + esc(o) + '"' + (sel ? ' selected' : '') + '>' + esc(o) + '</option>';
       }).join('') + (c.y === 'list' && cur && c.o.indexOf(cur) < 0 ? '<option value="' + esc(cur) + '" selected disabled>' + esc(cur) + '</option>' : '') + '</select>';
     } else if (c.y === 'time') {
-      h += '<input type="time" id="' + id + '" data-c="' + c.c + '" value="' + hhmm(raw) + '">';
+      h += '<input type="time"' + attributs + ' value="' + hhmm(raw) + '">';
     } else if (c.y === 'num') {
-      h += '<input type="number" inputmode="decimal" step="any" min="0" id="' + id + '" data-c="' + c.c + '" value="' + (typeof raw === 'number' ? raw : '') + '">';
+      h += '<input type="number" inputmode="decimal" step="any" min="0"' + attributs + ' value="' + (typeof raw === 'number' ? raw : '') + '">';
     } else {
-      h += '<input type="text" id="' + id + '" data-c="' + c.c + '" maxlength="500"' + (c.g === 'ÉCARTS ALIMENTAIRES' ? ' placeholder="Ex. 1 barre Mars"' : '') + ' value="' + esc(raw == null ? '' : raw) + '">';
+      h += '<input type="text"' + attributs + ' maxlength="500"' + (c.g === 'ÉCARTS ALIMENTAIRES' ? ' placeholder="Ex. 1 barre Mars"' : '') + ' value="' + esc(raw == null ? '' : raw) + '">';
     }
+    if (aide) h += '<p class="tk-aide" id="' + id + '-aide">' + esc(aide) + '</p>';
     return h + '</div>';
   }
 
@@ -117,7 +134,21 @@
       groupes[index[g]].items.push({ c: c, i: i });
     });
     groupes.forEach(function (G) {
-      h += '<details class="card tk-g" open><summary>' + esc(maj(G.g)) + '</summary>' + G.items.map(function (x) { return champ(x.c, x.i, j, d, esc); }).join('') + '</details>';
+      var idAide = '', consigne = '';
+      if (G.items.some(function (x) { return ACTIVITES.indexOf(x.c.c) >= 0; })) {
+        idAide = 'tk-activites';
+        consigne = CONSIGNE_ACTIVITES;
+      } else if (['AK', 'AL'].every(function (c) { return G.items.some(function (x) { return x.c.c === c; }); })) {
+        idAide = 'tk-sommeil';
+        consigne = 'Saisis le coucher et le réveil de la même nuit sur le jour du réveil, même si tu t’es couché avant minuit.';
+      } else if (G.g === 'HYDRATATION' && G.items.some(function (x) { return x.c.y === 'bool'; })) {
+        idAide = 'tk-boissons';
+        consigne = 'Coche une case par demi-litre réellement bu. Le total se met à jour au fil de la journée.';
+      }
+      var aide = consigne ? '<p class="tk-aide tk-consigne" id="' + idAide + '">' + esc(consigne) + '</p>' : '';
+      h += '<details class="card tk-g" open><summary>' + esc(maj(G.g)) + '</summary>' + aide + G.items.map(function (x) {
+        return champ(x.c, x.i, j, d, esc, idAide);
+      }).join('') + '</details>';
     });
     if (!groupes.length) h += '<div class="vide">Aucun suivi actif pour le moment. Ton coach les ajoutera ici.</div>';
     v.innerHTML = h + '<p class="tk-note">Les cases grisées sont calculées automatiquement. Les suivis affichés sont ceux choisis par ton coach.</p>';
