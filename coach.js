@@ -5,7 +5,7 @@
   var CLE = 'nk_coach_token', MAX = 300 * 1024 * 1024;
   var $ = function (s) { return document.querySelector(s); };
   var vue = $('#vue');
-  var T = { liste: null, charge: false, ouvert: null, lecture: {}, msg: {}, pct: {}, occupe: {}, pts: {}, joints: {}, envoyes: {} };
+  var T = { liste: null, charge: false, ouvert: null, lecture: {}, msg: {}, pct: {}, occupe: {}, pts: {}, joints: {}, envoyes: {}, brouillons: new Set(), prises: new Set(), portee: null };
   var TOKEN = '';
 
   try {
@@ -77,11 +77,51 @@
     };
   }
 
+  function clePrise(id) { return T.portee + ':' + id; }
+  function cleBrouillon(id, champ) { return 'nk_corr_' + champ + ':' + clePrise(id); }
+  function lireBrouillon(id, champ) {
+    if (!T.portee) return null;
+    try { return JSON.parse(localStorage.getItem(cleBrouillon(id, champ))); } catch (e) { return null; }
+  }
+  function sauverBrouillon(id, champ, valeur) {
+    if (!T.portee) return false;
+    try {
+      localStorage.setItem(cleBrouillon(id, champ), JSON.stringify(valeur));
+      T.brouillons.add(id);
+      return true;
+    } catch (e) { return false; }
+  }
+  function effacerBrouillon(id) {
+    ['points','montage'].forEach(function (champ) { try { localStorage.removeItem(cleBrouillon(id, champ)); } catch (e) {} });
+    T.brouillons.delete(id); T.prises.delete(id);
+  }
+  function brouillon(id) {
+    return T.brouillons.has(id) || T.prises.has(clePrise(id)) || T.prises.has(id) || !!T.joints[id] || !!T.envoyes[id];
+  }
+  async function chargerBrouillons() {
+    if (!TOKEN) return;
+    var compte = TOKEN, portee = await window.NK_ENVOIS.portee('coach', compte);
+    var resultats = await Promise.all([window.neykraVideoCoach.prises().catch(function () { return []; }), window.NK_ENVOIS.liste(portee)]);
+    if (compte !== TOKEN) return;
+    T.portee = portee; T.prises = new Set(resultats[0]);
+    (T.liste || []).forEach(function (x) {
+      if (lireBrouillon(x.id, 'points') || lireBrouillon(x.id, 'montage')) T.brouillons.add(x.id);
+    });
+    resultats[1].forEach(function (e) {
+      if (e.etat === 'recu') {
+        window.NK_ENVOIS.retirer(e).catch(function () {});
+        return;
+      }
+      T.envoyes[e.src] = e;
+      if (e.joint && !T.joints[e.src]) T.joints[e.src] = { fichier: e.blob, url: e.blob ? URL.createObjectURL(e.blob) : '' };
+    });
+  }
+
   /* Points clés (3 max) et remarque destinés au client : brouillon gardé par vidéo, modifiable après la capture et après l’envoi. */
   function ptsDe(id) {
     if (!T.pts[id]) {
       var x = (T.liste || []).filter(function (y) { return y.id === id; })[0] || {};
-      T.pts[id] = { p: [x.pts && x.pts[0] || '', x.pts && x.pts[1] || '', x.pts && x.pts[2] || ''], r: x.rem || '' };
+      T.pts[id] = lireBrouillon(id, 'points') || { p: [x.pts && x.pts[0] || '', x.pts && x.pts[1] || '', x.pts && x.pts[2] || ''], r: x.rem || '' };
     }
     return T.pts[id];
   }
@@ -123,8 +163,10 @@
   }
 
   function carte(x) {
-    var o = T.ouvert === x.id, h = '<div class="cv"><div class="cv-t"><div class="cv-nom"><span class="cv-cl">' + esc(x.client) + '</span><br><span class="lib">' + esc(x.nom) + '<br>' + esc(quand(x.date)) + ' · ' + taille(x.taille) + '</span>' + (x.desc ? '<div class="cv-desc">' + esc(x.desc) + '</div>' : '') + '</div>';
-    h += x.corr ? '<span class="bad ' + (x.vue ? 'v' : 'o') + '">' + (x.vue ? 'Correction vue' : 'Envoyée, pas vue') + '</span>' : '<span class="bad g">À corriger</span>';
+    var travail = brouillon(x.id), o = T.ouvert === x.id, h = '<div class="cv"><div class="cv-t"><div class="cv-nom"><span class="cv-cl">' + esc(x.client) + '</span><br><span class="lib">' + esc(x.nom) + '<br>' + esc(quand(x.date)) + ' · ' + taille(x.taille) + '</span>' + (x.desc ? '<div class="cv-desc">' + esc(x.desc) + '</div>' : '') + '</div>';
+    var libelle = T.occupe[x.id] ? 'Envoi en cours' : travail ? 'Brouillon sur cet appareil' :
+      x.corr ? (x.vue ? 'Correction vue' : 'Envoyée, pas vue') : 'Non traitée';
+    h += '<span class="bad ' + (x.corr && !travail ? (x.vue ? 'v' : 'o') : 'g') + '">' + libelle + '</span>';
     h += '</div>';
     if (o) {
       var L = T.lecture[x.id];
@@ -133,18 +175,19 @@
       var up = T.occupe[x.id];
       h += blocPrec(x);
       var ok = !!(L && L.url);
-      var ed = ok ? '<button class="p" data-editer="' + esc(x.id) + '" style="grid-column:1/3">Lancer la correction (stylet, voix, caméra)</button>' : '<button class="p" disabled style="grid-column:1/3">Chargement de la vidéo…</button>';
+      var ed = T.joints[x.id] ? '' : ok ? '<button class="p" data-editer="' + esc(x.id) + '" style="grid-column:1/3">' + (travail && !T.joints[x.id] ? 'Reprendre le brouillon' : 'Lancer la correction (stylet, voix, caméra)') + '</button>' : '<button class="p" disabled style="grid-column:1/3">Chargement de la vidéo…</button>';
       h += '<div class="cv-act">' + ed + '<input id="f-' + esc(x.id) + '" type="file" accept="video/*" hidden>' +
         (ok ? '<button class="s" data-dl="' + esc(x.id) + '">Télécharger la vidéo</button><button class="s" data-fermer="1">Fermer</button>' : '<button class="s" data-fermer="1" style="grid-column:1/3">Fermer</button>') +
         '<button class="s" data-joindre="' + esc(x.id) + '"' + (up ? ' disabled' : '') + ' style="grid-column:1/3;min-height:40px;font-weight:600">' + (x.corr ? 'Remplacer par une vidéo déjà prête (galerie ou caméra)' : 'Ou joindre une vidéo de correction déjà prête') + '</button></div>';
       var joint = T.joints[x.id];
       if (joint) {
-        h += '<h3>Correction prête à envoyer</h3><video controls playsinline src="' + joint.url + '"></video>' +
-          blocPoints(x, true) + '<button class="p" data-envoi-joint="' + esc(x.id) + '"' + (up ? ' disabled' : '') + '>Envoyer au client</button>';
+        h += '<h3>Correction prête à envoyer</h3>' + (joint.url ? '<video controls playsinline src="' + joint.url + '"></video>' : '<p class="lib">Vidéo transférée. La confirmation reste à envoyer.</p>') +
+          blocPoints(x, true) + '<button class="p" data-envoi-joint="' + esc(x.id) + '"' + (up ? ' disabled' : '') + '>' +
+          (T.envoyes[x.id] && T.envoyes[x.id].etat === 'echec' ? 'Réessayer' : 'Envoyer au client') + '</button>';
       } else if (x.corr) h += blocPoints(x, false);
       if (T.pct[x.id] != null) h += '<div class="md-barre"><i style="width:' + T.pct[x.id] + '%"></i></div><div class="lib">Envoi : ' + T.pct[x.id] + ' %</div>';
       if (T.msg[x.id]) h += '<div class="lib ' + (T.msg[x.id].ko ? 'ko' : '') + '" style="margin-top:8px">' + esc(T.msg[x.id].t) + '</div>';
-    } else h += (precDe(x) ? '<div class="lib" style="margin-top:8px">↺ Déjà corrigé sur cet exercice le ' + esc(jourCourt(precDe(x).date)) + '</div>' : '') + '<div class="cv-act" style="grid-template-columns:1fr"><button class="p" data-voir="' + esc(x.id) + '">Effectuer la correction</button></div>';
+    } else h += (precDe(x) ? '<div class="lib" style="margin-top:8px">↺ Déjà corrigé sur cet exercice le ' + esc(jourCourt(precDe(x).date)) + '</div>' : '') + '<div class="cv-act" style="grid-template-columns:1fr"><button class="p" data-voir="' + esc(x.id) + '">' + (travail ? 'Ouvrir le brouillon' : 'Effectuer la correction') + '</button></div>';
     return h + '</div>';
   }
 
@@ -489,7 +532,7 @@
         '<b>Pas d’enregistrement d’écran en même temps :</b> ça alourdit encore le téléphone.',
         '<b>Corrections courtes :</b> quelques minutes au maximum. Pour une vidéo longue, fais plusieurs corrections courtes.',
         '<b>Garde l’écran allumé</b> et ne change pas d’application pendant l’enregistrement.',
-        '<b>Si la page se recharge :</b> la correction en cours est perdue, il faut la refaire.'
+        '<b>Si la page se recharge :</b> ouvre le brouillon sur le même appareil. La vidéo dépend des morceaux déjà sauvegardés et de la capacité du téléphone à lire la prise interrompue.'
       ]) +
       sec('📤 Envoi de la correction', false, [
         'Utilise le Wi-Fi quand c’est possible.',
@@ -511,9 +554,11 @@
     else h += '<div class="bar"><h1>🎥 Corrections vidéo</h1>' + (T.ouvert ? '<button class="s" data-fermer="1" style="min-height:44px">← Retour</button>' : '') + '<button class="s" id="rafr" style="min-height:44px">Actualiser</button></div>';
     if (o !== 'corr') { /* autre onglet */ } else if (l == null) h += '<div class="vide">' + (T.charge ? 'Chargement…' : 'Liste indisponible.') + '</div>';
     else {
-      var a = l.filter(function (x) { return !x.corr; }), b = l.filter(function (x) { return x.corr; });
-      h += '<h2>À corriger (' + a.length + ')</h2>' + (a.length ? a.map(carte).join('') : '<div class="lib">Rien à corriger pour le moment.</div>');
-      if (b.length) h += '<h2 style="margin-top:22px">Déjà corrigées (' + b.length + ')</h2>' + b.map(carte).join('');
+      var attente = l.filter(function (x) { return !x.corr || brouillon(x.id) || T.occupe[x.id]; })
+        .sort(function (a, b) { return new Date(a.date) - new Date(b.date); });
+      var terminees = l.filter(function (x) { return x.corr && !brouillon(x.id) && !T.occupe[x.id]; });
+      h += '<h2>À traiter (' + attente.length + ')</h2>' + (attente.length ? attente.map(carte).join('') : '<div class="lib">Rien à corriger pour le moment.</div>');
+      if (terminees.length) h += '<h2 style="margin-top:22px">Déjà corrigées (' + terminees.length + ')</h2>' + terminees.map(carte).join('');
     }
     vue.innerHTML = h;
     nav();
@@ -536,12 +581,12 @@
     if (o === 'clients' && T.sel && T.cl && (!T.fiche || T.fiche.ref !== T.sel)) chargerFiche(T.sel);
     vue.querySelectorAll('[data-voir]').forEach(function (e) { e.onclick = function () { voir(e.dataset.voir); }; });
     vue.querySelectorAll('[data-fermer]').forEach(function (e) { e.onclick = function () { T.ouvert = null; dessiner(); }; });
-    vue.querySelectorAll('[data-pt]').forEach(function (e) { e.oninput = function () { ptsDe(e.dataset.id).p[+e.dataset.pt] = e.value; }; });
-    vue.querySelectorAll('[data-pr]').forEach(function (e) { e.oninput = function () { ptsDe(e.dataset.pr).r = e.value; }; });
+    vue.querySelectorAll('[data-pt]').forEach(function (e) { e.oninput = function () { var id = e.dataset.id, P = ptsDe(id); P.p[+e.dataset.pt] = e.value; sauverBrouillon(id, 'points', P); }; });
+    vue.querySelectorAll('[data-pr]').forEach(function (e) { e.oninput = function () { var id = e.dataset.pr, P = ptsDe(id); P.r = e.value; sauverBrouillon(id, 'points', P); }; });
     vue.querySelectorAll('[data-pts-sauver]').forEach(function (e) {
       e.onclick = function () {
         var id = e.dataset.ptsSauver, P = ptsPropres(id);
-        api({ a: 'coach_points', src: id, pts: P.p, rem: P.r }).then(function () { T.msg['p' + id] = 'Points enregistrés : le client les voit avec sa correction.'; dessiner(); })
+        api({ a: 'coach_points', src: id, pts: P.p, rem: P.r }).then(function () { try { localStorage.removeItem(cleBrouillon(id, 'points')); } catch (e) {} if (!lireBrouillon(id, 'montage')) T.brouillons.delete(id); T.msg['p' + id] = 'Points enregistrés : le client les voit avec sa correction.'; dessiner(); })
           .catch(function () { T.msg['p' + id] = 'Enregistrement impossible pour le moment.'; dessiner(); });
       };
     });
@@ -553,15 +598,35 @@
     vue.querySelectorAll('[data-editer]').forEach(function (e) {
       e.onclick = function () {
         var id = e.dataset.editer, L = T.lecture[id];
-        if (!L || !L.url || !window.ouvrirEditeur) return;
+        if (!L || !L.url || !window.ouvrirEditeur || T.joints[id] || T.occupe[id]) return;
         var xi = (T.liste || []).filter(function (y) { return y.id === id; })[0] || {};
         var tp = api({ a: 'coach_tuto', id: id }).then(function (r) { return r && r.ok ? (r.liens || []) : []; }).catch(function () { return []; });
         e.disabled = true;
-        window.neykraVideoCoach.lire(id).catch(function () { return null; }).then(function (prise) {
+        var cle = clePrise(id), ancien = !T.prises.has(cle) && T.prises.has(id);
+        window.neykraVideoCoach.lire(ancien ? id : cle).catch(function () { return null; }).then(function (prise) {
           e.disabled = false;
           if (T.ouvert !== id || T.onglet !== 'corr') return;
           window.ouvrirEditeur({
-            id: id, url: L.url, tutosP: tp, info: xi.desc || '', taille: xi.taille || 0, prise: prise,
+            id: prise && ancien ? id : cle, url: L.url, tutosP: tp, info: xi.desc || '', taille: xi.taille || 0, prise: prise,
+            montage: lireBrouillon(id, 'montage'),
+            sauvegarderMontage: function (montage) { var ok = sauverBrouillon(id, 'montage', montage); return ok; },
+            sauvegarderPoints: function (zone) {
+              var P = ptsDe(id);
+              zone.querySelectorAll('[data-pt]').forEach(function (champ) { P.p[+champ.dataset.pt] = champ.value; });
+              P.r = zone.querySelector('[data-pr]').value;
+              return sauverBrouillon(id, 'points', P);
+            },
+            peutRefaire: function () {
+              var travail = T.envoyes[id];
+              if (!travail || (!travail.url && !travail.fichier)) return true;
+              toast('Un transfert est en attente. Reprends-le avant de refaire la correction.');
+              return false;
+            },
+            refaire: async function () {
+              if (T.envoyes[id]) await window.NK_ENVOIS.retirer(T.envoyes[id]);
+              delete T.envoyes[id];
+            },
+            fermer: function () { chargerBrouillons().then(dessiner).catch(function () {}); },
             points: function () { return blocPoints(xi, true); },
             envoyer: function (blob, type, prog, zone) {
               var P = ptsDe(id);
@@ -570,7 +635,7 @@
               if (!validerPoints(id)) return Promise.reject({ annule: true });
               return envoyerCorrection(id, blob, type, prog);
             },
-            fin: function () { T.msg[id] = { t: 'Correction envoyée.', ko: false }; charger(); }
+            fin: function () { effacerBrouillon(id); T.msg[id] = { t: 'Correction envoyée.', ko: false }; charger(); }
           });
         });
       };
@@ -601,7 +666,10 @@
     T.charge = true;
     if (T.liste == null) dessiner();
     chargerClients();
-    api({ a: 'coach_liste' }).then(function (r) { T.charge = false; T.liste = r.videos || []; dessiner(); precharger(); })
+    api({ a: 'coach_liste' }).then(function (r) {
+      T.charge = false; T.liste = r.videos || [];
+      return chargerBrouillons().catch(function () {}).then(function () { dessiner(); precharger(); });
+    })
       .catch(function (e) { T.charge = false; if (e && e.err === 'ACCES') { try { localStorage.removeItem(CLE); } catch (x) {} TOKEN = ''; acces(); } else { dessiner(); toast('Liste indisponible. Vérifie ta connexion.'); } });
   }
 
@@ -676,37 +744,58 @@
     }).catch(function () { mort = true; T.lecture[id] = { txt: 'Impossible de charger la vidéo. Ferme et réessaie.' }; if (T.ouvert === id) dessiner(); });
   }
 
-  async function envoyerCorrection(src, blob, type, prog) {
+  async function creerCorrection(src, blob, type, joint) {
     var ext = /webm/.test(type) ? 'webm' : /quicktime/.test(type) ? 'mov' : 'mp4';
-    var memo = T.envoyes[src];
-    if (!memo || memo.blob !== blob) {
-      try {
-        var demande = { a: 'coach_corr_init', src: src, type: type, taille: blob.size, ext: ext };
-        var r = await api(demande), corr;
-        try { corr = await window.neykraVideoCoach.transferer(r.url, blob, type, prog); }
-        catch (e) {
-          if (!e.modeSimple) throw e;
-          r = await api(demande);
-          corr = await window.neykraVideoCoach.transfererSimple(r.url, blob, type, prog);
-        }
-        memo = T.envoyes[src] = { blob: blob, corr: corr };
-      } catch (e) { throw { etape: 'Transfert' }; }
-    }
-    var P = ptsPropres(src);
-    try {
-      await api({ a: 'coach_corr_fin', src: src, corr: memo.corr, pts: P.p, rem: P.r });
-      delete T.envoyes[src];
-    } catch (e) { throw { etape: 'Validation de la correction' }; }
+    var id = crypto.randomUUID ? crypto.randomUUID() : Array.from(crypto.getRandomValues(new Uint32Array(4))).join('-');
+    var portee = T.portee || await window.NK_ENVOIS.portee('coach', TOKEN);
+    var memo = await window.NK_ENVOIS.garder({ id: id, src: src, portee: portee }, {
+      blob: blob, taille: blob.size, type: type, ext: ext, joint: joint, etat: 'brouillon'
+    });
+    T.envoyes[src] = memo;
+    return memo;
   }
 
-  function joindre(src, f) {
+  async function envoyerCorrection(src, blob, type, prog) {
+    if (blob && blob.size > MAX) throw { etape: 'Vidéo trop lourde (300 Mo maximum)' };
+    var memo = T.envoyes[src] || await creerCorrection(src, blob, type, false);
+    try {
+      await window.NK_ENVOIS.envoyer(memo, {
+        init: function (e) { return api({ a: 'coach_corr_init', src: src, type: e.type, taille: e.taille, ext: e.ext }); },
+        fin: async function (e) {
+          var P = ptsPropres(src);
+          if (e.confirmation) {
+            var liste = await api({ a: 'coach_liste' });
+            if ((liste.videos || []).some(function (x) { return x.id === src && x.corr === e.fichier; })) return;
+          }
+          await window.NK_ENVOIS.garder(e, { confirmation: true });
+          return api({ a: 'coach_corr_fin', src: src, corr: e.fichier, pts: P.p, rem: P.r });
+        }
+      }, prog);
+      window.NK_ENVOIS.retirer(memo).catch(function () {});
+      delete T.envoyes[src];
+    } catch (e) {
+      throw { etape: e && e.err === 'SESSION' ? 'Session expirée. Actualise les corrections pour vérifier si elle est arrivée' :
+        (memo.fichier ? 'Validation de la correction' : 'Transfert'), local: memo.local };
+    }
+  }
+
+  async function joindre(src, f) {
     if (T.occupe[src]) return;
+    var prev = T.envoyes[src];
+    if (prev && (prev.url || prev.fichier)) {
+      T.msg[src] = { t: 'Un envoi a déjà commencé. Reprends cette correction avant de la remplacer.', ko: true }; return dessiner();
+    }
     if (f.type && f.type.indexOf('video/') !== 0) { T.msg[src] = { t: 'Ce fichier n’est pas une vidéo.', ko: true }; return dessiner(); }
     if (!f.size || f.size > MAX) { T.msg[src] = { t: 'Fichier vide ou trop lourd (300 Mo maximum).', ko: true }; return dessiner(); }
-    if (T.joints[src]) URL.revokeObjectURL(T.joints[src].url);
-    T.joints[src] = { fichier: f, url: URL.createObjectURL(f) };
-    T.msg[src] = null;
-    dessiner();
+    T.occupe[src] = true;
+    try {
+      if (prev) await window.NK_ENVOIS.retirer(prev);
+      var e = await creerCorrection(src, f, f.type || 'video/mp4', true);
+      if (T.joints[src]) URL.revokeObjectURL(T.joints[src].url);
+      T.joints[src] = { fichier: f, url: URL.createObjectURL(f) };
+      T.msg[src] = e.local ? null : { t: 'Stockage local indisponible. Garde cette page ouverte.', ko: true };
+    } catch (e) { T.msg[src] = { t: 'Impossible de préparer ce fichier.', ko: true }; }
+    finally { T.occupe[src] = false; dessiner(); }
   }
 
   async function envoyerJoint(src) {
@@ -715,14 +804,15 @@
     T.occupe[src] = true; T.pct[src] = 0; T.msg[src] = null; dessiner();
     var fichier = joint.fichier;
     try {
-      await envoyerCorrection(src, fichier, fichier.type || 'video/mp4', function (p) {
+      await envoyerCorrection(src, fichier, fichier && fichier.type || 'video/mp4', function (p) {
         T.pct[src] = p;
         if (T.ouvert === src) { var i = vue.querySelector('.md-barre i'); if (i) i.style.width = p + '%'; }
       });
-      URL.revokeObjectURL(joint.url); delete T.joints[src];
+      if (joint.url) URL.revokeObjectURL(joint.url); delete T.joints[src];
+      effacerBrouillon(src);
       T.msg[src] = { t: 'Correction envoyée.', ko: false }; charger();
     } catch (e) {
-      T.msg[src] = { t: (e.etape || 'Envoi') + ' : réessaie. Le fichier est conservé dans cette page.', ko: true };
+      T.msg[src] = { t: (e.etape || 'Envoi interrompu') + '. ' + (e.local ? 'Le brouillon est conservé sur cet appareil.' : 'Garde cette page ouverte pour réessayer.'), ko: true };
     } finally { T.occupe[src] = false; T.pct[src] = null; dessiner(); }
   }
 

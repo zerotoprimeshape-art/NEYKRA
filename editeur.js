@@ -55,6 +55,11 @@
 
   window.ouvrirEditeur = function (cfg) {
     var E = { outil: 'stylo', couleur: COULEURS[0], traits: [], ang: { p: [] }, sens: 1, vue: { k: 1, x: 0, y: 0 }, pts: {}, geste: null, vit: 1, cour: null, penVu: false, cam: true, rec: false, t0: 0, blob: null, apercuUrl: '', occupe: false, conf: false, lastT: -1, fige: 0, marks: [], segment: null };
+    if (cfg.montage) {
+      E.traits = cfg.montage.traits || [];
+      E.ang.p = cfg.montage.angle || [];
+      E.marks = cfg.montage.reperes || [];
+    }
     var PREF = {}; try { PREF = JSON.parse(localStorage.getItem('nk_ed_pref') || '{}') || {}; } catch (e) {}
     if (COULEURS.indexOf(PREF.c) >= 0) E.couleur = PREF.c; if (PREF.cam === false) E.cam = false;
     function savePref() { try { localStorage.setItem('nk_ed_pref', JSON.stringify({ c: E.couleur, cam: E.cam, m: TU.m, inv: TU.inv })); } catch (e) {} }
@@ -95,6 +100,24 @@
 
     function msg(t, ko) { var m = $('#ed-msg'); if (m) { m.textContent = t; m.style.color = ko ? '#ff6b6b' : ''; } }
 
+    function conserverMontage() {
+      if (!cfg.sauvegarderMontage || (!cfg.montage && !E.traits.length && !E.ang.p.length && !E.marks.length)) return;
+      var montage = { traits: E.traits, angle: E.ang.p, reperes: E.marks, position: vd.currentTime || 0 };
+      cfg.montage = montage;
+      if (!cfg.sauvegarderMontage(montage)) msg('Impossible de sauvegarder les annotations sur cet appareil.', true);
+    }
+    function enArrierePlan() {
+      if (!document.hidden || !vivant) return;
+      if (!E.blob) conserverMontage();
+      if (recorder && recorder.state === 'recording') {
+        try { recorder.requestData(); } catch (e) {}
+      }
+    }
+    document.addEventListener('visibilitychange', enArrierePlan);
+    vd.addEventListener('loadedmetadata', function () {
+      if (cfg.montage && cfg.montage.position > 0) vd.currentTime = Math.min(vd.duration || 0, cfg.montage.position);
+    }, { once: true });
+
     /* ----- Outils ----- */
     function barreOutils() {
       var btn = function (o) { return '<button data-o="' + o[0] + '"' + (E.outil === o[0] ? ' class="on"' : '') + '>' + o[1] + '</button>'; };
@@ -105,7 +128,7 @@
       ov.querySelectorAll('[data-o]').forEach(function (b) { b.onclick = function () { E.outil = b.dataset.o; E.ang.p = []; imageSale = true; barreOutils(); }; });
       ov.querySelectorAll('[data-k]').forEach(function (b) { b.onclick = function () { E.couleur = b.dataset.k; imageSale = true; savePref(); barreOutils(); }; });
       var sn = $('#ed-sens'); if (sn) sn.onclick = function () { E.sens = -E.sens; barreOutils(); };
-      $('#ed-undo').onclick = function () { if (E.ang.p.length) E.ang.p.pop(); else E.traits.pop(); imageSale = true; };
+      $('#ed-undo').onclick = function () { if (E.ang.p.length) E.ang.p.pop(); else E.traits.pop(); imageSale = true; conserverMontage(); };
     }
     barreOutils();
 
@@ -392,6 +415,7 @@
       delete E.pts[e.pointerId];
       if (E.geste) { if (touches().length < 2) E.geste = null; E.cour = null; return; }
       fin(e);
+      conserverMontage();
     }
     c.addEventListener('pointerup', relache);
     c.addEventListener('pointercancel', relache);
@@ -483,10 +507,10 @@
         if (E.marks.some(function (r) { return Math.abs(r - t) < 0.1; })) return;
         E.marks.push(t);
         E.marks.sort(function (a, b) { return a - b; });
-        barreVitesse();
+        conserverMontage(); barreVitesse();
       };
       ov.querySelectorAll('[data-mk]').forEach(function (b) { b.onclick = function () { vd.pause(); vd.currentTime = E.marks[Number(b.dataset.mk)]; }; });
-      var mx = $('#ed-mkx'); if (mx) mx.onclick = function () { E.marks = []; E.segment = null; barreVitesse(); };
+      var mx = $('#ed-mkx'); if (mx) mx.onclick = function () { E.marks = []; E.segment = null; conserverMontage(); barreVitesse(); };
       function pas(d) { vd.pause(); vd.currentTime = Math.max(0, Math.min(vd.duration || 0, vd.currentTime + d / 30)); }
       $('#ed-i-').onclick = function () { pas(-1); }; ov.querySelector('[id="ed-i+"]').onclick = function () { pas(1); };
       ov.querySelectorAll('[data-v]').forEach(function (b) { b.onclick = function () { var vv = Number(b.dataset.v); E.vit = (E.vit === vv) ? 1 : vv; vd.playbackRate = E.vit; barreVitesse(); }; });
@@ -576,6 +600,7 @@
         try { recorder = new MediaRecorder(flux, mime ? { mimeType: mime, videoBitsPerSecond: debit, audioBitsPerSecond: 96000 } : { videoBitsPerSecond: debit, audioBitsPerSecond: 96000 }); }
         catch (e) { try { recorder = new MediaRecorder(flux); } catch (e2) { arreterCamera(); rb.disabled = false; msg('Enregistrement impossible sur cet appareil.', true); return; } }
         finVoulue = false; erreurCapture = ''; disqueOk = true;
+        conserverMontage();
         var type0 = recorder.mimeType || mime || 'video/mp4';
         sauvegarde = cfg.id ? stockage.debut(cfg.id, type0).catch(function () { disqueOk = false; }) : Promise.resolve();
         recorder.ondataavailable = function (ev) {
@@ -647,12 +672,18 @@
         '<div class="ed-ligne"><button id="ed-refaire" style="flex:1">Refaire</button><button id="ed-dl" style="flex:1">Télécharger</button><button class="p" id="ed-envoi" style="flex:2">Envoyer au client</button></div>' +
         '<div class="md-barre" id="ed-barre" hidden style="height:10px;background:var(--card2);border-radius:6px;overflow:hidden"><i id="ed-bi" style="display:block;height:100%;width:0;background:var(--acc)"></i></div>' +
         '<div class="lib" id="ed-msg" role="status"></div>';
+      $('#ed-bas').oninput = function (e) {
+        if (cfg.sauvegarderPoints && e.target.matches('[data-pt],[data-pr]') && !cfg.sauvegarderPoints($('#ed-bas'))) {
+          msg('Impossible de sauvegarder les points clés sur cet appareil.', true);
+        }
+      };
       msg(complete ? 'Revois la correction, puis ajoute tes points clés.' : (erreurCapture || 'Prise récupérée après interruption.') + ' Vérifie la durée avant tout envoi.', !complete);
-      $('.ed-apercu').onerror = function () { $('#ed-envoi').disabled = true; msg('Lecture de la correction impossible : télécharge la prise pour la vérifier ou refais-la.', true); };
+      $('.ed-apercu').onerror = function () { $('#ed-envoi').disabled = true; msg(complete ? 'Lecture de la correction impossible. Télécharge la prise pour la vérifier ou refais-la.' :
+        'La prise récupérée est illisible. Télécharge ce qui a été sauvegardé ou refais la prise. Tes annotations et points clés sauvegardés restent disponibles.', true); };
       $('#ed-refaire').onclick = function () {
-        if (E.occupe || !window.confirm('Recommencer et effacer cette prise ?')) return;
+        if (E.occupe || (cfg.peutRefaire && !cfg.peutRefaire()) || !window.confirm('Recommencer et effacer cette prise ?')) return;
         E.occupe = true;
-        sauvegarde.then(function () { if (cfg.id) return stockage.supprimer(cfg.id); }).catch(function () {}).then(reinit);
+        sauvegarde.then(function () { if (cfg.id) return stockage.supprimer(cfg.id); }).catch(function () {}).then(function () { return cfg.refaire && cfg.refaire(); }).then(reinit).catch(function () { E.occupe = false; msg('Impossible de retirer la prise précédente.', true); });
       };
       $('#ed-dl').onclick = donner;
       $('#ed-envoi').onclick = function () {
@@ -675,7 +706,7 @@
       }).then(function () {
         return sauvegarde.then(function () { if (cfg.id) return stockage.supprimer(cfg.id); }).catch(function () {});
       }).then(function () { fermer(true); if (cfg.fin) cfg.fin(); })
-        .catch(function (err) { E.occupe = false; var e1 = $('#ed-envoi'), e2 = $('#ed-refaire'), e3 = $('#ed-dl'); if (e1) e1.disabled = false; if (e2) e2.disabled = false; if (e3) e3.disabled = false; msg(err && err.annule ? 'Envoi annulé : ta correction est conservée.' : (err && err.etape ? err.etape + ' : ' : '') + 'envoi impossible. Vérifie la connexion et réessaie : ta correction est conservée.', !(err && err.annule)); });
+        .catch(function (err) { E.occupe = false; var e1 = $('#ed-envoi'), e2 = $('#ed-refaire'), e3 = $('#ed-dl'); if (e1) { e1.disabled = false; e1.textContent = 'Réessayer'; } if (e2) e2.disabled = false; if (e3) e3.disabled = false; msg(err && err.annule ? 'Envoi annulé : ta correction est conservée.' : (err && err.etape ? err.etape + ' : ' : '') + 'envoi interrompu. Vérifie la connexion et réessaie. ' + (err && err.local === false ? 'Garde cette page ouverte.' : 'La prise sauvegardée reste disponible sur cet appareil.'), !(err && err.annule)); });
     }
 
     $('#ed-rec').onclick = function () { if (E.rec) arreter(); else demarrer(); };
@@ -686,7 +717,7 @@
 
     /* ----- Fermeture ----- */
     function fermer(sans) {
-      vivant = false; arreterBoucle(); cancelAnimationFrame(sautRAF); clearInterval(veille);
+      vivant = false; document.removeEventListener('visibilitychange', enArrierePlan); arreterBoucle(); cancelAnimationFrame(sautRAF); clearInterval(veille);
       try { if (recorder && E.rec) { recorder.onstop = null; recorder.stop(); } } catch (e) {}
       E.rec = false; arreterCamera();
       try { vd.pause(); vd.removeAttribute('src'); vd.load(); } catch (e) {}
@@ -697,7 +728,13 @@
     $('#ed-x').onclick = function () {
       if (E.occupe) return;
       if (E.rec) { arreter(); return; }
-      if (E.blob && cfg.id && disqueOk) { sauvegarde.then(function () { if (disqueOk) fermer(true); }); return; }
+      if (E.blob && cfg.id && disqueOk) {
+        sauvegarde.then(function () { if (disqueOk) { fermer(true); if (cfg.fermer) cfg.fermer(); } });
+        return;
+      }
+      if (!E.blob && cfg.montage) {
+        conserverMontage(); fermer(true); if (cfg.fermer) cfg.fermer(); return;
+      }
       var travail = E.blob || E.traits.length;
       if (!travail || E.conf) return fermer();
       E.conf = true;

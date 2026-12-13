@@ -3,12 +3,19 @@
   var db;
   function ouvrir() {
     if (!db) db = new Promise(function (ok, ko) {
-      var req = indexedDB.open('neykra-corrections', 1);
-      req.onupgradeneeded = function () {
-        req.result.createObjectStore('prises');
-        req.result.createObjectStore('morceaux');
+      var req = indexedDB.open('neykra-corrections', 2);
+      req.onupgradeneeded = function (ev) {
+        if (ev.oldVersion < 1) {
+          req.result.createObjectStore('prises');
+          req.result.createObjectStore('morceaux');
+        }
+        req.result.createObjectStore('envois');
       };
-      req.onsuccess = function () { ok(req.result); };
+      req.onsuccess = function () {
+        req.result.onversionchange = function () { req.result.close(); db = null; };
+        ok(req.result);
+      };
+      req.onblocked = function () { ko(new Error('Ferme les anciens onglets NEYKRA')); };
       req.onerror = function () { ko(req.error); };
     }).catch(function (e) { db = null; throw e; });
     return db;
@@ -74,8 +81,8 @@
       x.send(blob || null);
     });
   }
-  async function transferer(url, blob, type, prog) {
-    var total = blob.size, pos = 0, incidents = 0, taille = 4 * 1024 * 1024;
+  async function transferer(url, blob, type, prog, debut) {
+    var total = blob.size, pos = debut || 0, incidents = 0, taille = 4 * 1024 * 1024;
     while (pos < total) {
       var jusqua = Math.min(pos + taille, total), r;
       try {
@@ -87,7 +94,7 @@
         if (pos === 0 && ((r.statut === 308 && !r.prochain) || [400, 405, 501].indexOf(r.statut) >= 0)) {
           throw Object.assign(new Error('Reprise non prise en charge'), { definitif: true, modeSimple: true });
         }
-        if ([400, 401, 403, 404, 410].indexOf(r.statut) >= 0) throw Object.assign(new Error('Transfert refusé (' + r.statut + ')'), { definitif: true });
+        if ([400, 401, 403, 404, 410].indexOf(r.statut) >= 0) throw Object.assign(new Error('Transfert refusé (' + r.statut + ')'), { definitif: true, session: [404, 410].indexOf(r.statut) >= 0 });
         throw new Error('Morceau non confirmé');
       } catch (e) {
         if (e.definitif || ++incidents > 4) throw e;
@@ -96,7 +103,7 @@
           r = await requete(url, type, 'bytes */' + total);
           if (r.id) { prog(100); return r.id; }
           if (r.statut === 308 && r.prochain > pos && r.prochain < total) { pos = r.prochain; incidents = 0; }
-          else if ([401, 403, 404, 410].indexOf(r.statut) >= 0) throw Object.assign(new Error('Session d’envoi expirée'), { definitif: true });
+          else if ([401, 403, 404, 410].indexOf(r.statut) >= 0) throw Object.assign(new Error('Session d’envoi expirée'), { definitif: true, session: [404, 410].indexOf(r.statut) >= 0 });
         } catch (sonde) { if (sonde.definitif) throw sonde; }
       }
     }
@@ -112,5 +119,108 @@
     return r.id;
   }
 
-  window.neykraVideoCoach = { transfererSimple: transfererSimple, debut: debut, morceau: morceau, fin: fin, lire: lire, supprimer: supprimer, transferer: transferer };
+  function prises() {
+    return transaction(['prises'], 'readonly', function (t) { return t.objectStore('prises').getAllKeys(); });
+  }
+
+  function portee(role, compte) {
+    if (!compte) return Promise.reject(new Error('Compte indisponible'));
+    return crypto.subtle.digest('SHA-256', new TextEncoder().encode(role + ':' + compte)).then(function (h) {
+      return Array.from(new Uint8Array(h), function (b) { return b.toString(16).padStart(2, '0'); }).join('');
+    });
+  }
+
+  var memoire = new Map(), actifs = new Map();
+  function cle(envoi) { return [envoi.portee, envoi.id]; }
+  function cleTexte(envoi) { return cle(envoi).join(':'); }
+  async function garder(envoi, champs) {
+    Object.assign(envoi, champs);
+    memoire.set(cleTexte(envoi), envoi);
+    try {
+      await transaction(['envois'], 'readwrite', function (t) { return t.objectStore('envois').put(envoi, cle(envoi)); });
+      envoi.local = true;
+    } catch (e) { envoi.local = false; }
+    return envoi;
+  }
+  async function listeEnvois(portee) {
+    var liste = await transaction(['envois'], 'readonly', function (t) {
+      return t.objectStore('envois').getAll(IDBKeyRange.bound([portee, ''], [portee, '\uffff']));
+    }).catch(function () { return []; });
+    var resultat = new Map(liste.map(function (e) { e.local = true; return [e.id, e]; }));
+    memoire.forEach(function (e) { if (e.portee === portee) resultat.set(e.id, e); });
+    return Array.from(resultat.values());
+  }
+  async function retirerEnvoi(envoi) {
+    if (actifs.has(cleTexte(envoi))) throw new Error('Envoi en cours');
+    await transaction(['envois'], 'readwrite', function (t) { return t.objectStore('envois').delete(cle(envoi)); })
+      .catch(function (e) { if (envoi.local) throw e; });
+    memoire.delete(cleTexte(envoi));
+  }
+  function erreurSession() {
+    return Object.assign(new Error('La session Drive a expiré'), { err: 'SESSION' });
+  }
+  async function envoyer(envoi, fonctions, prog) {
+    var nom = cleTexte(envoi);
+    if (actifs.has(nom)) return actifs.get(nom);
+    async function transfert() {
+      // Relire sous verrou afin qu’un autre onglet ne puisse pas créer une deuxième session.
+      var memorise = await transaction(['envois'], 'readonly', function (t) { return t.objectStore('envois').get(cle(envoi)); }).catch(function () {});
+      if (!memorise && envoi.local && !memoire.has(nom)) return;
+      if (memorise && envoi.local !== false) Object.assign(envoi, memorise);
+      if (envoi.etat === 'recu') return;
+      await garder(envoi, { etat: 'envoi' });
+      prog(0, envoi);
+      try {
+        if (!envoi.fichier) {
+          var blob = envoi.blob, pos = 0, nouvelEnvoi = !envoi.url;
+          if (!blob) throw new Error('Fichier local absent');
+          if (nouvelEnvoi) {
+            var init = await fonctions.init(envoi);
+            if (!init.url) throw new Error('Session non créée');
+            await garder(envoi, { url: init.url, nom: init.nom || envoi.nom });
+          } else {
+            var sonde = await requete(envoi.url, envoi.type, 'bytes */' + blob.size);
+            if (sonde.id) await garder(envoi, { fichier: sonde.id, blob: null, url: '' });
+            else if ([404, 410].indexOf(sonde.statut) >= 0) throw erreurSession();
+            else if (sonde.statut !== 308) throw new Error('Session non confirmée');
+            else pos = sonde.prochain;
+          }
+          if (!envoi.fichier) {
+            var signaler = function (p) { prog(Math.min(99, p), envoi); };
+            var id;
+            try {
+              id = envoi.simple && !pos ? await transfererSimple(envoi.url, blob, envoi.type, signaler)
+                : await transferer(envoi.url, blob, envoi.type, signaler, pos);
+            } catch (e) {
+              if (e.session) throw erreurSession();
+              if (!e.modeSimple || pos || envoi.simple) throw e;
+              var verification = await requete(envoi.url, envoi.type, 'bytes */' + blob.size);
+              if (verification.id) id = verification.id;
+              else if (verification.statut === 308 && !verification.prochain) {
+                await garder(envoi, { simple: true });
+                id = await transfererSimple(envoi.url, blob, envoi.type, signaler);
+              } else throw e;
+            }
+            await garder(envoi, { fichier: id, blob: null, url: '' });
+          }
+        }
+        prog(99, envoi);
+        await fonctions.fin(envoi);
+        await garder(envoi, { etat: 'recu' });
+        prog(100, envoi);
+      } catch (e) {
+        await garder(envoi, { etat: 'echec', erreur: e && e.err || 'ENVOI' });
+        throw e;
+      }
+    }
+    var travail = navigator.locks ? navigator.locks.request('neykra-video:' + nom, transfert) : transfert();
+    var promesse = travail.finally(function () { actifs.delete(nom); });
+    actifs.set(nom, promesse);
+    return promesse;
+  }
+
+  window.NK_ENVOIS = { portee: portee, garder: garder, liste: listeEnvois, retirer: retirerEnvoi, envoyer: envoyer,
+    actif: function (e) { return actifs.has(cleTexte(e)); } };
+
+  window.neykraVideoCoach = { prises: prises, transfererSimple: transfererSimple, debut: debut, morceau: morceau, fin: fin, lire: lire, supprimer: supprimer, transferer: transferer };
 }());

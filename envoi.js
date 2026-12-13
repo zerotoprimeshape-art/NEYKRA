@@ -96,6 +96,14 @@
     });
   }
 
+  function reprendre(envoi, api, prog) {
+    return window.NK_ENVOIS.envoyer(envoi, {
+      init: function (e) { return api({ a: 'media_init', info: e.info, type: e.type, taille: e.taille, ext: e.ext }); },
+      fin: function (e) { return api({ a: 'media_fin', id: e.fichier }); }
+    }, prog);
+  }
+  window.NK_VIDEO_CLIENT = { reprendre: reprendre };
+
   window.envoyerVideo = function (o) {
     var inp = document.createElement('input');
     inp.type = 'file'; inp.accept = 'video/*'; inp.style.display = 'none';
@@ -122,7 +130,7 @@
         '<div class="ev-ligne"><button id="ev-deb" class="bd">▶| Début ici</button><span class="ev-plage" id="ev-plage"></span><button id="ev-fin" class="bf">Fin ici |■</button></div>' +
         '<div class="ev-ligne"><button id="ev-lire" style="flex:1">▶ Voir l’extrait</button></div>' +
         (avecSerie ? '<div class="ev-ligne"><label class="cm">Répétitions<input id="ev-reps" type="number" inputmode="numeric" min="0" max="200" value="' + (inf0.reps == null ? '' : inf0.reps) + '"></label><label class="cm">Charge (kg)<input id="ev-kg" type="number" inputmode="decimal" step="0.25" min="0" value="' + (inf0.kg == null ? '' : inf0.kg) + '"></label></div>' : '') +
-        '<div class="lib" id="ev-msg"></div>' +
+        '<div class="lib" id="ev-msg" role="status"></div>' +
         '<div class="ev-barre" id="ev-barre" hidden><i id="ev-bi"></i></div>' +
         '<button class="s" id="ev-entier" hidden>Envoyer la vidéo entière</button>' +
         '<button class="p" id="ev-envoi">Envoyer à mon coach</button>' +
@@ -180,23 +188,7 @@
     };
 
     function fermer() { clearInterval(D.boucle); try { vd.pause(); vd.removeAttribute('src'); vd.load(); } catch (e) {} URL.revokeObjectURL(url); ov.remove(); }
-    $('#ev-x').onclick = function () { if (D.occupe) return; fermer(); };
-
-    function televerser(blob, type, ext, inf) {
-      return o.api({ a: 'media_init', info: inf, type: type, taille: blob.size, ext: ext }).then(function (r) {
-        return new Promise(function (ok, ko) {
-          var x = new XMLHttpRequest();
-          x.open('PUT', r.url); x.setRequestHeader('Content-Type', type);
-          x.upload.onprogress = function (e) { if (e.lengthComputable) { var p = Math.round(e.loaded * 100 / e.total); $('#ev-bi').style.width = p + '%'; msg('Envoi en cours : ' + p + ' % — garde l’écran allumé'); } };
-          x.onload = function () { if (x.status >= 200 && x.status < 300) { var id = ''; try { id = JSON.parse(x.responseText).id || ''; } catch (e) {} ok(id); } else ko({ err: 'ENVOI' }); };
-          x.onerror = function () { ko({ err: 'ENVOI' }); };
-          x.send(blob);
-        });
-      }).then(function (id) {
-        var p = id ? o.api({ a: 'media_fin', id: id }) : o.api({ a: 'media_liste' }).then(function (r) { return r.videos && r.videos[0] ? o.api({ a: 'media_fin', id: r.videos[0].id }) : null; });
-        return p.catch(function () {});
-      });
-    }
+    $('#ev-x').onclick = function () { if (D.occupe || (D.envoi && !D.envoi.local && !window.confirm('Le stockage local est indisponible. Fermer fera perdre cette reprise. Fermer quand même ?'))) return; fermer(); };
 
     function bloquer(oui) {
       ['#ev-envoi', '#ev-dl', '#ev-save', '#ev-x', '#ev-deb', '#ev-fin', '#ev-lire', '#ev-entier'].forEach(function (s) { var b = $(s); if (b) b.disabled = oui; });
@@ -257,23 +249,47 @@
       D.occupe = true; arreterLecture();
       bloquer(true); $('#ev-entier').hidden = true;
       var bar = $('#ev-barre'); bar.hidden = false; $('#ev-bi').style.width = '0%';
-      preparer(true).then(function (r) {
+      var reps = $('#ev-reps') ? $('#ev-reps').value : '', kg = $('#ev-kg') ? $('#ev-kg').value : '';
+      var pret = D.envoi ? Promise.resolve(D.envoi) : preparer(true).then(async function (r) {
         if (r.blob.size > MAX) throw { err: 'TAILLE' };
         var inf = (o.info && o.info()) || {};
-        var er = $('#ev-reps'), ek = $('#ev-kg'), reps = er ? er.value : '', kg = ek ? ek.value : '';
-        if (er) { inf.reps = reps; inf.kg = kg; }
-        $('#ev-bi').style.width = '0%'; msg('Envoi en cours…');
-        return televerser(r.blob, r.type, r.ext, inf).then(function () { if (avecSerie && o.maj) o.maj(kg, reps); });
+        if (avecSerie) { inf.reps = reps; inf.kg = kg; }
+        var portee = await window.NK_ENVOIS.portee('client', o.compte);
+        var id = crypto.randomUUID ? crypto.randomUUID() : Array.from(crypto.getRandomValues(new Uint32Array(4))).join('-');
+        D.envoi = await window.NK_ENVOIS.garder({ id: id, portee: portee }, {
+          info: inf, ext: r.ext, type: r.type, blob: r.blob, taille: r.blob.size, date: new Date().toISOString(),
+          nom: nomFichier(r.ext), etat: 'echec'
+        });
+        return D.envoi;
+      });
+      pret.then(function (e) {
+        return reprendre(e, o.api, function (p) {
+          $('#ev-bi').style.width = p + '%';
+          msg(p === 99 ? 'Vérification de la réception…' : 'Envoi en cours · ' + p + ' %' +
+            (e.local ? '' : ' · Garde cette page ouverte, stockage local indisponible.'));
+        }).then(function () {
+          if (avecSerie && o.maj) o.maj(e.info.kg, e.info.reps);
+        });
       }).then(function () {
         fermer(); if (o.fin) o.fin();
       }).catch(function (er) {
         D.occupe = false;
         bloquer(false); $('#ev-barre').hidden = true;
+        if (D.envoi) {
+          $('#ev-envoi').textContent = 'Réessayer';
+          ['#ev-deb', '#ev-fin', '#ev-pos', '#ev-reps', '#ev-kg'].forEach(function (sel) { if ($(sel)) $(sel).disabled = true; });
+          if (D.envoi.erreur === 'SESSION') {
+            $('#ev-envoi').disabled = true;
+            msg('La session a expiré. Vérifie dans Corrections si la vidéo est arrivée avant de créer un nouvel envoi.', true);
+            return;
+          }
+        }
         if (er && er.err === 'ENC') {
           if (f.size > MAX) msg('La préparation a échoué. Sélectionne un extrait plus court ou compresse la vidéo sur ton téléphone avant de réessayer.', true);
           else { msg('Impossible de rogner sur cet appareil. Tu peux envoyer la vidéo entière : ton coach avancera lui-même au bon moment.', true); var be = $('#ev-entier'); be.hidden = false; be.disabled = false; }
         }
-        else msg(ERREURS[er && er.err] || 'Envoi impossible pour le moment. Vérifie ta connexion et réessaie.', true);
+        else msg((ERREURS[er && er.err] || 'Envoi échoué. Vérifie ta connexion et réessaie.') +
+          (D.envoi ? (D.envoi.local ? ' Tu peux reprendre depuis Corrections après fermeture.' : ' Garde cette page ouverte pour reprendre.') : ''), true);
       });
     }
     $('#ev-envoi').onclick = envoyer;
