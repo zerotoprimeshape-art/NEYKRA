@@ -14,19 +14,26 @@
   if (m) { LS.s('nk_token', m[1]); try { history.replaceState(null, '', location.pathname + '#k=' + m[1]); } catch (e) {} }
   var TOKEN = LS.g('nk_token', '');
 
-  var S = { vid: -1, tab: 'logbook', etat: null, data: null, s: LS.g('nk_s', null), e: LS.g('nk_e', 0), histo: null, pending: LS.g('nk_pending', []) };
+  var S = { vid: -1, tab: 'aujourdhui', etat: null, data: null, s: LS.g('nk_s', null), e: LS.g('nk_e', 0), histo: null, pending: LS.g('nk_pending', []) };
 
   /* ---------- Réseau ---------- */
-  function api(body) {
+  var bilanLecture = null;
+  function api(body, delai) {
+    if (body.a === 'bilan' && bilanLecture && bilanLecture.token === TOKEN) return bilanLecture.requete;
     if (!window.NEKRA_API) return Promise.reject({ err: 'CONFIG' });
     body.k = TOKEN;
     var suiviBilan = body.a === 'bilan' || body.a === 'bilan_ecrire';
-    var controle = suiviBilan && typeof AbortController !== 'undefined' ? new AbortController() : null;
-    var expiration = controle ? setTimeout(function () { controle.abort(); }, 25000) : 0;
-    return fetch(window.NEKRA_API, { signal: controle ? controle.signal : undefined, method: 'POST', body: JSON.stringify(body), cache: body.a === 'ma_communaute' ? 'no-store' : 'default', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, redirect: 'follow' })
+    var controle = (suiviBilan || delai) && typeof AbortController !== 'undefined' ? new AbortController() : null;
+    var expiration = controle ? setTimeout(function () { controle.abort(); }, delai || 25000) : 0;
+    var requete = fetch(window.NEKRA_API, { signal: controle ? controle.signal : undefined, method: 'POST', body: JSON.stringify(body), cache: body.a === 'ma_communaute' ? 'no-store' : 'default', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, redirect: 'follow' })
       .then(function (r) { return r.json(); })
       .then(function (j) { if (!j.ok) throw j; return j; })
-      .finally(function () { if (expiration) clearTimeout(expiration); });
+      .finally(function () {
+        if (expiration) clearTimeout(expiration);
+        if (bilanLecture && bilanLecture.requete === requete) bilanLecture = null;
+      });
+    if (body.a === 'bilan') bilanLecture = { token: TOKEN, requete: requete };
+    return requete;
   }
   function setSync(t, ko) { var el = $('#sync'); el.textContent = t; el.className = 'sync' + (ko ? ' ko' : ''); }
   function toast(t) { var el = $('#toast'); el.textContent = t; el.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(function () { el.hidden = true; }, 3500); }
@@ -79,7 +86,10 @@
     });
   }
   window.addEventListener('online', vider);
-  window.addEventListener('online', function () { if (S.bilan || S.tab === 'bilan') signalerBilan(true); });
+  window.addEventListener('online', function () {
+    if (TOKEN && S.tab === 'aujourdhui') charger(false);
+    else if (S.bilan || S.tab === 'bilan') signalerBilan(true);
+  });
 
   /* ---------- Chargement ---------- */
   function montrerCache() {
@@ -102,11 +112,18 @@
       };
       return;
     }
-    if (S.cache && !reset) montrerCache();
-    if (!reset) signalerBilan();
+    if (S.tab === 'aujourdhui') {
+      S.accueilErreur = '';
+      if (!S.accueilVerifie) rendre();
+    } else if (S.cache && !reset) montrerCache();
+    if (!reset && S.tab !== 'aujourdhui') signalerBilan();
     setSync('Mise à jour…');
     var avant = S.cache ? JSON.stringify(S.cache) : '';
-    api({ a: 'tout' }).then(function (j) {
+    var lecture = S.lectureTout = (S.lectureTout || 0) + 1;
+    api({ a: 'tout' }, S.tab === 'aujourdhui' ? 20000 : 0).then(function (j) {
+      if (lecture !== S.lectureTout) return;
+      S.accueilVerifie = true;
+      S.accueilErreur = '';
       var c = { semaine: j.semaine, seances: j.seances, donnees: j.donnees };
       appliquerPending(c);
       S.cache = c; cacheSauve();
@@ -116,19 +133,74 @@
       $('#sem').textContent = c.semaine || '—';
       setSync(S.pending.length ? 'En attente (' + S.pending.length + ')' : 'À jour ✓');
       vider();
-      chargerHisto().then(majHisto).catch(function () {});
-      if (reset) signalerBilan();
+      if (S.tab === 'logbook' || S.tab === 'seance') chargerHisto().then(majHisto).catch(function () {});
+      if (reset || S.tab === 'aujourdhui') signalerBilan();
       var ae = document.activeElement;
       var saisie = ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA');
-      if (reset || !avant || (JSON.stringify(c) !== avant && !saisie)) rendre();
+      if (S.tab === 'aujourdhui' || reset || !avant || (JSON.stringify(c) !== avant && !saisie)) rendre();
     }).catch(function (e) {
+      if (lecture !== S.lectureTout) return;
       setSync(e && e.err === 'ACCES' ? 'Lien invalide' : 'Hors ligne', true);
       if (e && e.err === 'ACCES') $('#vue').innerHTML = '<div class="vide">Ce lien n’est plus valide. Demande un nouveau lien à ton coach.</div>';
-      else if (!S.etat) rendre();
+      else if (S.tab === 'aujourdhui') {
+        signalerBilan();
+        S.accueilErreur = 'Impossible d’actualiser ton suivi.';
+        rendre();
+      } else if (!S.etat) rendre();
     });
   }
-  function choisirSeance(i) {
-    S.s = i; LS.s('nk_s', i); S.data = S.cache.donnees[i]; S.e = 0; LS.s('nk_e', 0); S.vid = -1; S.tab = 'logbook'; rendre();
+
+  function seanceAReprendre() {
+    if (enPause() || !S.cache) return null;
+    var seances = S.etat.seances.slice();
+    if (S.s != null) seances.sort(function (a, b) { return Number(+b.i === S.s) - Number(+a.i === S.s); });
+    for (var seance of seances) {
+      var d = S.cache.donnees[seance.i];
+      if (!d || d.semaine !== S.etat.semaine) continue;
+      var series = d.exos.flatMap(function (ex) { return ex.series; });
+      if (!series.some(fait) || series.every(fait)) continue;
+      var incomplet = function (ex) { return ex && ex.series.some(function (x) { return !fait(x); }); };
+      var e = +seance.i === S.s && incomplet(d.exos[S.e]) ? S.e : d.exos.findIndex(incomplet);
+      return { s: +seance.i, e: e, n: d.exos[e].series.findIndex(function (x) { return !fait(x); }),
+        titre: seance.titre || d.titre || 'Séance ' + (+seance.i + 1) };
+    }
+    return null;
+  }
+
+  function rendreAujourdhui(v) {
+    if (S.accueilErreur || !S.accueilVerifie) {
+      v.innerHTML = '<h1>Aujourd’hui</h1><p class="notes" role="status">' +
+        esc(S.accueilErreur || 'Chargement de ton suivi…') + '</p>' +
+        (S.accueilErreur ? '<button class="s" id="aj-reessayer" type="button">Actualiser</button>' : '');
+      var bouton = v.querySelector('#aj-reessayer');
+      if (bouton) bouton.onclick = function () { charger(false); };
+      return;
+    }
+    window.NK_AUJOURDHUI.ouvrir(v, function (req) { return api(req, 18000); }, esc, {
+      suivi: function () { return { semaine: S.etat.semaine, seance: seanceAReprendre() }; },
+      actualiser: function () { charger(false); },
+      naviguer: function (action, jour, donnees) {
+        if (action === 'seance') {
+          var reprise = seanceAReprendre();
+          if (!reprise) return charger(false);
+          choisirSeance(reprise.s, reprise.e);
+          chargerHisto().then(majHisto).catch(function () {});
+          var serie = v.querySelector('[data-ok="' + reprise.n + '"]');
+          if (serie) serie.closest('.card').scrollIntoView({ block: 'center' });
+          return;
+        }
+        if (action === 'photos') return ouvrirOnglet('photos', 'ph-jalon-' + numSem(S.etat.semaine));
+        if (action === 'mesures') return ouvrirMesuresBilan(numSem(S.etat.semaine));
+        if (donnees) {
+          var j = window.NK_AUJOURDHUI.indiceJour(donnees.jours, jour);
+          if (j >= 0) S.accueilEntree = { onglet: action, donnees: donnees, j: j };
+        }
+        ouvrirOnglet(action);
+      }
+    });
+  }
+  function choisirSeance(i, e) {
+    S.s = i; LS.s('nk_s', i); S.data = S.cache.donnees[i]; S.e = e || 0; LS.s('nk_e', S.e); S.vid = -1; S.tab = 'logbook'; rendre();
   }
 
   /* ---------- Rendu ---------- */
@@ -136,18 +208,21 @@
     var v = $('#vue'); v.setAttribute('data-tab', S.tab);
     document.querySelectorAll('#tabs button').forEach(function (b) { b.classList.toggle('on', b.dataset.t === S.tab); });
     var ongletOn = document.querySelector('#tabs button.on'); if (ongletOn && ongletOn.scrollIntoView) { try { ongletOn.scrollIntoView({ block: 'nearest', inline: 'center' }); } catch (e) {} }
+    if (S.tab === 'aujourdhui') return rendreAujourdhui(v);
+    var entree = S.accueilEntree && S.accueilEntree.onglet === S.tab ? S.accueilEntree : null;
+    S.accueilEntree = null;
     if (!S.etat && S.tab !== 'bilan') { if (TOKEN) v.innerHTML = '<div class="vide">Chargement…</div>'; return; }
     if (S.tab === 'communaute') return window.NK_COMMUNAUTE.ouvrir(v, api, esc);
     if (S.tab === 'organisation') return window.NK_ORGANISATION.ouvrir(v, api, esc);
     if (S.tab === 'bilan') return rendreBilan(v);
     if (S.tab === 'medias') return window.rendreMedias ? window.rendreMedias(v, api, esc) : rendreAcademie(v);
     if (S.tab === 'plan') return window.rendrePlan ? window.rendrePlan(v, api, esc) : null;
-    if (S.tab === 'repas') return window.rendreRepas ? window.rendreRepas(v, api, esc) : null;
-    if (S.tab === 'tracking') return window.rendreTracking ? window.rendreTracking(v, api, esc) : null;
+    if (S.tab === 'repas') return window.rendreRepas ? window.rendreRepas(v, api, esc, entree) : null;
+    if (S.tab === 'tracking') return window.rendreTracking ? window.rendreTracking(v, api, esc, entree) : null;
     if (S.tab === 'messages') return window.rendreMessagerie ? window.rendreMessagerie(v, api, esc, { naviguer: ouvrirOnglet, videoBilan: ytId(window.NK_VIDEO_BILAN || '') }) : null;
     if (S.tab === 'roadmap') return window.rendreRoadmap ? window.rendreRoadmap(v, api, esc) : null;
     if (S.tab === 'evolution') return window.rendreEvolution ? window.rendreEvolution(v, api, esc) : null;
-    if (S.tab === 'photos') return window.rendrePhotos ? window.rendrePhotos(v, api, esc, { scope: bilanLocal.cle, semaine: S.bilan && S.bilan.semaine, ancre: S.photoAncre, ouvrirMesures: ouvrirMesuresBilan }) : null;
+    if (S.tab === 'photos') return window.rendrePhotos ? window.rendrePhotos(v, api, esc, { scope: bilanLocal.cle, semaine: numSem(S.etat && S.etat.semaine), ancre: S.photoAncre, ouvrirMesures: ouvrirMesuresBilan }) : null;
     if (S.s == null || !S.data) return rendreChoix(v);
     if (S.tab === 'seance') return rendreSeance(v);
     rendreExo(v);
@@ -728,6 +803,7 @@
   function ouvrirMesuresBilan(sem) {
     S.bilanFocusMesures = sem;
     ouvrirOnglet('bilan');
+    if (!S.bilan || S.bilan.semaine !== sem) signalerBilan(true);
   }
 
   function rendreBilanPhysique(v, b, mesuresOuvertes) {
@@ -831,14 +907,16 @@
     var allerAuxMesures = !!S.bilanFocusMesures;
     if (!ancre && !allerAuxMesures) scrollTo(0, 0);
     S.photoAncre = onglet === 'photos' ? ancre : null;
-    S.tab = onglet; rendre();
+    S.tab = onglet;
+    if (onglet === 'aujourdhui') { charger(false); return; }
+    rendre();
     if (onglet === 'bilan' && !allerAuxMesures && !ancre && !S.bilanEnCours && (!S.bilan || !aSynchroniserBilan())) signalerBilan(true);
-    if (TOKEN && S.etat && (onglet === 'seance' || onglet === 'logbook')) charger(false);
+    if (TOKEN && (onglet === 'seance' || onglet === 'logbook')) charger(false);
   }
   document.querySelectorAll('#tabs button').forEach(function (b) {
     b.onclick = function () { ouvrirOnglet(b.dataset.t); };
   });
-  document.addEventListener('visibilitychange', function () { if (!document.hidden) { tic(); vider(); if (TOKEN && S.etat && (S.tab === 'seance' || S.tab === 'logbook')) charger(false); } });
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) { tic(); vider(); if (TOKEN && (S.tab === 'aujourdhui' || (S.etat && (S.tab === 'seance' || S.tab === 'logbook')))) charger(false); } });
 
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {});
   setTimeout(function () { if (window.nkMsgInit) window.nkMsgInit(api); }, 0);
