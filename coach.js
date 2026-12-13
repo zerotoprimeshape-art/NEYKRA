@@ -735,7 +735,7 @@
   'use strict';
   var MOIS = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
   var POSES = [['face', 'Face'], ['dos', 'Dos'], ['profil', 'Profil'], ['bras', 'Profil bras tendu']];
-  var ST = {}, IMG = {}, file = Promise.resolve();
+  var ST = Object.create(null), IMG = new Map(), file = Promise.resolve();
   function dc(iso) { var p = String(iso).split('-'); return Number(p[2]) + ' ' + MOIS[Number(p[1]) - 1] + ' ' + p[0]; }
   function kg(p) { return (Math.round(p * 10) / 10).toFixed(1).replace('.', ','); }
   function groupes(L) {
@@ -752,8 +752,11 @@
     return sg + Math.abs(d).toFixed(1).replace('.', ',') + ' kg en ' + dur;
   }
   function don(api, ref, id) {
-    if (IMG[id]) return Promise.resolve(IMG[id]);
-    var p = file.then(function () { return api({ a: 'coach_photo_donnee', ref: ref, id: id }); }).then(function (r) { IMG[id] = r.data; return r.data; });
+    var cle = JSON.stringify([ref, id]);
+    if (IMG.has(cle)) return IMG.get(cle);
+    var p = file.then(function () { return api({ a: 'coach_photo_donnee', ref: ref, id: id }); })
+      .then(function (r) { return r.data; }).catch(function (e) { IMG.delete(cle); throw e; });
+    IMG.set(cle, p);
     file = p.catch(function () {});
     return p;
   }
@@ -789,8 +792,44 @@
     var S = ST[ref] || (ST[ref] = { fmt: 'carrousel', cadre: 'remplir', flou: '0', taille: '1', vis: [], msg: '' });
     function sel(id, val, opts) { return '<select id="' + id + '" class="ph-sel">' + opts.map(function (o) { return '<option value="' + esc(o[0]) + '"' + (String(val) === String(o[0]) ? ' selected' : '') + '>' + esc(o[1]) + '</option>'; }).join('') + '</select>'; }
     function lab(t, h) { return '<label class="log-choix"><span>' + t + '</span>' + h + '</label>'; }
+    function galerie() {
+      var V = window.visuelsPhotos;
+      if (!S.liste || !V) return '';
+      return '<section aria-label="Photos de progression"><h2>Photos de progression</h2>' + [0].concat(V.jalons).map(function (sem) {
+        var poses = V.photosJalon(S.liste, sem);
+        return '<section class="ph-jalon" data-coach-jalon="' + sem + '"><h3>Semaine ' + sem + '</h3><p class="notes">' +
+          esc(V.avancement(S.liste, sem)) + '</p><div class="ph-grid ph-coach-grid">' + POSES.map(function (p) {
+            var photo = poses[p[0]];
+            if (!photo) return '<figure><div class="ph-vide">Pose manquante</div><figcaption>' + esc(p[1]) + '</figcaption></figure>';
+            var datePrise = /^\d{4}-\d{2}-\d{2}$/.test(photo.datePrise || '') ? 'Prise le ' + dc(photo.datePrise) : 'Date de prise inconnue';
+            var dateSuivi = /^\d{4}-\d{2}-\d{2}$/.test(photo.date || '') ? '<small>Suivi du ' + esc(dc(photo.date)) + '</small>' : '';
+            return '<figure><img class="ph-th" data-coach-pose="' + esc(photo.id) + '" alt="' + esc(p[1] + ' · S' + sem) + '">' +
+              '<figcaption>' + esc(p[1]) + '<small>' + esc(datePrise) + '</small>' + dateSuivi + '</figcaption></figure>';
+          }).join('') + '</div><details><summary>Mensurations et écarts S' + sem + '</summary>' +
+          (V.mensurationsJalon(esc, S.mes, sem) || '<p class="notes">Mensurations indisponibles pour le moment.</p>') + '</details></section>';
+      }).join('') + '</section>';
+    }
+    function chargerGalerie() {
+      var photos = box.querySelectorAll('img[data-coach-pose]');
+      function charger(img) {
+        don(api, ref, img.dataset.coachPose).then(function (src) { if (img.isConnected) img.src = src; }).catch(function () {
+          if (img.isConnected) img.alt += ' · Chargement impossible';
+        });
+      }
+      if (!window.IntersectionObserver) return photos.forEach(charger);
+      var observateur = new IntersectionObserver(function (entrees) {
+        entrees.forEach(function (e) {
+          if (e.isIntersecting) { observateur.unobserve(e.target); charger(e.target); }
+        });
+      }, { rootMargin: '170px' });
+      photos.forEach(function (img) { observateur.observe(img); });
+      return observateur;
+    }
+    var observateurGalerie;
     function dessiner() {
-      var G = S.liste ? groupes(S.liste) : [], h = '<div class="card" style="margin-top:10px">' + (S.mes && window.visuelsPhotos && window.visuelsPhotos.tableMes ? window.visuelsPhotos.tableMes(esc, S.mes) : '');
+      if (!box.isConnected) return;
+      var ouverts = Array.from(box.querySelectorAll('[data-coach-jalon] details[open]')).map(function (x) { return x.parentNode.dataset.coachJalon; });
+      var G = S.liste ? groupes(S.liste) : [], h = '<div class="card" style="margin-top:10px">' + galerie() + '<h2>Comparaison avant/après</h2>' + (S.mes && window.visuelsPhotos && window.visuelsPhotos.tableMes ? window.visuelsPhotos.tableMes(esc, S.mes) : '');
       if (!S.liste) h += '<div class="lib">' + (S.err || 'Chargement des photos…') + '</div>';
       else if (G.length < 2) h += '<div class="lib">' + (G.length ? 'Une seule date de photos : il en faut deux pour créer un avant/après.' : 'Aucune photo pour ce client.') + '</div>';
       else {
@@ -809,6 +848,12 @@
         S.vis.forEach(function (o, i) { h += '<div style="margin-bottom:12px"><img src="' + o.url + '" alt="' + esc(o.nom) + '" style="width:100%;display:block;border-radius:12px;border:1px solid var(--line)"><button class="s" data-un="' + i + '" style="width:100%;margin-top:6px;min-height:44px">💾 ' + esc(o.nom) + '</button></div>'; });
       }
       box.innerHTML = h + '</div>';
+      ouverts.forEach(function (sem) {
+        var details = box.querySelector('[data-coach-jalon="' + sem + '"] details');
+        if (details) details.open = true;
+      });
+      if (observateurGalerie) observateurGalerie.disconnect();
+      observateurGalerie = chargerGalerie();
       var $ = function (s) { return box.querySelector(s); };
       if ($('#phc-a')) {
         $('#phc-a').onchange = function () { S.a = this.value; apercu(); };
@@ -870,18 +915,19 @@
         .catch(function () { S.msg = 'Création impossible. Vérifie la connexion.'; })
         .then(function () { S.occ = false; dessiner(); });
     }
+    S.actualiser = dessiner;
     dessiner();
     if (!S.mes && !S.chargeM) {
       S.chargeM = true;
-      api({ a: 'coach_photo_mesures', ref: ref }).then(function (r) { if (r && r.ok) { S.mes = r; dessiner(); } }).catch(function () {}).then(function () { S.chargeM = false; });
+      api({ a: 'coach_photo_mesures', ref: ref }).then(function (r) { if (r && r.ok) { S.mes = r; S.actualiser(); } }).catch(function () {}).then(function () { S.chargeM = false; });
     }
     if (!S.liste && !S.charge) {
       S.charge = true;
       api({ a: 'coach_photos', ref: ref }).then(function (r) {
         S.liste = r.photos || []; S.prenom = r.prenom || ''; if (!S.titre) S.titre = S.prenom;
         var G = groupes(S.liste); if (G.length >= 2) { S.a = G[0].date; S.b = G[G.length - 1].date; }
-        S.charge = false; dessiner();
-      }).catch(function () { S.charge = false; S.err = 'Photos indisponibles pour ce client.'; dessiner(); });
+        S.charge = false; S.actualiser();
+      }).catch(function () { S.charge = false; S.err = 'Photos indisponibles pour ce client.'; S.actualiser(); });
     }
   };
 })();

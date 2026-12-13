@@ -1,0 +1,13 @@
+--- Code.gs
++++ Code.gs
+@@ -3299 +3299 @@
+-    out.push({ id: f.id, pose: p.pose || '', date: p.date || '', poids: p.poids ? Number(p.poids) : null, jalon: k >= 0 ? PHOTO_SHEET.jalons[k] : null });
++    out.push({ id: f.id, pose: p.pose || '', date: p.date || '', datePrise: p.datePrise || '', poids: p.poids ? Number(p.poids) : null, jalon: k >= 0 ? PHOTO_SHEET.jalons[k] : null });
+@@ -3306,2 +3306,4 @@
+ function photoAjout_(client, req) {
+   var pose = String(req.pose || ''), date = String(req.date || '');
++  var datePrise = photoDatePriseValidee_(req.datePrise);
++  if (req.datePrise && !datePrise) return { ok: false, err: 'DATE_PRISE' };
+@@ -3318 +3320 @@
+-  var meta = { name: 'Photo · ' + pose + ' · ' + date + '.jpg', parents: [fid], mimeType: 'image/jpeg', appProperties: { role: 'photo', pose: pose, date: date, poids: String(poids) } };
++  var meta = { name: 'Photo · ' + pose + ' · ' + date + '.jpg', parents: [fid], mimeType: 'image/jpeg', appProperties: { role: 'photo', pose: pose, date: date, datePrise: datePrise, poids: String(poids) } };
