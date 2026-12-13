@@ -179,6 +179,7 @@
     window.NK_AUJOURDHUI.ouvrir(v, function (req) { return api(req, 18000); }, esc, {
       suivi: function () { return { semaine: S.etat.semaine, seance: seanceAReprendre() }; },
       actualiser: function () { charger(false); },
+      notifier: window.nkMsgSuivi,
       naviguer: function (action, jour, donnees) {
         if (action === 'seance') {
           var reprise = seanceAReprendre();
@@ -189,15 +190,18 @@
           if (serie) serie.closest('.card').scrollIntoView({ block: 'center' });
           return;
         }
-        if (action === 'photos') return ouvrirOnglet('photos', 'ph-jalon-' + numSem(S.etat.semaine));
-        if (action === 'mesures') return ouvrirMesuresBilan(numSem(S.etat.semaine));
-        if (donnees) {
-          var j = window.NK_AUJOURDHUI.indiceJour(donnees.jours, jour);
-          if (j >= 0) S.accueilEntree = { onglet: action, donnees: donnees, j: j };
-        }
-        ouvrirOnglet(action);
+        naviguerSuivi(action, jour, donnees);
       }
     });
+  }
+  function naviguerSuivi(action, jour, donnees) {
+    if (action === 'photos') return ouvrirOnglet('photos', 'ph-jalon-' + numSem(S.etat.semaine));
+    if (action === 'mesures') return ouvrirMesuresBilan(numSem(S.etat.semaine));
+    if (donnees) {
+      var j = window.NK_AUJOURDHUI.indiceJour(donnees.jours, jour);
+      if (j >= 0) S.accueilEntree = { onglet: action, donnees: donnees, j: j };
+    }
+    ouvrirOnglet(action);
   }
   function choisirSeance(i, e) {
     S.s = i; LS.s('nk_s', i); S.data = S.cache.donnees[i]; S.e = e || 0; LS.s('nk_e', S.e); S.vid = -1; S.tab = 'logbook'; rendre();
@@ -219,7 +223,7 @@
     if (S.tab === 'plan') return window.rendrePlan ? window.rendrePlan(v, api, esc) : null;
     if (S.tab === 'repas') return window.rendreRepas ? window.rendreRepas(v, api, esc, entree) : null;
     if (S.tab === 'tracking') return window.rendreTracking ? window.rendreTracking(v, api, esc, entree) : null;
-    if (S.tab === 'messages') return window.rendreMessagerie ? window.rendreMessagerie(v, api, esc, { naviguer: ouvrirOnglet, videoBilan: ytId(window.NK_VIDEO_BILAN || '') }) : null;
+    if (S.tab === 'messages') return window.rendreMessagerie ? window.rendreMessagerie(v, api, esc, { naviguer: ouvrirOnglet, naviguerSuivi: naviguerSuivi, semaine: numSem(S.etat.semaine), videoBilan: ytId(window.NK_VIDEO_BILAN || '') }) : null;
     if (S.tab === 'roadmap') return window.rendreRoadmap ? window.rendreRoadmap(v, api, esc) : null;
     if (S.tab === 'evolution') return window.rendreEvolution ? window.rendreEvolution(v, api, esc) : null;
     if (S.tab === 'photos') return window.rendrePhotos ? window.rendrePhotos(v, api, esc, { scope: bilanLocal.cle, semaine: numSem(S.etat && S.etat.semaine), ancre: S.photoAncre, ouvrirMesures: ouvrirMesuresBilan }) : null;
