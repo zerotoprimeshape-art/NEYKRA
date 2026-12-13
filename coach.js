@@ -302,6 +302,30 @@
       }
     },esc);
   }
+  function lierFinance() {
+    var zone=vue.querySelector('[data-fin-tableau]');
+    if (!zone) return;
+    if (!T.financeFiltres) T.financeFiltres={};
+    var gestion=window.neykraGestionCoach, etat=gestion.etatFinancier();
+    if (!etat && gestion.erreurSuivi()) {
+      zone.innerHTML='<h2>À encaisser cette semaine</h2><p class="lib">Suivi financier indisponible.</p>'+
+        '<button class="s" type="button">Réessayer</button>';
+      zone.querySelector('button').onclick=function(){gestion.recharger(api,dessiner);};
+      return;
+    }
+    var clients=T.cl?.clients||[];
+    window.NK_FINANCE_COACH.tableau(zone,etat,clients,T.financeFiltres,esc,function(p){
+      if (p.ref && clients.some(c=>c.ref===p.ref)) {
+        selectionnerClient(p.ref);
+        T.clientsVue='fiches'; T.ong='profil'; T.bilanCible=null;
+        ongletCoach('clients'); dessiner();
+        var fiche=vue.querySelector('#cl-fiche-suivi');
+        if(fiche)fiche.scrollIntoView({block:'start'});
+      } else if (p.portee!=='avance') {
+        ouvrirTravail({action:'paiement',paiement:p});
+      }
+    });
+  }
   function lierPaiementCible() {
     var cible = T.paiementCible;
     if (!cible || T.onglet !== 'paiements') return;
@@ -724,9 +748,10 @@
     if (o === 'conseils') lierConseils();
     var clientsAdmin = (T.cl && T.cl.clients) || [];
     vue.querySelectorAll("[data-admin-seances], [data-admin-finance]").forEach(function(bloc){
-      window.NK_ADMIN_COACH.lierPresentiel(bloc,clientsAdmin,esc,T.paiementCible?.session ? T.paiementCible : null);
+      window.NK_ADMIN_COACH.lierPresentiel(bloc,clientsAdmin,esc,T.paiementCible?.session ? T.paiementCible : null,lierFinance);
     });
     lierPaiementCible();
+    if(o==='paiements')lierFinance();
     var accesAdmin = vue.querySelector("[data-admin-acces]");
     if (accesAdmin) window.NK_ADMIN_COACH.lierAcces(accesAdmin,api,esc);
     var nouveauAdmin = $("#ad-nouveau");

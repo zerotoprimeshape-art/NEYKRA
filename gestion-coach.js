@@ -9,7 +9,7 @@
     training: { nom: 'Programmation d’entraînement seule', mode: 'unique', duree: 1, prix: 119 },
     repas: { nom: 'Plan alimentaire sur 7 jours', mode: 'unique', duree: 1, prix: 100 }
   };
-  var moyens = ['Espèces', 'GoCardless', 'Stripe', 'Carte cadeau Carrefour', 'Carte cadeau TotalEnergies', 'Virement', 'Autre'];
+  var Finance = window.NK_FINANCE_COACH;
   var formulaires = {
     trois: { nom: 'Bilan de satisfaction à 3 mois', questions: ['Depuis le début, qu’est-ce qui a le plus changé pour toi ?', 'Qu’est-ce qui t’a le plus aidé et pourquoi ?', 'Qu’est-ce qui pourrait être plus simple pour la suite ?'] },
     presentiel: { nom: 'Retour sur les séances en présentiel', questions: ['Qu’est-ce que les séances t’ont aidé à comprendre ou à faire différemment ?', 'Quel exercice ou conseil t’a le plus marqué ?', 'Qu’aimerais-tu travailler la prochaine fois ?'] },
@@ -63,9 +63,36 @@
   }
 
   async function sauvegarder(suivant) {
-    var r = await apiServeur({ a: 'coach_gestion_ecrire', revision: revision, etat: suivant });
-    revision = r.revision;
-    etat = suivant;
+    var finance = JSON.stringify(suivant.finance) !== JSON.stringify(etat.finance);
+    var ecrire = function (valeur) {
+      return apiServeur({ a: 'coach_gestion_ecrire', revision: revision, etat: valeur });
+    };
+    async function relire() {
+      var lecture = await apiServeur({ a: 'coach_gestion_lire' });
+      if (!lecture.etat) throw Error('Relis le suivi avant de réessayer.');
+      revision = lecture.revision;
+      etat = lecture.etat;
+      return lecture;
+    }
+    if (finance && !etat.finance) {
+      // Vérifier la prise en charge du journal sans toucher à un encaissement.
+      var amorce = await ecrire(Object.assign({}, etat, { finance: Finance.vide() }));
+      var courant = await relire();
+      if (courant.revision !== amorce.revision) throw { err:'CONFLIT' };
+      if (etat.finance?.version !== 1) throw Error('Le stockage de l’historique financier doit être activé sur le serveur.');
+    }
+    if (finance) {
+      var echec;
+      try { await ecrire(suivant); } catch (e) { echec=e; }
+      await relire();
+      if (JSON.stringify(etat.finance) !== JSON.stringify(suivant.finance)) {
+        throw echec || Error('L’historique financier n’a pas été confirmé par le serveur.');
+      }
+    } else {
+      var r = await ecrire(suivant);
+      revision = r.revision;
+      etat = suivant;
+    }
     try { localStorage.removeItem(CLE); } catch (e) {}
   }
 
@@ -108,33 +135,12 @@
   /* Chaque entrée d’envois garde le format client|type|cycle → date ISO. */
   function cleSuiviRappel(cle, action) { return cle + '-rappel-' + action; }
 
-  function echeances(d, aujourd) {
-    if (d.mode === 'unique') return [d.debut];
-    var dates = [];
-    var limite = d.renouvelable ? 1200 : d.duree;
-    for (var i = 1; i <= limite; i++) {
-      var date = apresMois(d.debut, i);
-      dates.push(date);
-      if (date > aujourd && (d.renouvelable || i === d.duree)) break;
-    }
-    return dates;
-  }
-
   function paiementsDus(clients) {
     if (revision === undefined) return null;
-    var aujourd = dateLocale();
-    var montants = etat.dossiers.flatMap(function (d) {
-      return echeances(d, aujourd).filter(function (date) {
-        return date <= aujourd && !d.paye[date] && d.montant > 0;
-      }).map(function (date) { return { id:d.id, nom:nom(d), date:date, montant:d.montant }; });
+    return Finance.paiementsDus(etat, Finance.aujourd(), true).map(function (p) {
+      var c = clients.find(function (x) { return x.ref === p.ref; });
+      return { id:p.id, ref:p.ref, nom:c?.nom||p.nom||'Séance en présentiel', date:p.date, montant:p.reste, session:p.session };
     });
-    var suivi = presentielV2();
-    return montants.concat(suivi.seances.filter(function (s) {
-      return s.realisee && !s.paiement && s.prix > 0 && s.date <= aujourd;
-    }).map(function (s) {
-      var c = clients.find(function (x) { return x.ref === s.ref; });
-      return { id:s.id, ref:s.ref, nom:c ? c.nom : 'Séance en présentiel', date:s.date, montant:s.prix, session:true };
-    })).sort(function (a,b) { return a.date.localeCompare(b.date); });
   }
 
   function rappels(aujourd) {
@@ -171,9 +177,9 @@
   }
 
   function paiements(clients, esc) {
-    var aujourd = dateLocale();
+    var aujourd = Finance.aujourd();
     var h = titre('Paiements') + '<div data-g-erreur class="lib" role="status">' + esc(erreur) + '</div>';
-    h += '<section class="card ad" data-admin-finance></section>';
+    h += '<section class="nk-fin-tableau" data-fin-tableau></section><section class="card ad" data-admin-finance></section>';
     h += '<details class="card"><summary>Ajouter un suivi</summary><form data-g-form="dossier">' +
       '<label>Associer une fiche client<select name="ref">' + options([['', 'Saisie manuelle']].concat(clients.map(function (x) { return [x.ref, x.nom]; })), '', esc) + '</select></label>' +
       '<label>Prénom<input name="prenom" required maxlength="80"></label><label>Nom (facultatif)<input name="nom" maxlength="80"></label>' +
@@ -190,18 +196,19 @@
       h += '<h2>' + g[0] + '</h2>';
       if (!dossiers.length) h += '<p class="lib">Aucun suivi.</p>';
       dossiers.forEach(function (d) {
-        var dates = echeances(d, aujourd);
-        var du = dates.filter(function (date) { return date <= aujourd && !d.paye[date]; }).length * d.montant;
+        var dates = Finance.datesDossier(etat,d,Finance.aujourd());
+        var du = dates.filter(function (date) { return date <= aujourd; }).reduce(function (n,date) {
+          return n+Finance.paiementsDossier(etat,d,date).reste;
+        },0);
         h += '<details class="card"><summary><b>' + esc(nom(d)) + '</b> · ' + euros(du) + ' à encaisser</summary><p>' + esc(offres[d.offre].nom) + ' · ' + euros(d.montant) + (d.mode === 'mensuel' ? ' / mois' : ' · unique') + '</p><p class="lib">Début ' + dateFr(d.debut) + ' · ' + d.duree + ' mois' + (d.renouvelable ? ' · Renouvelable' : '') + '</p>';
         h += '<details><summary>Modifier les conditions</summary><form data-g-form="conditions" data-id="' + esc(d.id) + '"><label>Montant des échéances à pointer (€)<input name="montant" type="number" min="0" max="999999" step="0.01" value="' + (d.montant / 100) + '" required></label>' +
           (d.mode === 'mensuel' ? '<label class="g-check"><input name="renouvelable" type="checkbox"' + (d.renouvelable ? ' checked' : '') + '> Renouvelable chaque mois</label>' : '') + '<button class="s">Enregistrer les conditions</button></form></details>';
-        dates = Array.from(new Set(dates.concat(Object.keys(d.paye)))).sort();
         dates.forEach(function (date) {
-          var p = d.paye[date];
-          h += '<form class="g-ligne" data-g-form="paiement" data-id="' + esc(d.id) + '" data-date="' + date + '"><strong>' + dateFr(date) + ' · ' + (p ? 'Payé' : date <= aujourd ? 'À encaisser' : 'À venir') + '</strong>';
-          if (p) h += '<span>' + euros(p.montant == null ? d.montant : p.montant) + ' · ' + esc(p.moyen) + ' · reçu le ' + dateFr(p.date) + '</span><button type="submit" class="s">Annuler le pointage</button>';
-          else h += '<label>Moyen<select name="moyen" required>' + options([['', 'Choisir']].concat(moyens.map(function (m) { return [m, m]; })), '', esc) + '</select></label><label>Reçu le<input name="recu" type="date" value="' + aujourd + '" required></label><label class="g-check"><input type="checkbox" name="paye" required> Paiement reçu</label><button class="s">Enregistrer</button>';
-          h += '</form>';
+          var p = Finance.paiementsDossier(etat,d,date);
+          var statut = p.reste===0?'Réglé':p.recu?'Paiement partiel':date<=aujourd?'À encaisser':'À venir';
+          h += '<div class="g-ligne" data-g-form="paiement" data-id="' + esc(d.id) + '" data-date="' + esc(date) +
+            '"><strong>' + dateFr(date) + ' · ' + statut + '</strong>' +
+            (p.reste>0?'<span class="lib">'+euros(p.reste)+' à recevoir</span>':'')+Finance.lignesVersements(p,esc)+'</div>';
         });
         if (presentiel(d)) {
           h += '<h3>Séances réalisées (' + d.seances.length + ')</h3><form data-g-form="seance" data-id="' + esc(d.id) + '"><label>Date de séance<input type="date" max="' + aujourd + '" name="date" value="' + aujourd + '" required></label><label class="g-check"><input type="checkbox" required> Séance réalisée</label><button class="s">Enregistrer la séance</button></form>';
@@ -299,10 +306,20 @@
         if (!zone.hidden && date.reportValidity()) appliquer('report', date.value);
       };
     });
-    vue.querySelectorAll('[data-g-form]:not([data-g-form="rappel"])').forEach(function (f) {
+    vue.querySelectorAll('[data-g-form="paiement"]').forEach(function (zone) {
+      var id=zone.dataset.id, date=zone.dataset.date;
+      var dossier=etat.dossiers.find(function (x) { return x.id===id; });
+      Finance.lierVersements(zone,Finance.paiementsDossier(etat,dossier,date),esc,async function (fn) {
+        if (!await enregistrer(fn)) throw Error(erreur);
+        dessiner();
+        var ligne = vue.querySelector('[data-g-form="paiement"][data-id="'+CSS.escape(id)+'"][data-date="'+CSS.escape(date)+'"]');
+        if (ligne) ligne.closest('details').open=true;
+      },function(m) { vue.querySelector('[data-g-erreur]').textContent=m; });
+    });
+    vue.querySelectorAll('form[data-g-form]:not([data-g-form="rappel"])').forEach(function (f) {
       f.onsubmit = async function (ev) {
         ev.preventDefault();
-        var data = new FormData(f), a = f.dataset.gForm, id = f.dataset.id, date = f.dataset.date;
+        var data = new FormData(f), a = f.dataset.gForm, id = f.dataset.id;
         function val(k) { return String(data.get(k) || '').trim(); }
         if (a === 'questionnaire') {
           var type = val('type'), url = etat.liens[type] || liensGoogle[type], box = f.querySelector('[data-g-message]');
@@ -332,9 +349,6 @@
           if (a === 'conditions') {
             d.montant = Math.round(Number(val('montant')) * 100);
             d.renouvelable = d.mode === 'mensuel' && data.has('renouvelable');
-          } else if (a === 'paiement') {
-            if (d.paye[date]) delete d.paye[date];
-            else d.paye[date] = { moyen: val('moyen'), date: val('recu'), montant: d.montant };
           } else if (a === 'seance') {
             d.seances.push({ id: crypto.randomUUID(), date: val('date') });
           } else if (a === 'annuler-seance') {
@@ -414,9 +428,11 @@
   etat = lire();
   function presentielV2() { return revision === undefined ? null : etat.presentiel || {seances:[],avances:[]}; }
   async function modifierPresentiel(fn) {
-    const ok=await enregistrer(function(e){if(!e.presentiel)e.presentiel={seances:[],avances:[]};fn(e.presentiel);});
+    const ok=await enregistrer(function(e){if(!e.presentiel)e.presentiel={seances:[],avances:[]};fn(e.presentiel,e);});
     if(!ok)throw Error(erreur);
   }
-  function encaisseHistorique(){return etat.dossiers.reduce((a,d)=>a+Object.values(d.paye||{}).reduce((n,p)=>n+(Number(p.montant)||0),0),0); }
-  window.neykraGestionCoach = { paiementsDus:paiementsDus, erreurSuivi:function(){return revision===undefined&&!!erreur;}, recharger:function(api,dessiner){if(!enCours){charge=false;connecter(api,dessiner);}}, presentiel:presentielV2, modifierPresentiel:modifierPresentiel, encaisseHistorique:encaisseHistorique, connecter: connecter, entrainement: entrainement, paiements: paiements, messages: messages, questionnaire: questionnaire, lier: lier, nbRappels: function () { return rappels(dateLocale()).filter(function (r) { return r.statut === 'actif'; }).length; } };
+  function encaisseHistorique(){
+    return Finance.encaissements(etat).filter(p=>p.portee==='echeance'&&!p.annule).reduce((total,p)=>total+p.montant,0);
+  }
+  window.neykraGestionCoach = { etatFinancier:function(){return revision===undefined?null:etat;}, paiementsDus:paiementsDus, erreurSuivi:function(){return revision===undefined&&!!erreur;}, recharger:function(api,dessiner){if(!enCours){charge=false;connecter(api,dessiner);}}, presentiel:presentielV2, modifierPresentiel:modifierPresentiel, encaisseHistorique:encaisseHistorique, connecter: connecter, entrainement: entrainement, paiements: paiements, messages: messages, questionnaire: questionnaire, lier: lier, nbRappels: function () { return rappels(dateLocale()).filter(function (r) { return r.statut === 'actif'; }).length; } };
 }());
