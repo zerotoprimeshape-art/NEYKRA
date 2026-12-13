@@ -23,6 +23,7 @@
     '.tk-l input[type=text],.tk-l input[type=number],.tk-l input[type=time],.tk-l input:not([type]){padding:8px 10px;min-height:46px;font-size:16px}' +
     '.tk-l select{width:100%;min-height:46px;padding:8px 10px;color:var(--txt);background:var(--card2);border:1px solid var(--line);border-radius:12px;font:600 15px var(--font);color-scheme:dark}' +
     '.tk-l input[type=checkbox]{width:30px;height:30px;min-height:0;padding:0;justify-self:end;accent-color:#1B5EAC}' +
+    '.tk-jour-resume{margin:8px 0 14px}.tk-jour-resume h2{margin:0 0 6px}.tk-actions{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.tk-actions button{min-height:44px}.tk-plan{display:block;color:var(--mut);font-weight:500;font-size:12px;margin-top:3px}.tk-l.manque{border-left:2px solid #D9A441;padding-left:8px}.tk-l.manque .tk-plan{color:#ffdc91}.tk-resume-val{display:flex;flex-wrap:wrap;gap:6px}.tk-resume-val span{padding:5px 8px;border-radius:8px;background:var(--card2)}' +
     '.tk-note,.tk-aide{color:var(--mut);font-size:13px;line-height:1.45;margin:6px 0 0}' +
     '.tk-l .tk-aide{grid-column:1/-1;margin:0 0 4px}' +
     '.tk-consigne{margin:8px 0 10px;padding:8px 10px;border-left:3px solid #D9A441;background:var(--card2);border-radius:0 8px 8px 0}';
@@ -52,7 +53,9 @@
     PAUSE: 'Semaine clôturée : saisie impossible.',
     PROTEGE: 'Cette case est calculée automatiquement.',
     MASQUE: 'Ton coach a retiré ce suivi : l’écran est mis à jour.',
-    VALEUR: 'Valeur refusée. Vérifie ce que tu as saisi.'
+    VALEUR: 'Valeur refusée. Vérifie ce que tu as saisi.',
+    MARCHE_PLATE: 'Renseigne seulement tes pas pour la marche à plat.',
+    ACTIVITE_MODIFIEE: 'Les pas ou l’activité ont changé. Vérifie les valeurs avant de confirmer.'
   };
 
   function valeurCalculee(c, aff, d, j) {
@@ -63,8 +66,55 @@
     return aff || (activiteRenseignee && d.poidsActivite === false ? 'Pesée requise pour le calcul' : '—');
   }
 
-  var ACTIVITES = ['Q', 'R', 'U', 'V', 'X', 'Y'];
-  var CONSIGNE_ACTIVITES = 'Pour la marche inclinée, le vélo d’appartement et la machine à escaliers, pose ta montre et ton téléphone pendant la séance, puis saisis la durée dans Tracking. Les calories de ces activités s’ajoutent à celles des pas. Si l’appareil a compté des pas pendant la séance, retire-les du total que tu saisis.';
+  var PAIRES_ACTIVITES = [['Q','R'],['U','V'],['X','Y'],['AA','AB']];
+  var ACTIVITES = PAIRES_ACTIVITES.flat();
+  var CONSIGNE_ACTIVITES = 'Saisis les pas hors séances déjà renseignées ici. Si ta montre ou ton téléphone a compté des pas pendant une séance, retire-les du total de pas que tu saisis.';
+  var SUIVI_QUOTIDIEN = ['I','P','AK','AL'];
+  function brut(d,j,col) {
+    var i = d.champs.findIndex(function (c) { return c.c === col; });
+    return i < 0 ? null : d.v[j][i];
+  }
+  function rempli(x) { return typeof x === 'number' ? Number.isFinite(x) : typeof x === 'string' ? x.trim() !== '' : x === true; }
+  function champRempli(c,d,j) {
+    var x = brut(d,j,c.c);
+    var duree = PAIRES_ACTIVITES.some(function (pair) { return pair[1] === c.c; });
+    return c.c === 'I' || duree ? Number(x) > 0 : rempli(x);
+  }
+  function statutChamp(c,d,j) {
+    if (c.l || c.s) return '';
+    var pair = PAIRES_ACTIVITES.find(function (p) { return p.includes(c.c); });
+    if (pair) {
+      if (!pair.some(function (col) { var x = d.champs.find(function (ch) { return ch.c === col; }); return x && champRempli(x,d,j); })) return 'na';
+      return 'obligatoire';
+    }
+    if (c.obligatoire === false) return 'facultatif';
+    return c.obligatoire === true || SUIVI_QUOTIDIEN.includes(c.c) ? 'obligatoire' : 'facultatif';
+  }
+  function suiviJour(d,j,esc) {
+    var champs = d.champs.filter(function (c) { return statutChamp(c,d,j) === 'obligatoire'; });
+    var manquants = champs.filter(function (c) { return !champRempli(c,d,j); });
+    var pas = d.pasActivites && d.pasActivites[j];
+    var doublon = pas && pas.requis && !pas.confirme;
+    if (manquants.length || doublon) {
+      var nombre = manquants.length + (doublon ? 1 : 0);
+      return '<h2>' + nombre + (nombre > 1 ? ' actions restantes' : ' action restante') + '</h2><div class="tk-actions">' +
+        manquants.map(function (c) { return '<button type="button" class="s" data-tk-champ="tk-' + c.c + '">' + esc(c.t) + '</button>'; }).join('') +
+        (doublon ? '<button type="button" class="s" data-tk-champ="tk-confirme">Vérifier mes pas</button>' : '') + '</div>';
+    }
+    var choisis = champs.concat(d.champs.filter(function (c) { return c.l && !c.kcal && /hydrat|sommeil/i.test(c.t); }));
+    var valeurs = choisis.map(function (c) {
+      var i = d.champs.indexOf(c), x = d.v[j][i], a = d.a[j][i];
+      if (!rempli(a) && !rempli(x)) return '';
+      return '<span>' + esc(c.t) + ' · <b>' + esc(a || (c.y === 'time' ? hhmm(x) : x)) + '</b></span>';
+    }).filter(Boolean).slice(0,6);
+    return '<h2>' + (champs.length ? 'Suivi du jour complété' : 'Suivi du jour') + '</h2>' +
+      (valeurs.length ? '<div class="tk-resume-val">' + valeurs.join('') + '</div>' : '<div class="lib">Les champs de la journée sont accessibles ci-dessous.</div>');
+  }
+  function badges(d,j) {
+    var pas = d.pasActivites && d.pasActivites[j];
+    return pas && pas.requis ? '<label class="tk-consigne" style="display:block"><input type="checkbox" id="tk-confirme"' +
+      (pas.confirme ? ' checked' : '') + '> Le total de pas exclut ceux de mes activités renseignées.<span class="tk-plan">Roadmap utilisera cette confirmation pour additionner les estimations.</span></label>' : '';
+  }
   var AIDES = {
     I: 'Pèse-toi le matin, à jeun, après être passé aux toilettes et idéalement à la même heure.',
     R: 'Indique uniquement les minutes effectuées en marche inclinée. La marche à plat est déjà comprise dans ton objectif de pas. La renseigner ici entraînerait un double comptage.'
@@ -82,7 +132,9 @@
     if (aideGroupe === 'tk-boissons' && c.y === 'bool') descriptions.push(aideGroupe);
     var attributs = ' id="' + id + '" data-c="' + c.c + '"' +
       (descriptions.length ? ' aria-describedby="' + descriptions.join(' ') + '"' : '');
-    var h = '<div class="tk-l' + ko + '" data-ligne="' + c.c + '"><label class="tk-n" for="' + id + '">' + esc((c.g === 'ÉCARTS ALIMENTAIRES' && /^quantit/i.test(c.t)) ? 'Aliment et quantité' : c.t) + u + '</label>';
+    var etat = statutChamp(c,d,j), manque = etat === 'obligatoire' && !champRempli(c,d,j);
+    var qualification = manque ? 'À renseigner' : etat === 'obligatoire' ? 'Obligatoire' : etat === 'na' ? 'Non applicable sans activité' : 'Facultatif';
+    var h = '<div class="tk-l' + ko + (manque ? ' manque' : '') + '" data-ligne="' + c.c + '"><label class="tk-n" for="' + id + '">' + esc((c.g === 'ÉCARTS ALIMENTAIRES' && /^quantit/i.test(c.t)) ? 'Aliment et quantité' : c.t) + u + '<span class="tk-plan">' + qualification + '</span></label>';
     if (c.y === 'bool') {
       var suite = d.champs.map(function (x, k) { return { x: x, k: k }; }).filter(function (o) { return o.x.s === c.c; });
       if (suite.length) {
@@ -98,7 +150,7 @@
       var ress = (c.g === 'RESSENTI' && c.n) ? (/[ée]nerg|motiv|sommeil/i.test(c.t) ? 'b' : 'm') : '';
       h += '<select' + attributs + (ress ? ' data-ress="' + ress + '" style="' + teinte(ress, cur) + '"' : '') + '><option value="">—</option>' + c.o.map(function (o) {
         var sel = c.y === 'time' ? minutes(o) === cur : o === cur;
-        return '<option value="' + esc(o) + '"' + (sel ? ' selected' : '') + '>' + esc(o) + '</option>';
+        return c.c === 'Q' && /^marche [àa] plat\b/i.test(o) && !sel ? '' : '<option value="' + esc(o) + '"' + (sel ? ' selected' : '') + '>' + esc(o) + '</option>';
       }).join('') + (c.y === 'list' && cur && c.o.indexOf(cur) < 0 ? '<option value="' + esc(cur) + '" selected disabled>' + esc(cur) + '</option>' : '') + '</select>';
     } else if (c.y === 'time') {
       h += '<input type="time"' + attributs + ' value="' + hhmm(raw) + '">';
@@ -126,6 +178,7 @@
       var jr = String(x.date || '').split('/')[0];
       return '<button data-j="' + i + '" class="' + (i === j ? 'on' : '') + '">' + esc(maj(x.nom).slice(0, 3)) + '<small>' + esc(jr) + '</small></button>';
     }).join('') + '</div>';
+    h += '<section class="card tk-jour-resume" id="tk-jour-resume">' + suiviJour(d,j,esc) + '</section>';
     var groupes = [], index = {};
     d.champs.forEach(function (c, i) {
       if (c.s) return; // case de suite : affichée avec la première
@@ -148,14 +201,54 @@
       var aide = consigne ? '<p class="tk-aide tk-consigne" id="' + idAide + '">' + esc(consigne) + '</p>' : '';
       h += '<details class="card tk-g" open><summary>' + esc(maj(G.g)) + '</summary>' + aide + G.items.map(function (x) {
         return champ(x.c, x.i, j, d, esc, idAide);
-      }).join('') + '</details>';
+      }).join('') + (G.items.some(function (x) { return x.c.c === 'P'; }) ? '<div id="tk-pas-etat">' + badges(d,j) + '</div>' : '') + '</details>';
     });
     if (!groupes.length) h += '<div class="vide">Aucun suivi actif pour le moment. Ton coach les ajoutera ici.</div>';
     v.innerHTML = h + '<p class="tk-note">Les cases grisées sont calculées automatiquement. Les suivis affichés sont ceux choisis par ton coach.</p>';
     liaison(v, esc, api);
   }
 
+  function lierResume(v, esc, api) {
+    v.querySelectorAll('[data-tk-champ]').forEach(function (b) { b.onclick = function () {
+      var cible = document.getElementById(b.dataset.tkChamp);
+      if (!cible) return;
+      var groupe = cible.closest('details'); if (groupe) groupe.open = true;
+      cible.scrollIntoView({ block:'center' }); cible.focus({ preventScroll:true });
+    }; });
+    var x = v.querySelector('#tk-confirme');
+    if (x) x.onchange = function () {
+      var d = T.data, j = T.j, p = d.pasActivites[j], confirme = x.checked;
+      x.disabled = true;
+      T.chaine = T.chaine.then(function () {
+        return api({ a:'tracking_pas_confirmer', sem:d.sem, j:j, signature:p.signature, confirme:confirme }).then(function (rep) {
+          if (T.data !== d || d.pasActivites[j].signature !== p.signature) return;
+          d.pasActivites[j].confirme = rep.confirme; sauve();
+          if (actif() && T.j === j) actualiserResume(v,esc,api);
+        }).catch(function (e) {
+          x.checked = p.confirme; x.disabled = false;
+          toast(ERREURS[e && e.err] || 'Impossible de confirmer les pas pour le moment.');
+          if (e && ERREURS[e.err]) charger(esc,api,true);
+        });
+      });
+    };
+  }
+  function actualiserResume(v, esc, api) {
+    var d = T.data, j = T.j, resume = v && v.querySelector('#tk-jour-resume'), pas = v && v.querySelector('#tk-pas-etat');
+    if (!d || !resume || !actif()) return;
+    resume.innerHTML = suiviJour(d,j,esc);
+    if (pas) pas.innerHTML = badges(d,j);
+    v.querySelectorAll('[data-ligne]').forEach(function (l) {
+      var c = d.champs.find(function (x) { return x.c === l.dataset.ligne; });
+      if (!c) return;
+      var etat = statutChamp(c,d,j), manque = etat === 'obligatoire' && !champRempli(c,d,j);
+      l.classList.toggle('manque',manque);
+      l.querySelector('.tk-plan').textContent = manque ? 'À renseigner' : etat === 'obligatoire' ? 'Obligatoire' : etat === 'na' ? 'Non applicable sans activité' : 'Facultatif';
+    });
+    lierResume(v,esc,api);
+  }
+
   function liaison(v, esc, api) {
+    lierResume(v,esc,api);
     var maj_ = v.querySelector('#tk-maj'); if (maj_) maj_.onclick = function () { charger(esc, api, true); };
     var rt = v.querySelector('#tk-retry'); if (rt) rt.onclick = function () { reessayer(esc, api); };
     v.querySelectorAll('[data-j]').forEach(function (b) { b.onclick = function () { T.j = +b.dataset.j; dessiner(v, esc, api); scrollTo(0, 0); }; });
@@ -174,9 +267,14 @@
     if (!T.data || !r) return;
     if (r.v) T.data.v[j] = r.v;
     if (r.a) T.data.a[j] = r.a;
+    if (r.pasActivites) {
+      if (!T.data.pasActivites) T.data.pasActivites = [];
+      T.data.pasActivites[j] = r.pasActivites;
+    }
     if (typeof r.poidsActivite === 'boolean') T.data.poidsActivite = r.poidsActivite;
     sauve();
     if (!actif() || T.j !== j) return;
+    actualiserResume(document.querySelector('#vue'),T.esc,T.api);
     T.data.champs.forEach(function (c, i) {
       if (!c.l) return;
       var el = document.querySelector('[data-ro="' + c.c + '"]');
@@ -203,7 +301,7 @@
         if (ERREURS[code]) {
           delete T.pend[cle];
           toast(ERREURS[code]);
-          if (code === 'SEMAINE' || code === 'PAUSE' || code === 'MASQUE' || code === 'VALEUR') charger(esc, api, true);
+          if (code === 'SEMAINE' || code === 'PAUSE' || code === 'MASQUE' || code === 'VALEUR' || code === 'MARCHE_PLATE') charger(esc, api, true);
         } else {
           var ligne = document.querySelector('[data-ligne="' + c + '"]'); if (ligne) ligne.classList.add('ko');
           toast('Non enregistré : vérifie ta connexion, la saisie sera renvoyée.');
@@ -249,6 +347,7 @@
   window.rendreTracking = function (v, api, esc) {
     window.__nkApi = api; T.esc = esc; T.api = api;
     T.charge = false;
+    if (T.data && T.data.jours) T.j = aujourdhui(T.data.jours); else T.j = null;
     dessiner(v, esc, api);
     charger(esc, api, true);
   };
