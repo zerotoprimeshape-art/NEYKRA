@@ -1,6 +1,6 @@
 // Cache de l'enveloppe de l'application (jamais des données client).
-var V = 'neykra-lot19';
-var FICHIERS = ['./', 'index.html', 'style.css?v=lot19', 'organisation.js?v=1', 'communaute.js?v=1', 'aujourdhui.js?v=1', 'app.js?v=lot19', 'evolution.js?v=evo3', 'photos.js?v=lot19', 'recap.js?v=rc1', 'messagerie.js?v=msg9', 'connaissances.json?v=k2', 'nutrition.js?v=nut1', 'plan.js?v=sup7', 'equiv.js?v=eq2', 'aliments.js?v=ali1', 'repas.js?v=lot19', 'recettes-partage.js?v=1', 'recettes.js?v=rcp6', 'tracking.js?v=lot19', 'roadmap.js?v=rm17', 'echauffement.js?v=ech1', 'envoi.js?v=env11', 'media.js?v=med13', 'config.js?v=cfg2', 'manifest.webmanifest', 'icon.svg'];
+var V = 'neykra-lot20';
+var FICHIERS = ['./', 'index.html', 'style.css?v=lot19', 'organisation.js?v=lot20', 'communaute.js?v=1', 'aujourdhui.js?v=lot20', 'app.js?v=lot20', 'evolution.js?v=evo3', 'photos.js?v=lot19', 'recap.js?v=rc1', 'messagerie.js?v=lot20', 'connaissances.json?v=k2', 'nutrition.js?v=nut1', 'plan.js?v=sup7', 'equiv.js?v=eq2', 'aliments.js?v=ali1', 'repas.js?v=lot19', 'recettes-partage.js?v=1', 'recettes.js?v=rcp6', 'tracking.js?v=lot19', 'roadmap.js?v=rm17', 'echauffement.js?v=ech1', 'envoi.js?v=env11', 'media.js?v=med13', 'config.js?v=cfg2', 'manifest.webmanifest', 'icon.svg'];
 self.addEventListener('install', function (e) { e.waitUntil(caches.open(V).then(function (c) { return c.addAll(FICHIERS.map(function (f) { return new Request(f, { cache: 'reload' }); })); })); self.skipWaiting(); });
 self.addEventListener('activate', function (e) { e.waitUntil(caches.keys().then(function (k) { return Promise.all(k.filter(function (x) { return x !== V; }).map(function (x) { return caches.delete(x); })); })); self.clients.claim(); });
 self.addEventListener('fetch', function (e) {

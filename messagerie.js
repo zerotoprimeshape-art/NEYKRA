@@ -1,4 +1,4 @@
-/* Onglet « Messages » : messages du jour (calculés sur l'appareil), bulle de non-lus et rappels essentiels. Aucun appel serveur. */
+/* Messages du jour, actions de suivi et rappels essentiels. */
 (function () {
   var CLE = 'nk_msg_vus';
   var TELEPHONES = {
@@ -67,31 +67,58 @@
   }
 
   var style = document.createElement('style');
-  style.textContent = '.msg-rappels summary{font-weight:700;font-size:16px;cursor:pointer}.msg-rappels ol{padding-left:22px}.msg-rappels li{margin:8px 0}.msg-rappels select{display:block;width:100%;min-height:44px;margin-top:6px;color:var(--txt);background:var(--card2);font-size:16px}.msg-photo-astuce{background:#1d344c;color:#f2f7fc;padding:10px 12px;border-radius:9px}.msg-photo-astuce strong{color:#b4dcff;font-weight:800}';
+  style.textContent = '.msg-actions{display:flex;flex-wrap:wrap;gap:8px}.msg-rappels summary{font-weight:700;font-size:16px;cursor:pointer}.msg-rappels ol{padding-left:22px}.msg-rappels li{margin:8px 0}.msg-rappels select{display:block;width:100%;min-height:44px;margin-top:6px;color:var(--txt);background:var(--card2);font-size:16px}.msg-photo-astuce{background:#1d344c;color:#f2f7fc;padding:10px 12px;border-radius:9px}.msg-photo-astuce strong{color:#b4dcff;font-weight:800}';
   document.head.appendChild(style);
 
   function vus() { try { return JSON.parse(localStorage.getItem(CLE) || '[]'); } catch (e) { return []; } }
   function jour(d) { return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); }
 
-  /* Samedi de la semaine en cours (le samedi précédent si on est dimanche), comme dans l'onglet Photos. */
-  function samediIso() { var d = new Date(), j = d.getDay(); d.setDate(d.getDate() + (j === 0 ? -1 : 6 - j)); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
-  /* Photos déjà envoyées cette semaine (liste mise en cache par l'onglet Photos). */
-  function photosFaites(sem) { try { var c = JSON.parse(localStorage.getItem('nk_ph') || '{}'), sa = samediIso(); return ['face','dos','profil','bras'].every(function(pose){return (c.liste || []).some(function(p){return (p.jalon===sem || (p.jalon==null && p.date===sa)) && p.pose===pose;});}); } catch (e) { return false; } }
+  var actionsDuJour = { date: '', items: [] };
 
-  /* Messages du jour : photos et mensurations (S8/16/24, vendredi et samedi), bilan (samedi), suivi du soir (après 20 h). */
-  function messages() {
-    var d = new Date(), j = d.getDay(), h = d.getHours(), k = jour(d), m = [];
-    var sem = parseInt(String((document.querySelector('#sem') || {}).textContent || '').replace(/\D/g, ''), 10);
-    if ((sem === 8 || sem === 16 || sem === 24) && (j === 5 || j === 6) && !photosFaites(sem)) {
-      m.push({ id: 'ph-' + sem + '-' + k, t: '📸📏 Photos et mensurations de la semaine ' + sem,
-        x: (j === 6 ? 'Dernier délai aujourd’hui. ' : 'À faire ce matin à jeun, après être passé aux toilettes, ou samedi au plus tard. ') + 'Ajoute ensuite tes photos dans l’onglet Photos.' });
-    }
-    if (j === 6) m.push({ id: 'bilan-' + k, t: '📝 C’est jour de bilan', x: 'Vérifie que tes journées de la semaine sont remplies, puis complète le questionnaire.', bilan: true });
-    var kn = contenuDuJour(); if (kn) m.push({ id: 'kn-' + k, t: kn.t, x: '', kn: kn });
-    if (h >= 20) m.push({ id: 'soir-' + k, t: '🌙 Ton suivi du jour', x: 'Avant de dormir, pense à compléter ton alimentation, tes pas et ton biofeedback du jour.' });
-    return m;
+  async function actionsSuivi(api, sem, date) {
+    var suivi = window.NK_AUJOURDHUI, jourSuivi = suivi.calendrier(date);
+    var samedi = jourSuivi.nom === 'samedi';
+    var jalon = [8, 16, 24].includes(sem) && (samedi || jourSuivi.nom === 'vendredi');
+    var soir = sem && jourSuivi.heure >= 20;
+    var sources = [];
+    if (samedi || jalon) sources.push('bilan');
+    if (jalon) sources.push('photo_liste');
+    if (soir) sources.push('repas', 'tracking');
+    var lectures = {};
+    await Promise.all(sources.map(function (a) {
+      return api({ a: a }, 18000).then(function (d) { lectures[a] = d; }).catch(function (e) {
+        if (a !== 'bilan' || !['BILAN_INDISPONIBLE', 'SEMAINE'].includes(e && e.err)) lectures[a] = null;
+      });
+    }));
+    return { ...calculerActionsSuivi(sem, jourSuivi, lectures), lectures: lectures, jour: jourSuivi };
   }
 
+  function calculerActionsSuivi(sem, j, lectures) {
+    var suivi = window.NK_AUJOURDHUI, samedi = j.nom === 'samedi';
+    var items = [], k = j.date, b = lectures.bilan;
+    var jalon = [8, 16, 24].includes(sem) && (samedi || j.nom === 'vendredi');
+    if (jalon) {
+      var physique = suivi.etatJalon(b, lectures.photo_liste, sem);
+      var liens = [];
+      if (physique.poses > 0) liens.push(['photos', 'Ajouter mes photos']);
+      if (physique.mesures > 0) liens.push(['mesures', 'Renseigner mes mensurations']);
+      if (liens.length) items.push({ id: 'ph-' + sem + '-' + k, t: 'Photos et mensurations · Semaine ' + sem,
+        x: samedi ? 'À compléter aujourd’hui.' : 'À compléter d’ici samedi.', liens: liens });
+    }
+    if (samedi && b && (!sem || sem === suivi.semaine(b.semaine)) && b.valide === false) {
+      items.push({ id: 'bilan-' + k, t: 'C’est jour de bilan',
+        x: 'Vérifie tes saisies de la semaine, puis complète le questionnaire.', liens: [['bilan', 'Accéder à mon bilan']] });
+    }
+    if (sem && j.heure >= 20) {
+      var repas = suivi.etatRepas(lectures.repas, j, sem);
+      var tracking = suivi.etatTracking(lectures.tracking, j, sem);
+      var liensSoir = [];
+      if (repas && !repas.valide) liensSoir.push(['repas', 'Compléter mes repas']);
+      if (tracking && tracking.nombre) liensSoir.push(['tracking', 'Renseigner mon Tracking']);
+      if (liensSoir.length) items.push({ id: 'soir-' + k, t: 'Ton suivi du jour', liens: liensSoir });
+    }
+    return { items: items, indisponible: Object.values(lectures).includes(null) };
+  }
 
   /* ---------- Contenu du jour (connaissances.json) : un contenu par jour, tiré au hasard pour chaque client, jamais répété avant d'avoir tout vu ---------- */
   var RUB = { 'Mindset': '🧠', 'Nutrition': '🥗', 'Entraînement': '🏋️', 'Sommeil': '😴', 'Corps': '🫀', 'Matériel': '🧰' };
@@ -193,7 +220,10 @@
 
   function badge() {
     var bt = document.querySelector('#tabs [data-t="messages"]'); if (!bt) return;
-    var v = vus(), n = messages().filter(function (x) { return v.indexOf(x.id) < 0; }).length, b = bt.querySelector('.bulle');
+    var v = vus(), date = jour(new Date()), kn = contenuDuJour();
+    var n = window.NK_AUJOURDHUI && actionsDuJour.date === window.NK_AUJOURDHUI.calendrier(new Date()).date ? actionsDuJour.items.filter(function (x) { return v.indexOf(x.id) < 0; }).length : 0;
+    if (kn && !v.includes('kn-' + date)) n++;
+    var b = bt.querySelector('.bulle');
     if (!n) { if (b) b.parentNode.removeChild(b); return; }
     if (!b) {
       b = document.createElement('span'); b.className = 'bulle';
@@ -205,21 +235,63 @@
 
   window.rendreMessagerie = function (v, api, esc, navigation) {
     if (api && !API) { API = api; chargerKn(api); }
-    var ms = messages(), h = '<h1>💬 Messages</h1>';
-    h += ms.length ? '<h2>Aujourd’hui</h2>' + ms.map(function (x) { if (x.kn) return carteKn(x.kn, esc); return '<div class="card" style="margin-bottom:10px"><b>' + esc(x.t) + '</b><p class="notes" style="margin:6px 0 0">' + esc(x.x) + '</p>' + (x.bilan ? boutonOnglet('bilan','Accéder à mon bilan') : '') + '</div>'; }).join('') : '<p class="notes">Aucun nouveau message.</p>';
+    var date = new Date(), k = jour(date), kn = contenuDuJour();
+    var h = '<h1>💬 Messages</h1><section data-msg-actions aria-label="À faire" aria-busy="true"><p class="notes" role="status">Vérification de tes actions…</p></section>';
+    if (kn) h += '<h2>Aujourd’hui</h2>' + carteKn(kn, esc);
     h += '<h2 style="margin-top:18px">Rappels essentiels</h2>';
     var video = navigation && /^[A-Za-z0-9_-]{11}$/.test(navigation.videoBilan || '') ? navigation.videoBilan : '';
     v.innerHTML = h + '<div class="msg-rappels">'+rappels(video)+'</div>';
-    v.querySelectorAll('[data-msg-onglet]').forEach(function (b) {
-      b.onclick = function () { if (navigation) navigation.naviguer(b.dataset.msgOnglet); };
+    v.querySelectorAll('.msg-rappels [data-msg-onglet]').forEach(function (b) {
+      b.onclick = function () { navigation.naviguer(b.dataset.msgOnglet); };
     });
+    function marquerVus(ids) {
+      var u = vus();
+      ids.forEach(function (id) { if (!u.includes(id)) u.push(id); });
+      lss(CLE, u.slice(-60));
+      badge();
+    }
+    var zone = v.querySelector('[data-msg-actions]');
+    function chargerActions() {
+      zone.setAttribute('aria-busy', 'true');
+      actionsSuivi(api, navigation.semaine, new Date()).then(function (suivi) {
+        if (!zone.isConnected || v.dataset.tab !== 'messages') return;
+        var items = suivi.items;
+        actionsDuJour = { date: suivi.jour.date, items: items };
+        zone.innerHTML = (items.length ? '<h2>À faire</h2>' + items.map(function (x) {
+          return '<article class="card"><strong>' + esc(x.t) + '</strong>' +
+            (x.x ? '<p class="notes">' + esc(x.x) + '</p>' : '') +
+            '<div class="msg-actions">' + x.liens.map(function (lien) {
+              return boutonOnglet(lien[0], lien[1]);
+            }).join('') + '</div></article>';
+        }).join('') : !kn && !suivi.indisponible ? '<p class="notes">Aucun nouveau message.</p>' : '') +
+          (suivi.indisponible ? '<p class="notes" role="status">Une partie de ton suivi est indisponible.</p><button class="s" type="button" data-msg-reessayer>Réessayer</button>' : '');
+        zone.querySelectorAll('[data-msg-onglet]').forEach(function (b) {
+          b.onclick = function () {
+            var action = b.dataset.msgOnglet;
+            navigation.naviguerSuivi(action, suivi.jour, suivi.lectures[action]);
+          };
+        });
+        var retry = zone.querySelector('[data-msg-reessayer]');
+        if (retry) retry.onclick = function () { retry.disabled = true; chargerActions(); };
+        zone.setAttribute('aria-busy', 'false');
+        marquerVus(items.map(function (x) { return x.id; }));
+      });
+    }
+    chargerActions();
     var select = v.querySelector('#msg-telephone');
     select.onchange = function () {
       var t = TELEPHONES[select.value], c = v.querySelector('#msg-camera');
       c.innerHTML = t ? '<ol><li>'+esc(t.camera)+'</li><li>'+esc(t.coupe)+'</li></ol><p><a href="'+esc(t.lien)+'" rel="noopener noreferrer" target="_blank">Voir l’aide du fabricant</a></p>' : '';
     };
-    try { var u = vus(); ms.forEach(function (x) { if (u.indexOf(x.id) < 0) u.push(x.id); }); localStorage.setItem(CLE, JSON.stringify(u.slice(-60))); } catch (e) {}
-    brancherQuiz(v, (ms.filter(function (x) { return x.kn; })[0] || {}).kn);
+    if (kn) marquerVus(['kn-' + k]);
+    brancherQuiz(v, kn);
+  };
+
+  window.nkMsgSuivi = function (suivi, sources, j) {
+    var lectures = {};
+    Object.keys(sources).forEach(function (a) { lectures[a] = sources[a].donnees; });
+    var etat = calculerActionsSuivi(window.NK_AUJOURDHUI.semaine(suivi.semaine), j, lectures);
+    actionsDuJour = { date: j.date, items: etat.items };
     badge();
   };
 

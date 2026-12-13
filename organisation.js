@@ -18,6 +18,9 @@
   };
   const argent = new Intl.NumberFormat('fr-FR',{style:'currency',currency:'EUR'});
   const euros = n => argent.format(n/100);
+  const calendrier = new Intl.DateTimeFormat('sv-SE', {timeZone:'Europe/Paris', year:'numeric', month:'2-digit', day:'2-digit'});
+  const parDate = (a,b) => (a.date||'9999').localeCompare(b.date||'9999');
+  const parEtat = (a,b) => Number(!!a.fait)-Number(!!b.fait) || parDate(a,b);
   const dateFr = s => new Intl.DateTimeFormat('fr-FR',{dateStyle:'long',timeZone:'UTC'}).format(new Date(s+'T12:00:00Z'));
   const apiOrg = (api,espace,op,args) => api(Object.assign({a:'organisation',espace,op},args));
   const messages = {
@@ -37,8 +40,39 @@
     racine.className='org';
     v.replaceChildren(racine);
     let espace='general', type='taches', items=[], active=false, attente=true, chargee=false, message='', revision=0, occupation=false;
-    const filtre = () => items.filter(x=>x.type===type).sort((a,b)=>
-      Number(!!a.fait)-Number(!!b.fait) || (a.date||'9999').localeCompare(b.date||'9999'));
+    const filtre = () => items.filter(x=>x.type===type).sort(parEtat);
+
+    function raccourci(x) {
+      return '<li><button class="s org-raccourci" type="button" data-modifier="'+esc(x.id)+'"'+
+        (attente||occupation?' disabled':'')+'><strong>'+esc(x.titre)+'</strong>'+
+        (x.date?'<time datetime="'+esc(x.date)+'">'+esc(dateFr(x.date))+'</time>':'')+'</button></li>';
+    }
+
+    function groupe(titre, liste, vide) {
+      return '<section><h3>'+titre+'</h3>'+(liste.length?'<ul>'+liste.map(raccourci).join('')+'</ul>':
+        '<p class="lib">'+vide+'</p>')+'</section>';
+    }
+
+    function apercu() {
+      const aujourd = calendrier.format(new Date());
+      const aFaire = items.filter(x=>!x.fait).sort(parDate);
+      if (espace==='general') {
+        const taches = aFaire.filter(x=>x.type==='taches');
+        return '<div class="card org-apercu">'+
+          groupe('Aujourd’hui',taches.filter(x=>x.date===aujourd),'Aucune tâche prévue aujourd’hui.')+
+          groupe('En retard',taches.filter(x=>x.date&&x.date<aujourd),'Aucune tâche en retard.')+
+          groupe('Achats à effectuer',aFaire.filter(x=>x.type==='achats'),'Aucun achat à effectuer.')+'</div>';
+      }
+      const echeance = aFaire.find(x=>x.type==='echeances'&&x.date>=aujourd);
+      const taches = aFaire.filter(x=>['prepa','sac','inscriptions'].includes(x.type)||
+        (x.type==='echeances'&&x.date<aujourd));
+      const dues = taches.filter(x=>x.date&&x.date<=aujourd);
+      const reste = solde(items.filter(x=>x.type==='depenses'));
+      return '<div class="card org-apercu">'+
+        groupe('Prochaine échéance',echeance?[echeance]:[],'Aucune échéance à venir.')+
+        groupe('Tâches prioritaires',dues.length?dues:taches.slice(0,3),'Aucune tâche en attente.')+
+        '<section><h3>Total restant à payer</h3><p class="org-solde">'+euros(reste.total-reste.paye)+'</p></section></div>';
+    }
 
     function dessiner() {
       if(!racine.isConnected)return;
@@ -50,7 +84,7 @@
       racine.innerHTML='<header class="org-entete"><h1>'+ (espace==='competition'?'Compétition':'Organisation')+'</h1>'+
         '<button class="s" type="button" data-actualiser'+(attente||occupation?' disabled':'')+'>Actualiser</button></header>'+
         vues+'<p class="lib" role="status">'+esc(message || (attente?'Chargement…':''))+'</p>'+
-        (chargee ? '<div class="org-categories" aria-label="Rubriques">'+categories+'</div><h2>'+r.nom+'</h2>'+
+        (chargee ? apercu()+'<div class="org-categories" aria-label="Rubriques">'+categories+'</div><h2>'+r.nom+'</h2>'+
         (type==='depenses'&&liste.length?budget(liste):'')+
         '<button class="p org-ajouter" type="button" data-ajout'+(attente||occupation?' disabled':'')+'>＋ '+r.ajout+'</button>'+
         (liste.length ? '<div class="org-liste">'+liste.map(carte).join('')+'</div>' : '<p class="lib">'+r.vide+'</p>') : '');
@@ -80,10 +114,13 @@
         if(suivant)suivant.focus({preventScroll:true});
       });
     }
+    function solde(liste) {
+      return liste.reduce((a,x)=>({total:a.total+x.montant,paye:a.paye+x.paye}),{total:0,paye:0});
+    }
     function budget(liste) {
-      const t=liste.reduce((a,x)=>[a[0]+x.montant,a[1]+x.paye],[0,0]);
-      return '<dl class="card org-budget"><div><dt>Total</dt><dd>'+euros(t[0])+'</dd></div>'+
-        '<div><dt>Payé</dt><dd>'+euros(t[1])+'</dd></div><div><dt>À payer</dt><dd>'+euros(t[0]-t[1])+'</dd></div></dl>';
+      const t=solde(liste);
+      return '<dl class="card org-budget"><div><dt>Total</dt><dd>'+euros(t.total)+'</dd></div>'+
+        '<div><dt>Payé</dt><dd>'+euros(t.paye)+'</dd></div><div><dt>À payer</dt><dd>'+euros(t.total-t.paye)+'</dd></div></dl>';
     }
     function carte(x) {
       const r=rubriques[x.type], faits=x.fait?1:0;
@@ -121,7 +158,7 @@
 
     function editeur(x) {
       if(attente||occupation)return;
-      const r=rubriques[type], prive=espace, categorie=type, id=x?x.id:crypto.randomUUID();
+      const categorie=x?x.type:type, r=rubriques[categorie], prive=espace, id=x?x.id:crypto.randomUUID();
       const d=document.createElement('dialog');
       const titre = x?'Modifier':r.ajout;
       d.className='org org-dialogue';
@@ -212,6 +249,7 @@
   const style=document.createElement('style');
   style.textContent='.org h1,.org h2,.org h3{margin:0}.org h2{margin:14px 0 8px}.org h3{font-size:17px;overflow-wrap:anywhere}.org-entete,.org-item-tete{display:flex;align-items:center;justify-content:space-between;gap:12px}'+
     '.org button,.org-coach button{min-height:44px}.org button[aria-pressed=true]{color:var(--acc2);border-color:var(--acc);background:var(--slate)}.org-vues,.org-categories,.org-actions{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.org-vues button{flex:1}.org-ajouter{width:100%;margin-bottom:10px}'+
+    '.org-apercu{display:grid;gap:12px}.org-apercu section+section{padding-top:10px;border-top:1px solid var(--line)}.org-apercu ul{list-style:none;padding:0;margin:6px 0 0}.org-apercu li+li{margin-top:5px}.org-apercu p{margin:5px 0 0}.org-raccourci{width:100%;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;text-align:left;gap:4px 12px}.org-raccourci time{color:var(--mut);font-size:13px}.org-solde{font-size:22px;font-weight:800}'+
     '.org-item p{margin:8px 0}.org-item h3{flex:1;min-width:0}.org-note{white-space:pre-wrap;overflow-wrap:anywhere}.org-case{display:flex!important;align-items:center;gap:10px;min-height:44px}.org-case input{width:20px!important;height:20px;min-height:0!important;accent-color:var(--acc);flex:none}.org-budget{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.org-budget dt{color:var(--mut);font-size:13px}.org-budget dd{margin:4px 0 0;font-weight:800;overflow-wrap:anywhere}'+
     '.org-dialogue{box-sizing:border-box;width:min(100%,520px);max-width:100%;margin:auto auto 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom));max-height:90dvh;overflow:auto;background:var(--card);color:var(--txt);border:1px solid var(--line);border-radius:18px 18px 0 0}.org-dialogue::backdrop{background:#000a}.org-dialogue label{display:block;margin:10px 0}.org-dialogue input:not([type=checkbox]),.org-dialogue textarea{box-sizing:border-box;width:100%;min-height:44px;margin-top:4px;padding:8px 10px;font-size:16px;color-scheme:dark}';
   document.head.append(style);

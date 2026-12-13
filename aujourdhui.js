@@ -17,7 +17,7 @@
       nom: parts.find(function (p) { return p.type === 'weekday'; }).value,
       date: dateParis.format(maintenant),
       jour: Number(parts.find(function (p) { return p.type === 'day'; }).value),
-      heure: Number(heureParis.format(maintenant))
+      heure: Number(heureParis.formatToParts(maintenant).find(function (p) { return p.type === 'hour'; }).value)
     };
   }
 
@@ -153,11 +153,14 @@
       if (reessayer) reessayer.onclick = contexte.actualiser;
     }
     rendre();
-    sources.forEach(function (a) {
-      lire({ a: a }).then(function (donnees) { lectures[a] = { donnees: donnees }; })
+    Promise.all(sources.map(function (a) {
+      return lire({ a: a }).then(function (donnees) { lectures[a] = { donnees: donnees }; })
         .catch(function (e) { lectures[a] = { erreur: e && e.err || 'RESEAU' }; }).finally(rendre);
+    })).then(function () {
+      if (rendu === montage && liste.isConnected && contexte.notifier) contexte.notifier(suivi, lectures, jour);
     });
   }
 
-  window.NK_AUJOURDHUI = { ouvrir: ouvrir, indiceJour: indiceJour };
+  window.NK_AUJOURDHUI = { ouvrir: ouvrir, calendrier: calendrier, semaine: semaine, indiceJour: indiceJour,
+    etatRepas: etatRepas, etatTracking: etatTracking, etatJalon: etatJalon };
 })();
