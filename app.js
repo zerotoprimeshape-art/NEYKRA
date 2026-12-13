@@ -136,7 +136,7 @@
     if (S.tab === 'plan') return window.rendrePlan ? window.rendrePlan(v, api, esc) : null;
     if (S.tab === 'repas') return window.rendreRepas ? window.rendreRepas(v, api, esc) : null;
     if (S.tab === 'tracking') return window.rendreTracking ? window.rendreTracking(v, api, esc) : null;
-    if (S.tab === 'messages') return window.rendreMessagerie ? window.rendreMessagerie(v, api, esc) : null;
+    if (S.tab === 'messages') return window.rendreMessagerie ? window.rendreMessagerie(v, api, esc, { naviguer: ouvrirOnglet, videoBilan: ytId(window.NK_VIDEO_BILAN || '') }) : null;
     if (S.tab === 'roadmap') return window.rendreRoadmap ? window.rendreRoadmap(v, api, esc) : null;
     if (S.tab === 'evolution') return window.rendreEvolution ? window.rendreEvolution(v, api, esc) : null;
     if (S.tab === 'photos') return window.rendrePhotos ? window.rendrePhotos(v, api, esc) : null;
@@ -449,15 +449,31 @@
   function signalerBilan() {
     if (S.bilan || S.bilanEnCours) return;
     S.bilanEnCours = true;
+    S.bilanErreur = '';
     api({ a: 'bilan' }).then(function (j) {
       S.bilan = j;
       $('[data-t="bilan"]').hidden = false;
-    }).catch(function () {}).finally(function () { S.bilanEnCours = false; });
+    }).catch(function (e) {
+      S.bilanErreur = e && e.err === 'BILAN_INDISPONIBLE'
+        ? 'Ton bilan n’est pas encore accessible. Contacte ton coach si besoin.'
+        : 'Impossible de charger ton bilan pour le moment.';
+    }).finally(function () {
+      S.bilanEnCours = false;
+      if (S.tab === 'bilan') rendre();
+    });
   }
 
   function rendreBilan(v) {
     var b = S.bilan;
-    if (!b) return;
+    if (!b) {
+      if (!S.bilanErreur) signalerBilan();
+      v.innerHTML = '<h1>📝 Bilan hebdomadaire</h1><p class="notes" role="status">' +
+        esc(S.bilanErreur || 'Chargement de ton bilan…') + '</p>' +
+        (S.bilanErreur ? '<button class="s" id="bilan-reessayer" type="button">Réessayer</button>' : '');
+      var reessayer = v.querySelector('#bilan-reessayer');
+      if (reessayer) reessayer.onclick = function () { signalerBilan(); rendreBilan(v); };
+      return;
+    }
     var html = '<h1>📝 Bilan hebdomadaire</h1>' + (b.valide ? '<p class="pill" style="background:rgba(34,197,94,.16);color:#4ade80;border:1px solid #22c55e">✅ Terminé · semaine ' + esc(b.semaine) + '</p><p class="notes">Ton bilan est envoyé à ton coach. Les questions se rouvriront à la prochaine semaine.</p><details><summary>Revoir mes réponses</summary>' : '<p class="pill" style="background:rgba(245,158,11,.16);color:#fbbf24;border:1px solid #f59e0b">⏳ À faire · semaine ' + esc(b.semaine) + '</p>') + '<form id="bilan-form">';
     var disabled = b.valide || S.bilanSauvegarde ? ' disabled' : '';
     b.questions.forEach(function (q, i) {
@@ -622,13 +638,16 @@
   $('#cr-plus').onclick = function () { CR.fin = Math.max(CR.fin, Date.now()) + 15000; $('#chrono').classList.remove('fin'); clearInterval(CR.iv); CR.iv = setInterval(tic, 250); tic(); };
 
   /* ---------- Onglets ---------- */
-  document.querySelectorAll('#tabs button').forEach(function (b) { b.onclick = function () {
-    S.tab = b.dataset.t; rendre(); scrollTo(0, 0);
-    if (TOKEN && S.etat && (S.tab === 'seance' || S.tab === 'logbook')) charger(false);
-  }; });
+  function ouvrirOnglet(onglet) {
+    if (!Array.prototype.some.call(document.querySelectorAll('#tabs button'), function (b) { return b.dataset.t === onglet; })) return;
+    S.tab = onglet; rendre(); scrollTo(0, 0);
+    if (TOKEN && S.etat && (onglet === 'seance' || onglet === 'logbook')) charger(false);
+  }
+  document.querySelectorAll('#tabs button').forEach(function (b) {
+    b.onclick = function () { ouvrirOnglet(b.dataset.t); };
+  });
   document.addEventListener('visibilitychange', function () { if (!document.hidden) { tic(); vider(); if (TOKEN && S.etat && (S.tab === 'seance' || S.tab === 'logbook')) charger(false); } });
 
-  $('[data-t="medias"]').innerHTML = '<span class="ic">🎥</span>Corrections';
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {});
   setTimeout(function () { if (window.nkMsgInit) window.nkMsgInit(api); }, 0);
   charger(false);

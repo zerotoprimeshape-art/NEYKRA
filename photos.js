@@ -5,7 +5,7 @@
   var MOIS = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
   var FONT = '"Barlow Condensed","Arial Narrow","Roboto Condensed",Impact,sans-serif';
   var CLE = 'nk_ph', CLE_T = 'nk_ph_titre';
-  var P = { liste: null, mes: null, prenom: '', f: null, a: '', b: '', titre: '', fmt: 'carrousel', cadre: 'remplir', vis: [], occupe: false, msg: '' };
+  var P = { liste: null, vides: [], revision: 0, lecture: 0, mes: null, prenom: '', f: null, a: '', b: '', titre: '', fmt: 'carrousel', cadre: 'remplir', vis: [], occupe: false, msg: '' };
   var R = { v: null, api: null, esc: null };
   var LOGO = null;
   // Logo NEYKRA + devise (PNG blanc transparent, fourni par Jérôme) : logotype en haut, devise en dessous.
@@ -17,6 +17,7 @@
     '.ph-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.ph-grid figure{margin:0;position:relative}' +
     '.ph-th{display:block;width:100%;min-height:160px;height:auto;object-fit:contain;border-radius:8px;background:var(--card2)}' +
     '.ph-vide{aspect-ratio:3/4;border-radius:8px;border:1px dashed var(--line);display:grid;place-items:center;color:var(--mut);font-size:12px}' +
+    '.ph-remplacement{display:grid;place-items:center;align-content:center;gap:4px;width:100%;min-height:44px;aspect-ratio:3/4;padding:3px;border-radius:8px;border:1px dashed #6684a4;background:var(--card2);color:var(--acc2);text-align:center;font:700 11px var(--font);cursor:pointer}.ph-remplacement span{font-size:21px;line-height:1}.ph-remplacement:disabled{opacity:.55}.ph-remplacement:focus-visible{outline:2px solid var(--acc2);outline-offset:2px}' +
     '.ph-grid figcaption{font-size:11px;color:var(--mut);text-align:center;margin-top:3px;line-height:1.2}' +
     '.ph-x{position:absolute;top:3px;right:3px;width:30px;height:30px;border-radius:50%;border:0;background:rgba(0,0,0,.7);color:#fff;font-size:16px;line-height:1;padding:0}' +
     '.ph-msg{min-height:20px;font-size:14px;color:var(--acc2);margin:10px 0 0}' +
@@ -27,7 +28,7 @@
     '.ph-ups{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0 4px}.ph-up{display:grid;place-items:center;min-height:58px;border-radius:12px;background:#14171b;border:1px dashed #3a414a;color:#8a939d;font:600 15px var(--font);text-align:center;padding:8px;cursor:pointer}.ph-up.ok{background:rgba(34,197,94,.14);border:2px solid #22c55e;color:#4ade80}.ph-dt{display:block;width:100%;max-width:100%;min-width:0;box-sizing:border-box;-webkit-appearance:none;appearance:none;min-height:44px;padding:8px 12px;color:var(--txt);background:var(--card2);border:1px solid var(--line);border-radius:12px;font:600 16px var(--font);color-scheme:dark}.ph-cr{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px}.ph-cp{font-size:13px;font-weight:700;color:var(--txt);margin-top:14px}.ph-grid figure{position:relative}' +
     '.ph-sel{width:100%;min-width:0;min-height:44px;padding:8px 12px;color:var(--txt);background:var(--card2);border:1px solid var(--line);border-radius:12px;font:600 16px var(--font);color-scheme:dark}';
   document.head.appendChild(st);
-  try { var c0 = JSON.parse(localStorage.getItem(CLE) || 'null'); if (c0) { P.liste = c0.liste; P.prenom = c0.prenom || ''; } } catch (e) {}
+  try { var c0 = JSON.parse(localStorage.getItem(CLE) || 'null'); if (c0) { P.liste = c0.liste; P.vides = c0.vides || []; P.prenom = c0.prenom || ''; } } catch (e) {}
   try { P.mes = JSON.parse(localStorage.getItem('nk_ph_mes') || 'null'); } catch (e) {}
   try { P.titre = JSON.parse(localStorage.getItem(CLE_T) || '""') || ''; } catch (e) {}
 
@@ -45,17 +46,28 @@
     if (d === 0) return 'Poids stable en ' + dur;
     return (d < 0 ? '- ' : '+ ') + Math.abs(d).toFixed(1).replace('.', ',') + ' kg en ' + dur;
   }
-  function groupes() {
+  function groupes(inclureVides) {
     var g = {};
+    if (inclureVides) P.vides.forEach(function (p) {
+      if (/^\d{4}-\d{2}-\d{2}$/.test(p.date)) g[p.date] = { date: p.date, poses: {}, poids: p.poids ?? null, jalon: p.jalon };
+    });
     (P.liste || []).forEach(function (p) {
-      var o = g[p.date] || (g[p.date] = { date: p.date, poses: {}, poids: null });
+      var o = g[p.date] || (g[p.date] = { date: p.date, poses: {}, poids: null, jalon: p.jalon });
       o.poses[p.pose] = p;
+      if (p.jalon != null) o.jalon = p.jalon;
       if (p.poids != null && o.poids == null) o.poids = p.poids;
     });
     return Object.keys(g).sort().map(function (k) { return g[k]; });
   }
-  function semLib(date) { var G = groupes(); return 'Semaine ' + (G.length ? Math.max(0, Math.round((Date.parse(date) - Date.parse(G[0].date)) / 6048e5)) : 0); }
-  function groupe(date) { return groupes().filter(function (g) { return g.date === date; })[0]; }
+  function semLib(g) {
+    if (g.jalon != null) return 'Semaine ' + g.jalon;
+    var premier = groupes(true)[0];
+    return premier ? 'Semaine ' + Math.max(0, Math.round((Date.parse(g.date)-Date.parse(premier.date))/6048e5)) : '';
+  }
+  function groupe(date) { return groupes().find(function (g) { return g.date === date; }); }
+  function cachePhotos() {
+    try { localStorage.setItem(CLE, JSON.stringify({ liste:P.liste, vides:P.vides, prenom:P.prenom })); } catch (e) {}
+  }
   function msg(t) { P.msg = t; if (R.v) Array.prototype.forEach.call(R.v.querySelectorAll('.ph-msg'), function (e) { e.textContent = t; }); }
   function actif() { var b = document.querySelector('#tabs button.on'); return b && b.dataset.t === 'photos'; }
 
@@ -271,31 +283,54 @@
 
   /* ---------- Actions ---------- */
   function rafraichir() {
+    var revision = P.revision, lecture = ++P.lecture;
     return R.api({ a: 'photo_liste' }).then(function (r) {
-      P.liste = r.photos || []; P.prenom = r.prenom || P.prenom;
-      try { localStorage.setItem(CLE, JSON.stringify({ liste: P.liste, prenom: P.prenom })); } catch (e) {}
+      if (revision !== P.revision || lecture !== P.lecture) return;
+      P.liste = r.photos || [];
+      if (Array.isArray(r.vides)) P.vides = r.vides;
+      P.prenom = r.prenom || P.prenom;
+      cachePhotos();
       if (actif()) dessiner();
     });
   }
-  function envoyer(f, pose0) {
+  function envoyer(f, cible) {
     if (P.occupe) return;
-    var pose = pose0 || P.f.pose, date = P.f.date, ps = String(P.f.poids || '').replace(',', '.').trim(), poids = ps === '' ? '' : Number(ps);
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return msg('Choisis une date.');
+    var pose = cible.pose, date = cible.date, ps = String(cible.poids ?? '').replace(',', '.').trim(), poids = ps === '' ? '' : Number(ps);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !POSES.some(function (p) { return p[0] === pose; })) return msg('Emplacement photo inconnu.');
     if (poids !== '' && !(poids >= 25 && poids <= 400)) return msg('Poids : entre 25 et 400 kg.');
     P.occupe = true; msg('Envoi de la photo…');
     reduire(f).then(function (d) { return R.api({ a: 'photo_ajout', pose: pose, date: date, poids: poids, data: d }); })
-      .then(function () {
-        var nom = POSES.filter(function (p) { return p[0] === pose; })[0][1]; P.ok = P.ok || {}; P.ok[pose + '|' + date] = 1; P.msg = nom + ' enregistrée ✓';
-        return rafraichir();
+      .then(function (r) {
+        var nom = POSES.find(function (p) { return p[0] === pose; })[1];
+        var semaine = /^OK S(\d+)$/.exec(r.classeur || '');
+        P.revision++;
+        if (r.id) {
+          P.liste = (P.liste || []).filter(function(p){return p.pose !== pose || p.date !== date;});
+          P.liste.push({ id:r.id, pose:pose, date:date, poids:poids===''?null:poids, jalon:semaine ? +semaine[1] : cible.jalon });
+          P.vides = P.vides.filter(function(p){return p.date!==date;});
+          cachePhotos();
+        }
+        P.msg = nom + ' enregistrée ✓';
+        if (cible.jalon != null && !semaine && r.classeur) P.msg += ' L’ajout dans le classeur reste à vérifier.';
       })
       .catch(function (e) { P.msg = 'Envoi impossible' + (e && e.err ? ' (' + e.err + ')' : '') + '. Réessaie.'; })
-      .then(function () { P.occupe = false; if (actif()) dessiner(); });
+      .finally(function () { P.occupe = false; if (actif()) dessiner(); });
   }
   function supprimer(id) {
-    if (!window.confirm('Supprimer cette photo ?')) return;
-    msg('Suppression…');
-    R.api({ a: 'photo_suppr', id: id }).then(function () { bdSuppr(id); bdSuppr(id + 't'); bdSuppr(id + 't8'); P.msg = ''; return rafraichir(); })
-      .catch(function () { msg('Suppression impossible.'); });
+    var photo = (P.liste || []).find(function(p){return p.id===id;});
+    if (P.occupe || !photo || !window.confirm('Supprimer cette photo ?')) return;
+    P.occupe = true; msg('Suppression…');
+    R.api({ a: 'photo_suppr', id: id }).then(function (r) {
+      bdSuppr(id); bdSuppr(id + 't'); bdSuppr(id + 't8');
+      P.revision++;
+      var g = groupe(photo.date), vide = r.emplacement || { date:photo.date, poids:g && g.poids, jalon:photo.jalon };
+      P.vides = P.vides.filter(function(x){return x.date!==photo.date;}).concat(vide);
+      P.liste = (P.liste || []).filter(function(x){return x.id!==id;});
+      cachePhotos();
+      P.msg = 'Photo supprimée. Tu peux ajouter sa remplaçante.';
+      P.focus = 'ph-ajout-'+photo.date+'-'+photo.pose;
+    }).catch(function () { P.msg = 'Suppression impossible. Réessaie.'; })
+      .finally(function () { P.occupe = false; if (actif()) dessiner(); });
   }
   function generer() {
     var ga = groupe(P.a), gb = groupe(P.b);
@@ -377,7 +412,7 @@
 
   /* ---------- Affichage ---------- */
   function dessiner() {
-    var v = R.v, esc = R.esc, G = groupes(), d = G.slice().reverse();
+    var v = R.v, esc = R.esc, G = groupes(), d = groupes(true).reverse();
     if (!P.f) P.f = { pose: 'face', date: samedi(), poids: '' };
     P.f.date = samedi();
     if (!P.f.touche) { var pa = poidsAuto(); P.f.poids = pa ? pa.t : ''; P.f.src = pa ? pa.s : ''; }
@@ -392,7 +427,7 @@
       return '<div class="pause" style="margin:8px 0 12px">📸📏 <b>Photos et mensurations de la semaine ' + n + '</b> : ' + (j === 6 ? 'dernier délai aujourd’hui (samedi). ' : 'à faire aujourd’hui (vendredi) ou demain au plus tard. ') + 'Fais-les à jeun, après être passé aux toilettes, puis ajoute tes photos dans l’onglet Photos.</div>';
     };
     var h = '<h1>📸 Photos</h1>' + window.nkBandeau((document.querySelector('#sem') || {}).textContent);
-    var okP = function (p) { var g = groupe(P.f.date); return (g && g.poses[p]) || (P.ok && P.ok[p + '|' + P.f.date]); };
+    var okP = function (p) { var g = groupe(P.f.date); return g && g.poses[p]; };
     h += '<div class="card"><h2>📤 Ajouter mes photos</h2><p class="notes">Corps entier et visage visibles, même lumière et même distance à chaque bilan. Place le téléphone à hauteur de ton nombril.</p><p class="notes">Astuce : plus simple qu’un minuteur, filme une courte vidéo de toi, puis dans ta galerie mets-la en pause sur la bonne image et fais une capture d’écran. Touche ensuite une pose pour choisir la photo.</p>' +
       '<p class="notes" style="margin-bottom:10px"><b>Date des photos :</b> samedi ' + esc(dateCourte(P.f.date)) + '</p>' +
       '<label class="f"><span>Poids du jour en kg (facultatif)</span><input id="ph-poids" inputmode="decimal" value="' + esc(P.f.poids) + '"></label>' +
@@ -401,16 +436,19 @@
     h += '<div class="card"><h2>🖼️ Mes photos</h2>' + tableMes(esc);
     if (!d.length) h += '<p class="notes">Aucune photo pour l’instant : ajoute tes 4 photos ci-dessus.</p>';
     d.forEach(function (g) {
-      h += '<div class="ph-g"><div class="ph-gt"><b>' + esc((G.length > 1 ? semLib(g.date) + ' · ' : '') + dateCourte(g.date)) + '</b><span>' + (g.poids != null ? esc(kg(g.poids)) + ' kg' : '') + '</span></div><div class="ph-grid">';
+      h += '<div class="ph-g"><div class="ph-gt"><b>' + esc((d.length > 1 || g.jalon != null ? semLib(g) + ' · ' : '') + dateCourte(g.date)) + '</b><span>' + (g.poids != null ? esc(kg(g.poids)) + ' kg' : '') + '</span></div><div class="ph-grid">';
       POSES.forEach(function (p) {
         var ph = g.poses[p[0]];
-        h += '<figure>' + (ph ? '<img class="ph-th" data-id="' + esc(ph.id) + '" alt="' + esc(p[1]) + '" src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw=="><button class="ph-x" data-sup="' + esc(ph.id) + '" aria-label="Supprimer">✕</button>' : '<div class="ph-vide">—</div>') + '<figcaption>' + esc(p[1]) + '</figcaption></figure>';
+        var cle = 'ph-ajout-'+g.date+'-'+p[0];
+        var vide = '<button type="button" class="ph-remplacement" id="'+esc(cle)+'" data-ajouter aria-label="Ajouter une photo : '+esc(p[1]+' · '+semLib(g)+' · '+dateCourte(g.date))+'"'+(P.occupe?' disabled':'')+'><span aria-hidden="true">＋</span>Ajouter</button>'+
+          '<input type="file" accept="image/*" hidden data-pose="'+p[0]+'" data-date="'+esc(g.date)+'" data-poids="'+esc(g.poids)+'" data-jalon="'+esc(g.jalon)+'"'+(P.occupe?' disabled':'')+'>';
+        h += '<figure>' + (ph ? '<img class="ph-th" data-id="' + esc(ph.id) + '" alt="' + esc(p[1]) + '" src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw=="><button class="ph-x" data-sup="' + esc(ph.id) + '" aria-label="Supprimer la photo : ' + esc(p[1]) + '">✕</button>' : vide) + '<figcaption>' + esc(p[1]) + '</figcaption></figure>';
       });
       h += '</div></div>';
     });
     h += '</div>';
     if (G.length >= 2) {
-      var opt = function (sel) { return G.map(function (g) { return '<option value="' + g.date + '"' + (sel === g.date ? ' selected' : '') + '>' + esc(semLib(g.date) + ' · ' + dateCourte(g.date)) + (g.poids != null ? ' · ' + esc(kg(g.poids)) + ' kg' : '') + '</option>'; }).join(''); };
+      var opt = function (sel) { return G.map(function (g) { return '<option value="' + g.date + '"' + (sel === g.date ? ' selected' : '') + '>' + esc(semLib(g) + ' · ' + dateCourte(g.date)) + (g.poids != null ? ' · ' + esc(kg(g.poids)) + ' kg' : '') + '</option>'; }).join(''); };
       var ga = groupe(P.a), gb = groupe(P.b);
       h += '<div class="card"><h2>🔍 Comparer mon évolution</h2>' +
         '<label class="log-choix"><span>Avant</span><select id="ph-a">' + opt(P.a) + '</select></label>' +
@@ -427,7 +465,18 @@
     v.innerHTML = h;
     var $ = function (s) { return v.querySelector(s); };
     $('#ph-poids').oninput = function () { P.f.poids = this.value; P.f.touche = true; };
-    Array.prototype.forEach.call(v.querySelectorAll('input[data-pose]'), function (inp) { inp.onchange = function () { var f = this.files && this.files[0]; if (f) envoyer(f, this.dataset.pose); }; });
+    v.querySelectorAll('[data-ajouter]').forEach(function (btn) { btn.onclick = function () { btn.nextElementSibling.click(); }; });
+    v.querySelectorAll('input[data-pose]').forEach(function (inp) {
+      inp.onchange = function () {
+        var f = inp.files && inp.files[0];
+        if (!f) return;
+        var d = inp.dataset;
+        var cible = d.date ? {pose:d.pose,date:d.date,poids:d.poids,jalon:d.jalon !== '' ? Number(d.jalon) : null}
+          : {pose:d.pose,date:P.f.date,poids:P.f.poids};
+        envoyer(f,cible);
+      };
+    });
+    if (P.focus) { var focus = document.getElementById(P.focus); if (focus) focus.focus({preventScroll:true}); P.focus = ''; }
     if ($('#ph-a')) {
       $('#ph-a').onchange = function () { P.a = this.value; dessiner(); };
       $('#ph-b').onchange = function () { P.b = this.value; dessiner(); };

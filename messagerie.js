@@ -1,27 +1,74 @@
 /* Onglet « Messages » : messages du jour (calculés sur l'appareil), bulle de non-lus et rappels essentiels. Aucun appel serveur. */
 (function () {
   var CLE = 'nk_msg_vus';
-  var RAPPELS = [
-    ['📝', 'Ton bilan', [
-      'Ton bilan se fait chaque samedi.',
-      'Avant, remplis chaque jour ton suivi : entraînement, alimentation, poids, pas, sommeil et biofeedback.',
-      'Le jour du bilan, ouvre l’onglet Bilan et réponds aux questions.'
-    ]],
-    ['🎥', 'Vidéos d’exécution', [
-      'Filme en 1080p HD à 30 i/s : Réglages › Caméra › Enregistrer une vidéo.',
-      'Rogne la vidéo dans ta galerie (Photos › Modifier) avant de l’envoyer.',
-      'Envoie-la depuis l’onglet Corrections, avec « Envoyer une vidéo à mon coach ».'
-    ]],
-    ['📸', 'Photos et mensurations (semaines 8, 16 et 24)', [
-      'Fais-les le vendredi matin, à jeun, après être passé aux toilettes. Si tu oublies, fais-les le samedi : c’est le dernier délai.',
-      'Même endroit, devant un mur ou un rideau uni, même lumière, même distance, téléphone à hauteur de nombril.',
-      'Filme une courte vidéo, puis capture les images dans ta galerie, sans les rogner.',
-      'Note tes mensurations dans les notes de ton téléphone pour les reporter le jour du bilan.'
-    ]],
-    ['⭐', 'Partage tes victoires', [
-      'Un pantalon qui flotte, un repas, une vidéo dont tu es fier : tague @neykra_coaching sur Instagram, avec une petite annotation. Je pourrai le partager en story.'
-    ]]
-  ];
+  var TELEPHONES = {
+    apple: {
+      nom: 'Apple / iPhone',
+      camera: 'Dans Réglages, ouvre Appareil photo (parfois Caméra), puis Enregistrer une vidéo. Choisis 1080p HD à 30 i/s. Selon le modèle, tu peux aussi régler la qualité dans le mode Vidéo.',
+      coupe: 'Dans Photos, ouvre la vidéo, touche Modifier (ou l’icône des réglages), puis déplace les deux extrémités de la bande vidéo. Touche OK, puis choisis Enregistrer comme nouvelle vidéo si cette option est proposée.',
+      lien: 'https://support.apple.com/fr-fr/guide/iphone/iph61f49e4bb/ios'
+    },
+    samsung: {
+      nom: 'Samsung',
+      camera: 'Ouvre Appareil photo › Vidéo. Dans les commandes de prise de vue, touche la qualité vidéo et choisis FHD 30. Selon One UI, la commande est visible dans la barre ou dans les réglages rapides.',
+      coupe: 'Dans Galerie, ouvre la vidéo, touche le crayon, puis déplace les poignées de début et de fin. Enregistre ou choisis Enregistrer une copie si disponible.',
+      lien: 'https://www.samsung.com/us/support/answer/ANS10003229/'
+    },
+    xiaomi: {
+      nom: 'Xiaomi / Redmi / POCO',
+      camera: 'Ouvre Appareil photo › Vidéo. Touche 1080p ou ouvre le menu en haut, puis Résolution. Sélectionne 1080p et 30 i/s si la cadence est réglable. L’emplacement varie selon MIUI, HyperOS et le modèle.',
+      coupe: 'Dans Galerie, cherche Modifier et Raccourcir. Si ta galerie ne le propose pas, ouvre la vidéo dans Google Photos et déplace les poignées de découpage, puis enregistre.',
+      lien: 'https://www.mi.com/uk/support/faq/details/KA-503611/'
+    },
+    pixel: {
+      nom: 'Google Pixel',
+      camera: 'Ouvre Appareil photo Pixel › Vidéo, puis les réglages vidéo (en bas à gauche sur les versions récentes). Choisis Full HD / 1080p et 30 i/s. Sur les anciennes versions, cherche les réglages en haut.',
+      coupe: 'Dans Google Photos, ouvre la vidéo, déplace les poignées de découpage et appuie sur Enregistrer ou Enregistrer une copie, selon la version.',
+      lien: 'https://support.google.com/pixelcamera/answer/7064897?hl=fr'
+    },
+    android: {
+      nom: 'Autres appareils Android',
+      camera: 'Ouvre Appareil photo › Vidéo et cherche Résolution, Qualité ou Taille vidéo. Choisis FHD / 1080p et 30 i/s si ces options existent. Sur certains modèles la cadence est automatique.',
+      coupe: 'Dans la Galerie, touche Modifier ou le crayon et raccourcis la vidéo. Si nécessaire, utilise Google Photos, avec les poignées de découpage, puis Enregistrer.',
+      lien: 'https://support.google.com/photos/answer/10729480?co=GENIE.Platform%3DAndroid&hl=fr'
+    }
+  };
+
+  function boutonOnglet(onglet, texte) {
+    return '<button type="button" class="s" style="min-height:44px;margin-top:8px" data-msg-onglet="'+onglet+'">'+texte+'</button>';
+  }
+  function rappels(video) {
+    var bilan = '<h3>Vidéo tutorielle</h3>' + (video
+      ? '<iframe style="width:100%;aspect-ratio:16/9;border:0;border-radius:10px" loading="lazy" src="https://www.youtube-nocookie.com/embed/'+video+'?playsinline=1" title="Tutoriel pour compléter ton bilan" allow="encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>'
+      : '<p class="notes">La vidéo du coach sera disponible ici.</p>');
+    return '<details class="card"><summary>📝 Ton bilan</summary>'+
+      '<p class="notes">Le questionnaire est à compléter chaque samedi.</p><ol>'+
+      '<li><b>Repas</b> · Renseigne tes repas chaque jour.</li>'+
+      '<li><b>Tracking</b> · Renseigne tes données quotidiennes, par exemple ton poids, tes pas et ton sommeil.</li>'+
+      '<li><b>Logbook</b> · Enregistre chaque séance et tes performances.</li>'+
+      '<li><b>Bilan</b> · Complète le questionnaire hebdomadaire.</li>'+
+      '<li><b>Semaines 8, 16 et 24</b> · Ajoute tes quatre photos dans Photos et saisis tes mensurations dans Bilan.</li></ol>'+
+      boutonOnglet('bilan','Accéder à mon bilan')+bilan+'</details>'+
+      '<details class="card"><summary>🎥 Vidéos d’exécution</summary>'+
+      '<p class="notes">Pour l’envoi, privilégie le 1080p (Full HD) à 30 images/s.</p>'+
+      '<label for="msg-telephone">Choisis la marque de ton téléphone</label>'+
+      '<select id="msg-telephone"><option value="">Choisir un téléphone</option>'+
+      Object.keys(TELEPHONES).map(function(k){return '<option value="'+k+'">'+TELEPHONES[k].nom+'</option>';}).join('')+
+      '</select><div id="msg-camera" aria-live="polite"></div>'+
+      '<p>Dans Corrections, touche « Envoyer une vidéo à mon coach » et sélectionne ta vidéo.</p>'+boutonOnglet('medias','Ouvrir Corrections')+'</details>'+
+      '<details class="card"><summary>📸 Photos et mensurations — Semaines 8, 16 et 24 — Environ 1 min</summary><ol>'+
+      '<li>Fais-les le vendredi matin, à jeun et après être passé aux toilettes. Si tu oublies, le samedi est le dernier délai.</li>'+
+      '<li>Garde le même lieu, la même lumière et la même distance. Place le téléphone à hauteur du nombril et cadre tout ton corps.</li>'+
+      '<li class="msg-photo-astuce">Filme les quatre poses dans une seule <strong>vidéo</strong>. Mets-la en pause sur chaque pose dans ta galerie, puis fais une capture d’écran sans la rogner.</li>'+
+      '<li>Note tes mensurations et reporte-les dans Bilan. Ajoute les quatre captures dans Photos.</li></ol>'+
+      '<p class="notes">Environ une minute pour filmer les quatre poses une fois le téléphone installé. Les captures, les mensurations et l’envoi prennent quelques minutes de plus.</p>'+
+      '</details><details class="card"><summary>⭐ Partage tes victoires</summary>'+
+      '<p>Un pantalon qui flotte, un repas, une vidéo dont tu es fier : tague @neykra_coaching sur Instagram, avec une petite annotation. Je pourrai le partager en story.</p></details>';
+  }
+
+  var style = document.createElement('style');
+  style.textContent = '.msg-rappels summary{font-weight:700;font-size:16px;cursor:pointer}.msg-rappels ol{padding-left:22px}.msg-rappels li{margin:8px 0}.msg-rappels select{display:block;width:100%;min-height:44px;margin-top:6px;color:var(--txt);background:var(--card2);font-size:16px}.msg-photo-astuce{background:#1d344c;color:#f2f7fc;padding:10px 12px;border-radius:9px}.msg-photo-astuce strong{color:#b4dcff;font-weight:800}';
+  document.head.appendChild(style);
 
   function vus() { try { return JSON.parse(localStorage.getItem(CLE) || '[]'); } catch (e) { return []; } }
   function jour(d) { return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); }
@@ -29,17 +76,17 @@
   /* Samedi de la semaine en cours (le samedi précédent si on est dimanche), comme dans l'onglet Photos. */
   function samediIso() { var d = new Date(), j = d.getDay(); d.setDate(d.getDate() + (j === 0 ? -1 : 6 - j)); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
   /* Photos déjà envoyées cette semaine (liste mise en cache par l'onglet Photos). */
-  function photosFaites() { try { var c = JSON.parse(localStorage.getItem('nk_ph') || '{}'), sa = samediIso(); return (c.liste || []).some(function (p) { return p.date === sa; }); } catch (e) { return false; } }
+  function photosFaites(sem) { try { var c = JSON.parse(localStorage.getItem('nk_ph') || '{}'), sa = samediIso(); return ['face','dos','profil','bras'].every(function(pose){return (c.liste || []).some(function(p){return (p.jalon===sem || (p.jalon==null && p.date===sa)) && p.pose===pose;});}); } catch (e) { return false; } }
 
   /* Messages du jour : photos et mensurations (S8/16/24, vendredi et samedi), bilan (samedi), suivi du soir (après 20 h). */
   function messages() {
     var d = new Date(), j = d.getDay(), h = d.getHours(), k = jour(d), m = [];
     var sem = parseInt(String((document.querySelector('#sem') || {}).textContent || '').replace(/\D/g, ''), 10);
-    if ((sem === 8 || sem === 16 || sem === 24) && (j === 5 || j === 6) && !photosFaites()) {
+    if ((sem === 8 || sem === 16 || sem === 24) && (j === 5 || j === 6) && !photosFaites(sem)) {
       m.push({ id: 'ph-' + sem + '-' + k, t: '📸📏 Photos et mensurations de la semaine ' + sem,
-        x: (j === 6 ? 'Dernier délai aujourd’hui. ' : 'À faire demain matin à jeun, après être passé aux toilettes, samedi au plus tard. ') + 'Ajoute ensuite tes photos dans l’onglet Photos.' });
+        x: (j === 6 ? 'Dernier délai aujourd’hui. ' : 'À faire ce matin à jeun, après être passé aux toilettes, ou samedi au plus tard. ') + 'Ajoute ensuite tes photos dans l’onglet Photos.' });
     }
-    if (j === 6) m.push({ id: 'bilan-' + k, t: '📝 C’est jour de bilan', x: 'Vérifie que tes journées de la semaine sont remplies, puis ouvre l’onglet Bilan.' });
+    if (j === 6) m.push({ id: 'bilan-' + k, t: '📝 C’est jour de bilan', x: 'Vérifie que tes journées de la semaine sont remplies, puis complète le questionnaire.', bilan: true });
     var kn = contenuDuJour(); if (kn) m.push({ id: 'kn-' + k, t: kn.t, x: '', kn: kn });
     if (h >= 20) m.push({ id: 'soir-' + k, t: '🌙 Ton suivi du jour', x: 'Avant de dormir, pense à compléter ton alimentation, tes pas et ton biofeedback du jour.' });
     return m;
@@ -156,16 +203,21 @@
     b.textContent = n;
   }
 
-  window.rendreMessagerie = function (v, api, esc) {
+  window.rendreMessagerie = function (v, api, esc, navigation) {
     if (api && !API) { API = api; chargerKn(api); }
     var ms = messages(), h = '<h1>💬 Messages</h1>';
-    h += ms.length ? '<h2>Aujourd’hui</h2>' + ms.map(function (x) { if (x.kn) return carteKn(x.kn, esc); return '<div class="card" style="margin-bottom:10px"><b>' + esc(x.t) + '</b><p class="notes" style="margin:6px 0 0">' + esc(x.x) + '</p></div>'; }).join('') : '<p class="notes">Aucun nouveau message.</p>';
+    h += ms.length ? '<h2>Aujourd’hui</h2>' + ms.map(function (x) { if (x.kn) return carteKn(x.kn, esc); return '<div class="card" style="margin-bottom:10px"><b>' + esc(x.t) + '</b><p class="notes" style="margin:6px 0 0">' + esc(x.x) + '</p>' + (x.bilan ? boutonOnglet('bilan','Accéder à mon bilan') : '') + '</div>'; }).join('') : '<p class="notes">Aucun nouveau message.</p>';
     h += '<h2 style="margin-top:18px">Rappels essentiels</h2>';
-    RAPPELS.forEach(function (r) {
-      h += '<details class="card" style="margin-bottom:10px"><summary style="font-weight:700;font-size:16px">' + r[0] + ' ' + esc(r[1]) + '</summary><ul style="margin:10px 0 0;padding-left:20px">' +
-        r[2].map(function (t) { return '<li style="margin:6px 0">' + esc(t) + '</li>'; }).join('') + '</ul></details>';
+    var video = navigation && /^[A-Za-z0-9_-]{11}$/.test(navigation.videoBilan || '') ? navigation.videoBilan : '';
+    v.innerHTML = h + '<div class="msg-rappels">'+rappels(video)+'</div>';
+    v.querySelectorAll('[data-msg-onglet]').forEach(function (b) {
+      b.onclick = function () { if (navigation) navigation.naviguer(b.dataset.msgOnglet); };
     });
-    v.innerHTML = h;
+    var select = v.querySelector('#msg-telephone');
+    select.onchange = function () {
+      var t = TELEPHONES[select.value], c = v.querySelector('#msg-camera');
+      c.innerHTML = t ? '<ol><li>'+esc(t.camera)+'</li><li>'+esc(t.coupe)+'</li></ol><p><a href="'+esc(t.lien)+'" rel="noopener noreferrer" target="_blank">Voir l’aide du fabricant</a></p>' : '';
+    };
     try { var u = vus(); ms.forEach(function (x) { if (u.indexOf(x.id) < 0) u.push(x.id); }); localStorage.setItem(CLE, JSON.stringify(u.slice(-60))); } catch (e) {}
     brancherQuiz(v, (ms.filter(function (x) { return x.kn; })[0] || {}).kn);
     badge();
