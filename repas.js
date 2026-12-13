@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   var CLE = 'nk_repas', CLE_J = 'nk_repas_jour';
-  var R = { data: null, jour: null, charge: false, edit: null, res: [], msg: '', occupe: false, recettes: [], conf: null };
+  var R = { data: null, jour: null, charge: false, edit: null, occupe: false, recettes: [], conf: null };
   try { R.recettes = JSON.parse(localStorage.getItem('nk_recettes') || '[]') || []; } catch (e) {}
   try { R.data = JSON.parse(localStorage.getItem(CLE) || 'null'); } catch (e) {}
 
@@ -17,7 +17,7 @@
     '.rp-fond{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:20;display:flex;align-items:flex-end}' +
     '.rp-feuille{box-sizing:border-box;width:100%;max-height:90vh;overflow:auto;background:var(--card);border-radius:18px 18px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom))}' +
     '.rp-feuille input{padding:10px 12px;min-height:48px;margin:6px 0 10px}' +
-    '.rp-res button{display:block;width:100%;box-sizing:border-box;text-align:left;min-height:46px;padding:10px 12px;margin-bottom:6px;background:var(--card2);border:1px solid var(--line);border-radius:12px;color:var(--txt);font:600 15px var(--font)}' +
+
     '.rp-act{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}' +
     '.rp-choix{display:block;width:100%;box-sizing:border-box;text-align:left;margin-bottom:8px;padding:12px;background:var(--card2);border:2px solid var(--line);border-radius:12px;color:var(--txt);font:600 15px var(--font);line-height:1.4}' +
     '.rp-choix.on{border-color:var(--acc);color:var(--acc2)}';
@@ -100,9 +100,9 @@
   function feuilleHtml(esc) {
     var e = R.edit, h = '<div class="rp-fond" data-fond="1"><div class="rp-feuille">';
     h += '<h1>' + (e.existe ? 'Modifier' : 'Ajouter') + ' un aliment</h1><div class="lib">' + esc(e.label) + '</div>';
-    h += '<input id="rp-q" type="search" autocomplete="off" placeholder="Rechercher un aliment (ex. pomme, riz, poulet)" value="' + esc(e.recherche) + '">';
+    h += '<button type="button" class="s" id="rp-q">' + (e.aliment ? 'Changer d’aliment' : 'Rechercher ou créer un aliment') + '</button>';
     if (e.aliment) h += '<div class="card" style="margin:0 0 8px"><div class="lib">Aliment choisi</div><div style="font-weight:700">' + esc(e.aliment) + '</div></div>';
-    h += '<div class="rp-res" id="rp-res">' + (R.res.length ? R.res.map(function (n, i) { return '<button data-r="' + i + '">' + esc(n) + '</button>'; }).join('') : (R.msg ? '<div class="lib">' + esc(R.msg) + '</div>' : '')) + '</div>';
+
     h += '<div class="lib">Quantité (g / ml)</div><input id="rp-qte" type="number" inputmode="decimal" min="1" step="any" placeholder="Ex. 150" value="' + esc(e.q) + '">';
     h += '<div class="lib">Note (facultatif)</div><input id="rp-note" type="text" maxlength="80" placeholder="Ex. cuit, marque…" value="' + esc(e.note) + '">';
     h += '<div class="rp-act"><button class="s" id="rp-annuler">Annuler</button><button class="p" id="rp-ok"' + (R.occupe ? ' disabled' : '') + '>Enregistrer</button></div>';
@@ -165,8 +165,8 @@
       b.onclick = function () {
         var j = R.data.jours[R.jour], s = j.sections[+b.dataset.m], n = +b.dataset.n, it = null;
         s.items.forEach(function (x) { if (x.n === n) it = x; });
-        R.edit = { j: R.jour, m: s.m, n: n, label: s.label + ' — ' + maj(String(j.nom).split(' ')[0]), existe: !!it, aliment: it ? it.a : '', q: it ? String(it.q == null ? '' : it.q) : '', note: it ? it.note || '' : '', recherche: '' };
-        R.res = []; R.msg = ''; dessiner(v, esc, api);
+        R.edit = { j: R.jour, m: s.m, n: n, label: s.label + ' — ' + maj(String(j.nom).split(' ')[0]), existe: !!it, aliment: it ? it.a : '', q: it ? String(it.q == null ? '' : it.q) : '', note: it ? it.note || '' : '' };
+        dessiner(v, esc, api);
       };
     });
     v.querySelectorAll('[data-c]').forEach(function (b) {
@@ -195,19 +195,17 @@
       };
     });
     if (!R.edit) return;
-    var q = v.querySelector('#rp-q'), minuteur = null;
-    q.oninput = function () {
-      R.edit.recherche = q.value; clearTimeout(minuteur);
-      if (q.value.trim().length < 2) { R.res = []; R.msg = ''; majRes(v, esc); return; }
-      minuteur = setTimeout(function () {
-        var texte = q.value;
-        api({ a: 'aliments', q: texte }).then(function (j) { if (q.value !== texte) return; R.res = j.res || []; R.msg = R.res.length ? '' : 'Aucun résultat. Essaie un autre mot.'; majRes(v, esc); })
-          .catch(function () { R.res = []; R.msg = 'Recherche impossible. Vérifie ta connexion.'; majRes(v, esc); });
-      }, 350);
+    v.querySelector('#rp-q').onclick = function () {
+      window.NK_ALIMENTS.ouvrir({ api: api, choisir: function (nom) {
+        R.edit.aliment = nom;
+        R.edit.q = v.querySelector('#rp-qte').value;
+        R.edit.note = v.querySelector('#rp-note').value;
+        dessiner(v, esc, api);
+        v.querySelector('#rp-qte').focus();
+      } });
     };
-    v.querySelector('#rp-annuler').onclick = function () { R.edit = null; R.res = []; R.msg = ''; dessiner(v, esc, api); };
-    v.querySelector('[data-fond]').onclick = function (ev) { if (ev.target === ev.currentTarget) { R.edit = null; R.res = []; R.msg = ''; dessiner(v, esc, api); } };
-    liaisonRes(v, esc);
+    v.querySelector('#rp-annuler').onclick = function () { R.edit = null; dessiner(v, esc, api); };
+    v.querySelector('[data-fond]').onclick = function (ev) { if (ev.target === ev.currentTarget) { R.edit = null; dessiner(v, esc, api); } };
     v.querySelector('#rp-ok').onclick = function () {
       var qte = num(v.querySelector('#rp-qte').value), note = v.querySelector('#rp-note').value;
       if (!R.edit.aliment) { toast('Choisis un aliment dans la liste.'); return; }
@@ -231,21 +229,6 @@
     if (sup) sup.onclick = function () { envoyer(v, esc, api, '', '', '', false); };
   }
 
-  function liaisonRes(v, esc) {
-    v.querySelectorAll('[data-r]').forEach(function (b) {
-      b.onclick = function () {
-        R.edit.aliment = R.res[+b.dataset.r]; R.edit.q = v.querySelector('#rp-qte').value; R.edit.note = v.querySelector('#rp-note').value;
-        R.res = []; R.msg = ''; R.edit.recherche = ''; dessiner(v, esc, window.__nkApi);
-        var f = v.querySelector('#rp-qte'); if (f) f.focus();
-      };
-    });
-  }
-  function majRes(v, esc) {
-    var z = v.querySelector('#rp-res'); if (!z) return;
-    z.innerHTML = R.res.length ? R.res.map(function (n, i) { return '<button data-r="' + i + '">' + esc(n) + '</button>'; }).join('') : (R.msg ? '<div class="lib">' + esc(R.msg) + '</div>' : '');
-    liaisonRes(v, esc);
-  }
-
   var ERREURS = { SEMAINE: 'La semaine a changé : recharge de l’écran.', PAUSE: 'Semaine clôturée : saisie impossible.', PROTEGE: 'Ce repas contient une cellule protégée.', QUANTITE: 'Quantité invalide.', ALIMENT: 'Aliment introuvable : choisis-le dans la liste.', RECETTE: 'Recette introuvable.', VIDE: 'Cette recette ne contient aucun aliment.' };
 
   function envoyer(v, esc, api, aliment, qte, note, suite) {
@@ -255,7 +238,7 @@
       R.data.jours[e.j] = r.jour; sauve(); R.occupe = false; R.edit = null;
       var sec = r.jour.sections[e.m];
       if (suite && sec.libre >= 0) {
-        R.edit = { j: e.j, m: e.m, n: sec.libre, label: e.label, existe: false, aliment: '', q: '', note: '', recherche: '' }; R.res = []; R.msg = '';
+        R.edit = { j: e.j, m: e.m, n: sec.libre, label: e.label, existe: false, aliment: '', q: '', note: '' }; 
         toast('Aliment enregistré · ajoute le suivant');
       } else toast(aliment ? 'Aliment enregistré' : 'Aliment supprimé');
       relire(v, esc, api);

@@ -44,7 +44,7 @@
     '.rc-macros{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:10px 0}' +
     '.rc-macros div{background:var(--card2);border-radius:10px;padding:8px 4px;text-align:center;font:800 16px var(--font)}.rc-macros small{display:block;color:var(--mut);font:600 11px var(--font)}' +
     '.rc-prep{white-space:pre-wrap;line-height:1.45;font-size:15px}' +
-    '.rc-res button{display:block;width:100%;text-align:left;min-height:44px;margin-top:4px;padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:var(--card2);color:var(--txt);font:600 14px var(--font)}' +
+
     '.rc-champ{display:block;margin:10px 0 4px;font:700 13px var(--font);color:var(--mut)}' +
     '.rc-2{display:grid;grid-template-columns:1fr 1fr;gap:10px}' +
     '.rc-ing{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px;margin:8px 0}';
@@ -183,7 +183,7 @@
       '<div><label class="rc-champ">Cuisson (min)</label><input class="rc-in" id="rf-tc" type="number" inputmode="numeric" min="0" value="' + esc(F.tc) + '"></div></div>';
     h += '<h2 style="margin-top:16px">🥕 Ingrédients (quantités pour 1 portion)</h2>';
     F.ing.forEach(function (r, i) {
-      h += '<div class="rc-ing"><input class="rc-in" data-ai="' + i + '" placeholder="Aliment (tape 2 lettres)" value="' + esc(r.al) + '"' + (r.ok ? ' style="border-color:var(--acc)"' : '') + '><div class="rc-res" data-ri="' + i + '"></div>' +
+      h += '<div class="rc-ing"><button type="button" class="s rc-in" data-ai="' + i + '">' + (r.ok && r.al ? esc(r.al) : 'Choisir ou créer un aliment') + '</button>' +
         '<div class="rc-2" style="margin-top:6px"><input class="rc-in" data-qi="' + i + '" type="number" inputmode="decimal" min="0" step="any" placeholder="Quantité (g ou ml)" value="' + esc(r.q) + '"><button class="s" data-di="' + i + '">Retirer</button></div></div>';
     });
     if (F.ing.length < 9) h += '<button class="s" id="rf-add" style="width:100%">＋ Ajouter un aliment</button>';
@@ -193,21 +193,17 @@
     e.querySelector('#rf-x').onclick = function () { S.form = null; if (S.fiche && S.fiche.pe) dessinerFiche(); else dessinerListe(); };
     var add = e.querySelector('#rf-add'); if (add) add.onclick = function () { lireForm(e); F.ing.push({ al: '', q: '', ok: false }); dessinerForm(); };
     e.querySelectorAll('[data-di]').forEach(function (b) { b.onclick = function () { lireForm(e); if (F.ing.length > 1) F.ing.splice(+b.dataset.di, 1); dessinerForm(); }; });
-    e.querySelectorAll('[data-ai]').forEach(function (inp) {
-      var i = +inp.dataset.ai, tm = null;
-      inp.oninput = function () {
-        F.ing[i].al = inp.value; F.ing[i].ok = false; inp.style.borderColor = '';
-        var z = e.querySelector('[data-ri="' + i + '"]'); clearTimeout(tm);
-        if (inp.value.trim().length < 2) { z.innerHTML = ''; return; }
-        tm = setTimeout(function () {
-          var texte = inp.value;
-          S.o.api({ a: 'aliments', q: texte }).then(function (j) {
-            if (inp.value !== texte) return;
-            var res = (j.res || []).slice(0, 12);
-            z.innerHTML = res.length ? res.map(function (n, k) { return '<button data-k="' + k + '">' + esc(n) + '</button>'; }).join('') : '<div class="lib">Aucun résultat.</div>';
-            z.querySelectorAll('[data-k]').forEach(function (b) { b.onclick = function () { F.ing[i].al = res[+b.dataset.k]; F.ing[i].ok = true; inp.value = F.ing[i].al; inp.style.borderColor = 'var(--acc)'; z.innerHTML = ''; var qi = e.querySelector('[data-qi="' + i + '"]'); if (qi) qi.focus(); }; });
-          }).catch(function () { z.innerHTML = '<div class="lib">Recherche impossible.</div>'; });
-        }, 350);
+    e.querySelectorAll('[data-ai]').forEach(function (bouton) {
+      var i = +bouton.dataset.ai;
+      bouton.onclick = function () {
+        window.NK_ALIMENTS.ouvrir({ api: S.o.api, choisir: function (nom) {
+          lireForm(e);
+          F.ing[i].al = nom;
+          F.ing[i].ok = true;
+          dessinerForm();
+          var qi = e.querySelector('[data-qi="' + i + '"]');
+          if (qi) qi.focus();
+        } });
       };
     });
     e.querySelector('#rf-ok').onclick = function () {
