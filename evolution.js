@@ -1,7 +1,7 @@
 /* Onglet « Évolution » : charges, répétitions et tonnage par séance (action API « evolution », lecture seule). */
 (function () {
   'use strict';
-  var CLE = 'nk_evo', CLE_S = 'nk_evo_s', E = { data: null, s: null, img: new Map(), file: Promise.resolve() };
+  var E = { data: null, s: null, scope: '', log: null, img: new Map() };
   var st = document.createElement('style');
   st.textContent =
     '.ev-sel{width:100%;box-sizing:border-box;background:var(--card);color:var(--txt);border:1px solid var(--line);border-radius:12px;padding:12px;font:700 16px var(--font);margin:6px 0 10px}' +
@@ -18,51 +18,44 @@
     '.ev-rem{margin-top:6px;font-size:13px;color:var(--mut);white-space:pre-line;line-height:1.4}.ev-nm{margin-top:4px;font-size:12px;color:var(--mut)}' +
     '.ev-plus{margin-top:6px}.ev-plus>summary{cursor:pointer;font:700 13px var(--font);color:var(--acc2);padding:6px 0}';
   document.head.appendChild(st);
-  try { E.data = JSON.parse(localStorage.getItem(CLE) || 'null'); } catch (e) {}
-  try { E.s = JSON.parse(localStorage.getItem(CLE_S) || 'null'); } catch (e) {}
-
-  function fmt(x) { return x == null ? '' : String(Math.round(x * 100) / 100).replace('.', ','); }
-  function milliers(n) { return String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ' '); }
-  function signe(n) { return (n > 0 ? '+' : '') + fmt(n).replace('-', '−'); }
+  var format = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 12 });
+  function fmt(x) { return x == null ? '—' : format.format(x); }
 
   function semaine(esc, o) {
     var ch = '';
     for (var j = 0; j < o.r.length; j++) {
       if (o.r[j] == null && o.k[j] == null) continue;
-      ch += '<i><em>S' + (j + 1) + '</em>' + (o.r[j] == null ? '—' : fmt(o.r[j])) + ' × ' + (o.k[j] == null ? '—' : fmt(o.k[j])) + ' kg</i>';
+      ch += '<i><em>Série ' + (j + 1) + '</em>' + fmt(o.r[j]) + ' × ' + fmt(o.k[j]) + ' kg</i>';
     }
-    return '<div class="ev-sem"><div class="ev-h"><div>Semaine ' + o.w + '</div><span>' + (o.t > 0 ? milliers(o.t) + ' kg' : '—') + '</span></div>' +
+    return '<div class="ev-sem" data-semaine="' + o.w + '"><div class="ev-h"><div>Semaine ' + o.w + '</div><span>' +
+      (o.t == null ? '—' : fmt(o.t) + ' kg') + '</span></div>' +
       (ch ? '<div class="ev-ch">' + ch + '</div>' : '') +
-      (o.nm ? '<div class="ev-nm">Autre exercice à cette date : ' + esc(o.nm) + '</div>' : '') +
-      (o.m ? '<div class="ev-rem">' + esc(o.m) + '</div>' : '') + '</div>';
+      (o.nm ? '<div class="ev-nm">Exercice à cette date · ' + esc(o.nm) + '</div>' : '') +
+      (o.m ? '<div class="ev-rem"><b>Remarques</b><br>' + esc(o.m) + '</div>' : '') + '</div>';
   }
 
-  function exo(esc, ex, i) {
+  function exo(esc, ex, cur) {
     var h = '<div class="ev-box" data-e="' + ex.e + '"><img hidden class="ev-img" alt="Illustration de ' + esc(ex.nom) + '"><div class="ev-nom">' + esc(ex.nom) + '</div>';
-    if (!ex.sem.length) return h + '<div class="lib">Pas encore de données pour cet exercice.</div></div>';
-    h += ex.best
-      ? '<div class="ev-best"><span>🏆 ' + fmt(ex.best.r) + ' reps × ' + fmt(ex.best.k) + ' kg</span><small>semaine ' + ex.best.w + '</small></div>'
-      : '<div class="ev-best"><span>🏆 —</span><small>aucune série de 5 à 15 reps</small></div>';
-    h += ex.prog
-      ? '<div class="ev-prog">' + signe(ex.prog.dk) + ' kg · ' + signe(ex.prog.dp) + ' % de tonnage</div>'
-      : '<div class="ev-prog m">Référence initialisée — il faut au moins 2 semaines avec des charges pour mesurer ta progression.</div>';
-    h += '<details class="ev-aide"><summary>Comment c’est calculé ?</summary>' +
-      '<div style="margin-top:4px"><b>Progression</b> : écart entre ta première et ta dernière semaine enregistrées, pour cet exercice. En kg : la charge la plus lourde de la semaine. En % : le tonnage de l’exercice (reps × kg de toutes les séries, additionnés).<br>' +
-      '<b>Meilleure performance</b> : parmi tes séries de 5 à 15 reps, celle qui a la meilleure force estimée (kg × (1 + reps ÷ 30), formule d’Epley).<br>' +
-      '<b>Semaine en cours</b> : comptée dès que tu as saisi des répétitions.</div></details>';
-    var liste = ex.sem.slice().reverse();
-    h += liste.slice(0, 4).map(function (o) { return semaine(esc, o); }).join('');
-    if (liste.length > 4) h += '<details class="ev-plus"><summary>Voir les semaines précédentes (' + (liste.length - 4) + ')</summary>' + liste.slice(4).map(function (o) { return semaine(esc, o); }).join('') + '</details>';
+    h += '<div class="ev-best"><span>Record de performance</span><strong>' +
+      (ex.best ? fmt(ex.best.r) + ' reps × ' + fmt(ex.best.k) + ' kg' : '—') + '</strong>' +
+      (ex.best ? '<small>S' + ex.best.w + '</small>' : '') + '</div>';
+    var parSemaine = new Map((ex.sem || []).map(function (o) { return [o.w, o]; }));
+    h += '<details class="ev-plus"><summary>Performances et remarques · 26 semaines</summary>' +
+      Array.from({ length: 26 }, function (_, i) {
+        var w = i + 1, o = parSemaine.get(w);
+        return semaine(esc, o || { w: w, r: [], k: [] });
+      }).join('') + '</details>';
+    if (cur && parSemaine.has(cur)) h += '<div class="lib">Semaine en cours</div>' + semaine(esc, parSemaine.get(cur));
     return h + '</div>';
   }
 
-  function total(esc, sc) {
-    var t = sc.tot || [];
-    if (!t.length) return '<div class="ev-box"><h2>📈 Tonnage total · 2 dernières semaines</h2><div class="lib">Pas encore de tonnage enregistré pour cette séance.</div></div>';
-    var d = t.slice(-2), h = '<div class="ev-box"><h2>📈 Tonnage total · 2 dernières semaines</h2>';
-    d.forEach(function (x) { h += '<div class="ev-tot"><span>Semaine ' + x[0] + '</span><b>' + milliers(x[1]) + ' kg</b></div>'; });
-    if (d.length === 2 && d[0][1] > 0) { var p = (d[1][1] / d[0][1] - 1) * 100; h += '<div class="ev-tot"><span>Écart</span><b>' + signe(Math.round(p * 10) / 10) + ' %</b></div>'; }
-    return h + '</div>';
+  function total(sc) {
+    var t = new Map(sc.tot || []);
+    return '<details class="ev-box"><summary>Tonnage de la séance · 26 semaines</summary>' +
+      Array.from({ length: 26 }, function (_, i) {
+        var n = t.get(i + 1);
+        return '<div class="ev-tot"><span>Semaine ' + (i + 1) + '</span><b>' + (n == null ? '—' : fmt(n) + ' kg') + '</b></div>';
+      }).join('') + '</details>';
   }
 
   /* Images d'exercices : sauvegardées sur l'appareil (IndexedDB) pour s'afficher tout de suite ; préchargées en arrière-plan, 3 à la fois. */
@@ -87,7 +80,7 @@
     });
   }
   function obtenir(api, si, e, nom) {
-    var cle = si + '|' + e + '|' + nom;
+    var cle = E.scope + '|' + si + '|' + e + '|' + nom;
     if (E.img.has(cle)) return E.img.get(cle);
     var p = idbGet(cle).then(function (v) {
       if (v) return v;
@@ -114,10 +107,6 @@
     }, { rootMargin: '600px 0px' });
     boxes.forEach(function (b) { obs.observe(b); });
   }
-  function precharger(api, d) {
-    (d.seances || []).forEach(function (sc) { (sc.exos || []).forEach(function (ex) { obtenir(api, sc.i, ex.e, ex.nom); }); });
-  }
-
   function dessiner(v, api, esc) {
     var d = E.data;
     if (!d) { v.innerHTML = '<h1>Évolution</h1><div class="vide">Chargement…</div>'; return; }
@@ -126,33 +115,42 @@
     if (!S.length) { v.innerHTML = '<h1>Évolution</h1><div class="vide">Aucune séance dans ton programme.</div>'; return; }
     var ids = S.map(function (x) { return x.i; });
     if (ids.indexOf(E.s) < 0) {
-      var ls = null; try { ls = JSON.parse(localStorage.getItem('nk_s')); } catch (e) {}
-      E.s = ids.indexOf(ls) >= 0 ? ls : ids[0];
+      E.s = ids.indexOf(E.log) >= 0 ? E.log : ids[0];
     }
     var sc = S.filter(function (x) { return x.i === E.s; })[0];
     var h = '<h1>Évolution</h1><div class="lib" style="margin:-4px 0 6px">Choisis une séance pour voir l’évolution de tes charges, répétitions et tonnage.</div>' +
-      '<select class="ev-sel" id="ev-s">' + S.map(function (x) { return '<option value="' + x.i + '"' + (x.i === E.s ? ' selected' : '') + '>' + esc(x.titre || ('Séance ' + (x.i + 1))) + '</option>'; }).join('') + '</select>';
-    h += total(esc, sc) + sc.exos.map(function (ex, i) { return exo(esc, ex, i); }).join('');
+      '<label><span class="lib">Séance</span><select class="ev-sel" id="ev-s">' + S.map(function (x) { return '<option value="' + x.i + '"' + (x.i === E.s ? ' selected' : '') + '>' + 'Séance ' + (x.i + 1) + (x.titre && x.titre !== 'Séance ' + (x.i + 1) ? ' · ' + esc(x.titre) : '') + '</option>'; }).join('') + '</select></label>';
+    if (!d.exact) h += '<p class="lib">Historique fourni par la version actuelle du serveur.</p>';
+    h += '<p class="lib">Le tonnage suit le volume de la séance. Vérifie le nombre de séries et les remarques avant de comparer deux semaines.</p>';
+    h += total(sc) + sc.exos.map(function (ex) { return exo(esc, ex, d.cur); }).join('');
     v.innerHTML = h;
     v.querySelector('#ev-s').onchange = function () {
-      E.s = +this.value; try { localStorage.setItem(CLE_S, JSON.stringify(E.s)); } catch (e) {}
+      E.s = +this.value; try { localStorage.setItem(E.scope + ':evo-s', JSON.stringify(E.s)); } catch (e) {}
       dessiner(v, api, esc);
     };
     chargerImages(v, api, E.s, sc);
-    setTimeout(function () { precharger(api, d); }, 1500);
   }
 
-  window.rendreEvolution = function (v, api, esc) {
+  window.rendreEvolution = function (v, api, esc, scope, seance) {
+    if (E.scope !== scope) {
+      E.scope = scope; E.data = null; E.s = null; E.img.clear();
+      try {
+        E.data = JSON.parse(localStorage.getItem(scope + ':evo') || 'null');
+        E.s = JSON.parse(localStorage.getItem(scope + ':evo-s') || 'null');
+      } catch (e) {}
+    }
+    E.log = seance;
     dessiner(v, api, esc);
     api({ a: 'evolution' }).then(function (j) {
+      if (E.scope !== scope) return;
       var avant = JSON.stringify(E.data);
       E.data = j;
-      try { localStorage.setItem(CLE, JSON.stringify(j)); } catch (e) {}
-      var b = document.querySelector('#tabs button.on');
-      if (JSON.stringify(j) !== avant && b && b.dataset.t === 'evolution') dessiner(document.querySelector('#vue'), api, esc);
+      try { localStorage.setItem(scope + ':evo', JSON.stringify(j)); } catch (e) {}
+      if (JSON.stringify(j) !== avant && v.dataset.tab === 'evolution') dessiner(v, api, esc);
     }).catch(function () {
-      var b = document.querySelector('#tabs button.on');
-      if (!E.data && b && b.dataset.t === 'evolution') { E.data = { ok: false }; dessiner(document.querySelector('#vue'), api, esc); }
+      if (E.scope === scope && !E.data && v.dataset.tab === 'evolution') {
+        E.data = { ok: false }; dessiner(v, api, esc);
+      }
     });
   };
 })();

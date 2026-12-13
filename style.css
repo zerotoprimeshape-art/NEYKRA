@@ -82,3 +82,10 @@ nav#tabs button .ic{display:block;font-size:19px;line-height:1.1;margin-bottom:2
 #vue[data-tab="roadmap"] .card{border-left:3px solid #22c55e}
 #vue[data-tab="bilan"] .card{border-left:3px solid #eab308}
 #vue[data-tab="medias"] .card{border-left:3px solid #06b6d4}
+
+.lb-statut{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:13px;font-weight:650;margin:6px 0}
+.lb-statut[data-etat=""]{display:none}
+.lb-statut[data-etat="ok"]{color:#8edab5}
+.lb-statut[data-etat="attente"]{color:#ffdc91}
+.lb-statut[data-etat="echec"]{color:#ffa3a3}
+.lb-statut button{min-height:44px}
