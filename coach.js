@@ -175,7 +175,8 @@
     h += '</div><h2 style="margin-top:22px">Fiche client</h2>' + selClient();
     var x = (C.clients || []).filter(function (y) { return y.ref === T.sel; })[0];
     if (x) {
-      h += window.neykraGestionCoach.questionnaire(x, esc) + window.neykraGestionCoach.entrainement(x, esc);
+      h += window.neykraGestionCoach.questionnaire(x, esc) + window.neykraGestionCoach.entrainement(x, esc) +
+        '<div class="card org-coach" data-compet-client="' + esc(x.ref) + '"></div>';
       var F = (T.fiche && T.fiche.ref === x.ref) ? T.fiche : { txt: 'Chargement…' };
       h += '<div class="cv">';
       if (F.txt) h += '<div class="lib">' + esc(F.txt) + '</div>';
@@ -522,6 +523,8 @@
     if ($('#rafr')) $('#rafr').onclick = charger;
     var cs = $('#cl-sel'); if (cs) cs.onchange = function () { T.sel = this.value; try { localStorage.setItem('nk_coach_sel', T.sel); } catch (e) {} dessiner(); };
     if (o === 'savoir' && $('#kn-f')) $('#kn-f').onchange = function () { T.knf = this.value; dessiner(); }; if (o === 'photos' && T.sel && $('#phc')) window.photosCoach(T.sel, $('#phc'), api, esc);
+    var org = vue.querySelector("[data-compet-client]");
+    if (org) window.NK_ORGANISATION.lierCoach(org, org.dataset.competClient, api);
     if (o === 'clients' && T.sel && T.cl && (!T.fiche || T.fiche.ref !== T.sel)) chargerFiche(T.sel);
     vue.querySelectorAll('[data-voir]').forEach(function (e) { e.onclick = function () { voir(e.dataset.voir); }; });
     vue.querySelectorAll('[data-fermer]').forEach(function (e) { e.onclick = function () { T.ouvert = null; dessiner(); }; });
