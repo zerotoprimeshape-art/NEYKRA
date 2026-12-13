@@ -20,9 +20,13 @@
   function api(body) {
     if (!window.NEKRA_API) return Promise.reject({ err: 'CONFIG' });
     body.k = TOKEN;
-    return fetch(window.NEKRA_API, { method: 'POST', body: JSON.stringify(body), cache: body.a === 'ma_communaute' ? 'no-store' : 'default', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, redirect: 'follow' })
+    var suiviBilan = body.a === 'bilan' || body.a === 'bilan_ecrire';
+    var controle = suiviBilan && typeof AbortController !== 'undefined' ? new AbortController() : null;
+    var expiration = controle ? setTimeout(function () { controle.abort(); }, 25000) : 0;
+    return fetch(window.NEKRA_API, { signal: controle ? controle.signal : undefined, method: 'POST', body: JSON.stringify(body), cache: body.a === 'ma_communaute' ? 'no-store' : 'default', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, redirect: 'follow' })
       .then(function (r) { return r.json(); })
-      .then(function (j) { if (!j.ok) throw j; return j; });
+      .then(function (j) { if (!j.ok) throw j; return j; })
+      .finally(function () { if (expiration) clearTimeout(expiration); });
   }
   function setSync(t, ko) { var el = $('#sync'); el.textContent = t; el.className = 'sync' + (ko ? ' ko' : ''); }
   function toast(t) { var el = $('#toast'); el.textContent = t; el.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(function () { el.hidden = true; }, 3500); }
@@ -75,6 +79,7 @@
     });
   }
   window.addEventListener('online', vider);
+  window.addEventListener('online', function () { if (S.bilan || S.tab === 'bilan') signalerBilan(true); });
 
   /* ---------- Chargement ---------- */
   function montrerCache() {
@@ -98,6 +103,7 @@
       return;
     }
     if (S.cache && !reset) montrerCache();
+    if (!reset) signalerBilan();
     setSync('Mise à jour…');
     var avant = S.cache ? JSON.stringify(S.cache) : '';
     api({ a: 'tout' }).then(function (j) {
@@ -111,7 +117,7 @@
       setSync(S.pending.length ? 'En attente (' + S.pending.length + ')' : 'À jour ✓');
       vider();
       chargerHisto().then(majHisto).catch(function () {});
-      signalerBilan();
+      if (reset) signalerBilan();
       var ae = document.activeElement;
       var saisie = ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA');
       if (reset || !avant || (JSON.stringify(c) !== avant && !saisie)) rendre();
@@ -130,7 +136,7 @@
     var v = $('#vue'); v.setAttribute('data-tab', S.tab);
     document.querySelectorAll('#tabs button').forEach(function (b) { b.classList.toggle('on', b.dataset.t === S.tab); });
     var ongletOn = document.querySelector('#tabs button.on'); if (ongletOn && ongletOn.scrollIntoView) { try { ongletOn.scrollIntoView({ block: 'nearest', inline: 'center' }); } catch (e) {} }
-    if (!S.etat) { if (TOKEN) v.innerHTML = '<div class="vide">Chargement…</div>'; return; }
+    if (!S.etat && S.tab !== 'bilan') { if (TOKEN) v.innerHTML = '<div class="vide">Chargement…</div>'; return; }
     if (S.tab === 'communaute') return window.NK_COMMUNAUTE.ouvrir(v, api, esc);
     if (S.tab === 'organisation') return window.NK_ORGANISATION.ouvrir(v, api, esc);
     if (S.tab === 'bilan') return rendreBilan(v);
@@ -141,7 +147,7 @@
     if (S.tab === 'messages') return window.rendreMessagerie ? window.rendreMessagerie(v, api, esc, { naviguer: ouvrirOnglet, videoBilan: ytId(window.NK_VIDEO_BILAN || '') }) : null;
     if (S.tab === 'roadmap') return window.rendreRoadmap ? window.rendreRoadmap(v, api, esc) : null;
     if (S.tab === 'evolution') return window.rendreEvolution ? window.rendreEvolution(v, api, esc) : null;
-    if (S.tab === 'photos') return window.rendrePhotos ? window.rendrePhotos(v, api, esc) : null;
+    if (S.tab === 'photos') return window.rendrePhotos ? window.rendrePhotos(v, api, esc, { scope: bilanLocal.cle, semaine: S.bilan && S.bilan.semaine, ancre: S.photoAncre, ouvrirMesures: ouvrirMesuresBilan }) : null;
     if (S.s == null || !S.data) return rendreChoix(v);
     if (S.tab === 'seance') return rendreSeance(v);
     rendreExo(v);
@@ -448,21 +454,188 @@
   }
 
   /* ---------- Bilan hebdomadaire ---------- */
-  function signalerBilan() {
-    if (S.bilan || S.bilanEnCours) return;
+  var bilanLocal = { cle: '', base: [], dernier: null, occupe: false, erreur: '', conflit: null };
+
+  function texteBilan(v) { return String(v ?? ''); }
+  function reponsesBilan(b) { return b.reponses.map(texteBilan); }
+  function lireBilanLocal(sem) { return bilanLocal.cle ? LS.g(bilanLocal.cle + ':' + sem, null) : null; }
+
+  function enregistrerBilanLocal() {
+    var b = S.bilan;
+    if (!b) return;
+    if (!bilanLocal.cle) { bilanLocal.stockageImpossible = true; return; }
+    var copie = { semaine: b.semaine, questions: b.questions, notes: b.notes, reponses: reponsesBilan(b),
+      valide: b.valide, revision: b.revision, base: bilanLocal.base, dernier: bilanLocal.dernier,
+      confirmation: bilanLocal.notification };
+    var cle = bilanLocal.cle + ':' + b.semaine;
+    try {
+      localStorage.setItem(cle, JSON.stringify(copie));
+      localStorage.setItem(bilanLocal.cle, String(b.semaine));
+      bilanLocal.stockageImpossible = false;
+    } catch (e) { bilanLocal.stockageImpossible = true; }
+  }
+
+  function aSynchroniserBilan() {
+    return S.bilan && !S.bilan.valide && reponsesBilan(S.bilan).some(function (v, i) { return v !== bilanLocal.base[i]; });
+  }
+
+  function integrerBilan(j, brouillon, choixLocal) {
+    var base = reponsesBilan(j);
+    var compatible = brouillon && !j.valide && brouillon.semaine === j.semaine &&
+      JSON.stringify(brouillon.questions) === JSON.stringify(j.questions);
+    var conflit = false;
+    bilanLocal.notification = j.notification || (brouillon && brouillon.confirmation) || '';
+    bilanLocal.dernier = compatible ? brouillon.dernier : null;
+    bilanLocal.base = base;
+    bilanLocal.conflit = null;
+    bilanLocal.erreur = '';
+    if (brouillon && !compatible && brouillon.reponses.some(function (v, i) { return v !== brouillon.base[i]; })) {
+      bilanLocal.incompatible = brouillon;
+    }
+    if (compatible) {
+      j.reponses = base.map(function (v, i) {
+        var local = brouillon.reponses[i], initial = brouillon.base[i];
+        if (local === initial) return v;
+        if (v !== initial && v !== local && !choixLocal) conflit = true;
+        return local;
+      });
+      if (conflit) {
+        bilanLocal.conflit = { serveur: Object.assign({}, j, { reponses: base }), brouillon: brouillon };
+        bilanLocal.base = brouillon.base;
+      }
+    }
+    j.horsLigne = false;
+    S.bilan = j;
+    if (!conflit) enregistrerBilanLocal();
+  }
+
+  async function signalerBilan(actualiser) {
+    if (!TOKEN || S.bilanEnCours || bilanLocal.occupe || (S.bilan && !actualiser)) return;
     S.bilanEnCours = true;
     S.bilanErreur = '';
-    api({ a: 'bilan' }).then(function (j) {
-      S.bilan = j;
-      $('[data-t="bilan"]').hidden = false;
-    }).catch(function (e) {
-      S.bilanErreur = e && e.err === 'BILAN_INDISPONIBLE'
-        ? 'Ton bilan n’est pas encore accessible. Contacte ton coach si besoin.'
-        : 'Impossible de charger ton bilan pour le moment.';
-    }).finally(function () {
+    var token = TOKEN;
+    try {
+      if (!bilanLocal.cle && window.crypto && crypto.subtle) {
+        var empreinte = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(token));
+        if (token !== TOKEN) return;
+        bilanLocal.cle = 'nk_bilan18:' + Array.from(new Uint8Array(empreinte), function (b) { return b.toString(16).padStart(2, '0'); }).join('');
+      }
+      var semaine = Number(LS.g(bilanLocal.cle, 0));
+      var ancien = S.bilan || lireBilanLocal(semaine);
+      try {
+        var j = await api({ a: 'bilan' });
+        if (token !== TOKEN) return;
+        var brouillon = ancien && ancien.semaine === j.semaine && S.bilan
+          ? { semaine: ancien.semaine, questions: ancien.questions, reponses: reponsesBilan(ancien),
+              base: bilanLocal.base, dernier: bilanLocal.dernier, confirmation: bilanLocal.notification }
+          : lireBilanLocal(j.semaine);
+        if (ancien && ancien.semaine !== j.semaine) {
+          var precedent = lireBilanLocal(ancien.semaine);
+          if (precedent && precedent.reponses.some(function (v, i) { return v !== precedent.base[i]; })) bilanLocal.incompatible = precedent;
+        }
+        integrerBilan(j, brouillon);
+      } catch (e) {
+        if (e && ['BILAN_INDISPONIBLE', 'ACCES', 'SEMAINE'].includes(e.err)) {
+          S.bilanErreur = e.err === 'SEMAINE' ? 'Le bilan de cette semaine n’est pas encore ouvert.' : 'Ton bilan n’est pas accessible pour le moment.';
+          if (!S.bilan || !aSynchroniserBilan()) S.bilan = null;
+        } else if (ancien && !S.bilan) {
+          S.bilan = Object.assign({}, ancien, { horsLigne: true });
+          bilanLocal.base = ancien.base;
+          bilanLocal.dernier = ancien.dernier;
+          bilanLocal.notification = ancien.confirmation;
+        } else if (S.bilan) {
+          S.bilan.horsLigne = true;
+        } else if (!ancien) {
+          S.bilanErreur = 'Impossible de charger ton bilan pour le moment.';
+        }
+      }
+      if (S.bilan) $('[data-t="bilan"]').hidden = false;
+    } catch (e) {
+      S.bilanErreur = 'Impossible de charger ton bilan pour le moment.';
+    } finally {
       S.bilanEnCours = false;
-      if (S.tab === 'bilan') rendre();
-    });
+      if (S.tab === 'bilan') {
+        var champ = document.activeElement;
+        var id = champ && champ.matches('#bilan-form [data-bilan]') ? champ.id : '';
+        var debut = id ? champ.selectionStart : null, fin = id ? champ.selectionEnd : null;
+        rendreBilan($('#vue'));
+        var focus = id && document.getElementById(id);
+        if (focus && !focus.disabled) {
+          focus.focus({ preventScroll: true });
+          if (debut != null) focus.setSelectionRange(debut, fin);
+        }
+      }
+      if (S.bilan && !S.bilan.horsLigne && !S.bilanErreur && !bilanLocal.conflit && aSynchroniserBilan()) programmerBrouillon();
+    }
+  }
+
+  function afficherEtatBilan(v) {
+    var b = S.bilan, statut = v.querySelector('#bilan-etat'), sync = v.querySelector('#bilan-sync');
+    if (!b || !statut || !sync) return;
+    var attente = aSynchroniserBilan();
+    var brouillon = attente || reponsesBilan(b).some(function (x) { return x.trim(); });
+    statut.textContent = (b.valide ? 'Envoyé' : brouillon ? 'Brouillon' : 'À faire') + ' · semaine ' + b.semaine;
+    statut.dataset.etat = b.valide ? 'envoye' : brouillon ? 'brouillon' : 'a-faire';
+    sync.textContent = S.bilanErreur || bilanLocal.erreur || (bilanLocal.occupe ? 'Enregistrement en cours…' :
+      b.valide ? (bilanLocal.notification === 'ECHEC' ? 'Bilan reçu. La notification par e-mail a échoué.' : 'Ton bilan est disponible pour ton coach.') :
+      bilanLocal.stockageImpossible && attente ? 'Le navigateur n’a pas pu garder une copie locale de cette saisie.' :
+      attente ? 'Enregistré sur cet appareil · synchronisation en attente.' :
+      b.horsLigne ? 'Dernier état connu · hors ligne.' : brouillon ? 'Brouillon synchronisé.' : '');
+    var retry = v.querySelector('#bilan-sync-retry');
+    if (retry) retry.hidden = !(S.bilanErreur || b.horsLigne || bilanLocal.erreur) || bilanLocal.occupe || !!bilanLocal.conflit;
+    var submit = v.querySelector('#bilan-envoyer');
+    if (submit) submit.disabled = bilanLocal.occupe || b.horsLigne || !!S.bilanErreur || !!bilanLocal.conflit ||
+      !reponsesBilan(b).some(function (x) { return x.trim(); });
+  }
+
+  function programmerBrouillon() {
+    clearTimeout(bilanLocal.delai);
+    if (!S.bilan || S.bilan.horsLigne || S.bilanErreur || bilanLocal.conflit) return;
+    bilanLocal.delai = setTimeout(function () { sauverBilan(false); }, 900);
+  }
+
+  async function sauverBilan(valider) {
+    var b = S.bilan;
+    if (!b || b.valide || b.horsLigne || S.bilanErreur || S.bilanEnCours || bilanLocal.occupe || bilanLocal.conflit ||
+        (!valider && !aSynchroniserBilan())) return;
+    clearTimeout(bilanLocal.delai);
+    var saisies = reponsesBilan(b), rafraichir = false, repartir = false;
+    var form = $('#bilan-form');
+    if (valider && form) Array.from(form.elements).forEach(function (el) { el.disabled = true; });
+    bilanLocal.occupe = true;
+    bilanLocal.erreur = '';
+    afficherEtatBilan($('#vue'));
+    try {
+      var j = await api({ a: 'bilan_ecrire', sem: b.semaine, revision: b.revision, reponses: saisies, valider: valider });
+      if (j.semaine !== b.semaine) throw { err: 'SEMAINE' };
+      bilanLocal.base = reponsesBilan(j);
+      bilanLocal.notification = j.notification || '';
+      var courantes = reponsesBilan(b);
+      j.reponses = j.valide ? bilanLocal.base.slice() : bilanLocal.base.map(function (v, i) {
+        return courantes[i] === saisies[i] ? v : courantes[i];
+      });
+      Object.assign(b, j);
+      enregistrerBilanLocal();
+      repartir = true;
+    } catch (e) {
+      rafraichir = ['BILAN_MODIFIE', 'SEMAINE'].includes(e && e.err) || valider;
+      bilanLocal.erreur = e && e.err === 'REPONSES' ? 'Vérifie la note et le nombre de repas.' :
+        valider ? 'Envoi à vérifier. Tes réponses sont conservées sur cet appareil.' :
+        'Synchronisation interrompue. Tes réponses sont conservées sur cet appareil.';
+    } finally {
+      bilanLocal.occupe = false;
+      if (valider && !b.valide && form) Array.from(form.elements).forEach(function (el) { el.disabled = false; });
+      if (S.tab === 'bilan' && b.valide) rendreBilan($('#vue'));
+      else afficherEtatBilan($('#vue'));
+      if (rafraichir) signalerBilan(true);
+      else if (repartir && aSynchroniserBilan()) programmerBrouillon();
+    }
+  }
+
+  function reprendreBilan(v) {
+    if (!Number.isInteger(bilanLocal.dernier) || !S.bilan || S.bilan.valide) return;
+    var cible = v.querySelector('#bilan-' + bilanLocal.dernier);
+    if (cible) { cible.focus({ preventScroll: true }); cible.scrollIntoView({ block: 'center' }); }
   }
 
   function rendreBilan(v) {
@@ -473,13 +646,21 @@
         esc(S.bilanErreur || 'Chargement de ton bilan…') + '</p>' +
         (S.bilanErreur ? '<button class="s" id="bilan-reessayer" type="button">Réessayer</button>' : '');
       var reessayer = v.querySelector('#bilan-reessayer');
-      if (reessayer) reessayer.onclick = function () { signalerBilan(); rendreBilan(v); };
+      if (reessayer) reessayer.onclick = function () { signalerBilan(); };
       return;
     }
-    var html = '<h1>📝 Bilan hebdomadaire</h1>' + (b.valide ? '<p class="pill" style="background:rgba(34,197,94,.16);color:#4ade80;border:1px solid #22c55e">✅ Terminé · semaine ' + esc(b.semaine) + '</p><p class="notes">Ton bilan est envoyé à ton coach. Les questions se rouvriront à la prochaine semaine.</p><details><summary>Revoir mes réponses</summary>' : '<p class="pill" style="background:rgba(245,158,11,.16);color:#fbbf24;border:1px solid #f59e0b">⏳ À faire · semaine ' + esc(b.semaine) + '</p>') + '<form id="bilan-form">';
-    var disabled = b.valide || S.bilanSauvegarde ? ' disabled' : '';
+    var html = '<h1>📝 Bilan hebdomadaire</h1><p class="pill bilan-etat" id="bilan-etat"></p><p class="notes" id="bilan-sync" role="status"></p>' +
+      '<button class="s" id="bilan-sync-retry" type="button" hidden>Réessayer la synchronisation</button>';
+    if (!b.valide && bilanLocal.dernier != null) html += '<button class="s" id="bilan-reprendre" type="button">Reprendre au dernier champ</button>';
+    if (bilanLocal.conflit) html += '<div class="card"><p class="notes">Certaines réponses ont aussi été modifiées ailleurs. Choisis la version à garder pour ces réponses.</p>' +
+      '<button class="s" id="bilan-serveur" type="button">Garder la version en ligne</button> <button class="s" id="bilan-local" type="button">Garder ma saisie</button></div>';
+    var ancien = bilanLocal.incompatible;
+    if (ancien) html += '<details class="card"><summary>Consulter mon brouillon de la semaine ' + esc(ancien.semaine) + '</summary>' +
+      ancien.reponses.map(function (r, i) { return r ? '<p class="notes">' + esc(ancien.questions[i]) + '<br>' + esc(r) + '</p>' : ''; }).join('') + '</details>';
+    html += (b.valide ? '<details><summary>Revoir mes réponses</summary>' : '') + '<form id="bilan-form">';
+    var disabled = b.valide ? ' disabled' : '';
     b.questions.forEach(function (q, i) {
-      var value = b.reponses[i];
+      var value = texteBilan(b.reponses[i]);
       html += '<div class="card bilan-question"><label for="bilan-' + i + '">' + esc(q) + '</label>';
       if (i === 1) {
         html += '<select id="bilan-' + i + '" data-bilan="' + i + '"' + disabled + '><option value="">Choisir</option>';
@@ -494,97 +675,101 @@
       }
       html += '</div>';
     });
-    if (S.bilanARecharger) {
-      html += '<p class="notes" role="status">Une version plus récente du bilan est disponible. ' +
-        'Tu peux copier tes réponses avant de la charger.</p>' +
-        '<button class="s" id="bilan-recharger" type="button"' + disabled + '>Charger le bilan à jour</button>';
-    } else if (!b.valide) {
-      html += '<div class="nav"><button class="s" type="submit"' + disabled + '>Enregistrer</button>' +
-        '<button class="p" type="submit" data-valider' + disabled + '>Valider le bilan</button></div>';
-    }
+    if (!b.valide) html += '<button class="p" id="bilan-envoyer" type="submit">Envoyer mon bilan</button>';
+    var mesuresOuvertes = !!v.querySelector('.bilan-mesures-detail[open]');
     v.innerHTML = html + '</form>' + (b.valide ? '</details>' : '');
-    var semaineBilan = Number(b.semaine);
-    var semaineSuivi = Number(S.etat && S.etat.semaine);
-    if (b.physique && semaineSuivi === semaineBilan && [8, 16, 24].includes(semaineBilan)) {
-      rendreBilanPhysique(v, b);
+    var semaineSuivi = numSem(S.etat && S.etat.semaine);
+    if ([8, 16, 24].includes(Number(b.semaine)) && (!semaineSuivi || semaineSuivi === Number(b.semaine))) {
+      rendreBilanPhysique(v, b, mesuresOuvertes);
     }
-    var form = $('#bilan-form');
+    if (S.bilanFocusMesures === b.semaine) {
+      var mesures = v.querySelector('#bilan-jalon-' + b.semaine);
+      if (mesures) { mesures.focus({ preventScroll: true }); mesures.scrollIntoView({ block: 'center' }); S.bilanFocusMesures = null; }
+    }
+    afficherEtatBilan(v);
+    var form = v.querySelector('#bilan-form');
     form.oninput = function (e) {
-      var i = e.target.dataset.bilan;
-      if (i !== undefined) b.reponses[i] = e.target.value;
-    };
-    var recharger = $('#bilan-recharger');
-    if (recharger) recharger.onclick = function () {
-      if (S.bilanSauvegarde || !window.confirm('Charger le bilan à jour et remplacer les réponses affichées ?')) return;
-      S.bilanSauvegarde = true;
-      rendreBilan(v);
-      api({ a: 'bilan' })
-        .then(function (j) {
-          S.bilan = j;
-          S.bilanARecharger = false;
-        }).catch(function () {
-          toast('Impossible de charger le bilan. Tes réponses restent affichées.');
-        }).finally(function () {
-          S.bilanSauvegarde = false;
-          if (S.tab === 'bilan') rendreBilan(v);
-        });
+      var i = Number(e.target.dataset.bilan);
+      if (!Number.isInteger(i) || b.valide) return;
+      b.reponses[i] = e.target.value;
+      bilanLocal.dernier = i;
+      if (bilanLocal.conflit) {
+        bilanLocal.conflit.brouillon.reponses[i] = e.target.value;
+        bilanLocal.conflit.brouillon.dernier = i;
+      }
+      bilanLocal.erreur = '';
+      enregistrerBilanLocal();
+      afficherEtatBilan(v);
+      if (form.checkValidity()) programmerBrouillon();
     };
     form.onsubmit = function (e) {
       e.preventDefault();
-      if (S.bilanSauvegarde || S.bilanARecharger || b.valide) return;
-      var valider = Boolean(e.submitter && e.submitter.hasAttribute('data-valider'));
-      if (valider && !window.confirm('Valider ton bilan de la semaine ' + b.semaine + ' ?')) return;
-      S.bilanSauvegarde = true;
-      rendreBilan(v);
-      api({ a: 'bilan_ecrire', sem: b.semaine, revision: b.revision, reponses: b.reponses.map(String), valider: valider })
-        .then(function (j) {
-          S.bilan = j;
-          toast(j.valide ? 'Bilan validé ✓' : 'Brouillon enregistré ✓');
-        }).catch(function (err) {
-          var code = err && err.err;
-          S.bilanARecharger = code === 'SEMAINE' || code === 'BILAN_MODIFIE';
-          var messages = {
-            SEMAINE: 'La semaine a changé. La saisie est toujours affichée et n’a pas été envoyée.',
-            BILAN_MODIFIE: 'Le bilan a été modifié ailleurs. Tes réponses restent affichées.',
-            REPONSES: 'Vérifie la note et le nombre de repas.',
-            BILAN_VIDE: 'Ajoute une réponse avant de valider.'
-          };
-          toast(messages[code] || 'Enregistrement indisponible. Tes réponses restent affichées.');
-        }).finally(function () {
-          S.bilanSauvegarde = false;
-          if (S.tab === 'bilan') rendreBilan(v);
-        });
+      var bouton = form.querySelector('#bilan-envoyer');
+      if (!bouton || bouton.disabled) return;
+      if (window.confirm('Envoyer ton bilan de la semaine ' + b.semaine + ' à ton coach ?')) sauverBilan(true);
     };
+    v.querySelector('#bilan-sync-retry').onclick = function () { signalerBilan(true); };
+    var reprise = v.querySelector('#bilan-reprendre');
+    if (reprise) reprise.onclick = function () { reprendreBilan(v); };
+    if (bilanLocal.conflit) [false, true].forEach(function (garderLocal) {
+      v.querySelector(garderLocal ? '#bilan-local' : '#bilan-serveur').onclick = function () {
+        var c = bilanLocal.conflit;
+        if (!garderLocal) c.brouillon.reponses = c.brouillon.reponses.map(function (v, i) {
+          var serveur = c.serveur.reponses[i], initial = c.brouillon.base[i];
+          return serveur !== initial && serveur !== v ? initial : v;
+        });
+        integrerBilan(c.serveur, c.brouillon, true);
+        rendreBilan(v);
+        programmerBrouillon();
+      };
+    });
   }
 
-  function rendreBilanPhysique(v, b) {
-    var p = b.physique;
+  function ouvrirMesuresBilan(sem) {
+    S.bilanFocusMesures = sem;
+    ouvrirOnglet('bilan');
+  }
+
+  function rendreBilanPhysique(v, b, mesuresOuvertes) {
+    var p = b.physique, sem = b.semaine;
     var section = document.createElement('section');
     section.className = 'card';
-    var html = '<h2>📏 Mensurations · S' + esc(b.semaine) + '</h2>';
-    if (!p.champs) {
-      section.innerHTML = html + '<p class="notes">Choisis le profil Homme ou Femme dans le classeur de suivi, puis recharge le bilan.</p>';
-      v.appendChild(section);
+    section.id = 'bilan-jalon-' + sem;
+    section.tabIndex = -1;
+    section.innerHTML = '<h2>📸 Photos et mensurations · S' + esc(sem) + '</h2>' +
+      '<p class="notes" id="bilan-poses" role="status">Recherche des poses enregistrées…</p>' +
+      '<button class="s" id="bilan-ouvrir-photos" type="button">Voir mes photos S' + esc(sem) + '</button>' +
+      '<p class="notes" id="bilan-mesures-avancement"></p>';
+    v.appendChild(section);
+    var photos = section.querySelector('#bilan-poses');
+    if (!b.horsLigne) api({ a: 'photo_liste' }).then(function (r) {
+      photos.textContent = window.visuelsPhotos.avancement(r.photos, Number(sem));
+    }).catch(function () { photos.textContent = 'Avancement des photos indisponible.'; });
+    else photos.textContent = 'Avancement des photos indisponible hors ligne.';
+    section.querySelector('#bilan-ouvrir-photos').onclick = function () { ouvrirOnglet('photos', 'ph-jalon-' + sem); };
+    var avancement = section.querySelector('#bilan-mesures-avancement');
+    if (!p || !p.champs) {
+      avancement.textContent = p && p.erreur === 'PROFIL' ? 'Choisis le profil Homme ou Femme dans ton classeur de suivi, puis recharge le bilan.' : 'Mensurations indisponibles pour le moment.';
       return;
     }
-    html += '<form id="bilan-mesures">';
+    function mesurerAvancement() {
+      var total = p.champs.length;
+      var remplies = p.champs.filter(function (c) { return Number(c.valeur) > 0; }).length;
+      avancement.textContent = 'Mensurations · ' + remplies + ' sur ' + total + (remplies === total ? ' · Complet' : '');
+    }
+    mesurerAvancement();
+    var html = '<details class="bilan-mesures-detail"' + (S.bilanFocusMesures === sem || mesuresOuvertes ? ' open' : '') + '><summary>Renseigner mes mensurations S' + esc(sem) + '</summary><form id="bilan-mesures">';
     p.champs.forEach(function (champ, i) {
       html += '<div class="bilan-question"><label for="mesure-' + i + '">' + esc(champ.titre) +
         ' (cm)</label><input id="mesure-' + i + '" type="number" inputmode="decimal" min="0.1" step="any" value="' +
         esc(champ.valeur) + '"></div>';
     });
     html += '<button class="s" type="submit">Enregistrer les mensurations</button><p class="notes" role="status"></p></form>';
-    html += '<h2>📸 Photos · S' + esc(b.semaine) + '</h2>' +
-      '<ol class="notes"><li>Face relâchée</li><li>Profil relâché</li><li>Profil bras tendus</li><li>Dos relâché</li></ol>';
+    html += '</details>';
     if (p.photos === 'DISPONIBLES' && /^https:\/\/docs\.google\.com\/forms\//.test(p.lienPhoto)) {
-      html += '<a class="s" href="' + esc(p.lienPhoto) + '" target="_blank" rel="noopener noreferrer">Ouvrir les quatre dépôts photo</a>';
-    } else {
-      html += '<p class="notes">' + (p.photos === 'BILAN_PRECEDENT'
-        ? 'Valide le bilan S' + (b.semaine - 1) + ' pour débloquer le dépôt.'
-        : 'Ton formulaire de dépôt est en préparation.') + '</p>';
+      html += '<a class="s" href="' + esc(p.lienPhoto) + '" target="_blank" rel="noopener noreferrer">Ouvrir le formulaire photo</a>';
     }
-    section.innerHTML = html;
-    v.appendChild(section);
+    section.insertAdjacentHTML('beforeend', html);
     var form = $('#bilan-mesures');
     var status = form.querySelector('[role="status"]');
     var submit = form.querySelector('button');
@@ -600,6 +785,7 @@
         .then(function (j) {
           p = j.physique;
           b.physique = p;
+          mesurerAvancement();
           status.textContent = 'Mensurations enregistrées ✓';
         }).catch(function (err) {
           status.textContent = err && (err.err === 'SEMAINE' || err.err === 'MESURES_MODIFIEES')
@@ -640,9 +826,13 @@
   $('#cr-plus').onclick = function () { CR.fin = Math.max(CR.fin, Date.now()) + 15000; $('#chrono').classList.remove('fin'); clearInterval(CR.iv); CR.iv = setInterval(tic, 250); tic(); };
 
   /* ---------- Onglets ---------- */
-  function ouvrirOnglet(onglet) {
+  function ouvrirOnglet(onglet, ancre) {
     if (!Array.prototype.some.call(document.querySelectorAll('#tabs button'), function (b) { return b.dataset.t === onglet; })) return;
-    S.tab = onglet; rendre(); scrollTo(0, 0);
+    var allerAuxMesures = !!S.bilanFocusMesures;
+    if (!ancre && !allerAuxMesures) scrollTo(0, 0);
+    S.photoAncre = onglet === 'photos' ? ancre : null;
+    S.tab = onglet; rendre();
+    if (onglet === 'bilan' && !allerAuxMesures && !ancre && !S.bilanEnCours && (!S.bilan || !aSynchroniserBilan())) signalerBilan(true);
     if (TOKEN && S.etat && (onglet === 'seance' || onglet === 'logbook')) charger(false);
   }
   document.querySelectorAll('#tabs button').forEach(function (b) {

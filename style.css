@@ -82,3 +82,10 @@ nav#tabs button .ic{display:block;font-size:19px;line-height:1.1;margin-bottom:2
 #vue[data-tab="roadmap"] .card{border-left:3px solid #22c55e}
 #vue[data-tab="bilan"] .card{border-left:3px solid #eab308}
 #vue[data-tab="medias"] .card{border-left:3px solid #06b6d4}
+
+.bilan-etat[data-etat="a-faire"]{color:#fbbf24}
+.bilan-etat[data-etat="brouillon"]{color:var(--acc2)}
+.bilan-etat[data-etat="envoye"]{color:#4ade80}
+#bilan-reprendre,#bilan-sync-retry{margin:0 6px 12px 0}
+.bilan-mesures-detail{margin:10px 0}
+.bilan-mesures-detail form{margin-top:12px}

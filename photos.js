@@ -26,11 +26,24 @@
     '.ph-lb{position:fixed;top:0;left:0;right:0;bottom:0;z-index:99;background:#000;display:flex;overflow-x:auto;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch}.ph-lb img{flex:0 0 100%;width:100%;height:100%;object-fit:contain;scroll-snap-align:center}' +
     '.ph-lbx{position:fixed;top:calc(env(safe-area-inset-top) + 12px);right:12px;z-index:100;width:46px;height:46px;border-radius:50%;border:0;background:rgba(255,255,255,.22);color:#fff;font-size:26px;line-height:1;padding:0}' +
     '.ph-ups{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0 4px}.ph-up{display:grid;place-items:center;min-height:58px;border-radius:12px;background:#14171b;border:1px dashed #3a414a;color:#8a939d;font:600 15px var(--font);text-align:center;padding:8px;cursor:pointer}.ph-up.ok{background:rgba(34,197,94,.14);border:2px solid #22c55e;color:#4ade80}.ph-dt{display:block;width:100%;max-width:100%;min-width:0;box-sizing:border-box;-webkit-appearance:none;appearance:none;min-height:44px;padding:8px 12px;color:var(--txt);background:var(--card2);border:1px solid var(--line);border-radius:12px;font:600 16px var(--font);color-scheme:dark}.ph-cr{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px}.ph-cp{font-size:13px;font-weight:700;color:var(--txt);margin-top:14px}.ph-grid figure{position:relative}' +
+    '.ph-jalon{margin-top:14px;padding-top:12px;border-top:1px solid var(--line);scroll-margin-top:85px}.ph-jalon h3{margin:0 0 6px}' +
+    '.ph-jalon details{margin-top:10px}.ph-mes-jalon{margin:8px 0}.ph-mes-jalon div{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px;padding:5px 0;border-bottom:1px solid var(--line)}.ph-mes-jalon dd{margin:0}.ph-mes-jalon small{color:var(--mut)}' +
+    '.ph-coach-grid{grid-template-columns:repeat(4,minmax(0,1fr))}.ph-coach-grid .ph-th{aspect-ratio:3/4;min-height:0}.ph-coach-grid small{display:block;color:var(--mut);margin-top:3px}@media(max-width:600px){.ph-coach-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}}' +
     '.ph-sel{width:100%;min-width:0;min-height:44px;padding:8px 12px;color:var(--txt);background:var(--card2);border:1px solid var(--line);border-radius:12px;font:600 16px var(--font);color-scheme:dark}';
   document.head.appendChild(st);
-  try { var c0 = JSON.parse(localStorage.getItem(CLE) || 'null'); if (c0) { P.liste = c0.liste; P.vides = c0.vides || []; P.prenom = c0.prenom || ''; } } catch (e) {}
-  try { P.mes = JSON.parse(localStorage.getItem('nk_ph_mes') || 'null'); } catch (e) {}
-  try { P.titre = JSON.parse(localStorage.getItem(CLE_T) || '""') || ''; } catch (e) {}
+  function scopePhotos(scope) {
+    if (P.scope === scope) return;
+    P.scope = scope;
+    P.liste = null; P.vides = []; P.mes = null; P.f = null; P.prenom = ''; P.titre = ''; P.a = ''; P.b = '';
+    P.revision++;
+    try {
+      if (!scope) return;
+      var c = JSON.parse(localStorage.getItem(CLE + scope) || 'null');
+      if (c) { P.liste = c.liste; P.vides = c.vides || []; P.prenom = c.prenom || ''; }
+      P.mes = JSON.parse(localStorage.getItem('nk_ph_mes' + scope) || 'null');
+      P.titre = JSON.parse(localStorage.getItem(CLE_T + scope) || '""') || '';
+    } catch (e) {}
+  }
 
   /* ---------- Outils ---------- */
   function auj() { var d = new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
@@ -64,9 +77,39 @@
     var premier = groupes(true)[0];
     return premier ? 'Semaine ' + Math.max(0, Math.round((Date.parse(g.date)-Date.parse(premier.date))/6048e5)) : '';
   }
+  var JALONS = [8, 16, 24];
+  function photosJalon(liste, sem) {
+    var poses = {};
+    (liste || []).forEach(function (p) {
+      if (Number(p.jalon) !== sem || !p.id || !POSES.some(function (pose) { return pose[0] === p.pose; })) return;
+      var precedent = poses[p.pose];
+      if (!precedent || p.date > precedent.date) poses[p.pose] = p;
+    });
+    return poses;
+  }
+  function avancement(liste, sem) {
+    var poses = photosJalon(liste, sem);
+    var restantes = POSES.filter(function (p) { return !poses[p[0]]; }).map(function (p) { return p[1]; });
+    var total = POSES.length - restantes.length;
+    return total + ' pose' + (total === 1 ? '' : 's') + ' sur 4' +
+      (restantes.length === 0 ? ' · Complet' : restantes.length === 1 ? ' · ' + restantes[0] + ' manquant' + (restantes[0] === 'Face' ? 'e' : '') :
+        ' · Poses manquantes : ' + restantes.join(', '));
+  }
+  function mensurationsJalon(esc, m, sem) {
+    if (!m || !Array.isArray(m.jalons) || !Array.isArray(m.lignes)) return '';
+    var col = m.jalons.indexOf(sem);
+    if (col < 0) return '';
+    var contenu = m.lignes.filter(function (l) { return l.v[col] != null; }).map(function (l) {
+      var u = /^poids/i.test(l.l) ? ' kg' : ' cm', x = l.v[col];
+      var d = l.v[0] == null ? null : Math.round((x - l.v[0]) * 10) / 10;
+      return '<div><dt>' + esc(l.l) + '</dt><dd>' + kg(x) + u +
+        (d == null ? '' : ' <small>(' + (d > 0 ? '+' : d < 0 ? '−' : '') + kg(Math.abs(d)) + u + ' depuis S0)</small>') + '</dd></div>';
+    }).join('');
+    return contenu ? '<dl class="ph-mes-jalon">' + contenu + '</dl>' : '<p class="notes">Aucune mensuration renseignée pour S' + sem + '.</p>';
+  }
   function groupe(date) { return groupes().find(function (g) { return g.date === date; }); }
   function cachePhotos() {
-    try { localStorage.setItem(CLE, JSON.stringify({ liste:P.liste, vides:P.vides, prenom:P.prenom })); } catch (e) {}
+    try { P.scope && localStorage.setItem(CLE + P.scope, JSON.stringify({ liste:P.liste, vides:P.vides, prenom:P.prenom })); } catch (e) {}
   }
   function msg(t) { P.msg = t; if (R.v) Array.prototype.forEach.call(R.v.querySelectorAll('.ph-msg'), function (e) { e.textContent = t; }); }
   function actif() { var b = document.querySelector('#tabs button.on'); return b && b.dataset.t === 'photos'; }
@@ -84,22 +127,24 @@
 
   var file = Promise.resolve();
   function donnee(id) {
-    return bdLire(id).then(function (d) {
+    var cle = P.scope && P.scope + ':' + id;
+    return (cle ? bdLire(cle) : Promise.resolve(null)).then(function (d) {
       if (d) return d;
-      var p = file.then(function () { return R.api({ a: 'photo_donnee', id: id }); }).then(function (r) { bdEcrire(id, r.data); return r.data; });
+      var p = file.then(function () { return R.api({ a: 'photo_donnee', id: id }); }).then(function (r) { if (cle) bdEcrire(cle, r.data); return r.data; });
       file = p.catch(function () {});
       return p;
     });
   }
   function image(src) { return new Promise(function (ok, ko) { var i = new Image(); i.onload = function () { ok(i); }; i.onerror = function () { ko(new Error('image')); }; i.src = src; }); }
   function miniature(id) {
-    return bdLire(id + 't8').then(function (m) {
+    var cle = P.scope && P.scope + ':' + id + 't8';
+    return (cle ? bdLire(cle) : Promise.resolve(null)).then(function (m) {
       if (m) return m;
       return donnee(id).then(image).then(function (i) {
         var k = Math.min(1, 800 / Math.max(i.naturalWidth, i.naturalHeight)), c = document.createElement('canvas');
         c.width = Math.round(i.naturalWidth * k); c.height = Math.round(i.naturalHeight * k);
         c.getContext('2d').drawImage(i, 0, 0, c.width, c.height);
-        var s = c.toDataURL('image/jpeg', 0.85); bdEcrire(id + 't8', s); return s;
+        var s = c.toDataURL('image/jpeg', 0.85); if (cle) bdEcrire(cle, s); return s;
       });
     });
   }
@@ -278,7 +323,7 @@
     else { marque(x, 540, 628, 567, '#ffffff'); texte(x, 'La précision au service de ta transformation.', 540, 716, 32, 500, '#d8d8d8', 900); }
     return c;
   }
-  window.visuelsPhotos = { cible: cible, visuel: visuel, pageFin: pageFin, polices: polices, logoCanva: logoCanva, devise: devise, tableMes: tableMes };
+  window.visuelsPhotos = { cible: cible, visuel: visuel, pageFin: pageFin, polices: polices, logoCanva: logoCanva, devise: devise, tableMes: tableMes, jalons: JALONS, photosJalon: photosJalon, avancement: avancement, mensurationsJalon: mensurationsJalon };
   function blob(c) { return new Promise(function (ok) { c.toBlob(ok, 'image/jpeg', 0.92); }); }
 
   /* ---------- Actions ---------- */
@@ -299,21 +344,21 @@
     if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !POSES.some(function (p) { return p[0] === pose; })) return msg('Emplacement photo inconnu.');
     if (poids !== '' && !(poids >= 25 && poids <= 400)) return msg('Poids : entre 25 et 400 kg.');
     P.occupe = true; msg('Envoi de la photo…');
-    reduire(f).then(function (d) { return R.api({ a: 'photo_ajout', pose: pose, date: date, poids: poids, data: d }); })
+    reduire(f).then(function (d) { return R.api({ a: 'photo_ajout', pose: pose, date: date, datePrise: cible.datePrise || '', poids: poids, data: d }); })
       .then(function (r) {
         var nom = POSES.find(function (p) { return p[0] === pose; })[1];
         var semaine = /^OK S(\d+)$/.exec(r.classeur || '');
         P.revision++;
         if (r.id) {
           P.liste = (P.liste || []).filter(function(p){return p.pose !== pose || p.date !== date;});
-          P.liste.push({ id:r.id, pose:pose, date:date, poids:poids===''?null:poids, jalon:semaine ? +semaine[1] : cible.jalon });
+          P.liste.push({ id:r.id, pose:pose, date:date, datePrise:cible.datePrise, poids:poids===''?null:poids, jalon:semaine ? +semaine[1] : cible.jalon });
           P.vides = P.vides.filter(function(p){return p.date!==date;});
           cachePhotos();
         }
         P.msg = nom + ' enregistrée ✓';
         if (cible.jalon != null && !semaine && r.classeur) P.msg += ' L’ajout dans le classeur reste à vérifier.';
       })
-      .catch(function (e) { P.msg = 'Envoi impossible' + (e && e.err ? ' (' + e.err + ')' : '') + '. Réessaie.'; })
+      .catch(function (e) { P.msg = e && e.err === 'DATE_PRISE' ? 'Vérifie la date de prise de vue.' : 'Envoi impossible' + (e && e.err ? ' (' + e.err + ')' : '') + '. Réessaie.'; })
       .finally(function () { P.occupe = false; if (actif()) dessiner(); });
   }
   function supprimer(id) {
@@ -321,7 +366,7 @@
     if (P.occupe || !photo || !window.confirm('Supprimer cette photo ?')) return;
     P.occupe = true; msg('Suppression…');
     R.api({ a: 'photo_suppr', id: id }).then(function (r) {
-      bdSuppr(id); bdSuppr(id + 't'); bdSuppr(id + 't8');
+      if (P.scope) { bdSuppr(P.scope + ':' + id); bdSuppr(P.scope + ':' + id + 't8'); }
       P.revision++;
       var g = groupe(photo.date), vide = r.emplacement || { date:photo.date, poids:g && g.poids, jalon:photo.jalon };
       P.vides = P.vides.filter(function(x){return x.date!==photo.date;}).concat(vide);
@@ -340,7 +385,7 @@
     if (!poses.length) return msg('Aucune pose en commun entre ces deux dates.');
     var titre = (P.titre || P.prenom || '').trim();
     if (!titre) return msg('Indique le titre (prénom).');
-    try { localStorage.setItem(CLE_T, JSON.stringify(P.titre)); } catch (e) {}
+    try { P.scope && localStorage.setItem(CLE_T + P.scope, JSON.stringify(P.titre)); } catch (e) {}
     P.occupe = true; P.vis.forEach(function (o) { URL.revokeObjectURL(o.url); }); P.vis = []; msg('Création des visuels…');
     polices().then(function () {
       return Promise.all(poses.map(function (p) {
@@ -413,7 +458,8 @@
   /* ---------- Affichage ---------- */
   function dessiner() {
     var v = R.v, esc = R.esc, G = groupes(), d = groupes(true).reverse();
-    if (!P.f) P.f = { pose: 'face', date: samedi(), poids: '' };
+    var ouverts = Array.from(v.querySelectorAll('.ph-jalon details[open]')).map(function (el) { return el.id; });
+    if (!P.f) P.f = { pose: 'face', date: samedi(), poids: '', prise: '' };
     P.f.date = samedi();
     if (!P.f.touche) { var pa = poidsAuto(); P.f.poids = pa ? pa.t : ''; P.f.src = pa ? pa.s : ''; }
     if (G.length >= 2) {
@@ -429,11 +475,19 @@
     var h = '<h1>📸 Photos</h1>' + window.nkBandeau((document.querySelector('#sem') || {}).textContent);
     var okP = function (p) { var g = groupe(P.f.date); return g && g.poses[p]; };
     h += '<div class="card"><h2>📤 Ajouter mes photos</h2><p class="notes">Corps entier et visage visibles, même lumière et même distance à chaque bilan. Place le téléphone à hauteur de ton nombril.</p><p class="notes">Astuce : plus simple qu’un minuteur, filme une courte vidéo de toi, puis dans ta galerie mets-la en pause sur la bonne image et fais une capture d’écran. Touche ensuite une pose pour choisir la photo.</p>' +
-      '<p class="notes" style="margin-bottom:10px"><b>Date des photos :</b> samedi ' + esc(dateCourte(P.f.date)) + '</p>' +
+      '<p class="notes" style="margin-bottom:10px"><b>Date de suivi</b> · samedi ' + esc(dateCourte(P.f.date)) + '</p>' +
+      '<label class="f"><span>Date de prise de vue (facultative)</span><input id="ph-prise" class="ph-dt" type="date" max="' + auj() + '" value="' + esc(P.f.prise) + '"></label>' +
       '<label class="f"><span>Poids du jour en kg (facultatif)</span><input id="ph-poids" inputmode="decimal" value="' + esc(P.f.poids) + '"></label>' +
       (P.f.src && !P.f.touche ? '<p class="notes" style="margin:-4px 0 10px">Rempli automatiquement : ' + esc(P.f.src) + '. Tu peux le modifier.</p>' : '') +
       '<div class="ph-ups">' + POSES.map(function (p) { return '<label class="ph-up' + (okP(p[0]) ? ' ok' : '') + '">' + (okP(p[0]) ? '✓ ' : '＋ ') + esc(p[1]) + '<input type="file" accept="image/*" data-pose="' + p[0] + '" style="display:none"' + (P.occupe ? ' disabled' : '') + '></label>'; }).join('') + '</div><p class="ph-msg">' + esc(P.msg) + '</p></div>';
     h += '<div class="card"><h2>🖼️ Mes photos</h2>' + tableMes(esc);
+    JALONS.forEach(function (sem) {
+      h += '<section class="ph-jalon" id="ph-jalon-' + sem + '" tabindex="-1"><h3>Semaine ' + sem + '</h3><p class="notes">' +
+        (!P.liste ? 'Avancement des photos indisponible.' : esc(avancement(P.liste, sem))) + '</p>' +
+        (R.ouvrirMesures && R.semaine === sem ? '<button type="button" class="s" data-ouverture-mesures="' + sem + '">Accéder à mes mensurations S' + sem + '</button>' : '') +
+        '<details id="ph-mesures-' + sem + '"><summary>Voir mes mensurations S' + sem + '</summary>' +
+        (mensurationsJalon(esc, P.mes, sem) || '<p class="notes">Mensurations indisponibles pour le moment.</p>') + '</details></section>';
+    });
     if (!d.length) h += '<p class="notes">Aucune photo pour l’instant : ajoute tes 4 photos ci-dessus.</p>';
     d.forEach(function (g) {
       h += '<div class="ph-g"><div class="ph-gt"><b>' + esc((d.length > 1 || g.jalon != null ? semLib(g) + ' · ' : '') + dateCourte(g.date)) + '</b><span>' + (g.poids != null ? esc(kg(g.poids)) + ' kg' : '') + '</span></div><div class="ph-grid">';
@@ -463,7 +517,16 @@
       h += '</div>';
     } else if (G.length === 1) h += '<p class="notes">Ajoute des photos à une seconde date pour les comparer.</p>';
     v.innerHTML = h;
+    ouverts.forEach(function (id) { var el = v.querySelector('#' + id); if (el) el.open = true; });
     var $ = function (s) { return v.querySelector(s); };
+    $('#ph-prise').oninput = function () { P.f.prise = this.value; };
+    v.querySelectorAll('[data-ouverture-mesures]').forEach(function (btn) {
+      btn.onclick = function () { R.ouvrirMesures(Number(btn.dataset.ouvertureMesures)); };
+    });
+    if (R.ancre) {
+      var ancre = v.querySelector('#' + R.ancre);
+      if (ancre) { ancre.scrollIntoView({ block: 'center' }); R.ancre = ''; }
+    }
     $('#ph-poids').oninput = function () { P.f.poids = this.value; P.f.touche = true; };
     v.querySelectorAll('[data-ajouter]').forEach(function (btn) { btn.onclick = function () { btn.nextElementSibling.click(); }; });
     v.querySelectorAll('input[data-pose]').forEach(function (inp) {
@@ -473,6 +536,7 @@
         var d = inp.dataset;
         var cible = d.date ? {pose:d.pose,date:d.date,poids:d.poids,jalon:d.jalon !== '' ? Number(d.jalon) : null}
           : {pose:d.pose,date:P.f.date,poids:P.f.poids};
+        cible.datePrise = P.f.prise;
         envoyer(f,cible);
       };
     });
@@ -486,10 +550,15 @@
     miniatures();
   }
 
-  window.rendrePhotos = function (v, api, esc) {
+  window.rendrePhotos = function (v, api, esc, options) {
     R.v = v; R.api = api; R.esc = esc; P.msg = '';
+    scopePhotos(options && options.scope);
+    var scope = P.scope;
+    R.semaine = options && options.semaine;
+    R.ouvrirMesures = options && options.ouvrirMesures;
+    R.ancre = options && options.ancre;
     dessiner();
-    R.api({ a: 'photo_mesures' }).then(function (r) { if (r && r.ok) { P.mes = r; try { localStorage.setItem('nk_ph_mes', JSON.stringify(r)); } catch (e) {} if (actif()) dessiner(); } }).catch(function () {});
+    R.api({ a: 'photo_mesures' }).then(function (r) { if (r && r.ok && scope === P.scope) { P.mes = r; try { if (scope) localStorage.setItem('nk_ph_mes' + scope, JSON.stringify(r)); } catch (e) {} if (actif()) dessiner(); } }).catch(function () {});
     R.api({ a: 'photo_sync' }).catch(function () { return null; }).then(function (s) { return rafraichir().then(function () { if (s && s.restant > 0) return R.api({ a: 'photo_sync' }).then(rafraichir); }); }).catch(function () { if (!P.liste) msg('Photos indisponibles hors ligne.'); });
   };
 })();
