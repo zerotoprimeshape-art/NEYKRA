@@ -211,7 +211,7 @@
     var o = T.onglet || 'corr';
     var position = n.scrollLeft;
     var rappels = window.neykraGestionCoach.nbRappels();
-    n.innerHTML = [['photos', '📸', 'Photos'], ['corr', '🎥', 'Corrections'], ['clients', '👤', 'Clients'], ['conseils', '💡', 'Conseils'], ['savoir', '📚', 'Savoir'], ['messages', '💬', 'Messages' + (rappels ? ' (' + rappels + ')' : '')], ['paiements', '💶', 'Paiements']].map(function (t) { return '<button data-t="' + t[0] + '"' + (o === t[0] ? ' class="on"' : '') + '><span class="ic">' + t[1] + '</span>' + t[2] + '</button>'; }).join('');
+    n.innerHTML = [['photos', '📸', 'Photos'], ['corr', '🎥', 'Corrections'], ['clients', '👤', 'Clients'], ['conseils', '💡', 'Conseils'], ['savoir', '📚', 'Savoir'], ['messages', '💬', 'Messages' + (rappels ? ' (' + rappels + ')' : '')], ['paiements', '💶', 'Paiements'], ['recettes', '🍽️', 'Recettes']].map(function (t) { return '<button data-t="' + t[0] + '"' + (o === t[0] ? ' class="on"' : '') + '><span class="ic">' + t[1] + '</span>' + t[2] + '</button>'; }).join('');
     n.scrollLeft = position;
     var actif = n.querySelector('button.on');
     if (actif) {
@@ -502,6 +502,7 @@
     var l = T.liste;
     var o = T.onglet || (T.onglet = (function () { try { return localStorage.getItem('nk_coach_ong') || 'corr'; } catch (e) { return 'corr'; } })()), h = '';
     if (o === 'photos') h = blocPhotos(); else if (o === 'clients') h = blocClients(); else if (o === 'conseils') h = blocConseils(); else if (o === 'savoir') h = blocSavoir();
+    else if (o === 'recettes') h = '<h1>Recettes de la communauté</h1><div id="nk-rc-coach"></div>';
     else if (o === 'messages') h = window.neykraGestionCoach.messages(esc);
     else if (o === 'paiements') h = window.neykraGestionCoach.paiements((T.cl && T.cl.clients) || [], esc);
     else h += '<div class="bar"><h1>🎥 Corrections vidéo</h1>' + (T.ouvert ? '<button class="s" data-fermer="1" style="min-height:44px">← Retour</button>' : '') + '<button class="s" id="rafr" style="min-height:44px">Actualiser</button></div>';
@@ -513,6 +514,7 @@
     }
     vue.innerHTML = h;
     nav();
+    if (o === 'recettes') window.NK_RCP_PARTAGE.moderation($('#nk-rc-coach'),api);
     if (o === 'clients' || o === 'messages' || o === 'paiements') {
       window.neykraGestionCoach.connecter(api, dessiner);
       window.neykraGestionCoach.lier(vue, (T.cl && T.cl.clients) || [], dessiner, esc);
