@@ -49,11 +49,11 @@
       if (distant) {
         var ids = new Set(distant.dossiers.map(function (d) { return d.id; }));
         var aImporter = local.dossiers.filter(function (d) { return !ids.has(d.id); });
-        var fusion = {
+        var fusion = Object.assign({}, distant, {
           dossiers: distant.dossiers.concat(aImporter),
           liens: Object.assign({}, local.liens, distant.liens),
           envois: Object.assign({}, local.envois, distant.envois)
-        };
+        });
         if (JSON.stringify(fusion) !== JSON.stringify(distant)) await sauvegarder(fusion);
       }
     }).catch(function () {
@@ -72,7 +72,7 @@
   async function enregistrer(changer) {
     if (revision === undefined || enCours) {
       erreur = enCours ? 'Enregistrement en cours.' : 'Connexion au suivi indisponible.';
-      return;
+      return false;
     }
     enCours = true;
     var suivant = JSON.parse(JSON.stringify(etat));
@@ -80,8 +80,10 @@
       changer(suivant);
       await sauvegarder(suivant);
       erreur = '';
+      return true;
     } catch (e) {
-      erreur = e && e.err === 'CONFLIT' ? 'Le suivi a changé sur un autre appareil. Recharge la page avant de réessayer.' : 'Enregistrement impossible sur le serveur.';
+      erreur = e && e.err === 'CONFLIT' ? 'Le suivi a changé sur un autre appareil. Recharge la page avant de réessayer.' : e && e.err === 'PRESENTIEL' ? 'Vérifie la date, le prix ou le crédit de cette séance.' : e.message || 'Enregistrement impossible sur le serveur.';
+      return false;
     } finally { enCours = false; }
   }
 
@@ -146,6 +148,7 @@
   function paiements(clients, esc) {
     var aujourd = dateLocale();
     var h = titre('Paiements') + '<div data-g-erreur class="lib" role="status">' + esc(erreur) + '</div>';
+    h += '<section class="card ad" data-admin-finance></section>';
     h += '<details class="card"><summary>Ajouter un suivi</summary><form data-g-form="dossier">' +
       '<label>Associer une fiche client<select name="ref">' + options([['', 'Saisie manuelle']].concat(clients.map(function (x) { return [x.ref, x.nom]; })), '', esc) + '</select></label>' +
       '<label>Prénom<input name="prenom" required maxlength="80"></label><label>Nom (facultatif)<input name="nom" maxlength="80"></label>' +
@@ -334,5 +337,11 @@
   }
 
   etat = lire();
-  window.neykraGestionCoach = { connecter: connecter, entrainement: entrainement, paiements: paiements, messages: messages, questionnaire: questionnaire, lier: lier, nbRappels: function () { return rappels(dateLocale()).length; } };
+  function presentielV2() { return revision === undefined ? null : etat.presentiel || {seances:[],avances:[]}; }
+  async function modifierPresentiel(fn) {
+    const ok=await enregistrer(function(e){if(!e.presentiel)e.presentiel={seances:[],avances:[]};fn(e.presentiel);});
+    if(!ok)throw Error(erreur);
+  }
+  function encaisseHistorique(){return etat.dossiers.reduce((a,d)=>a+Object.values(d.paye||{}).reduce((n,p)=>n+(Number(p.montant)||0),0),0); }
+  window.neykraGestionCoach = { presentiel:presentielV2, modifierPresentiel:modifierPresentiel, encaisseHistorique:encaisseHistorique, connecter: connecter, entrainement: entrainement, paiements: paiements, messages: messages, questionnaire: questionnaire, lier: lier, nbRappels: function () { return rappels(dateLocale()).length; } };
 }());

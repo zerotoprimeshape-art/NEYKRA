@@ -11,7 +11,7 @@
   // Le jeton est lu dans l'adresse (?k= ou #k=), mémorisé sur le téléphone et conservé dans l'adresse
   // (sur iPhone, l'icône d'écran d'accueil ne partage pas toujours la mémoire de Safari).
   var m = /[?#&]k=([A-Za-z0-9]{32,})/.exec(location.search + location.hash);
-  if (m) { LS.s('nk_token', m[1]); try { history.replaceState(null, '', location.pathname + '?k=' + m[1]); } catch (e) {} }
+  if (m) { LS.s('nk_token', m[1]); try { history.replaceState(null, '', location.pathname + '#k=' + m[1]); } catch (e) {} }
   var TOKEN = LS.g('nk_token', '');
 
   var S = { vid: -1, tab: 'logbook', etat: null, data: null, s: LS.g('nk_s', null), e: LS.g('nk_e', 0), histo: null, pending: LS.g('nk_pending', []) };

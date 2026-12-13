@@ -172,9 +172,11 @@
     (C.semaine || []).forEach(function (x) { h += '<div class="an"><span>🎂 ' + esc(x.nom) + ' (' + x.age + ' ans)</span><span>' + jourTxt(x) + '</span></div>'; });
     var sans = (C.clients || []).filter(function (x) { return !x.naissance; }).length;
     if (sans) h += '<div class="lib" style="margin-top:8px">' + sans + ' client(s) sans date de naissance dans PROFIL.</div>';
-    h += '</div><h2 style="margin-top:22px">Fiche client</h2>' + selClient();
+    h += '</div><h2 style="margin-top:22px">Fiche client</h2><div id="ad-nouveau">' + window.NK_ADMIN_COACH.nouveau() + '</div>' + selClient();
     var x = (C.clients || []).filter(function (y) { return y.ref === T.sel; })[0];
     if (x) {
+      h += '<details class="card ad" data-admin-seances="'+esc(x.ref)+'"><summary>Séances en présentiel</summary></details>' +
+        '<details class="card ad" data-admin-acces="'+esc(x.ref)+'"><summary>Classeur et accès client</summary><p role="status" class="lib">Chargement…</p></details>';
       h += window.neykraGestionCoach.questionnaire(x, esc) + window.neykraGestionCoach.entrainement(x, esc) +
         '<div class="card org-coach" data-compet-client="' + esc(x.ref) + '"></div>';
       var F = (T.fiche && T.fiche.ref === x.ref) ? T.fiche : { txt: 'Chargement…' };
@@ -523,6 +525,12 @@
     if ($('#rafr')) $('#rafr').onclick = charger;
     var cs = $('#cl-sel'); if (cs) cs.onchange = function () { T.sel = this.value; try { localStorage.setItem('nk_coach_sel', T.sel); } catch (e) {} dessiner(); };
     if (o === 'savoir' && $('#kn-f')) $('#kn-f').onchange = function () { T.knf = this.value; dessiner(); }; if (o === 'photos' && T.sel && $('#phc')) window.photosCoach(T.sel, $('#phc'), api, esc);
+    var clientsAdmin = (T.cl && T.cl.clients) || [];
+    vue.querySelectorAll("[data-admin-seances], [data-admin-finance]").forEach(function(bloc){window.NK_ADMIN_COACH.lierPresentiel(bloc,clientsAdmin,esc);});
+    var accesAdmin = vue.querySelector("[data-admin-acces]");
+    if (accesAdmin) window.NK_ADMIN_COACH.lierAcces(accesAdmin,api,esc);
+    var nouveauAdmin = $("#ad-nouveau");
+    if(nouveauAdmin)window.NK_ADMIN_COACH.lierNouveau(nouveauAdmin,api,function(ref){T.sel=ref;try{localStorage.setItem("nk_coach_sel",ref);}catch(e){}chargerClients();});
     var org = vue.querySelector("[data-compet-client]");
     if (org) window.NK_ORGANISATION.lierCoach(org, org.dataset.competClient, api);
     if (o === 'clients' && T.sel && T.cl && (!T.fiche || T.fiche.ref !== T.sel)) chargerFiche(T.sel);
