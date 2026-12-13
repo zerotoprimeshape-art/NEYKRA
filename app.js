@@ -134,7 +134,7 @@
     if (S.tab === 'communaute') return window.NK_COMMUNAUTE.ouvrir(v, api, esc);
     if (S.tab === 'organisation') return window.NK_ORGANISATION.ouvrir(v, api, esc);
     if (S.tab === 'bilan') return rendreBilan(v);
-    if (S.tab === 'medias') return window.rendreMedias ? window.rendreMedias(v, api, esc) : rendreAcademie(v);
+    if (S.tab === 'medias') return window.rendreMedias ? window.rendreMedias(v, api, esc, TOKEN) : rendreAcademie(v);
     if (S.tab === 'plan') return window.rendrePlan ? window.rendrePlan(v, api, esc) : null;
     if (S.tab === 'repas') return window.rendreRepas ? window.rendreRepas(v, api, esc) : null;
     if (S.tab === 'tracking') return window.rendreTracking ? window.rendreTracking(v, api, esc) : null;
@@ -352,7 +352,7 @@
         if (!window.envoyerVideo) { toast('Envoi vidéo indisponible. Recharge l’application.'); return; }
         var sc = S.etat.seances.filter(function (q) { return +q.i === S.s; })[0] || {};
         window.envoyerVideo({
-          api: api,
+          api: api, compte: TOKEN,
           info: function () { return { exo: ex.nom, seance: sc.titre || D.titre || 'Séance ' + (S.s + 1), serie: x.n, kg: x.kg == null ? '' : x.kg, reps: x.reps == null ? '' : x.reps, cible: x.cible || '', rir: x.rir || '', remarque: ex.remarque || '' }; },
           maj: function (kg, reps) {
             var ch = [];
