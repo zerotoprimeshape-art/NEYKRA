@@ -1,15 +1,41 @@
 /* « Mes recettes » : fiches des recettes NEYKRA (quantités modifiables) + emplacements de recettes perso (actions API recettes_liste, recette_fiche, recette_qte, recette_perso, aliments). */
 (function () {
   'use strict';
-  var CL = 'nk_rcp', CF = 'nk_rcp_fav', PREF = '⭐ ';
+  var CL = 'nk_rcp', PREF = '⭐ ';
   var photos = new Map(), observateur;
   var S = { liste: null, filtre: 'tous', q: '', fiche: null, form: null, o: null, fav: [] };
   try { S.liste = JSON.parse(localStorage.getItem(CL) || 'null'); } catch (e) {}
-  try { S.fav = JSON.parse(localStorage.getItem(CF) || '[]') || []; } catch (e) {}
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function f1(x) { return (Math.round(x * 10) / 10).toString().replace('.', ','); }
   function num(s) { var n = parseFloat(String(s == null ? '' : s).replace(',', '.')); return isFinite(n) ? n : null; }
-  function sauveFav() { try { localStorage.setItem(CF, JSON.stringify(S.fav)); } catch (e) {} }
+  var locaux = [];
+  try {
+    var anciens = JSON.parse(localStorage.getItem('nk_rcp_fav') || '[]');
+    if (Array.isArray(anciens)) locaux = anciens.filter(function (n) { return typeof n === 'string'; });
+  } catch(e) {}
+  var chargeFav = null, fileFav = Promise.resolve();
+  function favoris(api) {
+    if (!chargeFav) chargeFav = api({ a:'recette_favoris', operation:'lire' }).then(function (r) {
+      S.fav = r.noms || locaux.slice();
+      return S.fav;
+    }).catch(function () { chargeFav = null; return S.fav; });
+    return chargeFav;
+  }
+  function modifierFavori(api, operation, nom, nouveau) {
+    fileFav = fileFav.catch(function () {}).then(function () {
+      return api({ a:'recette_favoris', operation:operation, nom:nom, nouveau:nouveau, local:S.fav }).then(function (r) {
+        S.fav = r.noms || [];
+        chargeFav = Promise.resolve(S.fav);
+        if (S.o && S.o.maj) S.o.maj(true);
+      });
+    });
+    return fileFav;
+  }
+  function basculerFavori(b, nom, dessiner) {
+    b.disabled = true;
+    modifierFavori(S.o.api, S.fav.includes(nom) ? 'retirer' : 'ajouter', nom).then(dessiner)
+      .catch(function () { b.disabled = false; toast('Impossible d’enregistrer ce favori pour le moment.'); });
+  }
   function sauveListe() { try { localStorage.setItem(CL, JSON.stringify(S.liste)); } catch (e) {} }
 
   var RE = /^(\p{Extended_Pictographic}️?(?:‍\p{Extended_Pictographic}️?)*)\s*/u;
@@ -105,7 +131,7 @@
     var v = visibles();
     h += v.length ? '<div class="rc-grille">' + v.map(function (f) {
       var fav = S.fav.indexOf(f.n) >= 0;
-      return '<div class="rc-carte" data-n="' + esc(f.n) + '"><button class="rc-fav' + (fav ? ' on' : '') + '" data-f="' + esc(f.n) + '" aria-label="Favori">' + (fav ? '♥' : '♡') + '</button>' +
+      return '<div class="rc-carte" data-n="' + esc(f.n) + '"><button class="rc-fav' + (fav ? ' on' : '') + '" data-f="' + esc(f.n) + '" aria-label="Favori" aria-pressed="' + fav + '">' + (fav ? '♥' : '♡') + '</button>' +
         (f.photo ? photoPersonnelle(f) : f.img ? photo(f.img, 400) : '<div class="rc-emo">' + esc(emo(f.n)) + '</div>') + '<div class="rc-tit">' + esc(titre(f.n)) + '</div>' +
         '<div class="rc-bad"><span>' + typeTxt(f.t) + '</span>' + (f.tt > 0 ? '<span>⏱ ' + duree(f.tt) + '</span>' : '') + (f.pe ? '<span>Perso</span>' : '') + '</div>' +
         '<div class="lib">' + (f.k > 0 ? f.k + ' kcal · ' + f1(f.p) + ' g prot.' : 'Valeurs non disponibles') + '</div></div>';
@@ -117,7 +143,7 @@
     var q = e.querySelector('#rc-q'); q.oninput = function () { S.q = q.value; var pos = q.selectionStart; dessinerListe(); var q2 = document.querySelector('#rc-q'); if (q2) { q2.focus(); try { q2.setSelectionRange(pos, pos); } catch (x) {} } };
     e.querySelectorAll('[data-fl]').forEach(function (b) { b.onclick = function () { S.filtre = b.dataset.fl; dessinerListe(); }; });
     e.querySelectorAll('[data-f]').forEach(function (b) {
-      b.onclick = function (ev) { ev.stopPropagation(); var i = S.fav.indexOf(b.dataset.f); if (i >= 0) S.fav.splice(i, 1); else S.fav.push(b.dataset.f); sauveFav(); dessinerListe(); };
+      b.onclick = function (ev) { ev.stopPropagation(); basculerFavori(b, b.dataset.f, dessinerListe); };
     });
     e.querySelectorAll('.rc-carte').forEach(function (c) { c.onclick = function () { ouvrirFiche(c.dataset.n); }; });
     e.querySelector('#rc-nouv').onclick = function () { ouvrirForm(null); };
@@ -139,7 +165,7 @@
   }
   function dessinerFiche() {
     var f = S.fiche, e = ecran(), fav = S.fav.indexOf(f.n) >= 0;
-    var h = '<div class="rc-tete"><button class="s" id="rc-ret">← Recettes</button><span style="flex:1"></span><button class="s rc-fav-d" id="rc-fav" style="font-size:20px">' + (fav ? '♥' : '♡') + '</button></div>';
+    var h = '<div class="rc-tete"><button class="s" id="rc-ret">← Recettes</button><span style="flex:1"></span><button class="s rc-fav-d" id="rc-fav" style="font-size:20px" aria-label="Favori" aria-pressed="' + fav + '">' + (fav ? '♥' : '♡') + '</button></div>';
     h += (f.photo ? photoPersonnelle(f,true) : f.img ? photo(f.img, 800, 1) : '<div class="rc-emo" style="font-size:56px">' + esc(emo(f.n)) + '</div>') + '<h1>' + esc(titre(f.n).replace(PREF, '')) + '</h1>';
     h += '<div class="rc-bad" style="margin-top:8px"><span>' + typeTxt(f.t) + '</span>' + (f.tt > 0 ? '<span>⏱ ' + duree(f.tt) + '</span>' : '') + (f.pe ? '<span>Perso</span>' : '') + '</div>';
     if (f.tp > 0 || f.tc > 0) h += '<div class="lib">' + (f.tp > 0 ? 'Préparation ' + duree(f.tp) : '') + (f.tp > 0 && f.tc > 0 ? ' · ' : '') + (f.tc > 0 ? 'Cuisson ' + duree(f.tc) : '') + '</div>';
@@ -170,7 +196,7 @@
       }).catch(function(er){po.disabled=false;bpo.disabled=false;toast(erreur(er));});
     };
     e.querySelector('#rc-ret').onclick = function () { S.fiche = null; dessinerListe(); };
-    e.querySelector('#rc-fav').onclick = function () { var i = S.fav.indexOf(f.n); if (i >= 0) S.fav.splice(i, 1); else S.fav.push(f.n); sauveFav(); dessinerFiche(); };
+    e.querySelector('#rc-fav').onclick = function () { basculerFavori(this, f.n, dessinerFiche); };
     var qs = e.querySelector('#rc-qs');
     if (qs) {
       var init = f.ing.map(function (r) { return r.q; });
@@ -189,7 +215,7 @@
     if (sup) sup.onclick = function () {
       if (sup.dataset.c !== '1') { sup.dataset.c = '1'; sup.textContent = 'Confirmer la suppression'; return; }
       sup.disabled = true;
-      S.o.api({ a: 'recette_perso', s: f.s, suppr: true }).then(function (r) { if (r && r.liste) { S.liste = r.liste; sauveListe(); } toast('Recette supprimée'); S.fiche = null; dessinerListe(); if (S.o.maj) S.o.maj(); })
+      S.o.api({ a: 'recette_perso', s: f.s, suppr: true }).then(function (r) { if (r && r.liste) { S.liste = r.liste; sauveListe(); } if (S.fav.includes(f.n)) modifierFavori(S.o.api, 'retirer', f.n).catch(function () {}); toast('Recette supprimée'); S.fiche = null; dessinerListe(); if (S.o.maj) S.o.maj(); })
         .catch(function (er) { toast(erreur(er)); sup.disabled = false; });
     };
   }
@@ -291,6 +317,11 @@
       var b = e.querySelector('#rf-ok'); b.disabled = true; b.textContent = 'Enregistrement…';
       S.o.api({ a: 'recette_perso', s: F.s, titre: F.titre, t: F.t, po: po, tp: F.tp === '' ? '' : num(F.tp), tc: F.tc === '' ? '' : num(F.tc), prep: F.prep, ing: ing, photo:F.photo }).then(function (r) {
         if (r && r.liste) { S.liste = r.liste; sauveListe(); }
+        if (S.fiche && r.n && S.fiche.n !== r.n && S.fav.includes(S.fiche.n)) {
+          modifierFavori(S.o.api, 'renommer', S.fiche.n, r.n).then(function () {
+            if (S.fiche && S.fiche.n === r.n) dessinerFiche();
+          }).catch(function () { toast('Recette enregistrée. Impossible de mettre à jour le favori.'); });
+        }
         S.form = null; S.fiche = null; toast('Recette enregistrée');
         if (r && r.n) ouvrirFiche(r.n); else dessinerListe();
         if (S.o.maj) S.o.maj();
@@ -299,11 +330,13 @@
   }
 
   window.NK_RCP = {
+    favoris: favoris,
     ouvrir: function (o) {
       photos.clear();
       S.o = o; S.q = ''; S.fiche = null; S.form = null;
       dessinerListe();
       recharge();
+      favoris(o.api).then(function () { if (!S.fiche && !S.form && document.getElementById('rc-ecran')) dessinerListe(); });
     }
   };
 })();
