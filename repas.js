@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   var CLE = 'nk_repas', CLE_J = 'nk_repas_jour';
-  var R = { data: null, jour: null, charge: false, edit: null, occupe: false, recettes: [], conf: null };
+  var R = { data: null, jour: null, charge: false, edit: null, occupe: false, recettes: [], favoris: [], conf: null };
   try { R.recettes = JSON.parse(localStorage.getItem('nk_recettes') || '[]') || []; } catch (e) {}
   try { R.data = JSON.parse(localStorage.getItem(CLE) || 'null'); } catch (e) {}
 
@@ -20,6 +20,7 @@
 
     '.rp-act{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}' +
     '.rp-choix{display:block;width:100%;box-sizing:border-box;text-align:left;margin-bottom:8px;padding:12px;background:var(--card2);border:2px solid var(--line);border-radius:12px;color:var(--txt);font:600 15px var(--font);line-height:1.4}' +
+    '.rp-copie-ligne{padding:10px 0;border-bottom:1px solid var(--line)}.rp-copie-ligne label{display:flex;align-items:center;gap:8px}.rp-copie-ligne input{width:90px}.rp-copie-actions{position:sticky;bottom:0;background:var(--card);padding:6px 0}.rp-copie-titre{margin:0}.rp-copie-choix{display:flex;flex-direction:column;gap:3px;margin:6px 0;text-align:left;width:100%;padding:10px;min-height:44px}' +
     '.rp-choix.on{border-color:var(--acc);color:var(--acc2)}';
   document.head.appendChild(st);
   (function () { var nv = document.getElementById('tabs'); if (!nv || !window.MutationObserver) return; new MutationObserver(function () { var on = nv.querySelector('button.on'); if (on && on.scrollIntoView) on.scrollIntoView({ inline: 'center', block: 'nearest' }); }).observe(nv, { attributes: true, subtree: true, attributeFilter: ['class'] }); })();
@@ -73,8 +74,11 @@
     }
     if (!lecture && R.recettes.length) {
       h += '<label class="log-choix" style="margin:8px 0"><span>Recette</span><select data-rec="' + s.m + '"><option value="">Insérer une recette…</option>' +
-        R.recettes.map(function (n) { return '<option value="' + esc(n) + '">' + esc(n) + '</option>'; }).join('') + '</select></label>';
+        [R.recettes.filter(function (n) { return R.favoris.includes(n); }), R.recettes.filter(function (n) { return !R.favoris.includes(n); })]
+          .map(function (g, i) { return g.length ? '<optgroup label="' + (i ? 'Toutes les autres recettes' : '♥ Recettes favorites') + '">' +
+            g.map(function (n) { return '<option value="' + esc(n) + '">' + esc(n) + '</option>'; }).join('') + '</optgroup>' : ''; }).join('') + '</select></label>';
     }
+    if (!lecture) h += '<button type="button" class="s" data-copie="' + s.m + '">Copier un repas récent</button>';
     if (window.NK_NUTRITION) h += window.NK_NUTRITION.macros(esc, s.macros);
     h += s.items.map(function (it) {
       var unite = '';
@@ -175,12 +179,13 @@
           .catch(function (e) { toast(e && e.err === 'PAUSE' ? 'Semaine clôturée : choix impossible.' : e && e.err === 'ARCHIVE' ? 'Semaine déjà clôturée.' : 'Enregistrement impossible. Vérifie ta connexion.'); charger(esc, api, true); });
       };
     });
-    var btnRc = v.querySelector('#rp-rec'); if (btnRc) btnRc.onclick = function () { if (window.NK_RCP) window.NK_RCP.ouvrir({ api: api, toast: toast, maj: function () { chargerRecettes(api, esc); } }); };
+    var btnRc = v.querySelector('#rp-rec'); if (btnRc) btnRc.onclick = function () { if (window.NK_RCP) window.NK_RCP.ouvrir({ api: api, toast: toast, maj: function (favorisSeulement) { if (favorisSeulement) chargerFavoris(api, esc); else chargerRecettes(api, esc); } }); };
     var btnCo = v.querySelector('#rp-cour'); if (btnCo) btnCo.onclick = function () { if (window.NK_EQ) window.NK_EQ.courses(api); };
     var bph = v.querySelector('#rp-ph'), fph = v.querySelector('#rp-phf');
     if (bph && fph) { bph.onclick = function () { fph.value = ''; fph.click(); }; fph.onchange = function () { var f = fph.files && fph.files[0]; if (f) phOuvre(f, esc, api); }; }
     var btnMaj = v.querySelector('#rp-maj'); if (btnMaj) btnMaj.onclick = function () { charger(esc, api, true); toast('Actualisation…'); };
     v.querySelectorAll('[data-vider]').forEach(function (b) { b.onclick = function () { R.conf = { k: 'vider', m: +b.dataset.vider }; dessiner(v, esc, api); }; });
+    v.querySelectorAll('[data-copie]').forEach(function (b) { b.onclick = function () { ouvrirCopie(api, esc, +b.dataset.copie); }; });
     v.querySelectorAll('select[data-rec]').forEach(function (sel) {
       sel.onchange = function () {
         if (!sel.value) return;
@@ -273,7 +278,107 @@
     }).catch(function () { R.charge = false; if (!R.data && actif()) relire(null, esc, api); });
   }
 
+  function chargerFavoris(api, esc) {
+    if (!window.NK_RCP) return;
+    window.NK_RCP.favoris(api).then(function (noms) {
+      R.favoris = noms;
+      if (!R.edit && !R.conf) relire(null, esc, api);
+    });
+  }
+
+  function ouvrirCopie(api, esc, m) {
+    var sem = R.data.semaine, j = R.jour, jour = R.data.jours[j], section = jour.sections.find(function (s) { return s.m === m; });
+    if (!section || document.querySelector('#rp-copie')) return;
+    var empreinte = JSON.stringify([String(section.recette || ''), section.items.map(function (it) {
+      return [it.n, it.a, String(it.q == null ? '' : it.q), it.note || ''];
+    })]);
+    var overlay = document.createElement('div'), liste = [], enCours = false;
+    overlay.className = 'rp-fond'; overlay.id = 'rp-copie';
+    overlay.innerHTML = '<div class="rp-feuille" role="dialog" aria-modal="true" aria-labelledby="rp-copie-titre">' +
+      '<h1 id="rp-copie-titre">Copier un repas récent</h1><p class="lib">Destination · ' + esc(jour.nom) + ' · ' + esc(section.label) +
+      '</p><div id="rp-copie-corps" aria-live="polite"></div><button class="s" id="rp-copie-fermer">Fermer</button></div>';
+    document.body.appendChild(overlay);
+    var corps = overlay.querySelector('#rp-copie-corps');
+    overlay.querySelector('#rp-copie-fermer').onclick = function () { if (!enCours) overlay.remove(); };
+    overlay.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !enCours) overlay.remove(); });
+    overlay.querySelector('#rp-copie-fermer').focus();
+    function choisir() {
+      corps.innerHTML = liste.length ? liste.map(function (s, i) {
+        var titre = s.recette || s.items.slice(0, 3).map(function (x) { return x.a; }).join(' · ');
+        return '<button class="s rp-copie-choix" data-source="' + i + '"><strong>' + esc(titre) +
+          '</strong><span class="lib">S' + s.sem + ' · ' + esc(s.jour) + ' · ' + esc(s.label) + '</span></button>';
+      }).join('') : '<p class="lib">Aucun repas récent disponible.</p>';
+      corps.querySelectorAll('[data-source]').forEach(function (b) { b.onclick = function () { apercu(liste[+b.dataset.source]); }; });
+    }
+    function apercu(source) {
+      var items = source.items.map(function (it) { return Object.assign({}, it); }), valeurs = null;
+      corps.innerHTML = '<label class="lib">' + esc(source.label) + ' · S' + source.sem + '</label>' +
+        (section.items.length || section.recette ? '<p class="lib">L’ajout remplacera le contenu du repas de destination.</p>' : '') +
+        '<div id="rp-copie-macros"></div>' + items.map(function (it, i) {
+          var unite = String(it.qa || '').replace(/^[-\d.,\s]+/, '') ||
+            (/1 ?= ?1 ?[A-Za-zÀ-ÿ]/.test(it.a) ? 'unité(s)' : 'g / ml');
+          return '<div class="rp-copie-ligne"><strong>' + esc(it.a) + '</strong>' +
+            (it.note ? '<div class="lib">' + esc(it.note) + '</div>' : '') +
+            '<label><input data-qcopie="' + i + '" type="number" step="0.1" min="0.1" max="5000" inputmode="decimal" value="' +
+            esc(Math.round(it.q * 10) / 10) + '" aria-label="Quantité · ' + esc(it.a) + '">' + esc(unite) + '</label><div class="lib" data-copiemacro="' + i + '"></div></div>';
+        }).join('') +
+        '<div class="rp-act rp-copie-actions"><button class="s" id="rp-copie-retour">Autre repas</button><button class="p" id="rp-copie-ok" disabled>' +
+        (section.items.length || section.recette ? 'Remplacer ce repas' : 'Ajouter à ce repas') + '</button></div><p class="lib" id="rp-copie-erreur" role="status"></p>';
+      var b = corps.querySelector('#rp-copie-ok'), inputs = Array.from(corps.querySelectorAll('[data-qcopie]'));
+      var err = corps.querySelector('#rp-copie-erreur'), retour = corps.querySelector('#rp-copie-retour');
+      var fermer = overlay.querySelector('#rp-copie-fermer');
+      function calculer() {
+        var total = [0,0,0,0,0], noms = ['kcal','g P','g G','g L','g fibres'];
+        var bon = inputs.every(function (input) { return input.value && input.checkValidity(); });
+        b.disabled = !bon || !valeurs || enCours;
+        if (!valeurs) return;
+        inputs.forEach(function (input, i) {
+          var taux = valeurs[items[i].a] || [], q = input.valueAsNumber;
+          var apports = noms.map(function (_, k) { return Number.isFinite(taux[k]) && input.value && input.checkValidity() ? taux[k] * q : null; });
+          apports.forEach(function (ap, k) { total[k] = ap == null || total[k] == null ? null : total[k] + ap; });
+          corps.querySelector('[data-copiemacro="' + i + '"]').textContent = apports.map(function (ap, k) {
+            return ap == null ? '— ' + noms[k] : (Math.round(ap * 10) / 10).toLocaleString('fr-FR') + ' ' + noms[k];
+          }).join(' · ');
+        });
+        if (window.NK_NUTRITION) corps.querySelector('#rp-copie-macros').innerHTML = window.NK_NUTRITION.macros(esc,total);
+      }
+      retour.onclick = choisir;
+      inputs.forEach(function (x) { x.oninput = calculer; });
+      api({ a:'repas_recent_apercu', aliments:items.map(function (it) { return it.a; }) }).then(function (r) {
+        if (!overlay.isConnected || !corps.contains(b)) return;
+        valeurs = r.valeurs; calculer();
+      }).catch(function (e) { if (corps.contains(b)) err.textContent = ERREURS[e && e.err] || 'Impossible de charger les apports du repas.'; });
+      b.onclick = function () {
+        if (b.disabled || R.data.semaine !== sem) return;
+        enCours = true; b.disabled = true; retour.disabled = true; fermer.disabled = true;
+        inputs.forEach(function (input) { input.disabled = true; });
+        err.textContent = 'Copie en cours…';
+        api({ a:'repas_copier', sem:sem, j:j, m:m, cible:empreinte, items:items.map(function (it, i) {
+          return { a:it.a, q:inputs[i].valueAsNumber, note:it.note };
+        }) }).then(function (r) {
+          if (R.data.semaine === sem) { R.data.jours[j] = r.jour; sauve(); }
+          overlay.remove(); toast('Repas copié dans ' + section.label + ' · ' + jour.nom); relire(null, esc, api);
+        }).catch(function (e) {
+          if (e && ['SEMAINE','PAUSE','REPAS_MODIFIE'].indexOf(e.err) >= 0) {
+            overlay.remove(); toast(ERREURS[e.err] || 'Le repas de destination a changé. Vérifie-le avant de copier.'); charger(esc, api, true);
+            return;
+          }
+          err.textContent = ERREURS[e && e.err] || 'Copie non confirmée. Réessaie.';
+        }).finally(function () {
+          enCours = false; retour.disabled = false; fermer.disabled = false;
+          inputs.forEach(function (input) { input.disabled = false; }); calculer();
+        });
+      };
+    }
+    corps.textContent = 'Chargement des repas récents…';
+    api({ a:'repas_recents', sem:sem }).then(function (r) {
+      liste = (r.repas || []).filter(function (x) { return 'S' + x.sem !== sem || x.j !== j || x.m !== m; });
+      choisir();
+    }).catch(function (e) { corps.textContent = ERREURS[e && e.err] || 'Repas récents indisponibles pour le moment.'; });
+  }
+
   function chargerRecettes(api, esc) {
+    chargerFavoris(api, esc);
     api({ a: 'recettes' }).then(function (j) { R.recettes = j.recettes || []; try { localStorage.setItem('nk_recettes', JSON.stringify(R.recettes)); } catch (e) {} if (!R.edit && !R.conf && R.recettes.length) relire(null, esc, api); }).catch(function () {});
   }
 
@@ -425,6 +530,6 @@
     R.charge = true; R.conf = null;
     dessiner(v, esc, api);
     charger(esc, api, false);
-    if (!R.recettes.length) chargerRecettes(api, esc);
+    if (!R.recettes.length) chargerRecettes(api, esc); else chargerFavoris(api, esc);
   };
 })();
