@@ -10,6 +10,8 @@
     '.rm-paires{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:8px 0}' +
     '.rm-paires .rm-c span{font-variant-numeric:tabular-nums;font-size:16px}.rm-mesures .lib{font-size:13px}' +
     '.rm-mesures h2{margin-bottom:4px}.rm-mesures h3{margin:0 0 4px;font-size:14px}.rm-suivi>div+div{margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}' +
+    '.rm-suivi .rm-total{background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:12px;margin:9px 0}.rm-suivi .rm-total strong{font-size:23px}.rm-total .rm-bar{background:var(--card)}' +
+    '.rm-suivi .rm-contributions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0 6px}.rm-contributions span,.rm-contributions b{display:block}.rm-contributions b{font-variant-numeric:tabular-nums;font-size:16px}.rm-contributions span{color:var(--mut);font-size:12px}.rm-suivi .rm-aide{margin:4px 0 0}.rm-suivi .rm-tracking{margin-top:8px;min-height:44px;font-size:13px}' +
     '.rm-suivi strong{font-variant-numeric:tabular-nums;font-size:17px}.rm-sem .rm-mesures{margin:10px}' +
     '.rm-box{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin:10px 0}.rm-box h2{margin:0 0 8px;font-size:15px}' +
     '.rm-bar{height:10px;background:var(--card2);border-radius:6px;overflow:hidden;margin:8px 0}.rm-bar i{display:block;height:100%;background:var(--acc2);border-radius:6px}' +
@@ -82,15 +84,16 @@
   function paire(p, unite) {
     return mesure(p[0]) + (p[1] == null ? '' : ' / ' + mesure(p[1])) + ' ' + unite;
   }
-  function indicateur(esc, titre, p, unite, cle, note) {
+  function indicateur(esc, titre, p, unite, cle, note, aide) {
     var total = p[0], cible = p[1], pourcent = !note && cible > 0 && total != null ? Math.round(total / cible * 100) : null;
     var valeur = paire(p, unite);
     var detail = note || (pourcent != null ?
-      mesure(Math.max(0, Math.round((cible - total) * 10) / 10)) + ' ' + unite + (unite === 'pas' ? ' restants' : ' restantes') + ' · ' + pourcent + ' %' :
+      (total >= cible ? 'Objectif atteint' : mesure(Math.round((cible - total) * 10) / 10) + ' ' + unite + (unite === 'pas' ? ' restants' : ' restantes')) + ' · ' + pourcent + ' %' :
       cible == null ? 'Objectif non renseigné pour cette semaine' : '');
-    return '<div data-rm="' + cle + '"><h3>' + esc(titre) + '</h3><strong>' + esc(valeur) + '</strong>' +
+    return '<div data-rm="' + cle + '"' + (cle === 'global' ? ' class="rm-total"' : '') + '><h3>' + esc(titre) + '</h3><strong>' + esc(valeur) + '</strong>' +
       (pourcent == null ? '' : '<div class="rm-bar" role="progressbar" aria-label="' + esc(titre) + '" aria-valuenow="' + Math.min(100, pourcent) + '" aria-valuetext="' + pourcent + ' %"><i style="width:' + Math.min(100, pourcent) + '%"></i></div>') +
-      (detail ? '<div class="lib">' + esc(detail) + '</div>' : '') + '</div>';
+      (detail ? '<div class="lib">' + esc(detail) + '</div>' : '') +
+      (aide ? '<p class="lib rm-aide">' + esc(aide) + '</p>' : '') + '</div>';
   }
   function suivi(esc, m, semaine) {
     var titre = semaine ? ' · ' + semaine : '';
@@ -100,14 +103,20 @@
       '</div><div class="rm-paires">' + [['Calories', 'kcal/jour'], ['Protéines', 'g/jour'], ['Glucides', 'g/jour'], ['Lipides', 'g/jour']].map(function (item, i) {
         return '<div class="rm-c"><b>' + item[0] + '</b><span>' + esc(paire(m.nut[i], item[1])) + '</span></div>';
       }).join('') + '</div></div>';
-    var composantes = mesure(m.kcalPas) + ' kcal via les pas + ' + mesure(m.act[0]) + ' kcal via les activités';
+    var objectifPas = m.pas[1] > 0 ? 'Repère hebdomadaire : l’équivalent de ' + mesure(m.pas[1]) + ' pas. ' : '';
+    var composantes = '<div class="rm-contributions" aria-label="Détail du total">' +
+      '<div data-rm-source="pas"><b>' + esc(mesure(m.kcalPas) + ' kcal') + '</b><span>Dépensées via les pas</span></div>' +
+      '<div data-rm-source="activites"><b>' + esc(mesure(m.act[0]) + ' kcal') + '</b><span>Dépensées via les autres activités</span></div></div>';
     var noteAct = m.actIncompl ? 'Dépense partielle · certaines activités n’ont pas encore de résultat calculé.' : '';
     var noteGlobale = m.pasIncomplets || m.actIncompl ? 'Dépense partielle · il manque des données de calcul.' : '';
     return h + '<div class="rm-box rm-mesures rm-suivi" data-rm="activite"><h2>Activité hebdomadaire' + esc(titre) + '</h2>' +
-      indicateur(esc, 'Pas', m.pas, 'pas', 'pas', '') +
-      indicateur(esc, 'Activités complémentaires', m.act, 'kcal', 'complement', noteAct) +
-      indicateur(esc, 'Dépense énergétique globale', m.energie, 'kcal', 'global', noteGlobale) +
-      '<div class="lib">' + esc(composantes) + '</div></div>';
+      indicateur(esc, 'Objectif global · pas + activités', m.energie, 'kcal', 'global', noteGlobale,
+        objectifPas + 'Le vélo, le tapis incliné et les escaliers peuvent compenser une partie des pas.') +
+      composantes +
+      indicateur(esc, 'Pas enregistrés', m.pas, 'pas', 'pas', '', 'Ce compteur montre uniquement tes pas.') +
+      indicateur(esc, 'Activités complémentaires', m.act, 'kcal', 'complement', noteAct,
+        m.act[1] == null ? '' : 'Objectif d’activités du plan mixte, soit environ ' + mesure(Math.round(m.act[1] / 7)) + ' kcal par jour en plus des pas prévus.') +
+      (semaine ? '<button type="button" class="s rm-tracking" data-rm-tracking>Voir les séances dans Tracking</button>' : '') + '</div>';
   }
 
   function objectifs(esc, d, avecSuivi) {
@@ -163,6 +172,11 @@
     h += graphe(esc, d.poids || []);
     h += '<h1>Semaine par semaine</h1>' + (d.semaines || []).map(function (w) { return semaine(esc, w); }).join('');
     v.innerHTML = h;
+    var lien = v.querySelector('[data-rm-tracking]');
+    if (lien) lien.onclick = function () {
+      var onglet = document.querySelector('#tabs button[data-t="tracking"]');
+      if (onglet) onglet.click();
+    };
   }
 
   window.rendreRoadmap = function (v, api, esc) {
