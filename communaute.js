@@ -77,10 +77,24 @@
         return;
       }
       const resultats=annuaire.membres;
+      let vide;
+      if(page>0) vide='Il n’y a plus de résultats sur cette page.';
+      else if(filtre.ville&&filtre.salle) vide='Aucun profil partagé ne correspond à la ville « '+filtre.ville+' » et à la salle « '+filtre.salle+' ».';
+      else if(filtre.ville) vide='Aucun profil partagé ne correspond à la ville « '+filtre.ville+' ».';
+      else if(filtre.salle) vide='Aucun profil partagé ne correspond à la salle « '+filtre.salle+' ».';
+      else vide='Aucun autre membre ne participe à l’annuaire pour le moment.';
       zone.innerHTML=(resultats.length?'<div class="commun-liste">'+resultats.map(carte).join('')+'</div>':
-        '<p class="lib">'+(filtre.ville||filtre.salle?'Aucun membre ne correspond à ces filtres.':'Aucun autre membre participant pour le moment.')+'</p>')+
+        '<p class="lib" role="status">'+esc(vide)+'</p>'+
+        (page===0&&filtre.ville?'<button class="s" type="button" data-elargir>Chercher dans toutes les villes</button>':''))+
         (page>0||annuaire.plus?'<div class="commun-actions">'+(page>0?'<button class="s" type="button" data-prev>Précédent</button>':'')+
           (annuaire.plus?'<button class="s" type="button" data-next>Suivant</button>':'')+'</div>':'');
+      const elargir=zone.querySelector('[data-elargir]');
+      if(elargir)elargir.onclick=()=>{
+        const form=racine.querySelector('.commun-filtres');
+        form.elements.ville.value='';
+        form.querySelector('[type=submit]').focus({preventScroll:true});
+        form.requestSubmit();
+      };
       const prev=zone.querySelector('[data-prev]'), next=zone.querySelector('[data-next]');
       if(prev)prev.onclick=()=>{page--;annuaire=null;chargerAnnuaire();};
       if(next)next.onclick=()=>{page++;annuaire=null;chargerAnnuaire();};
