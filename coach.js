@@ -7,6 +7,7 @@
   var vue = $('#vue');
   var T = { liste: null, charge: false, ouvert: null, lecture: {}, msg: {}, pct: {}, occupe: {}, pts: {}, joints: {}, envoyes: {} };
   var TOKEN = '';
+  var productivite = window.NK_COACH_PRODUCTIVITE.panneau(api);
 
   try {
     var p = new URLSearchParams(location.search).get('k');
@@ -123,7 +124,7 @@
   }
 
   function carte(x) {
-    var o = T.ouvert === x.id, h = '<div class="cv"><div class="cv-t"><div class="cv-nom"><span class="cv-cl">' + esc(x.client) + '</span><br><span class="lib">' + esc(x.nom) + '<br>' + esc(quand(x.date)) + ' · ' + taille(x.taille) + '</span>' + (x.desc ? '<div class="cv-desc">' + esc(x.desc) + '</div>' : '') + '</div>';
+    var o = T.ouvert === x.id, h = '<div class="cv" data-correction="' + esc(x.id) + '"><div class="cv-t"><div class="cv-nom"><span class="cv-cl">' + esc(x.client) + '</span><br><span class="lib">' + esc(x.nom) + '<br>' + esc(quand(x.date)) + ' · ' + taille(x.taille) + '</span>' + (x.desc ? '<div class="cv-desc">' + esc(x.desc) + '</div>' : '') + '</div>';
     h += x.corr ? '<span class="bad ' + (x.vue ? 'v' : 'o') + '">' + (x.vue ? 'Correction vue' : 'Envoyée, pas vue') + '</span>' : '<span class="bad g">À corriger</span>';
     h += '</div>';
     if (o) {
@@ -142,6 +143,7 @@
         h += '<h3>Correction prête à envoyer</h3><video controls playsinline src="' + joint.url + '"></video>' +
           blocPoints(x, true) + '<button class="p" data-envoi-joint="' + esc(x.id) + '"' + (up ? ' disabled' : '') + '>Envoyer au client</button>';
       } else if (x.corr) h += blocPoints(x, false);
+      else if (T.conseilBrouillons?.has(x.id)) h += '<h3>Conseil réutilisé</h3>' + blocPoints(x, true);
       if (T.pct[x.id] != null) h += '<div class="md-barre"><i style="width:' + T.pct[x.id] + '%"></i></div><div class="lib">Envoi : ' + T.pct[x.id] + ' %</div>';
       if (T.msg[x.id]) h += '<div class="lib ' + (T.msg[x.id].ko ? 'ko' : '') + '" style="margin-top:8px">' + esc(T.msg[x.id].t) + '</div>';
     } else h += (precDe(x) ? '<div class="lib" style="margin-top:8px">↺ Déjà corrigé sur cet exercice le ' + esc(jourCourt(precDe(x).date)) + '</div>' : '') + '<div class="cv-act" style="grid-template-columns:1fr"><button class="p" data-voir="' + esc(x.id) + '">Effectuer la correction</button></div>';
@@ -164,8 +166,13 @@
   }
   function blocClients() {
     var C = T.cl;
-    if (!C) return '<h1>👤 Clients</h1><div class="vide">Chargement…</div>';
-    var h = '<h1>👤 Clients</h1><h2>Anniversaires</h2><div class="card">';
+    if (!C) return '<h1>👤 Clients</h1><div class="vide">' + (T.erreurClients ? 'Liste des clients indisponible. <button class="s" type="button" data-cl-reessayer>Réessayer</button>' : 'Chargement…') + '</div>';
+    var aTraiter = T.clientsVue === 'a-traiter';
+    var h = '<h1>👤 Clients</h1><div class="nk-coach-actions"><button class="s" type="button" data-cl-vue="fiches" aria-pressed="' +
+      !aTraiter + '">Fiches clients</button><button class="s" type="button" data-cl-vue="a-traiter" aria-pressed="' +
+      aTraiter + '">À traiter</button></div>';
+    if (aTraiter) return h + '<div data-cl-a-traiter></div>';
+    h += '<h2>Anniversaires</h2><div class="card">';
     var n = (C.aujourdhui || []).length + (C.semaine || []).length;
     if (!n) h += '<div class="lib">Aucun anniversaire aujourd’hui ni dans les 7 prochains jours.</div>';
     (C.aujourdhui || []).forEach(function (x) { h += '<div class="an"><span>🎂 <b>' + esc(x.nom) + '</b> fête ses ' + x.age + ' ans</span><b>Aujourd’hui</b></div>'; });
@@ -180,7 +187,7 @@
       h += window.neykraGestionCoach.questionnaire(x, esc) + window.neykraGestionCoach.entrainement(x, esc) +
         '<div class="card org-coach" data-compet-client="' + esc(x.ref) + '"></div>';
       var F = (T.fiche && T.fiche.ref === x.ref) ? T.fiche : { txt: 'Chargement…' };
-      h += '<div class="cv">';
+      h += '<div class="cv" id="cl-fiche-suivi">';
       if (F.txt) h += '<div class="lib">' + esc(F.txt) + '</div>';
       else {
         var ong = T.ong || 'profil', onglets = [['profil', '👤 Profil'], ['bilan', '📅 Bilan']];
@@ -196,6 +203,14 @@
           (F.champs || []).forEach(function (c) { h += '<div class="fi"><span>' + esc(c.l) + '</span>' + esc(c.v || '—') + '</div>'; });
           h += '<button class="s" data-remplir="' + esc(x.ref) + '" style="width:100%;margin-top:6px;min-height:40px">Compléter les cases vides depuis le questionnaire</button>';
         } else {
+          var suivi = T.bilanCible;
+          if (suivi && suivi.ref === x.ref) {
+            var b = suivi.bilan;
+            h += '<section class="card" data-cl-bilan-recu><h3>Bilan reçu · Semaine ' + esc(b.semaine) + '</h3>' +
+              (/^https:\/\/docs\.google\.com\/spreadsheets\/d\/[\w-]+\/edit#gid=\d+&range=L\d+:Y\d+$/.test(b.url || '') ?
+                '<a class="s ad-lien" href="' + esc(b.url) + '" target="_blank" rel="noopener noreferrer">Ouvrir les réponses</a>' : '') +
+              '<div class="nk-coach-actions"><button class="p" type="button" data-cl-bilan-fait>Marquer comme traité</button></div><p class="lib" role="status"></p></section>';
+          }
           h += '<div class="fi" style="margin-top:10px"><span>📅 Jour du bilan</span><select data-jour="' + esc(x.ref) + '" style="width:100%;min-height:44px;margin-top:6px;font-size:16px">' + ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche'].map(function (j) { return '<option' + (j === (F.jour || 'Dimanche') ? ' selected' : '') + '>' + j + '</option>'; }).join('') + '</select></div><div class="lib" style="margin-top:8px">La clôture de la semaine se fait toujours dans le classeur du client : ROADMAP, la semaine en cours passe à TERMINÉ.</div>';
         }
         if (F.msg) h += '<div class="lib" style="margin-top:8px">' + esc(F.msg) + '</div>';
@@ -203,6 +218,100 @@
       h += '</div>';
     }
     return h;
+  }
+  function selectionnerClient(ref) {
+    T.sel = ref;
+    try { localStorage.setItem('nk_coach_sel', ref); } catch (e) {}
+  }
+  function ongletCoach(onglet) {
+    T.onglet = onglet;
+    try { localStorage.setItem('nk_coach_ong', onglet); } catch (e) {}
+  }
+  function ouvrirTravail(item) {
+    if (item.action === 'correction') {
+      ongletCoach('corr'); voir(item.id);
+      var video = vue.querySelector('[data-correction="' + CSS.escape(String(item.id)) + '"]');
+      if (video) video.scrollIntoView({block:'start'});
+      return;
+    }
+    if (item.action === 'paiement') {
+      T.paiementCible = item.paiement;
+      ongletCoach('paiements'); dessiner();
+      return;
+    }
+    selectionnerClient(item.ref);
+    if (item.action === 'photo') {
+      T.photoCible = item;
+      ongletCoach('photos'); dessiner();
+      return;
+    }
+    T.clientsVue = 'fiches'; T.ong = 'bilan'; T.bilanCible = item;
+    ongletCoach('clients'); dessiner();
+  }
+  function lierTravail() {
+    var zone = vue.querySelector('[data-cl-a-traiter]'), reessayer=vue.querySelector('[data-cl-reessayer]');
+    if (reessayer) reessayer.onclick=chargerClients;
+    if (zone) productivite.afficher(zone, {
+      clients:T.cl.clients||[], videos:T.liste, erreurVideos:!!T.erreurVideos,
+      paiements:function(){return window.neykraGestionCoach.paiementsDus(T.cl.clients||[]);},
+      erreurPaiements:window.neykraGestionCoach.erreurSuivi, ouvrir:ouvrirTravail,
+      actualiser:function(){window.neykraGestionCoach.recharger(api,dessiner);charger();dessiner();}
+    },esc);
+    vue.querySelectorAll('[data-cl-vue]').forEach(function (b) {
+      b.onclick = function () { T.clientsVue = b.dataset.clVue; T.bilanCible = null; dessiner(); };
+    });
+    var fiche = vue.querySelector('[data-cl-bilan-recu]');
+    if (!fiche) return;
+    var cible = T.bilanCible;
+    if (!cible.ouvert) { cible.ouvert=true; fiche.scrollIntoView({block:'center'}); }
+    var fait = fiche.querySelector('[data-cl-bilan-fait]');
+    fait.onclick = async function () {
+      fait.disabled=true;
+      try {
+        await api({a:'coach_productivite',op:'bilan_fait',ref:cible.ref,semaine:cible.bilan.semaine,version:cible.bilan.version});
+        productivite.retirerBilan(cible.ref,cible.bilan);
+        if (T.bilanCible === cible) { T.bilanCible=null; T.clientsVue='a-traiter'; dessiner(); }
+      } catch (e) {
+        fiche.querySelector('[role=status]').textContent=e?.err==='CONFLIT'?'Ce bilan a changé. Actualise la vue À traiter.':'Enregistrement impossible. Réessaie.';
+        fait.disabled=false;
+      }
+    };
+  }
+  function lierConseils() {
+    var zone = vue.querySelector('[data-conseils-clients]');
+    if (!zone) return;
+    var clients = T.cl?.clients||[];
+    window.NK_COACH_PRODUCTIVITE.conseils(zone,{
+      clients:clients, ref:T.conseilClient, videos:T.liste, charge:(!T.cl&&!T.erreurClients)||(!T.liste&&!T.erreurVideos), erreur:!!(T.erreurVideos||T.erreurClients),
+      recherche:T.conseilRecherche, memoriser:function (q) { T.conseilRecherche=q; },
+      choisir:function (ref) { T.conseilClient=ref; T.conseilRecherche=''; lierConseils(); },
+      reprendre:function(ref,id,texte,origine) {
+        var client=clients.find(function(x){return x.ref===ref;});
+        var cible=T.liste?.find(function(x){return x.id===id&&!x.corr;});
+        var source=T.liste?.find(function(x){return x.id===origine&&x.corr;});
+        var meme=window.NK_COACH_PRODUCTIVITE.correspond;
+        if(!client||!cible||!source||!meme(cible,client,clients)||!meme(source,client,clients))return false;
+        var brouillon=ptsDe(id);
+        if ((brouillon.p.some(Boolean)||brouillon.r) &&
+          !window.confirm('Remplacer les points et la remarque déjà saisis pour cette correction ?')) return null;
+        T.pts[id]=texte;
+        if(!T.conseilBrouillons)T.conseilBrouillons=new Set();
+        T.conseilBrouillons.add(id);
+        ouvrirTravail({action:'correction',id:id});
+        return true;
+      }
+    },esc);
+  }
+  function lierPaiementCible() {
+    var cible = T.paiementCible;
+    if (!cible || T.onglet !== 'paiements') return;
+    var id=CSS.escape(String(cible.id));
+    var ligne=vue.querySelector(cible.session?'[data-seance="'+id+'"]':
+      '[data-g-form="paiement"][data-id="'+id+'"][data-date="'+CSS.escape(cible.date)+'"]');
+    if (!ligne) return;
+    var detail=ligne.closest('details'); if(detail)detail.open=true;
+    ligne.scrollIntoView({block:'center'});
+    T.paiementCible=null;
   }
   function chargerFiche(ref) {
     T.fiche = { ref: ref, txt: 'Chargement…' }; dessiner();
@@ -224,7 +333,8 @@
     Array.prototype.forEach.call(n.querySelectorAll('button'), function (b) { b.onclick = function () { if (T.onglet === b.dataset.t) { if (T.ouvert) { T.ouvert = null; dessiner(); } window.scrollTo(0, 0); return; } T.onglet = b.dataset.t; try { localStorage.setItem('nk_coach_ong', T.onglet); } catch (e) {} dessiner(); window.scrollTo(0, 0); }; });
   }
   function chargerClients() {
-    api({ a: 'coach_clients' }).then(function (r) { T.cl = r; dessiner(); }).catch(function () {});
+    api({ a: 'coach_clients' }).then(function (r) { T.cl = r; T.erreurClients=false; dessiner(); })
+      .catch(function () { if (!T.cl) {T.erreurClients=true; if (T.onglet==='clients'||T.onglet==='conseils')dessiner();} });
   }
   function ouvrirFiche(ref) {
     if (T.fiche && T.fiche.ref === ref) { T.fiche = null; dessiner(); return; }
@@ -256,7 +366,7 @@
         }
       }).catch(function () { T.knErr = true; }).then(function () { T.knCharge = false; dessiner(); });
     }
-    var LAB = { g: '✅ Garder', m: '✏️ Modifier', s: '🗑️ Supprimer' }, COUL = { g: '#22c55e', m: '#f59e0b', s: '#e5484d' };
+    var LAB = { g: '✅ Garder', m: '✏️ À modifier', s: '🗑️ Supprimer' }, COUL = { g: '#22c55e', m: '#f59e0b', s: '#e5484d' };
     function Sx(id) { return (T.knS || {})[id] || {}; }
     function eff(x) { var e = Sx(x.id).ed; if (!e) return x; var o = {}, k; for (k in x) o[k] = x[k]; for (k in e) o[k] = e[k]; return o; }
     function msg(t) { var m = document.getElementById('kn-m'); if (m) m.textContent = t; }
@@ -298,10 +408,14 @@
       if (filtre === '-') return !st;
       return filtre ? st === filtre : st !== 's';
     }
-    window.nkTri = function (id, st, el) {
+    window.nkTri = function (id, st, el, confirme) {
+      if (st === 'g' && Sx(id).st !== 'g' && !confirme) {
+        ouvrirApercuSavoir(id, null, function () { return window.nkTri(id, st, el, true); });
+        return;
+      }
       if (T.knSErr) { msg('⚠️ Le serveur ne répond pas : recharge la page.'); return; }
       T.knTri = T.knTri || {};
-      if (T.knTri[id]) return;
+      if (T.knTri[id]) return Promise.resolve(false);
       var e = T.knS[id] = T.knS[id] || {};
       var avant = e.st || '', apres = avant === st ? '' : st;
       var d = el.closest('details');
@@ -315,14 +429,16 @@
         Array.prototype.forEach.call(buttons, function (b) { b.disabled = false; });
         if (!ok) {
           (T.knS[id] || (T.knS[id] = e)).st = avant;
-          return;
+          return false;
         }
-        if (d && d.isConnected) {
+        if (avant === 'm' || apres === 'm') { T.knO = id; if (T.onglet === 'savoir') dessiner(); }
+        else if (d && d.isConnected) {
           if (!dansFiltre(apres, T.kns || '')) d.remove();
           else majBoutons(d, apres);
           majCompteur();
         } else if (document.getElementById('kn-f')) dessiner();
         if (apres === 's') msg(avant === 'g' ? '✔ Fiche retirée de Savoir côté client. Tu peux la restaurer dans Supprimées.' : '✔ Fiche déplacée dans Supprimées.');
+        return true;
       });
     };
     window.nkNote = function (id, v) {
@@ -333,14 +449,14 @@
       clearTimeout(T.knTm[id]);
       T.knTm[id] = setTimeout(function () { delete T.knTm[id]; sauver(id); }, 900);
     };
-    window.nkFiltre = function (v) { T.kns = v; dessiner(); };
+    window.nkFiltre = function (v, toutesRubriques) { T.kns = v; if (toutesRubriques) T.knf=''; dessiner(); };
     window.nkEd = function (id) { T.knO = id; T.knE = id; dessiner(); };
     window.nkEdAnnuler = function () { T.knE = null; dessiner(); };
     window.nkEdPar = function (el) { var r = el.parentNode; r.parentNode.removeChild(r); };
     function ligne(t) { return '<div style="display:flex;gap:6px;margin:6px 0"><textarea rows="4" class="kn-p" style="flex:1;box-sizing:border-box">' + esc(t) + '</textarea><button class="s" onclick="window.nkEdPar(this)" style="min-height:44px">🗑️</button></div>'; }
     window.nkEdAjout = function (id) { var z = document.getElementById('kn-pp-' + id); if (z) z.insertAdjacentHTML('beforeend', ligne('')); };
     window.nkEdOrig = function (id) { if (T.knSErr) return; var e = T.knS[id]; if (e) delete e.ed; T.knE = null; sauver(id); dessiner(); };
-    window.nkEdSave = function (id) {
+    function lireEdition(id) {
       if (T.knSErr) { msg('⚠️ Le serveur ne répond pas : recharge la page.'); return; }
       var f = document.getElementById('kn-ed-' + id); if (!f) return;
       var base = (T.kn || []).filter(function (x) { return x.id === id; })[0] || {}, ed = {}, v = function (s) { var e = f.querySelector(s); return e ? e.value.trim() : null; };
@@ -362,8 +478,75 @@
       });
       if (mauvais) { msg('Un lien doit commencer par https://'); return; }
       ed.lk = lk;
-      var e = T.knS[id] = T.knS[id] || {}; if (e.ed && e.ed.iv) ed.iv = e.ed.iv; e.ed = ed; if (e.st !== 'g') e.st = 'm';
-      T.knE = null; sauver(id); dessiner();
+      if (Sx(id).ed && Sx(id).ed.iv) ed.iv = Sx(id).ed.iv;
+      return ed;
+    }
+    async function sauverEdition(id, ed, statut) {
+      T.knEdPending = T.knEdPending || {};
+      if (T.knEdPending[id]) return false;
+      T.knEdPending[id] = true;
+      var ancien = T.knS[id];
+      T.knS[id] = Object.assign({}, ancien, { ed: ed, st: statut });
+      var ok = await sauver(id);
+      delete T.knEdPending[id];
+      if (!ok) {
+        if (ancien) T.knS[id] = ancien;
+        else delete T.knS[id];
+        return false;
+      }
+      T.knE = null; T.knO = id;
+      if (T.onglet === 'savoir') dessiner();
+      return true;
+    }
+    window.nkEdSave = function (id) {
+      var ed = lireEdition(id);
+      if (!ed) return;
+      if (Sx(id).st === 'g') ouvrirApercuSavoir(id, ed, function () { return sauverEdition(id, ed, 'g'); });
+      else sauverEdition(id, ed, 'm');
+    };
+    function ouvrirApercuSavoir(id, ed, valider) {
+      var base = T.kn.find(function (b) { return b.id === id; });
+      var f = Object.assign({}, eff(base), ed, { im: !!Sx(id).im });
+      var d = document.createElement('dialog');
+      d.className = 'nk-coach-dialogue';
+      d.setAttribute('aria-label', 'Aperçu mobile');
+      d.innerHTML = '<header><h2>Aperçu mobile</h2><button class="s" type="button" data-fermer>Fermer</button></header>' +
+        '<div class="nk-savoir-apercu"></div><p class="lib" role="status"></p>' +
+        (valider ? '<button class="p" type="button" data-kn-valider>Valider et garder</button>' : '');
+      var cadre = d.querySelector('.nk-savoir-apercu'), statut = d.querySelector('[role=status]');
+      var rendu = window.NK_SAVOIR_CARTE;
+      cadre.innerHTML = rendu.rendre(f, esc, f.im && T.imgC[id]);
+      var fiche = cadre.querySelector('details');
+      if (fiche) fiche.open = true;
+      rendu.lierQuiz(cadre, f);
+      if (f.im && !T.imgC[id] && cadre.querySelector('[data-kimg]')) {
+        statut.textContent = 'Chargement de l’image…';
+        api({ a: 'kn_img', id: id }).then(function (rep) {
+          if (!/^data:image\/jpeg;base64,[a-z0-9+/=]+$/i.test(rep.src || '')) throw Error('IMAGE');
+          cadre.querySelector('[data-kimg]').src = rep.src;
+          statut.textContent = '';
+        }).catch(function () { statut.textContent = 'Image indisponible pour le moment.'; });
+      }
+      var fermer = d.querySelector('[data-fermer]'), confirmer = d.querySelector('[data-kn-valider]');
+      fermer.onclick = function () { d.close(); };
+      d.addEventListener('close', function () { d.remove(); }, { once: true });
+      if (confirmer) confirmer.onclick = async function () {
+        confirmer.disabled = true;
+        fermer.disabled = true;
+        var ok = await valider();
+        if (ok) { d.close(); return; }
+        statut.textContent = 'Validation impossible. Réessaie.';
+        confirmer.disabled = false;
+        fermer.disabled = false;
+      };
+      d.addEventListener('cancel', function (e) { if (fermer.disabled) e.preventDefault(); });
+      document.body.append(d);
+      d.showModal();
+    }
+    window.nkApercu = function (id, edition) {
+      var ed = edition ? lireEdition(id) : null;
+      if (edition && !ed) return;
+      ouvrirApercuSavoir(id, ed, edition ? function () { return sauverEdition(id, ed, 'g'); } : null);
     };
     T.imgC = T.imgC || {}; T.imgL = T.imgL || {};
     function setImg(id) {
@@ -440,13 +623,18 @@
     T.kn.forEach(function (x) { rub[x.r] = (rub[x.r] || 0) + 1; });
     var f = T.knf || '', fs = T.kns || '', ty = { citation: '🧠 Citation', article: '📖 Article', quiz: '❓ Quiz', astuce: '💡 Astuce', produit: '🛒 Accessoire' };
     var nv = T.kn.filter(function (x) { return Sx(x.id).st === 'g'; }).length;
+    var nm = T.kn.filter(function (x) { return Sx(x.id).st === 'm'; }).length;
     h += (T.knSErr ? '<p class="lib" style="color:#e5484d;font-weight:700">⚠️ Le serveur ne répond pas : ton tri ne peut pas être enregistré. Recharge la page.</p>' : '') +
       '<p class="lib">' + T.kn.length + ' contenus, dont ' + nv + ' validé(s) (✅ Garder) et envoyé(s) aux clients. Tout le reste n’est envoyé à personne. Ton tri et tes modifications sont enregistrés sur le serveur : tu les retrouves sur tous tes appareils.</p>' +
       '<p class="lib" id="kn-cpt" style="font-weight:700"></p>' +
+      '<button class="s" style="min-height:44px" onclick="window.nkFiltre(\'' + (fs === 'm' ? '' : 'm') + '\',true)">' +
+      (fs === 'm' ? 'Afficher les fiches actives' : 'À modifier (' + nm + ')') + '</button>' +
       '<select id="kn-f" class="ph-sel" style="margin:6px 0">' + '<option value="">Toutes les rubriques (' + T.kn.length + ')</option>' + Object.keys(rub).sort().map(function (r) { return '<option value="' + esc(r) + '"' + (f === r ? ' selected' : '') + '>' + esc(r) + ' (' + rub[r] + ')</option>'; }).join('') + '</select>' +
       '<select class="ph-sel" style="margin:6px 0" onchange="window.nkFiltre(this.value)">' + [['', 'Fiches actives'], ['-', 'Pas encore triés'], ['g', 'À garder'], ['m', 'À modifier / modifiés'], ['s', 'Supprimées']].map(function (o) { return '<option value="' + o[0] + '"' + (fs === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select>' +
       '<button class="p" style="width:100%;margin:6px 0 4px" onclick="window.nkCopier()">📋 Copier mon tri (facultatif)</button><p class="lib" id="kn-m" style="margin:0 0 10px"></p>';
-    T.kn.filter(function (x) { var s = Sx(x.id).st || ''; return (!f || x.r === f) && dansFiltre(s, fs); }).forEach(function (b) {
+    T.kn.filter(function (x) { var s = Sx(x.id).st || ''; return (!f || x.r === f) && dansFiltre(s, fs); }).sort(function (a, b) {
+      return Number(Sx(b.id).st === 'm') - Number(Sx(a.id).st === 'm');
+    }).forEach(function (b) {
       var x = eff(b), q = Sx(b.id), ouvert = T.knO === b.id, edition = T.knE === b.id, corps;
       if (edition) {
         var lf = 'width:100%;box-sizing:border-box;margin:4px 0';
@@ -459,7 +647,7 @@
           corps += '<p class="lib" style="margin:8px 0 2px">Paragraphes (🗑️ pour en supprimer un)</p><div id="kn-pp-' + esc(b.id) + '">' + (x.p || []).map(ligne).join('') + '</div><button class="s" style="width:100%;min-height:44px" onclick="window.nkEdAjout(\'' + esc(b.id) + '\')">➕ Ajouter un paragraphe</button>';
           if (b.a != null || x.a != null) corps += '<p class="lib" style="margin:8px 0 2px">Auteur</p><input class="kn-a" style="' + lf + '" value="' + esc(x.a || '') + '"><p class="lib" style="margin:8px 0 2px">Texte original</p><textarea class="kn-vo" rows="3" style="' + lf + '">' + esc(x.vo || '') + '</textarea><p class="lib" style="margin:8px 0 2px">Commentaire</p><textarea class="kn-c" rows="3" style="' + lf + '">' + esc(x.c || '') + '</textarea>';
         }
-        corps += extraEd(b, x);
+        corps += extraEd(b, x) + '<button class="s" style="min-height:44px" onclick="window.nkApercu(\'' + esc(b.id) + '\',true)">Aperçu mobile</button>';
         corps += '<div style="display:flex;gap:6px;margin-top:12px"><button class="p" style="flex:2;min-height:44px" onclick="window.nkEdSave(\'' + esc(b.id) + '\')">💾 Enregistrer</button><button class="s" style="flex:1;min-height:44px" onclick="window.nkEdAnnuler()">Annuler</button></div>' +
           (q.ed ? '<button class="s" style="width:100%;min-height:44px;margin-top:6px" onclick="window.nkEdOrig(\'' + esc(b.id) + '\')">↩️ Revenir au texte original</button>' : '') + '</div>';
       } else {
@@ -469,10 +657,13 @@
       if (!edition) corps = (q.im ? '' : illustration(b, 480)) + corps + vueExtra(b, x);
       var src = (b.s || []).length ? '<p class="lib" style="margin:10px 0 0">Sources (non visibles par les clients) : ' + b.s.map(esc).join(' · ') + '</p>' : '';
       var btn = '<button class="s" data-s="g" onclick="window.nkTri(\'' + esc(b.id) + '\',\'g\',this)" style="flex:1;min-height:44px;padding:4px' + (q.st === 'g' ? ';background:' + COUL.g + ';color:#000' : '') + '">' + LAB.g + '</button>' +
-        '<button class="s" onclick="window.nkEd(\'' + esc(b.id) + '\')" style="flex:1;min-height:44px;padding:4px">✏️ Modifier</button>' +
+        '<button class="s" onclick="window.nkEd(\'' + esc(b.id) + '\')" style="min-height:44px">Modifier le contenu</button>' +
+        '<button class="s" data-s="m" onclick="window.nkTri(\'' + esc(b.id) + '\',\'m\',this)" style="min-height:44px"' +
+        (q.st === 'm' ? ' aria-pressed="true"' : ' aria-pressed="false"') + '>À modifier</button>' +
+        '<button class="s" onclick="window.nkApercu(\'' + esc(b.id) + '\')" style="min-height:44px">Aperçu mobile</button>' +
         '<button class="s" data-s="s" onclick="window.nkTri(\'' + esc(b.id) + '\',\'s\',this)" style="flex:1;min-height:44px;padding:4px' + (q.st === 's' ? ';background:' + COUL.s + ';color:#000' : '') + '">' + libelleSuppression(q.st) + '</button>';
       h += '<details data-kid="' + esc(b.id) + '" ontoggle="window.nkImgShow(\'' + esc(b.id) + '\',this)"' + (ouvert ? ' open' : '') + ' style="background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:8px 0"><summary style="font-weight:700;font-size:15px">N° ' + esc(b.id) + ' · ' + esc(b.r) + ' · ' + (b.type === 'produit' && b.r === 'Nutrition' ? '🛒 Complément' : (ty[b.type] || esc(b.type))) + '<br><span style="font-weight:400">' + esc(x.t) + '</span><br><span class="lib" data-pt>' + (q.st ? LAB[q.st] : '⚪ Pas encore trié') + '</span> <span class="lib" data-env>' + (q.st === 'g' ? '· 🟢 envoyé aux clients' : '· non envoyé') + '</span>' + (q.ed ? ' <span class="lib">· ✏️ texte modifié</span>' : '') + '</summary>' + corps + (edition ? '' : src +
-        '<div style="display:flex;gap:6px;margin-top:12px">' + btn + '</div><textarea rows="2" placeholder="Ta remarque (ce qui ne va pas, ce qu’il faut changer)" oninput="window.nkNote(\'' + esc(b.id) + '\',this.value)" style="width:100%;margin-top:8px;box-sizing:border-box">' + esc(q.n || '') + '</textarea>') + '</details>';
+        '<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:12px">' + btn + '</div><textarea rows="2" placeholder="Ta remarque (ce qui ne va pas, ce qu’il faut changer)" oninput="window.nkNote(\'' + esc(b.id) + '\',this.value)" style="width:100%;margin-top:8px;box-sizing:border-box">' + esc(q.n || '') + '</textarea>') + '</details>';
     });
     setTimeout(majCompteur, 0);
     setTimeout(function () { Array.prototype.forEach.call(document.querySelectorAll('details[data-kid][open]'), function (d) { window.nkImgShow(d.dataset.kid, d); }); }, 0);
@@ -480,7 +671,7 @@
   }
   function blocConseils() {
     function sec(t, ouvert, items) { return '<details' + (ouvert ? ' open' : '') + ' style="background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:10px 0"><summary style="font-weight:800;font-size:15px">' + t + '</summary><ul style="margin:10px 0 0;padding-left:18px;line-height:1.5;font-size:14px">' + items.map(function (i) { return '<li style="margin:6px 0">' + i + '</li>'; }).join('') + '</ul></details>'; }
-    return '<div class="bar"><h1>💡 Conseils</h1></div>' +
+    return '<div class="bar"><h1>💡 Conseils</h1></div><div data-conseils-clients></div>' +
       sec('🎥 Corrections : éviter que l’app plante', true, [
         '<b>Batterie :</b> vise plus de 30 %, ou branche le téléphone. Constaté le 10/12 : une correction s’est interrompue (page blanche, retour à la liste) avec 3 % de batterie.',
         '<b>Ferme les autres applications :</b> glisse depuis le bas de l’écran en marquant une pause, puis balaie vers le haut les applications ouvertes.',
@@ -523,17 +714,26 @@
       window.neykraGestionCoach.lier(vue, (T.cl && T.cl.clients) || [], dessiner, esc);
     }
     if ($('#rafr')) $('#rafr').onclick = charger;
-    var cs = $('#cl-sel'); if (cs) cs.onchange = function () { T.sel = this.value; try { localStorage.setItem('nk_coach_sel', T.sel); } catch (e) {} dessiner(); };
-    if (o === 'savoir' && $('#kn-f')) $('#kn-f').onchange = function () { T.knf = this.value; dessiner(); }; if (o === 'photos' && T.sel && $('#phc')) window.photosCoach(T.sel, $('#phc'), api, esc);
+    var cs = $('#cl-sel'); if (cs) cs.onchange = function () { selectionnerClient(this.value); T.bilanCible=null; dessiner(); };
+    if (o === 'savoir' && $('#kn-f')) $('#kn-f').onchange = function () { T.knf = this.value; dessiner(); };
+    if (o === 'photos' && T.sel && $('#phc')) {
+      var photo = T.photoCible;
+      window.photosCoach(T.sel, $('#phc'), api, esc, photo?.ref === T.sel ? photo : null);
+    }
+    if (o === 'clients') lierTravail();
+    if (o === 'conseils') lierConseils();
     var clientsAdmin = (T.cl && T.cl.clients) || [];
-    vue.querySelectorAll("[data-admin-seances], [data-admin-finance]").forEach(function(bloc){window.NK_ADMIN_COACH.lierPresentiel(bloc,clientsAdmin,esc);});
+    vue.querySelectorAll("[data-admin-seances], [data-admin-finance]").forEach(function(bloc){
+      window.NK_ADMIN_COACH.lierPresentiel(bloc,clientsAdmin,esc,T.paiementCible?.session ? T.paiementCible : null);
+    });
+    lierPaiementCible();
     var accesAdmin = vue.querySelector("[data-admin-acces]");
     if (accesAdmin) window.NK_ADMIN_COACH.lierAcces(accesAdmin,api,esc);
     var nouveauAdmin = $("#ad-nouveau");
     if(nouveauAdmin)window.NK_ADMIN_COACH.lierNouveau(nouveauAdmin,api,function(ref){T.sel=ref;try{localStorage.setItem("nk_coach_sel",ref);}catch(e){}chargerClients();});
     var org = vue.querySelector("[data-compet-client]");
     if (org) window.NK_ORGANISATION.lierCoach(org, org.dataset.competClient, api);
-    if (o === 'clients' && T.sel && T.cl && (!T.fiche || T.fiche.ref !== T.sel)) chargerFiche(T.sel);
+    if (o === 'clients' && T.clientsVue !== 'a-traiter' && T.sel && T.cl && (!T.fiche || T.fiche.ref !== T.sel)) chargerFiche(T.sel);
     vue.querySelectorAll('[data-voir]').forEach(function (e) { e.onclick = function () { voir(e.dataset.voir); }; });
     vue.querySelectorAll('[data-fermer]').forEach(function (e) { e.onclick = function () { T.ouvert = null; dessiner(); }; });
     vue.querySelectorAll('[data-pt]').forEach(function (e) { e.oninput = function () { ptsDe(e.dataset.id).p[+e.dataset.pt] = e.value; }; });
@@ -601,8 +801,8 @@
     T.charge = true;
     if (T.liste == null) dessiner();
     chargerClients();
-    api({ a: 'coach_liste' }).then(function (r) { T.charge = false; T.liste = r.videos || []; dessiner(); precharger(); })
-      .catch(function (e) { T.charge = false; if (e && e.err === 'ACCES') { try { localStorage.removeItem(CLE); } catch (x) {} TOKEN = ''; acces(); } else { dessiner(); toast('Liste indisponible. Vérifie ta connexion.'); } });
+    api({ a: 'coach_liste' }).then(function (r) { T.charge = false; T.erreurVideos=false; T.liste = r.videos || []; dessiner(); precharger(); })
+      .catch(function (e) { T.charge = false; T.erreurVideos=true; if (e && e.err === 'ACCES') { try { localStorage.removeItem(CLE); } catch (x) {} TOKEN = ''; acces(); } else { dessiner(); toast('Liste indisponible. Vérifie ta connexion.'); } });
   }
 
   /* Préchargement : les vidéos « À corriger » (3 max, 120 Mo max chacune) sont téléchargées une par une dès que l'app est ouverte,
@@ -624,7 +824,8 @@
     if (!TOKEN || T.ouvert || document.visibilityState !== 'visible') return;
     api({ a: 'coach_liste' }).then(function (r) {
       var n = r.videos || [], av = (T.liste || []).map(function (y) { return y.id + (y.corr ? 'c' : ''); }).join(), ap = n.map(function (y) { return y.id + (y.corr ? 'c' : ''); }).join();
-      T.liste = n; if (av !== ap) dessiner(); precharger();
+      var erreurPrecedente=T.erreurVideos; T.erreurVideos=false;
+      T.liste = n; if (av !== ap || erreurPrecedente) dessiner(); precharger();
     }).catch(function () {});
   }
   setInterval(rafraichir, 300000);
@@ -788,7 +989,7 @@
     return image(c.toDataURL('image/jpeg', 0.92));
   }
 
-  window.photosCoach = function (ref, box, api, esc) {
+  window.photosCoach = function (ref, box, api, esc, cible) {
     var S = ST[ref] || (ST[ref] = { fmt: 'carrousel', cadre: 'remplir', flou: '0', taille: '1', vis: [], msg: '' });
     function sel(id, val, opts) { return '<select id="' + id + '" class="ph-sel">' + opts.map(function (o) { return '<option value="' + esc(o[0]) + '"' + (String(val) === String(o[0]) ? ' selected' : '') + '>' + esc(o[1]) + '</option>'; }).join('') + '</select>'; }
     function lab(t, h) { return '<label class="log-choix"><span>' + t + '</span>' + h + '</label>'; }
@@ -852,6 +1053,10 @@
         var details = box.querySelector('[data-coach-jalon="' + sem + '"] details');
         if (details) details.open = true;
       });
+      if (cible && !cible.ouvert && S.liste) {
+        var jalon=box.querySelector('[data-coach-jalon="' + CSS.escape(String(cible.semaine)) + '"]');
+        if (jalon) { cible.ouvert=true; jalon.scrollIntoView({block:'start'}); }
+      }
       if (observateurGalerie) observateurGalerie.disconnect();
       observateurGalerie = chargerGalerie();
       var $ = function (s) { return box.querySelector(s); };

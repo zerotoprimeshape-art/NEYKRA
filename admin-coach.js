@@ -48,8 +48,8 @@
   }
   const store = ()=>window.neykraGestionCoach;
 
-  function lierPresentiel(zone,clients,esc) {
-    let filtre=zone.dataset.adminSeances||'', message='', occupe=false, sessionOuverte='';
+  function lierPresentiel(zone,clients,esc,cible) {
+    let filtre=cible?.ref||zone.dataset.adminSeances||'', message='', occupe=false, sessionOuverte=cible?.id||'';
     const vuePaiements=zone.hasAttribute('data-admin-finance');
     const ouvert=zone.tagName==='DETAILS' ? zone.open : true;
     function afficher() {

@@ -120,6 +120,23 @@
     return dates;
   }
 
+  function paiementsDus(clients) {
+    if (revision === undefined) return null;
+    var aujourd = dateLocale();
+    var montants = etat.dossiers.flatMap(function (d) {
+      return echeances(d, aujourd).filter(function (date) {
+        return date <= aujourd && !d.paye[date] && d.montant > 0;
+      }).map(function (date) { return { id:d.id, nom:nom(d), date:date, montant:d.montant }; });
+    });
+    var suivi = presentielV2();
+    return montants.concat(suivi.seances.filter(function (s) {
+      return s.realisee && !s.paiement && s.prix > 0 && s.date <= aujourd;
+    }).map(function (s) {
+      var c = clients.find(function (x) { return x.ref === s.ref; });
+      return { id:s.id, ref:s.ref, nom:c ? c.nom : 'Séance en présentiel', date:s.date, montant:s.prix, session:true };
+    })).sort(function (a,b) { return a.date.localeCompare(b.date); });
+  }
+
   function rappels(aujourd) {
     var dates = [];
     var seances = {};
@@ -401,5 +418,5 @@
     if(!ok)throw Error(erreur);
   }
   function encaisseHistorique(){return etat.dossiers.reduce((a,d)=>a+Object.values(d.paye||{}).reduce((n,p)=>n+(Number(p.montant)||0),0),0); }
-  window.neykraGestionCoach = { presentiel:presentielV2, modifierPresentiel:modifierPresentiel, encaisseHistorique:encaisseHistorique, connecter: connecter, entrainement: entrainement, paiements: paiements, messages: messages, questionnaire: questionnaire, lier: lier, nbRappels: function () { return rappels(dateLocale()).filter(function (r) { return r.statut === 'actif'; }).length; } };
+  window.neykraGestionCoach = { paiementsDus:paiementsDus, erreurSuivi:function(){return revision===undefined&&!!erreur;}, recharger:function(api,dessiner){if(!enCours){charge=false;connecter(api,dessiner);}}, presentiel:presentielV2, modifierPresentiel:modifierPresentiel, encaisseHistorique:encaisseHistorique, connecter: connecter, entrainement: entrainement, paiements: paiements, messages: messages, questionnaire: questionnaire, lier: lier, nbRappels: function () { return rappels(dateLocale()).filter(function (r) { return r.statut === 'actif'; }).length; } };
 }());
