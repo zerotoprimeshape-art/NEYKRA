@@ -84,39 +84,76 @@
   function paire(p, unite) {
     return mesure(p[0]) + (p[1] == null ? '' : ' / ' + mesure(p[1])) + ' ' + unite;
   }
-  function indicateur(esc, titre, p, unite, cle, note, aide) {
-    var total = p[0], cible = p[1], pourcent = !note && cible > 0 && total != null ? Math.round(total / cible * 100) : null;
-    var valeur = paire(p, unite);
-    var detail = note || (pourcent != null ?
-      (total >= cible ? 'Objectif atteint' : mesure(Math.round((cible - total) * 10) / 10) + ' ' + unite + (unite === 'pas' ? ' restants' : ' restantes')) + ' · ' + pourcent + ' %' :
-      cible == null ? 'Objectif non renseigné pour cette semaine' : '');
-    return '<div data-rm="' + cle + '"' + (cle === 'global' ? ' class="rm-total"' : '') + '><h3>' + esc(titre) + '</h3><strong>' + esc(valeur) + '</strong>' +
-      (pourcent == null ? '' : '<div class="rm-bar" role="progressbar" aria-label="' + esc(titre) + '" aria-valuenow="' + Math.min(100, pourcent) + '" aria-valuetext="' + pourcent + ' %"><i style="width:' + Math.min(100, pourcent) + '%"></i></div>') +
-      (detail ? '<div class="lib">' + esc(detail) + '</div>' : '') +
-      (aide ? '<p class="lib rm-aide">' + esc(aide) + '</p>' : '') + '</div>';
+  function progression(esc, titre, pourcent) {
+    if (pourcent == null) return '';
+    var largeur = Math.max(0, Math.min(100, pourcent));
+    return '<div class="rm-bar" role="progressbar" aria-label="' + esc(titre) + '" aria-valuenow="' +
+      largeur + '" aria-valuetext="' + pourcent + ' %"><i style="width:' + largeur + '%"></i></div>';
   }
-  function suivi(esc, m, semaine) {
+  function indicateur(esc, titre, p, unite, cle, note, aide, nutrition) {
+    var total = p[0], cible = p[1], pourcent = cible > 0 && total != null ? Math.round(total / cible * 100) : null;
+    var valeur = paire(p, unite);
+    var ecart = total != null && cible != null ? Math.round((total-cible)*10)/10 : null;
+    var detail = cible == null ? 'Objectif non renseigné' : total == null ? 'Aucune donnée renseignée' :
+      ecart === 0 ? 'Objectif atteint' : nutrition || ecart > 0 ?
+        (ecart > 0 ? '+' : '−') + mesure(Math.abs(ecart)) + ' ' + unite + ' vs objectif' :
+        mesure(-ecart) + ' ' + unite + (unite === 'pas' ? ' restants' : ' restantes');
+    return '<div data-rm="' + cle + '"' + (cle === 'global' ? ' class="rm-total"' : nutrition ? ' class="rm-c"' : '') + '><h3>' + esc(titre) + '</h3><strong>' + esc(valeur) + '</strong>' +
+      progression(esc,titre,pourcent) + '<div class="lib">' + esc(detail + (pourcent == null ? '' : ' · ' + pourcent + ' %')) + '</div>' +
+      (note ? '<p class="lib rm-aide">' + esc(note) + '</p>' : '') + (aide ? '<p class="lib rm-aide">' + esc(aide) + '</p>' : '') + '</div>';
+  }
+  function poidsObjectif(esc,d) {
+    var carte = (d.cartes || []).find(function (c) { return /^poids$/i.test(c.t); });
+    if (!carte) return '';
+    function valeur(label) {
+      var ligne = carte.champs.find(function (p) { return label.test(p[0]); });
+      var m = ligne && /[+-]?\d+(?:[.,]\d+)?/.exec(ligne[1]);
+      return m ? Number(m[0].replace(',','.')) : null;
+    }
+    var reel = valeur(/^dernier poids$/i), cible = valeur(/^objectif de la semaine$/i), initial = valeur(/^poids initial$/i);
+    if (reel == null && cible == null) return '';
+    var diff = reel == null || cible == null ? null : Math.round((reel-cible)*10)/10;
+    var p = diff != null && initial != null && initial !== cible ? Math.round((reel-initial)/(cible-initial)*100) : diff === 0 ? 100 : null;
+    return '<div class="rm-box rm-suivi" data-rm="poids"><h3>Poids</h3><strong>' + esc(paire([reel,cible],'kg')) + '</strong>' +
+      progression(esc,'Évolution depuis le poids initial',p) +
+      '<div class="lib">' + esc((diff == null ? (reel == null ? 'Aucune pesée' : 'Objectif non renseigné') :
+        diff === 0 ? 'Objectif atteint' : (diff > 0 ? '+' : '−') + mesure(Math.abs(diff)) + ' kg vs objectif') +
+        (p == null ? '' : ' · ' + p + ' % depuis le poids initial')) + '</div></div>';
+  }
+  function suivi(esc, m, semaine, programme) {
     var titre = semaine ? ' · ' + semaine : '';
     var j = m.jours, pluriel = j > 1 ? 's' : '';
     var h = '<div class="rm-box rm-mesures" data-rm="nutrition"><h2>Nutrition' + esc(titre) + '</h2><div class="lib">' +
       (j ? 'Moyenne quotidienne sur ' + j + ' journée' + pluriel + ' renseignée' + pluriel + ' sur 7' : 'Aucune journée renseignée') +
-      '</div><div class="rm-paires">' + [['Calories', 'kcal/jour'], ['Protéines', 'g/jour'], ['Glucides', 'g/jour'], ['Lipides', 'g/jour']].map(function (item, i) {
-        return '<div class="rm-c"><b>' + item[0] + '</b><span>' + esc(paire(m.nut[i], item[1])) + '</span></div>';
+      '</div><div class="rm-paires">' + [['Calories','kcal/jour','kcal'],['Protéines','g/jour','proteines'],['Glucides','g/jour','glucides'],['Lipides','g/jour','lipides']].map(function (item, i) {
+        return indicateur(esc,item[0],m.nut[i],item[1],item[2],'','',true);
       }).join('') + '</div></div>';
-    var objectifPas = m.pas[1] > 0 ? 'Repère hebdomadaire : l’équivalent de ' + mesure(m.pas[1]) + ' pas. ' : '';
-    var composantes = '<div class="rm-contributions" aria-label="Détail du total">' +
-      '<div data-rm-source="pas"><b>' + esc(mesure(m.kcalPas) + ' kcal') + '</b><span>Dépensées via les pas</span></div>' +
-      '<div data-rm-source="activites"><b>' + esc(mesure(m.act[0]) + ' kcal') + '</b><span>Dépensées via les autres activités</span></div></div>';
-    var noteAct = m.actIncompl ? 'Dépense partielle · certaines activités n’ont pas encore de résultat calculé.' : '';
-    var noteGlobale = m.pasIncomplets || m.actIncompl ? 'Dépense partielle · il manque des données de calcul.' : '';
-    return h + '<div class="rm-box rm-mesures rm-suivi" data-rm="activite"><h2>Activité hebdomadaire' + esc(titre) + '</h2>' +
-      indicateur(esc, 'Objectif global · pas + activités', m.energie, 'kcal', 'global', noteGlobale,
-        objectifPas + 'Le vélo, le tapis incliné et les escaliers peuvent compenser une partie des pas.') +
-      composantes +
-      indicateur(esc, 'Pas enregistrés', m.pas, 'pas', 'pas', '', 'Ce compteur montre uniquement tes pas.') +
-      indicateur(esc, 'Activités complémentaires', m.act, 'kcal', 'complement', noteAct,
-        m.act[1] == null ? '' : 'Objectif d’activités du plan mixte, soit environ ' + mesure(Math.round(m.act[1] / 7)) + ' kcal par jour en plus des pas prévus.') +
-      (semaine ? '<button type="button" class="s rm-tracking" data-rm-tracking>Voir les séances dans Tracking</button>' : '') + '</div>';
+    var objectifPas = m.pas[1] > 0 ? 'Repère hebdomadaire · équivalent de ' + mesure(m.pas[1]) + ' pas. ' : '';
+    var detail = m.detail || {};
+    var lignes = [['tapis','Marche inclinée'],['velo','Vélo'],['escaliers','Escaliers'],['autres','Autres activités']].filter(function (x) {
+      return detail[x[0]] && detail[x[0]].brut > 0;
+    }).map(function (x) {
+      var a = detail[x[0]];
+      return '<div class="rm-tot"><span>' + x[1] + '</span><b>' + esc(mesure(a.inclus) + ' kcal comptées') + '</b>' +
+        (a.brut > a.inclus ? '<small class="lib">' + esc(mesure(a.brut-a.inclus) + ' kcal à vérifier') + '</small>' : '') + '</div>';
+    }).join('');
+    var details = lignes ? '<div class="rm-contributions" aria-label="Contribution par activité">' + lignes + '</div>' : '';
+    var trace = m.refPoids > 0 ? '<div class="lib">Poids de référence des pas · ' + esc(mesure(m.refPoids)) + ' kg</div>' : '';
+    var controle = m.aVerifier ? '<p class="lib">' + m.aVerifier + ' jour' + (m.aVerifier > 1 ? 's' : '') +
+      ' à vérifier dans Tracking. ' + esc(mesure(m.reserve) + ' kcal d’activités restent à part tant que les pas hors séances ne sont pas confirmés.') + '</p>' : '';
+    var incomplet = m.pasIncomplets || m.actIncompl ? 'Estimation partielle · certaines données de calcul sont manquantes.' : '';
+    var global = m.detail ? indicateur(esc,'Objectif énergétique · pas + activités',m.energie,'kcal','global',incomplet,
+      objectifPas + 'Les activités complémentaires peuvent compenser une partie des pas.') +
+      '<div class="rm-contributions"><div data-rm-source="pas"><b>' + esc(mesure(m.kcalPas) + ' kcal') + '</b><span>Pas</span></div>' +
+      '<div data-rm-source="activites"><b>' + esc(mesure(m.act[0]-m.reserve) + ' kcal') + '</b><span>Activités comptées dans le total</span></div></div>' +
+      trace + details + controle + (m.plat ? '<p class="lib">La marche à plat est suivie dans les pas.</p>' : '') : '';
+    return h + (programme ? poidsObjectif(esc,programme) : '') +
+      '<div class="rm-box rm-mesures rm-suivi" data-rm="activite"><h2>Activité hebdomadaire' + esc(titre) + '</h2>' +
+      indicateur(esc,'Pas enregistrés',m.pas,'pas','pas','','') +
+      (m.detail ? indicateur(esc,'Activités complémentaires saisies',m.act,'kcal','complement',m.actIncompl ? incomplet : '',
+        'Dépense estimée des séances. Le total global tient compte des vérifications de pas.') :
+       '<p class="lib">Le détail des estimations d’activité n’est pas encore disponible.</p>') + global +
+      (semaine ? '<button type="button" class="s rm-tracking" data-rm-tracking>Ouvrir Tracking</button>' : '') + '</div>';
   }
 
   function objectifs(esc, d, avecSuivi) {
@@ -154,18 +191,19 @@
     if (!d) { v.innerHTML = '<h1>Roadmap</h1><div class="vide">Chargement…</div>'; return; }
     if (!d.ok) { v.innerHTML = '<h1>Roadmap</h1><div class="vide">Roadmap indisponible pour le moment.</div>'; return; }
     var pc = (/(\d+)\s*%/.exec(d.prog || '') || [0, 0])[1];
-    var h = '<h1>Roadmap</h1>' + (d.debut ? '<div class="lib" style="font-size:12px;margin:-4px 0 8px">Début le ' + esc(d.debut) + '</div>' : '') + phaseBandeau(esc, d);
+    var h = '<h1>Roadmap</h1>' + (d.debut ? '<div class="lib" style="font-size:12px;margin:-4px 0 8px">Début le ' + esc(d.debut) + '</div>' : '');
     var strat = (d.strat || []).filter(function (l) { return l && !/^(perdre|prendre|gagner|maintenir)\b/i.test(l.trim()); });
     var opts = [], autres = [];
     strat.forEach(function (l) { var m = /OPTION\s*(\d+)\s*\/\s*"?([^":]*?)"?\s*:\s*(.+)$/i.exec(l); if (m) opts.push(m); else autres.push(l); });
     var courante = (d.semaines || []).find(function (w) { return /COURS/i.test(w.st) && w.mesures; });
-    h += objectifs(esc, d, !!courante);
-    if (courante) h += suivi(esc, courante.mesures, courante.s);
+    h += '<h2>Mes objectifs de la semaine</h2>';
+    if (courante) h += suivi(esc,courante.mesures,courante.s,d);
+    h += objectifs(esc,d,!!courante) + phaseBandeau(esc,d);
     if (opts.length) h += opts.map(function (m) {
       var ex = '';
       if (m[1] === '2' && d.act && d.act.nom) { var nm = String(d.act.nom).replace(/\s*\([\d.,]+\)\s*$/, ''), mn = String(d.act.min || '').trim(); if (/^\d+$/.test(mn)) mn += ' min'; ex = '<div class="rm-t" style="margin-top:6px;color:var(--mut)">Exemple : ' + esc(nm) + (mn ? ' · ' + esc(mn) + ' par jour' : '') + '</div>'; }
       return '<div class="rm-box"><div class="rm-t" style="font-size:15px;font-weight:700">' + esc(m[3]) + '</div>' + ex + '</div>';
-    }).join('') + '<div style="margin-top:10px;padding:10px 12px;border:1px solid #D9A441;border-radius:12px;color:#D9A441;font-weight:700;line-height:1.4">⚠️ Quand tu fais la machine à escalier, du vélo d’appartement ou de la marche inclinée, pose ta montre et ton téléphone et note le résultat dans l’onglet Tracking.</div>';
+    }).join('');
     if (d.prog) h += '<div class="rm-box"><h2>📈 Progression</h2><div class="rm-bar"><i style="width:' + Math.min(100, +pc) + '%"></i></div><div class="rm-t">' + esc(d.prog.replace(/[█░]+\s*/g, '')) + '</div></div>';
     (d.cartes || []).forEach(function (c) { h += cartes(esc, c.t, c.champs); });
     if (autres.length) h += '<div class="rm-box"><h2>🎯 Stratégie</h2><div class="rm-t">' + esc(autres.join('\n')) + '</div></div>';
