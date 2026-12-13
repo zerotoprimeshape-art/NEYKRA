@@ -23,6 +23,17 @@ form[data-g-form] .g-check{display:flex;align-items:center;gap:8px;min-height:44
 form[data-g-form] input[type=checkbox]{width:21px;height:21px}
 form[data-g-form] button{min-height:44px}
 .g-rappel-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.nk-coach-actions,.nk-coach-en-tete{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}
+.nk-coach-en-tete{justify-content:space-between}.nk-coach-en-tete h2{margin:0}
+.nk-coach-actions button,.nk-coach-en-tete button,.nk-coach-ligne,.nk-coach-conseil button,.nk-coach-dialogue button{min-height:44px}
+.nk-coach-actions button[aria-pressed=true]{color:var(--acc2);border-color:var(--acc);background:var(--slate)}
+.nk-coach-ligne{display:grid;width:100%;margin:7px 0;text-align:left;overflow-wrap:anywhere}
+.nk-coach-file h3{margin:0 0 8px}.nk-coach-conseil{margin-top:8px;padding:8px 0;border-top:1px solid var(--line);overflow-wrap:anywhere}
+.nk-coach-conseil summary{cursor:pointer;min-height:36px}
+.nk-coach-dialogue{width:min(100%,520px);max-width:100%;max-height:92dvh;box-sizing:border-box;margin:auto auto 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom));background:var(--card);color:var(--txt);border:1px solid var(--line);border-radius:18px 18px 0 0}
+.nk-coach-dialogue::backdrop{background:#000a}.nk-coach-dialogue header{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
+.nk-coach-dialogue header h2{margin:0}.nk-coach-dialogue form label{display:block;margin:10px 0}
+.nk-savoir-apercu{width:min(100%,390px);margin:0 auto;overflow-wrap:anywhere}
 .g-ligne{margin-top:12px;padding-top:10px;border-top:1px solid var(--line);display:grid;gap:5px}
 </style>
 </head>
@@ -35,10 +46,12 @@ form[data-g-form] button{min-height:44px}
 <script src="video-coach.js?v=v1"></script>
 <script src="editeur.js?v=e17"></script>
 <script src="photos.js?v=lot18"></script>
-<script src="gestion-coach.js?v=lot20"></script>
-<script src="admin-coach.js?v=1"></script>
+<script src="gestion-coach.js?v=lot22"></script>
+<script src="admin-coach.js?v=lot22"></script>
 <script src="recettes-partage.js?v=lot21"></script>
 <script src="organisation.js?v=lot20"></script>
-<script src="coach.js?v=lot18"></script>
+<script src="savoir-carte.js?v=lot22"></script>
+<script src="coach-productivite.js?v=lot22"></script>
+<script src="coach.js?v=lot22"></script>
 </body>
 </html>
