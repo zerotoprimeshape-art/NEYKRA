@@ -180,10 +180,10 @@
     lier(v, esc, api);
   }
 
-  window.rendrePlan = function (v, api, esc) {
+  var suiviPlan = null;
+  function chargerPlan(api, esc) {
+    if (P.charge) return;
     P.charge = true;
-    dessiner(v, esc, api);
-    if (P.mode === 'supp') chargerSupp(esc, api);
     api({ a: 'plan' }).then(function (j) {
       var avant = JSON.stringify(P.data);
       P.data = j; P.charge = false;
@@ -194,5 +194,20 @@
       var b = document.querySelector('#tabs button.on');
       if (!P.data && b && b.dataset.t === 'plan' && P.mode !== 'supp') dessiner(document.querySelector('#vue'), esc, api);
     });
+  }
+
+  function actualiserPlanVisible() {
+    var onglet = document.querySelector('#tabs button.on');
+    if (suiviPlan && !document.hidden && onglet && onglet.dataset.t === 'plan' && P.mode !== 'supp') {
+      chargerPlan(suiviPlan.api, suiviPlan.esc);
+    }
+  }
+  window.rendrePlan = function (v, api, esc) {
+    suiviPlan = {api:api, esc:esc};
+    chargerPlan(api, esc);
+    dessiner(v, esc, api);
+    if (P.mode === 'supp') chargerSupp(esc, api);
   };
+  document.addEventListener('visibilitychange', actualiserPlanVisible);
+  setInterval(actualiserPlanVisible, 45000);
 })();
