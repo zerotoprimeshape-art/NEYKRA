@@ -48,7 +48,17 @@
   /* ---------- Outils ---------- */
   function auj() { var d = new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
   /* Date des photos : toujours le samedi de la semaine en cours (le dimanche, le samedi qui vient de passer). */
-  function samedi() { var d = new Date(), j = d.getDay(); d.setDate(d.getDate() + (j === 0 ? -1 : 6 - j)); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+  function samedi(jalon) {
+    var d = new Date();
+    if (jalon) {
+      var dates = new Intl.DateTimeFormat('fr-FR', { timeZone: 'Europe/Paris', year: 'numeric', month: 'numeric', day: 'numeric' });
+      var p = Object.fromEntries(dates.formatToParts(d).map(function (x) { return [x.type, Number(x.value)]; }));
+      d = new Date(p.year, p.month - 1, p.day, 12);
+    }
+    var j = d.getDay();
+    d.setDate(d.getDate() + (j === 0 && !jalon ? -1 : 6 - j));
+    return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2);
+  }
   function dateCourte(iso) { var p = String(iso).split('-'); return Number(p[2]) + ' ' + MOIS[Number(p[1]) - 1] + ' ' + p[0]; }
   function kg(p) { return (Math.round(p * 10) / 10).toFixed(1).replace('.', ','); }
   function semaines(a, b) { return Math.max(1, Math.round((Date.parse(b) - Date.parse(a)) / 6048e5)); }
@@ -460,7 +470,7 @@
     var v = R.v, esc = R.esc, G = groupes(), d = groupes(true).reverse();
     var ouverts = Array.from(v.querySelectorAll('.ph-jalon details[open]')).map(function (el) { return el.id; });
     if (!P.f) P.f = { pose: 'face', date: samedi(), poids: '', prise: '' };
-    P.f.date = samedi();
+    P.f.date = samedi(R.depotJalon);
     if (!P.f.touche) { var pa = poidsAuto(); P.f.poids = pa ? pa.t : ''; P.f.src = pa ? pa.s : ''; }
     if (G.length >= 2) {
       if (!groupe(P.a)) P.a = G[0].date;
@@ -474,7 +484,7 @@
     };
     var h = '<h1>📸 Photos</h1>' + window.nkBandeau((document.querySelector('#sem') || {}).textContent);
     var okP = function (p) { var g = groupe(P.f.date); return g && g.poses[p]; };
-    h += '<div class="card"><h2>📤 Ajouter mes photos</h2><p class="notes">Corps entier et visage visibles, même lumière et même distance à chaque bilan. Place le téléphone à hauteur de ton nombril.</p><p class="notes">Astuce : plus simple qu’un minuteur, filme une courte vidéo de toi, puis dans ta galerie mets-la en pause sur la bonne image et fais une capture d’écran. Touche ensuite une pose pour choisir la photo.</p>' +
+    h += '<div class="card" id="ph-depot" tabindex="-1"><h2>📤 Ajouter mes photos</h2><p class="notes">Corps entier et visage visibles, même lumière et même distance à chaque bilan. Place le téléphone à hauteur de ton nombril.</p><p class="notes">Astuce : plus simple qu’un minuteur, filme une courte vidéo de toi, puis dans ta galerie mets-la en pause sur la bonne image et fais une capture d’écran. Touche ensuite une pose pour choisir la photo.</p>' +
       '<p class="notes" style="margin-bottom:10px"><b>Date de suivi</b> · samedi ' + esc(dateCourte(P.f.date)) + '</p>' +
       '<label class="f"><span>Date de prise de vue (facultative)</span><input id="ph-prise" class="ph-dt" type="date" max="' + auj() + '" value="' + esc(P.f.prise) + '"></label>' +
       '<label class="f"><span>Poids du jour en kg (facultatif)</span><input id="ph-poids" inputmode="decimal" value="' + esc(P.f.poids) + '"></label>' +
@@ -484,6 +494,8 @@
     JALONS.forEach(function (sem) {
       h += '<section class="ph-jalon" id="ph-jalon-' + sem + '" tabindex="-1"><h3>Semaine ' + sem + '</h3><p class="notes">' +
         (!P.liste ? 'Avancement des photos indisponible.' : esc(avancement(P.liste, sem))) + '</p>' +
+        (R.semaine === sem && (!P.liste || Object.keys(photosJalon(P.liste, sem)).length < 4)
+          ? '<button type="button" class="s" id="ph-ajouter-jalon">Ajouter une photo S' + sem + '</button> ' : '') +
         (R.ouvrirMesures && R.semaine === sem ? '<button type="button" class="s" data-ouverture-mesures="' + sem + '">Accéder à mes mensurations S' + sem + '</button>' : '') +
         '<details id="ph-mesures-' + sem + '"><summary>Voir mes mensurations S' + sem + '</summary>' +
         (mensurationsJalon(esc, P.mes, sem) || '<p class="notes">Mensurations indisponibles pour le moment.</p>') + '</details></section>';
@@ -523,6 +535,13 @@
     v.querySelectorAll('[data-ouverture-mesures]').forEach(function (btn) {
       btn.onclick = function () { R.ouvrirMesures(Number(btn.dataset.ouvertureMesures)); };
     });
+    var ajouterJalon = $('#ph-ajouter-jalon');
+    if (ajouterJalon) ajouterJalon.onclick = function () {
+      if (!R.depotJalon) { R.depotJalon = true; dessiner(); }
+      var depot = $('#ph-depot');
+      depot.focus({ preventScroll: true });
+      depot.scrollIntoView({ block: 'center' });
+    };
     if (R.ancre) {
       var ancre = v.querySelector('#' + R.ancre);
       if (ancre) { ancre.scrollIntoView({ block: 'center' }); R.ancre = ''; }
@@ -557,6 +576,7 @@
     R.semaine = options && options.semaine;
     R.ouvrirMesures = options && options.ouvrirMesures;
     R.ancre = options && options.ancre;
+    R.depotJalon = R.ancre === 'ph-jalon-' + R.semaine && JALONS.includes(R.semaine);
     dessiner();
     R.api({ a: 'photo_mesures' }).then(function (r) { if (r && r.ok && scope === P.scope) { P.mes = r; try { if (scope) localStorage.setItem('nk_ph_mes' + scope, JSON.stringify(r)); } catch (e) {} if (actif()) dessiner(); } }).catch(function () {});
     R.api({ a: 'photo_sync' }).catch(function () { return null; }).then(function (s) { return rafraichir().then(function () { if (s && s.restant > 0) return R.api({ a: 'photo_sync' }).then(rafraichir); }); }).catch(function () { if (!P.liste) msg('Photos indisponibles hors ligne.'); });

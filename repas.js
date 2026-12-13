@@ -420,9 +420,13 @@
     }, { passive: true });
   })();
 
-  window.rendreRepas = function (v, api, esc) {
+  window.rendreRepas = function (v, api, esc, entree) {
     window.__nkApi = api;
     R.charge = true; R.conf = null;
+    if (entree) {
+      R.data = entree.donnees;
+      R.jour = entree.j;
+    }
     dessiner(v, esc, api);
     charger(esc, api, false);
     if (!R.recettes.length) chargerRecettes(api, esc);

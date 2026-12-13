@@ -90,13 +90,19 @@
     if (c.obligatoire === false) return 'facultatif';
     return c.obligatoire === true || SUIVI_QUOTIDIEN.includes(c.c) ? 'obligatoire' : 'facultatif';
   }
-  function suiviJour(d,j,esc) {
+  function etatJourTracking(d, j) {
+    if (!d || !Array.isArray(d.champs) || !d.v || !Array.isArray(d.v[j])) return null;
     var champs = d.champs.filter(function (c) { return statutChamp(c,d,j) === 'obligatoire'; });
     var manquants = champs.filter(function (c) { return !champRempli(c,d,j); });
     var pas = d.pasActivites && d.pasActivites[j];
-    var doublon = pas && pas.requis && !pas.confirme;
-    if (manquants.length || doublon) {
-      var nombre = manquants.length + (doublon ? 1 : 0);
+    var doublon = !!(pas && pas.requis && !pas.confirme);
+    return { champs: champs, manquants: manquants, doublon: doublon, nombre: manquants.length + (doublon ? 1 : 0) };
+  }
+
+  function suiviJour(d,j,esc) {
+    var suivi = etatJourTracking(d,j);
+    var champs = suivi.champs, manquants = suivi.manquants, doublon = suivi.doublon, nombre = suivi.nombre;
+    if (nombre) {
       return '<h2>' + nombre + (nombre > 1 ? ' actions restantes' : ' action restante') + '</h2><div class="tk-actions">' +
         manquants.map(function (c) { return '<button type="button" class="s" data-tk-champ="tk-' + c.c + '">' + esc(c.t) + '</button>'; }).join('') +
         (doublon ? '<button type="button" class="s" data-tk-champ="tk-confirme">Vérifier mes pas</button>' : '') + '</div>';
@@ -344,10 +350,13 @@
     if (T.esc && T.api) charger(T.esc, T.api, false);
   }, 30000);
 
-  window.rendreTracking = function (v, api, esc) {
+  window.etatJourTracking = etatJourTracking;
+  window.rendreTracking = function (v, api, esc, entree) {
     window.__nkApi = api; T.esc = esc; T.api = api;
     T.charge = false;
-    if (T.data && T.data.jours) T.j = aujourdhui(T.data.jours); else T.j = null;
+    if (entree && !Object.keys(T.pend).length) T.data = entree.donnees;
+    if (entree) T.j = entree.j;
+    else if (T.data && T.data.jours) T.j = aujourdhui(T.data.jours); else T.j = null;
     dessiner(v, esc, api);
     charger(esc, api, true);
   };
