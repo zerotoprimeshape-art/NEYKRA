@@ -65,7 +65,7 @@
   function carte(esc, s, lecture) {
     var vide = !s.items.length && !s.recette;
     var h = '<div class="card"' + (lecture ? '' : ' style="border:2px solid ' + couleurRepas(s) + '"') + '><div class="rp-tete"><div><h1>' + esc(s.label || 'Repas') + '</h1>';
-    if (s.recette || s.total) h += '<div class="lib">' + esc(s.recette || '') + (s.recette && s.total ? ' · ' : '') + esc(fk(s.total || '')) + '</div>';
+    if (s.recette || (!s.macros && s.total)) h += '<div class="lib">' + esc(s.recette || fk(s.total || '')) + '</div>';
     h += '</div>' + (!lecture && !vide ? '<button class="rp-x" data-vider="' + s.m + '" aria-label="Effacer ce repas" title="Effacer ce repas">✕</button>' : '') + '</div>';
     if (!lecture && R.conf && R.conf.m === s.m) {
       h += '<div class="rp-conf">' + (R.conf.k === 'vider' ? 'Effacer tous les aliments de ce repas ?' : 'Remplacer les aliments de ce repas par « ' + esc(R.conf.nom) + ' » ?') +
@@ -75,6 +75,7 @@
       h += '<label class="log-choix" style="margin:8px 0"><span>Recette</span><select data-rec="' + s.m + '"><option value="">Insérer une recette…</option>' +
         R.recettes.map(function (n) { return '<option value="' + esc(n) + '">' + esc(n) + '</option>'; }).join('') + '</select></label>';
     }
+    if (window.NK_NUTRITION) h += window.NK_NUTRITION.macros(esc, s.macros);
     h += s.items.map(function (it) {
       var unite = '';
       var corps = '<span>' + esc(it.a) + (it.note ? '<br><span class="lib">' + esc(it.note) + '</span>' : '') + '</span>' +
@@ -120,8 +121,12 @@
     h += '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0"><button class="s" id="rp-rec" style="min-height:44px">📖 Mes recettes</button><button class="s" id="rp-cour" style="min-height:44px">🛒 Ma liste de courses</button></div>';
     if (!pause) h += '<button class="s" id="rp-ph" style="width:100%;min-height:44px;margin-bottom:8px">📷 Photo du plat</button><input type="file" id="rp-phf" accept="image/*" hidden>';
     h += pause ? '<div class="pause">Semaine clôturée. Ton coach prépare la suivante : la saisie reprendra dès son ouverture.</div>' : '<div class="lib">' + esc(/^\d+$/.test(String(d.semaine)) ? 'Semaine ' + d.semaine : d.semaine) + ' · touche un aliment pour le modifier</div>';
+    h += '<details class="card"><summary>Qu’est-ce qu’un repas libre ?</summary>' +
+      '<p>Un repas libre est un repas dont tu ne peux pas quantifier précisément les aliments et les valeurs nutritionnelles. Par exemple : un restaurant, un mariage, un repas chez des amis ou une livraison dont tu ne connais pas les quantités.</p>' +
+      '<p>Un repas libre peut être équilibré. Un repas suivi est un repas réellement consommé que tu peux renseigner avec ses quantités. Un repas planifié est celui prévu à l’avance dans l’onglet Plan.</p>' +
+      '<p class="lib">Si tu as pris un repas libre, coche « Libre » dans la section Repas de Tracking pour le signaler à ton coach.</p></details>';
     h += '<div style="display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin:12px 0">' + d.jours.map(function (j, i) {
-      return '<button data-j="' + i + '" class="s" style="min-height:44px;padding:0;font-size:13px;' + (i === R.jour ? 'background:var(--btn);color:#fff' : '') + '">' + esc(nomCourt(j.nom)) + '</button>';
+      return '<button data-j="' + i + '" class="s" style="min-height:44px;padding:0;font-size:13px;' + (i === R.jour ? 'background:var(--btn);color:#fff' : '') + '">' + esc(nomCourt(j.nom)) + (d.validations && d.validations[i] ? '<span class="rp-validee" aria-label="Journée validée">✓</span>' : '') + '</button>';
     }).join('') + '</div>';
     var j = d.jours[R.jour];
     h += '<h1>' + esc(maj(j.nom)) + '</h1>' + resume(esc, j);
@@ -129,6 +134,11 @@
       if (s.m === 0) { if (s.items.length) h += '<details class="card"><summary>Compléments (lecture seule)</summary>' + carte(esc, s, true).replace('<div class="card">', '<div>') + '</details>'; }
       else h += carte(esc, s, pause);
     });
+    if (window.NK_NUTRITION) h += window.NK_NUTRITION.details(esc, j.nutriments, 'Vitamines, minéraux et acides gras du jour');
+    if (!pause && Array.isArray(d.validations)) h += '<div class="card rp-validation"><label><input id="rp-validation" type="checkbox"' +
+      (d.validations[R.jour] ? ' checked' : '') + (R.validation ? ' disabled' : '') + '> J’ai terminé ma saisie pour cette journée</label>' +
+      '<div class="lib">Tu peux corriger tes repas et décocher cette case pour rouvrir la journée.</div></div>';
+    if (window.NK_NUTRITION) h += window.NK_NUTRITION.recap(esc,d.jours);
     v.innerHTML = h + (R.edit ? feuilleHtml(esc) : '');
     lier(v, esc, api);
   }
@@ -136,6 +146,20 @@
   function relire(v, esc, api) { if (actif()) dessiner(document.querySelector('#vue'), esc, api); }
 
   function lier(v, esc, api) {
+    var validation = v.querySelector('#rp-validation');
+    if (validation) validation.onchange = function () {
+      var j = R.jour, sem = R.data.semaine;
+      R.validation = true; validation.disabled = true;
+      api({ a:'repas_validation', sem:sem, j:j, valide:validation.checked }).then(function (rep) {
+        if (R.data.semaine === sem) {
+          R.data.validations[j] = rep.valide === true;
+          sauve();
+        }
+      }).catch(function (e) {
+        toast(ERREURS[e && e.err] || 'La validation n’a pas été enregistrée. Réessaie.');
+        if (e && (e.err === 'SEMAINE' || e.err === 'PAUSE')) charger(esc,api,true);
+      }).finally(function () { R.validation = false; relire(v,esc,api); });
+    };
     v.querySelectorAll('[data-j]').forEach(function (b) { b.onclick = function () { R.jour = +b.dataset.j; try { localStorage.setItem(CLE_J, R.jour); } catch (e) {} dessiner(v, esc, api); scrollTo(0, 0); }; });
     v.querySelectorAll('button[data-m]').forEach(function (b) {
       b.onclick = function () {

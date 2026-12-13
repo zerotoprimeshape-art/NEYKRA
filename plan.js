@@ -70,20 +70,23 @@
     var repas = j.repas.filter(function (m) { return !m.supp && m.items.length; });
     var supp = j.repas.filter(function (m) { return m.supp && m.items.length; });
     function carte(m) {
-      return '<div class="mc-fr" style="--fc:' + couleurPlan(m) + '"><h1>' + esc(m.label) + '</h1><div class="lib">' + esc(m.titre || '') + (m.kcal ? ' · ' + esc(m.kcal) : '') + (m.p ? ' · ' + esc(m.p) : '') + '</div><table>' +
+      return '<div class="mc-fr" style="--fc:' + couleurPlan(m) + '"><h1>' + esc(m.label) + '</h1><div class="lib">' + esc(m.titre || '') + '</div>' +
+        (window.NK_NUTRITION && m.macros ? window.NK_NUTRITION.macros(esc,m.macros) : '<div class="lib">' + esc([m.kcal,m.p].filter(Boolean).join(' · ')) + '</div>') + '<table>' +
         m.items.map(function (it) {
           return '<tr><td>' + esc(it.n) + (it.note ? '<br><span class="lib">' + esc(it.note) + '</span>' : '') + '</td><td style="text-align:right;white-space:nowrap">' + esc(it.q) + '<br><span class="lib">' + esc(it.kcal) + ' · ' + esc(it.p) + '</span></td></tr>';
         }).join('') + '</table></div>';
     }
     var tous = j.repas.filter(function (m) { return m.items.length; });
     h += '<h2>☀️ Journée</h2>' + (tous.length ? tous.map(carte).join('') : '<div class="vide">Aucun repas renseigné pour ce jour.</div>');
-    return h;
+    return h + (window.NK_NUTRITION ? window.NK_NUTRITION.details(esc,j.nutriments,'Vitamines, minéraux et acides gras du jour') : '');
   }
 
   function semaineHtml(esc, d) {
     var s = d.semaine;
     var h = '<h2>📊 Moyenne par jour</h2>' + macrosHtml(esc, s.moyenne, s.objectifs);
     h += '<div class="card"><div class="lib">Total sur 7 jours</div><div>' + esc(s.total.kcal) + ' · ' + esc(s.total.p) + ' P · ' + esc(s.total.g) + ' G · ' + esc(s.total.l) + ' L · ' + esc(s.total.f) + ' fibres</div></div>';
+    var detail = window.NK_NUTRITION ? window.NK_NUTRITION.recap(esc,d.jours,d.micro) : '';
+    if (detail) return h + detail;
     var legende = '<div class="card" style="margin-top:14px"><div class="lib" style="margin-bottom:6px">Lecture des barres (moyenne par jour, repères calculés par le classeur)</div>' +
       '<div class="mc-leg"><span><i style="background:' + COUL.green + '"></i>Dans la cible</span><span><i style="background:' + COUL.orange + '"></i>À surveiller</span><span><i style="background:' + COUL.red + '"></i>Écart important : carence ou dépassement d’une limite</span></div>' +
       '<div class="lib" style="margin-top:6px">Un suivi déclaratif, pas un diagnostic : en cas de doute, parles-en à un professionnel de santé.</div></div>';
