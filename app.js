@@ -376,14 +376,14 @@
     if (ex.notes) h += '<details><summary>Réglages et consignes</summary><div class="notes">' + esc(ex.notes) + '</div></details>';
     h += '<div id="corr-ex"></div>';
     if (ex.historique) h += '<div class="lib">Semaine précédente : ' + esc(ex.historique) + '</div>';
-    h += '<div class="card" style="padding:10px 12px"><div class="lib" style="margin-bottom:6px">Chrono de repos</div><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px">' +
-      [[30, '30 s'], [60, '1 min'], [90, '1 min 30'], [150, '2 min 30'], [180, '3 min'], [300, '5 min']].map(function (c) { return '<button class="s" style="min-height:44px" data-cr="' + c[0] + '">' + c[1] + '</button>'; }).join('') + '</div></div>';
+    h += '<details class="card" id="cr-menu" style="padding:10px 12px"' + (S.crOpen ? ' open' : '') + '><summary style="font-weight:700;cursor:pointer;min-height:24px">⏱ Chrono de repos</summary><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px">' +
+      [[30, '30 s'], [60, '1 min'], [90, '1 min 30'], [150, '2 min 30'], [180, '3 min'], [300, '5 min']].map(function (c) { return '<button class="s" style="min-height:44px" data-cr="' + c[0] + '">' + c[1] + '</button>'; }).join('') + '</div></details>';
     ex.series.forEach(function (x, n) {
-      h += '<div class="card"><div class="serie' + (fait(x) ? ' ok' : '') + '"><div class="n">' + x.n + '</div>' +
+      h += '<details class="card sr" data-sr="' + n + '"' + (fait(x) ? '' : ' open') + '><summary style="font-weight:700;cursor:pointer;min-height:24px;margin-bottom:8px">Série ' + x.n + (fait(x) ? ' ✓ · ' + x.reps + ' × ' + (x.kg == null ? '—' : x.kg + ' kg') : '') + '</summary><div class="serie' + (fait(x) ? ' ok' : '') + '"><div class="n">' + x.n + '</div>' +
         '<label class="f"><span>Reps</span><input inputmode="numeric" type="number" min="0" max="200" data-n="' + n + '" data-c="reps" value="' + (x.reps == null ? '' : x.reps) + '"></label>' +
         '<label class="f"><span>Poids (kg)</span><input inputmode="decimal" type="number" step="0.25" min="0" data-n="' + n + '" data-c="kg" value="' + (x.kg == null ? '' : x.kg) + '"></label>' +
         '<div class="info">Objectif <b>' + esc(x.cible || '—') + '</b> · ' + esc(x.rir || '') + ' · repos ' + esc(x.repos || '—') + (x.indic ? '<br>' + esc(x.indic) : '') + '<div class="lib" data-hs="' + n + '"></div></div></div>' +
-        '<button class="p" style="width:100%" data-ok="' + n + '">' + (fait(x) ? 'Série enregistrée · relancer le repos' : 'Série terminée') + '</button><button class="s" style="width:100%;margin-top:8px" data-film="' + n + '">Envoyer une vidéo à mon coach</button></div>';
+        '<button class="p" style="width:100%" data-ok="' + n + '">' + (fait(x) ? 'Série enregistrée · relancer le repos' : 'Série terminée') + '</button><button class="s" style="width:100%;margin-top:8px" data-film="' + n + '">Envoyer une vidéo à mon coach</button></details>';
     });
     h += '<details id="hx"><summary>Historique de cet exercice</summary><div id="hx-b" style="padding:4px 0"></div></details>';
     h += '<label class="f"><textarea id="rem" placeholder="Tes remarques sur cet exercice">' + esc(ex.remarque) + '</textarea></label>';
@@ -399,6 +399,8 @@
     $('#log-exercice').onchange = function () {
       S.e = +this.value; LS.s('nk_e', S.e); S.vid = -1; rendre(); scrollTo(0, 0);
     };
+    var cm = $('#cr-menu');
+    if (cm) cm.addEventListener('toggle', function () { S.crOpen = cm.open; });
     var vd = $('#vid');
     if (vd) vd.addEventListener('toggle', function () {
       S.vid = vd.open ? ex.e : -1;
@@ -423,6 +425,16 @@
         // Mise à jour sur place (sans recharger l'écran, pour ne pas relancer la vidéo)
         b.parentNode.querySelector('.serie').classList.add('ok');
         b.textContent = 'Série enregistrée · relancer le repos';
+        var dt = b.parentNode, sm = dt.querySelector('summary');
+        if (sm) sm.textContent = 'Série ' + x.n + ' ✓ · ' + x.reps + ' × ' + (x.kg == null ? '—' : x.kg + ' kg');
+        dt.open = false;
+        for (var q = n + 1; q < ex.series.length; q++) {
+          if (!fait(ex.series[q])) {
+            var nx = v.querySelector('details.sr[data-sr="' + q + '"]');
+            if (nx) { nx.open = true; try { nx.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (e) {} }
+            break;
+          }
+        }
         var pg = document.querySelector('.prog i');
         if (pg) pg.style.width = progressionSeance(D) + '%';
       };
