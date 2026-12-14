@@ -433,6 +433,7 @@
       var b = bil[ib], z = zoomA();
       h += '<div class="sa-bar">' + bil.map(function (x) { return '<button class="s' + (x.k === b.k ? ' on' : '') + '" data-k="' + x.k + '">' + esc(x.l) + '</button>'; }).join('') + '</div>';
       h += '<div class="sa-bar"><button class="s" id="sa-zm" aria-label="Réduire le texte">A−</button><button class="s" id="sa-zp" aria-label="Agrandir le texte">A+</button>' +
+        '<button class="s" id="sa-sup" data-j="' + esc(String(b.j)) + '" data-l="' + esc(b.l) + '">🗑 Supprimer ce bilan</button>' +
         (b.pdf ? '<a class="s" href="' + esc(b.pdf) + '" target="_blank" rel="noopener">📄 Compte rendu</a>' : '') + '</div>';
       var meta = [b.d ? 'Prélèvement : ' + esc(b.d) : '', b.ph ? 'Phase : ' + esc(b.ph) : ''].filter(Boolean).join(' · ');
       if (meta) h += '<div class="sa-meta">' + meta + '</div>';
@@ -455,11 +456,23 @@
     v.innerHTML = h;
     v.querySelectorAll('[data-k]').forEach(function (el) { el.onclick = function () { A.sel = +el.dataset.k; dessinerA(null, esc, api); }; });
     function zz(dz) { try { localStorage.setItem(CLE_AZ, String(Math.min(26, Math.max(12, zoomA() + dz)))); } catch (e) {} dessinerA(null, esc, api); }
+    var sp = v.querySelector('#sa-sup'); if (sp) sp.onclick = function () { supprimerBilan(parseInt(sp.dataset.j, 10), sp.dataset.l, esc, api); };
     var zm = v.querySelector('#sa-zm'), zp = v.querySelector('#sa-zp');
     if (zm) zm.onclick = function () { zz(-2); };
     if (zp) zp.onclick = function () { zz(2); };
     var bi = v.querySelector('#sa-imp'), fi = v.querySelector('#sa-file');
     if (bi && fi) { bi.onclick = function () { fi.click(); }; fi.onchange = function () { if (fi.files && fi.files[0]) { var fl = Array.prototype.slice.call(fi.files); fi.value = ''; lancerImport(fl, esc, api); } }; }
+  }
+  function supprimerBilan(j, l, esc, api) {
+    api({ a: 'sante_suppr', jalon: j }).then(function (r) {
+      if (!r || !r.ok) throw new Error('x');
+      if (!r.n) { toast('Aucune valeur à supprimer pour ce bilan.'); return; }
+      if (!window.confirm('Supprimer le bilan ' + l + ' de ton classeur ? ' + r.n + ' valeur(s) seront effacées du registre des analyses. Cette action est définitive.')) return;
+      return api({ a: 'sante_suppr', jalon: j, ecrire: true }).then(function (r2) {
+        if (!r2 || !r2.ok) throw new Error('x');
+        toast(r2.supprime + ' valeur(s) supprimée(s).'); chargerA(esc, api);
+      });
+    }).catch(function () { toast('Suppression impossible pour le moment.'); });
   }
   function montrerSante() {
     var b = document.querySelector('#tabs [data-t="sante"]');
