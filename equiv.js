@@ -2,6 +2,23 @@
 (function () {
   'use strict';
   var CE = 'nk_eq2', CC = 'nk_courses';
+  var autoroute = [
+    { t: "Sodébo", items: [
+      { n: "Salade Manhattan œuf, poulet rôti et fromage", l: "https://www.carrefour.fr/p/salade-manhattan-oeuf-poulet-roti-fromage-sodebo-3242274030056" },
+      { n: "Sandwich club poulet rôti et mayo légère", l: "https://www.carrefour.fr/p/sandwich-club-poulet-roti-mayo-legere-sodebo-3242272866053" },
+      { n: "Sandwichs pain suédois duo de saumon", l: "https://www.carrefour.fr/p/sandwichs-club-pain-suedois-duo-de-saumon-sodebo-3242272890751" },
+      { n: "Sandwich club rosette", l: "https://www.carrefour.fr/p/sandwich-club-rosette-sodebo-3242272856559" },
+      { n: "Wraper’s jambon mozzarella", l: "https://www.carrefour.fr/p/sandwich-wraper-s-facon-pizza-jambon-mozza-sodebo-3242271002544" },
+      { n: "Wrap poulet, avocat et bacon", l: "https://www.carrefour.fr/p/sandwich-wrap-poulet-avocat-bacon-sodebo-3242271003206" },
+      { n: "Wrap poulet, bacon et cheddar burger", l: "https://www.carrefour.fr/p/wrap-poulet-bacon-cheddar-burger-sodebo-3242273012053" }
+    ] },
+    { t: "Daunat", items: [
+      { n: "Mini-sandwichs jambon emmental", l: "https://www.carrefour.fr/p/sandwichs-mini-jambon-emmental-daunat-3367651001884" },
+      { n: "Sandwichs poulet emmental", l: "https://www.carrefour.fr/p/sandwichs-poulet-emmental-daunat-3367651001891" },
+      { n: "Sandwich thon, fromage frais et ciboulette", l: "https://www.carrefour.fr/p/sandwich-thon-fromage-frais-ciboulette-daunat-3367651008104" },
+      { n: "Wraps poulet façon fajitas", l: "https://www.carrefour.fr/p/wraps-poulet-facon-fajitas-daunat-3367651004274" }
+    ] }
+  ];
   function lire(c) { try { return JSON.parse(localStorage.getItem(c) || 'null'); } catch (e) { return null; } }
   function ecrire(c, v) { try { localStorage.setItem(c, JSON.stringify(v)); } catch (e) {} }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
@@ -16,6 +33,8 @@
     '.eq-ligne .qte{white-space:nowrap;text-align:right;font:700 15px var(--font)}' +
     '.eq-ligne button,.eq-ligne a{flex:none;min-height:44px;min-width:92px;padding:0 14px;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;background:var(--btn);color:#fff;border:0;border-radius:12px;text-decoration:none;font:700 14px var(--font)}' +
     '.eq-cat{margin:14px 0 2px;font:800 15px var(--font)}' +
+    '.eq-autoroute{margin:12px 0;padding:0 12px;border:1px solid var(--line);border-radius:12px;background:var(--card2)}' +
+    '.eq-autoroute summary{min-height:44px;align-content:center;cursor:pointer;font-weight:800}.eq-autoroute[open]{padding-bottom:8px}' +
     '.eq-ref{margin:8px 0;padding:10px 12px;background:var(--card2);border-radius:12px}';
   document.head.appendChild(st);
 
@@ -32,8 +51,39 @@
 
   function charger(api, cache, action, ok) {
     var c = lire(cache);
-    if (c && c.cats) ok(c, false);
-    api({ a: action }).then(function (j) { if (j && j.cats) { ecrire(cache, j); ok(j, true); } }).catch(function () { if (!c) ok(null, true); });
+    var enCache = Array.isArray(c?.cats);
+    if (enCache) ok(c, false);
+    api({ a: action }).then(function (j) {
+      if (!Array.isArray(j?.cats)) { if (!enCache) ok(null, true); return; }
+      ecrire(cache, j);
+      ok(j, true);
+    }).catch(function () { if (!enCache) ok(null, true); });
+  }
+
+  function ligneCourses(it) {
+    var lien = /^https:\/\//i.test(String(it.l || ''));
+    return '<div class="eq-ligne"><div class="nom">' + esc(it.n) + '</div>' +
+      (lien ? '<a href="' + esc(it.l) + '" target="_blank" rel="noopener noreferrer" aria-label="Acheter ' +
+        esc(it.n) + '">Acheter</a>' : '') + '</div>';
+  }
+
+  function sectionAutoroute() {
+    return '<details class="eq-autoroute"><summary>Sur l’autoroute</summary>' +
+      autoroute.map(function (c) {
+        return '<h2 class="eq-cat">' + esc(c.t) + '</h2>' + c.items.map(ligneCourses).join('');
+      }).join('') + '</details>';
+  }
+
+  function identifiantAchat(lien) {
+    return String(lien || '').match(/-(\d{13})(?:[/?#]|$)/)?.[1];
+  }
+
+  function sectionsCourses(categories) {
+    var idsAutoroute = new Set(autoroute.flatMap(function (c) { return c.items.map(function (it) { return identifiantAchat(it.l); }); }));
+    return categories.map(function (c) {
+      var items = (c.items || []).filter(function (it) { return !idsAutoroute.has(identifiantAchat(it.l)); });
+      return items.length ? '<h2 class="eq-cat">' + esc(c.t) + '</h2>' + items.map(ligneCourses).join('') : '';
+    }).join('');
   }
 
   /* Substitution : même apport calorique (catégories kcal) ou mêmes protéines (catégorie protéines). */
@@ -91,22 +141,12 @@
     },
 
     courses: function (api) {
-      var fen = ouvre('<h1>Ma liste de courses</h1><div class="lib">Chargement…</div>');
-      var corps = fen.el.querySelector('.rp-feuille');
+      var fen = ouvre('<h1>Ma liste de courses</h1>' + sectionAutoroute() +
+        '<div data-courses><div class="lib">Chargement…</div></div>');
+      var rayon = fen.el.querySelector('[data-courses]');
       charger(api, CC, 'courses', function (d) {
         if (!fen.el.parentNode) return;
-        if (!d || !d.cats || !d.cats.length) { corps.innerHTML = '<h1>Ma liste de courses</h1><div class="lib">' + (d ? 'Aucune liste de courses n’est disponible pour le moment.' : 'Liste indisponible hors ligne.') + '</div><button class="s" data-eq-x style="width:100%;margin-top:12px;min-height:48px">Fermer</button>'; corps.querySelector('[data-eq-x]').onclick = fen.ferme; return; }
-        var h = '<h1>Ma liste de courses</h1><div class="lib">Touche « Acheter » pour ouvrir le site du distributeur.</div>';
-        d.cats.forEach(function (c) {
-          if (!c.items || !c.items.length) return;
-          h += '<div class="eq-cat">' + esc(c.t) + '</div>';
-          c.items.forEach(function (it) {
-            var ok = /^https:\/\//i.test(String(it.l || ''));
-            h += '<div class="eq-ligne"><div class="nom">' + esc(it.n) + '</div>' + (ok ? '<a href="' + esc(it.l) + '" target="_blank" rel="noopener noreferrer">Acheter</a>' : '') + '</div>';
-          });
-        });
-        corps.innerHTML = h + '<button class="s" data-eq-x style="width:100%;margin-top:12px;min-height:48px">Fermer</button>';
-        corps.querySelector('[data-eq-x]').onclick = fen.ferme;
+        rayon.innerHTML = d ? sectionsCourses(d.cats) : '<div class="lib">Les autres rayons sont indisponibles pour le moment.</div>';
       });
     }
   };
