@@ -139,19 +139,17 @@
     }).join('');
     var details = lignes ? '<div class="rm-contributions" aria-label="Contribution par activité">' + lignes + '</div>' : '';
     var trace = m.refPoids > 0 ? '<div class="lib">Poids de référence des pas · ' + esc(mesure(m.refPoids)) + ' kg</div>' : '';
-    var controle = m.aVerifier ? '<p class="lib">' + m.aVerifier + ' jour' + (m.aVerifier > 1 ? 's' : '') +
-      ' à vérifier dans Tracking. ' + esc(mesure(m.reserve) + ' kcal d’activités restent à part tant que les pas hors séances ne sont pas confirmés.') + '</p>' : '';
     var incomplet = m.pasIncomplets || m.actIncompl ? 'Estimation partielle · certaines données de calcul sont manquantes.' : '';
     var global = m.detail ? indicateur(esc,'Objectif énergétique · pas + activités',m.energie,'kcal','global',incomplet,
       objectifPas + 'Les activités complémentaires peuvent compenser une partie des pas.') +
       '<div class="rm-contributions"><div data-rm-source="pas"><b>' + esc(mesure(m.kcalPas) + ' kcal') + '</b><span>Pas</span></div>' +
       '<div data-rm-source="activites"><b>' + esc(mesure(m.act[0]-m.reserve) + ' kcal') + '</b><span>Activités comptées dans le total</span></div></div>' +
-      trace + details + controle + (m.plat ? '<p class="lib">La marche à plat est suivie dans les pas.</p>' : '') : '';
+      trace + details + (m.plat ? '<p class="lib">La marche à plat est suivie dans les pas.</p>' : '') : '';
     return h + (programme ? poidsObjectif(esc,programme) : '') +
       '<div class="rm-box rm-mesures rm-suivi" data-rm="activite"><h2>Activité hebdomadaire' + esc(titre) + '</h2>' +
       indicateur(esc,'Pas enregistrés',m.pas,'pas','pas','','') +
       (m.detail ? indicateur(esc,'Activités complémentaires saisies',m.act,'kcal','complement',m.actIncompl ? incomplet : '',
-        'Dépense estimée des séances. Le total global tient compte des vérifications de pas.') :
+        'Dépense estimée des séances.') :
        '<p class="lib">Le détail des estimations d’activité n’est pas encore disponible.</p>') + global +
       (semaine ? '<button type="button" class="s rm-tracking" data-rm-tracking>Ouvrir Tracking</button>' : '') + '</div>';
   }

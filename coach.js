@@ -96,7 +96,7 @@
     var P = ptsDe(x.id);
     return '<div class="cv-pts"><div class="lib" style="margin-bottom:4px"><b>Points clés pour le client</b> (3 maximum, courts ; dicte avec le micro du clavier)</div>' +
       [0, 1, 2].map(function (i) { return '<input class="md-champ" data-pt="' + i + '" data-id="' + esc(x.id) + '" maxlength="160" placeholder="Point clé ' + (i + 1) + '" value="' + esc(P.p[i]) + '">'; }).join('') +
-      '<textarea class="md-champ" data-pr="' + esc(x.id) + '" maxlength="400" rows="2" placeholder="Remarque du coach (facultatif)">' + esc(P.r) + '</textarea>' +
+      '<textarea class="md-champ" data-pr="' + esc(x.id) + '" maxlength="400" rows="2" placeholder="Remarque du coach">' + esc(P.r) + '</textarea>' +
       (envoi ? '' : '<button class="s" data-pts-sauver="' + esc(x.id) + '" style="width:100%;margin-top:4px">Enregistrer les points</button>') +
       (T.msg['p' + x.id] ? '<div class="lib" style="margin-top:6px">' + esc(T.msg['p' + x.id]) + '</div>' : '') + '</div>';
   }
@@ -348,7 +348,7 @@
       if (base.type === 'quiz') {
         ed.q = v('.kn-q'); ed.e = v('.kn-e'); ed.o = Array.prototype.map.call(f.querySelectorAll('.kn-o'), function (i) { return i.value.trim(); });
         var r = f.querySelector('input[name=kn-ok-' + id + ']:checked'); ed.ok = r ? parseInt(r.value, 10) : base.ok;
-        if (!ed.q || ed.o.length !== 4 || ed.o.some(function (o) { return !o; })) { msg('Question et 4 réponses obligatoires.'); return; }
+        if (!ed.q || ed.o.length !== 4 || ed.o.some(function (o) { return !o; })) { msg('Renseigne la question et ses quatre réponses.'); return; }
       } else {
         ed.p = Array.prototype.map.call(f.querySelectorAll('.kn-p'), function (i) { return i.value.trim(); }).filter(function (t) { return t; });
         if (!ed.p.length) { msg('Il faut au moins un paragraphe.'); return; }
@@ -445,7 +445,7 @@
       '<p class="lib" id="kn-cpt" style="font-weight:700"></p>' +
       '<select id="kn-f" class="ph-sel" style="margin:6px 0">' + '<option value="">Toutes les rubriques (' + T.kn.length + ')</option>' + Object.keys(rub).sort().map(function (r) { return '<option value="' + esc(r) + '"' + (f === r ? ' selected' : '') + '>' + esc(r) + ' (' + rub[r] + ')</option>'; }).join('') + '</select>' +
       '<select class="ph-sel" style="margin:6px 0" onchange="window.nkFiltre(this.value)">' + [['', 'Fiches actives'], ['-', 'Pas encore triés'], ['g', 'À garder'], ['m', 'À modifier / modifiés'], ['s', 'Supprimées']].map(function (o) { return '<option value="' + o[0] + '"' + (fs === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select>' +
-      '<button class="p" style="width:100%;margin:6px 0 4px" onclick="window.nkCopier()">📋 Copier mon tri (facultatif)</button><p class="lib" id="kn-m" style="margin:0 0 10px"></p>';
+      '<button class="p" style="width:100%;margin:6px 0 4px" onclick="window.nkCopier()">📋 Copier mon tri</button><p class="lib" id="kn-m" style="margin:0 0 10px"></p>';
     T.kn.filter(function (x) { var s = Sx(x.id).st || ''; return (!f || x.r === f) && dansFiltre(s, fs); }).forEach(function (b) {
       var x = eff(b), q = Sx(b.id), ouvert = T.knO === b.id, edition = T.knE === b.id, corps;
       if (edition) {

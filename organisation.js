@@ -132,7 +132,7 @@
         saisie('titre',r.champ||'Titre','maxlength="120" required')+
         (texte ? '<label>Contenu<textarea name="texte" maxlength="5000" rows="6" required>'+esc(x?.texte||'')+'</textarea></label>' :
           (categorie==='achats'?saisie('quantite','Quantité','maxlength="100" placeholder="Ex. Sac de 2,5 kg" required'):'')+
-          saisie('date',categorie==='echeances'?'Date de l’échéance':'Date (facultative)','type="date"'+(categorie==='echeances'?' required':''))+
+          saisie('date',categorie==='echeances'?'Date de l’échéance':'Date','type="date"'+(categorie==='echeances'?' required':''))+
           (categorie==='depenses' ?
             '<label>Montant total (€)<input name="montant" inputmode="decimal" value="'+(x?(x.montant/100).toFixed(2).replace('.',','):'')+'" required></label>'+
             '<label>Montant déjà payé (€)<input name="paye" inputmode="decimal" value="'+(x?(x.paye/100).toFixed(2).replace('.',','):'0')+'" required></label>' :
