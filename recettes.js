@@ -234,9 +234,9 @@
         '<div class="rc-2" style="margin-top:6px"><input class="rc-in" data-qi="' + i + '" type="number" inputmode="decimal" min="0" step="any" placeholder="Quantité (g ou ml)" value="' + esc(r.q) + '"><button class="s" data-di="' + i + '">Retirer</button></div></div>';
     });
     if (F.ing.length < 9) h += '<button class="s" id="rf-add" style="width:100%">＋ Ajouter un aliment</button>';
-    h += '<label class="rc-champ" style="margin-top:14px">Préparation (facultatif)</label><textarea class="rc-in" id="rf-pr" maxlength="2500" rows="5" style="padding:10px 12px;min-height:110px;font-size:16px">' + esc(F.prep) + '</textarea>';
+    h += '<label class="rc-champ" style="margin-top:14px">Préparation</label><textarea class="rc-in" id="rf-pr" maxlength="2500" rows="5" style="padding:10px 12px;min-height:110px;font-size:16px">' + esc(F.prep) + '</textarea>';
     var photoVisible=F.photo !== undefined ? !!F.photo : !!F.photoVersion;
-    h += '<label class="rc-champ" for="rf-photo">Photo personnelle (facultative)</label><input id="rf-photo" type="file" accept="image/*">'+
+    h += '<label class="rc-champ" for="rf-photo">Photo personnelle</label><input id="rf-photo" type="file" accept="image/*">'+
       '<img id="rf-photo-preview" alt="Photo de la recette" style="width:100%;max-height:230px;object-fit:contain"'+(F.photoSrc?' src="'+esc(F.photoSrc)+'"':' hidden')+'>'+
       (photoVisible?'<button type="button" class="s" id="rf-photo-retirer">Supprimer la photo</button>':'');
     h += '<button class="p" id="rf-ok" style="width:100%;margin-top:16px">Enregistrer</button>';

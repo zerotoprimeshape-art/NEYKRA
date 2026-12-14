@@ -151,7 +151,7 @@
     h += '<section class="card ad" data-admin-finance></section>';
     h += '<details class="card"><summary>Ajouter un suivi</summary><form data-g-form="dossier">' +
       '<label>Associer une fiche client<select name="ref">' + options([['', 'Saisie manuelle']].concat(clients.map(function (x) { return [x.ref, x.nom]; })), '', esc) + '</select></label>' +
-      '<label>Prénom<input name="prenom" required maxlength="80"></label><label>Nom (facultatif)<input name="nom" maxlength="80"></label>' +
+      '<label>Prénom<input name="prenom" required maxlength="80"></label><label>Nom<input name="nom" maxlength="80"></label>' +
       '<label>Formule<select name="offre">' + options(Object.keys(offres).map(function (k) { return [k, offres[k].nom]; }), 'ligne', esc) + '</select></label>' +
       '<label>Date de début<input name="debut" type="date" value="' + aujourd + '" required></label>' +
       '<label>Durée en mois<input name="duree" type="number" min="1" max="120" value="6" required></label>' +
@@ -204,7 +204,7 @@
       Object.keys(formulaires).map(function (k) {
         var f = formulaires[k];
         return '<label>' + f.nom + '<input name="' + k + '" type="url" placeholder="https://…" value="' + esc(etat.liens[k] || liensGoogle[k] || '') + '"></label><ul class="lib">' +
-          f.questions.map(function (q) { return '<li>' + esc(q) + '</li>'; }).join('') + '<li>Autorisation facultative d’utiliser un extrait anonymisé comme témoignage.</li></ul>' +
+          f.questions.map(function (q) { return '<li>' + esc(q) + '</li>'; }).join('') + '<li>J’autorise l’utilisation d’un extrait anonymisé comme témoignage.</li></ul>' +
           (editeursGoogle[k] ? '<p><a href="' + esc(editeursGoogle[k]) + '" target="_blank" rel="noopener noreferrer">Ouvrir les réponses dans Google Forms</a></p>' : '');
       }).join('') + '<button class="p">Enregistrer les liens</button></form></details>';
   }
