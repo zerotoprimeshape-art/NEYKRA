@@ -576,6 +576,9 @@
 
   /* ---------- Affichage ---------- */
   function dessiner() {
+    /* Une case S0 est en cours de saisie : on ne redessine pas (sinon le clavier se ferme), on le fera à la sortie de la case. */
+    var ae = document.activeElement;
+    if (ae && ae.getAttribute && ae.getAttribute('data-s0') !== null && R.v && R.v.contains(ae)) { P.redessiner = true; return; }
     var v = R.v, esc = R.esc, G = groupes(), d = groupes(true).reverse();
     var ouverts = Array.from(v.querySelectorAll('.ph-jalon details[open]')).map(function (el) { return el.id; });
     var samediDepot = dateDepot();
@@ -664,6 +667,7 @@
       d0.addEventListener('toggle', function () { P.s0open = d0.open; if (d0.open) { if (P.s0) dessiner(); else { s0Charger(); dessiner(); } } });
       Array.prototype.forEach.call(d0.querySelectorAll('input[data-s0]'), function (inp) {
         inp.oninput = function () { if (P.s0) { P.s0.v = P.s0.v || {}; P.s0.v[+inp.dataset.s0] = inp.value; } };
+        inp.onblur = function () { if (P.redessiner) { P.redessiner = false; setTimeout(function () { if (actif()) dessiner(); }, 80); } };
       });
       if ($('#ph-s0-ok')) $('#ph-s0-ok').onclick = s0Enregistrer;
     }
