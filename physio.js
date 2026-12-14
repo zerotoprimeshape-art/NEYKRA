@@ -423,7 +423,9 @@
     if (!v || !actifA()) return;
     if (!d) { v.innerHTML = '<div class="vide">' + (A.charge ? 'Chargement…' : 'Santé indisponible pour le moment.') + '</div>'; return; }
     if (d.absent) { v.innerHTML = '<div class="vide">Ce suivi n’est pas activé sur ton classeur.</div>'; return; }
-    var h = '<div class="tk-tete"><div><h1>Santé</h1><h2>Bilans sanguins</h2></div></div>';
+    if (A.imp) { v.innerHTML = vueImport(d, esc); liaisonImport(v, d, esc, api); return; }
+    var h = '<div class="tk-tete"><div><h1>Santé</h1><h2>Bilans sanguins</h2></div></div>' +
+      '<div class="sa-bar"><button class="s" id="sa-imp">📄 Importer un bilan (PDF)</button><input type="file" id="sa-file" accept="application/pdf" hidden></div>';
     var bil = d.bil || [];
     if (!bil.length) h += '<div class="vide">Aucun bilan renseigné dans ton classeur pour le moment.</div>';
     else {
@@ -457,6 +459,8 @@
     var zm = v.querySelector('#sa-zm'), zp = v.querySelector('#sa-zp');
     if (zm) zm.onclick = function () { zz(-2); };
     if (zp) zp.onclick = function () { zz(2); };
+    var bi = v.querySelector('#sa-imp'), fi = v.querySelector('#sa-file');
+    if (bi && fi) { bi.onclick = function () { fi.click(); }; fi.onchange = function () { if (fi.files && fi.files[0]) lancerImport(fi.files[0], esc, api); }; }
   }
   function montrerSante() {
     var b = document.querySelector('#tabs [data-t="sante"]');
@@ -481,6 +485,144 @@
     api({ a: 'sante' }).then(function (j) { A.data = j; try { localStorage.setItem(CLE_A, JSON.stringify(j)); } catch (e) {} montrerSante(); }).catch(function () {});
   };
   window.rendreSante = function (v, api, esc) { dessinerA(v, esc, api); chargerA(esc, api); };
+
+  /* ----- Import PDF : lecture des résultats (le PDF reste sur le téléphone) ----- */
+  var AL = [
+    [/^H[ée]maties/, 'Érythrocytes'], [/^H[ée]moglobine(?! glyqu)/, 'Hémoglobine'], [/^H[ée]matocrite/, 'Hématocrite'],
+    [/^V\.?G\.?M\.?(?=\s|$)/, 'VGM'], [/^T\.?C\.?M\.?H\.?(?=\s|$)/, 'TCMH'], [/^C\.?C\.?M\.?H\.?(?=\s|$)/, 'CCMH'], [/^Leucocytes/, 'Leucocytes'],
+    [/^Polynucl[ée]aires neutrophiles/, 'Neutrophiles', 1], [/^Polynucl[ée]aires [ée]osinophiles/, 'Éosinophiles', 1], [/^Polynucl[ée]aires basophiles/, 'Basophiles', 1],
+    [/^Lymphocytes/, 'Lymphocytes', 1], [/^Monocytes/, 'Monocytes', 1], [/^Plaquettes/, 'Plaquettes'],
+    [/^Sodium/, 'Sodium'], [/^Potassium/, 'Potassium'], [/^Ur[ée]e/, 'Urée'], [/^Cr[ée]atinine/, 'Créatinine'], [/^Estimation du DFG/, 'DFG estimé'],
+    [/^Ferritine/, 'Ferritine'], [/^Albumine/, 'Albumine'], [/^Bilirubine totale/, 'Bilirubine totale'], [/^Phosphatases? alcalines?/, 'Phosphatases alcalines'],
+    [/^ASAT/, 'ASAT'], [/^ALAT/, 'ALAT'], [/^GGT/, 'GGT'], [/^Glyc[ée]mie [àa] jeun/, 'Glycémie à jeun'], [/^HBA1c/i, 'HbA1c'], [/^\(IFCC\)/, 'HbA1c (IFCC)'],
+    [/^Triglyc[ée]rides/, 'Triglycérides'], [/^Cholest[ée]rol total/, 'Cholestérol total'], [/^Cholest[ée]rol HDL/, 'HDL'], [/^Cholest[ée]rol non-HDL/, 'Cholestérol non-HDL'],
+    [/^Cholest[ée]rol LDL/, 'LDL'], [/^Apolipoprot[ée]ine B/, 'ApoB'], [/^Lipoprot[ée]ine \(a\)/, 'Lipoprotéine (a)'], [/^PSA total/, 'PSA'],
+    [/^(?:Oe|E)stradiol/, 'Estradiol'], [/^Prolactine/, 'Prolactine'], [/^Testost[ée]rone libre/, 'Testostérone libre'], [/^Testost[ée]rone/, 'Testostérone totale'],
+    [/^Sex Hormone Binding|^SHBG/, 'SHBG']
+  ];
+  var NUM = '\\d[\\d ]*(?:,\\d+)?';
+  var RE_V = new RegExp('^(?:[nl•]\\s+)?([<>]?\\s*' + NUM + ')\\s+([^\\s(\\d][^\\s(]*)\\s*(?:\\(([^)]*)\\))?');
+  var RE_D = new RegExp('^(' + NUM + ')\\s*%\\s+(' + NUM + ')\\s+([^\\s(]+)\\s*\\(([^)]*)\\)');
+  function pdfRef(t) {
+    t = String(t || '').replace(/\s+/g, ' ').trim(); if (!t) return { ref: '' };
+    var s = t.replace(/,/g, '.'), m;
+    if ((m = s.match(/^<\s*=?\s*(\d+(?:\.\d+)?)$/))) return { ref: '< ' + t.replace(/^<\s*=?\s*/, ''), hi: parseFloat(m[1]) };
+    if ((m = s.match(/^>\s*=?\s*(\d+(?:\.\d+)?)$/))) return { ref: '> ' + t.replace(/^>\s*=?\s*/, ''), lo: parseFloat(m[1]) };
+    if ((m = s.match(/^(\d+(?:\.\d+)?)\s*-\s*(\d+(?:\.\d+)?)$/))) return { ref: t.replace(/\s*-\s*/, ' - '), lo: parseFloat(m[1]), hi: parseFloat(m[2]) };
+    return { ref: t.slice(0, 40) };
+  }
+  function lirePdfTexte(lignes) {
+    var L = lignes.map(function (x) { return String(x).replace(/[−–‒]/g, '-').replace(/ /g, ' ').replace(/\s+/g, ' ').trim(); });
+    var res = [], vu = {}, date = '', labo = '', cur = null, age = 0;
+    function ajoute(m, v, u, r) { if (vu[m]) return; vu[m] = 1; var o = pdfRef(r); res.push({ m: m, v: v.replace(/ /g, '').replace(/^([<>])\s*/, '$1'), u: u, ref: o.ref, lo: o.lo, hi: o.hi }); }
+    for (var i = 0; i < L.length; i++) {
+      var l = L[i], d;
+      if (!date && (d = l.match(/Pr[ée]lev[ée] le (\d{2})-(\d{2})-(\d{4})/))) date = d[3] + '-' + d[2] + '-' + d[1];
+      if (!labo && (d = l.match(/^LABORATOIRE ([A-ZÉ][A-ZÉ ]{2,30})/))) labo = d[1].trim();
+      var t = l.replace(/^[nl]\s+(?=\p{L})/u, ''), a = null;
+      for (var k = 0; k < AL.length; k++) if (AL[k][0].test(t)) { a = AL[k]; break; }
+      var rest;
+      if (a) { cur = a; age = 0; rest = t.replace(a[0], ''); var iac = rest.search(/\bAC\b/); rest = iac >= 0 ? rest.slice(iac + 2) : rest; rest = rest.replace(/[*#]/g, '').trim(); }
+      else { rest = t; age++; if (age > 6) cur = null; }
+      if (!cur) continue;
+      var m;
+      if (cur[2] && (m = RE_D.exec(rest))) { ajoute(cur[1] + ' (%)', m[1], '%', ''); ajoute(cur[1], m[2], m[3], m[4]); cur = null; continue; }
+      if (!cur[2] && (m = RE_V.exec(rest))) {
+        var ref = m[3] || '';
+        if (!ref) for (var j = i + 1; j < Math.min(L.length, i + 7); j++) { var q = L[j].match(/^(\d[\d,]*\s*-\s*\d[\d,]*)$/); if (q) { ref = q[1]; break; } }
+        ajoute(cur[1], m[1], m[2], ref); cur = null;
+      }
+    }
+    return { date: date, labo: labo, lignes: res };
+  }
+  function chargerPdfjs() {
+    if (window.pdfjsLib) return Promise.resolve(window.pdfjsLib);
+    return new Promise(function (ok, ko) {
+      var sc = document.createElement('script'); sc.src = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';
+      sc.onload = function () { window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js'; ok(window.pdfjsLib); };
+      sc.onerror = function () { ko(new Error('pdfjs')); }; document.head.appendChild(sc);
+    });
+  }
+  function lirePdfFichier(file) {
+    return chargerPdfjs().then(function (lib) {
+      return file.arrayBuffer().then(function (buf) { return lib.getDocument({ data: buf }).promise; });
+    }).then(function (pdf) {
+      var lignes = [], p = Promise.resolve();
+      for (var n = 1; n <= Math.min(pdf.numPages, 12); n++) (function (n) {
+        p = p.then(function () { return pdf.getPage(n); }).then(function (pg) { return pg.getTextContent(); }).then(function (tc) {
+          var rows = {};
+          tc.items.forEach(function (it) { if (!it.str || !it.transform) return; var y = Math.round(it.transform[5] / 3); (rows[y] = rows[y] || []).push(it); });
+          Object.keys(rows).map(Number).sort(function (a, b) { return b - a; }).forEach(function (y) {
+            lignes.push(rows[y].sort(function (a, b) { return a.transform[4] - b.transform[4]; }).map(function (i) { return i.str; }).join(' '));
+          });
+        });
+      })(n);
+      return p.then(function () { return lignes; });
+    });
+  }
+  function propJalon(d, date) {
+    var js = (d.jal || []).map(function (x) { return parseInt(x.j, 10); }).filter(function (x) { return x >= 0; });
+    if (!js.length) return '0';
+    if (!d.debut || !date || date < d.debut) return String(js[0]);
+    var sem = (new Date(date) - new Date(d.debut)) / 604800000, best = js[0];
+    js.forEach(function (j) { if (Math.abs(j - sem) < Math.abs(best - sem)) best = j; });
+    return String(best);
+  }
+  function verifier(esc, api) {
+    var I = A.imp; if (!I || !I.date) return;
+    api({ a: 'sante_import', jalon: parseInt(I.jalon, 10), date: I.date, labo: I.labo, lignes: I.lignes.map(function (x) { return { m: x.m, v: '0' }; }) }).then(function (r) {
+      I.etats = {}; (r.etat || []).forEach(function (e) { I.etats[e.m] = e.s; if (e.s === 'doublon') I.lignes.forEach(function (x) { if (x.m === e.m) x.on = false; }); });
+      I.msg = ''; dessinerA(null, esc, api);
+    }).catch(function () { I.msg = 'Vérification impossible pour le moment.'; dessinerA(null, esc, api); });
+  }
+  function vueImport(d, esc) {
+    var I = A.imp, h = '<div class="tk-tete"><div><h1>Santé</h1><h2>Importer un bilan</h2></div></div>';
+    if (I.lecture) return h + '<div class="vide">Lecture du PDF…</div>';
+    if (I.erreur) return h + '<div class="pause">' + esc(I.erreur) + '</div><div class="sa-bar"><button class="s" id="im-ann">Retour</button></div>';
+    var tous = d.tous || [];
+    h += '<p class="ph-note">Le PDF est lu sur ton téléphone. Seules les valeurs cochées sont envoyées à ton classeur, et rien ne s’écrit avant ta validation. Vérifie chaque ligne.</p>';
+    h += '<div class="card"><label class="ph-aide">Date du prélèvement</label><input type="date" id="im-date" value="' + esc(I.date) + '" style="width:100%;margin-bottom:10px">' +
+      '<label class="ph-aide">Bilan (jalon)</label><select id="im-j" style="width:100%">' + (d.jal || []).map(function (x) { return '<option value="' + esc(x.j) + '"' + (String(x.j) === String(I.jalon) ? ' selected' : '') + '>' + esc(x.l) + '</option>'; }).join('') + '</select></div>';
+    h += '<div class="card" style="padding:6px 8px">' + I.lignes.map(function (x, i) {
+      var inconnu = tous.indexOf(x.m) < 0, dbl = I.etats && I.etats[x.m] === 'doublon';
+      return '<div class="sa-r"><label style="display:flex;gap:10px;align-items:center;flex:1"><input type="checkbox" data-i="' + i + '"' + (x.on ? ' checked' : '') + (inconnu || dbl ? ' disabled' : '') + '><span class="sa-n">' + esc(x.m) +
+        '<small>' + (x.ref ? 'Réf. ' + esc(x.ref) : '') + (inconnu ? ' · absent de ta feuille' : '') + (dbl ? ' · déjà renseigné pour ce bilan' : '') + '</small></span></label>' +
+        '<div class="sa-v"><input type="text" inputmode="decimal" data-v="' + i + '" value="' + esc(x.v) + '" style="width:92px;text-align:right"> <small>' + esc(x.u) + '</small></div></div>';
+    }).join('') + '</div>';
+    var n = I.lignes.filter(function (x) { return x.on; }).length;
+    h += '<div class="sa-bar"><button class="s on" id="im-go"' + (n && I.date ? '' : ' disabled') + '>Écrire ' + n + ' valeur' + (n > 1 ? 's' : '') + ' dans mon classeur</button><button class="s" id="im-ann">Annuler</button></div>';
+    if (I.msg) h += '<div class="pause">' + esc(I.msg) + '</div>';
+    return h;
+  }
+  function liaisonImport(v, d, esc, api) {
+    var I = A.imp;
+    var an = v.querySelector('#im-ann'); if (an) an.onclick = function () { A.imp = null; dessinerA(null, esc, api); };
+    var dt = v.querySelector('#im-date'); if (dt) dt.onchange = function () { I.date = dt.value; I.jalon = propJalon(d, I.date); dessinerA(null, esc, api); verifier(esc, api); };
+    var js = v.querySelector('#im-j'); if (js) js.onchange = function () { I.jalon = js.value; verifier(esc, api); };
+    v.querySelectorAll('[data-i]').forEach(function (el) { el.onchange = function () { I.lignes[+el.dataset.i].on = el.checked; dessinerA(null, esc, api); }; });
+    v.querySelectorAll('[data-v]').forEach(function (el) { el.onchange = function () { I.lignes[+el.dataset.v].v = el.value.trim(); }; });
+    var go = v.querySelector('#im-go');
+    if (go) go.onclick = function () {
+      var sel = I.lignes.filter(function (x) { return x.on && String(x.v).trim(); });
+      var lib = (d.jal || []).filter(function (x) { return String(x.j) === String(I.jalon); })[0];
+      if (!sel.length || !window.confirm('Écrire ' + sel.length + ' valeur(s) dans ton classeur, bilan ' + (lib ? lib.l : I.jalon) + ', prélèvement du ' + I.date.split('-').reverse().join('/') + ' ?')) return;
+      go.disabled = true;
+      api({ a: 'sante_import', ecrire: true, jalon: parseInt(I.jalon, 10), date: I.date, labo: I.labo, lignes: sel.map(function (x) { return { m: x.m, v: x.v, u: x.u, ref: x.ref, lo: x.lo, hi: x.hi }; }) }).then(function (r) {
+        if (!r || !r.ok) throw r;
+        A.imp = null; toast(r.ecrit + ' valeur' + (r.ecrit > 1 ? 's ajoutées' : ' ajoutée') + ' dans ton classeur.'); A.charge = false; chargerA(esc, api);
+      }).catch(function () { I.msg = 'Écriture impossible pour le moment : rien n’a été validé, tu peux réessayer.'; dessinerA(null, esc, api); });
+    };
+  }
+  function lancerImport(file, esc, api) {
+    A.imp = { lecture: true, lignes: [], date: '', labo: '', jalon: '0' }; dessinerA(null, esc, api);
+    lirePdfFichier(file).then(function (lignes) {
+      var r = lirePdfTexte(lignes), tous = (A.data && A.data.tous) || [];
+      if (!r.lignes.length) { A.imp = { erreur: 'Aucun résultat reconnu dans ce PDF (PDF scanné ou format différent). Aucune donnée n’a été envoyée.' }; return dessinerA(null, esc, api); }
+      r.lignes.forEach(function (x) { x.on = tous.indexOf(x.m) >= 0; });
+      A.imp = { lecture: false, lignes: r.lignes, date: r.date, labo: r.labo ? r.labo.slice(0, 40) : '', jalon: propJalon(A.data || {}, r.date), etats: {}, msg: '' };
+      dessinerA(null, esc, api); verifier(esc, api);
+    }).catch(function () { A.imp = { erreur: 'Lecture du PDF impossible sur cet appareil. Aucune donnée n’a été envoyée.' }; dessinerA(null, esc, api); });
+  }
   var initP = window.nkProtocoleInit;
   window.nkProtocoleInit = function (api, esc) { if (initP) initP(api, esc); window.nkSanteInit(api, esc); };
 })();
