@@ -514,7 +514,7 @@
   /* Mensurations compactes sous chaque série de photos (libellés abrégés, écart depuis S0). */
   function abrMes(l) {
     var t = String(l || '').replace(/\s*\(.*?\)\s*/g, ' ').trim();
-    t = t.replace(/^tour (?:de la |de l'|de |du |des )?/i, '').replace(/poitrine|pectoraux?/i, 'Poitr.').replace(/hanches?/i, 'Hanch.')
+    /* nk-abr2 */ t = t.replace(/^tour (?:de la |de l['’]|d['’]|de |du |des )?/i, '').replace(/avant-bras/i, 'Av-bras').replace(/poitrine/i, 'Poitr.').replace(/pectoraux?/i, 'Pecs').replace(/hanches?/i, 'Hanch.')
       .replace(/[ée]paules?/i, 'Ép.').replace(/mollets?/i, 'Moll.').replace(/fessiers?/i, 'Fess.').replace(/\bgauche\b/i, 'G').replace(/\bdroit[e]?\b/i, 'D');
     return t.charAt(0).toUpperCase() + t.slice(1);
   }
@@ -560,7 +560,8 @@
         (R.ouvrirMesures ? '<button type="button" class="s" data-ouverture-mesures="' + sem + '">Accéder à mes mensurations S' + sem + '</button>' : '') + '</section>';
     });
     var mesPour = {};
-    G.forEach(function (g) { var q = g.jalon != null ? g.jalon : (semLib(g) === 'Semaine 0' ? 0 : null); if (q != null && mesPour[q] == null) mesPour[q] = g.date; });
+    G.forEach(function (g) { if (g.jalon != null && mesPour[g.jalon] == null) mesPour[g.jalon] = g.date; });
+    G.forEach(function (g) { if (g.jalon == null && semLib(g) === 'Semaine 0' && mesPour[0] == null) mesPour[0] = g.date; });
     var mesGroupe = function (g) {
       var q = g.jalon != null ? g.jalon : (semLib(g) === 'Semaine 0' ? 0 : null);
       return q != null && mesPour[q] === g.date ? mesCompact(esc, P.mes, q) : '';
