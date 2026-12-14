@@ -14,7 +14,8 @@
     '.ph-jours button{background:var(--card);border:1px solid var(--line);border-radius:12px;color:var(--txt);font:700 13px var(--font);min-height:54px;padding:4px 0;line-height:1.25}' +
     '.ph-jours button small{display:block;color:var(--mut);font-weight:600;font-size:12px}' +
     '.ph-jours button.on{border-color:var(--acc);color:var(--acc2)}' +
-    '.ph-g.card{border-left:3px solid var(--ph-accent,#91add0)}' +
+    '.ph-g.card,.pr-w.card{border-left:3px solid var(--ph-accent,#91add0);padding:12px 18px 8px 20px}' +
+    '.ph-note,.ph-sante{margin-left:4px;margin-right:4px}' +
     '.ph-g summary{font-size:15px;text-transform:none;color:var(--ph-accent,#91add0)}' +
     '.ph-l{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;align-items:center;min-height:52px;padding:6px 0;border-bottom:1px solid var(--line)}' +
     '.ph-l:last-child{border-bottom:0}' +
@@ -259,8 +260,12 @@
 
   function montrerOnglet() {
     var b = document.querySelector('#tabs [data-t="physio"]');
-    if (b) b.hidden = !(P.data && P.data.ok && !P.data.absent);
+    if (!b) return;
+    var avant = b.hidden;
+    b.hidden = !(P.data && P.data.ok && !P.data.absent);
+    if (avant && !b.hidden && actifAccueil()) { var h = document.querySelector('#tabs [data-t="aujourdhui"]'); if (h) h.click(); }
   }
+  function actifAccueil() { var b = document.querySelector('#tabs button.on'); return b && b.dataset.t === 'aujourdhui'; }
 
   function charger(esc, api, force) {
     if (P.charge && !force) return;
@@ -292,5 +297,101 @@
     if (P.data && P.data.jours) P.j = aujourdhui(P.data.jours); else P.j = null;
     dessiner(v, esc, api);
     charger(esc, api, true);
+  };
+
+  /* ---------- Protocole : journal semaine par semaine du classeur (lecture seule, feuille visible uniquement) ---------- */
+  var CLE_P = 'nk_prot', Q = { data: null, vides: false, charge: false };
+  try { Q.data = JSON.parse(localStorage.getItem(CLE_P) || 'null'); } catch (e) {}
+  var st2 = document.createElement('style');
+  st2.textContent =
+    '.pr-w summary{font-size:16px;font-weight:700;color:var(--txt);cursor:pointer}' +
+    '.pr-w summary small{display:block;color:var(--mut);font-weight:600;font-size:13px;margin-top:2px}' +
+    '.pr-w.cur summary{color:var(--ph-accent,#91add0)}' +
+    '.pr-g{margin:12px 0 2px;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--mut)}' +
+    '.pr-r{display:flex;justify-content:space-between;gap:14px;padding:8px 0;border-bottom:1px solid var(--line);font-size:15px;line-height:1.35}' +
+    '.pr-r span:first-child{color:var(--mut)}.pr-r span:last-child{text-align:right;font-weight:700;color:var(--txt);overflow-wrap:anywhere}' +
+    '.pr-vide{color:var(--mut);font-size:14px;margin:8px 0}' +
+    '.pr-bar{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}.pr-bar button{min-height:44px}';
+  document.head.appendChild(st2);
+  function actifP() { var b = document.querySelector('#tabs button.on'); return b && b.dataset.t === 'protocole'; }
+  function utile(x) { x = String(x == null ? '' : x).trim(); return x !== '' && !/^(--|—|-)$/.test(x); }
+  function lignesSemaine(d, l) {
+    var groupes = [], index = {};
+    d.cols.forEach(function (c, i) {
+      if (i < 2 || !utile(l.v[i])) return;
+      var g = c.g || 'Autres';
+      if (index[g] == null) { index[g] = groupes.length; groupes.push({ g: g, items: [] }); }
+      groupes[index[g]].items.push({ t: c.t || c.g, v: String(l.v[i]).trim() });
+    });
+    return groupes;
+  }
+  function majP(esc) { return maj(esc); }
+  function dessinerP(v, esc, api) {
+    var d = Q.data;
+    if (!v) v = document.querySelector('#vue');
+    if (!v || !actifP()) return;
+    if (!d) { v.innerHTML = '<div class="vide">' + (Q.charge ? 'Chargement…' : 'Protocole indisponible pour le moment.') + '</div>'; return; }
+    if (d.absent) { v.innerHTML = '<div class="vide">Ce suivi n’est pas activé sur ton classeur.</div>'; return; }
+    var h = '<div class="tk-tete"><div><h1>Protocole</h1><h2>' + esc(d.sous || 'Journal déclaratif') + '</h2></div></div>' +
+      '<div class="pr-bar"><button class="s" id="pr-copie">📋 Copier pour mon médecin</button><button class="s" id="pr-vides">' + (Q.vides ? 'Masquer' : 'Afficher') + ' les semaines vides</button></div>';
+    var n = 0;
+    d.lignes.forEach(function (l, k) {
+      var g = lignesSemaine(d, l), cur = l.s === d.sem;
+      if (!g.length && !Q.vides && !cur) return;
+      n++;
+      var periode = d.cols.length > 1 ? l.v[1] : '';
+      h += '<details class="card pr-w' + (cur ? ' cur' : '') + '" data-s="' + esc(l.s) + '" style="--ph-accent:' + COULEURS[k % COULEURS.length] + '"' + (cur ? ' open' : '') + '><summary>' + esc(l.s) + (cur ? ' · en cours' : '') + '<small>' + esc(periode) + '</small></summary>' +
+        (g.length ? g.map(function (G) {
+          return '<div class="pr-g">' + esc(G.g) + '</div>' + G.items.map(function (x) { return '<div class="pr-r"><span>' + esc(x.t) + '</span><span>' + esc(x.v) + '</span></div>'; }).join('');
+        }).join('') : '<p class="pr-vide">Rien de renseigné pour cette semaine.</p>') + '</details>';
+    });
+    if (!n) h += '<div class="vide">Aucune semaine renseignée pour le moment.</div>';
+    h += '<p class="ph-note">Journal déclaratif en lecture seule, alimenté par ton classeur. Il peut être partagé avec ton médecin.</p>' +
+      '<p class="ph-sante">Une valeur qui t’inquiète, un symptôme inhabituel ou une question sur un traitement : parles-en à un professionnel de santé. L’application et ton coach ne remplacent pas un avis médical.</p>';
+    v.innerHTML = h;
+    var cp = v.querySelector('#pr-copie'); if (cp) cp.onclick = function () { copierP(d); };
+    var vi = v.querySelector('#pr-vides'); if (vi) vi.onclick = function () { Q.vides = !Q.vides; dessinerP(null, esc, api); };
+    var cu = v.querySelector('.pr-w.cur'); if (cu && !Q.defile) { Q.defile = 1; setTimeout(function () { try { cu.scrollIntoView({ block: 'start' }); } catch (e) {} }, 50); }
+  }
+  function copierP(d) {
+    var t = (d.titre || 'Protocole') + '\n';
+    d.lignes.forEach(function (l) {
+      var g = lignesSemaine(d, l);
+      if (!g.length) return;
+      t += '\n' + l.s + ' (' + (d.cols.length > 1 ? l.v[1] : '') + ')\n';
+      g.forEach(function (G) { t += G.g + ' : ' + G.items.map(function (x) { return x.t + ' ' + x.v; }).join(' · ') + '\n'; });
+    });
+    var ok = function () { toast('Résumé copié.'); }, ko = function () { toast('Copie impossible : sélectionne le texte à la main.'); };
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(t).then(ok, ko); return; }
+      var ta = document.createElement('textarea'); ta.value = t; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); document.body.removeChild(ta); ok();
+    } catch (e) { ko(); }
+  }
+  function montrerProtocole() {
+    var b = document.querySelector('#tabs [data-t="protocole"]');
+    if (!b) return;
+    var avant = b.hidden;
+    b.hidden = !(Q.data && Q.data.ok && !Q.data.absent);
+    if (avant && !b.hidden && actifAccueil()) { var h = document.querySelector('#tabs [data-t="aujourdhui"]'); if (h) h.click(); }
+  }
+  function chargerP(esc, api, force) {
+    if (Q.charge && !force) return;
+    Q.charge = true;
+    api({ a: 'protocole' }).then(function (j) {
+      Q.charge = false;
+      var avant = JSON.stringify(Q.data);
+      Q.data = j; try { localStorage.setItem(CLE_P, JSON.stringify(j)); } catch (e) {}
+      montrerProtocole();
+      if (JSON.stringify(j) !== avant) dessinerP(null, esc, api);
+    }).catch(function () { Q.charge = false; if (!Q.data) dessinerP(null, esc, api); });
+  }
+  window.nkProtocoleInit = function (api, esc) {
+    montrerProtocole();
+    api({ a: 'protocole' }).then(function (j) { Q.data = j; try { localStorage.setItem(CLE_P, JSON.stringify(j)); } catch (e) {} montrerProtocole(); }).catch(function () {});
+  };
+  window.rendreProtocole = function (v, api, esc) {
+    Q.defile = 0;
+    dessinerP(v, esc, api);
+    chargerP(esc, api, true);
   };
 })();
