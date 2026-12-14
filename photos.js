@@ -417,13 +417,13 @@
     return c;
   }
   /* ---------- Page mensurations avant/après (avant la page finale du carrousel) ---------- */
-  var REPERES = [['epaules', 'Épaules'], ['bras', 'Bras'], ['pectoraux', 'Pectoraux'], ['nombril', 'Nombril'], ['cuisse', 'Cuisse']];
-  var LIGNES_PAGE = [['nombril', /nombril|taille/i, 'Nombril'], ['pectoraux', /pector|poitrine/i, 'Pectoraux'], ['epaules', /[ée]paule/i, 'Épaules'], ['bras', /^(?!.*avant).*bras/i, 'Bras'], ['avantbras', /avant/i, 'Avant-bras'], ['cuisse', /cuisse/i, 'Cuisse'], ['mollet', /mollet/i, 'Mollets (facultatif)']];
+  var REPERES = [['epaules', 'Épaules'], ['bras', 'Bras'], ['pectoraux', 'Pectoraux'], ['nombril', 'Nombril'], ['cuisse', 'Cuisse'], ['mollet', 'Mollets']];
+  var LIGNES_PAGE = [['nombril', /nombril|taille/i, 'Nombril'], ['pectoraux', /pector|poitrine/i, 'Pectoraux'], ['epaules', /[ée]paule/i, 'Épaules'], ['bras', /^(?!.*avant).*bras/i, 'Bras'], ['avantbras', /avant/i, 'Avant-bras'], ['cuisse', /cuisse/i, 'Cuisse'], ['mollet', /mollet/i, 'Mollets']];
   var F_VAL = function (s) { return '600 ' + s + 'px Manrope,Montserrat,Arial,sans-serif'; };
   function nombreMes(n) { return String(Math.round(n * 10) / 10).replace('.', ','); }
   function ecartMes(e) { return e === 0 ? '0' : (e > 0 ? '+' : '−') + nombreMes(Math.abs(e)); }
   // Lignes du tableau pour deux semaines (ja, jb) : seules celles renseignées aux deux dates sont gardées.
-  function mesuresPage(m, ja, jb) {
+  function mesuresPage(m, ja, jb, exclure) {
     if (!m || !Array.isArray(m.jalons) || !Array.isArray(m.lignes)) return [];
     var ca = m.jalons.indexOf(ja), cb = m.jalons.indexOf(jb);
     if (ca < 0 || cb < 0 || ca === cb) return [];
@@ -434,6 +434,8 @@
     });
     LIGNES_PAGE.forEach(function (d) {
       var l = par[d[0]];
+      if (d[0] === 'mollet' && /^f/i.test(String(m.sexe || ''))) return; // mollets : pas pour les femmes
+      if (exclure && exclure[d[0]]) return; // mesure décochée par le coach
       if (l && l.v[ca] != null && l.v[cb] != null) out.push({ k: d[0], lib: d[2], a: l.v[ca], b: l.v[cb], e: Math.round((l.v[cb] - l.v[ca]) * 10) / 10 });
     });
     return out;
@@ -442,7 +444,7 @@
   function reperesDefaut(img) {
     var W = img.naturalWidth, H = img.naturalHeight, b = rognerCorps(img) || { x: 0, y: 0, w: W, h: H }, cx = b.x + b.w / 2;
     var f = function (dx, dy) { return [Math.min(1, Math.max(0, (cx + dx * b.w) / W)), Math.min(1, Math.max(0, (b.y + dy * b.h) / H))]; };
-    return { epaules: f(-0.40, 0.205), bras: f(0.37, 0.30), pectoraux: f(0.10, 0.255), nombril: f(0, 0.43), cuisse: f(0.15, 0.63) };
+    return { epaules: f(-0.40, 0.205), bras: f(0.37, 0.30), pectoraux: f(0.10, 0.255), nombril: f(0, 0.43), cuisse: f(0.15, 0.63), mollet: f(0.13, 0.83) };
   }
   // o : { titre, sous, av:{img,date,poids,sem}, ap:{img,date,poids,sem}, cadre, lignes, pins:{epaules:[u,v],...} }
   function pageMes(o) {
