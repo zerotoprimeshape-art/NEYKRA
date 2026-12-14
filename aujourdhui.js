@@ -63,7 +63,7 @@
 
   var libelles = {
     logbook: 'Ouvrir mon Logbook', photos: 'Voir mes photos', plan: 'Consulter mon plan',
-    repas: 'Voir mes repas', tracking: 'Renseigner mon Tracking', roadmap: 'Voir ma Roadmap',
+    repas: 'Voir mes repas', tracking: 'Renseigner mon Tracking', physio: 'Renseigner ma Physio', protocole: 'Voir mon Protocole', roadmap: 'Voir ma Roadmap',
     bilan: 'Ouvrir mon bilan', messages: 'Lire mes messages', medias: 'Voir mes corrections',
     evolution: 'Voir mon évolution', organisation: 'Gérer mon organisation', communaute: 'Ouvrir Ma communauté'
   };
