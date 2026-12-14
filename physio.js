@@ -401,4 +401,86 @@
     dessinerP(v, esc, api);
     chargerP(esc, api, true);
   };
+  /* ---------- Santé : bilans sanguins du classeur (lecture seule, feuille visible uniquement) ---------- */
+  var CLE_A = 'nk_sante', CLE_AZ = 'nk_sante_zoom', A = { data: null, sel: null, charge: false };
+  try { A.data = JSON.parse(localStorage.getItem(CLE_A) || 'null'); } catch (e) {}
+  var st3 = document.createElement('style');
+  st3.textContent =
+    '.sa-bar{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}.sa-bar button,.sa-bar a{min-height:44px}' +
+    '.sa-bar .on{border-color:#0770F9;color:#fff;background:rgba(7,112,249,.25)}' +
+    '.sa-bar a{display:inline-flex;align-items:center;text-decoration:none}' +
+    '.sa-meta{color:var(--mut);font-size:14px;margin:4px 0 8px}' +
+    '.sa-r{display:flex;justify-content:space-between;gap:14px;padding:9px 10px;border-bottom:1px solid var(--line);line-height:1.35;border-radius:8px}' +
+    '.sa-n{color:var(--txt);font-weight:600}.sa-n small,.sa-v small{display:block;color:var(--mut);font-weight:500;font-size:.78em;margin-top:2px}' +
+    '.sa-v{text-align:right;font-weight:800;color:var(--txt);white-space:nowrap}' +
+    '.sa-r.hors{background:rgba(255,70,70,.14)}.sa-r.hors .sa-v{color:#ff5a5a}.sa-r.hors .sa-v small{color:#ff8a8a;font-weight:700}';
+  document.head.appendChild(st3);
+  function actifA() { var b = document.querySelector('#tabs button.on'); return b && b.dataset.t === 'sante'; }
+  function zoomA() { var z = 16; try { z = parseInt(localStorage.getItem(CLE_AZ), 10) || 16; } catch (e) {} return Math.min(26, Math.max(12, z)); }
+  function dessinerA(v, esc, api) {
+    var d = A.data;
+    if (!v) v = document.querySelector('#vue');
+    if (!v || !actifA()) return;
+    if (!d) { v.innerHTML = '<div class="vide">' + (A.charge ? 'Chargement…' : 'Santé indisponible pour le moment.') + '</div>'; return; }
+    if (d.absent) { v.innerHTML = '<div class="vide">Ce suivi n’est pas activé sur ton classeur.</div>'; return; }
+    var h = '<div class="tk-tete"><div><h1>Santé</h1><h2>Bilans sanguins</h2></div></div>';
+    var bil = d.bil || [];
+    if (!bil.length) h += '<div class="vide">Aucun bilan renseigné dans ton classeur pour le moment.</div>';
+    else {
+      var ib = bil.length - 1;
+      bil.forEach(function (x, i) { if (x.k === A.sel) ib = i; });
+      var b = bil[ib], z = zoomA();
+      h += '<div class="sa-bar">' + bil.map(function (x) { return '<button class="s' + (x.k === b.k ? ' on' : '') + '" data-k="' + x.k + '">' + esc(x.l) + '</button>'; }).join('') + '</div>';
+      h += '<div class="sa-bar"><button class="s" id="sa-zm" aria-label="Réduire le texte">A−</button><button class="s" id="sa-zp" aria-label="Agrandir le texte">A+</button>' +
+        (b.pdf ? '<a class="s" href="' + esc(b.pdf) + '" target="_blank" rel="noopener">📄 Compte rendu</a>' : '') + '</div>';
+      var meta = [b.d ? 'Prélèvement : ' + esc(b.d) : '', b.ph ? 'Phase : ' + esc(b.ph) : ''].filter(Boolean).join(' · ');
+      if (meta) h += '<div class="sa-meta">' + meta + '</div>';
+      h += '<div class="card" style="font-size:' + z + 'px;padding:6px 8px">';
+      var n = 0;
+      (d.mar || []).forEach(function (m) {
+        var x = m.x[b.k]; if (!x || !x.v) return;
+        n++;
+        var prev = null;
+        for (var p = ib - 1; p >= 0 && !prev; p--) { var y = m.x[bil[p].k]; if (y && y.v) prev = { l: bil[p].l, v: y.v }; }
+        var ind = x.f === 'h' ? '↑ au-dessus de la référence' : (x.f === 'b' ? '↓ en dessous de la référence' : '');
+        h += '<div class="sa-r' + (x.f ? ' hors' : '') + '"><div class="sa-n">' + esc(m.m) + (m.r ? '<small>Référence : ' + esc(m.r) + '</small>' : '') + '</div>' +
+          '<div class="sa-v">' + esc(x.v) + (ind ? '<small>' + ind + '</small>' : '') + (prev ? '<small>' + esc(prev.l) + ' : ' + esc(prev.v) + '</small>' : '') + '</div></div>';
+      });
+      if (!n) h += '<p class="pr-vide">Aucune valeur renseignée pour ce bilan.</p>';
+      h += '</div>';
+    }
+    h += '<p class="ph-note">Lecture seule, alimentée par ton classeur. Les références sont celles de ton laboratoire ; une valeur en rouge est simplement hors de cette plage.</p>' +
+      '<p class="ph-sante">Une valeur qui t’inquiète, un symptôme inhabituel ou une question sur un traitement : parles-en à un professionnel de santé. L’application et ton coach ne remplacent pas un avis médical.</p>';
+    v.innerHTML = h;
+    v.querySelectorAll('[data-k]').forEach(function (el) { el.onclick = function () { A.sel = +el.dataset.k; dessinerA(null, esc, api); }; });
+    function zz(dz) { try { localStorage.setItem(CLE_AZ, String(Math.min(26, Math.max(12, zoomA() + dz)))); } catch (e) {} dessinerA(null, esc, api); }
+    var zm = v.querySelector('#sa-zm'), zp = v.querySelector('#sa-zp');
+    if (zm) zm.onclick = function () { zz(-2); };
+    if (zp) zp.onclick = function () { zz(2); };
+  }
+  function montrerSante() {
+    var b = document.querySelector('#tabs [data-t="sante"]');
+    if (!b) return;
+    var avant = b.hidden;
+    b.hidden = !(A.data && A.data.ok && !A.data.absent);
+    if (avant && !b.hidden && actifAccueil()) { var h = document.querySelector('#tabs [data-t="aujourdhui"]'); if (h) h.click(); }
+  }
+  function chargerA(esc, api) {
+    if (A.charge) return;
+    A.charge = true;
+    api({ a: 'sante' }).then(function (j) {
+      A.charge = false;
+      var avant = JSON.stringify(A.data);
+      A.data = j; try { localStorage.setItem(CLE_A, JSON.stringify(j)); } catch (e) {}
+      montrerSante();
+      if (JSON.stringify(j) !== avant) dessinerA(null, esc, api);
+    }).catch(function () { A.charge = false; if (!A.data) dessinerA(null, esc, api); });
+  }
+  window.nkSanteInit = function (api, esc) {
+    montrerSante();
+    api({ a: 'sante' }).then(function (j) { A.data = j; try { localStorage.setItem(CLE_A, JSON.stringify(j)); } catch (e) {} montrerSante(); }).catch(function () {});
+  };
+  window.rendreSante = function (v, api, esc) { dessinerA(v, esc, api); chargerA(esc, api); };
+  var initP = window.nkProtocoleInit;
+  window.nkProtocoleInit = function (api, esc) { if (initP) initP(api, esc); window.nkSanteInit(api, esc); };
 })();
