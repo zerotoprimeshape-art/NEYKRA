@@ -418,7 +418,7 @@
   }
   /* ---------- Page mensurations avant/après (avant la page finale du carrousel) ---------- */
   var REPERES = [['epaules', 'Épaules'], ['bras', 'Bras'], ['pectoraux', 'Pectoraux'], ['nombril', 'Nombril'], ['cuisse', 'Cuisse']];
-  var LIGNES_PAGE = [['nombril', /nombril|taille/i, 'Nombril'], ['pectoraux', /pector|poitrine/i, 'Pectoraux'], ['epaules', /[ée]paule/i, 'Épaules'], ['avantbras', /avant/i, 'Avant-bras'], ['bras', /bras/i, 'Bras'], ['cuisse', /cuisse/i, 'Cuisse'], ['mollet', /mollet/i, 'Mollets (facultatif)']];
+  var LIGNES_PAGE = [['nombril', /nombril|taille/i, 'Nombril'], ['pectoraux', /pector|poitrine/i, 'Pectoraux'], ['epaules', /[ée]paule/i, 'Épaules'], ['bras', /^(?!.*avant).*bras/i, 'Bras'], ['avantbras', /avant/i, 'Avant-bras'], ['cuisse', /cuisse/i, 'Cuisse'], ['mollet', /mollet/i, 'Mollets (facultatif)']];
   var F_VAL = function (s) { return '600 ' + s + 'px Manrope,Montserrat,Arial,sans-serif'; };
   function nombreMes(n) { return String(Math.round(n * 10) / 10).replace('.', ','); }
   function ecartMes(e) { return e === 0 ? '0' : (e > 0 ? '+' : '−') + nombreMes(Math.abs(e)); }
@@ -442,7 +442,7 @@
   function reperesDefaut(img) {
     var W = img.naturalWidth, H = img.naturalHeight, b = rognerCorps(img) || { x: 0, y: 0, w: W, h: H }, cx = b.x + b.w / 2;
     var f = function (dx, dy) { return [Math.min(1, Math.max(0, (cx + dx * b.w) / W)), Math.min(1, Math.max(0, (b.y + dy * b.h) / H))]; };
-    return { epaules: f(-0.34, 0.20), bras: f(0.37, 0.30), pectoraux: f(0.10, 0.255), nombril: f(0, 0.43), cuisse: f(0.15, 0.63) };
+    return { epaules: f(-0.40, 0.205), bras: f(0.37, 0.30), pectoraux: f(0.10, 0.255), nombril: f(0, 0.43), cuisse: f(0.15, 0.63) };
   }
   // o : { titre, sous, av:{img,date,poids,sem}, ap:{img,date,poids,sem}, cadre, lignes, pins:{epaules:[u,v],...} }
   function pageMes(o) {
@@ -465,9 +465,9 @@
     var cxa = L[0] + L[2] / 2, cxb = R[0] + R[2] / 2;
     var lib = function (g) { return (g.sem != null ? 'SEMAINE ' + g.sem + ' · ' : '') + dateCourte(g.date).toUpperCase(); };
     var la = lib(o.av), lb = lib(o.ap), dts = Math.min(27, taille(x, F_DATE, la.length > lb.length ? la : lb, 258)), wts = taille(x, F_DRUK, '80,8 kg', 112);
-    fx(x, la, cxa, 751, dts, F_DATE, '#d9d9d9'); fx(x, lb, cxb, 751, dts, F_DATE, '#ffffff');
-    if (o.av.poids != null) fx(x, kg(o.av.poids) + ' kg', cxa, 780, wts, F_DRUK, '#d9d9d9', { pench: 0.2 });
-    if (o.ap.poids != null) fx(x, kg(o.ap.poids) + ' kg', cxb, 780, wts, F_DRUK, '#0770f9', { pench: 0.2 });
+    fx(x, la, cxa, 747, dts, F_DATE, '#d9d9d9'); fx(x, lb, cxb, 747, dts, F_DATE, '#ffffff');
+    if (o.av.poids != null) fx(x, kg(o.av.poids) + ' kg', cxa, 782, wts, F_DRUK, '#d9d9d9', { pench: 0.2 });
+    if (o.ap.poids != null) fx(x, kg(o.ap.poids) + ' kg', cxb, 782, wts, F_DRUK, '#0770f9', { pench: 0.2 });
     // Bulles + traits + points sur la photo « après »
     var pos = function (uv) {
       var img = o.ap.img, Wn = img.naturalWidth, Hn = img.naturalHeight, px = uv[0] * Wn, py = uv[1] * Hn, X, Y;
@@ -484,8 +484,8 @@
       var top = b.cy - 36, g = x.createLinearGradient(0, top, 0, top + 72);
       g.addColorStop(0, '#2f90ff'); g.addColorStop(0.35, '#1478f6'); g.addColorStop(0.7, '#0661de'); g.addColorStop(1, '#0551c4');
       x.save(); rr(x, 620, top, 210, 72, 16); x.fillStyle = g; x.fill(); x.lineWidth = 2; x.strokeStyle = '#ffffff'; x.stroke(); x.restore();
-      fx(x, b.d[1], 725, b.cy - 15, 21, F_DRUK, '#eaf3ff', { pench: 0.2 });
-      fx(x, ecartMes(b.r.e) + ' cm', 725, b.cy + 11, 38, F_DRUK, '#ffffff', { pench: 0.2, gras: 1 });
+      fx(x, b.d[1], 725, b.cy - 20, 18, F_DRUK, '#eaf3ff', { pench: 0.2 });
+      fx(x, ecartMes(b.r.e) + ' cm', 725, b.cy + 10, 35, F_DRUK, '#ffffff', { pench: 0.2, gras: 1 });
     });
     bul.forEach(function (b) { x.save(); x.beginPath(); x.arc(b.xy[0], b.xy[1], 9, 0, 7); x.fillStyle = '#0770f9'; x.fill(); x.lineWidth = 3; x.strokeStyle = '#ffffff'; x.stroke(); x.restore(); });
     // Tableau des mensurations
