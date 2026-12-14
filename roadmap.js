@@ -147,15 +147,14 @@
     var titre = semaine?.s ? ' · Semaine ' + (numero(semaine.s) ?? semaine.s) : '';
     var inf = phaseBandeau(esc, d);
     var h = inf ? '<div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 12px;margin-bottom:8px"><h1 style="margin:0">Roadmap · Semaine ' + inf.pos + '/' + inf.tot + '</h1>' + pastille(esc, inf.ph) + '</div>' : '<h1>Roadmap' + esc(titre) + '</h1>';
-    h += nutrition(courante || !semaine ? d.macros : null, semaine?.mesures || {}) + activite(semaine) + poids(esc,d,semaine);
-    (d.cartes || []).forEach(function (c) {
-      if (!/^(?:poids|activit[ée]|nutrition)\b/i.test(c.t)) h += cartes(esc,c.t,c.champs || []);
-    });
     var strategie = (d.strat || []).filter(function (l) {
       return l && !/^(?:perdre|prendre|gagner|maintenir)\b/i.test(l.trim()) && !/poids de r[ée]f[ée]rence/i.test(l);
     });
-    if (strategie.length) h += '<section class="rm-box rm-strat" data-rm="strategie"><h2>Stratégie</h2><div class="rm-t">' +
-      esc(strategie.join('\n')) + '</div></section>';
+    var blocStrat = strategie.length ? '<section class="rm-box rm-strat" data-rm="strategie"><h2>Stratégie</h2><div class="rm-t">' + esc(strategie.join('\n')) + '</div></section>' : '';
+    h += nutrition(courante || !semaine ? d.macros : null, semaine?.mesures || {}) + blocStrat + activite(semaine) + poids(esc,d,semaine);
+    (d.cartes || []).forEach(function (c) {
+      if (!/^(?:poids|activit[ée]|nutrition)\b/i.test(c.t)) h += cartes(esc,c.t,c.champs || []);
+    });
     v.innerHTML = h;
   }
 
