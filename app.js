@@ -223,6 +223,7 @@
     if (S.tab === 'physio') return window.rendrePhysio ? window.rendrePhysio(v, api, esc) : null;
     if (S.tab === 'protocole') return window.rendreProtocole ? window.rendreProtocole(v, api, esc) : null;
     if (S.tab === 'sante') return window.rendreSante ? window.rendreSante(v, api, esc) : null;
+    if (S.tab === 'outils') return window.rendreOutils ? window.rendreOutils(v, api, esc) : null;
     if (S.tab === 'messages') return window.rendreMessagerie ? window.rendreMessagerie(v, api, esc, { naviguer: ouvrirOnglet, videoBilan: ytId(window.NK_VIDEO_BILAN || '') }) : null;
     if (S.tab === 'roadmap') return window.rendreRoadmap ? window.rendreRoadmap(v, api, esc) : null;
     if (S.tab === 'evolution') return window.rendreEvolution ? window.rendreEvolution(v, api, esc) : null;
