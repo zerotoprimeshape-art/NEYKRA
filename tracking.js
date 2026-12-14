@@ -132,6 +132,11 @@
     if (c.l) return '<div class="tk-l ro"><div class="tk-n">' + esc(c.t) + '</div><div class="tk-val" data-ro="' + c.c + '">' + esc(valeurCalculee(c, aff, d, j)) + '</div></div>';
     var ko = T.pend[j + '|' + c.c] != null ? ' ko' : '';
     var aide = AIDES[c.c], descriptions = [];
+    var titreRepas = String(c.t || '').toLowerCase();
+    if ((/\blibre\b/.test(titreRepas) && (/repas/.test(titreRepas) || /repas|aliment/i.test(c.g || ''))) ||
+        (/repas/.test(titreRepas) && c.o?.some(function (option) { return /\blibre\b/i.test(option); }))) {
+      aide = 'Un repas libre est un repas dont tu ne connais pas assez précisément les quantités pour le renseigner, par exemple au restaurant ou chez des amis.';
+    }
     if (aide) descriptions.push(id + '-aide');
     if (aideGroupe === 'tk-activites' && (c.c === 'P' || ACTIVITES.indexOf(c.c) >= 0)) descriptions.push(aideGroupe);
     if (aideGroupe === 'tk-sommeil' && (c.c === 'AK' || c.c === 'AL')) descriptions.push(aideGroupe);
