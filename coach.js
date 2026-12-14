@@ -911,6 +911,8 @@
           '<div id="phc-ap"></div>' + lab('Titre (prénom)', '<input id="phc-t" class="ph-dt" value="' + esc(S.titre || '') + '">') +
           lab('Format', sel('phc-f', S.fmt, [['carrousel', 'Carrousel Instagram (4:5)'], ['story', 'Story (9:16)']])) +
           lab('Cadrage', sel('phc-c', S.cadre, [['remplir', 'Remplir le cadre'], ['entier', 'Photo entière (bords floutés)']])) +
+          lab('Pose de la page mensurations', sel('phc-p', poseMes() || 'non', optsPoseMes())) +
+          '<button class="s" id="phc-repb" style="width:100%;margin:2px 0 8px;min-height:44px">' + (S.repOuv ? '✕ Fermer les repères' : '📍 Placer les repères sur la photo') + '</button><div id="phc-rep"></div>' +
           lab('Visage', sel('phc-x', S.flou, [['0', 'Visible'], ['1', 'Flouté (mosaïque)']])) +
           (S.flou === '1' ? lab('Taille du flou', sel('phc-z', S.taille, [['1', 'Normale'], ['1.35', 'Large (photo coupée aux genoux)']])) : '') +
           '<button class="p" id="phc-go" style="width:100%"' + (S.occ ? ' disabled' : '') + '>Créer les visuels</button>';
@@ -938,6 +940,8 @@
         $('#phc-t').oninput = function () { S.titre = this.value; };
         $('#phc-f').onchange = function () { S.fmt = this.value; };
         $('#phc-c').onchange = function () { S.cadre = this.value; };
+        $('#phc-p').onchange = function () { S.posem = this.value; if (S.repOuv) reperes(); };
+        $('#phc-repb').onclick = function () { S.repOuv = !S.repOuv; this.textContent = S.repOuv ? '✕ Fermer les repères' : '📍 Placer les repères sur la photo'; reperes(); };
         $('#phc-x').onchange = function () { S.flou = this.value; dessiner(); };
         if ($('#phc-z')) $('#phc-z').onchange = function () { S.taille = this.value; };
         $('#phc-go').onclick = generer;
@@ -945,6 +949,68 @@
       }
       if ($('#phc-save')) $('#phc-save').onclick = function () { partager(S.vis.map(function (o) { return o.fichier; })); };
       Array.prototype.forEach.call(box.querySelectorAll('[data-un]'), function (b) { b.onclick = function () { partager([S.vis[+b.dataset.un].fichier]); }; });
+    }
+    /* Page mensurations : pose choisie, repères (points sur la photo « après ») mémorisés par photo. */
+    function communes() {
+      var G = S.liste ? groupes(S.liste) : [], ga = G.filter(function (g) { return g.date === S.a; })[0], gb = G.filter(function (g) { return g.date === S.b; })[0];
+      return ga && gb ? POSES.filter(function (p) { return ga.poses[p[0]] && gb.poses[p[0]]; }) : [];
+    }
+    function poseMes() {
+      if (S.posem === 'non') return null;
+      var c = communes(), ok = c.filter(function (p) { return p[0] === S.posem; })[0] || c.filter(function (p) { return p[0] === 'face'; })[0] || c[0];
+      return ok ? ok[0] : null;
+    }
+    function optsPoseMes() { return communes().map(function (p) { return [p[0], p[1]]; }).concat([['non', 'Aucune (sans page mensurations)']]); }
+    function lirePins(id) { try { return JSON.parse(localStorage.getItem('nk_rep_' + id) || 'null'); } catch (e) { return null; } }
+    function ecrirePins(id, p) { try { if (p) localStorage.setItem('nk_rep_' + id, JSON.stringify(p)); else localStorage.removeItem('nk_rep_' + id); } catch (e) {} }
+    function jalonDe(g) { var r = null; Object.keys(g.poses).forEach(function (k) { if (r == null && g.poses[k].jalon != null) r = g.poses[k].jalon; }); return r; }
+    function majPoses() {
+      var s = box.querySelector('#phc-p'); if (!s) return;
+      var cur = poseMes() || 'non';
+      s.innerHTML = optsPoseMes().map(function (o) { return '<option value="' + esc(o[0]) + '"' + (cur === o[0] ? ' selected' : '') + '>' + esc(o[1]) + '</option>'; }).join('');
+      if (S.repOuv) reperes();
+    }
+    function reperes() {
+      var el = box.querySelector('#phc-rep'); if (!el) return;
+      if (!S.repOuv) { el.innerHTML = ''; return; }
+      var V = window.visuelsPhotos, G = S.liste ? groupes(S.liste) : [], gb = G.filter(function (g) { return g.date === S.b; })[0], pose = poseMes(), ph = gb && pose && gb.poses[pose];
+      if (!ph || !V || !V.reperesDefaut) { el.innerHTML = '<p class="lib">Choisis deux dates avec une pose commune.</p>'; return; }
+      el.innerHTML = '<p class="lib">Chargement de la photo…</p>';
+      don(api, ref, ph.id).then(function (d) { return Promise.all([d, image(d)]); }).then(function (r) {
+        if (!S.repOuv || !el.isConnected) return;
+        var P = lirePins(ph.id) || V.reperesDefaut(r[1]), n = 0;
+        var pts = V.REPERES.map(function (d) {
+          n++; var p = P[d[0]] || [0.5, 0.5];
+          return '<div data-k="' + d[0] + '" style="position:absolute;left:' + (p[0] * 100) + '%;top:' + (p[1] * 100) + '%;width:30px;height:30px;margin:-15px 0 0 -15px;border-radius:50%;background:#0770f9;border:3px solid #fff;color:#fff;font:700 14px/24px sans-serif;text-align:center;touch-action:none;box-shadow:0 0 0 1px #000">' + n + '</div>';
+        }).join('');
+        el.innerHTML = '<p class="lib" style="margin:0 0 6px">Glisse chaque point sur le bon muscle de la photo « après ». ' + V.REPERES.map(function (d, i) { return '<b>' + (i + 1) + '</b> ' + esc(d[1]); }).join(' · ') + '. Épaules : celle qui est à gauche sur la photo. Bras : le biceps.</p>' +
+          '<div id="phc-rz" style="position:relative;width:100%;max-width:340px;margin:0 auto 8px;touch-action:none;user-select:none;-webkit-user-select:none"><img src="' + r[0] + '" alt="" style="width:100%;display:block;border-radius:10px;pointer-events:none">' + pts + '</div>' +
+          '<button class="s" id="phc-rr" style="width:100%;margin-bottom:8px;min-height:44px">↺ Remettre les repères par défaut</button>';
+        var zone = el.querySelector('#phc-rz');
+        Array.prototype.forEach.call(zone.querySelectorAll('[data-k]'), function (pt) {
+          pt.addEventListener('pointerdown', function (e) { e.preventDefault(); pt.setPointerCapture(e.pointerId); pt.__go = true; });
+          pt.addEventListener('pointermove', function (e) {
+            if (!pt.__go) return; var b = zone.getBoundingClientRect();
+            var u = Math.min(1, Math.max(0, (e.clientX - b.left) / b.width)), v = Math.min(1, Math.max(0, (e.clientY - b.top) / b.height));
+            pt.style.left = (u * 100) + '%'; pt.style.top = (v * 100) + '%'; P[pt.dataset.k] = [u, v];
+          });
+          var fin = function () { if (pt.__go) { pt.__go = false; ecrirePins(ph.id, P); } };
+          pt.addEventListener('pointerup', fin); pt.addEventListener('pointercancel', fin);
+        });
+        el.querySelector('#phc-rr').onclick = function () { ecrirePins(ph.id, null); reperes(); };
+      }).catch(function () { el.innerHTML = '<p class="lib">Photo indisponible.</p>'; });
+    }
+    function pageMensurations(ga, gb, taille) {
+      var V = window.visuelsPhotos, pose = poseMes(); S.note = '';
+      if (!pose || !V || !V.pageMes) return Promise.resolve(null);
+      var ja = jalonDe(ga), jb = jalonDe(gb), lignes = ja == null || jb == null ? [] : V.mesuresPage(S.mes, ja, jb);
+      if (!lignes.length) { S.note = 'Page mensurations non créée : aucune mensuration renseignée pour les deux semaines choisies.'; return Promise.resolve(null); }
+      var pa = ga.poses[pose], pb = gb.poses[pose];
+      return Promise.all([don(api, ref, pa.id), don(api, ref, pb.id)]).then(function (d) { return Promise.all([image(d[0]), image(d[1])]); })
+        .then(function (im) { var pins = lirePins(pb.id) || V.reperesDefaut(im[1]); return S.flou === '1' ? Promise.all([flouter(im[0], taille), flouter(im[1], taille)]).then(function (f) { return [f, pins]; }) : [im, pins]; })
+        .then(function (r) {
+          return { nom: 'Mensurations', c: V.pageMes({ titre: String(S.titre || '').trim(), sous: sousTitre(ga, gb), av: { img: r[0][0], date: ga.date, poids: ga.poids, sem: ja }, ap: { img: r[0][1], date: gb.date, poids: gb.poids, sem: jb }, cadre: S.cadre, lignes: lignes, pins: r[1] }) };
+        }).catch(function () { S.note = 'Page mensurations non créée (erreur).'; return null; });
     }
     function apercu() {
       var el = box.querySelector('#phc-ap'); if (!el || !S.liste) return;
@@ -959,6 +1025,7 @@
       h += '<div style="height:12px"></div>';
       el.innerHTML = h;
       Array.prototype.forEach.call(el.querySelectorAll('img[data-pid]'), function (i) { don(api, ref, i.dataset.pid).then(function (d) { i.src = d; }).catch(function () {}); });
+      majPoses();
     }
     function msg(t) { S.msg = t; var e = box.querySelector('#phc-m'); if (e) e.textContent = t; }
     function partager(fs) {
@@ -982,13 +1049,15 @@
             .then(function (im) { return { nom: p[1], c: V.visuel({ fmt: S.fmt, titre: titre, sous: sousTitre(ga, gb), av: { img: im[0], date: ga.date, poids: ga.poids }, ap: { img: im[1], date: gb.date, poids: gb.poids }, cadre: S.cadre }) }; });
         }));
       }).then(function (liste) {
+        return S.fmt === 'carrousel' ? pageMensurations(ga, gb, taille).then(function (pm) { if (pm) liste.push(pm); return liste; }) : liste;
+      }).then(function (liste) {
         if (S.fmt === 'carrousel') liste.push({ nom: 'Page finale', c: V.pageFin() });
         return Promise.all(liste.map(function (o, i) {
           return new Promise(function (ok) { o.c.toBlob(ok, 'image/jpeg', 0.92); }).then(function (b) {
             return { nom: o.nom, fichier: new File([b], 'neykra-' + S.fmt + '-' + (i + 1) + '.jpg', { type: 'image/jpeg' }), url: URL.createObjectURL(b) };
           });
         }));
-      }).then(function (vis) { S.vis = vis; S.msg = vis.length + ' visuel(s) prêt(s).'; })
+      }).then(function (vis) { S.vis = vis; S.msg = vis.length + ' visuel(s) prêt(s).' + (S.note ? ' ' + S.note : ''); })
         .catch(function () { S.msg = 'Création impossible. Vérifie la connexion.'; })
         .then(function () { S.occ = false; dessiner(); });
     }
