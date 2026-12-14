@@ -4,8 +4,8 @@
   var offres = {
     ligne: { nom: 'Accompagnement en ligne', mode: 'mensuel', duree: 6 },
     p1: { nom: 'Présentiel · séance à l’unité', mode: 'unique', duree: 1, seances: 1, prix: 70 },
-    p2: { nom: 'Présentiel · 2 séances par mois', mode: 'mensuel', duree: 1, seances: 2, prix: 120 },
-    p4: { nom: 'Présentiel · 4 séances par mois', mode: 'mensuel', duree: 1, seances: 4, prix: 200 },
+    p2: { nom: 'Présentiel · 2x/mois', mode: 'mensuel', duree: 1, seances: 2, prix: 120 },
+    p4: { nom: 'Présentiel · 4x/mois', mode: 'mensuel', duree: 1, seances: 4, prix: 200 },
     training: { nom: 'Programmation d’entraînement seule', mode: 'unique', duree: 1, prix: 119 },
     repas: { nom: 'Plan alimentaire sur 7 jours', mode: 'unique', duree: 1, prix: 100 }
   };
@@ -99,6 +99,12 @@
   }
 
   function dateFr(iso) { return iso.split('-').reverse().join('/'); }
+  function credit(d) {
+    var n = offres[d.offre] && offres[d.offre].seances; if (!n || !d.montant || !d.seances) return '';
+    var paye = Object.keys(d.paye).reduce(function (t, k) { var p = d.paye[k]; return t + (p.montant == null ? d.montant : p.montant); }, 0);
+    var solde = paye - d.seances.length * Math.round(d.montant / n);
+    return solde >= 0 ? '<br><span style="color:#48c887;font-weight:800">Crédit ' + euros(solde) + '</span>' : '<br><span style="color:#efa854;font-weight:800">Séances dues ' + euros(-solde) + '</span>';
+  }
   function euros(c) { return new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR' }).format(c / 100); }
   function presentiel(d) { return Boolean(offres[d.offre].seances); }
   function nom(d) { return d.prenom + (d.nom ? ' ' + d.nom : ''); }
@@ -167,7 +173,7 @@
       dossiers.forEach(function (d) {
         var dates = echeances(d, aujourd);
         var du = dates.filter(function (date) { return date <= aujourd && !d.paye[date]; }).length * d.montant;
-        h += '<details class="card"><summary><b>' + esc(nom(d)) + '</b> · ' + euros(du) + ' à encaisser</summary><p>' + esc(offres[d.offre].nom) + ' · ' + euros(d.montant) + (d.mode === 'mensuel' ? ' / mois' : ' · unique') + '</p><p class="lib">Début ' + dateFr(d.debut) + ' · ' + d.duree + ' mois' + (d.renouvelable ? ' · Renouvelable' : '') + '</p>';
+        h += '<details class="card"><summary><b>' + esc(nom(d)) + '</b> · ' + euros(du) + ' à encaisser' + credit(d) + '</summary><p>' + esc(offres[d.offre].nom) + ' · ' + euros(d.montant) + (d.mode === 'mensuel' ? ' / mois' : ' · unique') + '</p><p class="lib">Début ' + dateFr(d.debut) + ' · ' + d.duree + ' mois' + (d.renouvelable ? ' · Renouvelable' : '') + '</p>';
         h += '<details><summary>Modifier les conditions</summary><form data-g-form="conditions" data-id="' + esc(d.id) + '"><label>Montant des échéances à pointer (€)<input name="montant" type="number" min="0" max="999999" step="0.01" value="' + (d.montant / 100) + '" required></label>' +
           (d.mode === 'mensuel' ? '<label class="g-check"><input name="renouvelable" type="checkbox"' + (d.renouvelable ? ' checked' : '') + '> Renouvelable chaque mois</label>' : '') + '<button class="s">Enregistrer les conditions</button></form></details>';
         dates = Array.from(new Set(dates.concat(Object.keys(d.paye)))).sort();
@@ -179,8 +185,10 @@
           h += '</form>';
         });
         if (presentiel(d)) {
-          h += '<h3>Séances réalisées (' + d.seances.length + ')</h3><form data-g-form="seance" data-id="' + esc(d.id) + '"><label>Date de séance<input type="date" max="' + aujourd + '" name="date" value="' + aujourd + '" required></label><label class="g-check"><input type="checkbox" required> Séance réalisée</label><button class="s">Enregistrer la séance</button></form>';
+          h += '<details class="g-reg"><summary style="border:2px solid #48c887;border-radius:12px;padding:12px;font-weight:800;color:#48c887">Enregistrer une séance</summary><form data-g-form="seance" data-id="' + esc(d.id) + '"><label>Date de séance<input type="date" max="' + aujourd + '" name="date" value="' + aujourd + '" required style="width:100%;max-width:100%;box-sizing:border-box"></label><label class="g-check"><input type="checkbox" name="fait"> Séance réalisée</label></form></details>';
+          h += '<details class="g-hist"><summary>Séances réalisées (' + d.seances.length + ')</summary>';
           d.seances.forEach(function (s) { h += '<form class="g-ligne" data-g-form="annuler-seance" data-id="' + esc(d.id) + '" data-seance="' + esc(s.id) + '"><span>' + dateFr(s.date) + '</span><button class="s">Annuler la séance du suivi</button></form>'; });
+          h += '</details>';
         }
         h += '</details>';
       });
@@ -225,6 +233,8 @@
       };
     }
     vue.querySelectorAll('[data-g-form]').forEach(function (f) {
+      var fait = f.querySelector('input[name="fait"]');
+      if (fait) fait.onchange = function () { if (fait.checked && f.reportValidity()) f.requestSubmit(); };
       f.onsubmit = async function (ev) {
         ev.preventDefault();
         var data = new FormData(f), a = f.dataset.gForm, id = f.dataset.id, date = f.dataset.date;
@@ -268,7 +278,7 @@
         });
         dessiner();
         var suivi = vue.querySelector('[data-id="' + id + '"]');
-        if (suivi) suivi.closest('details').open = true;
+        if (suivi) suivi.closest('details.card').open = true;
       };
     });
   }
