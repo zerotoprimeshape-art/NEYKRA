@@ -500,6 +500,8 @@
     if (!('IntersectionObserver' in window)) { imgs.forEach(charge); return; }
     var io = new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting) { io.unobserve(e.target); charge(e.target); } }); }, { rootMargin: '200px' });
     imgs.forEach(function (i) { io.observe(i); });
+    /* Filet de sécurité : si l'observateur ne se déclenche pas, on charge quand même les miniatures. */
+    setTimeout(function () { imgs.forEach(function (i) { if (i.isConnected && /^data:image\/gif/.test(i.src)) { try { io.unobserve(i); } catch (e) {} charge(i); } }); }, 1200);
   }
 
   /* Poids et mensurations des jalons S0/S8/S16/S24 (saisis au bilan), avec l'écart depuis S0 sous chaque valeur. */
