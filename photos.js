@@ -264,7 +264,8 @@
       document.fonts.load('100px Anton', 'ÉÔÈ0123456789 kg'),
       document.fonts.load('italic 600 40px "Roboto Condensed"', '0123456789 OCT.'),
       document.fonts.load('italic 800 100px "Barlow Condensed"', 'ÉÔÈéèô0123456789 kgJ'),
-      document.fonts.load('italic 500 40px "Barlow Condensed"', 'ÉÔÈéèô0123456789 .jan')
+      document.fonts.load('italic 500 40px "Barlow Condensed"', 'ÉÔÈéèô0123456789 .jan'),
+      document.fonts.load('600 31px Manrope', '0123456789,+−')
     ]).catch(function () {});
   }
   function rr(x, a, b, w, h, r) { x.beginPath(); x.moveTo(a + r, b); x.arcTo(a + w, b, a + w, b + h, r); x.arcTo(a + w, b + h, a, b + h, r); x.arcTo(a, b + h, a, b, r); x.arcTo(a, b, a + w, b, r); x.closePath(); }
@@ -415,7 +416,99 @@
     else { marque(x, 540, 628, 567, '#ffffff'); texte(x, 'La précision au service de ta transformation.', 540, 716, 32, 500, '#d8d8d8', 900); }
     return c;
   }
-  window.visuelsPhotos = { cible: cible, visuel: visuel, pageFin: pageFin, polices: polices, logoCanva: logoCanva, devise: devise, tableMes: tableMes, jalons: JALONS, photosJalon: photosJalon, avancement: avancement, mensurationsJalon: mensurationsJalon };
+  /* ---------- Page mensurations avant/après (avant la page finale du carrousel) ---------- */
+  var REPERES = [['epaules', 'Épaules'], ['bras', 'Bras'], ['pectoraux', 'Pectoraux'], ['nombril', 'Nombril'], ['cuisse', 'Cuisse']];
+  var LIGNES_PAGE = [['nombril', /nombril|taille/i, 'Nombril'], ['pectoraux', /pector|poitrine/i, 'Pectoraux'], ['epaules', /[ée]paule/i, 'Épaules'], ['avantbras', /avant/i, 'Avant-bras'], ['bras', /bras/i, 'Bras'], ['cuisse', /cuisse/i, 'Cuisse'], ['mollet', /mollet/i, 'Mollets (facultatif)']];
+  var F_VAL = function (s) { return '600 ' + s + 'px Manrope,Montserrat,Arial,sans-serif'; };
+  function nombreMes(n) { return String(Math.round(n * 10) / 10).replace('.', ','); }
+  function ecartMes(e) { return e === 0 ? '0' : (e > 0 ? '+' : '−') + nombreMes(Math.abs(e)); }
+  // Lignes du tableau pour deux semaines (ja, jb) : seules celles renseignées aux deux dates sont gardées.
+  function mesuresPage(m, ja, jb) {
+    if (!m || !Array.isArray(m.jalons) || !Array.isArray(m.lignes)) return [];
+    var ca = m.jalons.indexOf(ja), cb = m.jalons.indexOf(jb);
+    if (ca < 0 || cb < 0 || ca === cb) return [];
+    var par = {}, out = [];
+    m.lignes.forEach(function (l) {
+      if (/^poids/i.test(l.l)) return;
+      for (var i = 0; i < LIGNES_PAGE.length; i++) if (LIGNES_PAGE[i][1].test(l.l)) { if (!par[LIGNES_PAGE[i][0]]) par[LIGNES_PAGE[i][0]] = l; return; }
+    });
+    LIGNES_PAGE.forEach(function (d) {
+      var l = par[d[0]];
+      if (l && l.v[ca] != null && l.v[cb] != null) out.push({ k: d[0], lib: d[2], a: l.v[ca], b: l.v[cb], e: Math.round((l.v[cb] - l.v[ca]) * 10) / 10 });
+    });
+    return out;
+  }
+  // Repères par défaut (fractions de la photo) : proportions du corps détecté. Le coach peut les déplacer.
+  function reperesDefaut(img) {
+    var W = img.naturalWidth, H = img.naturalHeight, b = rognerCorps(img) || { x: 0, y: 0, w: W, h: H }, cx = b.x + b.w / 2;
+    var f = function (dx, dy) { return [Math.min(1, Math.max(0, (cx + dx * b.w) / W)), Math.min(1, Math.max(0, (b.y + dy * b.h) / H))]; };
+    return { epaules: f(-0.34, 0.20), bras: f(0.37, 0.30), pectoraux: f(0.10, 0.255), nombril: f(0, 0.43), cuisse: f(0.15, 0.63) };
+  }
+  // o : { titre, sous, av:{img,date,poids,sem}, ap:{img,date,poids,sem}, cadre, lignes, pins:{epaules:[u,v],...} }
+  function pageMes(o) {
+    var W = 1080, H = 1350, M = MISE.carrousel, c = document.createElement('canvas'); c.width = W; c.height = H;
+    var x = c.getContext('2d'), L = [71, 290, 249, 442], R = [335, 290, 249, 442], rows = o.lignes || [], pins = o.pins || {};
+    x.fillStyle = '#1a1a1a'; x.fillRect(0, 0, W, H);
+    var cr = cible(o.ap.img, W / H); x.imageSmoothingQuality = 'high'; x.drawImage(o.ap.img, cr.x, cr.y, cr.w, cr.h, 0, 0, W, H);
+    x.fillStyle = 'rgba(0,0,0,.75)'; x.fillRect(0, 0, W, H);
+    x.save(); x.globalAlpha = 0.92; cadre(x, o.av.img, L[0], L[1], L[2], L[3], o.cadre, '#d9d9d9', 4); x.restore();
+    cadre(x, o.ap.img, R[0], R[1], R[2], R[3], o.cadre, '#0770f9', 5);
+    var TIT = [[0, '#ffffff'], [0.45, '#e8e8ea'], [1, '#5c5c62']], NOM = [[0, '#1684ff'], [0.35, '#076ef4'], [0.7, '#03378c'], [1, '#010e30']], DEL = [[0, '#ffffff'], [0.5, '#e8e8ea'], [1, '#64646a']];
+    var ts = taille(x, F_TIT, 'AVANT/APRÈS', M.tw), ns = taille(x, F_DRUK, 'JÉRÔME', M.nw), ds = taille(x, F_DRUK, '- 8,0 kg en 6 semaines', M.dw);
+    var nom = String(o.titre || '').toUpperCase(); x.font = F_DRUK(ns); if (x.measureText(nom).width > W - 140) ns *= (W - 140) / x.measureText(nom).width;
+    var sous = String(o.sous || ''); x.font = F_DRUK(ds); if (x.measureText(sous).width > W - 140) ds *= (W - 140) / x.measureText(sous).width;
+    fx(x, 'AVANT/APRÈS', W / 2, M.tcy, ts, F_TIT, TIT, { omb: M.ts });
+    fx(x, nom, W / 2, M.ncy, ns, F_DRUK, NOM, { pench: 0.2, gras: 2, omb: M.ts * 1.4 });
+    fx(x, sous, W / 2, M.dcy, ds, F_DRUK, DEL, { pench: 0.2, gras: 1, omb: M.ts * 0.5 });
+    fleche(x, M.fl[0], M.fl[1], M.fl[2]);
+    // Dates (avec la semaine) et poids sous les photos
+    var cxa = L[0] + L[2] / 2, cxb = R[0] + R[2] / 2;
+    var lib = function (g) { return (g.sem != null ? 'SEMAINE ' + g.sem + ' · ' : '') + dateCourte(g.date).toUpperCase(); };
+    var la = lib(o.av), lb = lib(o.ap), dts = Math.min(27, taille(x, F_DATE, la.length > lb.length ? la : lb, 258)), wts = taille(x, F_DRUK, '80,8 kg', 112);
+    fx(x, la, cxa, 751, dts, F_DATE, '#d9d9d9'); fx(x, lb, cxb, 751, dts, F_DATE, '#ffffff');
+    if (o.av.poids != null) fx(x, kg(o.av.poids) + ' kg', cxa, 780, wts, F_DRUK, '#d9d9d9', { pench: 0.2 });
+    if (o.ap.poids != null) fx(x, kg(o.ap.poids) + ' kg', cxb, 780, wts, F_DRUK, '#0770f9', { pench: 0.2 });
+    // Bulles + traits + points sur la photo « après »
+    var pos = function (uv) {
+      var img = o.ap.img, Wn = img.naturalWidth, Hn = img.naturalHeight, px = uv[0] * Wn, py = uv[1] * Hn, X, Y;
+      if (o.cadre === 'entier') { var k = Math.min(R[2] / Wn, R[3] / Hn); X = R[0] + (R[2] - Wn * k) / 2 + px * k; Y = R[1] + (R[3] - Hn * k) / 2 + py * k; }
+      else { var r = cible(img, R[2] / R[3]); X = R[0] + (px - r.x) / r.w * R[2]; Y = R[1] + (py - r.y) / r.h * R[3]; }
+      return [Math.min(R[0] + R[2] - 8, Math.max(R[0] + 8, X)), Math.min(R[1] + R[3] - 8, Math.max(R[1] + 8, Y))];
+    };
+    var bul = REPERES.map(function (d) { return { d: d, r: rows.filter(function (r) { return r.k === d[0]; })[0], p: pins[d[0]] }; }).filter(function (b) { return b.r && b.p; });
+    bul.forEach(function (b, i) { b.cy = 340 + i * 78; b.xy = pos(b.p); });
+    x.save(); x.lineWidth = 2.5; x.strokeStyle = 'rgba(255,255,255,.95)'; x.lineCap = 'round';
+    bul.forEach(function (b) { x.beginPath(); x.moveTo(b.xy[0], b.xy[1]); x.lineTo(620, b.cy); x.stroke(); });
+    x.restore();
+    bul.forEach(function (b) {
+      var top = b.cy - 36, g = x.createLinearGradient(0, top, 0, top + 72);
+      g.addColorStop(0, '#2f90ff'); g.addColorStop(0.35, '#1478f6'); g.addColorStop(0.7, '#0661de'); g.addColorStop(1, '#0551c4');
+      x.save(); rr(x, 620, top, 210, 72, 16); x.fillStyle = g; x.fill(); x.lineWidth = 2; x.strokeStyle = '#ffffff'; x.stroke(); x.restore();
+      fx(x, b.d[1], 725, b.cy - 15, 21, F_DRUK, '#eaf3ff', { pench: 0.2 });
+      fx(x, ecartMes(b.r.e) + ' cm', 725, b.cy + 11, 38, F_DRUK, '#ffffff', { pench: 0.2, gras: 1 });
+    });
+    bul.forEach(function (b) { x.save(); x.beginPath(); x.arc(b.xy[0], b.xy[1], 9, 0, 7); x.fillStyle = '#0770f9'; x.fill(); x.lineWidth = 3; x.strokeStyle = '#ffffff'; x.stroke(); x.restore(); });
+    // Tableau des mensurations
+    if (rows.length) {
+      var T = 800, ph = 72 + rows.length * 41 + 13, IT = { pench: 0.2, gras: 1 };
+      x.save(); rr(x, 60, T, 960, ph, 24); x.fillStyle = 'rgba(7,10,18,.85)'; x.fill(); x.lineWidth = 1.5; x.strokeStyle = '#0770f9'; x.stroke(); x.restore();
+      var gh = x.createLinearGradient(72, 0, 1008, 0); gh.addColorStop(0, '#0770f9'); gh.addColorStop(0.55, '#0a56c8'); gh.addColorStop(1, '#0a2a66');
+      x.save(); rr(x, 72, T + 12, 936, 46, 14); x.fillStyle = gh; x.fill(); x.restore();
+      var gauche = function (t, left, cy, s, fam, col, op) { x.font = fam(s); var w = x.measureText(t).width; fx(x, t, left + w / 2, cy, s, fam, col, op); };
+      gauche('MESURE (CM)', 96, T + 35, 28, F_DRUK, '#ffffff', IT);
+      fx(x, 'S' + o.av.sem, 590, T + 35, 28, F_DRUK, '#ffffff', IT); fx(x, 'S' + o.ap.sem, 760, T + 35, 28, F_DRUK, '#ffffff', IT); fx(x, 'ÉCART', 925, T + 35, 28, F_DRUK, '#ffffff', IT);
+      rows.forEach(function (r, i) {
+        var top = T + 72 + i * 41, cy = top + 20;
+        if (i % 2 === 0) { x.save(); rr(x, 74, top, 932, 38, 10); x.fillStyle = 'rgba(255,255,255,.07)'; x.fill(); x.restore(); }
+        gauche(r.lib, 96, cy, 31, F_DRUK, '#ffffff', IT);
+        fx(x, nombreMes(r.a), 590, cy, 31, F_VAL, '#ffffff'); fx(x, nombreMes(r.b), 760, cy, 31, F_VAL, '#ffffff');
+        fx(x, ecartMes(r.e), 925, cy, 31, F_DRUK, r.e === 0 ? '#9aa7b5' : '#3d93ff', IT);
+      });
+    }
+    logoCanva(x, W / 2, M.lgcy, M.lgw); devise(x, W / 2, M.bscy, M.bsw);
+    return c;
+  }
+  window.visuelsPhotos = { pageMes: pageMes, mesuresPage: mesuresPage, reperesDefaut: reperesDefaut, REPERES: REPERES, cible: cible, visuel: visuel, pageFin: pageFin, polices: polices, logoCanva: logoCanva, devise: devise, tableMes: tableMes, jalons: JALONS, photosJalon: photosJalon, avancement: avancement, mensurationsJalon: mensurationsJalon };
   function blob(c) { return new Promise(function (ok) { c.toBlob(ok, 'image/jpeg', 0.92); }); }
 
   /* ---------- Actions ---------- */
