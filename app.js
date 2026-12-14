@@ -713,6 +713,21 @@
     if (cible) { cible.focus({ preventScroll: true }); cible.scrollIntoView({ block: 'center' }); }
   }
 
+  var EXEMPLES_BILAN = [
+    'Ex. : J’ai fait toutes mes séances malgré une semaine chargée.',
+    '',
+    'Ex. : Séance 2, développé incliné : mon épaule me gêne en bas du mouvement.',
+    'Ex. : 2',
+    'Ex. : Samedi soir, une pizza et 2 verres de vin.',
+    'Ex. : Préparer mes repas le dimanche m’a aidé à rester régulier.',
+    'Ex. : Mariage le 20 mars, déplacement de 3 jours.',
+    'Ex. : Préparer mon sac de sport la veille au soir.',
+    'Ex. : Une soirée tardive qui me donnerait envie de sauter la séance.',
+    'Ex. : Faire une séance plus courte de 30 minutes plutôt que rien.',
+    'Ex. : Peux-tu m’expliquer comment ajuster mes charges au développé couché ?'
+  ];
+  function phBilan(i, b) { return b.valide || !EXEMPLES_BILAN[i] ? '' : ' placeholder="' + esc(EXEMPLES_BILAN[i]) + '"'; }
+
   function rendreBilan(v) {
     var b = S.bilan;
     if (!b) {
@@ -724,7 +739,7 @@
       if (reessayer) reessayer.onclick = function () { signalerBilan(); };
       return;
     }
-    var html = '<h1>📝 Bilan hebdomadaire</h1><p class="pill bilan-etat" id="bilan-etat"></p><p class="notes" id="bilan-sync" role="status"></p>' +
+    var html = '<style>#bilan-form ::placeholder{color:#8a93a3;opacity:1}#bilan-form select.ph{color:#8a93a3}</style><h1>📝 Bilan hebdomadaire</h1><p class="pill bilan-etat" id="bilan-etat"></p><p class="notes" id="bilan-sync" role="status"></p>' +
       '<button class="s" id="bilan-sync-retry" type="button" hidden>Réessayer la synchronisation</button>';
     if (!b.valide && bilanLocal.dernier != null) html += '<button class="s" id="bilan-reprendre" type="button">Reprendre au dernier champ</button>';
     if (bilanLocal.conflit) html += '<div class="card"><p class="notes">Certaines réponses ont aussi été modifiées ailleurs. Choisis la version à garder pour ces réponses.</p>' +
@@ -738,15 +753,15 @@
       var value = texteBilan(b.reponses[i]);
       html += '<div class="card bilan-question"><label for="bilan-' + i + '">' + esc(q) + '</label>';
       if (i === 1) {
-        html += '<select id="bilan-' + i + '" data-bilan="' + i + '"' + disabled + '><option value="">Choisir</option>';
+        html += '<select id="bilan-' + i + '" data-bilan="' + i + '"' + (value || b.valide ? '' : ' class="ph"') + disabled + '><option value="">' + (b.valide ? 'Choisir' : 'Ex. : ⭐⭐⭐⭐') + '</option>';
         b.notes.forEach(function (note) {
           html += '<option' + (note === value ? ' selected' : '') + '>' + esc(note) + '</option>';
         });
         html += '</select>';
       } else if (i === 3) {
-        html += '<input id="bilan-' + i + '" data-bilan="' + i + '" type="number" min="0" step="1" value="' + esc(value) + '"' + disabled + '>';
+        html += '<input id="bilan-' + i + '" data-bilan="' + i + '" type="number" min="0" step="1" value="' + esc(value) + '"' + phBilan(i, b) + disabled + '>';
       } else {
-        html += '<textarea id="bilan-' + i + '" data-bilan="' + i + '" maxlength="2000"' + disabled + '>' + esc(value) + '</textarea>';
+        html += '<textarea id="bilan-' + i + '" data-bilan="' + i + '" maxlength="2000"' + phBilan(i, b) + disabled + '>' + esc(value) + '</textarea>';
       }
       html += '</div>';
     });
@@ -764,6 +779,7 @@
     afficherEtatBilan(v);
     var form = v.querySelector('#bilan-form');
     form.oninput = function (e) {
+      if (e.target.tagName === 'SELECT') e.target.className = e.target.value ? '' : 'ph';
       var i = Number(e.target.dataset.bilan);
       if (!Number.isInteger(i) || b.valide) return;
       b.reponses[i] = e.target.value;
