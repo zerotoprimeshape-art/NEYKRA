@@ -171,7 +171,8 @@
   function cachePhotos() {
     try { P.scope && localStorage.setItem(CLE + P.scope, JSON.stringify({ liste:P.liste, vides:P.vides, prenom:P.prenom })); } catch (e) {}
   }
-  function msg(t) { P.msg = t; if (R.v) Array.prototype.forEach.call(R.v.querySelectorAll('.ph-msg'), function (e) { e.textContent = t; }); }
+  function msg(t) { P.msg = t; if (R.v) Array.prototype.forEach.call(R.v.querySelectorAll('.ph-msg'), function (e) { e.textContent = t; });
+    try { var to = document.getElementById('toast'); if (to && t) { to.textContent = t; to.hidden = false; clearTimeout(msg.t); msg.t = setTimeout(function () { to.hidden = true; }, 4500); } } catch (e) {} }
   function actif() { var b = document.querySelector('#tabs button.on'); return b && b.dataset.t === 'photos'; }
 
   /* ---------- Mémoire locale des images (IndexedDB) ---------- */
@@ -404,7 +405,7 @@
     if (!jourValide(date) || !POSES.some(function (p) { return p[0] === pose; })) return msg('Emplacement photo inconnu.');
     var poids;
     P.occupe = true; msg('Envoi de la photo…');
-    Promise.all([reduire(f), R.mesuresLecture]).then(function (r) {
+    Promise.all([reduire(f), Promise.race([R.mesuresLecture, new Promise(function (ok) { setTimeout(function () { ok(null); }, 8000); })])]).then(function (r) {
       if (P.scope !== scope) throw { err:'ACCES' };
       poids = moyennePoids(date, tracking, r[1] || P.mes, sem) ?? '';
       return api({ a: 'photo_ajout', pose: pose, date: date, poids: poids, data: r[0] });
@@ -424,7 +425,7 @@
         if (cible.jalon != null && !semaine && r.classeur) P.msg += ' L’ajout dans le classeur reste à vérifier.';
       })
       .catch(function (e) { if (P.scope !== scope) return; P.msg = 'Envoi impossible' + (e && e.err ? ' (' + e.err + ')' : '') + '. Réessaie.'; })
-      .finally(function () { P.occupe = false; if (actif()) dessiner(); });
+      .finally(function () { P.occupe = false; if (actif()) { dessiner(); msg(P.msg); } });
   }
   function supprimer(id) {
     var photo = (P.liste || []).find(function(p){return p.id===id;});
@@ -510,6 +511,24 @@
     return h + '</table></div>';
   }
 
+  /* Mensurations compactes sous chaque série de photos (libellés abrégés, écart depuis S0). */
+  function abrMes(l) {
+    var t = String(l || '').replace(/\s*\(.*?\)\s*/g, ' ').trim();
+    t = t.replace(/^tour (?:de la |de l'|de |du |des )?/i, '').replace(/poitrine|pectoraux?/i, 'Poitr.').replace(/hanches?/i, 'Hanch.')
+      .replace(/[ée]paules?/i, 'Ép.').replace(/mollets?/i, 'Moll.').replace(/fessiers?/i, 'Fess.').replace(/\bgauche\b/i, 'G').replace(/\bdroit[e]?\b/i, 'D');
+    return t.charAt(0).toUpperCase() + t.slice(1);
+  }
+  function mesCompact(esc, m, sem) {
+    if (!m || !Array.isArray(m.jalons) || !Array.isArray(m.lignes)) return '';
+    var col = m.jalons.indexOf(sem); if (col < 0) return '';
+    var items = m.lignes.filter(function (l) { return !/^poids/i.test(l.l) && l.v[col] != null; }).map(function (l) {
+      var x = l.v[col], d = (col > 0 && l.v[0] != null) ? Math.round((x - l.v[0]) * 10) / 10 : null;
+      return '<span style="white-space:nowrap"><b style="font-weight:600">' + esc(abrMes(l.l)) + '</b> ' + kg(x) +
+        (d == null || d === 0 ? '' : ' <small style="opacity:.75">' + (d > 0 ? '+' : '−') + kg(Math.abs(d)) + '</small>') + '</span>';
+    });
+    return items.length ? '<div aria-label="Mensurations en cm" style="display:flex;flex-wrap:wrap;gap:4px 14px;margin:10px 0 2px;padding-top:8px;border-top:1px solid var(--line);font-size:12.5px;color:var(--mut)"><span>📏 cm</span>' + items.join('') + '</div>' : '';
+  }
+
   /* ---------- Affichage ---------- */
   function dessiner() {
     var v = R.v, esc = R.esc, G = groupes(), d = groupes(true).reverse();
@@ -531,16 +550,21 @@
       (!samediDepot ? '<p class="notes" role="status">' + (R.chargeDate ? 'Chargement du jalon…' :
         (R.semaine ? 'Date du bilan indisponible. Rouvre Photos pour réessayer.' : 'Les dépôts reprennent à l’ouverture de la prochaine semaine.')) + '</p>' : '') +
       '<div class="ph-ups">' + POSES.map(function (p) { return '<label class="ph-up' + (okP(p[0]) ? ' ok' : '') + '">' + (okP(p[0]) ? '✓ ' : '＋ ') + esc(p[1]) + '<input type="file" accept="image/*" data-pose="' + p[0] + '" style="display:none"' + (P.occupe || !samediDepot ? ' disabled' : '') + '></label>'; }).join('') + '</div><p class="ph-msg">' + esc(P.msg) + '</p></div>';
-    h += '<div class="card"><h2>🖼️ Mes photos</h2>' + tableMes(esc);
+    h += '<div class="card"><h2>🖼️ Mes photos</h2>';
     JALONS.forEach(function (sem) {
-      h += '<section class="ph-jalon" id="ph-jalon-' + sem + '" tabindex="-1"><h3>Semaine ' + sem + '</h3><p class="notes">' +
-        (!P.liste ? 'Avancement des photos indisponible.' : esc(avancement(P.liste, sem))) + '</p>' +
-        (R.semaine === sem && (!P.liste || Object.keys(photosJalon(P.liste, sem)).length < 4)
-          ? '<button type="button" class="s" id="ph-ajouter-jalon">Ajouter une photo S' + sem + '</button> ' : '') +
-        (R.ouvrirMesures && R.semaine === sem ? '<button type="button" class="s" data-ouverture-mesures="' + sem + '">Accéder à mes mensurations S' + sem + '</button>' : '') +
-        '<details id="ph-mesures-' + sem + '"><summary>Voir mes mensurations S' + sem + '</summary>' +
-        (mensurationsJalon(esc, P.mes, sem) || '<p class="notes">Mensurations indisponibles pour le moment.</p>') + '</details></section>';
+      if (R.semaine !== sem) return;
+      var manque = !P.liste || Object.keys(photosJalon(P.liste, sem)).length < 4;
+      if (!manque && !R.ouvrirMesures) return;
+      h += '<section class="ph-jalon" id="ph-jalon-' + sem + '" tabindex="-1">' +
+        (manque ? '<button type="button" class="s" id="ph-ajouter-jalon">Ajouter une photo S' + sem + '</button> ' : '') +
+        (R.ouvrirMesures ? '<button type="button" class="s" data-ouverture-mesures="' + sem + '">Accéder à mes mensurations S' + sem + '</button>' : '') + '</section>';
     });
+    var mesPour = {};
+    G.forEach(function (g) { var q = g.jalon != null ? g.jalon : (semLib(g) === 'Semaine 0' ? 0 : null); if (q != null && mesPour[q] == null) mesPour[q] = g.date; });
+    var mesGroupe = function (g) {
+      var q = g.jalon != null ? g.jalon : (semLib(g) === 'Semaine 0' ? 0 : null);
+      return q != null && mesPour[q] === g.date ? mesCompact(esc, P.mes, q) : '';
+    };
     if (!d.length) h += '<p class="notes">Aucune photo pour l’instant : ajoute tes 4 photos ci-dessus.</p>';
     d.forEach(function (g) {
       h += '<div class="ph-g"><div class="ph-gt"><b>' + esc((d.length > 1 || g.jalon != null ? semLib(g) + ' · ' : '') + dateCourte(g.date)) + '</b><span>' + (g.poids != null ? esc(kg(g.poids)) + ' kg' : '') + '</span></div><div class="ph-grid">';
@@ -551,7 +575,7 @@
           '<input type="file" accept="image/*" hidden data-pose="'+p[0]+'" data-date="'+esc(g.date)+'" data-jalon="'+esc(g.jalon)+'"'+(P.occupe?' disabled':'')+'>';
         h += '<figure>' + (ph ? '<img class="ph-th" data-id="' + esc(ph.id) + '" alt="' + esc(p[1]) + '" src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw=="><button class="ph-x" data-sup="' + esc(ph.id) + '" aria-label="Supprimer la photo : ' + esc(p[1]) + '">✕</button>' : vide) + '<figcaption>' + esc(p[1]) + '</figcaption></figure>';
       });
-      h += '</div></div>';
+      h += '</div>' + mesGroupe(g) + '</div>';
     });
     h += '</div>';
     if (G.length >= 2) {
@@ -560,6 +584,13 @@
       h += '<div class="card"><h2>🔍 Comparer mon évolution</h2>' +
         '<label class="log-choix"><span>Avant</span><select id="ph-a">' + opt(P.a) + '</select></label>' +
         '<label class="log-choix"><span>Après</span><select id="ph-b">' + opt(P.b) + '</select></label>';
+      var cmpResume = function (g) {
+        if (!g) return '<div></div>';
+        var q = g.jalon != null ? g.jalon : (semLib(g) === 'Semaine 0' ? 0 : null);
+        return '<div style="min-width:0"><b>' + esc(semLib(g)) + '</b><br><span style="color:var(--mut)">' + esc(dateCourte(g.date)) + '</span><br>' +
+          (g.poids != null ? '<span>' + esc(kg(g.poids)) + ' kg</span>' : '') + (q != null ? mesCompact(esc, P.mes, q) : '') + '</div>';
+      };
+      h += '<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:12px 0 4px;font-size:14px">' + cmpResume(ga) + cmpResume(gb) + '</div>';
       if (ga && gb && ga.poids != null && gb.poids != null) { var ec = Math.round((gb.poids - ga.poids) * 10) / 10; h += '<p class="notes" style="margin:10px 0 0">Écart de poids : ' + (ec > 0 ? '+' : '') + esc(kg(ec)) + ' kg</p>'; }
       POSES.forEach(function (p) {
         var a = ga && ga.poses[p[0]], b = gb && gb.poses[p[0]];
