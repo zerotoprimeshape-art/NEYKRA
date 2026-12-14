@@ -216,13 +216,37 @@
       });
     });
   }
+  /* Rognage automatique à l'envoi : repère le corps (pixels colorés ou sombres sur fond clair) et garde une marge d'environ 1,5 % de sa hauteur autour (≈ 2-3 cm). Renvoie null (photo gardée entière) si la détection n'est pas fiable ou si la photo est déjà serrée. */
+  function rognerCorps(img) {
+    try {
+      var W = img.naturalWidth, H = img.naturalHeight, k = 320 / Math.max(W, H), w = Math.max(8, Math.round(W * k)), h = Math.max(8, Math.round(H * k));
+      var c = document.createElement('canvas'); c.width = w; c.height = h;
+      var g = c.getContext('2d'); g.drawImage(img, 0, 0, w, h);
+      var d = g.getImageData(0, 0, w, h).data, col = [], row = [], i, X, Y;
+      for (i = 0; i < w; i++) col[i] = 0; for (i = 0; i < h; i++) row[i] = 0;
+      for (Y = 0; Y < h; Y++) for (X = 0; X < w; X++) {
+        var o = (Y * w + X) * 4, r = d[o], gg = d[o + 1], b = d[o + 2], mx = Math.max(r, gg, b), mn = Math.min(r, gg, b);
+        if ((mx ? (mx - mn) / mx : 0) > 0.28 || 0.299 * r + 0.587 * gg + 0.114 * b < 110) { col[X]++; row[Y]++; }
+      }
+      var x0 = -1, x1 = -1, y0 = -1, y1 = -1;
+      for (X = 0; X < w; X++) if (col[X] >= h * 0.04) { if (x0 < 0) x0 = X; x1 = X; }
+      for (Y = 0; Y < h; Y++) if (row[Y] >= w * 0.03) { if (y0 < 0) y0 = Y; y1 = Y; }
+      if (x0 < 0 || y0 < 0 || (x1 - x0) < w * 0.15 || (y1 - y0) < h * 0.4) return null;
+      var bx0 = x0 / w * W, bx1 = (x1 + 1) / w * W, by0 = y0 / h * H, by1 = (y1 + 1) / h * H;
+      var m = Math.max(4, (by1 - by0) * 0.015);
+      var rx0 = Math.max(0, bx0 - m), rx1 = Math.min(W, bx1 + m), ry0 = Math.max(0, by0 - m), ry1 = Math.min(H, by1 + m);
+      if ((rx1 - rx0) * (ry1 - ry0) > W * H * 0.85) return null;
+      return { x: rx0, y: ry0, w: rx1 - rx0, h: ry1 - ry0 };
+    } catch (e) { return null; }
+  }
   function reduire(f) {
     return new Promise(function (ok, ko) {
       var u = URL.createObjectURL(f), i = new Image();
       i.onload = function () {
-        var k = Math.min(1, 1400 / Math.max(i.naturalWidth, i.naturalHeight)), c = document.createElement('canvas');
-        c.width = Math.round(i.naturalWidth * k); c.height = Math.round(i.naturalHeight * k);
-        c.getContext('2d').drawImage(i, 0, 0, c.width, c.height);
+        var bx = rognerCorps(i), sx = bx ? bx.x : 0, sy = bx ? bx.y : 0, sw = bx ? bx.w : i.naturalWidth, sh = bx ? bx.h : i.naturalHeight;
+        var k = Math.min(1, 1400 / Math.max(sw, sh)), c = document.createElement('canvas');
+        c.width = Math.round(sw * k); c.height = Math.round(sh * k);
+        c.getContext('2d').drawImage(i, sx, sy, sw, sh, 0, 0, c.width, c.height);
         URL.revokeObjectURL(u); ok(c.toDataURL('image/jpeg', 0.85));
       };
       i.onerror = function () { URL.revokeObjectURL(u); ko(new Error('format')); };
