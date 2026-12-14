@@ -12,9 +12,71 @@
   var erreurs = {
     DOUBLON: 'Un aliment portant ce nom existe déjà.',
     NOM: 'Indique un nom valide, de 2 à 120 caractères.',
-    QUANTITE: 'Indique une quantité de référence supérieure à zéro.',
-    NUTRITION: 'Vérifie les valeurs nutritionnelles et la quantité de référence.'
+    NUTRITION: 'Vérifie les valeurs nutritionnelles pour 100 g.'
   };
+  var nutriments = {
+    kcal: 'energy-kcal_100g', proteines: 'proteins_100g', glucides: 'carbohydrates_100g',
+    lipides: 'fat_100g', fibres: 'fiber_100g'
+  };
+  var urlLecteur = new URL('vendor/lecture-code-barres.js?v=1', document.currentScript.src).href;
+
+  function nombreSaisi(valeur) {
+    var nombre = String(valeur ?? '').trim().replace(',', '.');
+    return /^(?:\d+(?:\.\d+)?|\.\d+)$/.test(nombre) && Number.isFinite(Number(nombre)) ? nombre : '';
+  }
+
+  function codeValide(code) {
+    if (!/^(?:\d{8}|\d{12,14})$/.test(code)) return false;
+    var somme = 0;
+    for (var i = code.length - 2, poids = 3; i >= 0; i--, poids = 4 - poids) somme += Number(code[i]) * poids;
+    return (10 - somme % 10) % 10 === Number(code.slice(-1));
+  }
+
+  function lirePhoto(fichier) {
+    return import(urlLecteur).then(async function (zxing) {
+      var formats = [zxing.BarcodeFormat.EAN_13, zxing.BarcodeFormat.EAN_8, zxing.BarcodeFormat.UPC_A];
+      var options = new Map([
+        [zxing.DecodeHintType.POSSIBLE_FORMATS, formats],
+        [zxing.DecodeHintType.TRY_HARDER, true]
+      ]);
+      var lecteur = new zxing.MultiFormatUPCEANReader(options);
+      function decoder(image) {
+        var niveaux = new Uint8ClampedArray(image.width * image.height);
+        for (var i = 0, pixel = 0; i < niveaux.length; i++, pixel += 4) {
+          niveaux[i] = (image.data[pixel] + 2 * image.data[pixel + 1] + image.data[pixel + 2]) / 4;
+        }
+        var luminance = new zxing.RGBLuminanceSource(niveaux, image.width, image.height);
+        var pixels = new zxing.BinaryBitmap(new zxing.HybridBinarizer(luminance));
+        try { return lecteur.decode(pixels, options).getText(); } catch (e) { return ''; }
+      }
+
+      var source = URL.createObjectURL(fichier);
+      try {
+        var image = new Image();
+        image.src = source;
+        await image.decode();
+        var largeur = image.naturalWidth, hauteur = image.naturalHeight;
+        var echelle = Math.min(1, 1800 / Math.max(largeur, hauteur));
+        var support = document.createElement('canvas');
+        support.width = Math.max(1, Math.round(largeur * echelle));
+        support.height = Math.max(1, Math.round(hauteur * echelle));
+        var contexte = support.getContext('2d', { willReadFrequently: true });
+        contexte.drawImage(image, 0, 0, support.width, support.height);
+        var code = decoder(contexte.getImageData(0, 0, support.width, support.height));
+        if (code) return code;
+        var inverse = document.createElement('canvas');
+        inverse.width = support.height;
+        inverse.height = support.width;
+        var rotation = inverse.getContext('2d', { willReadFrequently: true });
+        rotation.translate(inverse.width, 0);
+        rotation.rotate(Math.PI / 2);
+        rotation.drawImage(support, 0, 0);
+        return decoder(rotation.getImageData(0, 0, inverse.width, inverse.height));
+      } finally {
+        URL.revokeObjectURL(source);
+      }
+    });
+  }
 
   function ouvrir(config) {
     var focusPrecedent = document.activeElement;
@@ -26,16 +88,23 @@
       '<div data-liste><label>Afficher<select>' + options + '</select></label>' +
       '<label>Rechercher un aliment<input placeholder="Ex. pomme, poulet, autoroute" data-recherche maxlength="100" type="search" autocomplete="off"></label>' +
       '<button class="s" data-creer type="button">＋ Créer un aliment</button><div data-resultats></div></div>' +
-      '<form hidden><label>Nom<input name="nom" required maxlength="120"></label>' +
-      '<label>Quantité de référence (g ou ml)<input name="reference" inputmode="decimal" value="100" required></label>' +
-      '<p class="lib">Saisis les valeurs correspondant à cette quantité, comme sur l’étiquette.</p>' +
+      '<form hidden><div class="nk-aliments-modes">' +
+      '<button class="s" data-mode="manuel" type="button" aria-pressed="true">Saisir les valeurs</button>' +
+      '<button class="s" data-mode="scan" type="button" aria-pressed="false">Scanner le code-barres</button></div>' +
+      '<div data-scan hidden><input type="file" accept="image/*" capture="environment" data-photo hidden>' +
+      '<button class="s" data-photographier type="button">Photographier le code-barres</button>' +
+      '<label>Code-barres<input data-code inputmode="numeric" autocomplete="off" maxlength="24"></label>' +
+      '<button class="s" data-trouver type="button">Rechercher le produit</button>' +
+      '<p class="lib" data-scan-message role="status"></p></div>' +
+      '<label>Nom de l’aliment<input name="nom" required minlength="2" maxlength="120"></label>' +
+      '<p class="lib">Valeurs nutritionnelles pour <strong>100 g</strong></p>' +
       '<div class="nk-aliments-champs"><label>Calories (kcal)<input name="kcal" inputmode="decimal" required></label>' +
       '<label>Protéines (g)<input name="proteines" inputmode="decimal" required></label>' +
       '<label>Glucides (g)<input name="glucides" inputmode="decimal" required></label>' +
       '<label>Lipides (g)<input name="lipides" inputmode="decimal" required></label>' +
-      '<label>Fibres (g, facultatif)<input name="fibres" inputmode="decimal"></label></div>' +
+      '<label>Fibres (g)<input name="fibres" inputmode="decimal"></label></div>' +
       '<div class="nk-aliments-entete"><button class="s" data-retour type="button">Retour</button>' +
-      '<button class="p" type="submit">Créer et sélectionner</button></div></form>' +
+      '<button class="p" type="submit">Ajouter à la banque d’aliments et insérer</button></div></form>' +
       '<p class="lib" data-message role="status"></p>';
     document.body.append(dialogue);
 
@@ -45,8 +114,16 @@
     var resultats = dialogue.querySelector('[data-resultats]');
     var message = dialogue.querySelector('[data-message]');
     var formulaire = dialogue.querySelector('form');
+    var titre = dialogue.querySelector('h2');
+    var saisie = formulaire.elements;
+    var scan = formulaire.querySelector('[data-scan]');
+    var codeBarres = scan.querySelector('[data-code]');
+    var photo = scan.querySelector('[data-photo]');
+    var scanMessage = scan.querySelector('[data-scan-message]');
+    var bouton = formulaire.querySelector('[type=submit]');
     var profil = { favoris: [], utilises: [], recherches: [] };
     var pret = false, chargement = false, minuterie, revision = 0, enregistrement = false, recherches = Promise.resolve();
+    var lecture = 0, rechercheProduit;
     var api = function (operation, parametres) {
       return config.api(Object.assign({ a: 'aliments_perso', operation: operation }, parametres));
     };
@@ -54,16 +131,88 @@
     function basculerFormulaire(ouvrirFormulaire) {
       liste.hidden = ouvrirFormulaire;
       formulaire.hidden = !ouvrirFormulaire;
+      titre.textContent = ouvrirFormulaire ? 'Créer un aliment' : 'Choisir un aliment';
+      dialogue.setAttribute('aria-label', titre.textContent);
       if (ouvrirFormulaire) {
         clearTimeout(minuterie);
         revision++;
-        formulaire.elements.nom.value = input.value.trim();
-        formulaire.elements.nom.focus();
+        formulaire.reset();
+        saisie.nom.value = input.value.trim();
+        changerMode(false);
+        majValidation();
+        saisie.nom.focus();
       } else {
+        annulerLecture();
         actualiser();
         input.focus();
       }
       message.textContent = '';
+    }
+
+    function majValidation() {
+      bouton.disabled = enregistrement || saisie.nom.value.trim().length < 2 ||
+        Object.keys(nutriments).some(function (champ) {
+          return (champ !== 'fibres' || saisie[champ].value.trim()) && !nombreSaisi(saisie[champ].value);
+        });
+    }
+
+    function annulerLecture() {
+      lecture++;
+      rechercheProduit?.abort();
+      rechercheProduit = null;
+    }
+
+    function changerMode(scanner) {
+      annulerLecture();
+      scan.hidden = !scanner;
+      formulaire.querySelector('[data-mode=scan]').setAttribute('aria-pressed', String(scanner));
+      formulaire.querySelector('[data-mode=manuel]').setAttribute('aria-pressed', String(!scanner));
+      scanMessage.textContent = '';
+    }
+
+    function lectureActive(id) {
+      return id === lecture && dialogue.open && !formulaire.hidden && !scan.hidden && !enregistrement;
+    }
+
+    async function trouverProduit(code, id) {
+      if (!codeValide(code)) {
+        scanMessage.textContent = 'Vérifie les chiffres sous le code-barres.';
+        return;
+      }
+      var requete = new AbortController();
+      rechercheProduit = requete;
+      var delai = setTimeout(function () { requete.abort(); }, 12000);
+      scanMessage.textContent = 'Recherche du produit…';
+      try {
+        var url = 'https://world.openfoodfacts.org/api/v2/product/' + code +
+          '?fields=product_name,product_name_fr,nutriments,nutrition_data_per,product_quantity_unit,serving_quantity_unit';
+        var rep = await fetch(url, { signal: requete.signal, credentials: 'omit', referrerPolicy: 'no-referrer' });
+        var data = rep.status === 404 ? {} : await rep.json();
+        if (!lectureActive(id)) return;
+        if (!rep.ok && rep.status !== 404) throw new Error('Recherche indisponible');
+        if (!data.product) {
+          scanMessage.textContent = 'Produit introuvable. Tu peux reprendre les valeurs de l’étiquette.';
+          return;
+        }
+        var produit = data.product;
+        var unites = [produit.product_quantity_unit, produit.serving_quantity_unit];
+        if (produit.nutrition_data_per === '100ml' || unites.some(function (unite) { return /^[cdm]?l$/i.test(unite || ''); })) {
+          scanMessage.textContent = 'Ce produit est référencé en volume. Saisis les valeurs pour 100 g si elles figurent sur l’étiquette.';
+          return;
+        }
+        var nom = String(produit.product_name_fr || produit.product_name || '').trim().slice(0, 120);
+        if (nom) saisie.nom.value = nom;
+        Object.entries(nutriments).forEach(function (entree) {
+          saisie[entree[0]].value = nombreSaisi(produit.nutriments?.[entree[1]]);
+        });
+        majValidation();
+        scanMessage.textContent = 'Source Open Food Facts. Vérifie les valeurs pour 100 g sur l’étiquette et complète les champs vides.';
+      } catch (e) {
+        if (lectureActive(id)) scanMessage.textContent = 'Recherche indisponible. Tu peux saisir les valeurs de l’étiquette.';
+      } finally {
+        clearTimeout(delai);
+        if (rechercheProduit === requete) rechercheProduit = null;
+      }
     }
 
     function choisir(nom) {
@@ -169,6 +318,7 @@
     dialogue.addEventListener('cancel', function (e) { if (enregistrement) e.preventDefault(); });
     dialogue.addEventListener('close', function () {
       clearTimeout(minuterie);
+      annulerLecture();
       dialogue.remove();
       if (focusPrecedent && document.contains(focusPrecedent) && !document.activeElement?.matches('input')) focusPrecedent.focus();
     });
@@ -177,13 +327,56 @@
       input.value = '';
       actualiser();
     };
+    formulaire.querySelectorAll('[data-mode]').forEach(function (mode) {
+      mode.onclick = function () { if (!enregistrement) changerMode(mode.dataset.mode === 'scan'); };
+    });
+    scan.querySelector('[data-photographier]').onclick = function () {
+      if (enregistrement) return;
+      photo.value = '';
+      photo.click();
+    };
+    photo.onchange = async function () {
+      var fichier = photo.files?.[0];
+      if (!fichier || enregistrement) return;
+      annulerLecture();
+      var id = lecture;
+      scanMessage.textContent = 'Lecture du code-barres…';
+      try {
+        var code = await lirePhoto(fichier);
+        if (!lectureActive(id)) return;
+        if (!code) throw new Error('Code illisible');
+        codeBarres.value = code;
+        await trouverProduit(code, id);
+      } catch (e) {
+        if (lectureActive(id)) scanMessage.textContent = 'Code-barres illisible. Reprends une photo nette ou saisis les chiffres sous le code.';
+      }
+    };
+    scan.querySelector('[data-trouver]').onclick = function () {
+      if (enregistrement) return;
+      annulerLecture();
+      trouverProduit(codeBarres.value.replace(/\s/g, ''), lecture);
+    };
+    codeBarres.onkeydown = function (e) {
+      if (e.key !== 'Enter') return;
+      e.preventDefault();
+      scan.querySelector('[data-trouver]').click();
+    };
+    formulaire.oninput = function (e) {
+      annulerLecture();
+      scanMessage.textContent = '';
+      majValidation();
+    };
     formulaire.onsubmit = async function (e) {
       e.preventDefault();
-      if (enregistrement) return;
-      var bouton = formulaire.querySelector('[type=submit]');
-      var donnees = Object.fromEntries(new FormData(formulaire));
+      majValidation();
+      if (bouton.disabled) return;
+      var donnees = { nom: saisie.nom.value.trim(), reference: '100' };
+      Object.keys(nutriments).forEach(function (champ) {
+        donnees[champ] = nombreSaisi(saisie[champ].value);
+      });
       enregistrement = true;
-      bouton.disabled = true;
+      annulerLecture();
+      majValidation();
       message.textContent = 'Enregistrement…';
       try {
         var r = await api('creer', donnees);
@@ -192,7 +385,7 @@
         message.textContent = erreurs[String(err.err || err.message || err)] || 'Création impossible. Réessaie dans un instant.';
       } finally {
         enregistrement = false;
-        bouton.disabled = false;
+        majValidation();
       }
     };
     dialogue.showModal();
@@ -224,7 +417,8 @@
     '.nk-aliments::backdrop{background:rgba(0,0,0,.68)}.nk-aliments [hidden]{display:none!important}.nk-aliments h2{margin:0;font-size:1.15rem}' +
     '.nk-aliments-entete{display:flex;align-items:center;justify-content:space-between;gap:12px}.nk-aliments label{display:block;margin:10px 0;font-size:.92em}' +
     '.nk-aliments label input,.nk-aliments label select{box-sizing:border-box;width:100%;min-height:44px;margin:4px 0 0;padding:8px 10px;background:var(--card2);border:1px solid var(--line);border-radius:10px;color:var(--txt);font:inherit;font-size:16px}' +
-    '.nk-aliments-champs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 12px}.nk-aliments [data-resultats]{margin-top:10px}' +
+    '.nk-aliments-champs,.nk-aliments-modes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 12px}.nk-aliments [data-resultats]{margin-top:10px}' +
+    '.nk-aliments-modes{margin:14px 0}.nk-aliments-modes [aria-pressed=true]{border-color:var(--blue,#91add0)}.nk-aliments [data-scan]{padding:12px;border:1px solid var(--line);border-radius:10px}.nk-aliments [data-scan-message]:empty{display:none}' +
     '.nk-aliments-ligne{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;margin-bottom:6px}.nk-aliments-ligne button{padding:9px 10px;text-align:left;overflow-wrap:anywhere;min-height:44px;background:var(--card2);border:1px solid var(--line);border-radius:10px;color:var(--txt);font:inherit}' +
     '.nk-aliments-ligne .nk-aliments-coeur{min-width:44px;text-align:center;font-size:1.3em}.nk-aliments-coeur[aria-pressed=true]{color:#ff8792}.nk-aliments [data-message]:empty{display:none}';
   document.head.append(style);
