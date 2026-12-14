@@ -11,7 +11,7 @@
     '.rp-tete{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}.rp-tete h1{margin:0}' +
     '.rp-x{flex:none;width:44px;height:44px;margin:-6px -6px 0 0;background:none;border:0;border-radius:12px;color:var(--mut);font:700 20px var(--font)}' +
     '.rp-conf{margin:10px 0;padding:12px;background:var(--card2);border:1px solid var(--acc);border-radius:12px;line-height:1.4}' +
-    '.rp-mac{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-top:10px}.rp-mac .prog{margin:4px 0 2px}' +
+    '.rp-jours{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:4px;margin:12px 0}.rp-jours button{min-height:44px;padding:0;font-size:clamp(10px,2.9vw,13px)}' +
     '.rp-ligne{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;box-sizing:border-box;min-height:52px;padding:10px 0;background:none;border:0;border-bottom:1px solid var(--line);color:var(--txt);text-align:left;font:600 16px var(--font)}' +
     '.rp-ajout{display:block;width:100%;min-height:48px;margin-top:8px;background:none;border:1px dashed var(--line);border-radius:12px;color:var(--acc2);font:700 15px var(--font)}' +
     '.rp-fond{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:20;display:flex;align-items:flex-end}' +
@@ -36,22 +36,6 @@
   function sauve() { try { localStorage.setItem(CLE, JSON.stringify(R.data)); } catch (e) {} }
   function toast(t) { var el = document.querySelector('#toast'); if (!el) return; el.textContent = t; el.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(function () { el.hidden = true; }, 3500); }
   function actif() { var b = document.querySelector('#tabs button.on'); return b && b.dataset.t === 'repas'; }
-
-  function barre(tot, obj) {
-    var a = num(tot), b = num(obj);
-    if (a == null || !b) return '';
-    var p = Math.round(a / b * 100);
-    return '<div class="prog"><i style="width:' + Math.max(0, Math.min(100, p)) + '%"></i></div><span class="lib">' + p + ' % de l’objectif</span>';
-  }
-
-  function resume(esc, j) {
-    var t = j.totaux, o = j.objectifs;
-    var mac = [['p', 'Protéines'], ['g', 'Glucides'], ['l', 'Lipides']].map(function (d) {
-      return '<div><div class="lib">' + d[1] + '</div><div style="font-weight:700">' + esc(fk(t[d[0]]) || '—') + '</div><div class="lib">/ ' + esc(fk(o[d[0]]) || '—') + '</div>' + barre(t[d[0]], o[d[0]]).replace(/<span.*$/, '') + '</div>';
-    }).join('');
-    return '<div class="card"><div class="lib">Calories du jour</div><div style="font-weight:800;font-size:22px">' + esc(fk(t.kcal) || '0 kcal') + '</div>' +
-      '<div class="lib">Objectif : ' + esc(fk(o.kcal) || '—') + '</div>' + barre(t.kcal, o.kcal) + '<div class="rp-mac">' + mac + '</div></div>';
-  }
 
   function couleurRepas(s) {
     var l = String(s.label || '').toLowerCase();
@@ -79,7 +63,7 @@
     h += s.items.map(function (it) {
       var unite = '';
       var corps = '<span>' + esc(it.a) + (it.note ? '<br><span class="lib">' + esc(it.note) + '</span>' : '') + '</span>' +
-        '<span style="text-align:right;white-space:nowrap">' + esc(it.qa || it.q) + unite + '<br><span class="lib">' + esc(fk(it.kcal)) + '</span></span>';
+        '<span style="text-align:right;max-width:52%">' + esc(it.qa || it.q) + unite + window.NK_NUTRITION.aliment(esc,it) + '</span>';
       return lecture ? '<div class="rp-ligne">' + corps + '</div>' : '<button class="rp-ligne" data-m="' + s.m + '" data-n="' + it.n + '">' + corps + '</button>';
     }).join('');
     if (!lecture && s.libre >= 0) h += '<button class="rp-ajout" data-m="' + s.m + '" data-n="' + s.libre + '">+ Ajouter un aliment</button>';
@@ -120,25 +104,28 @@
     var h = '<div class="rp-tete"><h1>Mes repas</h1><button class="s" id="rp-maj" style="min-height:40px;padding:0 14px" aria-label="Actualiser">↻</button></div>';
     h += '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0"><button class="s" id="rp-rec" style="min-height:44px">📖 Mes recettes</button><button class="s" id="rp-cour" style="min-height:44px">🛒 Ma liste de courses</button></div>';
     if (!pause) h += '<button class="s" id="rp-ph" style="width:100%;min-height:44px;margin-bottom:8px">📷 Photo du plat</button><input type="file" id="rp-phf" accept="image/*" hidden>';
-    h += pause ? '<div class="pause">Semaine clôturée. Ton coach prépare la suivante : la saisie reprendra dès son ouverture.</div>' : '<div class="lib">' + esc(/^\d+$/.test(String(d.semaine)) ? 'Semaine ' + d.semaine : d.semaine) + ' · touche un aliment pour le modifier</div>';
-    h += '<details class="card"><summary>Qu’est-ce qu’un repas libre ?</summary>' +
-      '<p>Un repas libre est un repas dont tu ne peux pas quantifier précisément les aliments et les valeurs nutritionnelles. Par exemple : un restaurant, un mariage, un repas chez des amis ou une livraison dont tu ne connais pas les quantités.</p>' +
-      '<p>Un repas libre peut être équilibré. Un repas suivi est un repas réellement consommé que tu peux renseigner avec ses quantités. Un repas planifié est celui prévu à l’avance dans l’onglet Plan.</p>' +
-      '<p class="lib">Si tu as pris un repas libre, coche « Libre » dans la section Repas de Tracking pour le signaler à ton coach.</p></details>';
-    h += '<div style="display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin:12px 0">' + d.jours.map(function (j, i) {
-      return '<button data-j="' + i + '" class="s" style="min-height:44px;padding:0;font-size:13px;' + (i === R.jour ? 'background:var(--btn);color:#fff' : '') + '">' + esc(nomCourt(j.nom)) + (d.validations && d.validations[i] ? '<span class="rp-validee" aria-label="Journée validée">✓</span>' : '') + '</button>';
-    }).join('') + '</div>';
+    if (pause) h += '<div class="pause">Semaine clôturée. Ton coach prépare la suivante.</div>';
+    h += '<div class="rp-jours" aria-label="Jours et moyenne">' + d.jours.map(function (j, i) {
+      var actif = !R.moyenne && i === R.jour;
+      return '<button data-j="' + i + '" type="button" class="s" aria-pressed="'+actif+'"' + (actif ? ' style="background:var(--btn);color:#fff"' : '') + '>' +
+        esc(nomCourt(j.nom)) + (d.validations?.[i] ? '<span class="rp-validee" aria-label="Journée validée">✓</span>' : '') + '</button>';
+    }).join('') + '<button id="rp-moyenne" type="button" class="s" aria-pressed="'+!!R.moyenne+'" aria-label="Moyenne de la semaine"'+
+      (R.moyenne?' style="background:var(--btn);color:#fff"':'')+'>MOY</button></div>';
+    var nutrition = window.NK_NUTRITION, reperes = d.micro || R.reperes;
+    if (R.moyenne) {
+      v.innerHTML = h + (nutrition.recap(esc,d.jours,reperes,Array.isArray(d.micro)) || '<p class="notes">Aucun apport détaillé pour cette semaine.</p>');
+      lier(v,esc,api);
+      return;
+    }
     var j = d.jours[R.jour];
-    h += '<h1>' + esc(maj(j.nom)) + '</h1>' + resume(esc, j);
+    h += '<h1>' + esc(maj(j.nom)) + '</h1>' + nutrition.macros(esc,j.totaux,j.objectifs,reperes);
     j.sections.forEach(function (s) {
       if (s.m === 0) { if (s.items.length) h += '<details class="card"><summary>Compléments (lecture seule)</summary>' + carte(esc, s, true).replace('<div class="card">', '<div>') + '</details>'; }
       else h += carte(esc, s, pause);
     });
-    if (window.NK_NUTRITION) h += window.NK_NUTRITION.details(esc, j.nutriments, 'Vitamines, minéraux et acides gras du jour');
+    h += nutrition.details(esc,j.nutriments,'Apports détaillés du jour','',j.micro || reperes);
     if (!pause && Array.isArray(d.validations)) h += '<div class="card rp-validation"><label><input id="rp-validation" type="checkbox"' +
-      (d.validations[R.jour] ? ' checked' : '') + (R.validation ? ' disabled' : '') + '> J’ai terminé ma saisie pour cette journée</label>' +
-      '<div class="lib">Tu peux corriger tes repas et décocher cette case pour rouvrir la journée.</div></div>';
-    if (window.NK_NUTRITION) h += window.NK_NUTRITION.recap(esc,d.jours);
+      (d.validations[R.jour] ? ' checked' : '') + (R.validation ? ' disabled' : '') + '> Valider mes repas</label></div>';
     v.innerHTML = h + (R.edit ? feuilleHtml(esc) : '');
     lier(v, esc, api);
   }
@@ -160,7 +147,9 @@
         if (e && (e.err === 'SEMAINE' || e.err === 'PAUSE')) charger(esc,api,true);
       }).finally(function () { R.validation = false; relire(v,esc,api); });
     };
-    v.querySelectorAll('[data-j]').forEach(function (b) { b.onclick = function () { R.jour = +b.dataset.j; try { localStorage.setItem(CLE_J, R.jour); } catch (e) {} dessiner(v, esc, api); scrollTo(0, 0); }; });
+    var moyenne = v.querySelector('#rp-moyenne');
+    if (moyenne) moyenne.onclick = function () { R.moyenne = true; R.edit = null; dessiner(v,esc,api); };
+    v.querySelectorAll('[data-j]').forEach(function (b) { b.onclick = function () { R.jour = +b.dataset.j; R.moyenne = false; try { localStorage.setItem(CLE_J, R.jour); } catch (e) {} dessiner(v, esc, api); scrollTo(0, 0); }; });
     v.querySelectorAll('button[data-m]').forEach(function (b) {
       b.onclick = function () {
         var j = R.data.jours[R.jour], s = j.sections[+b.dataset.m], n = +b.dataset.n, it = null;
@@ -424,11 +413,19 @@
     window.__nkApi = api;
     R.charge = true; R.conf = null;
     if (entree) {
+      R.moyenne = false;
       R.data = entree.donnees;
       R.jour = entree.j;
     }
     dessiner(v, esc, api);
     charger(esc, api, false);
+    if (!R.reperes && !R.chargeReperes) {
+      R.chargeReperes = true;
+      api({a:'plan'},18000).then(function (rep) {
+        R.reperes = Array.isArray(rep.micro) ? rep.micro : [];
+        if (!R.edit) relire(v,esc,api);
+      }).catch(function () {}).finally(function () { R.chargeReperes = false; });
+    }
     if (!R.recettes.length) chargerRecettes(api, esc);
   };
 })();
