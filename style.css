@@ -92,14 +92,16 @@ nav#tabs button .ic{display:block;font-size:19px;line-height:1.1;margin-bottom:2
 
 .aj-entete{position:static;display:block;padding:0 0 14px;border:0}
 .aj-entete h1{font-size:clamp(26px,5vw,36px);margin-bottom:5px}
-.aj-entete p{margin:0;color:var(--mut);font-size:14px}
-.aj-entete p::first-letter{text-transform:uppercase}
 .aj-action{display:grid;grid-template-columns:36px minmax(0,1fr) 16px;align-items:center;text-align:left;gap:12px;width:100%;margin-bottom:8px;min-height:64px;padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--txt);font:inherit;cursor:pointer}
-.aj-action:first-child{border-color:var(--acc);background:var(--card2)}
 .aj-action>span:first-child{display:grid;place-items:center;width:36px;height:36px;border-radius:10px;background:var(--slate);color:var(--acc2)}
 .aj-action>span:last-child{font-size:24px;color:var(--acc2)}
 .aj-action small{display:block;color:var(--mut);margin-top:3px}
 .aj-action:focus-visible{outline:2px solid var(--acc2);outline-offset:2px}
-.aj-termine strong{color:var(--acc2)}
-.aj-termine p{margin:5px 0 0}
+.logo-client{position:relative;width:124px;height:29px;display:block;flex:none;overflow:hidden}
+.logo-client img{position:absolute;top:50%;left:50%;width:162px;height:auto;transform:translate(-50%,-50%);mix-blend-mode:screen}
+#top:has(.logo-client){isolation:isolate;top:env(safe-area-inset-top)}
+#top:has(.logo-client) #sync{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+body:has(.signature-client){display:flex;flex-direction:column}
+body:has(.signature-client) main{flex:1;padding-bottom:20px}
+.signature-client{padding:10px 16px calc(88px + env(safe-area-inset-bottom));text-align:center;font-style:italic;font-size:15px;color:var(--mut)}
 #vue[data-tab="aujourdhui"]{max-width:680px;margin-inline:auto}
