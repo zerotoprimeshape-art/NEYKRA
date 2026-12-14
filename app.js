@@ -865,7 +865,7 @@
     var html = '<details class="bilan-mesures-detail"' + (S.bilanFocusMesures === sem || mesuresOuvertes ? ' open' : '') + '><summary>Renseigner mes mensurations S' + esc(sem) + '</summary><form id="bilan-mesures">';
     p.champs.forEach(function (champ, i) {
       html += '<div class="bilan-question"><label for="mesure-' + i + '">' + esc(champ.titre) +
-        ' (cm)</label><input id="mesure-' + i + '" type="number" inputmode="decimal" min="0.1" step="any" value="' +
+        ' (cm)' + (/mollet/i.test(champ.titre) ? ' · facultatif' : '') + '</label><input id="mesure-' + i + '" type="number" inputmode="decimal" min="0.1" step="any" value="' +
         esc(champ.valeur) + '"></div>';
     });
     html += '<button class="s" type="submit">Enregistrer les mensurations</button><p class="notes" role="status"></p></form>';
