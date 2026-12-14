@@ -912,6 +912,7 @@
           lab('Format', sel('phc-f', S.fmt, [['carrousel', 'Carrousel Instagram (4:5)'], ['story', 'Story (9:16)']])) +
           lab('Cadrage', sel('phc-c', S.cadre, [['remplir', 'Remplir le cadre'], ['entier', 'Photo entière (bords floutés)']])) +
           lab('Pose de la page mensurations', sel('phc-p', poseMes() || 'non', optsPoseMes())) +
+          '<div id="phc-mc"></div>' +
           '<button class="s" id="phc-repb" style="width:100%;margin:2px 0 8px;min-height:44px">' + (S.repOuv ? '✕ Fermer les repères' : '📍 Placer les repères sur la photo') + '</button><div id="phc-rep"></div>' +
           lab('Visage', sel('phc-x', S.flou, [['0', 'Visible'], ['1', 'Flouté (mosaïque)']])) +
           (S.flou === '1' ? lab('Taille du flou', sel('phc-z', S.taille, [['1', 'Normale'], ['1.35', 'Large (photo coupée aux genoux)']])) : '') +
@@ -968,7 +969,22 @@
       var s = box.querySelector('#phc-p'); if (!s) return;
       var cur = poseMes() || 'non';
       s.innerHTML = optsPoseMes().map(function (o) { return '<option value="' + esc(o[0]) + '"' + (cur === o[0] ? ' selected' : '') + '>' + esc(o[1]) + '</option>'; }).join('');
+      majCases();
       if (S.repOuv) reperes();
+    }
+    // Cases à cocher : mesures à afficher sur la page mensurations (mollets déjà exclus pour les femmes)
+    function majCases() {
+      var el = box.querySelector('#phc-mc'); if (!el) return;
+      var V = window.visuelsPhotos, G = S.liste ? groupes(S.liste) : [], ga = G.filter(function (g) { return g.date === S.a; })[0], gb = G.filter(function (g) { return g.date === S.b; })[0];
+      var ja = ga ? jalonDe(ga) : null, jb = gb ? jalonDe(gb) : null;
+      var L = V && V.mesuresPage && S.mes && ja != null && jb != null ? V.mesuresPage(S.mes, ja, jb) : [];
+      if (!L.length) { el.innerHTML = '<p class="lib" style="margin:0 0 8px">Mensurations à afficher : aucune renseignée aux deux semaines choisies.</p>'; return; }
+      S.masq = S.masq || {};
+      el.innerHTML = '<p class="lib" style="margin:0 0 4px"><b>Mensurations à afficher sur la page</b> (décoche celles à masquer)</p>' + L.map(function (r) {
+        var e = String(Math.abs(r.e)).replace('.', ',');
+        return '<label style="display:flex;align-items:center;gap:10px;min-height:40px"><input type="checkbox" data-mk="' + esc(r.k) + '"' + (S.masq[r.k] ? '' : ' checked') + ' style="width:22px;height:22px"><span>' + esc(r.lib) + ' <span class="lib">(' + (r.e > 0 ? '+' : r.e < 0 ? '−' : '') + e + ' cm)</span></span></label>';
+      }).join('');
+      Array.prototype.forEach.call(el.querySelectorAll('input[data-mk]'), function (c) { c.onchange = function () { S.masq[c.dataset.mk] = !c.checked; }; });
     }
     function reperes() {
       var el = box.querySelector('#phc-rep'); if (!el) return;
@@ -978,7 +994,7 @@
       el.innerHTML = '<p class="lib">Chargement de la photo…</p>';
       don(api, ref, ph.id).then(function (d) { return Promise.all([d, image(d)]); }).then(function (r) {
         if (!S.repOuv || !el.isConnected) return;
-        var P = lirePins(ph.id) || V.reperesDefaut(r[1]), n = 0;
+        var P = Object.assign({}, V.reperesDefaut(r[1]), lirePins(ph.id) || {}), n = 0;
         var pts = V.REPERES.map(function (d) {
           n++; var p = P[d[0]] || [0.5, 0.5];
           return '<div data-k="' + d[0] + '" style="position:absolute;left:' + (p[0] * 100) + '%;top:' + (p[1] * 100) + '%;width:30px;height:30px;margin:-15px 0 0 -15px;border-radius:50%;background:#0770f9;border:3px solid #fff;color:#fff;font:700 14px/24px sans-serif;text-align:center;touch-action:none;box-shadow:0 0 0 1px #000">' + n + '</div>';
@@ -1003,11 +1019,11 @@
     function pageMensurations(ga, gb, taille) {
       var V = window.visuelsPhotos, pose = poseMes(); S.note = '';
       if (!pose || !V || !V.pageMes) return Promise.resolve(null);
-      var ja = jalonDe(ga), jb = jalonDe(gb), lignes = ja == null || jb == null ? [] : V.mesuresPage(S.mes, ja, jb);
-      if (!lignes.length) { S.note = 'Page mensurations non créée : aucune mensuration renseignée pour les deux semaines choisies.'; return Promise.resolve(null); }
+      var ja = jalonDe(ga), jb = jalonDe(gb), lignes = ja == null || jb == null ? [] : V.mesuresPage(S.mes, ja, jb, S.masq || {});
+      if (!lignes.length) { S.note = 'Page mensurations non créée : aucune mensuration à afficher pour les deux semaines choisies (non renseignées, ou toutes décochées).'; return Promise.resolve(null); }
       var pa = ga.poses[pose], pb = gb.poses[pose];
       return Promise.all([don(api, ref, pa.id), don(api, ref, pb.id)]).then(function (d) { return Promise.all([image(d[0]), image(d[1])]); })
-        .then(function (im) { var pins = lirePins(pb.id) || V.reperesDefaut(im[1]); return S.flou === '1' ? Promise.all([flouter(im[0], taille), flouter(im[1], taille)]).then(function (f) { return [f, pins]; }) : [im, pins]; })
+        .then(function (im) { var pins = Object.assign({}, V.reperesDefaut(im[1]), lirePins(pb.id) || {}); return S.flou === '1' ? Promise.all([flouter(im[0], taille), flouter(im[1], taille)]).then(function (f) { return [f, pins]; }) : [im, pins]; })
         .then(function (r) {
           return { nom: 'Mensurations', c: V.pageMes({ titre: String(S.titre || '').trim(), sous: sousTitre(ga, gb), av: { img: r[0][0], date: ga.date, poids: ga.poids, sem: ja }, ap: { img: r[0][1], date: gb.date, poids: gb.poids, sem: jb }, cadre: S.cadre, lignes: lignes, pins: r[1] }) };
         }).catch(function () { S.note = 'Page mensurations non créée (erreur).'; return null; });
