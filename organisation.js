@@ -16,6 +16,7 @@
     general:['taches','notes','achats'],
     competition:['prepa','sac','inscriptions','depenses','echeances','notes_competition']
   };
+  const emojis = {taches:'✅',notes:'📝',achats:'🛒',prepa:'🎯',sac:'🎒',inscriptions:'📋',depenses:'💶',echeances:'⏰',notes_competition:'🗒️'};
   const argent = new Intl.NumberFormat('fr-FR',{style:'currency',currency:'EUR'});
   const euros = n => argent.format(n/100);
   const dateFr = s => new Intl.DateTimeFormat('fr-FR',{dateStyle:'long',timeZone:'UTC'}).format(new Date(s+'T12:00:00Z'));
@@ -44,13 +45,13 @@
       if(!racine.isConnected)return;
       const r=rubriques[type], liste=filtre();
       const vues=active ?
-        '<div class="org-vues"><button class="s" type="button" data-espace="general" aria-pressed="'+(espace==='general')+'">Mon organisation</button>'+
-        '<button class="s" type="button" data-espace="competition" aria-pressed="'+(espace==='competition')+'">Compétition</button></div>' : '';
-      const categories=sections[espace].map(k=>'<button class="s" type="button" data-categorie="'+k+'" aria-pressed="'+(type===k)+'">'+rubriques[k].nom+'</button>').join('');
-      racine.innerHTML='<header class="org-entete"><h1>'+ (espace==='competition'?'Compétition':'Organisation')+'</h1>'+
+        '<div class="org-vues"><button class="s" type="button" data-espace="general" aria-pressed="'+(espace==='general')+'">🗂️ Mon organisation</button>'+
+        '<button class="s" type="button" data-espace="competition" aria-pressed="'+(espace==='competition')+'">🏆 Compétition</button></div>' : '';
+      const categories=sections[espace].map(k=>'<button class="s" type="button" data-categorie="'+k+'" aria-pressed="'+(type===k)+'">'+emojis[k]+' '+rubriques[k].nom+'</button>').join('');
+      racine.innerHTML='<header class="org-entete"><h1>'+ (espace==='competition'?'🏆 Compétition':'🗂️ Organisation')+'</h1>'+
         '<button class="s" type="button" data-actualiser'+(attente||occupation?' disabled':'')+'>Actualiser</button></header>'+
         vues+'<p class="lib" role="status">'+esc(message || (attente?'Chargement…':''))+'</p>'+
-        (chargee ? '<div class="org-categories" aria-label="Rubriques">'+categories+'</div><h2>'+r.nom+'</h2>'+
+        (chargee ? '<div class="org-categories" aria-label="Rubriques">'+categories+'</div><h2>'+emojis[type]+' '+r.nom+'</h2>'+
         (type==='depenses'&&liste.length?budget(liste):'')+
         '<button class="p org-ajouter" type="button" data-ajout'+(attente||occupation?' disabled':'')+'>＋ '+r.ajout+'</button>'+
         (liste.length ? '<div class="org-liste">'+liste.map(carte).join('')+'</div>' : '<p class="lib">'+r.vide+'</p>') : '');
@@ -82,8 +83,8 @@
     }
     function budget(liste) {
       const t=liste.reduce((a,x)=>[a[0]+x.montant,a[1]+x.paye],[0,0]);
-      return '<dl class="card org-budget"><div><dt>Total</dt><dd>'+euros(t[0])+'</dd></div>'+
-        '<div><dt>Payé</dt><dd>'+euros(t[1])+'</dd></div><div><dt>À payer</dt><dd>'+euros(t[0]-t[1])+'</dd></div></dl>';
+      return '<dl class="card org-budget"><div><dt>💰 Total</dt><dd>'+euros(t[0])+'</dd></div>'+
+        '<div><dt>✅ Payé</dt><dd>'+euros(t[1])+'</dd></div><div><dt>⏳ À payer</dt><dd>'+euros(t[0]-t[1])+'</dd></div></dl>';
     }
     function carte(x) {
       const r=rubriques[x.type], faits=x.fait?1:0;
@@ -213,7 +214,8 @@
   style.textContent='.org h1,.org h2,.org h3{margin:0}.org h2{margin:14px 0 8px}.org h3{font-size:17px;overflow-wrap:anywhere}.org-entete,.org-item-tete{display:flex;align-items:center;justify-content:space-between;gap:12px}'+
     '.org button,.org-coach button{min-height:44px}.org button[aria-pressed=true]{color:var(--acc2);border-color:var(--acc);background:var(--slate)}.org-vues,.org-categories,.org-actions{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.org-vues button{flex:1}.org-ajouter{width:100%;margin-bottom:10px}'+
     '.org-item p{margin:8px 0}.org-item h3{flex:1;min-width:0}.org-note{white-space:pre-wrap;overflow-wrap:anywhere}.org-case{display:flex!important;align-items:center;gap:10px;min-height:44px}.org-case input{width:20px!important;height:20px;min-height:0!important;accent-color:var(--acc);flex:none}.org-budget{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.org-budget dt{color:var(--mut);font-size:13px}.org-budget dd{margin:4px 0 0;font-weight:800;overflow-wrap:anywhere}'+
-    '.org-dialogue{box-sizing:border-box;width:min(100%,520px);max-width:100%;margin:auto auto 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom));max-height:90dvh;overflow:auto;background:var(--card);color:var(--txt);border:1px solid var(--line);border-radius:18px 18px 0 0}.org-dialogue::backdrop{background:#000a}.org-dialogue label{display:block;margin:10px 0}.org-dialogue input:not([type=checkbox]),.org-dialogue textarea{box-sizing:border-box;width:100%;min-height:44px;margin-top:4px;padding:8px 10px;font-size:16px;color-scheme:dark}';
+    '.org-dialogue{box-sizing:border-box;width:min(100%,520px);max-width:100%;margin:auto auto 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom));max-height:90dvh;overflow:auto;background:var(--card);color:var(--txt);border:1px solid var(--line);border-radius:18px 18px 0 0}.org-dialogue::backdrop{background:#000a}.org-dialogue label{display:block;margin:10px 0}.org-dialogue input:not([type=checkbox]),.org-dialogue textarea{box-sizing:border-box;width:100%;min-height:44px;margin-top:4px;padding:8px 10px;font-size:16px;color-scheme:dark}'+
+    '.org-vues,.org-categories{flex-direction:column;flex-wrap:nowrap}.org-vues button,.org-categories button{width:100%;flex:none;text-align:left;font-weight:700}.org-budget{grid-template-columns:1fr}.org-budget>div{display:flex;justify-content:space-between;align-items:baseline;gap:12px}';
   document.head.append(style);
   window.NK_ORGANISATION={ouvrir,lierCoach};
 })();
