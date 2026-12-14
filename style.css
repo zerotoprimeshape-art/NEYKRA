@@ -97,8 +97,8 @@ nav#tabs button .ic{display:block;font-size:19px;line-height:1.1;margin-bottom:2
 .aj-action>span:last-child{font-size:24px;color:var(--acc2)}
 .aj-action small{display:block;color:var(--mut);margin-top:3px}
 .aj-action:focus-visible{outline:2px solid var(--acc2);outline-offset:2px}
-.logo-client{position:relative;width:150px;height:35px;display:block;flex:none;overflow:hidden}
-.logo-client img{position:absolute;top:-15px;left:-22px;width:194px;height:65px;transform:none;mix-blend-mode:screen;filter:brightness(1.9) contrast(1.3)}/*nk-net2*/
+.logo-client{position:relative;width:124px;height:29px;display:block;flex:none;overflow:hidden}
+.logo-client img{position:absolute;top:-12px;left:-19px;width:162px;height:54px;transform:none;mix-blend-mode:screen}/*nk-net3*/
 #top:has(.logo-client){isolation:isolate;top:env(safe-area-inset-top)}
 #top:has(.logo-client) #sync{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 body:has(.signature-client){display:flex;flex-direction:column}
