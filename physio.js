@@ -135,7 +135,6 @@
         G.items.map(function (x) { return champ(x.c, x.i, j, d, esc); }).join('') + '</details>';
     });
     if (!groupes.length) h += '<div class="vide">Aucun suivi actif pour le moment. Ton coach les ajoutera ici.</div>';
-    h += blocDocs(esc);
     h += '<p class="ph-note">Ce suivi est déclaratif : il sert à garder une trace de ce que tu notes. Les cases grisées sont calculées automatiquement. Les suivis affichés sont ceux choisis par ton coach.</p>' +
       '<p class="ph-sante">Une valeur qui t’inquiète, un symptôme inhabituel ou une question sur un traitement : parles-en à un professionnel de santé. L’application et ton coach ne remplacent pas un avis médical.</p>';
     v.innerHTML = h;
@@ -168,7 +167,7 @@
       .catch(function () { P.docEtat = 'erreur'; majDocs(esc, api); });
   }
   function majDocs(esc, api) {
-    var el = document.querySelector('#ph-doc'); if (!el || !actif()) return;
+    var el = document.querySelector('#ph-doc'); if (!el || (!actif() && !actifP())) return;
     var tmp = document.createElement('div'); tmp.innerHTML = blocDocs(esc);
     el.innerHTML = tmp.firstChild.innerHTML; liaisonDocs(esc, api);
   }
@@ -335,6 +334,7 @@
     if (d.absent) { v.innerHTML = '<div class="vide">Ce suivi n’est pas activé sur ton classeur.</div>'; return; }
     var h = '<div class="tk-tete"><div><h1>Protocole</h1><h2>' + esc(d.sous || 'Journal déclaratif') + '</h2></div></div>' +
       '<div class="pr-bar"><button class="s" id="pr-copie">📋 Copier pour mon médecin</button><button class="s" id="pr-vides">' + (Q.vides ? 'Masquer' : 'Afficher') + ' les semaines vides</button></div>';
+    h += blocDocs(esc);
     var n = 0;
     d.lignes.forEach(function (l, k) {
       var g = lignesSemaine(d, l), cur = l.s === d.sem;
@@ -350,6 +350,12 @@
     h += '<p class="ph-note">Journal déclaratif en lecture seule, alimenté par ton classeur. Il peut être partagé avec ton médecin.</p>' +
       '<p class="ph-sante">Une valeur qui t’inquiète, un symptôme inhabituel ou une question sur un traitement : parles-en à un professionnel de santé. L’application et ton coach ne remplacent pas un avis médical.</p>';
     v.innerHTML = h;
+    var dd = v.querySelector('#ph-doc');
+    if (dd) {
+      dd.ontoggle = function () { P.docOuvert = dd.open; if (dd.open) chargerDocs(esc, api); };
+      liaisonDocs(esc, api);
+      if (P.docOuvert) chargerDocs(esc, api);
+    }
     var cp = v.querySelector('#pr-copie'); if (cp) cp.onclick = function () { copierP(d); };
     var vi = v.querySelector('#pr-vides'); if (vi) vi.onclick = function () { Q.vides = !Q.vides; dessinerP(null, esc, api); };
     var cu = v.querySelector('.pr-w.cur'); if (cu && !Q.defile) { Q.defile = 1; setTimeout(function () { try { cu.scrollIntoView({ block: 'start' }); } catch (e) {} }, 50); }
