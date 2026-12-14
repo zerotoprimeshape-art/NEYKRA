@@ -186,14 +186,18 @@
   function bdEcrire(k, v) { return bd().then(function (d) { return new Promise(function (ok) { var t = d.transaction('p', 'readwrite'); t.objectStore('p').put(v, k); t.oncomplete = ok; t.onerror = ok; }); }).catch(function () {}); }
   function bdSuppr(k) { return bd().then(function (d) { return new Promise(function (ok) { var t = d.transaction('p', 'readwrite'); t.objectStore('p').delete(k); t.oncomplete = ok; t.onerror = ok; }); }).catch(function () {}); }
 
-  var file = Promise.resolve();
+  var enCours = 0, attente = [];
+  function limiter(fn) {
+    return new Promise(function (ok, ko) {
+      var go = function () { enCours++; fn().then(ok, ko).then(function () { enCours--; var n = attente.shift(); if (n) n(); }); };
+      if (enCours < 3) go(); else attente.push(go);
+    });
+  }
   function donnee(id) {
     var cle = P.scope && P.scope + ':' + id;
     return (cle ? bdLire(cle) : Promise.resolve(null)).then(function (d) {
       if (d) return d;
-      var p = file.then(function () { return R.api({ a: 'photo_donnee', id: id }); }).then(function (r) { if (cle) bdEcrire(cle, r.data); return r.data; });
-      file = p.catch(function () {});
-      return p;
+      return limiter(function () { return R.api({ a: 'photo_donnee', id: id }); }).then(function (r) { if (cle) bdEcrire(cle, r.data); return r.data; });
     });
   }
   function image(src) { return new Promise(function (ok, ko) { var i = new Image(); i.onload = function () { ok(i); }; i.onerror = function () { ko(new Error('image')); }; i.src = src; }); }
@@ -486,7 +490,13 @@
   }
   function miniatures() {
     var imgs = R.v.querySelectorAll('img[data-id]');
-    var charge = function (img) { miniature(img.dataset.id).then(function (s) { img.src = s; }).catch(function () {}); };
+    P.th = P.th || {}; P.vol = P.vol || {};
+    var charge = function (img) {
+      var id = img.dataset.id;
+      var p = P.vol[id] || (P.vol[id] = miniature(id).then(function (s) { P.th[id] = s; delete P.vol[id]; return s; }, function (e) { delete P.vol[id]; throw e; }));
+      p.then(function (s) { img.src = s; }).catch(function () {});
+    };
+    imgs = Array.prototype.filter.call(imgs, function (i) { var m = P.th[i.dataset.id]; if (m) { i.src = m; return false; } return true; });
     if (!('IntersectionObserver' in window)) { imgs.forEach(charge); return; }
     var io = new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting) { io.unobserve(e.target); charge(e.target); } }); }, { rootMargin: '200px' });
     imgs.forEach(function (i) { io.observe(i); });
@@ -524,6 +534,21 @@
       '<button type="button" class="p" id="ph-s0-ok" style="width:100%;margin-top:10px"' + (S0.occ ? ' disabled' : '') + '>Enregistrer mes mensurations S0</button>' +
       '<p class="notes" id="ph-s0-m" role="status">' + esc(S0.msg || '') + '</p>';
   }
+  /* Met à jour seulement le menu S0 (sans redessiner tout l'écran Photos : les images ne clignotent plus). */
+  function s0Lier(d0) {
+    Array.prototype.forEach.call(d0.querySelectorAll('input[data-s0]'), function (inp) {
+      inp.oninput = function () { if (P.s0) { P.s0.v = P.s0.v || {}; P.s0.v[+inp.dataset.s0] = inp.value; } };
+      inp.onblur = function () { if (P.redessiner) { P.redessiner = false; setTimeout(function () { if (actif()) dessiner(); }, 80); } };
+    });
+    var ok = d0.querySelector('#ph-s0-ok'); if (ok) ok.onclick = s0Enregistrer;
+  }
+  function majS0() {
+    var d0 = document.getElementById('ph-s0'); if (!d0) return;
+    var ae = document.activeElement; if (ae && ae.getAttribute && ae.getAttribute('data-s0') !== null && d0.contains(ae)) return;
+    var ex = d0.querySelector('.s0-corps'); if (ex) ex.remove();
+    if (!d0.open) return;
+    var w = document.createElement('div'); w.className = 's0-corps'; w.innerHTML = s0Html(R.esc); d0.appendChild(w); s0Lier(d0);
+  }
   function s0Charger() {
     if (P.s0 || P.s0occ) return;
     P.s0occ = true; P.s0err = '';
@@ -531,7 +556,7 @@
       if (r && r.ok) P.s0 = { champs: r.champs, sexe: r.sexe, v: {} };
       else P.s0err = r && r.err === 'PROFIL' ? 'Ton profil (homme/femme) n’est pas encore renseigné : demande à ton coach.' : 'Mensurations indisponibles pour le moment.';
     }).catch(function () { P.s0err = 'Mensurations indisponibles pour le moment.'; })
-      .finally(function () { P.s0occ = false; if (actif()) dessiner(); });
+      .finally(function () { P.s0occ = false; if (actif()) majS0(); });
   }
   function s0Enregistrer() {
     var S0 = P.s0; if (!S0 || S0.occ) return;
@@ -598,7 +623,7 @@
       (!samediDepot ? '<p class="notes" role="status">' + (R.chargeDate ? 'Chargement du jalon…' :
         (R.semaine ? 'Date du bilan indisponible. Rouvre Photos pour réessayer.' : 'Les dépôts reprennent à l’ouverture de la prochaine semaine.')) + '</p>' : '') +
       '<div class="ph-ups">' + POSES.map(function (p) { return '<label class="ph-up' + (okP(p[0]) ? ' ok' : '') + '">' + (okP(p[0]) ? '✓ ' : '＋ ') + esc(p[1]) + '<input type="file" accept="image/*" data-pose="' + p[0] + '" style="display:none"' + (P.occupe || !samediDepot ? ' disabled' : '') + '></label>'; }).join('') + '</div><p class="ph-msg">' + esc(P.msg) + '</p></div>';
-    h += '<details class="card" id="ph-s0"' + (P.s0open ? ' open' : '') + '><summary style="font-weight:700;cursor:pointer;min-height:24px">📏 Semaine 0 · mes mensurations</summary>' + (P.s0open ? s0Html(esc) : '') + '</details>';
+    h += '<details class="card" id="ph-s0"' + (P.s0open ? ' open' : '') + '><summary style="font-weight:700;cursor:pointer;min-height:24px">📏 Semaine 0 · mes mensurations</summary>' + (P.s0open ? '<div class="s0-corps">' + s0Html(esc) + '</div>' : '') + '</details>';
     h += '<div class="card"><h2>🖼️ Mes photos</h2>';
     JALONS.forEach(function (sem) {
       if (R.semaine !== sem) return;
@@ -664,12 +689,8 @@
     };
     var d0 = $('#ph-s0');
     if (d0) {
-      d0.addEventListener('toggle', function () { P.s0open = d0.open; if (d0.open) { if (P.s0) dessiner(); else { s0Charger(); dessiner(); } } });
-      Array.prototype.forEach.call(d0.querySelectorAll('input[data-s0]'), function (inp) {
-        inp.oninput = function () { if (P.s0) { P.s0.v = P.s0.v || {}; P.s0.v[+inp.dataset.s0] = inp.value; } };
-        inp.onblur = function () { if (P.redessiner) { P.redessiner = false; setTimeout(function () { if (actif()) dessiner(); }, 80); } };
-      });
-      if ($('#ph-s0-ok')) $('#ph-s0-ok').onclick = s0Enregistrer;
+      d0.addEventListener('toggle', function () { P.s0open = d0.open; if (!d0.open) return; if (!d0.querySelector('.s0-corps')) majS0(); if (!P.s0) s0Charger(); });
+      s0Lier(d0);
     }
     if (R.ancre) {
       var ancre = v.querySelector('#' + R.ancre);
