@@ -516,10 +516,10 @@
     var S0 = P.s0;
     if (!S0) return '<p class="notes">' + esc(P.s0err || 'Chargement…') + '</p>';
     S0.v = S0.v || {};
-    return '<p class="notes">Mesure en centimètres, toujours du même côté et au même endroit, sans serrer le mètre. Tu peux laisser une case vide.</p>' +
+    return '<p class="notes">Mesure en centimètres, toujours du même côté et au même endroit, sans serrer le mètre.</p>' +
       S0.champs.map(function (c, k) {
         var val = S0.v[k] !== undefined ? S0.v[k] : (c.valeur === '' ? '' : String(c.valeur).replace('.', ','));
-        return '<label class="log-choix"><span>' + esc(c.titre) + ' (cm)</span><input inputmode="decimal" autocomplete="off" data-s0="' + k + '" value="' + esc(val) + '"></label>';
+        return '<label class="log-choix"><span>' + esc(c.titre) + ' (cm)' + (c.opt ? ' · facultatif' : '') + '</span><input inputmode="decimal" autocomplete="off" data-s0="' + k + '" value="' + esc(val) + '"></label>';
       }).join('') +
       '<button type="button" class="p" id="ph-s0-ok" style="width:100%;margin-top:10px"' + (S0.occ ? ' disabled' : '') + '>Enregistrer mes mensurations S0</button>' +
       '<p class="notes" id="ph-s0-m" role="status">' + esc(S0.msg || '') + '</p>';
