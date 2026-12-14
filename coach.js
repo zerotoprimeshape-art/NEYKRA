@@ -795,19 +795,92 @@
     function galerie() {
       var V = window.visuelsPhotos;
       if (!S.liste || !V) return '';
-      return '<section aria-label="Photos de progression"><h2>Photos de progression</h2>' + [0].concat(V.jalons).map(function (sem) {
-        var poses = V.photosJalon(S.liste, sem);
-        return '<section class="ph-jalon" data-coach-jalon="' + sem + '"><h3>Semaine ' + sem + '</h3><p class="notes">' +
-          esc(V.avancement(S.liste, sem)) + '</p><div class="ph-grid ph-coach-grid">' + POSES.map(function (p) {
+      var m = S.mes && Array.isArray(S.mes.jalons) && Array.isArray(S.mes.lignes) ? S.mes : null;
+      var sems = [0].concat(V.jalons), dernier = -1;
+      sems.forEach(function (sem) { if (Object.keys(V.photosJalon(S.liste, sem)).length) dernier = sem; });
+      function colDe(sem) { return m ? m.jalons.indexOf(sem) : -1; }
+      function aDesMesures(sem) { var c = colDe(sem); return c >= 0 && m.lignes.some(function (l) { return l.v[c] != null; }); }
+      function precedente(sem) { for (var k = sems.indexOf(sem) - 1; k >= 0; k--) if (aDesMesures(sems[k])) return sems[k]; return null; }
+      var blocs = sems.map(function (sem) {
+        var poses = V.photosJalon(S.liste, sem), cles = Object.keys(poses), col = colDe(sem), prec = precedente(sem), cp = prec == null ? -1 : colDe(prec);
+        var dates = cles.map(function (k) { return poses[k].date; }).filter(function (d) { return /^\d{4}-\d{2}-\d{2}$/.test(d || ''); }).sort();
+        var date = dates.length ? dates[dates.length - 1] : '';
+        var sam = date && new Date(date + 'T12:00:00Z').getUTCDay() === 6;
+        var libDate = date ? (sam ? 'Sam. ' : '') + dc(date) : '';
+        var lignes = col >= 0 ? m.lignes.filter(function (l) { return l.v[col] != null; }) : [];
+        var poidsTxt = '', chips = lignes.map(function (l) {
+          var estPoids = /^poids/i.test(l.l), x = l.v[col];
+          var d = (cp >= 0 && l.v[cp] != null) ? Math.round((x - l.v[cp]) * 10) / 10 : null;
+          if (estPoids && !poidsTxt) poidsTxt = kg(x) + ' kg';
+          return '<span style="white-space:nowrap"><b>' + esc(l.l) + '</b> ' + kg(x) + (estPoids ? ' kg' : ' cm') +
+            (d == null ? '' : ' <small style="opacity:.8">(' + (d > 0 ? '+' : d < 0 ? '−' : '±') + kg(Math.abs(d)) + ')</small>') + '</span>';
+        });
+        if (!poidsTxt) {
+          var pp = cles.map(function (k) { return poses[k].poids; }).filter(function (x) { return x != null; })[0];
+          if (pp != null) { poidsTxt = kg(pp) + ' kg'; chips.unshift('<span style="white-space:nowrap"><b>Poids</b> ' + kg(pp) + ' kg</span>'); }
+        }
+        var ouvert = S.ouv && S.ouv[sem] !== undefined ? S.ouv[sem] : sem === dernier;
+        var titre = 'Semaine ' + sem + (libDate ? ' · ' + libDate : '') + (poidsTxt ? ' · ' + poidsTxt : '') + (cles.length ? '' : ' · aucune photo');
+        var h = '<details class="ph-jalon ph-sem" data-coach-jalon="' + sem + '" data-sem="' + sem + '"' + (ouvert ? ' open' : '') + '>' +
+          '<summary style="font-weight:700;cursor:pointer;min-height:28px;font-size:16px">' + esc(titre) + '</summary>' +
+          (chips.length ? '<div style="display:flex;flex-wrap:wrap;gap:6px 16px;margin:10px 0 4px;font-size:14px">' + chips.join('') + '</div>' +
+            (prec != null ? '<p class="notes" style="margin:0 0 8px">Entre parenthèses : écart avec la séance photo précédente (S' + prec + ').</p>' : '') :
+            '<p class="notes">Mensurations non renseignées.</p>') +
+          (cles.length < POSES.length ? '<p class="notes" style="margin:0 0 8px">' + esc(V.avancement(S.liste, sem)) + '</p>' : '') +
+          '<div class="ph-grid ph-coach-grid">' + POSES.map(function (p) {
             var photo = poses[p[0]];
             if (!photo) return '<figure><div class="ph-vide">Pose manquante</div><figcaption>' + esc(p[1]) + '</figcaption></figure>';
-            var datePrise = /^\d{4}-\d{2}-\d{2}$/.test(photo.datePrise || '') ? 'Prise le ' + dc(photo.datePrise) : 'Date de prise inconnue';
-            var dateSuivi = /^\d{4}-\d{2}-\d{2}$/.test(photo.date || '') ? '<small>Suivi du ' + esc(dc(photo.date)) + '</small>' : '';
-            return '<figure><img class="ph-th" data-coach-pose="' + esc(photo.id) + '" alt="' + esc(p[1] + ' · S' + sem) + '">' +
-              '<figcaption>' + esc(p[1]) + '<small>' + esc(datePrise) + '</small>' + dateSuivi + '</figcaption></figure>';
-          }).join('') + '</div><details><summary>Mensurations et écarts S' + sem + '</summary>' +
-          (V.mensurationsJalon(esc, S.mes, sem) || '<p class="notes">Mensurations indisponibles pour le moment.</p>') + '</details></section>';
-      }).join('') + '</section>';
+            var datePrise = /^\d{4}-\d{2}-\d{2}$/.test(photo.datePrise || '') ? '<small>Prise le ' + esc(dc(photo.datePrise)) + '</small>' : '';
+            return '<figure><img class="ph-th" style="cursor:zoom-in" data-coach-pose="' + esc(photo.id) + '" data-pose="' + esc(p[0]) + '" data-cap="' + esc(p[1] + ' · S' + sem + (libDate ? ' · ' + libDate : '')) + '" alt="' + esc(p[1] + ' · S' + sem) + '">' +
+              '<figcaption>' + esc(p[1]) + datePrise + '</figcaption></figure>';
+          }).join('') + '</div></details>';
+        return h;
+      });
+      return '<section aria-label="Photos de progression"><h2>Photos de progression</h2>' + blocs.reverse().join('') + '</section>';
+    }
+    /* Visionneuse plein écran : zoom (pincer, double-toucher, molette), déplacement, passage à la même pose d'une autre séance. */
+    function visionneuse(img) {
+      var pose = img.dataset.pose, tous = Array.prototype.slice.call(box.querySelectorAll('img[data-coach-pose][data-pose="' + pose + '"]'));
+      var i = tous.indexOf(img), sc = 1, tx = 0, ty = 0, pts = {}, d0 = 0, sc0 = 1, tap = 0;
+      var ov = document.createElement('div'); ov.id = 'phc-vz';
+      ov.style.cssText = 'position:fixed;inset:0;z-index:1000;background:#000;display:flex;flex-direction:column;touch-action:none';
+      ov.innerHTML = '<div style="display:flex;align-items:center;gap:8px;padding:10px 12px;padding-top:calc(10px + env(safe-area-inset-top));color:#fff;font-size:15px"><button type="button" data-v="p" aria-label="Séance plus ancienne" style="min-width:44px;min-height:44px;font-size:22px;background:#222;color:#fff;border:0;border-radius:10px">‹</button><span id="phc-vc" style="flex:1;text-align:center"></span><button type="button" data-v="n" aria-label="Séance plus récente" style="min-width:44px;min-height:44px;font-size:22px;background:#222;color:#fff;border:0;border-radius:10px">›</button><button type="button" data-v="x" aria-label="Fermer" style="min-width:44px;min-height:44px;font-size:20px;background:#222;color:#fff;border:0;border-radius:10px">✕</button></div>' +
+        '<div id="phc-vs" style="flex:1;overflow:hidden;display:flex;align-items:center;justify-content:center;touch-action:none"><img id="phc-vi" alt="" draggable="false" style="max-width:100%;max-height:100%;object-fit:contain;transform-origin:center;user-select:none;-webkit-user-select:none;-webkit-user-drag:none;will-change:transform"></div>';
+      document.body.appendChild(ov); var prevOv = document.body.style.overflow; document.body.style.overflow = 'hidden';
+      var im = ov.querySelector('#phc-vi'), st = ov.querySelector('#phc-vs');
+      function ap() { im.style.transform = 'translate(' + tx + 'px,' + ty + 'px) scale(' + sc + ')'; }
+      function reset() { sc = 1; tx = 0; ty = 0; ap(); }
+      function montrer() {
+        var cur = tous[i]; reset(); ov.querySelector('#phc-vc').textContent = cur.dataset.cap || '';
+        ov.querySelector('[data-v="p"]').disabled = i >= tous.length - 1; ov.querySelector('[data-v="n"]').disabled = i <= 0;
+        im.removeAttribute('src');
+        don(api, ref, cur.dataset.coachPose).then(function (src) { if (tous[i] === cur && ov.isConnected) im.src = src; }).catch(function () { ov.querySelector('#phc-vc').textContent += ' · Chargement impossible'; });
+      }
+      function fermer() { document.body.style.overflow = prevOv; document.removeEventListener('keydown', cle); ov.remove(); }
+      function cle(e) { if (e.key === 'Escape') fermer(); else if (e.key === 'ArrowLeft' && i < tous.length - 1) { i++; montrer(); } else if (e.key === 'ArrowRight' && i > 0) { i--; montrer(); } }
+      document.addEventListener('keydown', cle);
+      ov.addEventListener('click', function (e) {
+        var b = e.target.closest && e.target.closest('[data-v]'); if (!b) return;
+        if (b.dataset.v === 'x') fermer(); else if (b.dataset.v === 'p' && i < tous.length - 1) { i++; montrer(); } else if (b.dataset.v === 'n' && i > 0) { i--; montrer(); }
+      });
+      st.addEventListener('pointerdown', function (e) {
+        try { st.setPointerCapture(e.pointerId); } catch (x) {}
+        pts[e.pointerId] = { x: e.clientX, y: e.clientY };
+        var a = Object.keys(pts).map(function (k) { return pts[k]; });
+        if (a.length === 2) { d0 = Math.hypot(a[0].x - a[1].x, a[0].y - a[1].y) || 1; sc0 = sc; }
+        else { var t = Date.now(); if (t - tap < 300) { if (sc > 1.05) reset(); else { sc = 2.5; ap(); } } tap = t; }
+      });
+      st.addEventListener('pointermove', function (e) {
+        var p = pts[e.pointerId]; if (!p) return;
+        var dx = e.clientX - p.x, dy = e.clientY - p.y; p.x = e.clientX; p.y = e.clientY;
+        var a = Object.keys(pts).map(function (k) { return pts[k]; });
+        if (a.length === 2) { sc = Math.min(6, Math.max(1, sc0 * (Math.hypot(a[0].x - a[1].x, a[0].y - a[1].y) / d0))); ap(); }
+        else if (sc > 1) { tx += dx; ty += dy; ap(); }
+      });
+      function fin(e) { delete pts[e.pointerId]; if (sc < 1.02) reset(); }
+      st.addEventListener('pointerup', fin); st.addEventListener('pointercancel', fin);
+      st.addEventListener('wheel', function (e) { e.preventDefault(); sc = Math.min(6, Math.max(1, sc * (e.deltaY < 0 ? 1.15 : 0.87))); if (sc === 1) { tx = 0; ty = 0; } ap(); }, { passive: false });
+      montrer();
     }
     function chargerGalerie() {
       var photos = box.querySelectorAll('img[data-coach-pose]');
@@ -854,6 +927,10 @@
       });
       if (observateurGalerie) observateurGalerie.disconnect();
       observateurGalerie = chargerGalerie();
+      Array.prototype.forEach.call(box.querySelectorAll('details.ph-sem'), function (d) {
+        d.addEventListener('toggle', function () { S.ouv = S.ouv || {}; S.ouv[d.dataset.sem] = d.open; });
+      });
+      if (!box.__vz) { box.__vz = true; box.addEventListener('click', function (e) { var im = e.target.closest && e.target.closest('img[data-coach-pose]'); if (im) visionneuse(im); }); }
       var $ = function (s) { return box.querySelector(s); };
       if ($('#phc-a')) {
         $('#phc-a').onchange = function () { S.a = this.value; apercu(); };
