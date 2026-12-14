@@ -79,6 +79,7 @@
     var raw = d.v[j][i], id = 'ph-' + c.c, nom = titre(c);
     var u = c.u ? '<span class="ph-u">' + esc(c.u) + '</span>' : '';
     if (c.l) return '<div class="ph-l ro"><div class="ph-n">' + esc(nom) + '</div><div class="ph-val">' + esc(d.a[j][i] || '—') + '</div></div>';
+    if (/ · site$/i.test(c.t) && raw != null && String(raw).trim() !== '') return '<div class="ph-l ro"><div class="ph-n">' + esc(nom.replace(/ · site$/i, '')) + ' · site du jour</div><div class="ph-val">' + esc(raw) + '</div></div>';
     var ko = P.pend[j + '|' + c.c] != null ? ' ko' : '';
     var attr = ' id="' + id + '" data-c="' + c.c + '"';
     var h = '<div class="ph-l' + ko + '" data-ligne="' + c.c + '"><label class="ph-n" for="' + id + '">' + esc(nom) + u + '</label>';
