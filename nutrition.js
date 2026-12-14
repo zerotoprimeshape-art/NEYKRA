@@ -4,7 +4,7 @@
   var style = document.createElement('style');
   style.textContent =
     '.nt-macros{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;margin:8px 0 10px}.nt-macro{display:grid;align-content:center;justify-items:center;gap:3px;min-width:0;min-height:53px;padding:4px 1px;border:1px solid var(--line);border-top:2px solid var(--nt-accent);border-radius:8px;background:var(--card2);font-variant-numeric:tabular-nums}.nt-macro span{font-size:clamp(9px,2.4vw,12px);color:var(--nt-accent)}.nt-macro b{font-size:clamp(12px,3.8vw,19px);color:var(--txt);line-height:1}.nt-macro small{color:var(--acc2);font-size:clamp(9px,2.6vw,13px);line-height:1}.nt-items{display:flex;flex-wrap:wrap;justify-content:flex-end;column-gap:7px;row-gap:2px;font-size:12px;line-height:1.4}.nt-items span{color:var(--nt-accent);white-space:nowrap}.nt-kcal{--nt-accent:#ffe9a9}.nt-p{--nt-accent:#fac9c9}.nt-g{--nt-accent:#b6e2d3}.nt-l{--nt-accent:#d8c9f1}.nt-f{--nt-accent:#cde3c3}' +
-    '.nt-group{border:1px solid var(--nt-groupe);border-left-width:3px;border-radius:12px;background:var(--card);margin:8px 0}.nt-group>summary{cursor:pointer;min-height:44px;padding:12px;color:var(--txt);font-weight:800}.nt-micro-body{padding:0 12px}.nt-line{padding:9px 0;border-top:1px solid var(--line)}.nt-line-main,.nt-line-info{display:flex;justify-content:space-between;align-items:baseline;gap:8px}.nt-line-main b{flex:none;text-align:right;font-variant-numeric:tabular-nums}.nt-line-info{margin-top:5px;color:var(--mut);font-size:12px}.nt-line-info strong{color:var(--nt-resultat);flex:none}.nt-progress{height:7px;margin-top:6px;border-radius:8px;background:var(--card2);overflow:hidden}.nt-progress i{height:100%;display:block;background:var(--nt-resultat)}.nt-green{--nt-resultat:#48c887}.nt-orange{--nt-resultat:#efa854}.nt-red{--nt-resultat:#f4867e}.nt-neutral{--nt-resultat:var(--mut)}' +
+    '.nt-group{border:1px solid var(--nt-groupe);border-left-width:3px;border-radius:12px;background:var(--card);margin:8px 0}.nt-group>summary{cursor:pointer;min-height:44px;padding:12px;color:var(--txt);font-weight:800}.nt-micro-body{padding:0 12px}.nt-line{padding:9px 0;border-top:1px solid var(--line)}.nt-line-main,.nt-line-info{display:flex;justify-content:space-between;align-items:baseline;gap:8px}.nt-line-main b{flex:none;text-align:right;font-variant-numeric:tabular-nums;color:var(--nt-resultat,inherit)}.nt-line-info{margin-top:5px;color:var(--mut);font-size:12px}.nt-line-info strong{color:var(--nt-resultat);flex:none}.nt-progress{height:7px;margin-top:6px;border-radius:8px;background:var(--card2);overflow:hidden}.nt-progress i{height:100%;display:block;background:var(--nt-resultat)}.nt-green{--nt-resultat:#48c887}.nt-orange{--nt-resultat:#efa854}.nt-red{--nt-resultat:#f4867e}.nt-neutral{--nt-resultat:var(--mut)}' +
     '.rp-validee{color:#8fbdff;font-weight:800;display:block;font-size:12px}.rp-validation label{display:flex;align-items:center;gap:8px;min-height:40px}.rp-validation input{accent-color:#4c9be8;flex:none;width:19px;height:19px}';
   document.head.appendChild(style);
 
@@ -106,7 +106,7 @@
       }).join('')+'</section>';
   }
   function classification(l, v, pct, ref, identique) {
-    if (l.partiel || v == null || pct == null) return 'neutral';
+    if (v == null || pct == null) return 'neutral';
     var c = l.c || (identique && ref?.c);
     if (['green','orange','red'].includes(c)) return c;
     var limite = /\b(?:MAX|plafond)\s*([\d.,]+)/i.exec(ref?.n || l.nom);
