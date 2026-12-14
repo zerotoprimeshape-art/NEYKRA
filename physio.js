@@ -167,7 +167,7 @@
       .catch(function () { P.docEtat = 'erreur'; majDocs(esc, api); });
   }
   function majDocs(esc, api) {
-    var el = document.querySelector('#ph-doc'); if (!el || (!actif() && !actifP())) return;
+    var el = document.querySelector('#ph-doc'); if (!el || (!actif() && !actifP() && !actifO())) return;
     var tmp = document.createElement('div'); tmp.innerHTML = blocDocs(esc);
     el.innerHTML = tmp.firstChild.innerHTML; liaisonDocs(esc, api);
   }
@@ -334,7 +334,6 @@
     if (d.absent) { v.innerHTML = '<div class="vide">Ce suivi n’est pas activé sur ton classeur.</div>'; return; }
     var h = '<div class="tk-tete"><div><h1>Protocole</h1><h2>' + esc(d.sous || 'Journal déclaratif') + '</h2></div></div>' +
       '<div class="pr-bar"><button class="s" id="pr-copie">📋 Copier pour mon médecin</button><button class="s" id="pr-vides">' + (Q.vides ? 'Masquer' : 'Afficher') + ' les semaines vides</button></div>';
-    h += blocDocs(esc);
     var n = 0;
     d.lignes.forEach(function (l, k) {
       var g = lignesSemaine(d, l), cur = l.s === d.sem;
@@ -425,7 +424,7 @@
     if (d.absent) { v.innerHTML = '<div class="vide">Ce suivi n’est pas activé sur ton classeur.</div>'; return; }
     if (A.imp) { v.innerHTML = vueImport(d, esc); liaisonImport(v, d, esc, api); return; }
     var h = '<div class="tk-tete"><div><h1>Santé</h1><h2>Bilans sanguins</h2></div></div>' +
-      '<div class="sa-bar"><button class="s" id="sa-imp">📄 Importer un bilan (PDF)</button><input type="file" id="sa-file" accept="application/pdf" hidden></div>';
+      '<div class="sa-bar"><button class="s" id="sa-imp">📄 Importer un bilan (PDF ou captures)</button><input type="file" id="sa-file" accept="application/pdf,image/*" multiple hidden></div>';
     var bil = d.bil || [];
     if (!bil.length) h += '<div class="vide">Aucun bilan renseigné dans ton classeur pour le moment.</div>';
     else {
@@ -460,7 +459,7 @@
     if (zm) zm.onclick = function () { zz(-2); };
     if (zp) zp.onclick = function () { zz(2); };
     var bi = v.querySelector('#sa-imp'), fi = v.querySelector('#sa-file');
-    if (bi && fi) { bi.onclick = function () { fi.click(); }; fi.onchange = function () { if (fi.files && fi.files[0]) lancerImport(fi.files[0], esc, api); }; }
+    if (bi && fi) { bi.onclick = function () { fi.click(); }; fi.onchange = function () { if (fi.files && fi.files[0]) { var fl = Array.prototype.slice.call(fi.files); fi.value = ''; lancerImport(fl, esc, api); } }; }
   }
   function montrerSante() {
     var b = document.querySelector('#tabs [data-t="sante"]');
@@ -577,10 +576,10 @@
   }
   function vueImport(d, esc) {
     var I = A.imp, h = '<div class="tk-tete"><div><h1>Santé</h1><h2>Importer un bilan</h2></div></div>';
-    if (I.lecture) return h + '<div class="vide">Lecture du PDF…</div>';
+    if (I.lecture) return h + '<div class="vide">' + esc(I.txt || 'Lecture…') + '</div>';
     if (I.erreur) return h + '<div class="pause">' + esc(I.erreur) + '</div><div class="sa-bar"><button class="s" id="im-ann">Retour</button></div>';
     var tous = d.tous || [];
-    h += '<p class="ph-note">Le PDF est lu sur ton téléphone. Seules les valeurs cochées sont envoyées à ton classeur, et rien ne s’écrit avant ta validation. Vérifie chaque ligne.</p>';
+    h += '<p class="ph-note">Le document est lu sur ton téléphone. Seules les valeurs cochées sont envoyées à ton classeur, et rien ne s’écrit avant ta validation. Vérifie chaque ligne.</p>';
     h += '<div class="card"><label class="ph-aide">Date du prélèvement</label><input type="date" id="im-date" value="' + esc(I.date) + '" style="width:100%;margin-bottom:10px">' +
       '<label class="ph-aide">Bilan (jalon)</label><select id="im-j" style="width:100%">' + (d.jal || []).map(function (x) { return '<option value="' + esc(x.j) + '"' + (String(x.j) === String(I.jalon) ? ' selected' : '') + '>' + esc(x.l) + '</option>'; }).join('') + '</select></div>';
     h += '<div class="card" style="padding:6px 8px">' + I.lignes.map(function (x, i) {
@@ -613,16 +612,106 @@
       }).catch(function () { I.msg = 'Écriture impossible pour le moment : rien n’a été validé, tu peux réessayer.'; dessinerA(null, esc, api); });
     };
   }
-  function lancerImport(file, esc, api) {
-    A.imp = { lecture: true, lignes: [], date: '', labo: '', jalon: '0' }; dessinerA(null, esc, api);
-    lirePdfFichier(file).then(function (lignes) {
+  function lancerImport(files, esc, api) {
+    files = [].concat(files); var pdf = /pdf/i.test(files[0].type || '') || /\.pdf$/i.test(files[0].name || '');
+    A.imp = { lecture: true, txt: pdf ? 'Lecture du PDF…' : 'Préparation de la lecture des captures…', lignes: [], date: '', labo: '', jalon: '0' }; dessinerA(null, esc, api);
+    (pdf ? lirePdfFichier(files[0]) : lireImages(files.slice(0, 10), function (n, t) { if (A.imp && A.imp.lecture) { A.imp.txt = 'Lecture de la capture ' + n + ' sur ' + t + '…'; dessinerA(null, esc, api); } })).then(function (lignes) {
       var r = lirePdfTexte(lignes), tous = (A.data && A.data.tous) || [];
-      if (!r.lignes.length) { A.imp = { erreur: 'Aucun résultat reconnu dans ce PDF (PDF scanné ou format différent). Aucune donnée n’a été envoyée.' }; return dessinerA(null, esc, api); }
+      if (!r.lignes.length) { A.imp = { erreur: 'Aucun résultat reconnu dans ce document (image peu lisible ou format différent). Essaie des captures plus nettes.  Aucune donnée n’a été envoyée.' }; return dessinerA(null, esc, api); }
       r.lignes.forEach(function (x) { x.on = tous.indexOf(x.m) >= 0; });
       A.imp = { lecture: false, lignes: r.lignes, date: r.date, labo: r.labo ? r.labo.slice(0, 40) : '', jalon: propJalon(A.data || {}, r.date), etats: {}, msg: '' };
       dessinerA(null, esc, api); verifier(esc, api);
-    }).catch(function () { A.imp = { erreur: 'Lecture du PDF impossible sur cet appareil. Aucune donnée n’a été envoyée.' }; dessinerA(null, esc, api); });
+    }).catch(function () { A.imp = { erreur: 'Lecture impossible sur cet appareil (une connexion est nécessaire la première fois pour la lecture des captures). Aucune donnée n’a été envoyée.' }; dessinerA(null, esc, api); });
   }
+  /* ----- Import par captures d'écran : lecture OCR sur le téléphone (rien n'est envoyé) ----- */
+  function chargerOcr() {
+    if (window.Tesseract) return Promise.resolve(window.Tesseract);
+    return new Promise(function (ok, ko) {
+      var sc = document.createElement('script'); sc.src = 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';
+      sc.onload = function () { ok(window.Tesseract); }; sc.onerror = function () { ko(new Error('ocr')); }; document.head.appendChild(sc);
+    });
+  }
+  function lireImages(files, prog) {
+    return chargerOcr().then(function (T) {
+      return T.createWorker('fra', 1, { langPath: 'https://cdn.jsdelivr.net/npm/@tesseract.js-data/fra/4.0.0_best_int' }).then(function (w) {
+        var lignes = [], p = Promise.resolve();
+        files.forEach(function (f, i) {
+          p = p.then(function () { prog(i + 1, files.length); return w.recognize(f); }).then(function (r) {
+            String((r.data && r.data.text) || '').split('\n').forEach(function (l) { if (l.trim()) lignes.push(l); });
+          });
+        });
+        return p.then(function () { return w.terminate(); }).then(function () { return lignes; }, function (e) { try { w.terminate(); } catch (x) {} throw e; });
+      });
+    });
+  }
+
+  /* ---------- Outils : fiches de référence + calculateurs (conversion mathématique de quantités prescrites) ---------- */
+  var CLE_O = 'nk_outils', O = { t: {}, g: {} };
+  try { var oo = JSON.parse(localStorage.getItem(CLE_O) || '{}'); O.t = oo.t || {}; O.g = oo.g || {}; } catch (e) {}
+  var st4 = document.createElement('style');
+  st4.textContent = '.ou-l{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:8px 0}.ou-t{font-weight:700;margin-bottom:8px}' +
+    '.ou-v{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;text-align:center}.ou-v b{display:block;font-size:17px}.ou-v small{opacity:.7;font-size:11px}' +
+    '.ou-k{margin-top:8px;font-size:13px}.ou-k.ok{color:#3ddc84}.ou-k.ko{color:#ffb020}.ou-f{display:block;margin:12px 0 4px;font-size:13px;opacity:.8}' +
+    '.ou-i{width:100%;min-height:44px;box-sizing:border-box;background:transparent;border:1px solid var(--line);border-radius:10px;color:var(--txt);padding:0 12px;font:inherit}' +
+    '.ou-av{font-size:12px;opacity:.75;margin-top:10px}';
+  document.head.appendChild(st4);
+  function actifO() { var b = document.querySelector('#tabs button.on'); return b && b.dataset.t === 'outils'; }
+  function montrerOutils() {
+    var b = document.querySelector('#tabs [data-t="outils"]'); if (!b) return;
+    var oui = !!((P.data && P.data.ok && !P.data.absent) || (Q.data && Q.data.ok && !Q.data.absent));
+    if (b.hidden === oui) b.hidden = !oui;
+  }
+  setInterval(montrerOutils, 1500);
+  function nbO(s) { s = String(s == null ? '' : s).replace(/\s/g, '').replace(',', '.'); return /^\d+(\.\d+)?$/.test(s) ? parseFloat(s) : NaN; }
+  function fO(x, d) { return x.toFixed(d).replace('.', ','); }
+  function ligneO(titre, vals, ctl) {
+    return '<div class="ou-l"><div class="ou-t">' + titre + '</div><div class="ou-v">' + vals.map(function (x) { return '<div><b>' + x[1] + '</b><small>' + x[0] + '</small></div>'; }).join('') + '</div>' +
+      (ctl ? '<div class="ou-k ' + (ctl === 'ok' ? 'ok' : 'ko') + '">' + (ctl === 'ok' ? '✓ Graduation entière sur seringue insuline' : '⚠ ' + ctl) + '</div>' : '') + '</div>';
+  }
+  function calcT() {
+    var c = nbO(O.t.c), w = nbO(O.t.w);
+    if (!(c > 0) || !(w > 0)) return '<p class="ph-aide">Renseigne la concentration et la quantité hebdomadaire prescrite pour voir la conversion.</p>';
+    return [['Tous les jours', 7], ['Tous les 2 jours', 3.5], ['Deux fois par semaine', 2]].map(function (x) {
+      var mg = w / x[1], ml = mg / c, u = ml * 100, ctl = u > 100 ? 'Capacité insuline dépassée' : (Math.abs(u - Math.round(u)) > 0.000001 ? 'Graduation non entière' : 'ok');
+      return ligneO(x[0] + ' · ' + fO(x[1], x[1] % 1 ? 1 : 0) + ' prises/sem', [['mg / prise', fO(mg, 3)], ['mL (seringue 2 mL)', fO(ml, 3)], ['Insuline U-100', fO(u, 1) + ' U']], ctl);
+    }).join('') + '<p class="ph-aide">Tous les 2 jours : moyenne de 7 prises sur 14 jours.</p>';
+  }
+  function calcG() {
+    var fi = nbO(O.g.f), d = nbO(O.g.d), vol = nbO(O.g.v);
+    if (!(fi === 36 || fi === 50) || !(d >= 2 && d <= 10 && d % 1 === 0) || !(vol >= 1 && vol <= 4)) return '<p class="ph-aide">Choisis la fiole (36 ou 50 UI), une quantité journalière entière de 2 à 10 UI et un volume de reconstitution de 1 à 4 mL.</p>';
+    var w = d * 7;
+    return '<p class="ph-aide">Quantité hebdomadaire : ' + w + ' UI</p>' + [['Une fois par jour', 7], ['Deux fois par jour', 14]].map(function (x) {
+      var ml = w * vol / (fi * x[1]);
+      return ligneO(x[0] + ' · ' + x[1] + ' prises/sem', [['UI / prise', fO(w / x[1], 2)], ['mL / prise', fO(ml, 4)], ['Repère U-100', fO(ml * 100, 2)]], '');
+    }).join('');
+  }
+  function champO(esc, lib, id, val) {
+    return '<label class="ou-f" for="' + id + '">' + lib + '</label><input class="ou-i" id="' + id + '" type="text" inputmode="decimal" autocomplete="off" value="' + esc(String(val || '')) + '">';
+  }
+  function dessinerO(v, esc, api) {
+    var h = '<div class="tk-tete"><div><h1>Outils</h1><h2>Fiches et calculateurs</h2></div></div>' + blocDocs(esc);
+    h += '<div class="card"><h3>⚗️ Calculateur testo</h3><p class="ph-aide">Conversion mathématique de quantités prescrites.</p>' +
+      champO(esc, 'Concentration (mg/mL)', 'ot-c', O.t.c) + champO(esc, 'Quantité hebdomadaire prescrite (mg)', 'ot-w', O.t.w) +
+      '<div id="ot-r">' + calcT() + '</div></div>';
+    h += '<div class="card"><h3>⚗️ Calculateur GH</h3><p class="ph-aide">Conversion mathématique de quantités prescrites.</p>' +
+      '<label class="ou-f" for="og-f">Quantité par fiole</label><select class="ou-i" id="og-f"><option value="">Choisir…</option><option value="36"' + (String(O.g.f) === '36' ? ' selected' : '') + '>36 UI</option><option value="50"' + (String(O.g.f) === '50' ? ' selected' : '') + '>50 UI</option></select>' +
+      champO(esc, 'Quantité journalière prescrite (UI)', 'og-d', O.g.d) + champO(esc, 'Volume après reconstitution (mL)', 'og-v', O.g.v) +
+      '<div id="og-r">' + calcG() + '</div></div>';
+    h += '<p class="ou-av">Ces calculs convertissent uniquement des quantités déjà prescrites. Ils ne valident ni la posologie, ni la voie injectable, ni la sécurité du produit. En cas de doute, demande à ton médecin ou à ton pharmacien.</p>';
+    v.innerHTML = h;
+    var dd = v.querySelector('#ph-doc');
+    if (dd) {
+      dd.ontoggle = function () { P.docOuvert = dd.open; if (dd.open) chargerDocs(esc, api); };
+      liaisonDocs(esc, api);
+      if (P.docOuvert) chargerDocs(esc, api);
+    }
+    function maj() { var a = v.querySelector('#ot-r'), b = v.querySelector('#og-r'); if (a) a.innerHTML = calcT(); if (b) b.innerHTML = calcG(); try { localStorage.setItem(CLE_O, JSON.stringify(O)); } catch (e) {} }
+    [['ot-c', 't', 'c'], ['ot-w', 't', 'w'], ['og-d', 'g', 'd'], ['og-v', 'g', 'v']].forEach(function (x) {
+      var el = v.querySelector('#' + x[0]); if (el) el.oninput = function () { O[x[1]][x[2]] = el.value; maj(); };
+    });
+    var sf = v.querySelector('#og-f'); if (sf) sf.onchange = function () { O.g.f = sf.value; maj(); };
+  }
+  window.rendreOutils = function (v, api, esc) { dessinerO(v, esc, api); };
   var initP = window.nkProtocoleInit;
   window.nkProtocoleInit = function (api, esc) { if (initP) initP(api, esc); window.nkSanteInit(api, esc); };
 })();
