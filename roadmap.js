@@ -7,7 +7,7 @@
     '.rm-box{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin:10px 0}.rm-box h2{margin:0 0 8px;font-size:15px}' +
     '.rm-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:8px 0}' +
     '.rm-c,.rm-macro{background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:10px}.rm-c b,.rm-macro b{display:block;font-size:12px;color:var(--mut);font-weight:700}.rm-c span{display:block;margin-top:3px;font-size:16px;font-weight:800;overflow-wrap:anywhere}' +
-    '.rm-macro{display:grid;align-content:center;aspect-ratio:1;border-color:var(--nt-accent,var(--line));background:color-mix(in srgb,var(--nt-accent,var(--card2)) 10%,var(--card2));text-align:center;min-width:0}.rm-macro b{color:var(--nt-accent,var(--txt))}' +
+    '.rm-macro{display:grid;align-content:center;min-height:78px;padding:8px;border-color:var(--nt-accent,var(--line));background:color-mix(in srgb,var(--nt-accent,var(--card2)) 10%,var(--card2));text-align:center;min-width:0}.rm-macro b{color:var(--nt-accent,var(--txt))}' +
     '.rm-paire{display:block;margin-top:4px;font-size:20px;font-variant-numeric:tabular-nums;font-weight:800;color:#fff}.rm-macro .rm-paire{font-size:clamp(15px,4.6vw,23px)}.rm-ok{color:#8adca8}.rm-proche{color:#ffc479}.rm-loin{color:#ff9790}' +
     '.rm-poids{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}.rm-poids .rm-c{padding:9px 5px;text-align:center}' +
     '.rm-pas{border-top:1px solid var(--line);margin-top:12px;padding-top:8px}.rm-pas summary,.rm-strat summary{cursor:pointer;min-height:44px;align-content:center}.rm-pas .rm-paire{font-size:16px}' +
@@ -81,7 +81,7 @@
     var cible = feuille ? nombre(feuille[2]) : (nombre(m.energie?.[1]) ?? nombre(valeur(/^objectif kcal d[ée]pens[ée]es$/i)));
     return '<section class="rm-box" data-rm="activite"><h2>Activité hebdomadaire</h2>' +
       '<div data-rm="global"><span class="lib">Calories brûlées · kcal</span>' + paire(calories, cible, false) + '</div>' +
-      '<details class="rm-pas" data-rm="pas"><summary>Pas</summary>' + paire(pas, ciblePas, false) + '</details></section>';
+      '</section><section class="rm-box" data-rm="pas"><h2>Pas</h2>' + paire(pas, ciblePas, false) + '</section>';
   }
   function numero(s) {
     var m = /^(?:S(?:emaine)?\s*)?(\d+)$/i.exec(String(s || '').trim());
@@ -131,7 +131,7 @@
     var a = cur, b = cur;
     while (a > 0 && normPh(phaseDe(S[a - 1])) === normPh(ph)) a--;
     while (b < S.length - 1 && normPh(phaseDe(S[b + 1])) === normPh(ph)) b++;
-    return '<div class="rm-box" style="display:flex;justify-content:space-between;align-items:center;gap:10px">' + pastille(esc, ph) + '<b style="font-size:15px">semaine ' + (cur - a + 1) + '/' + (b - a + 1) + '</b></div>';
+    return { ph: ph, pos: cur - a + 1, tot: b - a + 1 };
   }
 
   function dessiner(v, esc) {
@@ -145,17 +145,17 @@
     }, null);
     var semaine = courante || recent;
     var titre = semaine?.s ? ' · Semaine ' + (numero(semaine.s) ?? semaine.s) : '';
-    var h = '<h1>Roadmap' + esc(titre) + '</h1>';
+    var inf = phaseBandeau(esc, d);
+    var h = inf ? '<div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 12px;margin-bottom:8px"><h1 style="margin:0">Roadmap · Semaine ' + inf.pos + '/' + inf.tot + '</h1>' + pastille(esc, inf.ph) + '</div>' : '<h1>Roadmap' + esc(titre) + '</h1>';
     h += nutrition(courante || !semaine ? d.macros : null, semaine?.mesures || {}) + activite(semaine) + poids(esc,d,semaine);
-    h += phaseBandeau(esc,d);
     (d.cartes || []).forEach(function (c) {
       if (!/^(?:poids|activit[ée]|nutrition)\b/i.test(c.t)) h += cartes(esc,c.t,c.champs || []);
     });
     var strategie = (d.strat || []).filter(function (l) {
       return l && !/^(?:perdre|prendre|gagner|maintenir)\b/i.test(l.trim()) && !/poids de r[ée]f[ée]rence/i.test(l);
     });
-    if (strategie.length) h += '<details class="rm-box rm-strat"><summary>Stratégie</summary><div class="rm-t">' +
-      esc(strategie.join('\n')) + '</div></details>';
+    if (strategie.length) h += '<section class="rm-box rm-strat" data-rm="strategie"><h2>Stratégie</h2><div class="rm-t">' +
+      esc(strategie.join('\n')) + '</div></section>';
     v.innerHTML = h;
   }
 
