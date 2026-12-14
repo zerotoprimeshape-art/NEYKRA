@@ -17,6 +17,7 @@
     competition:['prepa','sac','inscriptions','depenses','echeances','notes_competition']
   };
   const emojis = {taches:'✅',notes:'📝',achats:'🛒',prepa:'🎯',sac:'🎒',inscriptions:'📋',depenses:'💶',echeances:'⏰',notes_competition:'🗒️'};
+  const couleurs = {taches:'#4ade80',notes:'#facc15',achats:'#fb923c',prepa:'#38bdf8',sac:'#a78bfa',inscriptions:'#f472b6',depenses:'#2dd4bf',echeances:'#f87171',notes_competition:'#e879f9'};
   const argent = new Intl.NumberFormat('fr-FR',{style:'currency',currency:'EUR'});
   const euros = n => argent.format(n/100);
   const dateFr = s => new Intl.DateTimeFormat('fr-FR',{dateStyle:'long',timeZone:'UTC'}).format(new Date(s+'T12:00:00Z'));
@@ -47,11 +48,11 @@
       const vues=active ?
         '<div class="org-vues"><button class="s" type="button" data-espace="general" aria-pressed="'+(espace==='general')+'">🗂️ Mon organisation</button>'+
         '<button class="s" type="button" data-espace="competition" aria-pressed="'+(espace==='competition')+'">🏆 Compétition</button></div>' : '';
-      const categories=sections[espace].map(k=>'<button class="s" type="button" data-categorie="'+k+'" aria-pressed="'+(type===k)+'">'+emojis[k]+' '+rubriques[k].nom+'</button>').join('');
+      const categories=sections[espace].map(k=>'<button class="s" type="button" data-categorie="'+k+'" style="--c:'+couleurs[k]+'" aria-pressed="'+(type===k)+'">'+emojis[k]+' '+rubriques[k].nom+'</button>').join('');
       racine.innerHTML='<header class="org-entete"><h1>'+ (espace==='competition'?'🏆 Compétition':'🗂️ Organisation')+'</h1>'+
         '<button class="s" type="button" data-actualiser'+(attente||occupation?' disabled':'')+'>Actualiser</button></header>'+
         vues+'<p class="lib" role="status">'+esc(message || (attente?'Chargement…':''))+'</p>'+
-        (chargee ? '<div class="org-categories" aria-label="Rubriques">'+categories+'</div><h2>'+emojis[type]+' '+r.nom+'</h2>'+
+        (chargee ? '<div class="org-categories" aria-label="Rubriques">'+categories+'</div><h2 style="color:'+couleurs[type]+'">'+emojis[type]+' '+r.nom+'</h2>'+
         (type==='depenses'&&liste.length?budget(liste):'')+
         '<button class="p org-ajouter" type="button" data-ajout'+(attente||occupation?' disabled':'')+'>＋ '+r.ajout+'</button>'+
         (liste.length ? '<div class="org-liste">'+liste.map(carte).join('')+'</div>' : '<p class="lib">'+r.vide+'</p>') : '');
@@ -92,7 +93,7 @@
       const montant=x.type==='depenses' ? '<p class="lib">'+euros(x.montant)+' au total · '+euros(x.montant-x.paye)+' à payer</p>' : '';
       const note=x.texte ? '<p class="org-note">'+esc(x.texte)+'</p>' : '';
       const date=x.date ? '<p class="lib">📅 <time datetime="'+esc(x.date)+'">'+esc(dateFr(x.date))+'</time></p>' : '';
-      return '<article class="card org-item"><div class="org-item-tete"><h3>'+esc(x.titre)+'</h3>'+
+      return '<article class="card org-item" style="--c:'+couleurs[x.type]+'"><div class="org-item-tete"><h3>'+esc(x.titre)+'</h3>'+
         '<button class="s" type="button" data-modifier="'+esc(x.id)+'" aria-label="'+esc('Modifier '+x.titre)+'"'+(occupation?' disabled':'')+'>Modifier</button></div>'+
         ligne+montant+note+date+(r.statut ?
         '<label class="org-case"><input type="checkbox" data-cocher="'+esc(x.id)+'"'+(faits?' checked':'')+(occupation?' disabled':'')+'><span>'+r.statut[faits]+'</span></label>' : '')+'</article>';
@@ -215,7 +216,8 @@
     '.org button,.org-coach button{min-height:44px}.org button[aria-pressed=true]{color:var(--acc2);border-color:var(--acc);background:var(--slate)}.org-vues,.org-categories,.org-actions{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.org-vues button{flex:1}.org-ajouter{width:100%;margin-bottom:10px}'+
     '.org-item p{margin:8px 0}.org-item h3{flex:1;min-width:0}.org-note{white-space:pre-wrap;overflow-wrap:anywhere}.org-case{display:flex!important;align-items:center;gap:10px;min-height:44px}.org-case input{width:20px!important;height:20px;min-height:0!important;accent-color:var(--acc);flex:none}.org-budget{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.org-budget dt{color:var(--mut);font-size:13px}.org-budget dd{margin:4px 0 0;font-weight:800;overflow-wrap:anywhere}'+
     '.org-dialogue{box-sizing:border-box;width:min(100%,520px);max-width:100%;margin:auto auto 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom));max-height:90dvh;overflow:auto;background:var(--card);color:var(--txt);border:1px solid var(--line);border-radius:18px 18px 0 0}.org-dialogue::backdrop{background:#000a}.org-dialogue label{display:block;margin:10px 0}.org-dialogue input:not([type=checkbox]),.org-dialogue textarea{box-sizing:border-box;width:100%;min-height:44px;margin-top:4px;padding:8px 10px;font-size:16px;color-scheme:dark}'+
-    '.org-vues,.org-categories{flex-direction:column;flex-wrap:nowrap}.org-vues button,.org-categories button{width:100%;flex:none;text-align:left;font-weight:700}.org-budget{grid-template-columns:1fr}.org-budget>div{display:flex;justify-content:space-between;align-items:baseline;gap:12px}';
+    '.org-vues,.org-categories{flex-direction:column;flex-wrap:nowrap}.org-vues button,.org-categories button{width:100%;flex:none;text-align:left;font-weight:700}.org-budget{grid-template-columns:1fr}.org-budget>div{display:flex;justify-content:space-between;align-items:baseline;gap:12px}'+
+    '.org-categories button{border-left:5px solid var(--c)}.org-categories button[aria-pressed=true]{background:var(--slate);background:color-mix(in srgb,var(--c) 20%,var(--slate));border-color:var(--c);color:var(--txt)}.org-item{border-left:5px solid var(--c)}';
   document.head.append(style);
   window.NK_ORGANISATION={ouvrir,lierCoach};
 })();
