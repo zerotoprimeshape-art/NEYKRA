@@ -511,6 +511,51 @@
     return h + '</table></div>';
   }
 
+  /* Saisie des mensurations de départ (S0) : menu déroulant dans l'onglet Photos. */
+  function s0Html(esc) {
+    var S0 = P.s0;
+    if (!S0) return '<p class="notes">' + esc(P.s0err || 'Chargement…') + '</p>';
+    S0.v = S0.v || {};
+    return '<p class="notes">Mesure en centimètres, toujours du même côté et au même endroit, sans serrer le mètre. Tu peux laisser une case vide.</p>' +
+      S0.champs.map(function (c, k) {
+        var val = S0.v[k] !== undefined ? S0.v[k] : (c.valeur === '' ? '' : String(c.valeur).replace('.', ','));
+        return '<label class="log-choix"><span>' + esc(c.titre) + ' (cm)</span><input inputmode="decimal" autocomplete="off" data-s0="' + k + '" value="' + esc(val) + '"></label>';
+      }).join('') +
+      '<button type="button" class="p" id="ph-s0-ok" style="width:100%;margin-top:10px"' + (S0.occ ? ' disabled' : '') + '>Enregistrer mes mensurations S0</button>' +
+      '<p class="notes" id="ph-s0-m" role="status">' + esc(S0.msg || '') + '</p>';
+  }
+  function s0Charger() {
+    if (P.s0 || P.s0occ) return;
+    P.s0occ = true; P.s0err = '';
+    R.api({ a: 'mesures_s0_lire' }, 18000).then(function (r) {
+      if (r && r.ok) P.s0 = { champs: r.champs, sexe: r.sexe, v: {} };
+      else P.s0err = r && r.err === 'PROFIL' ? 'Ton profil (homme/femme) n’est pas encore renseigné : demande à ton coach.' : 'Mensurations indisponibles pour le moment.';
+    }).catch(function () { P.s0err = 'Mensurations indisponibles pour le moment.'; })
+      .finally(function () { P.s0occ = false; if (actif()) dessiner(); });
+  }
+  function s0Enregistrer() {
+    var S0 = P.s0; if (!S0 || S0.occ) return;
+    var vals = S0.champs.map(function (c, k) {
+      var t = S0.v[k] !== undefined ? S0.v[k] : (c.valeur === '' ? '' : String(c.valeur));
+      t = String(t).replace(',', '.').trim();
+      return t === '' ? '' : Number(t);
+    });
+    if (vals.some(function (x) { return x !== '' && (!isFinite(x) || x <= 0 || x > 300); })) { S0.msg = 'Vérifie les valeurs : nombres positifs en cm.'; return dessiner(); }
+    S0.occ = true; S0.msg = 'Enregistrement…'; dessiner();
+    var scope = P.scope;
+    R.api({ a: 'mesures_s0_ecrire', mesures: vals }, 18000).then(function (r) {
+      if (scope !== P.scope) return;
+      if (r && r.ok) {
+        P.s0 = { champs: r.champs, sexe: r.sexe, v: {}, msg: 'Mensurations S0 enregistrées ✓' };
+        return R.api({ a: 'photo_mesures' }, 18000).then(function (m) {
+          if (m && m.ok && scope === P.scope) { P.mes = m; try { localStorage.setItem('nk_ph_mes' + scope, JSON.stringify(m)); } catch (e) {} }
+        }).catch(function () {});
+      }
+      S0.occ = false; S0.msg = 'Enregistrement impossible. Réessaie.';
+    }).catch(function () { S0.occ = false; S0.msg = 'Enregistrement impossible. Réessaie.'; })
+      .finally(function () { if (actif()) { dessiner(); msg(P.s0 && P.s0.msg); } });
+  }
+
   /* Mensurations compactes sous chaque série de photos (libellés abrégés, écart depuis S0). */
   function abrMes(l) {
     var t = String(l || '').replace(/\s*\(.*?\)\s*/g, ' ').trim();
@@ -550,6 +595,7 @@
       (!samediDepot ? '<p class="notes" role="status">' + (R.chargeDate ? 'Chargement du jalon…' :
         (R.semaine ? 'Date du bilan indisponible. Rouvre Photos pour réessayer.' : 'Les dépôts reprennent à l’ouverture de la prochaine semaine.')) + '</p>' : '') +
       '<div class="ph-ups">' + POSES.map(function (p) { return '<label class="ph-up' + (okP(p[0]) ? ' ok' : '') + '">' + (okP(p[0]) ? '✓ ' : '＋ ') + esc(p[1]) + '<input type="file" accept="image/*" data-pose="' + p[0] + '" style="display:none"' + (P.occupe || !samediDepot ? ' disabled' : '') + '></label>'; }).join('') + '</div><p class="ph-msg">' + esc(P.msg) + '</p></div>';
+    h += '<details class="card" id="ph-s0"' + (P.s0open ? ' open' : '') + '><summary style="font-weight:700;cursor:pointer;min-height:24px">📏 Semaine 0 · mes mensurations</summary>' + (P.s0open ? s0Html(esc) : '') + '</details>';
     h += '<div class="card"><h2>🖼️ Mes photos</h2>';
     JALONS.forEach(function (sem) {
       if (R.semaine !== sem) return;
@@ -613,6 +659,14 @@
       depot.focus({ preventScroll: true });
       depot.scrollIntoView({ block: 'center' });
     };
+    var d0 = $('#ph-s0');
+    if (d0) {
+      d0.addEventListener('toggle', function () { P.s0open = d0.open; if (d0.open) { if (P.s0) dessiner(); else { s0Charger(); dessiner(); } } });
+      Array.prototype.forEach.call(d0.querySelectorAll('input[data-s0]'), function (inp) {
+        inp.oninput = function () { if (P.s0) { P.s0.v = P.s0.v || {}; P.s0.v[+inp.dataset.s0] = inp.value; } };
+      });
+      if ($('#ph-s0-ok')) $('#ph-s0-ok').onclick = s0Enregistrer;
+    }
     if (R.ancre) {
       var ancre = v.querySelector('#' + R.ancre);
       if (ancre) { ancre.scrollIntoView({ block: 'center' }); R.ancre = ''; }
