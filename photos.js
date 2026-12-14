@@ -134,7 +134,10 @@
   }
   function semLib(g) {
     if (g.jalon != null) return 'Semaine ' + g.jalon;
-    var premier = groupes(true)[0];
+    var tous = groupes(true);
+    var avecJalon = tous.filter(function (x) { return x.jalon != null; });
+    if (avecJalon.length) return g.date < avecJalon[0].date ? 'Avant le suivi' : 'Hors jalon';
+    var premier = tous[0];
     return premier ? 'Semaine ' + Math.max(0, Math.round((Date.parse(g.date)-Date.parse(premier.date))/6048e5)) : '';
   }
   var JALONS = [8, 16, 24];
