@@ -9,7 +9,7 @@
     '.mc-fr{margin:14px 0;padding:12px 14px;border:2px solid var(--fc);border-radius:14px;background:var(--card)}.mc-fr h1,.mc-fr h2{color:var(--fc);margin-top:0}' +
     '.sp-n{font-size:15px;line-height:1.35}.sp-n small{color:var(--mut);font-size:12px}.sp-l{padding:10px 0;border-bottom:1px solid var(--line)}.sp-l:last-child{border-bottom:0}.sp-l.sus{opacity:.6}.sp-d{margin-top:6px}.sp-d summary{cursor:pointer;color:var(--acc2);font-weight:700;font-size:13px;padding:8px 0}.sp-i{margin:6px 0;font-size:13px;line-height:1.4}.sp-i b{display:block;color:var(--mut);font-size:12px}.sp-i div{white-space:pre-line}' +
     '.sp-a{display:inline-block;margin-top:8px;padding:9px 14px;border:1px solid var(--line);border-radius:12px;color:var(--acc2);text-decoration:none;font:700 13px var(--font);background:var(--card2)}.sp-b{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:9px;background:var(--card2);color:var(--acc2);font-size:11px;font-weight:700}' +
-    '.mc-fr{margin:8px 0;padding:8px 12px}.mc-fr h2{margin:0 0 2px;font-size:16px}.sp-l{padding:6px 0}.sp-row{display:flex;justify-content:space-between;align-items:baseline;gap:10px}.sp-q{font-weight:700;font-size:14px;white-space:nowrap}.sp-q small{color:var(--mut);font-weight:400;font-size:11px}.sp-n{font-size:14px;line-height:1.25}.sp-m{display:flex;flex-wrap:wrap;align-items:center;gap:2px 12px;margin-top:2px;font-size:12px;color:var(--mut)}.sp-m .sp-a{margin:0;padding:3px 10px;font-size:12px;border-radius:10px}.sp-m .sp-d{margin:0}.sp-m .sp-d summary{padding:3px 0;font-size:12px}.sp-m .sp-d[open]{flex-basis:100%}';
+    '.mc-fr{margin:8px 0;padding:8px 12px}.mc-fr h2{margin:0 0 4px;font-size:16px}.sp-l{padding:9px 0;border-top:1px solid var(--line)}.mc-fr h2+.sp-l{border-top:0}.sp-row{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}.sp-n{font-size:15px;line-height:1.25;min-width:0}.sp-q{flex:none;background:var(--card2);border-radius:10px;padding:3px 10px;font-weight:800;font-size:15px;white-space:nowrap}.sp-q small{color:var(--mut);font-weight:600;font-size:11px;margin-right:3px}.sp-sub{margin-top:3px;font-size:12px;line-height:1.35;color:var(--mut)}.sp-m{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:6px}.sp-m .sp-a{margin:0;padding:4px 10px;min-height:0;font-size:12px;border-radius:10px;display:inline-flex;align-items:center}.sp-m .sp-d{margin:0}.sp-m .sp-d summary{list-style:none;min-height:0;padding:4px 10px;font-size:12px;border:1px solid var(--line);border-radius:10px;color:var(--acc2);display:inline-flex;align-items:center}.sp-m .sp-d summary::-webkit-details-marker{display:none}.sp-m .sp-d[open]{flex-basis:100%}.sp-m .sp-d[open] summary{display:inline-flex}';
   document.head.appendChild(st);
   try { P.data = JSON.parse(localStorage.getItem(CLE) || 'null'); } catch (e) {}
   try { P.mode = JSON.parse(localStorage.getItem(CLE_M) || '"jour"'); } catch (e) {}
@@ -66,7 +66,8 @@
   function modesHtml() {
     var m = [['jour', 'Jour'], ['semaine', 'Moyenne'], ['supp', 'Compléments']];
     return '<div class="seances" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0">' + m.map(function (x) {
-      return '<button data-mode="' + x[0] + '" style="padding-left:8px;padding-right:8px;font-size:14px" class="' + (P.mode === x[0] ? 'on' : '') + '">' + x[1] + '</button>';
+      var col = { jour: '#5b9cff', semaine: '#a78bfa', supp: '#f5a623' }[x[0]], on = P.mode === x[0];
+      return '<button data-mode="' + x[0] + '" class="' + (on ? 'on' : '') + '" style="min-height:40px;padding:6px;font-size:14px;text-align:center;font-weight:700;color:' + col + ';border:1.5px solid ' + col + (on ? '' : '66') + ';background:' + (on ? col + '30' : 'var(--card)') + '">' + x[1] + '</button>';
     }).join('') + '</div>';
   }
   function lier(v, esc, api) {
@@ -97,9 +98,9 @@
         var st = String(it.s || '').toUpperCase(), sus = /SUSPENS/.test(st), ach = /ACHETER/.test(st);
         var det = [it.q ? 'Quantité : ' + esc(it.q) : '', it.d ? esc(it.d) : ''].filter(String).join(' · ');
         var lien = /^https:\/\//i.test(it.l || '') ? '<a class="sp-a" href="' + esc(it.l) + '" target="_blank" rel="noopener noreferrer">🛒 Acheter</a>' : '';
-        return '<div class="sp-l' + (sus ? ' sus' : '') + '"><div class="sp-row"><div class="sp-n"><b>' + esc(nom) + '</b>' + (unite ? ' <small>(' + esc(unite) + ')</small>' : '') +
-          (sus ? '<span class="sp-b">En suspens</span>' : ach ? '<span class="sp-b">À acheter</span>' : '') + '</div>' + (it.q ? '<div class="sp-q"><small>Qté</small> ' + esc(it.q) + '</div>' : '') + '</div>' +
-          '<div class="sp-m">' + (it.d ? '<span>' + esc(it.d) + '</span>' : '') + lien + infoHtml(it, esc) + '</div></div>';
+        var sub = [unite ? esc(unite) : '', it.d ? esc(it.d) : ''].filter(String).join(' · ');
+        return '<div class="sp-l' + (sus ? ' sus' : '') + '"><div class="sp-row"><div class="sp-n"><b>' + esc(nom) + '</b>' + (sus ? ' <span class="sp-b">En suspens</span>' : ach ? ' <span class="sp-b">À acheter</span>' : '') + '</div>' + (it.q ? '<div class="sp-q"><small>Qté</small>' + esc(it.q) + '</div>' : '') + '</div>' +
+          (sub ? '<div class="sp-sub">' + sub + '</div>' : '') + ((lien || it.i || it.u || it.p) ? '<div class="sp-m">' + lien + infoHtml(it, esc) + '</div>' : '<div class="sp-m">' + lien + infoHtml(it, esc) + '</div>') + '</div>';
       }).join('') + '</div>';
     });
     return h + '<p class="lib">Plan établi avec ton coach. Lecture seule : les modifications se font avec lui. Un complément ne remplace pas l’avis d’un professionnel de santé.</p>';
