@@ -1,3 +1,4 @@
+function nkBm(on) { return '<svg viewBox="0 0 24 24" width="20" height="20" fill="' + (on ? 'currentColor' : 'none') + '" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-3px"><path d="M6 3h12v18l-6-4.5L6 21z"/></svg>'; }
 /* « Mes recettes » : fiches des recettes NEYKRA (quantités modifiables) + emplacements de recettes perso (actions API recettes_liste, recette_fiche, recette_qte, recette_perso, aliments). */
 (function () {
   'use strict';
@@ -98,14 +99,14 @@
     if (!L) { e.innerHTML = h + '<div class="lib">Chargement…</div>'; e.querySelector('#rc-x').onclick = ferme; return; }
     var libres = (L.libres || []).length, max = L.max || 0;
     h += '<input class="rc-in" id="rc-q" type="search" placeholder="Rechercher une recette" value="' + esc(S.q) + '">';
-    h += '<div class="rc-puces">' + [['tous', 'Toutes'], ['pd', 'Petit-déj / collation'], ['dj', 'Déj / dîner'], ['dv', 'Divers'], ['fav', '♥ Favoris'], ['perso', 'Mes recettes']].map(function (p) { return '<button data-fl="' + p[0] + '" class="' + (S.filtre === p[0] ? 'on' : '') + '">' + p[1] + '</button>'; }).join('') + '</div>';
+    h += '<div class="rc-puces">' + [['tous', 'Toutes'], ['pd', 'Petit-déj / collation'], ['dj', 'Déj / dîner'], ['dv', 'Divers'], ['fav', '🔖 Favoris'], ['perso', 'Mes recettes']].map(function (p) { return '<button data-fl="' + p[0] + '" class="' + (S.filtre === p[0] ? 'on' : '') + '">' + p[1] + '</button>'; }).join('') + '</div>';
     h += '<button class="p" id="rc-nouv" style="width:100%"' + (libres ? '' : ' disabled') + '>＋ Ajouter ma recette</button>';
     h += '<div class="lib" style="margin:6px 0 0">' + (max ? (max - libres) + ' / ' + max + ' emplacements utilisés' : '') + '</div>';
     h += '<button class="s nk-rc-vert" id="rc-communaute" style="width:100%;margin-top:10px">Recettes de la communauté</button>';
     var v = visibles();
     h += v.length ? '<div class="rc-grille">' + v.map(function (f) {
       var fav = S.fav.indexOf(f.n) >= 0;
-      return '<div class="rc-carte" data-n="' + esc(f.n) + '"><button class="rc-fav' + (fav ? ' on' : '') + '" data-f="' + esc(f.n) + '" aria-label="Favori">' + (fav ? '♥' : '♡') + '</button>' +
+      return '<div class="rc-carte" data-n="' + esc(f.n) + '"><button class="rc-fav' + (fav ? ' on' : '') + '" data-f="' + esc(f.n) + '" aria-label="Favori">' + nkBm(fav) + '</button>' +
         (f.photo ? photoPersonnelle(f) : f.img ? photo(f.img, 400) : '<div class="rc-emo">' + esc(emo(f.n)) + '</div>') + '<div class="rc-tit">' + esc(titre(f.n)) + '</div>' +
         '<div class="rc-bad"><span>' + typeTxt(f.t) + '</span>' + (f.tt > 0 ? '<span>⏱ ' + duree(f.tt) + '</span>' : '') + (f.pe ? '<span>Perso</span>' : '') + '</div>' +
         '<div class="lib">' + (f.k > 0 ? f.k + ' kcal · ' + f1(f.p) + ' g prot.' : 'Valeurs non disponibles') + '</div></div>';
@@ -139,7 +140,7 @@
   }
   function dessinerFiche() {
     var f = S.fiche, e = ecran(), fav = S.fav.indexOf(f.n) >= 0;
-    var h = '<div class="rc-tete"><button class="s" id="rc-ret">← Recettes</button><span style="flex:1"></span><button class="s rc-fav-d" id="rc-fav" style="font-size:20px">' + (fav ? '♥' : '♡') + '</button></div>';
+    var h = '<div class="rc-tete"><button class="s" id="rc-ret">← Recettes</button><span style="flex:1"></span><button class="s rc-fav-d" id="rc-fav" style="font-size:20px">' + nkBm(fav) + '</button></div>';
     h += (f.photo ? photoPersonnelle(f,true) : f.img ? photo(f.img, 800, 1) : '<div class="rc-emo" style="font-size:56px">' + esc(emo(f.n)) + '</div>') + '<h1>' + esc(titre(f.n).replace(PREF, '')) + '</h1>';
     h += '<div class="rc-bad" style="margin-top:8px"><span>' + typeTxt(f.t) + '</span>' + (f.tt > 0 ? '<span>⏱ ' + duree(f.tt) + '</span>' : '') + (f.pe ? '<span>Perso</span>' : '') + '</div>';
     if (f.tp > 0 || f.tc > 0) h += '<div class="lib">' + (f.tp > 0 ? 'Préparation ' + duree(f.tp) : '') + (f.tp > 0 && f.tc > 0 ? ' · ' : '') + (f.tc > 0 ? 'Cuisson ' + duree(f.tc) : '') + '</div>';
