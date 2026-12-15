@@ -182,6 +182,8 @@
     }
     function majSerie() {
       var el = v.querySelector('#aj-serie'); if (!el) return;
+      if (window.NK_SUCCES && window.NK_SUCCES.pret && window.NK_SUCCES.pret()) { window.NK_SUCCES.tuile(el); return; }
+      if (window.NK_SUCCES && !el._scDemande) { el._scDemande = true; window.NK_SUCCES.charger(false).then(function () { if (window.NK_SUCCES.pret()) majSerie(); }); }
       var r = serieJours(donnees('tracking'), jour);
       if (!r) { el.innerHTML = ''; return; }
       var t, d;
