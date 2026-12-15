@@ -8,7 +8,8 @@
   st.textContent =
     '.mc-fr{margin:14px 0;padding:12px 14px;border:2px solid var(--fc);border-radius:14px;background:var(--card)}.mc-fr h1,.mc-fr h2{color:var(--fc);margin-top:0}' +
     '.sp-n{font-size:15px;line-height:1.35}.sp-n small{color:var(--mut);font-size:12px}.sp-l{padding:10px 0;border-bottom:1px solid var(--line)}.sp-l:last-child{border-bottom:0}.sp-l.sus{opacity:.6}.sp-d{margin-top:6px}.sp-d summary{cursor:pointer;color:var(--acc2);font-weight:700;font-size:13px;padding:8px 0}.sp-i{margin:6px 0;font-size:13px;line-height:1.4}.sp-i b{display:block;color:var(--mut);font-size:12px}.sp-i div{white-space:pre-line}' +
-    '.sp-a{display:inline-block;margin-top:8px;padding:9px 14px;border:1px solid var(--line);border-radius:12px;color:var(--acc2);text-decoration:none;font:700 13px var(--font);background:var(--card2)}.sp-b{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:9px;background:var(--card2);color:var(--acc2);font-size:11px;font-weight:700}';
+    '.sp-a{display:inline-block;margin-top:8px;padding:9px 14px;border:1px solid var(--line);border-radius:12px;color:var(--acc2);text-decoration:none;font:700 13px var(--font);background:var(--card2)}.sp-b{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:9px;background:var(--card2);color:var(--acc2);font-size:11px;font-weight:700}' +
+    '.mc-fr{margin:8px 0;padding:8px 12px}.mc-fr h2{margin:0 0 2px;font-size:16px}.sp-l{padding:6px 0}.sp-row{display:flex;justify-content:space-between;align-items:baseline;gap:10px}.sp-q{font-weight:700;font-size:14px;white-space:nowrap}.sp-q small{color:var(--mut);font-weight:400;font-size:11px}.sp-n{font-size:14px;line-height:1.25}.sp-m{display:flex;flex-wrap:wrap;align-items:center;gap:2px 12px;margin-top:2px;font-size:12px;color:var(--mut)}.sp-m .sp-a{margin:0;padding:3px 10px;font-size:12px;border-radius:10px}.sp-m .sp-d{margin:0}.sp-m .sp-d summary{padding:3px 0;font-size:12px}.sp-m .sp-d[open]{flex-basis:100%}';
   document.head.appendChild(st);
   try { P.data = JSON.parse(localStorage.getItem(CLE) || 'null'); } catch (e) {}
   try { P.mode = JSON.parse(localStorage.getItem(CLE_M) || '"jour"'); } catch (e) {}
@@ -63,7 +64,7 @@
   }
 
   function modesHtml() {
-    var m = [['jour', 'Jour'], ['semaine', 'Semaine'], ['supp', 'Compléments']];
+    var m = [['jour', 'Jour'], ['semaine', 'Moyenne'], ['supp', 'Compléments']];
     return '<div class="seances" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0">' + m.map(function (x) {
       return '<button data-mode="' + x[0] + '" style="padding-left:8px;padding-right:8px;font-size:14px" class="' + (P.mode === x[0] ? 'on' : '') + '">' + x[1] + '</button>';
     }).join('') + '</div>';
@@ -81,7 +82,7 @@
   function infoHtml(it, esc) {
     var L = [['Utilité', it.u], ['Moment de prise', it.m], ['Forme conseillée', it.f]].filter(function (x) { return x[1]; });
     if (!L.length) return '';
-    return '<details class="sp-d"><summary>Utilité et moment de prise</summary>' + L.map(function (x) {
+    return '<details class="sp-d"><summary>Utilité et prise</summary>' + L.map(function (x) {
       return '<div class="sp-i"><b>' + x[0] + '</b><div>' + esc(x[1]) + '</div></div>';
     }).join('') + '</details>';
   }
@@ -96,9 +97,9 @@
         var st = String(it.s || '').toUpperCase(), sus = /SUSPENS/.test(st), ach = /ACHETER/.test(st);
         var det = [it.q ? 'Quantité : ' + esc(it.q) : '', it.d ? esc(it.d) : ''].filter(String).join(' · ');
         var lien = /^https:\/\//i.test(it.l || '') ? '<a class="sp-a" href="' + esc(it.l) + '" target="_blank" rel="noopener noreferrer">🛒 Acheter</a>' : '';
-        return '<div class="sp-l' + (sus ? ' sus' : '') + '"><div class="sp-n"><b>' + esc(nom) + '</b>' + (unite ? ' <small>(' + esc(unite) + ')</small>' : '') +
-          (sus ? '<span class="sp-b">En suspens</span>' : ach ? '<span class="sp-b">À acheter</span>' : '') + '</div>' +
-          (det ? '<div class="lib">' + det + '</div>' : '') + lien + infoHtml(it, esc) + '</div>';
+        return '<div class="sp-l' + (sus ? ' sus' : '') + '"><div class="sp-row"><div class="sp-n"><b>' + esc(nom) + '</b>' + (unite ? ' <small>(' + esc(unite) + ')</small>' : '') +
+          (sus ? '<span class="sp-b">En suspens</span>' : ach ? '<span class="sp-b">À acheter</span>' : '') + '</div>' + (it.q ? '<div class="sp-q"><small>Qté</small> ' + esc(it.q) + '</div>' : '') + '</div>' +
+          '<div class="sp-m">' + (it.d ? '<span>' + esc(it.d) + '</span>' : '') + lien + infoHtml(it, esc) + '</div></div>';
       }).join('') + '</div>';
     });
     return h + '<p class="lib">Plan établi avec ton coach. Lecture seule : les modifications se font avec lui. Un complément ne remplace pas l’avis d’un professionnel de santé.</p>';
