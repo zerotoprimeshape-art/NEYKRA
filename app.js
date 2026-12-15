@@ -123,6 +123,7 @@
     api({ a: 'tout' }, S.tab === 'aujourdhui' ? 20000 : 0).then(function (j) {
       if (lecture !== S.lectureTout) return;
       S.accueilVerifie = true;
+      S.essaisTout = 0;
       S.accueilErreur = '';
       var c = { semaine: j.semaine, seances: j.seances, donnees: j.donnees };
       appliquerPending(c);
@@ -140,8 +141,12 @@
       if (S.tab === 'aujourdhui' || reset || !avant || (JSON.stringify(c) !== avant && !saisie)) rendre();
     }).catch(function (e) {
       if (lecture !== S.lectureTout) return;
-      setSync(e && e.err === 'ACCES' ? 'Lien invalide' : 'Hors ligne', true);
+      var acces = e && e.err === 'ACCES';
+      var reessai = !acces && navigator.onLine !== false && (S.essaisTout || 0) < 3;
+      if (reessai) { S.essaisTout = (S.essaisTout || 0) + 1; setSync('Connexion lente… nouvel essai'); clearTimeout(S.retTout); S.retTout = setTimeout(function () { charger(false); }, 4000); }
+      else setSync(acces ? 'Lien invalide' : 'Hors ligne', true);
       if (e && e.err === 'ACCES') $('#vue').innerHTML = '<div class="vide">Ce lien n’est plus valide. Demande un nouveau lien à ton coach.</div>';
+      else if (reessai) { /* nouvel essai en cours */ }
       else if (S.tab === 'aujourdhui') {
         signalerBilan();
         S.accueilErreur = 'Impossible d’actualiser ton suivi.';
