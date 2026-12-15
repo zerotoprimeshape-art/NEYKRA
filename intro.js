@@ -73,7 +73,7 @@
     essais++;
     if (lire('nk_tuto') === '1' || essais > 40) { clearInterval(minuteur); return; }
     var tabs = document.getElementById('tabs');
-    if (splashFini && lire('nk_token') && tabs && tabs.offsetParent !== null) { clearInterval(minuteur); tuto(false); }
+    if (splashFini && lire('nk_token') && tabs && tabs.getClientRects().length > 0) { clearInterval(minuteur); tuto(false); }
   }, 700);
 
   /* Lien discret pour revoir le guide */
