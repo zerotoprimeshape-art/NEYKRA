@@ -219,6 +219,7 @@
         }).join('') + '</details>';
     });
     if (!groupes.length) h += '<div class="vide">Aucun suivi actif pour le moment. Ton coach les ajoutera ici.</div>';
+    if (Array.isArray(d.validations)) h += '<div class="card"><label style="display:flex;gap:12px;align-items:center;min-height:44px;font-weight:600;cursor:pointer"><input id="tk-validation" type="checkbox" style="width:24px;height:24px;flex:none"' + (d.validations[j] ? ' checked' : '') + (T.validation ? ' disabled' : '') + '> J’ai fini mon tracking</label></div>';
     v.innerHTML = h + '<p class="tk-note">Les cases grisées sont calculées automatiquement. Les suivis affichés sont ceux choisis par ton coach.</p>';
     mettreAJourCalcules(v, d, j);
     liaison(v, esc, api);
@@ -233,6 +234,21 @@
 
   function liaison(v, esc, api) {
     var rt = v.querySelector('#tk-retry'); if (rt) rt.onclick = function () { reessayer(esc, api); };
+    var val = v.querySelector('#tk-validation');
+    if (val) val.onchange = function () {
+      var j = T.j, sem = T.data.sem, ok = val.checked;
+      T.validation = true; val.disabled = true;
+      api({ a: 'suivi_validation', type: 'tracking', sem: sem, j: j, valide: ok }).then(function (rep) {
+        if (T.data && T.data.sem === sem) {
+          if (!Array.isArray(T.data.validations)) T.data.validations = [false, false, false, false, false, false, false];
+          T.data.validations[j] = rep.valide === true; sauve();
+          try { window.dispatchEvent(new CustomEvent('nk-valid', { detail: { id: 'tracking', j: j, valide: rep.valide === true } })); } catch (e) {}
+        }
+      }).catch(function (e) {
+        toast('La validation n’a pas été enregistrée. Réessaie.');
+        if (e && (e.err === 'SEMAINE' || e.err === 'PAUSE')) charger(esc, api, true);
+      }).finally(function () { T.validation = false; if (actif()) dessiner(null, esc, api); });
+    };
     v.querySelectorAll('[data-j]').forEach(function (b) { b.onclick = function () { T.j = +b.dataset.j; dessiner(v, esc, api); scrollTo(0, 0); }; });
     v.querySelectorAll('[data-c]').forEach(function (el) {
       el.onchange = async function () {
