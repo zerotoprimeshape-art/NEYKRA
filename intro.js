@@ -36,7 +36,7 @@
     var p = [
       { i: '🚀', t: 'Bienvenue sur NEYKRA', x: 'La précision au service de ta transformation. Voici l’essentiel, en 30 secondes.' },
       { i: '🏠', t: 'Ton Accueil', x: 'Chaque jour, tes tâches apparaissent ici : À faire, En cours ou Fait. Le chiffre rouge indique ce qu’il te reste à faire aujourd’hui.' },
-      { i: '✅', t: 'Valider ta journée', x: 'Remplis tes repas, ton tracking et ta physio, puis coche « J’ai fini ». Tu peux décocher à tout moment si tu veux corriger.' },
+      { i: '✅', t: 'Valider ta journée', x: 'Remplis tes repas et ton tracking, puis coche « J’ai fini ». Tu peux décocher à tout moment si tu veux corriger.' },
       { i: '🏋️', t: 'Tes séances', x: 'Tu choisis quand tu t’entraînes. L’application te montre simplement combien de séances il te reste avant la fin de la semaine.' },
       { i: '📅', t: 'Ta semaine', x: 'Une semaine va du dimanche au samedi. Le samedi, tu fais ton bilan : ton coach prépare ensuite la semaine suivante.' }
     ];
