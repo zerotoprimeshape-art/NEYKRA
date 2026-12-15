@@ -204,23 +204,27 @@
   }
 
   /* ---------- Rendu ---------- */
-  var GR = { evolution: 'logbook', medias: 'logbook', physio: 'chimie', protocole: 'chimie', sante: 'chimie', outils: 'chimie', plan: 'repas' };
+  var GR = { evolution: 'logbook', medias: 'logbook', physio: 'chimie', protocole: 'chimie', sante: 'chimie', outils: 'chimie', plan: 'repas', roadmap: 'progression', photos: 'progression', bilan: 'progression', communaute: 'messages' };
   var SO = {
     logbook: [['logbook', 'Logbook'], ['evolution', 'Évolution'], ['medias', 'Corrections']],
     chimie: [['physio', 'Physio'], ['protocole', 'Protocole'], ['sante', 'Santé'], ['outils', 'Outils']],
-    repas: [['repas', 'Repas'], ['plan', 'Plan']]
+    repas: [['repas', 'Repas'], ['plan', 'Plan']],
+    progression: [['roadmap', 'Roadmap'], ['photos', 'Photos'], ['bilan', 'Bilan']],
+    messages: [['messages', 'Messages'], ['communaute', 'Ma communauté']]
   };
-  var CL = { logbook: '#5b9cff', evolution: '#4cc38a', medias: '#f5a623', physio: '#2fd0c8', protocole: '#a78bfa', sante: '#ff6b8b', outils: '#f2c14e', repas: '#4cc38a', plan: '#5b9cff' };
+  var CL = { logbook: '#5b9cff', evolution: '#4cc38a', medias: '#f5a623', physio: '#2fd0c8', protocole: '#a78bfa', sante: '#ff6b8b', outils: '#f2c14e', repas: '#4cc38a', plan: '#5b9cff', roadmap: '#a78bfa', photos: '#f2c14e', bilan: '#ff6b8b', messages: '#5b9cff', communaute: '#4cc38a' };
   var stg = document.createElement('style');
   stg.textContent = '#tabs button.grp{color:var(--acc2);box-shadow:inset 0 3px 0 var(--acc)}#tabs button.sub{display:none}#rp-maj{display:none}';
   document.head.appendChild(stg);
   function btnTab(t) { return document.querySelector('#tabs [data-t="' + t + '"]'); }
   function ongletDispo(t) { var b = btnTab(t); return !!b && !b.hidden; }
-  function groupeDe(t) { return t === 'logbook' || t === 'repas' ? t : (GR[t] || null); }
+  function groupeDe(t) { return SO[t] && SO[t][0][0] === t ? t : (GR[t] || null); }
   function majChimie() {
-    var b = btnTab('chimie'); if (!b) return;
-    var oui = SO.chimie.some(function (x) { return ongletDispo(x[0]); });
-    if (b.hidden === oui) b.hidden = !oui;
+    ['chimie', 'progression'].forEach(function (g) {
+      var b = btnTab(g); if (!b) return;
+      var oui = SO[g].some(function (x) { return ongletDispo(x[0]); });
+      if (b.hidden === oui) b.hidden = !oui;
+    });
   }
   setInterval(majChimie, 1500);
   function majSousOnglets(v) {
@@ -239,7 +243,7 @@
     var v = $('#vue'); v.setAttribute('data-tab', S.tab);
     if (!S.phy && TOKEN && window.nkPhysioInit) { S.phy = 1; window.nkPhysioInit(api, esc); if (window.nkProtocoleInit) window.nkProtocoleInit(api, esc); }
     document.querySelectorAll('#tabs button').forEach(function (b) { b.classList.toggle('on', b.dataset.t === S.tab); b.classList.toggle('grp', !!GR[S.tab] && b.dataset.t === GR[S.tab]); });
-    if (GR[S.tab] === 'chimie') S.chimie = S.tab;
+    var gk0 = groupeDe(S.tab); if (gk0) S['g_' + gk0] = S.tab;
     majChimie();
     majSousOnglets(v);
     var ongletOn = document.querySelector('#tabs button.grp') || document.querySelector('#tabs button.on'); if (ongletOn && ongletOn.scrollIntoView) { try { ongletOn.scrollIntoView({ block: 'nearest', inline: 'center' }); } catch (e) {} }
@@ -970,7 +974,7 @@
 
   /* ---------- Onglets ---------- */
   function ouvrirOnglet(onglet, ancre) {
-    if (onglet === 'chimie') { onglet = ongletDispo(S.chimie) ? S.chimie : (SO.chimie.filter(function (x) { return ongletDispo(x[0]); })[0] || [])[0]; if (!onglet) return; }
+    if (SO[onglet] && SO[onglet][0][0] !== onglet) { var gj = onglet; onglet = ongletDispo(S['g_' + gj]) ? S['g_' + gj] : (SO[gj].filter(function (x) { return ongletDispo(x[0]); })[0] || [])[0]; if (!onglet) return; }
     if (!Array.prototype.some.call(document.querySelectorAll('#tabs button'), function (b) { return b.dataset.t === onglet; })) return;
     var allerAuxMesures = !!S.bilanFocusMesures;
     if (!ancre && !allerAuxMesures) scrollTo(0, 0);
