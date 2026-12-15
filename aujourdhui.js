@@ -62,7 +62,7 @@
   }
 
   var stAj = document.createElement('style');
-  stAj.textContent = '.aj-st{display:inline-block;font-style:normal;font-size:12px;font-weight:800;padding:2px 10px;border-radius:999px;border:1px solid;margin-right:4px}.aj-st.fait{color:#4cc38a;background:#4cc38a26;border-color:#4cc38a}.aj-st.encours{color:#f2c14e;background:#f2c14e26;border-color:#f2c14e}.aj-st.afaire{color:#ff7a59;background:#ff7a5926;border-color:#ff7a59}.aj-action[data-st=fait]{border-left:4px solid #4cc38a}.aj-action[data-st=encours]{border-left:4px solid #f2c14e}.aj-action[data-st=afaire]{border-left:4px solid #ff7a59}';
+  stAj.textContent = '.aj-st{display:inline-block;font-style:normal;font-size:12px;font-weight:800;padding:2px 10px;border-radius:999px;border:1px solid;margin-right:4px}.aj-st.fait{color:#4cc38a;background:#4cc38a26;border-color:#4cc38a}.aj-st.encours{color:#f2c14e;background:#f2c14e26;border-color:#f2c14e}.aj-st.afaire{color:#ff7a59;background:#ff7a5926;border-color:#ff7a59}.aj-serie{display:flex;align-items:center;gap:12px;margin:0 0 12px;padding:12px 14px;border-radius:14px;background:#0770F91a;border:1px solid #0770F955}.aj-serie b{display:block;font-size:19px}.aj-serie small{display:block;color:#9fb0c2;font-size:12.5px;margin-top:2px}.aj-flamme{font-size:30px;line-height:1}.aj-serie.zero .aj-flamme{filter:grayscale(1);opacity:.55}.aj-serie.fait .aj-flamme{animation:ajFlamme 1.6s ease-in-out infinite}@keyframes ajFlamme{50%{transform:scale(1.12) rotate(-3deg)}}@media (prefers-reduced-motion:reduce){.aj-serie.fait .aj-flamme{animation:none}}.aj-action[data-st=fait]{border-left:4px solid #4cc38a}.aj-action[data-st=encours]{border-left:4px solid #f2c14e}.aj-action[data-st=afaire]{border-left:4px solid #ff7a59}';
   document.head.appendChild(stAj);
   var libelles = {
     logbook: 'Ouvrir mon Logbook', photos: 'Voir mes photos', plan: 'Consulter mon plan',
@@ -75,6 +75,16 @@
     return Array.from(document.querySelectorAll('#tabs button:not([hidden])')).filter(function (b) {
       return b.dataset.t !== 'aujourdhui' && b.dataset.t !== 'chimie' && b.dataset.t !== 'progression';
     });
+  }
+
+  var NOMS = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi'];
+  function serieJours(dt, jour) {
+    if (!dt || dt.pause || !Array.isArray(dt.validations) || !dt.serie) return null;
+    var j = NOMS.indexOf(jour.nom); if (j < 0) return null;
+    var fait = !!dt.validations[j], i = fait ? j : j - 1, cur = 0;
+    while (i >= 0 && dt.validations[i]) { cur++; i--; }
+    if (i < 0) cur += Number(dt.serie.avant) || 0;
+    return { cur: cur, record: Math.max(Number(dt.serie.meilleure) || 0, cur), fait: fait };
   }
 
   function bulleAccueil() {
@@ -106,7 +116,7 @@
     });
     var date = jour.date.charAt(0).toUpperCase() + jour.date.slice(1);
     v.innerHTML = '<header class="aj-entete"><h1>' + esc(date) + (sem ? ' · Semaine ' + sem : '') +
-      '</h1></header><nav id="aj-actions" aria-label="Accès aux rubriques">' +
+      '</h1></header><div id="aj-serie"></div><nav id="aj-actions" aria-label="Accès aux rubriques">' +
       titres.map(function (o) {
         return '<button type="button" class="aj-action" data-aj="' + esc(o.id) + '"><span aria-hidden="true">' +
           esc(o.icone) + '</span><span><strong>' + esc(libelles[o.id] || o.nom) +
@@ -170,8 +180,21 @@
       }
       return null;
     }
+    function majSerie() {
+      var el = v.querySelector('#aj-serie'); if (!el) return;
+      var r = serieJours(donnees('tracking'), jour);
+      if (!r) { el.innerHTML = ''; return; }
+      var t, d;
+      if (r.cur === 0) { t = 'Lance ta série'; d = 'Valide ta journée dès aujourd’hui.'; }
+      else {
+        t = r.cur + ' jour' + (r.cur > 1 ? 's' : '') + ' d’affilée';
+        d = r.fait ? (r.cur >= 7 ? 'Série en feu. Record : ' + r.record + ' jours.' : 'Bien joué. Record : ' + r.record + ' jour' + (r.record > 1 ? 's' : '') + '.') : 'Valide ta journée pour garder ta série.';
+      }
+      el.innerHTML = '<div class="aj-serie ' + (r.cur === 0 ? 'zero' : '') + ' ' + (r.fait ? 'fait' : '') + '"><span class="aj-flamme" aria-hidden="true">🔥</span><div><b>' + t + '</b><small>' + d + '</small></div></div>';
+    }
     function mettreAJour() {
       if (rendu !== montage || !liste.isConnected) return;
+      majSerie();
       var sourcesParOnglet = { photos:'photo_liste', bilan:'bilan', repas:'repas', tracking:'tracking', physio:'physio' };
       liste.querySelectorAll('[data-aj]').forEach(function (b) {
         var id = b.dataset.aj, a = action(id), detail = b.querySelector('small');
