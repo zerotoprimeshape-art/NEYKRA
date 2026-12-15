@@ -135,6 +135,7 @@
         G.items.map(function (x) { return champ(x.c, x.i, j, d, esc); }).join('') + '</details>';
     });
     if (!groupes.length) h += '<div class="vide">Aucun suivi actif pour le moment. Ton coach les ajoutera ici.</div>';
+    if (Array.isArray(d.validations)) h += '<div class="card"><label style="display:flex;gap:12px;align-items:center;min-height:44px;font-weight:600;cursor:pointer"><input id="ph-validation" type="checkbox" style="width:24px;height:24px;flex:none"' + (d.validations[j] ? ' checked' : '') + (P.validation ? ' disabled' : '') + '> J’ai fini ma physio</label></div>';
     h += '<p class="ph-note">Ce suivi est déclaratif : il sert à garder une trace de ce que tu notes. Les cases grisées sont calculées automatiquement. Les suivis affichés sont ceux choisis par ton coach.</p>' +
       '<p class="ph-sante">Une valeur qui t’inquiète, un symptôme inhabituel ou une question sur un traitement : parles-en à un professionnel de santé. L’application et ton coach ne remplacent pas un avis médical.</p>';
     v.innerHTML = h;
@@ -190,6 +191,21 @@
 
   function liaison(v, esc, api) {
     var rt = v.querySelector('#ph-retry'); if (rt) rt.onclick = function () { reessayer(esc, api); };
+    var val = v.querySelector('#ph-validation');
+    if (val) val.onchange = function () {
+      var j = P.j, sem = P.data.sem, ok = val.checked;
+      P.validation = true; val.disabled = true;
+      api({ a: 'suivi_validation', type: 'physio', sem: sem, j: j, valide: ok }).then(function (rep) {
+        if (P.data && P.data.sem === sem) {
+          if (!Array.isArray(P.data.validations)) P.data.validations = [false, false, false, false, false, false, false];
+          P.data.validations[j] = rep.valide === true; sauve();
+          try { window.dispatchEvent(new CustomEvent('nk-valid', { detail: { id: 'physio', j: j, valide: rep.valide === true } })); } catch (e) {}
+        }
+      }).catch(function (e) {
+        toast('La validation n’a pas été enregistrée. Réessaie.');
+        if (e && (e.err === 'SEMAINE' || e.err === 'PAUSE')) charger(esc, api, true);
+      }).finally(function () { P.validation = false; if (actif()) dessiner(null, esc, api); });
+    };
     v.querySelectorAll('[data-j]').forEach(function (b) { b.onclick = function () { P.j = +b.dataset.j; dessiner(v, esc, api); scrollTo(0, 0); }; });
     v.querySelectorAll('[data-c]').forEach(function (el) {
       el.onchange = function () {
