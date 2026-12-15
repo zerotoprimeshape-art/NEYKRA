@@ -177,7 +177,7 @@
       return;
     }
     window.NK_AUJOURDHUI.ouvrir(v, function (req) { return api(req, 18000); }, esc, {
-      suivi: function () { return { semaine: S.etat.semaine, seance: seanceAReprendre() }; },
+      suivi: function () { var bs = etatSeances(); return { semaine: S.etat.semaine, seance: seanceAReprendre(), restantes: bs.total ? bs.restantes : null, total: bs.total }; },
       actualiser: function () { charger(false); },
       naviguer: function (action, jour, donnees) {
         if (action === 'seance') {
@@ -273,12 +273,35 @@
 
   function rendreChoix(v) {
     var h = (enPause() ? '<div class="pause">Semaine clôturée. Ton coach prépare la suivante : la saisie reprendra dès son ouverture.</div>' : '') + '<h1>Choisis ta séance</h1>' + (enPause() ? '' : '<h2>Semaine ' + esc(S.etat.semaine) + '</h2>') + '<div class="seances">';
-    S.etat.seances.forEach(function (x) { h += '<button data-s="' + x.i + '">' + esc(x.titre || 'Séance ' + (x.i + 1)) + '<small>' + x.nbExo + ' exercices</small></button>'; });
+    var bs = etatSeances();
+    h = h.replace('<div class="seances">', bs.html + '<div class="seances">');
+    S.etat.seances.forEach(function (x) { var st = bs.par[x.i]; h += '<button data-s="' + x.i + '">' + esc(x.titre || 'Séance ' + (x.i + 1)) + '<small>' + x.nbExo + ' exercices' + (st === 'faite' ? ' · ✓ Faite' : st === 'encours' ? ' · En cours' : '') + '</small></button>'; });
     v.innerHTML = h + '</div>';
     v.querySelectorAll('[data-s]').forEach(function (b) { b.onclick = function () { choisirSeance(+b.dataset.s); }; });
   }
 
   function fait(x) { return x.reps != null; }
+
+  function etatSeances() {
+    var par = {}, restantes = 0, liste = (S.etat && S.etat.seances) || [], total = liste.length;
+    liste.forEach(function (x) {
+      var d = S.cache && S.cache.donnees && S.cache.donnees[x.i], st = 'afaire';
+      if (d && d.semaine === S.etat.semaine && Array.isArray(d.exos)) {
+        var series = d.exos.flatMap(function (ex) { return ex.series || []; });
+        if (series.length && series.every(fait)) st = 'faite'; else if (series.some(fait)) st = 'encours';
+      }
+      par[x.i] = st; if (st !== 'faite') restantes++;
+    });
+    var html = '';
+    if (!enPause() && total) {
+      var reste = 6 - new Date().getDay();
+      var fin = reste === 0 ? 'se termine aujourd’hui (samedi)' : 'se termine samedi (' + (reste === 1 ? 'demain' : 'dans ' + reste + ' jours') + ')';
+      var txt = restantes === 0 ? 'Toutes tes séances de la semaine sont faites. Bien joué !' :
+        'Il te reste ' + restantes + ' séance' + (restantes > 1 ? 's' : '') + ' sur ' + total + ' cette semaine. La semaine ' + fin + '.';
+      html = '<div class="card" style="border-left:4px solid #0770F9;margin:10px 0;padding:12px 14px;font-weight:600">' + txt + '</div>';
+    }
+    return { par: par, html: html, restantes: restantes, total: total };
+  }
 
   function ytId(u) {
     var r = /(?:youtu\.be\/|youtube\.com\/(?:watch\?(?:.*&)?v=|embed\/|shorts\/))([A-Za-z0-9_-]{11})/.exec(u || '');
