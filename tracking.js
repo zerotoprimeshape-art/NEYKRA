@@ -112,6 +112,7 @@
       el.textContent = '—';
       return;
     }
+    if (c.c === 'AI' && !(Number(brut(d,j,'AJ')) > 0)) { el.classList.remove('tk-score'); el.textContent = '—'; return; }
     var score = c.c === 'AI' ? scoreSommeil(raw,aff) : null;
     if (score !== null) {
       var couleurs = score < 60 ? ['#f4a8a3','#662b37'] : score < 70 ? ['#ffe8a5','#603702'] : ['#c9eace','#164a35'];
@@ -220,7 +221,7 @@
     });
     if (!groupes.length) h += '<div class="vide">Aucun suivi actif pour le moment. Ton coach les ajoutera ici.</div>';
     if (Array.isArray(d.validations)) h += '<div class="card"><label style="display:flex;gap:12px;align-items:center;min-height:44px;font-weight:600;cursor:pointer"><input id="tk-validation" type="checkbox" style="width:24px;height:24px;flex:none"' + (d.validations[j] ? ' checked' : '') + (T.validation ? ' disabled' : '') + '> J’ai fini mon tracking</label></div>';
-    v.innerHTML = h + '<p class="tk-note">Les cases grisées sont calculées automatiquement. Les suivis affichés sont ceux choisis par ton coach.</p>';
+    v.innerHTML = h;
     mettreAJourCalcules(v, d, j);
     liaison(v, esc, api);
   }
@@ -311,6 +312,7 @@
         delete T.pend[cle];
         var ligne = document.querySelector('[data-ligne="' + c + '"]'); if (ligne) ligne.classList.remove('ko');
         appliquerJour(j, r.jour);
+        if (c === 'AK' || c === 'AL') setTimeout(function () { if (!Object.keys(T.pend).length && actif()) charger(esc, api, true); }, 2500);
         return true;
       }).catch(function (er) {
         var code = er && er.err;
