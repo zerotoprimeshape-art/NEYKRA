@@ -56,7 +56,7 @@
     '.sc-carte{position:absolute;left:14px;right:14px;bottom:calc(env(safe-area-inset-bottom) + 20px);max-width:460px;margin:0 auto;padding:16px;border-radius:16px;background:#15171a;border:1px solid var(--cc);opacity:0;transform:translateY(24px);transition:.5s}.sc-carte.on{opacity:1;transform:none}' +
     '.sc-carte small.k{display:block;color:var(--cc);font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase}.sc-carte b{display:block;font-size:20px;margin:4px 0}.sc-carte p{margin:0 0 6px;color:#C3C9CF;font-size:14.5px;line-height:1.5}.sc-carte .pt{color:#fff;font-weight:800;font-size:14px}' +
     '.sc-carte .rg{display:flex;gap:8px}.sc-carte .rg button{flex:1;margin:8px 0 0}' +
-    '.sc-att .core{transform-box:fill-box;transform-origin:center;animation:scPulse var(--pv,1.1s) ease-in-out infinite}.sc-ouv .core{animation:scOuv .7s ease-in forwards}' +
+    '.sc-att .core{transform-box:fill-box;transform-origin:center;animation:scPulse var(--pv,1.1s) ease-in-out infinite}.sc-ouv .core{animation:scOuv .7s ease-in forwards}.sc-rev .core{animation:scIn .9s ease-out both}' +
     '@keyframes scPulse{50%{transform:scale(1.13)}}@keyframes scShake{0%,100%{transform:translateX(0)}25%{transform:translateX(-3px)}75%{transform:translateX(3px)}}@keyframes scOuv{to{transform:scale(3.2);opacity:0}}' +
     '.sc-svg .fx{opacity:0}.sc-rev .fx{animation:scIn .8s ease-out forwards;animation-delay:var(--d,0s)}@keyframes scIn{from{opacity:0;transform:scale(.4)}to{opacity:1;transform:none}}' +
     '.sc-svg .fx,.sc-svg .tb{transform-box:fill-box;transform-origin:center}.sc-spin{animation:scSpin 14s linear infinite}.sc-spin2{animation:scSpin 9s linear infinite reverse}@keyframes scSpin{to{transform:rotate(360deg)}}' +
@@ -153,13 +153,14 @@
   function pseudoEcran() {
     if (pseudoOuvert) return; pseudoOuvert = true;
     var ov = document.createElement('div'); ov.className = 'sc-ov';
-    ov.innerHTML = '<h2 style="margin-top:50px">Choisis ton pseudo</h2><p>C’est le nom qui t’accompagne dans NEYKRA et dans la communauté, si tu décides de partager. Pas de nom ni de prénom : 3 à 16 caractères, lettres et chiffres. Seul ton coach pourra le modifier ensuite.</p><input class="sc-in" id="sc-ps" maxlength="16" autocapitalize="off" autocomplete="off" spellcheck="false" placeholder="Ton pseudo"><div class="sc-err" id="sc-er"></div><button class="sc-btn" id="sc-ok">Valider mon pseudo</button><button class="sc-btn sec" id="sc-plus">Plus tard</button>';
+    ov.innerHTML = '<h2 style="margin-top:50px">Choisis ton pseudo</h2><p>C’est le nom qui t’accompagne dans NEYKRA et dans la communauté, si tu décides de partager. Pas de nom ni de prénom : 3 à 16 caractères, lettres et chiffres.</p><p style="color:#F2C14E"><b>Attention :</b> une fois validé, tu ne pourras plus le modifier toi-même. Choisis-le bien.</p><input class="sc-in" id="sc-ps" maxlength="16" autocapitalize="off" autocomplete="off" spellcheck="false" placeholder="Ton pseudo"><div class="sc-err" id="sc-er"></div><button class="sc-btn" id="sc-ok">Valider mon pseudo</button>';
     document.body.appendChild(ov);
     var inp = ov.querySelector('#sc-ps'), er = ov.querySelector('#sc-er');
-    ov.querySelector('#sc-plus').onclick = function () { ov.remove(); pseudoOuvert = false; };
     ov.querySelector('#sc-ok').onclick = function () {
       var p = inp.value.trim(); er.textContent = '';
       if (!/^[A-Za-z0-9 ]{3,16}$/.test(p)) { er.textContent = ERR.FORMAT; return; }
+      if (!ov._conf) { ov._conf = true; er.style.color = '#F2C14E'; er.textContent = 'Tu confirmes « ' + p + ' » ? Tu ne pourras plus le changer. Touche encore « Valider » pour confirmer.'; inp.oninput = function () { ov._conf = false; er.textContent = ''; }; return; }
+      er.style.color = '';
       appel('pseudo', { pseudo: p }).then(function () { ov.remove(); pseudoOuvert = false; return charger(true); }).then(function () { majTuiles(); })
         .catch(function (e) { er.textContent = ERR[e && e.err] || 'Impossible pour le moment. Réessaie dans un instant.'; });
     };
@@ -213,5 +214,6 @@
     ecran.querySelector('[data-s]').onclick = function () { try { localStorage.setItem('nk_son', son() ? '0' : '1'); } catch (e) {} dessinerEcran(); };
   }
 
+  setTimeout(function () { if (tok()) charger(false); }, 1500);
   window.NK_SUCCES = { pret: function () { return !!D; }, tuile: tuile, charger: charger, ouvrir: ouvrirEcran, boite: ouvrirBoite, badge: badgeA, savoirLu: function () { if (D && !D.besoinPseudo) appel('savoir_lu').catch(function () {}); } };
 })();
