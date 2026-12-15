@@ -11,7 +11,7 @@
     '.rp-tete{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}.rp-tete h1{margin:0}' +
     '.rp-x{flex:none;width:44px;height:44px;margin:-6px -6px 0 0;background:none;border:0;border-radius:12px;color:var(--mut);font:700 20px var(--font)}' +
     '.rp-conf{margin:10px 0;padding:12px;background:var(--card2);border:1px solid var(--acc);border-radius:12px;line-height:1.4}' +
-    '.rp-jours{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:4px;margin:12px 0}.rp-jours button{min-height:44px;padding:0;font-size:clamp(10px,2.9vw,13px)}' +
+    '.rp-jours{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:4px;margin:12px 0}.rp-jours button{min-height:44px;min-width:0;padding:0 1px;overflow:hidden;white-space:nowrap;font-size:clamp(9px,2.7vw,12px)!important;font-weight:700;letter-spacing:0}' +
     '.rp-ligne{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;box-sizing:border-box;min-height:52px;padding:10px 0;background:none;border:0;border-bottom:1px solid var(--line);color:var(--txt);text-align:left;font:600 16px var(--font)}' +
     '.rp-ajout{display:block;width:100%;min-height:48px;margin-top:8px;background:none;border:1px dashed var(--line);border-radius:12px;color:var(--acc2);font:700 15px var(--font)}' +
     '.rp-fond{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:20;display:flex;align-items:flex-end}' +
