@@ -116,6 +116,9 @@
     function donnees(a) { return lectures[a]?.donnees; }
     function action(id) {
       if (id === 'logbook' && suivi.seance) return ['Reprendre ma séance', suivi.seance.titre, 'seance'];
+      if (id === 'logbook' && typeof suivi.restantes === 'number' && suivi.total) {
+        return [libelles.logbook, suivi.restantes === 0 ? 'Toutes les séances de la semaine sont faites' : suivi.restantes + ' séance' + (suivi.restantes > 1 ? 's' : '') + ' restante' + (suivi.restantes > 1 ? 's' : '') + ' cette semaine'];
+      }
       if (id === 'repas' && etatRepas(donnees('repas'), jour, sem)?.valide === false) return ['Compléter mes repas'];
       if (id === 'bilan') {
         var b = donnees('bilan');
@@ -131,6 +134,7 @@
     }
     function statut(id) {
       if (id === 'logbook' && suivi.seance) return { t:'En cours', c:'encours' };
+      if (id === 'logbook' && typeof suivi.restantes === 'number' && suivi.total && suivi.restantes === 0) return { t:'Fait', c:'fait' };
       if (id === 'repas') {
         var e = etatRepas(donnees('repas'), jour, sem);
         return e ? (e.valide ? { t:'Fait', c:'fait' } : { t:'À faire', c:'afaire' }) : null;
