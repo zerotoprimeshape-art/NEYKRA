@@ -1,3 +1,4 @@
+function nkBm(on) { return '<svg viewBox="0 0 24 24" width="20" height="20" fill="' + (on ? 'currentColor' : 'none') + '" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-3px"><path d="M6 3h12v18l-6-4.5L6 21z"/></svg>'; }
 (function () {
   'use strict';
 
@@ -254,7 +255,7 @@
           coeur.className = 'nk-aliments-coeur';
           function peindre() {
             var estFavori = profil.favoris.includes(nom);
-            coeur.textContent = estFavori ? '♥' : '♡';
+            coeur.innerHTML = nkBm(estFavori);
             coeur.setAttribute('aria-pressed', String(estFavori));
             coeur.setAttribute('aria-label', (estFavori ? 'Retirer des favoris · ' : 'Ajouter aux favoris · ') + nom);
           }
@@ -401,7 +402,7 @@
           resultats.querySelectorAll('.nk-aliments-coeur').forEach(function (coeur) {
             var nom = coeur.previousElementSibling.textContent;
             var estFavori = profil.favoris.includes(nom);
-            coeur.textContent = estFavori ? '♥' : '♡';
+            coeur.innerHTML = nkBm(estFavori);
             coeur.setAttribute('aria-pressed', String(estFavori));
             coeur.setAttribute('aria-label', (estFavori ? 'Retirer des favoris · ' : 'Ajouter aux favoris · ') + nom);
             coeur.disabled = false;
