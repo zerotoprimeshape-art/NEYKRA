@@ -319,9 +319,11 @@
     var groupes = [], index = {};
     d.cols.forEach(function (c, i) {
       if (i < 2 || !utile(l.v[i])) return;
-      var g = c.g || 'Autres';
+      var g = c.g || 'Autres', t = c.t || c.g;
+      if (/^suivi et notes$/i.test(String(g).trim())) g = 'Notes';
+      if (/^m[ée]dicaments$/i.test(String(t).trim()) && /^m[ée]dicaments$/i.test(String(c.g || '').trim())) t = 'Fréquence';
       if (index[g] == null) { index[g] = groupes.length; groupes.push({ g: g, items: [] }); }
-      groupes[index[g]].items.push({ t: c.t || c.g, v: String(l.v[i]).trim() });
+      groupes[index[g]].items.push({ t: t, v: String(l.v[i]).trim() });
     });
     return groupes;
   }
