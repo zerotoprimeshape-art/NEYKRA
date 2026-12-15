@@ -141,6 +141,7 @@
         if (R.data.semaine === sem) {
           R.data.validations[j] = rep.valide === true;
           sauve();
+          try { window.dispatchEvent(new CustomEvent('nk-valid', { detail: { id: 'repas', j: j, valide: rep.valide === true } })); } catch (e) {}
         }
       }).catch(function (e) {
         toast(ERREURS[e && e.err] || 'La validation n’a pas été enregistrée. Réessaie.');
