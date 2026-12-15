@@ -88,7 +88,6 @@
     }
     if (j === 6) m.push({ id: 'bilan-' + k, t: '📝 C’est jour de bilan', x: 'Vérifie que tes journées de la semaine sont remplies, puis complète le questionnaire.', bilan: true });
     var kn = contenuDuJour(); if (kn) m.push({ id: 'kn-' + k, t: kn.t, x: '', kn: kn });
-    if (h >= 20) m.push({ id: 'soir-' + k, t: '🌙 Ton suivi du jour', x: 'Avant de dormir, pense à compléter ton alimentation, tes pas et ton biofeedback du jour.' });
     return m;
   }
 
