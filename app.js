@@ -216,7 +216,7 @@
   var GR = { evolution: 'logbook', medias: 'logbook', physio: 'chimie', protocole: 'chimie', sante: 'chimie', outils: 'chimie', plan: 'repas', roadmap: 'progression', photos: 'progression', bilan: 'progression', communaute: 'messages' };
   var SO = {
     logbook: [['logbook', 'Logbook'], ['evolution', 'Évolution'], ['medias', 'Corrections']],
-    chimie: [['physio', 'Physio'], ['protocole', 'Protocole'], ['sante', 'Santé'], ['outils', 'Outils']],
+    chimie: [['physio', 'Physio'], ['protocole', 'Protocole'], ['outils', 'Outils']],
     repas: [['repas', 'Repas'], ['plan', 'Plan']],
     progression: [['roadmap', 'Roadmap'], ['photos', 'Photos'], ['bilan', 'Bilan']],
     messages: [['messages', 'Messages'], ['communaute', 'Ma communauté']]
