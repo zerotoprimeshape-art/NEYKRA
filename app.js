@@ -204,24 +204,43 @@
   }
 
   /* ---------- Rendu ---------- */
-  var GR = { evolution: 'logbook', medias: 'logbook' };
+  var GR = { evolution: 'logbook', medias: 'logbook', physio: 'chimie', protocole: 'chimie', sante: 'chimie', outils: 'chimie', plan: 'repas' };
+  var SO = {
+    logbook: [['logbook', 'Logbook'], ['evolution', 'Évolution'], ['medias', 'Corrections']],
+    chimie: [['physio', 'Physio'], ['protocole', 'Protocole'], ['sante', 'Santé'], ['outils', 'Outils']],
+    repas: [['repas', 'Repas'], ['plan', 'Plan']]
+  };
+  var stg = document.createElement('style');
+  stg.textContent = '#tabs button.grp{color:var(--acc2);box-shadow:inset 0 3px 0 var(--acc)}#tabs button.sub{display:none}';
+  document.head.appendChild(stg);
+  function btnTab(t) { return document.querySelector('#tabs [data-t="' + t + '"]'); }
+  function ongletDispo(t) { var b = btnTab(t); return !!b && !b.hidden; }
+  function groupeDe(t) { return t === 'logbook' || t === 'repas' ? t : (GR[t] || null); }
+  function majChimie() {
+    var b = btnTab('chimie'); if (!b) return;
+    var oui = SO.chimie.some(function (x) { return ongletDispo(x[0]); });
+    if (b.hidden === oui) b.hidden = !oui;
+  }
+  setInterval(majChimie, 1500);
   function majSousOnglets(v) {
     var bar = document.getElementById('st-bar');
     if (!bar) { bar = document.createElement('div'); bar.id = 'st-bar'; v.parentNode.insertBefore(bar, v); }
-    var ok = S.tab === 'evolution' || S.tab === 'medias' || (S.tab === 'logbook' && (S.s == null || !S.data));
+    var gk = groupeDe(S.tab), liste = gk ? SO[gk].filter(function (x) { return gk !== 'chimie' || ongletDispo(x[0]); }) : [];
+    var ok = liste.length > 1 && !(S.tab === 'logbook' && S.s != null && S.data);
     if (!ok) { bar.innerHTML = ''; return; }
-    var m = [['logbook', 'Logbook'], ['evolution', 'Évolution'], ['medias', 'Corrections']];
-    bar.innerHTML = '<div class="seances" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0">' + m.map(function (x) {
-      return '<button data-st="' + x[0] + '" style="padding-left:8px;padding-right:8px;font-size:14px" class="' + (S.tab === x[0] ? 'on' : '') + '">' + x[1] + '</button>';
+    bar.innerHTML = '<div class="seances" style="display:grid;grid-template-columns:repeat(' + liste.length + ',minmax(0,1fr));gap:8px;margin:12px 0">' + liste.map(function (x) {
+      return '<button data-st="' + x[0] + '" style="padding-left:6px;padding-right:6px;font-size:14px" class="' + (S.tab === x[0] ? 'on' : '') + '">' + x[1] + '</button>';
     }).join('') + '</div>';
     bar.querySelectorAll('[data-st]').forEach(function (b) { b.onclick = function () { ouvrirOnglet(b.dataset.st); }; });
   }
   function rendre() {
     var v = $('#vue'); v.setAttribute('data-tab', S.tab);
     if (!S.phy && TOKEN && window.nkPhysioInit) { S.phy = 1; window.nkPhysioInit(api, esc); if (window.nkProtocoleInit) window.nkProtocoleInit(api, esc); }
-    document.querySelectorAll('#tabs button').forEach(function (b) { b.classList.toggle('on', b.dataset.t === (GR[S.tab] || S.tab)); });
+    document.querySelectorAll('#tabs button').forEach(function (b) { b.classList.toggle('on', b.dataset.t === S.tab); b.classList.toggle('grp', !!GR[S.tab] && b.dataset.t === GR[S.tab]); });
+    if (GR[S.tab] === 'chimie') S.chimie = S.tab;
+    majChimie();
     majSousOnglets(v);
-    var ongletOn = document.querySelector('#tabs button.on'); if (ongletOn && ongletOn.scrollIntoView) { try { ongletOn.scrollIntoView({ block: 'nearest', inline: 'center' }); } catch (e) {} }
+    var ongletOn = document.querySelector('#tabs button.grp') || document.querySelector('#tabs button.on'); if (ongletOn && ongletOn.scrollIntoView) { try { ongletOn.scrollIntoView({ block: 'nearest', inline: 'center' }); } catch (e) {} }
     if (S.tab === 'aujourdhui') return rendreAujourdhui(v);
     var entree = S.accueilEntree && S.accueilEntree.onglet === S.tab ? S.accueilEntree : null;
     S.accueilEntree = null;
@@ -949,6 +968,7 @@
 
   /* ---------- Onglets ---------- */
   function ouvrirOnglet(onglet, ancre) {
+    if (onglet === 'chimie') { onglet = ongletDispo(S.chimie) ? S.chimie : (SO.chimie.filter(function (x) { return ongletDispo(x[0]); })[0] || [])[0]; if (!onglet) return; }
     if (!Array.prototype.some.call(document.querySelectorAll('#tabs button'), function (b) { return b.dataset.t === onglet; })) return;
     var allerAuxMesures = !!S.bilanFocusMesures;
     if (!ancre && !allerAuxMesures) scrollTo(0, 0);
