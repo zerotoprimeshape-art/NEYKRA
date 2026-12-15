@@ -126,7 +126,7 @@
       })};
     }
     return w ? details(esc, w.groupes, 'Vitamines, minéraux et acides gras · moyenne par jour',
-      typeof w.n === 'number' ? 'Moyenne sur '+w.n+'/7 jours' : 'Valeurs de ton plan alimentaire', refs) : '';
+      typeof w.n === 'number' ? 'Moyenne sur '+w.n+'/7 jours' : '', refs) : '';
   }
   window.NK_NUTRITION = { macros:macros, aliment:aliment, details:details, recap:recap };
 })();
