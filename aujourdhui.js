@@ -77,10 +77,28 @@
     });
   }
 
+  function bulleAccueil() {
+    var st = window.NK_ST || {}, n = Object.keys(st).filter(function (k) { return st[k] === 'afaire' || st[k] === 'encours'; }).length;
+    var b = document.querySelector('#tabs [data-t="aujourdhui"]'); if (!b) return;
+    var e = b.querySelector('.bulle');
+    if (!n) { if (e) e.remove(); return; }
+    if (!e) {
+      e = document.createElement('span'); e.className = 'bulle';
+      e.style.cssText = 'position:absolute;top:4px;right:4px;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:#e5484d;color:#fff;font:700 11px/18px sans-serif;text-align:center;box-sizing:border-box';
+      b.style.position = 'relative'; b.appendChild(e);
+    }
+    e.textContent = String(n);
+  }
+  window.addEventListener('nk-valid', function (ev) {
+    var d = ev.detail || {};
+    if (d.j !== new Date().getDay() || !window.NK_ST || !(d.id in window.NK_ST)) return;
+    window.NK_ST[d.id] = d.valide ? 'fait' : 'afaire'; bulleAccueil();
+  });
+
   function ouvrir(v, lire, esc, contexte) {
     var rendu = ++montage, jour = calendrier(new Date()), lectures = {}, suivi = typeof contexte.suivi === 'function' ? contexte.suivi() : contexte.suivi, sem = semaine(suivi.semaine);
     var sources = ['bilan'];
-    if (sem) sources.push('repas', 'tracking');
+    if (sem) sources.push('repas', 'tracking', 'physio');
     if (JALONS.includes(sem)) sources.push('photo_liste');
     var onglets = boutonsOnglets();
     var titres = contexte.onglets || onglets.map(function (b) {
@@ -118,9 +136,21 @@
         return e ? (e.valide ? { t:'Fait', c:'fait' } : { t:'À faire', c:'afaire' }) : null;
       }
       if (id === 'tracking') {
-        var t = etatTracking(donnees('tracking'), jour, sem);
-        if (!t || !t.champs || !t.champs.length) return null;
-        return t.nombre === 0 ? { t:'Fait', c:'fait' } : t.nombre < t.champs.length ? { t:'En cours', c:'encours' } : { t:'À faire', c:'afaire' };
+        var dt = donnees('tracking'), valide = Array.isArray(dt?.validations);
+        if (valide && !dt.pause && semaine(dt.sem) === sem) {
+          var jt = indiceJour(dt.jours, jour);
+          if (jt >= 0 && dt.validations[jt]) return { t:'Fait', c:'fait' };
+        }
+        var t = etatTracking(dt, jour, sem);
+        if (!t || !t.champs || !t.champs.length) return valide ? { t:'À faire', c:'afaire' } : null;
+        if (!valide) return t.nombre === 0 ? { t:'Fait', c:'fait' } : t.nombre < t.champs.length ? { t:'En cours', c:'encours' } : { t:'À faire', c:'afaire' };
+        return t.nombre < t.champs.length ? { t:'En cours', c:'encours' } : { t:'À faire', c:'afaire' };
+      }
+      if (id === 'physio') {
+        var dp = donnees('physio');
+        if (!dp || dp.absent || dp.pause || !Array.isArray(dp.validations) || semaine(dp.sem) !== sem) return null;
+        var jp = indiceJour(dp.jours, jour);
+        return jp < 0 ? null : dp.validations[jp] ? { t:'Fait', c:'fait' } : { t:'À faire', c:'afaire' };
       }
       if (id === 'bilan') {
         var b = donnees('bilan');
@@ -138,7 +168,7 @@
     }
     function mettreAJour() {
       if (rendu !== montage || !liste.isConnected) return;
-      var sourcesParOnglet = { photos:'photo_liste', bilan:'bilan', repas:'repas', tracking:'tracking' };
+      var sourcesParOnglet = { photos:'photo_liste', bilan:'bilan', repas:'repas', tracking:'tracking', physio:'physio' };
       liste.querySelectorAll('[data-aj]').forEach(function (b) {
         var id = b.dataset.aj, a = action(id), detail = b.querySelector('small');
         var erreur = lectures[sourcesParOnglet[id]]?.erreur;
@@ -154,6 +184,9 @@
           else onglets.find(function (onglet) { return onglet.dataset.t === id; })?.click();
         };
       });
+      window.NK_ST = {};
+      liste.querySelectorAll('[data-aj]').forEach(function (b) { if (b.dataset.st) window.NK_ST[b.dataset.aj] = b.dataset.st; });
+      bulleAccueil();
     }
     mettreAJour();
     if (!lire || contexte.verifie === false) return;
