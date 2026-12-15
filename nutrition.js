@@ -84,7 +84,7 @@
     }));
     return '<section class="nt-details" aria-label="'+esc(titre)+'"><h2>'+esc(titre)+'</h2>'+
       (intro ? '<p class="lib">'+esc(intro)+'</p>' : '')+
-      (groupes.some(function (g) { return g.lignes.some(function (l) { return l.partiel && nombre(l.v) != null; }); }) ? '<p class="lib">« ≥ » et « Estimation basse » : certains aliments n’ont pas cette donnée dans la table nutritionnelle. La valeur réelle est donc au moins celle affichée.</p>' : '')+
+      (groupes.some(function (g) { return g.lignes.some(function (l) { return l.partiel && nombre(l.v) != null; }); }) ? '<p class="lib">Total des aliments pour lesquels la donnée existe dans la table nutritionnelle.</p>' : '')+
       groupes.map(function (g) {
         var lignes = g.lignes;
         if (cle(g.titre)==='acidesgras' && !lignes.some(function (l) { return /^ratio/i.test(l.nom); })) lignes = lignes.concat(ratio(lignes));
@@ -102,8 +102,8 @@
               esc(v == null ? 'Inconnu' : chiffre(v)+(l.u?' '+l.u:''))+'</b></div>'+
               (pct == null ? '' : '<div class="nt-progress" aria-hidden="true"><i style="width:'+Math.max(0,Math.min(100,pct))+'%"></i></div>')+
               (recommandation || pct != null || (l.partiel && v != null) ? '<div class="nt-line-info"><span>'+
-                (recommandation?'Objectif '+esc(recommandation):'')+(l.partiel&&v!=null?' · Estimation basse':'')+'</span>'+
-                (pct == null ? '' : '<strong>'+esc((l.partiel?'≥ ':'')+Math.round(pct)+' %')+'</strong>')+'</div>' : '')+'</div>';
+                (recommandation?'Objectif '+esc(recommandation):'')+''+'</span>'+
+                (pct == null ? '' : '<strong>'+esc(Math.round(pct)+' %')+'</strong>')+'</div>' : '')+'</div>';
           }).join('')+'</div></details>';
       }).join('')+'</section>';
   }
