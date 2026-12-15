@@ -70,7 +70,7 @@
 
   function boutonsOnglets() {
     return Array.from(document.querySelectorAll('#tabs button:not([hidden])')).filter(function (b) {
-      return b.dataset.t !== 'aujourdhui';
+      return b.dataset.t !== 'aujourdhui' && b.dataset.t !== 'chimie';
     });
   }
 
