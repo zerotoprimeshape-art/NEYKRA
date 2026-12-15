@@ -111,9 +111,9 @@
         esc(nomCourt(j.nom)) + (d.validations?.[i] ? '<span class="rp-validee" aria-label="Journée validée">✓</span>' : '') + '</button>';
     }).join('') + '<button id="rp-moyenne" type="button" class="s" aria-pressed="'+!!R.moyenne+'" aria-label="Moyenne de la semaine"'+
       (R.moyenne?' style="background:var(--btn);color:#fff"':'')+'>MOY</button></div>';
-    var nutrition = window.NK_NUTRITION, reperes = d.micro || R.reperes;
+    var nutrition = window.NK_NUTRITION, reperes = R.reperes, moy = Array.isArray(d.micro) && d.micro.length ? d.micro : null;
     if (R.moyenne) {
-      v.innerHTML = h + (nutrition.recap(esc,d.jours,reperes,Array.isArray(d.micro)) || '<p class="notes">Aucun apport détaillé pour cette semaine.</p>');
+      v.innerHTML = h + (nutrition.recap(esc,d.jours,moy || reperes,!!moy) || '<p class="notes">Aucun apport détaillé pour cette semaine.</p>');
       lier(v,esc,api);
       return;
     }
