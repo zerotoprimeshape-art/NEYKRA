@@ -76,6 +76,7 @@
   function groupeCouleur(titre) {
     return { vitamines:'#a84916',mineraux:'#285489',acidesgras:'#7a5898' }[cle(titre)] || '#556982';
   }
+  var ALIAS = { lipidestotaux:'acidesgras', acidesgrassatures:'agsatures', acidesgrasmonoinsatures:'agmonoinsatures', acidesgraspolyinsatures:'agpolyinsatures', acideslauriquemyristiqueetpalmitique:'aglauriquemyristiquepalmitique' };
   function details(esc, groupes, titre, intro, refs) {
     if (!Array.isArray(groupes) || !groupes.length) return '';
     var refer = new Map((refs || []).flatMap(function(g) {
@@ -83,12 +84,13 @@
     }));
     return '<section class="nt-details" aria-label="'+esc(titre)+'"><h2>'+esc(titre)+'</h2>'+
       (intro ? '<p class="lib">'+esc(intro)+'</p>' : '')+
+      (groupes.some(function (g) { return g.lignes.some(function (l) { return l.partiel && nombre(l.v) != null; }); }) ? '<p class="lib">« ≥ » et « Estimation basse » : certains aliments n’ont pas cette donnée dans la table nutritionnelle. La valeur réelle est donc au moins celle affichée.</p>' : '')+
       groupes.map(function (g) {
         var lignes = g.lignes;
         if (cle(g.titre)==='acidesgras' && !lignes.some(function (l) { return /^ratio/i.test(l.nom); })) lignes = lignes.concat(ratio(lignes));
         return '<details class="nt-group" style="--nt-groupe:'+groupeCouleur(g.titre)+'"><summary>'+esc(g.titre)+'</summary><div class="nt-micro-body">'+
           lignes.map(function (l) {
-            var v = nombre(l.v), reference = refer.get(cle(l.nom));
+            var v = nombre(l.v), reference = refer.get(ALIAS[cle(l.nom)] || cle(l.nom));
             var recommandation = l.rec || reference?.rec;
             var objectif = nombre(String(recommandation ?? '').replace(/^[<>≤≥=\s]+/,''));
             var pct = objectif > 0 && v != null ? v/objectif*100 : null;
@@ -100,7 +102,7 @@
               esc(v == null ? 'Inconnu' : chiffre(v)+(l.u?' '+l.u:''))+'</b></div>'+
               (pct == null ? '' : '<div class="nt-progress" aria-hidden="true"><i style="width:'+Math.max(0,Math.min(100,pct))+'%"></i></div>')+
               (recommandation || pct != null || (l.partiel && v != null) ? '<div class="nt-line-info"><span>'+
-                (recommandation?'Objectif '+esc(recommandation):'')+(l.partiel&&v!=null?' · Minimum connu':'')+'</span>'+
+                (recommandation?'Objectif '+esc(recommandation):'')+(l.partiel&&v!=null?' · Estimation basse':'')+'</span>'+
                 (pct == null ? '' : '<strong>'+esc((l.partiel?'≥ ':'')+Math.round(pct)+' %')+'</strong>')+'</div>' : '')+'</div>';
           }).join('')+'</div></details>';
       }).join('')+'</section>';
@@ -115,7 +117,7 @@
     return pct >= 100 ? 'green' : pct > 50 ? 'orange' : 'red';
   }
   function recap(esc, jours, refs, totauxDuPlan) {
-    var w = semaine(jours);
+    var w = totauxDuPlan && refs?.length ? null : semaine(jours);
     if (!w && totauxDuPlan && refs?.length) {
       w = {groupes:refs.map(function (g) {
         return {titre:g.titre,lignes:(g.lignes || []).map(function (l) {
@@ -124,7 +126,7 @@
       })};
     }
     return w ? details(esc, w.groupes, 'Vitamines, minéraux et acides gras · moyenne par jour',
-      typeof w.n === 'number' ? 'Moyenne sur '+w.n+'/7 jours' : '', refs) : '';
+      typeof w.n === 'number' ? 'Moyenne sur '+w.n+'/7 jours' : 'Valeurs de ton plan alimentaire', refs) : '';
   }
   window.NK_NUTRITION = { macros:macros, aliment:aliment, details:details, recap:recap };
 })();
