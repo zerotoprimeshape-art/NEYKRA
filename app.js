@@ -226,7 +226,7 @@
     var bar = document.getElementById('st-bar');
     if (!bar) { bar = document.createElement('div'); bar.id = 'st-bar'; v.parentNode.insertBefore(bar, v); }
     var gk = groupeDe(S.tab), liste = gk ? SO[gk].filter(function (x) { return gk !== 'chimie' || ongletDispo(x[0]); }) : [];
-    var ok = liste.length > 1 && !(S.tab === 'logbook' && S.s != null && S.data);
+    var ok = liste.length > 1;
     if (!ok) { bar.innerHTML = ''; return; }
     bar.innerHTML = '<div class="seances" style="display:grid;grid-template-columns:repeat(' + liste.length + ',minmax(0,1fr));gap:8px;margin:12px 0">' + liste.map(function (x) {
       return '<button data-st="' + x[0] + '" style="padding-left:6px;padding-right:6px;font-size:14px" class="' + (S.tab === x[0] ? 'on' : '') + '">' + x[1] + '</button>';
