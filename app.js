@@ -98,6 +98,7 @@
     if (S.s != null && !c.donnees[S.s]) { S.s = null; S.e = 0; }
     S.data = S.s != null ? c.donnees[S.s] : null;
     $('#sem').textContent = c.semaine || '—';
+    $('#sem').classList.add('nk-perime');
     rendre();
   }
   function charger(reset) {
@@ -132,6 +133,8 @@
       S.etat = { semaine: c.semaine, seances: c.seances };
       S.data = S.s != null ? c.donnees[S.s] : null;
       $('#sem').textContent = c.semaine || '—';
+      $('#sem').classList.remove('nk-perime');
+      window.NK_PRET = true;
       setSync(S.pending.length ? 'En attente (' + S.pending.length + ')' : 'À jour ✓');
       vider();
       if (S.tab === 'logbook' || S.tab === 'seance') chargerHisto().then(majHisto).catch(function () {});
@@ -142,6 +145,7 @@
     }).catch(function (e) {
       if (lecture !== S.lectureTout) return;
       var acces = e && e.err === 'ACCES';
+      if (acces) window.NK_PRET = true;
       var reessai = !acces && navigator.onLine !== false && (S.essaisTout || 0) < 3;
       if (reessai) { S.essaisTout = (S.essaisTout || 0) + 1; setSync('Connexion lente… nouvel essai'); clearTimeout(S.retTout); S.retTout = setTimeout(function () { charger(false); }, 4000); }
       else setSync(acces ? 'Lien invalide' : 'Hors ligne', true);
