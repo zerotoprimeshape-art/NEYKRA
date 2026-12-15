@@ -204,10 +204,23 @@
   }
 
   /* ---------- Rendu ---------- */
+  var GR = { evolution: 'logbook', medias: 'logbook' };
+  function majSousOnglets(v) {
+    var bar = document.getElementById('st-bar');
+    if (!bar) { bar = document.createElement('div'); bar.id = 'st-bar'; v.parentNode.insertBefore(bar, v); }
+    var ok = S.tab === 'evolution' || S.tab === 'medias' || (S.tab === 'logbook' && (S.s == null || !S.data));
+    if (!ok) { bar.innerHTML = ''; return; }
+    var m = [['logbook', 'Logbook'], ['evolution', 'Évolution'], ['medias', 'Corrections']];
+    bar.innerHTML = '<div class="seances" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0">' + m.map(function (x) {
+      return '<button data-st="' + x[0] + '" style="padding-left:8px;padding-right:8px;font-size:14px" class="' + (S.tab === x[0] ? 'on' : '') + '">' + x[1] + '</button>';
+    }).join('') + '</div>';
+    bar.querySelectorAll('[data-st]').forEach(function (b) { b.onclick = function () { ouvrirOnglet(b.dataset.st); }; });
+  }
   function rendre() {
     var v = $('#vue'); v.setAttribute('data-tab', S.tab);
     if (!S.phy && TOKEN && window.nkPhysioInit) { S.phy = 1; window.nkPhysioInit(api, esc); if (window.nkProtocoleInit) window.nkProtocoleInit(api, esc); }
-    document.querySelectorAll('#tabs button').forEach(function (b) { b.classList.toggle('on', b.dataset.t === S.tab); });
+    document.querySelectorAll('#tabs button').forEach(function (b) { b.classList.toggle('on', b.dataset.t === (GR[S.tab] || S.tab)); });
+    majSousOnglets(v);
     var ongletOn = document.querySelector('#tabs button.on'); if (ongletOn && ongletOn.scrollIntoView) { try { ongletOn.scrollIntoView({ block: 'nearest', inline: 'center' }); } catch (e) {} }
     if (S.tab === 'aujourdhui') return rendreAujourdhui(v);
     var entree = S.accueilEntree && S.accueilEntree.onglet === S.tab ? S.accueilEntree : null;
