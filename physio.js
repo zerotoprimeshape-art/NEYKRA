@@ -515,7 +515,7 @@
     var b = document.querySelector('#tabs [data-t="sante"]');
     if (!b) return;
     var avant = b.hidden;
-    b.hidden = !(A.data && A.data.ok && !A.data.absent);
+    b.hidden = true;
     if (avant && !b.hidden && actifAccueil()) { var h = document.querySelector('#tabs [data-t="aujourdhui"]'); if (h) h.click(); }
   }
   function chargerA(esc, api) {
@@ -703,7 +703,9 @@
     '.ou-v{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;text-align:center}.ou-v b{display:block;font-size:17px}.ou-v small{opacity:.7;font-size:11px}' +
     '.ou-k{margin-top:8px;font-size:13px}.ou-k.ok{color:#3ddc84}.ou-k.ko{color:#ffb020}.ou-f{display:block;margin:12px 0 4px;font-size:13px;opacity:.8}' +
     '.ou-i{width:100%;min-height:44px;box-sizing:border-box;background:transparent;border:1px solid var(--line);border-radius:10px;color:var(--txt);padding:0 12px;font:inherit}' +
-    '.ou-av{font-size:12px;opacity:.75;margin-top:10px}';
+    '.ou-av{font-size:12px;opacity:.75;margin-top:10px}' +
+    '.ou-v>div.ou-u,.ou-v>div.ou-ml,.ou-v>div.ou-ui{border:1px solid var(--c);background:color-mix(in srgb,var(--c) 14%,transparent);border-radius:10px;padding:6px 2px;color:var(--c)}' +
+    '.ou-v>div.ou-u{--c:#38bdf8}.ou-v>div.ou-ml{--c:#fbbf24}.ou-v>div.ou-ui{--c:#34d399}.ou-v>div[class] small{opacity:.9}';
   document.head.appendChild(st4);
   function actifO() { var b = document.querySelector('#tabs button.on'); return b && b.dataset.t === 'outils'; }
   function montrerOutils() {
@@ -715,7 +717,7 @@
   function nbO(s) { s = String(s == null ? '' : s).replace(/\s/g, '').replace(',', '.'); return /^\d+(\.\d+)?$/.test(s) ? parseFloat(s) : NaN; }
   function fO(x, d) { return x.toFixed(d).replace('.', ','); }
   function ligneO(titre, vals, ctl) {
-    return '<div class="ou-l"><div class="ou-t">' + titre + '</div><div class="ou-v">' + vals.map(function (x) { return '<div><b>' + x[1] + '</b><small>' + x[0] + '</small></div>'; }).join('') + '</div>' +
+    return '<div class="ou-l"><div class="ou-t">' + titre + '</div><div class="ou-v">' + vals.map(function (x) { var k = /U-?100|insuline/i.test(x[0]) ? ' class="ou-u"' : /^mL/i.test(x[0]) ? ' class="ou-ml"' : /^UI/i.test(x[0]) ? ' class="ou-ui"' : ''; return '<div' + k + '><b>' + x[1] + '</b><small>' + x[0] + '</small></div>'; }).join('') + '</div>' +
       (ctl ? '<div class="ou-k ' + (ctl === 'ok' ? 'ok' : 'ko') + '">' + (ctl === 'ok' ? '✓ Graduation entière sur seringue insuline' : '⚠ ' + ctl) + '</div>' : '') + '</div>';
   }
   function calcT() {
