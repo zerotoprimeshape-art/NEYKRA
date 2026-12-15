@@ -136,7 +136,7 @@
     });
     if (!groupes.length) h += '<div class="vide">Aucun suivi actif pour le moment. Ton coach les ajoutera ici.</div>';
     if (Array.isArray(d.validations)) h += '<div class="card"><label style="display:flex;gap:12px;align-items:center;min-height:44px;font-weight:600;cursor:pointer"><input id="ph-validation" type="checkbox" style="width:24px;height:24px;flex:none"' + (d.validations[j] ? ' checked' : '') + (P.validation ? ' disabled' : '') + '> J’ai fini ma physio</label></div>';
-    h += '<p class="ph-note">Ce suivi est déclaratif : il sert à garder une trace de ce que tu notes. Les cases grisées sont calculées automatiquement. Les suivis affichés sont ceux choisis par ton coach.</p>' +
+    h += '<p class="ph-note">Ce suivi est déclaratif : il sert à garder une trace de ce que tu notes. </p>' +
       '<p class="ph-sante">Une valeur qui t’inquiète, un symptôme inhabituel ou une question sur un traitement : parles-en à un professionnel de santé. L’application et ton coach ne remplacent pas un avis médical.</p>';
     v.innerHTML = h;
     liaison(v, esc, api);
@@ -327,7 +327,14 @@
     '.pr-r{display:flex;justify-content:space-between;gap:14px;padding:8px 0;border-bottom:1px solid var(--line);font-size:15px;line-height:1.35}' +
     '.pr-r span:first-child{color:var(--mut)}.pr-r span:last-child{text-align:right;font-weight:700;color:var(--txt);overflow-wrap:anywhere}' +
     '.pr-vide{color:var(--mut);font-size:14px;margin:8px 0}' +
-    '.pr-bar{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}.pr-bar button{min-height:44px}';
+    '.pr-w.card{padding:8px 14px 6px 16px;margin:8px 0}' +
+    '.pr-w summary{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;list-style:none}.pr-w summary::-webkit-details-marker{display:none}' +
+    '.pr-w summary::after{content:"▾";color:var(--mut);margin-left:2px;font-size:13px}.pr-w[open] summary::after{content:"▴"}' +
+    '.pr-s{font-size:16px;font-weight:800}.pr-d{margin-left:auto;color:var(--mut);font-weight:600;font-size:12px;white-space:nowrap}' +
+    '.pr-b{background:color-mix(in srgb,var(--ph-accent,#91add0) 22%,transparent);color:var(--ph-accent,#91add0);border-radius:999px;padding:2px 9px;font-size:11px;font-weight:700;white-space:nowrap}' +
+    '.pr-k{flex-basis:100%;display:flex;flex-wrap:wrap;gap:4px 12px;color:var(--mut);font-size:12px;font-weight:600}.pr-k b{color:var(--txt)}' +
+    '.pr-gb{border-left:3px solid var(--c);background:color-mix(in srgb,var(--c) 8%,transparent);border-radius:0 10px 10px 0;padding:4px 10px 2px;margin:8px 0}' +
+    '.pr-gb .pr-g{margin:2px 0;color:var(--c);font-weight:800;font-size:11px}.pr-gb .pr-r{padding:5px 0;font-size:14px}.pr-gb .pr-r:last-child{border-bottom:0}';
   document.head.appendChild(st2);
   function actifP() { var b = document.querySelector('#tabs button.on'); return b && b.dataset.t === 'protocole'; }
   function utile(x) { x = String(x == null ? '' : x).trim(); return x !== '' && !/^(--|—|-)$/.test(x); }
@@ -350,22 +357,36 @@
     if (!v || !actifP()) return;
     if (!d) { v.innerHTML = '<div class="vide">' + (Q.charge ? 'Chargement…' : 'Protocole indisponible pour le moment.') + '</div>'; return; }
     if (d.absent) { v.innerHTML = '<div class="vide">Ce suivi n’est pas activé sur ton classeur.</div>'; return; }
-    var h = '<div class="tk-tete"><div><h1>Protocole</h1><h2>' + esc(d.sous || 'Journal déclaratif') + '</h2></div></div>' +
-      '<div class="pr-bar"><button class="s" id="pr-copie">📋 Copier pour mon médecin</button><button class="s" id="pr-vides">' + (Q.vides ? 'Masquer' : 'Afficher') + ' les semaines vides</button></div>';
+    var h = '<div class="tk-tete"><div><h1>Protocole</h1><h2>' + esc(d.sous || 'Journal déclaratif') + '</h2></div></div>';
     var n = 0;
+    var CLS = [[/st[ée]ro/i, '#f87171'], [/peptide/i, '#b794f6'], [/hormone/i, '#34d399'], [/insuline/i, '#38bdf8'], [/m[ée]dicament/i, '#fbbf24'], [/compl[ée]ment|suppl/i, '#a3e635'], [/notes?/i, '#94a3b8']];
+    var coulG = function (g) { for (var q = 0; q < CLS.length; q++) if (CLS[q][0].test(g)) return CLS[q][1]; return '#91add0'; };
     d.lignes.forEach(function (l, k) {
       var g = lignesSemaine(d, l), cur = l.s === d.sem;
-      if (!g.length && !Q.vides && !cur) return;
+      if (!g.length && !cur) return;
       n++;
-      var periode = d.cols.length > 1 ? l.v[1] : '';
-      h += '<details class="card pr-w' + (cur ? ' cur' : '') + '" data-s="' + esc(l.s) + '" style="--ph-accent:' + COULEURS[k % COULEURS.length] + '"' + (cur ? ' open' : '') + '><summary>' + esc(l.s) + (cur ? ' · en cours' : '') + '<small>' + esc(periode) + '</small></summary>' +
-        (g.length ? g.map(function (G) {
-          return '<div class="pr-g">' + esc(G.g) + '</div>' + G.items.map(function (x) { return '<div class="pr-r"><span>' + esc(x.t) + '</span><span>' + esc(x.v) + '</span></div>'; }).join('');
-        }).join('') : '<p class="pr-vide">Rien de renseigné pour cette semaine.</p>') + '</details>';
+      var ph = '', sp = '', pm = '', dp = '', vr = '', tn = '';
+      d.cols.forEach(function (c, i) {
+        if (!utile(l.v[i])) return;
+        var x = String(l.v[i]).trim(), t = String(c.t || '');
+        if (/^phase/i.test(t)) ph = x; else if (/^sem[.] ?phase/i.test(t)) sp = x;
+        else if (/^poids moy/i.test(t)) pm = x; else if (/^Δ ?phase/i.test(t)) dp = x;
+        else if (/^variation/i.test(t)) vr = x; else if (/^tonnage/i.test(t)) tn = x;
+      });
+      var periode = d.cols.length > 1 && utile(l.v[1]) ? String(l.v[1]).trim() : '';
+      var bulle = ph ? ph + (sp ? ' · sem. ' + sp : '') : '';
+      var kk = (pm ? '<span>⚖ <b>' + esc(pm) + '</b></span>' : '') + (dp ? '<span>Δ phase <b>' + esc(dp) + '</b></span>' : '') + (vr ? '<span>S-1 <b>' + esc(vr) + '</b></span>' : '') + (tn ? '<span>Tonnage <b>' + esc(tn) + '</b></span>' : '');
+      var corps = g.filter(function (G) { return !/^(calendrier|poids)$/i.test(String(G.g).trim()); }).map(function (G) {
+        var items = G.items.filter(function (x) { return !/^tonnage$/i.test(x.t); });
+        if (!items.length) return '';
+        return '<div class="pr-gb" style="--c:' + coulG(G.g) + '"><div class="pr-g">' + esc(G.g) + '</div>' + items.map(function (x) { return '<div class="pr-r"><span>' + esc(x.t) + '</span><span>' + esc(x.v) + '</span></div>'; }).join('') + '</div>';
+      }).join('');
+      h += '<details class="card pr-w' + (cur ? ' cur' : '') + '" data-s="' + esc(l.s) + '" style="--ph-accent:' + COULEURS[k % COULEURS.length] + '"' + (cur ? ' open' : '') + '><summary><span class="pr-s">' + esc(l.s) + '</span>' +
+        (bulle ? '<span class="pr-b">' + esc(bulle) + '</span>' : '') + (cur ? '<span class="pr-b">en cours</span>' : '') + (periode ? '<span class="pr-d">' + esc(periode) + '</span>' : '') +
+        (kk ? '<span class="pr-k">' + kk + '</span>' : '') + '</summary>' + (corps || '<p class="pr-vide">Rien de renseigné pour cette semaine.</p>') + '</details>';
     });
     if (!n) h += '<div class="vide">Aucune semaine renseignée pour le moment.</div>';
-    h += '<p class="ph-note">Journal déclaratif en lecture seule, alimenté par ton classeur. Il peut être partagé avec ton médecin.</p>' +
-      '<p class="ph-sante">Une valeur qui t’inquiète, un symptôme inhabituel ou une question sur un traitement : parles-en à un professionnel de santé. L’application et ton coach ne remplacent pas un avis médical.</p>';
+    h += '<p class="ph-sante">Une valeur qui t’inquiète, un symptôme inhabituel ou une question sur un traitement : parles-en à un professionnel de santé. L’application et ton coach ne remplacent pas un avis médical.</p>';
     v.innerHTML = h;
     var dd = v.querySelector('#ph-doc');
     if (dd) {
@@ -373,9 +394,7 @@
       liaisonDocs(esc, api);
       if (P.docOuvert) chargerDocs(esc, api);
     }
-    var cp = v.querySelector('#pr-copie'); if (cp) cp.onclick = function () { copierP(d); };
-    var vi = v.querySelector('#pr-vides'); if (vi) vi.onclick = function () { Q.vides = !Q.vides; dessinerP(null, esc, api); };
-    var cu = v.querySelector('.pr-w.cur'); if (cu && !Q.defile) { Q.defile = 1; setTimeout(function () { try { cu.scrollIntoView({ block: 'start' }); } catch (e) {} }, 50); }
+            var cu = v.querySelector('.pr-w.cur'); if (cu && !Q.defile) { Q.defile = 1; setTimeout(function () { try { cu.scrollIntoView({ block: 'start' }); } catch (e) {} }, 50); }
   }
   function copierP(d) {
     var t = (d.titre || 'Protocole') + '\n';
