@@ -61,6 +61,9 @@
     return { mesures: mesures, poses: poses };
   }
 
+  var stAj = document.createElement('style');
+  stAj.textContent = '.aj-st{display:inline-block;font-style:normal;font-size:12px;font-weight:800;padding:2px 10px;border-radius:999px;border:1px solid;margin-right:4px}.aj-st.fait{color:#4cc38a;background:#4cc38a26;border-color:#4cc38a}.aj-st.encours{color:#f2c14e;background:#f2c14e26;border-color:#f2c14e}.aj-st.afaire{color:#ff7a59;background:#ff7a5926;border-color:#ff7a59}.aj-action[data-st=fait]{border-left:4px solid #4cc38a}.aj-action[data-st=encours]{border-left:4px solid #f2c14e}.aj-action[data-st=afaire]{border-left:4px solid #ff7a59}';
+  document.head.appendChild(stAj);
   var libelles = {
     logbook: 'Ouvrir mon Logbook', photos: 'Voir mes photos', plan: 'Consulter mon plan',
     repas: 'Voir mes repas', tracking: 'Renseigner mon Tracking', physio: 'Renseigner ma Physio', protocole: 'Voir mon Protocole', sante: 'Voir ma Santé', outils: 'Ouvrir mes Outils', roadmap: 'Voir ma Roadmap',
@@ -70,7 +73,7 @@
 
   function boutonsOnglets() {
     return Array.from(document.querySelectorAll('#tabs button:not([hidden])')).filter(function (b) {
-      return b.dataset.t !== 'aujourdhui' && b.dataset.t !== 'chimie';
+      return b.dataset.t !== 'aujourdhui' && b.dataset.t !== 'chimie' && b.dataset.t !== 'progression';
     });
   }
 
@@ -81,7 +84,7 @@
     if (JALONS.includes(sem)) sources.push('photo_liste');
     var onglets = boutonsOnglets();
     var titres = contexte.onglets || onglets.map(function (b) {
-      return { id:b.dataset.t, icone:b.querySelector('.ic').textContent, nom:b.lastChild.textContent.trim() };
+      return { id:b.dataset.t, icone:b.querySelector('.ic').textContent.trim() || ({ messages:'💬', aujourdhui:'🏠' })[b.dataset.t] || '•', nom:b.lastChild.textContent.trim() };
     });
     var date = jour.date.charAt(0).toUpperCase() + jour.date.slice(1);
     v.innerHTML = '<header class="aj-entete"><h1>' + esc(date) + (sem ? ' · Semaine ' + sem : '') +
@@ -108,6 +111,31 @@
       }
       return [libelles[id]];
     }
+    function statut(id) {
+      if (id === 'logbook' && suivi.seance) return { t:'En cours', c:'encours' };
+      if (id === 'repas') {
+        var e = etatRepas(donnees('repas'), jour, sem);
+        return e ? (e.valide ? { t:'Fait', c:'fait' } : { t:'À faire', c:'afaire' }) : null;
+      }
+      if (id === 'tracking') {
+        var t = etatTracking(donnees('tracking'), jour, sem);
+        if (!t || !t.champs || !t.champs.length) return null;
+        return t.nombre === 0 ? { t:'Fait', c:'fait' } : t.nombre < t.champs.length ? { t:'En cours', c:'encours' } : { t:'À faire', c:'afaire' };
+      }
+      if (id === 'bilan') {
+        var b = donnees('bilan');
+        if (!b || semaine(b.semaine) !== sem) return null;
+        if (b.valide === true) return { t:'Fait', c:'fait' };
+        var br = b.reponses && b.reponses.some(function (r) { return String(r ?? '').trim(); });
+        if (br) return { t:'En cours', c:'encours' };
+        return jour.nom === 'samedi' ? { t:'À faire', c:'afaire' } : null;
+      }
+      if (id === 'photos' && JALONS.includes(sem)) {
+        var j = etatJalon(null, donnees('photo_liste'), sem);
+        return j.poses > 0 ? { t:'À faire', c:'afaire' } : j.poses === 0 ? { t:'Fait', c:'fait' } : null;
+      }
+      return null;
+    }
     function mettreAJour() {
       if (rendu !== montage || !liste.isConnected) return;
       var sourcesParOnglet = { photos:'photo_liste', bilan:'bilan', repas:'repas', tracking:'tracking' };
@@ -115,8 +143,12 @@
         var id = b.dataset.aj, a = action(id), detail = b.querySelector('small');
         var erreur = lectures[sourcesParOnglet[id]]?.erreur;
         b.querySelector('strong').textContent = a[0];
-        detail.textContent = a[1] || (erreur === 'RESEAU' ? 'Données non chargées' : '');
-        detail.hidden = !detail.textContent;
+        var st = statut(id), txt = a[1] || (erreur === 'RESEAU' ? 'Données non chargées' : '');
+        detail.textContent = '';
+        if (st) { var p = document.createElement('span'); p.className = 'aj-st ' + st.c; p.textContent = st.t; detail.appendChild(p); }
+        if (txt) detail.appendChild(document.createTextNode((st ? ' ' : '') + txt));
+        detail.hidden = !detail.childNodes.length;
+        b.dataset.st = st ? st.c : '';
         b.onclick = function () {
           if (contexte.naviguer && (id !== 'photos' || JALONS.includes(sem))) contexte.naviguer(a[2] || id, jour, donnees(id));
           else onglets.find(function (onglet) { return onglet.dataset.t === id; })?.click();
