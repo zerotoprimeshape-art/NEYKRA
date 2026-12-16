@@ -13,7 +13,7 @@
     '.tk-jours{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin:12px 0}' +
     '.tk-jours button{background:var(--card);border:1px solid var(--line);border-radius:12px;color:var(--txt);font:700 13px var(--font);min-height:54px;padding:4px 0;line-height:1.25}' +
     '.tk-jours button small{display:block;color:var(--mut);font-weight:600;font-size:12px}' +
-    '.tk-jours button.on{border-color:var(--acc);color:var(--acc2)}.tk-jours button{position:relative}.tk-jours button.sel small{color:#dbe8ff}.tk-vf{position:absolute;top:2px;right:4px;font-size:12px;font-weight:800;line-height:1;color:#4ade80}' +
+    '.tk-jours button.on{border-color:var(--acc);color:var(--acc2)}.tk-jours button{position:relative}.tk-jours button.sel small{color:#dbe8ff}.tk-vf{position:absolute;top:2px;right:4px;font-size:12px;font-weight:800;line-height:1;color:#8fbdff}.tk-jours button.sel .tk-vf{color:#fff}' +
     '#vue[data-tab="tracking"] .tk-g.card{border-left:0;position:relative;}' +
     '.tk-g summary{font-size:15px;text-transform:none;color:var(--tk-accent,#91add0)}' +
     '.tk-l{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;align-items:center;min-height:52px;padding:6px 0;border-bottom:1px solid var(--line)}' +
