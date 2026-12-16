@@ -44,17 +44,19 @@
     g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v * VOL, t + d * 0.45); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
     s.connect(f); f.connect(g); g.connect(a.destination); s.start(t);
   }
+  function gronde(t0, d) { ton(48, t0, d, 'sine', 0.5, 30); bruit(t0, d, 110, 0.28); ton(70, t0 + d * 0.6, d * 0.5, 'sine', 0.45, 40); }
+  function scint(t0, n) { var k; for (k = 0; k < n; k++) ton(2000 + Math.random() * 2200, t0 + k * 0.07, 0.25, 'sine', 0.07 - k * 0.004); }
   var S = {
-    nav: function () { bruit(0, 0.05, 900, 0.12); ton(520, 0, 0.1, 'sine', 0.26, 380); },
-    clic: function () { bruit(0, 0.03, 1400, 0.25); ton(260, 0, 0.09, 'triangle', 0.32, 170); },
-    caseOn: function () { bruit(0, 0.012, 4800, 0.5); ton(2200, 0, 0.01, 'square', 0.04); bruit(0.05, 0.016, 3000, 0.3); ton(1500, 0.05, 0.01, 'square', 0.03); },
-    menu: function () { ton(440, 0, 0.07, 'triangle', 0.22, 520); ton(660, 0.06, 0.14, 'sine', 0.16); },
-    caseOff: function () { bruit(0, 0.014, 2600, 0.35); ton(1200, 0, 0.01, 'square', 0.03); },
-    frappe: function () { var r = 0.9 + Math.random() * 0.25; bruit(0, 0.018, 3200 * r, 0.2); ton(210 * r, 0, 0.045, 'square', 0.035, 110); ton(1500 * r, 0.012, 0.012, 'square', 0.02); },
-    frappeEsp: function () { bruit(0, 0.03, 1200, 0.22); ton(120, 0, 0.07, 'triangle', 0.12, 70); },
-    frappeRet: function () { bruit(0, 0.02, 2600, 0.15); ton(260, 0, 0.04, 'triangle', 0.06, 160); },
-    frappeEntree: function () { var k; for (k = 0; k < 4; k++) bruit(k * 0.022, 0.012, 2400, 0.18); ton(150, 0.09, 0.07, 'triangle', 0.14, 90); cloche(2637, 0.14, 0.7, 0.06); },
-    vitre: function () { bruit(0, 0.04, 6000, 0.4); ton(5200, 0, 0.12, 'sine', 0.08, 3800); ton(3300, 0.03, 0.18, 'sine', 0.06, 2600); bruit(0.05, 0.08, 7000, 0.2); },
+    nav: function () { ton(440, 0, 0.1, 'sine', 0.14, 520); ton(660, 0.035, 0.09, 'sine', 0.05); },
+    clic: function () { ton(330, 0, 0.07, 'sine', 0.16, 240); bruit(0, 0.012, 1500, 0.05); },
+    caseOn: function () { bruit(0, 0.01, 1700, 0.42); ton(620, 0, 0.014, 'sine', 0.12, 380); bruit(0.075, 0.008, 1300, 0.24); ton(480, 0.075, 0.01, 'sine', 0.06, 300); },
+    menu: function () { ton(392, 0, 0.08, 'sine', 0.12, 440); ton(587, 0.06, 0.12, 'sine', 0.09); },
+    caseOff: function () { bruit(0, 0.01, 1400, 0.3); ton(520, 0, 0.012, 'sine', 0.08, 320); },
+    frappe: function () { var r = 0.92 + Math.random() * 0.2; bruit(0, 0.012, 2400 * r, 0.14); ton(170 * r, 0.002, 0.035, 'sine', 0.09, 105); },
+    frappeEsp: function () { bruit(0, 0.02, 1300, 0.15); ton(115, 0.002, 0.06, 'sine', 0.11, 70); },
+    frappeRet: function () { bruit(0, 0.012, 2000, 0.1); ton(200, 0.002, 0.03, 'sine', 0.06, 130); },
+    frappeEntree: function () { bruit(0, 0.016, 1700, 0.2); ton(135, 0.002, 0.08, 'sine', 0.14, 80); bruit(0.05, 0.01, 1300, 0.1); },
+    vitre: function () { ton(600, 0, 0.1, 'sine', 0.13, 300); balayage(0, 0.12, 2200, 600, 0.05); },
     impact: function () { bruit(0, 0.05, 3000, 0.5); ton(140, 0, 0.14, 'sine', 0.4, 60); ton(2600, 0, 0.05, 'square', 0.05); },
     fiole: function () { ton(2600, 0, 0.09, 'sine', 0.09, 2450); ton(3900, 0.012, 0.06, 'sine', 0.04); balayage(0.06, 0.22, 450, 950, 0.06); ton(520, 0.1, 0.08, 'sine', 0.1, 820); },
     aiguille: function () { bruit(0, 0.02, 6200, 0.2); ton(2100, 0, 0.02, 'square', 0.03); balayage(0.08, 0.5, 280, 720, 0.07); ton(1180, 0.62, 0.06, 'sine', 0.08); },
@@ -62,26 +64,26 @@
     photoOk: function () { ton(784, 0, 0.1, 'triangle', 0.14); ton(988, 0.08, 0.1, 'triangle', 0.14); ton(1319, 0.16, 0.14, 'triangle', 0.14); cloche(2093, 0.26, 0.7, 0.07); bruit(0.26, 0.05, 6500, 0.12); },
     bilanOk: function () { bruit(0, 0.05, 2400, 0.3); ton(90, 0, 0.18, 'sine', 0.36, 55); bruit(0.14, 0.12, 5200, 0.1); ton(523, 0.3, 0.14, 'triangle', 0.14); ton(659, 0.42, 0.14, 'triangle', 0.14); ton(784, 0.54, 0.14, 'triangle', 0.14); ton(1047, 0.66, 0.6, 'sine', 0.16); cloche(1568, 0.7, 0.9, 0.08); },
     seringue: function () {
-      var k; bruit(0.4, 0.03, 4200, 0.25); ton(900, 0.42, 0.04, 'sine', 0.1, 400);
+      var k; gronde(0, 0.6); bruit(0.4, 0.03, 4200, 0.25); ton(900, 0.42, 0.04, 'sine', 0.1, 400);
       balayage(0.6, 1.2, 300, 900, 0.09);
       for (k = 0; k < 7; k++) ton(520 + k * 40, 0.65 + k * 0.16, 0.1, 'sine', 0.12, 900 + k * 30);
       for (k = 0; k < 6; k++) ton(1800 + Math.random() * 900, 0.8 + k * 0.17, 0.03, 'sine', 0.05);
       bruit(1.82, 0.03, 2500, 0.3); ton(180, 1.82, 0.08, 'triangle', 0.3, 120);
-      cloche(1568, 1.95, 0.9, 0.14); cloche(2093, 2.05, 0.8, 0.08); ton(659, 1.95, 0.3, 'triangle', 0.12); ton(988, 2.05, 0.6, 'triangle', 0.12);
+      cloche(1568, 1.95, 0.9, 0.14); cloche(2093, 2.05, 0.8, 0.08); ton(659, 1.95, 0.3, 'triangle', 0.12); ton(988, 2.05, 0.6, 'triangle', 0.12); scint(2.2, 12);
     },
     ajout: function () { ton(330, 0, 0.09, 'triangle', 0.22, 520); ton(660, 0.09, 0.22, 'sine', 0.2); },
     valide: function () { bruit(0, 0.04, 3000, 0.25); ton(130, 0, 0.1, 'sine', 0.25, 70); ton(523, 0, 0.12, 'triangle', 0.15); ton(659, 0.09, 0.12, 'triangle', 0.15); ton(784, 0.18, 0.14, 'triangle', 0.15); ton(1047, 0.28, 0.5, 'sine', 0.17); },
     photo: function () { bruit(0, 0.035, 3600, 0.55); ton(1800, 0, 0.02, 'square', 0.05); bruit(0.075, 0.07, 2200, 0.45); ton(1100, 0.075, 0.03, 'square', 0.04); },
     glou: function () { var k, r; for (k = 0; k < 3; k++) { r = 1 + Math.random() * 0.12; ton((250 + k * 45) * r, k * 0.115, 0.11, 'sine', 0.22, (600 + k * 50) * r); } for (k = 0; k < 5; k++) ton(700 + k * 130, 0.12 + k * 0.17, 0.05, 'sine', 0.1); ton(1175, 0.98, 0.3, 'sine', 0.15); ton(1568, 1.03, 0.4, 'sine', 0.1); },
     repas: function () {
-      ton(90, 0, 0.4, 'sine', 0.42, 55); bruit(0, 0.18, 280, 0.25); ton(220, 0.35, 0.3, 'sawtooth', 0.06, 330);
+      gronde(0, 0.55); ton(90, 0, 0.4, 'sine', 0.42, 55); bruit(0, 0.18, 280, 0.25); ton(220, 0.35, 0.3, 'sawtooth', 0.06, 330);
       ton(523, 0.62, 0.3, 'triangle', 0.17); ton(784, 0.7, 0.5, 'triangle', 0.15);
-      ton(659, 1.05, 0.15, 'sine', 0.17); ton(988, 1.15, 0.7, 'sine', 0.17);
+      ton(659, 1.05, 0.15, 'sine', 0.17); ton(988, 1.15, 0.7, 'sine', 0.17); scint(1.3, 10);
     },
     carnet: function () {
-      var i; bruit(0, 0.08, 2500, 0.32); bruit(0.18, 0.08, 2200, 0.32);
+      var i; gronde(0, 0.5); bruit(0, 0.08, 2500, 0.32); bruit(0.18, 0.08, 2200, 0.32);
       for (i = 0; i < 5; i++) ton(900 + i * 60, 0.4 + i * 0.07, 0.02, 'square', 0.04);
-      ton(98, 1.0, 0.35, 'sine', 0.34, 60); ton(392, 1.0, 0.12, 'triangle', 0.22); ton(587, 1.1, 0.12, 'triangle', 0.22); ton(784, 1.2, 0.7, 'sine', 0.18);
+      ton(98, 1.0, 0.35, 'sine', 0.34, 60); ton(392, 1.0, 0.12, 'triangle', 0.22); ton(587, 1.1, 0.12, 'triangle', 0.22); ton(784, 1.2, 0.7, 'sine', 0.18); scint(1.4, 10);
     },
     molette: function () { ton(95, 0, 0.2, 'sine', 0.22, 50); ton(80, 0.2, 0.24, 'sine', 0.16, 45); },
     cardio: function () { ton(100, 0, 0.22, 'sine', 0.34, 50); bruit(0, 0.05, 250, 0.08); ton(82, 0.21, 0.28, 'sine', 0.26, 44); },
@@ -109,7 +111,9 @@
     if (geste || ouvert) { if (a.state !== 'running') { try { a.resume(); } catch (e) {} } }
     if (!geste && a.state !== 'running') return;
     var m = Date.now(); if (der[n] && m - der[n] < 45) return; der[n] = m;
+    var vs = VOL; if (n === 'ouverture' || n === 'syncOk') VOL = vs * 2;
     try { S[n](); } catch (e) {}
+    VOL = vs;
   }
   function debloquer() {
     if (!ouvert) { ouvert = true; }
@@ -147,19 +151,29 @@
     '.nf-pl{animation:nfPl 1.2s .6s cubic-bezier(.4,0,.3,1) both}@keyframes nfPl{0%{transform:translateY(0)}100%{transform:translateY(-22px)}}' +
     '.nf-oi{transform-box:fill-box;transform-origin:50% 100%;animation:nfOi 1.2s .6s cubic-bezier(.4,0,.3,1) both}@keyframes nfOi{0%{transform:scaleY(.04)}100%{transform:scaleY(1)}}' +
     '.nf-vi{transform-box:fill-box;transform-origin:50% 100%;animation:nfVi 1.2s .6s cubic-bezier(.4,0,.3,1) both}@keyframes nfVi{0%{transform:scaleY(1)}100%{transform:scaleY(.5)}}' +
-    '.nf-bu{animation:nfBu 1.1s ease-in infinite}@keyframes nfBu{0%{transform:translateY(0);opacity:0}20%{opacity:.9}100%{transform:translateY(-14px);opacity:0}}';
-  var SVG_PHYSIO = '<svg viewBox="0 -24 100 124" aria-hidden="true"><rect x="28" y="62" width="44" height="34" rx="7" fill="rgba(159,180,214,.12)" stroke="#9fb4d6" stroke-width="2"/><rect class="nf-vi" x="30.5" y="64.5" width="39" height="29" rx="5" fill="#F2C14E" opacity=".92"/><circle class="nf-bu" style="animation-delay:.7s" cx="40" cy="88" r="2" fill="#fff3c4"/><circle class="nf-bu" style="animation-delay:1.1s" cx="58" cy="90" r="1.6" fill="#fff3c4"/><circle class="nf-bu" style="animation-delay:1.5s" cx="50" cy="86" r="1.8" fill="#fff3c4"/><rect x="32" y="54" width="36" height="9" rx="2.5" fill="#2a2f35" stroke="#0770F9" stroke-width="1.5"/><g class="nf-sy"><line x1="50" y1="56" x2="50" y2="82" stroke="#cfd6e0" stroke-width="1.6" stroke-linecap="round"/><rect x="44" y="26" width="12" height="30" rx="2" fill="rgba(255,255,255,.08)" stroke="#cfd6e0" stroke-width="1.6"/><rect class="nf-oi" x="45.2" y="28" width="9.6" height="26" fill="#F2C14E"/><rect x="39" y="24" width="22" height="3" rx="1.5" fill="#cfd6e0"/><g class="nf-pl"><rect x="49" y="6" width="2" height="48" fill="#cfd6e0"/><rect x="44.5" y="50" width="11" height="4" rx="1" fill="#0770F9"/><rect x="42" y="2" width="16" height="4" rx="2" fill="#cfd6e0"/></g></g><circle class="nf-pop" style="animation-delay:1.9s" cx="84" cy="20" r="12" fill="#2fbf6b"/><path class="nf-chk" style="animation-delay:2s" d="M78 20 L82.5 24.5 L90 15" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+    '.nf-bu{animation:nfBu 1.1s ease-in infinite}@keyframes nfBu{0%{transform:translateY(0);opacity:0}20%{opacity:.9}100%{transform:translateY(-14px);opacity:0}}' +
+    '#nk-fete .nf-fl{position:absolute;top:0;left:0;right:0;bottom:0;background:radial-gradient(circle at 50% 50%,rgba(255,255,255,.85),rgba(7,112,249,.55) 40%,transparent 75%);animation:nfFl .8s ease-out forwards}@keyframes nfFl{0%{opacity:0}12%{opacity:1}100%{opacity:0}}#nk-fete .nf-rg{position:absolute;left:50%;top:50%;width:40px;height:40px;margin:-20px 0 0 -20px;border-radius:50%;border:3px solid rgba(120,180,255,.9);box-shadow:0 0 24px rgba(7,112,249,.8);opacity:0;animation:nfRg 1.4s cubic-bezier(.1,.7,.3,1) forwards}@keyframes nfRg{0%{transform:scale(.2);opacity:.95}100%{transform:scale(16);opacity:0}}#nk-fete .nf-bords{animation-duration:2.4s}#vue.nf-sh{animation:nfS2 1s ease-out}@keyframes nfS2{0%,100%{transform:none}8%{transform:translate(-14px,4px)}16%{transform:translate(12px,-4px)}26%{transform:translate(-10px,3px)}38%{transform:translate(8px,-2px)}52%{transform:translate(-5px,1px)}70%{transform:translate(3px,0)}}';
+  var SVG_PHYSIO = '<svg viewBox="0 -24 100 124" aria-hidden="true"><rect x="28" y="62" width="44" height="34" rx="7" fill="rgba(159,180,214,.12)" stroke="#9fb4d6" stroke-width="2"/><rect class="nf-vi" x="30.5" y="64.5" width="39" height="29" rx="5" fill="#F2C14E" opacity=".92"/><circle class="nf-bu" style="animation-delay:.7s" cx="40" cy="88" r="2" fill="#fff3c4"/><circle class="nf-bu" style="animation-delay:1.1s" cx="58" cy="90" r="1.6" fill="#fff3c4"/><circle class="nf-bu" style="animation-delay:1.5s" cx="50" cy="86" r="1.8" fill="#fff3c4"/><rect x="32" y="54" width="36" height="9" rx="2.5" fill="#2a2f35" stroke="#0770F9" stroke-width="1.5"/><g class="nf-sy"><line x1="50" y1="56" x2="50" y2="82" stroke="#cfd6e0" stroke-width="1.6" stroke-linecap="round"/><rect x="44" y="26" width="12" height="30" rx="2" fill="rgba(255,255,255,.08)" stroke="#cfd6e0" stroke-width="1.6"/><rect class="nf-oi" x="45.2" y="28" width="9.6" height="26" fill="#F2C14E"/><rect x="39" y="24" width="22" height="3" rx="1.5" fill="#cfd6e0"/><g class="nf-pl"><rect x="49" y="6" width="2" height="48" fill="#cfd6e0"/><rect x="44.5" y="50" width="11" height="4" rx="1" fill="#0770F9"/><rect x="42" y="2" width="16" height="4" rx="2" fill="#cfd6e0"/></g></g><circle class="nf-pop" style="animation-delay:1.9s" cx="84" cy="20" r="13" fill="#2fbf6b"/><path class="nf-chk" style="animation-delay:2s" d="M77 20 L82 25 L91 14" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   var SVG_REPAS = '<svg viewBox="0 0 100 90" aria-hidden="true"><g class="nf-plat"><ellipse cx="50" cy="46" rx="22" ry="6" fill="#e8eefb"/><circle cx="42" cy="40" r="7" fill="#F2C14E"/><circle cx="55" cy="39" r="6" fill="#2fbf6b"/><circle cx="48" cy="36" r="4" fill="#ff7a59"/></g><rect x="20" y="50" width="60" height="34" rx="3" fill="#1d2228" stroke="#0770F9" stroke-width="2"/><rect class="nf-lid" x="16" y="40" width="68" height="12" rx="3" fill="#0770F9"/><circle class="nf-pop" cx="84" cy="20" r="13" fill="#2fbf6b"/><path class="nf-chk" d="M77 20 L82 25 L91 14" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   var SVG_CARNET = '<svg viewBox="0 0 100 90" aria-hidden="true"><rect x="12" y="14" width="36" height="62" rx="3" fill="#f4f7fb"/><rect x="52" y="14" width="36" height="62" rx="3" fill="#f4f7fb"/><rect x="48" y="12" width="4" height="66" fill="#0770F9"/><path class="nf-ln" style="animation-delay:.3s" d="M18 28 H42" stroke="#0770F9" stroke-width="2.5" stroke-linecap="round"/><path class="nf-ln" style="animation-delay:.45s" d="M18 38 H42" stroke="#0770F9" stroke-width="2.5" stroke-linecap="round"/><path class="nf-ln" style="animation-delay:.6s" d="M18 48 H36" stroke="#0770F9" stroke-width="2.5" stroke-linecap="round"/><path class="nf-ln" style="animation-delay:.75s" d="M58 28 H82" stroke="#0770F9" stroke-width="2.5" stroke-linecap="round"/><circle class="nf-pop" cx="70" cy="56" r="14" fill="#2fbf6b"/><path class="nf-chk" d="M63 56 L68 61 L77 50" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  function etincelles(o, type) {
+    var k, n = 30, cx = innerWidth / 2, cy = innerHeight / 2, cols = ['#0770F9', '#6aa9ff', '#ffffff', type === 'physio' ? '#F2C14E' : '#2fbf6b'];
+    for (k = 0; k < n; k++) {
+      var p = document.createElement('i'), a = Math.random() * 6.283, d = 90 + Math.random() * 200, z = 3 + Math.random() * 5, col = cols[k % 4];
+      p.style.cssText = 'position:absolute;left:' + cx + 'px;top:' + cy + 'px;width:' + z + 'px;height:' + z + 'px;border-radius:50%;background:' + col + ';box-shadow:0 0 8px ' + col;
+      o.appendChild(p);
+      if (p.animate) p.animate([{ transform: 'translate(0,0) scale(1)', opacity: 1 }, { transform: 'translate(' + Math.cos(a) * d + 'px,' + (Math.sin(a) * d + 60) + 'px) scale(.2)', opacity: 0 }], { duration: 900 + Math.random() * 900, delay: Math.random() * 250, easing: 'cubic-bezier(.1,.7,.3,1)', fill: 'both' });
+    }
+  }
   function fete(type) {
     try {
       var vieux = document.getElementById('nk-fete'); if (vieux) vieux.remove();
       if (!document.getElementById('nk-fete-st')) { var st = document.createElement('style'); st.id = 'nk-fete-st'; st.textContent = CSSF; document.head.appendChild(st); }
       var rep = type === 'repas', o = document.createElement('div'); o.id = 'nk-fete';
-      o.innerHTML = '<div class="nf-bords"></div><div class="nf-c">' + (type === 'physio' ? SVG_PHYSIO : rep ? SVG_REPAS : SVG_CARNET) + '<span>' + (type === 'physio' ? 'Physio terminée' : rep ? 'Repas validés' : 'Tracking terminé') + '</span></div>';
-      document.body.appendChild(o);
-      var vu = document.getElementById('vue'); if (vu) { vu.classList.remove('nf-sh'); void vu.offsetWidth; vu.classList.add('nf-sh'); setTimeout(function () { vu.classList.remove('nf-sh'); }, 700); }
-      setTimeout(function () { o.style.opacity = 0; setTimeout(function () { o.remove(); }, 420); }, type === 'physio' ? 3400 : 2400);
+      o.innerHTML = '<div class="nf-fl"></div><div class="nf-rg"></div><div class="nf-rg" style="animation-delay:.18s"></div><div class="nf-bords"></div><div class="nf-c">' + (type === 'physio' ? SVG_PHYSIO : rep ? SVG_REPAS : SVG_CARNET) + '<span>' + (type === 'physio' ? 'Physio terminée' : rep ? 'Repas validés' : 'Tracking terminé') + '</span></div>';
+      document.body.appendChild(o); etincelles(o, type);
+      var vu = document.getElementById('vue'); if (vu) { vu.classList.remove('nf-sh'); void vu.offsetWidth; vu.classList.add('nf-sh'); setTimeout(function () { vu.classList.remove('nf-sh'); }, 1000); }
+      setTimeout(function () { o.style.opacity = 0; setTimeout(function () { o.remove(); }, 420); }, type === 'physio' ? 4800 : 3600);
     } catch (e) {}
   }
 
@@ -245,7 +259,7 @@
       if (!on() || !AC || AC.state !== 'running') return;
       var p = 0; try { p = Math.max(0, Math.min(1, +getP() || 0)); } catch (e) {}
       var f = 440 * Math.pow(2, p);
-      try { ton(f, 0, 0.16, 'sine', 0.07); ton(f * 1.5, 0.1, 0.14, 'sine', 0.04); } catch (e) {}
+      try { ton(f, 0, 0.16, 'sine', 0.14); ton(f * 1.5, 0.1, 0.14, 'sine', 0.08); } catch (e) {}
     }, 750);
     return function () { clearInterval(id); };
   }
