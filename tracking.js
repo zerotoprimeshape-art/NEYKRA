@@ -2,6 +2,7 @@
    Actions API : tracking (lecture), tracking_ecrire (saisie d'une case). */
 (function () {
   'use strict';
+  try { var __gd = document.createElement('style'); __gd.textContent = '#vue[data-tab="tracking"] .tk-g.card::before{content:"";position:absolute;left:0;top:0;bottom:0;width:6px;border-radius:12px 0 0 12px;pointer-events:none;background:linear-gradient(180deg,var(--tk-accent,#91add0),color-mix(in srgb,var(--tk-accent,#91add0) 15%,transparent))}.tk-consigne::before{content:"";position:absolute;left:0;top:0;bottom:0;width:6px;border-radius:12px 0 0 12px;pointer-events:none;background:linear-gradient(180deg,var(--tk-accent,#91add0),color-mix(in srgb,var(--tk-accent,#91add0) 15%,transparent))}'; document.head.appendChild(__gd); } catch (e) {}
   var CLE = 'nk_trk';
   var T = { data: null, j: null, pend: {}, chaine: Promise.resolve(), charge: false, vu: 0 };
   try { T.data = JSON.parse(localStorage.getItem(CLE) || 'null'); } catch (e) {}
@@ -13,7 +14,7 @@
     '.tk-jours button{background:var(--card);border:1px solid var(--line);border-radius:12px;color:var(--txt);font:700 13px var(--font);min-height:54px;padding:4px 0;line-height:1.25}' +
     '.tk-jours button small{display:block;color:var(--mut);font-weight:600;font-size:12px}' +
     '.tk-jours button.on{border-color:var(--acc);color:var(--acc2)}' +
-    '#vue[data-tab="tracking"] .tk-g.card{border-left:3px solid var(--tk-accent,#91add0)}' +
+    '#vue[data-tab="tracking"] .tk-g.card{border-left:0;position:relative;}' +
     '.tk-g summary{font-size:15px;text-transform:none;color:var(--tk-accent,#91add0)}' +
     '.tk-l{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;align-items:center;min-height:52px;padding:6px 0;border-bottom:1px solid var(--line)}' +
     '.tk-l:last-child{border-bottom:0}' +
@@ -28,7 +29,7 @@
     '.tk-l.ro .tk-score{justify-self:end;padding:4px 10px;border-radius:8px;color:var(--tk-texte);background:var(--tk-fond)}' +
     '.tk-note,.tk-aide{color:var(--mut);font-size:13px;line-height:1.45;margin:6px 0 0}' +
     '.tk-l .tk-aide{grid-column:1/-1;margin:0 0 4px}' +
-    '.tk-consigne{margin:8px 0 10px;padding:8px 10px;border-left:3px solid var(--tk-accent,#91add0);background:var(--card2);border-radius:0 8px 8px 0}';
+    '.tk-consigne{margin:8px 0 10px;padding:8px 10px;border-left:0;position:relative;background:var(--card2);border-radius:0 8px 8px 0}';
   document.head.appendChild(st);
 
   function maj(s) { s = String(s || '').trim(); return s.charAt(0).toUpperCase() + s.slice(1).toLowerCase(); }
