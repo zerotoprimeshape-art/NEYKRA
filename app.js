@@ -489,7 +489,7 @@
   function avantSemaine(d) { var t = new Date(d); if (isNaN(t)) return true; var n = new Date(); n.setHours(0, 0, 0, 0); n.setDate(n.getDate() - ((n.getDay() + 6) % 7)); return t < n; }
   document.addEventListener('click', function (e) {
     var b = e.target && e.target.closest ? e.target.closest('[data-zn]') : null; if (!b) return;
-    var z = Math.min(24, Math.max(11, (LS.g('nk_zoom_notes', 14) || 14) + (+b.dataset.zn) * 1)); LS.s('nk_zoom_notes', z);
+    var z = Math.min(24, Math.max(11, (LS.g('nk_zoom_n2', 11) || 11) + (+b.dataset.zn) * 1)); LS.s('nk_zoom_n2', z);
     var n = document.querySelector('.exo-nt .notes'); if (n) n.style.fontSize = z + 'px';
   });
   function rendreExo(v) {
@@ -509,7 +509,7 @@
     h += '<div class="prog" aria-label="Progression des séries"><i style="width:' + progressionSeance(D) + '%"></i></div>';
     if (enPause()) h += '<div class="pause">Semaine clôturée. Ton coach prépare la suivante : la saisie reprendra dès son ouverture.</div>';
     h += '<h1>' + esc(ex.nom) + '</h1>';
-    var zn = LS.g('nk_zoom_notes', 14) || 14;
+    var zn = LS.g('nk_zoom_n2', 11) || 11;
     h += '<div class="exo-ligne" style="margin:0 0 10px"><div class="exo-im" style="width:44%;max-width:44%"><img hidden id="illustration-exercice" alt="Illustration de ' + esc(ex.nom) + '" style="width:100%;max-height:130px;object-fit:contain;border-radius:12px;background:#fff"></div>' +
       (ex.notes ? '<div class="exo-nt card" style="margin:10px 0 0;padding:12px"><div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:6px"><b style="font-size:14px">Réglages et consignes</b><span style="display:flex;gap:4px"><button class="s" type="button" data-zn="-1" style="min-height:34px;padding:0 10px">A-</button><button class="s" type="button" data-zn="1" style="min-height:34px;padding:0 10px">A+</button></span></div><div class="notes" style="font-size:' + zn + 'px">' + esc(ex.notes) + '</div></div>' : '') + '</div>';
     h += '<div class="tags">' + (ex.muscle ? '<span class="tag">' + esc(ex.muscle) + '</span>' : '') + (ex.variante ? '<span class="tag">' + esc(ex.variante) + '</span>' : '') + '</div>';
