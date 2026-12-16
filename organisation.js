@@ -32,11 +32,11 @@
 .td2-l{display:grid;gap:8px;margin-top:12px}
 .td2-r{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:14px;border:1px solid color-mix(in srgb,var(--c) 55%,transparent);background:color-mix(in srgb,var(--c) 16%,#0b0c0d)}
 .td2-r.nv{background:transparent;border-style:dashed;border-color:#2a2f36}
-.td2-c{width:26px;height:26px;flex:none;-webkit-appearance:none;appearance:none;border:2px solid #e5e7eb;border-radius:7px;background:transparent;display:inline-block;position:relative;margin:0}
+.td2-c{width:26px!important;height:26px!important;min-width:26px!important;min-height:26px!important;padding:0!important;align-self:center;flex:none;-webkit-appearance:none;appearance:none;border:2px solid #e5e7eb;border-radius:7px;background:transparent;display:inline-block;position:relative;margin:0}
 .td2-c:checked{background:#fff}.td2-c:checked::after{content:"✓";position:absolute;left:0;right:0;top:0;bottom:0;display:flex;align-items:center;justify-content:center;color:#0b0c0d;font-weight:900;font-size:17px}
-.td2-t{flex:1;min-width:0;background:transparent;border:0;outline:0;resize:none;overflow:hidden;color:#fff;font:inherit;font-weight:700;font-size:16px;line-height:1.3;padding:4px 0}
+.td2-t{flex:1;min-width:0;min-height:0!important;margin:0!important;box-shadow:none!important;border-radius:0!important;background:transparent!important;border:0!important;outline:0;resize:none;overflow:hidden;color:#fff;font:inherit;font-weight:700;font-size:16px;line-height:1.3;padding:4px 0!important}
 .td2-r[data-s="3"] .td2-t{text-decoration:line-through;opacity:.75}
-.td2-s{flex:none;-webkit-appearance:none;appearance:none;border:0;border-radius:999px;background:var(--c);color:#0b0c0d;font:inherit;font-weight:800;font-size:13px;padding:7px 12px;min-width:96px;text-align:center}
+.td2-s{flex:none;min-height:0!important;margin:0!important;-webkit-appearance:none;appearance:none;border:0;border-radius:999px;background:var(--c);color:#0b0c0d;font:inherit;font-weight:800;font-size:13px;padding:7px 12px;min-width:96px;text-align:center}
 .nt2{padding:12px}.nt2 textarea{display:block;width:100%;box-sizing:border-box;min-height:50vh;background:transparent;border:0;outline:0;resize:none;color:#fff;font:inherit;font-size:16px;line-height:1.5}
 `; document.head.appendChild(__st); } catch (e) {}
   const argent = new Intl.NumberFormat('fr-FR',{style:'currency',currency:'EUR'});
