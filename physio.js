@@ -334,7 +334,7 @@
     '.pr-b{background:color-mix(in srgb,var(--ph-accent,#91add0) 22%,transparent);color:var(--ph-accent,#91add0);border-radius:999px;padding:2px 9px;font-size:11px;font-weight:700;white-space:nowrap}' +
     '.pr-k{flex-basis:100%;display:flex;flex-wrap:wrap;gap:4px 12px;color:var(--mut);font-size:12px;font-weight:600}.pr-k b{color:var(--txt)}' +
     '.pr-gb{border-left:3px solid var(--c);background:color-mix(in srgb,var(--c) 8%,transparent);border-radius:0 10px 10px 0;padding:4px 10px 2px;margin:8px 0}' +
-    '.pr-gb .pr-g{margin:2px 0;color:var(--c);font-weight:800;font-size:11px}.pr-gb .pr-r{padding:5px 0;font-size:14px}.pr-gb .pr-r:last-child{border-bottom:0}';
+    '.pr-gb .pr-g{margin:2px 0;color:var(--c);font-weight:800;font-size:11px}.pr-gb .pr-r{padding:5px 0;font-size:14px}.pr-gb .pr-r:last-child{border-bottom:0}.pr-gb .pr-g{font-weight:900;font-size:12px}.pr-gb .pr-r span:first-child{font-weight:700;color:var(--c)}.pr-gb .pr-r span:last-child{font-weight:800}';
   document.head.appendChild(st2);
   function actifP() { var b = document.querySelector('#tabs button.on'); return b && b.dataset.t === 'protocole'; }
   function utile(x) { x = String(x == null ? '' : x).trim(); return x !== '' && !/^(--|—|-)$/.test(x); }
@@ -344,6 +344,7 @@
       if (i < 2 || !utile(l.v[i])) return;
       var g = c.g || 'Autres', t = c.t || c.g;
       if (/^suivi et notes$/i.test(String(g).trim())) g = 'Notes';
+      if (/^poids$/i.test(String(t).trim())) g = 'Poids corporel';
       if (/^m[ée]dicaments$/i.test(String(t).trim()) && /^m[ée]dicaments$/i.test(String(c.g || '').trim())) t = 'Fréquence';
       if (index[g] == null) { index[g] = groupes.length; groupes.push({ g: g, items: [] }); }
       groupes[index[g]].items.push({ t: t, v: String(l.v[i]).trim() });
@@ -359,7 +360,7 @@
     if (d.absent) { v.innerHTML = '<div class="vide">Ce suivi n’est pas activé sur ton classeur.</div>'; return; }
     var h = '<div class="tk-tete"><div><h1>Protocole</h1><h2>' + esc(d.sous || 'Journal déclaratif') + '</h2></div></div>';
     var n = 0;
-    var CLS = [[/st[ée]ro/i, '#f87171'], [/peptide/i, '#b794f6'], [/hormone/i, '#34d399'], [/insuline/i, '#38bdf8'], [/m[ée]dicament/i, '#fbbf24'], [/compl[ée]ment|suppl/i, '#a3e635'], [/notes?/i, '#94a3b8']];
+    var CLS = [[/poids corporel/i, '#4ade80'], [/st[ée]ro/i, '#f87171'], [/peptide/i, '#b794f6'], [/hormone/i, '#34d399'], [/insuline/i, '#38bdf8'], [/m[ée]dicament/i, '#fbbf24'], [/compl[ée]ment|suppl/i, '#a3e635'], [/notes?/i, '#fb923c']];
     var coulG = function (g) { for (var q = 0; q < CLS.length; q++) if (CLS[q][0].test(g)) return CLS[q][1]; return '#91add0'; };
     d.lignes.forEach(function (l, k) {
       var g = lignesSemaine(d, l), cur = l.s === d.sem;
@@ -704,8 +705,8 @@
     '.ou-k{margin-top:8px;font-size:13px}.ou-k.ok{color:#3ddc84}.ou-k.ko{color:#ffb020}.ou-f{display:block;margin:12px 0 4px;font-size:13px;opacity:.8}' +
     '.ou-i{width:100%;min-height:44px;box-sizing:border-box;background:transparent;border:1px solid var(--line);border-radius:10px;color:var(--txt);padding:0 12px;font:inherit}' +
     '.ou-av{font-size:12px;opacity:.75;margin-top:10px}' +
-    '.ou-v>div.ou-u,.ou-v>div.ou-ml,.ou-v>div.ou-ui{border:1px solid var(--c);background:color-mix(in srgb,var(--c) 14%,transparent);border-radius:10px;padding:6px 2px;color:var(--c)}' +
-    '.ou-v>div.ou-u{--c:#38bdf8}.ou-v>div.ou-ml{--c:#fbbf24}.ou-v>div.ou-ui{--c:#34d399}.ou-v>div[class] small{opacity:.9}';
+    '.ou-v>div.ou-u,.ou-v>div.ou-ml,.ou-v>div.ou-ui,.ou-v>div.ou-mg{border:1px solid var(--c);background:color-mix(in srgb,var(--c) 14%,transparent);border-radius:10px;padding:6px 2px;color:var(--c)}' +
+    '.ou-v>div.ou-mg{--c:#f472b6}.ou-v>div.ou-mg b{font-size:19px}.ou-ct{border:1px solid #a78bfa;border-left:6px solid #a78bfa;background:linear-gradient(135deg,rgba(167,139,250,.14),var(--card) 60%)}.ou-ct h3{color:#c4b5fd}.ou-cg{border:1px solid #fb923c;border-left:6px solid #fb923c;background:linear-gradient(135deg,rgba(251,146,60,.14),var(--card) 60%)}.ou-cg h3{color:#fdba74}.ph-doc{border:2px solid #f2c14e!important;box-shadow:0 0 16px rgba(242,193,78,.28);background:linear-gradient(135deg,rgba(242,193,78,.10),var(--card) 60%)}.ph-doc>summary{color:#f2c14e;font-weight:800}.ou-v>div.ou-u{--c:#38bdf8}.ou-v>div.ou-ml{--c:#fbbf24}.ou-v>div.ou-ui{--c:#34d399}.ou-v>div[class] small{opacity:.9}';
   document.head.appendChild(st4);
   function actifO() { var b = document.querySelector('#tabs button.on'); return b && b.dataset.t === 'outils'; }
   function montrerOutils() {
@@ -717,7 +718,7 @@
   function nbO(s) { s = String(s == null ? '' : s).replace(/\s/g, '').replace(',', '.'); return /^\d+(\.\d+)?$/.test(s) ? parseFloat(s) : NaN; }
   function fO(x, d) { return x.toFixed(d).replace('.', ','); }
   function ligneO(titre, vals, ctl) {
-    return '<div class="ou-l"><div class="ou-t">' + titre + '</div><div class="ou-v">' + vals.map(function (x) { var k = /U-?100|insuline/i.test(x[0]) ? ' class="ou-u"' : /^mL/i.test(x[0]) ? ' class="ou-ml"' : /^UI/i.test(x[0]) ? ' class="ou-ui"' : ''; return '<div' + k + '><b>' + x[1] + '</b><small>' + x[0] + '</small></div>'; }).join('') + '</div>' +
+    return '<div class="ou-l"><div class="ou-t">' + titre + '</div><div class="ou-v">' + vals.map(function (x) { var k = /^mg/i.test(x[0]) ? ' class="ou-mg"' : /U-?100|insuline/i.test(x[0]) ? ' class="ou-u"' : /^mL/i.test(x[0]) ? ' class="ou-ml"' : /^UI/i.test(x[0]) ? ' class="ou-ui"' : ''; return '<div' + k + '><b>' + x[1] + '</b><small>' + x[0] + '</small></div>'; }).join('') + '</div>' +
       (ctl ? '<div class="ou-k ' + (ctl === 'ok' ? 'ok' : 'ko') + '">' + (ctl === 'ok' ? '✓ Graduation entière sur seringue insuline' : '⚠ ' + ctl) + '</div>' : '') + '</div>';
   }
   function calcT() {
@@ -742,10 +743,10 @@
   }
   function dessinerO(v, esc, api) {
     var h = '<div class="tk-tete"><div><h1>Outils</h1><h2>Fiches et calculateurs</h2></div></div>' + blocDocs(esc);
-    h += '<div class="card"><h3>⚗️ Calculateur testo</h3><p class="ph-aide">Conversion mathématique de quantités prescrites.</p>' +
+    h += '<div class="card ou-ct"><h3>⚗️ Calculateur testo</h3><p class="ph-aide">Conversion mathématique de quantités prescrites.</p>' +
       champO(esc, 'Concentration (mg/mL)', 'ot-c', O.t.c) + champO(esc, 'Quantité hebdomadaire prescrite (mg)', 'ot-w', O.t.w) +
       '<div id="ot-r">' + calcT() + '</div></div>';
-    h += '<div class="card"><h3>⚗️ Calculateur GH</h3><p class="ph-aide">Conversion mathématique de quantités prescrites.</p>' +
+    h += '<div class="card ou-cg"><h3>⚗️ Calculateur GH</h3><p class="ph-aide">Conversion mathématique de quantités prescrites.</p>' +
       '<label class="ou-f" for="og-f">Quantité par fiole</label><select class="ou-i" id="og-f"><option value="">Choisir…</option><option value="36"' + (String(O.g.f) === '36' ? ' selected' : '') + '>36 UI</option><option value="50"' + (String(O.g.f) === '50' ? ' selected' : '') + '>50 UI</option></select>' +
       champO(esc, 'Quantité journalière prescrite (UI)', 'og-d', O.g.d) + champO(esc, 'Volume après reconstitution (mL)', 'og-v', O.g.v) +
       '<div id="og-r">' + calcG() + '</div></div>';
