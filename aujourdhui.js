@@ -6,6 +6,7 @@
   var dateIsoParis = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Paris', year: 'numeric', month: '2-digit', day: '2-digit' });
   var JALONS = [8, 16, 24];
   var montage = 0;
+  var LC = {}; /* lectures gardées en mémoire : l’Accueil s’affiche tout de suite au lieu de recharger à chaque passage */
 
   function semaine(value) {
     var m = /^(?:S(?:emaine)?\s*)?(\d+)$/i.exec(String(value ?? '').trim());
@@ -102,14 +103,30 @@
   window.addEventListener('nk-valid', function (ev) {
     var d = ev.detail || {};
     if (d.j !== new Date().getDay() || !window.NK_ST || !(d.id in window.NK_ST)) return;
-    window.NK_ST[d.id] = d.valide ? 'fait' : 'afaire'; bulleAccueil();
+    window.NK_ST[d.id] = d.valide ? 'fait' : 'afaire'; bulleAccueil(); LC = {};
   });
+  function bandeauCorr() {
+    var nav = document.getElementById('aj-actions'); if (!nav) return;
+    var b = document.getElementById('aj-corr'), n = window.NK_CORR_N || 0;
+    if (!n) { if (b) b.remove(); return; }
+    if (!b) {
+      b = document.createElement('button'); b.type = 'button'; b.id = 'aj-corr';
+      b.style.cssText = 'display:flex;align-items:center;gap:12px;width:100%;margin:0 0 12px;padding:8px 14px;border-radius:14px;border:1.5px solid #0770F9;background:#0770F926;color:#fff;text-align:left;font:inherit;box-shadow:0 0 0 0 #0770F9aa;animation:ajCorrP 2s ease-in-out infinite';
+      if (!document.getElementById('aj-corr-st')) { var sc = document.createElement('style'); sc.id = 'aj-corr-st'; sc.textContent = '@keyframes ajCorrP{0%,100%{box-shadow:0 0 0 0 #0770F955}50%{box-shadow:0 0 0 8px #0770F900}}#aj-corr small{display:block;color:#c9d6ee;margin-top:2px}'; document.head.appendChild(sc); }
+      nav.parentNode.insertBefore(b, nav);
+      b.onclick = function () { try { if (window.NK_SON) window.NK_SON.jouer('clic'); } catch (e) {} if (window.NK_OUVRIR) window.NK_OUVRIR('medias'); };
+    }
+    b.innerHTML = ((window.NK_CORR && window.NK_CORR.sceneSvg) ? window.NK_CORR.sceneSvg(130) : '📬') + '<span><strong>Tu as reçu ' + (n > 1 ? n + ' corrections' : 'une correction') + '</strong><small>Touche pour ' + (n > 1 ? 'les ouvrir' : 'l’ouvrir') + '</small></span>';
+  }
+  window.addEventListener('nk-corr', bandeauCorr);
 
   function ouvrir(v, lire, esc, contexte) {
     var rendu = ++montage, jour = calendrier(new Date()), lectures = {}, suivi = typeof contexte.suivi === 'function' ? contexte.suivi() : contexte.suivi, sem = semaine(suivi.semaine);
     var sources = ['bilan'];
     if (sem) sources.push('repas', 'tracking', 'physio');
     if (JALONS.includes(sem)) sources.push('photo_liste');
+    var toutEnCache = sources.every(function (a) { return LC[a]; }), frais = toutEnCache && sources.every(function (a) { return Date.now() - LC[a].t < 60000; });
+    sources.forEach(function (a) { if (LC[a]) lectures[a] = LC[a].l; });
     var onglets = boutonsOnglets();
     var titres = contexte.onglets || onglets.map(function (b) {
       return { id:b.dataset.t, icone:b.querySelector('.ic').textContent.trim() || ({ messages:'💬', aujourdhui:'🏠' })[b.dataset.t] || '•', nom:b.lastChild.textContent.trim() };
@@ -123,6 +140,7 @@
           '</strong><small hidden></small></span><span aria-hidden="true">›</span></button>';
       }).join('') + '</nav>';
     var liste = v.querySelector('#aj-actions');
+    bandeauCorr();
     function donnees(a) { return lectures[a]?.donnees; }
     function action(id) {
       if (id === 'logbook' && suivi.seance) return ['Reprendre ma séance', suivi.seance.titre, 'seance'];
@@ -223,15 +241,19 @@
     function reveler() { window.NK_ACC = true; cachesAj.forEach(function (e) { if (e) e.style.opacity = ''; }); }
     var attSucces = Promise.resolve();
     if (lire && contexte.verifie !== false) {
-      window.NK_ACC = false;
-      cachesAj.forEach(function (e) { if (e) { e.style.opacity = '0'; e.style.transition = 'opacity .25s'; } });
-      setTimeout(reveler, 4500);
+      if (toutEnCache) window.NK_ACC = true;
+      else {
+        window.NK_ACC = false;
+        cachesAj.forEach(function (e) { if (e) { e.style.opacity = '0'; e.style.transition = 'opacity .25s'; } });
+        setTimeout(reveler, 4500);
+      }
       if (window.NK_SUCCES && window.NK_SUCCES.charger) attSucces = Promise.resolve(window.NK_SUCCES.charger(false)).catch(function () {});
     }
     if (!lire || contexte.verifie === false) return;
+    if (frais) { reveler(); if (contexte.notifier) contexte.notifier(suivi, lectures, jour); return; }
     Promise.all(sources.map(function (a) {
-      return lire({ a: a }).then(function (d) { lectures[a] = { donnees: d }; })
-        .catch(function (e) { lectures[a] = { erreur: e?.err || 'RESEAU' }; }).finally(mettreAJour);
+      return lire({ a: a }).then(function (d) { lectures[a] = { donnees: d }; LC[a] = { l: lectures[a], t: Date.now() }; })
+        .catch(function (e) { if (!(lectures[a] && lectures[a].donnees)) lectures[a] = { erreur: e?.err || 'RESEAU' }; }).finally(mettreAJour);
     })).then(function () { return attSucces; }).then(function () {
       if (rendu === montage && liste.isConnected) { majSerie(); reveler(); }
       if (rendu === montage && liste.isConnected && contexte.notifier) contexte.notifier(suivi, lectures, jour);
