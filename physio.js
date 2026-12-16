@@ -202,7 +202,7 @@
           try { window.dispatchEvent(new CustomEvent('nk-valid', { detail: { id: 'physio', j: j, valide: rep.valide === true } })); } catch (e) {}
         }
       }).catch(function (e) {
-        toast('La validation n’a pas été enregistrée. Réessaie.');
+        toast('La validation n’a pas été enregistrée (' + ((e && (e.err || e.message)) || 'réseau') + '). Réessaie.');
         if (e && (e.err === 'SEMAINE' || e.err === 'PAUSE')) charger(esc, api, true);
       }).finally(function () { P.validation = false; if (actif()) dessiner(null, esc, api); });
     };
