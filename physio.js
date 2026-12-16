@@ -698,7 +698,7 @@
   }
 
   /* ---------- Outils : fiches de référence + calculateurs (conversion mathématique de quantités prescrites) ---------- */
-  var CLE_O = 'nk_outils', O = { t: {}, g: {} };
+  var CLE_O = 'nk_outils', O = { t: {}, g: {} }, OU = {};
   try { var oo = JSON.parse(localStorage.getItem(CLE_O) || '{}'); O.t = oo.t || {}; O.g = oo.g || {}; } catch (e) {}
   var st4 = document.createElement('style');
   st4.textContent = '.ou-l{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:8px 0}.ou-t{font-weight:700;margin-bottom:8px}' +
@@ -707,7 +707,7 @@
     '.ou-i{width:100%;min-height:44px;box-sizing:border-box;background:transparent;border:1px solid var(--line);border-radius:10px;color:var(--txt);padding:0 12px;font:inherit}' +
     '.ou-av{font-size:12px;opacity:.75;margin-top:10px}' +
     '.ou-v>div.ou-u,.ou-v>div.ou-ml,.ou-v>div.ou-ui,.ou-v>div.ou-mg{border:1px solid var(--line);border-radius:10px;padding:6px 2px}.ou-v>div.ou-u{--c:#34d399;border-color:var(--c);background:color-mix(in srgb,var(--c) 14%,transparent);color:var(--c)}' +
-    '.ou-v>div.ou-mg b{font-size:19px}.ph-doc{border:2px solid #f2c14e!important;box-shadow:0 0 16px rgba(242,193,78,.28);background:linear-gradient(135deg,rgba(242,193,78,.10),var(--card) 60%)}.ph-doc>summary{color:#f2c14e;font-weight:800}.ou-v>div[class] small{opacity:.9}';
+    '.ou-v>div.ou-mg b{font-size:19px}.ph-doc{border:2px solid #f2c14e!important;box-shadow:0 0 16px rgba(242,193,78,.28);background:linear-gradient(135deg,rgba(242,193,78,.10),var(--card) 60%)}.ph-doc>summary{color:#f2c14e;font-weight:800}.ou-v>div[class] small{opacity:.9}.ou-l{display:block}summary.ou-t{cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px}summary.ou-t::-webkit-details-marker{display:none}summary.ou-t::after{content:"▾";color:var(--mut);font-size:13px}details.ou-l[open]>summary.ou-t::after{content:"▴"}details.ou-l:not([open])>summary.ou-t{margin-bottom:0}';
   document.head.appendChild(st4);
   function actifO() { var b = document.querySelector('#tabs button.on'); return b && b.dataset.t === 'outils'; }
   function montrerOutils() {
@@ -719,8 +719,8 @@
   function nbO(s) { s = String(s == null ? '' : s).replace(/\s/g, '').replace(',', '.'); return /^\d+(\.\d+)?$/.test(s) ? parseFloat(s) : NaN; }
   function fO(x, d) { return x.toFixed(d).replace('.', ','); }
   function ligneO(titre, vals, ctl) {
-    return '<div class="ou-l"><div class="ou-t">' + titre + '</div><div class="ou-v">' + vals.map(function (x) { var k = /^mg/i.test(x[0]) ? ' class="ou-mg"' : /U-?100|insuline/i.test(x[0]) ? ' class="ou-u"' : /^mL/i.test(x[0]) ? ' class="ou-ml"' : /^UI/i.test(x[0]) ? ' class="ou-ui"' : ''; return '<div' + k + '><b>' + x[1] + '</b><small>' + x[0] + '</small></div>'; }).join('') + '</div>' +
-      (ctl ? '<div class="ou-k ' + (ctl === 'ok' ? 'ok' : 'ko') + '">' + (ctl === 'ok' ? '✓ Graduation entière sur seringue insuline' : '⚠ ' + ctl) + '</div>' : '') + '</div>';
+    return '<details class="ou-l" data-o="' + titre + '"' + (OU[titre] === false ? '' : ' open') + '><summary class="ou-t">' + titre + '</summary><div class="ou-v">' + vals.map(function (x) { var k = /^mg/i.test(x[0]) ? ' class="ou-mg"' : /U-?100|insuline/i.test(x[0]) ? ' class="ou-u"' : /^mL/i.test(x[0]) ? ' class="ou-ml"' : /^UI/i.test(x[0]) ? ' class="ou-ui"' : ''; return '<div' + k + '><b>' + x[1] + '</b><small>' + x[0] + '</small></div>'; }).join('') + '</div>' +
+      (ctl ? '<div class="ou-k ' + (ctl === 'ok' ? 'ok' : 'ko') + '">' + (ctl === 'ok' ? '✓ Graduation entière sur seringue insuline' : '⚠ ' + ctl) + '</div>' : '') + '</details>';
   }
   function calcT() {
     var c = nbO(O.t.c), w = nbO(O.t.w);
@@ -759,6 +759,7 @@
       liaisonDocs(esc, api);
       if (P.docOuvert) chargerDocs(esc, api);
     }
+    if (!v.__ouT) { v.__ouT = 1; v.addEventListener('toggle', function (e) { var d = e.target; if (d && d.dataset && d.dataset.o != null) OU[d.dataset.o] = d.open; }, true); }
     function maj() { var a = v.querySelector('#ot-r'), b = v.querySelector('#og-r'); if (a) a.innerHTML = calcT(); if (b) b.innerHTML = calcG(); try { localStorage.setItem(CLE_O, JSON.stringify(O)); } catch (e) {} }
     [['ot-c', 't', 'c'], ['ot-w', 't', 'w'], ['og-d', 'g', 'd'], ['og-v', 'g', 'v']].forEach(function (x) {
       var el = v.querySelector('#' + x[0]); if (el) el.oninput = function () { O[x[1]][x[2]] = el.value; maj(); };
