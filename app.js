@@ -492,6 +492,37 @@
     var z = Math.min(24, Math.max(11, (LS.g('nk_zoom_n2', 11) || 11) + (+b.dataset.zn) * 1)); LS.s('nk_zoom_n2', z);
     var n = document.querySelector('.exo-nt .notes'); if (n) n.style.fontSize = z + 'px';
   });
+  /* Réglages et consignes : le client peut compléter les crochets ou tout effacer ; enregistré sur le serveur. */
+  (function () {
+    var tm = null, tmx = null;
+    function auto(t) { if (!t) return; t.style.height = 'auto'; t.style.height = (t.scrollHeight + 2) + 'px'; }
+    function st(m) { var e = document.getElementById('exo-nst'); if (e) e.textContent = m; }
+    function sauver(imm) {
+      var t = document.getElementById('exo-notes'); if (!t || !S.data) return;
+      var ex = S.data.exos[S.e]; if (!ex) return;
+      var txt = t.value, sIdx = S.s; ex.notes = txt; clearTimeout(tm);
+      st('Modification…');
+      tm = setTimeout(function () {
+        st('Enregistrement…');
+        api({ a: 'exo_note', s: sIdx, e: ex.e, nom: ex.nom, texte: txt }).then(function () { st('Enregistré ✓'); setTimeout(function () { st(''); }, 2200); }).catch(function () { st('Non enregistré. Vérifie ta connexion et retouche le texte.'); });
+      }, imm ? 0 : 800);
+    }
+    document.addEventListener('focusin', function (e) {
+      if (!e.target || e.target.id !== 'exo-notes') return;
+      clearTimeout(tmx); var b = document.querySelector('[data-nx]'); if (b) b.hidden = false; auto(e.target);
+    });
+    document.addEventListener('focusout', function (e) {
+      if (!e.target || e.target.id !== 'exo-notes') return;
+      tmx = setTimeout(function () { var b = document.querySelector('[data-nx]'); if (b) b.hidden = true; }, 2500);
+    });
+    document.addEventListener('input', function (e) { if (e.target && e.target.id === 'exo-notes') { auto(e.target); sauver(false); } });
+    document.addEventListener('click', function (e) {
+      var b = e.target && e.target.closest ? e.target.closest('[data-nx]') : null; if (!b) return;
+      var t = document.getElementById('exo-notes'); if (!t) return;
+      t.value = ''; auto(t); t.focus(); sauver(true);
+    });
+    new MutationObserver(function () { var t = document.getElementById('exo-notes'); if (t && !t.dataset.ok) { t.dataset.ok = '1'; auto(t); } }).observe(document.body, { childList: true, subtree: true });
+  })();
   function rendreExo(v) {
     var D = S.data, ex = D.exos[S.e]; if (!ex) { S.e = 0; ex = D.exos[0]; }
     if (!ex) return rendreChoix(v);
@@ -511,7 +542,7 @@
     h += '<h1>' + esc(ex.nom) + '</h1>';
     var zn = LS.g('nk_zoom_n2', 11) || 11;
     h += '<div class="exo-ligne" style="margin:0 0 10px"><div class="exo-im" style="width:44%;max-width:44%"><img hidden id="illustration-exercice" alt="Illustration de ' + esc(ex.nom) + '" style="width:100%;max-height:130px;object-fit:contain;border-radius:12px;background:#fff"></div>' +
-      (ex.notes ? '<div class="exo-nt card" style="margin:10px 0 0;padding:12px"><div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:6px"><b style="font-size:14px">Réglages et consignes</b><span style="display:flex;gap:4px"><button class="s" type="button" data-zn="-1" style="min-height:34px;padding:0 10px">A-</button><button class="s" type="button" data-zn="1" style="min-height:34px;padding:0 10px">A+</button></span></div><div class="notes" style="font-size:' + zn + 'px">' + esc(ex.notes) + '</div></div>' : '') + '</div>';
+      '<div class="exo-nt card" style="margin:10px 0 0;padding:12px"><div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:6px"><b style="font-size:14px">Réglages et consignes</b><span style="display:flex;gap:4px"><button class="s" type="button" data-nx hidden aria-label="Effacer tout le texte" style="min-height:34px;padding:0 12px;font-size:16px">✕</button><button class="s" type="button" data-zn="-1" style="min-height:34px;padding:0 10px">A-</button><button class="s" type="button" data-zn="1" style="min-height:34px;padding:0 10px">A+</button></span></div><textarea class="notes" id="exo-notes" maxlength="900" rows="4" placeholder="Touche ici pour noter tes réglages (hauteur de poulie, siège, position…)" aria-label="Réglages et consignes" style="display:block;width:100%;box-sizing:border-box;font-size:' + zn + 'px;line-height:1.45;background:transparent;color:inherit;border:0;outline:0;resize:none;padding:0;margin:0;overflow:hidden;font-family:inherit">' + esc(ex.notes || '') + '</textarea><small id="exo-nst" style="display:block;min-height:14px;margin-top:4px;color:#9fb0c2;font-size:11.5px"></small></div></div>';
     h += '<div class="tags">' + (ex.muscle ? '<span class="tag">' + esc(ex.muscle) + '</span>' : '') + (ex.variante ? '<span class="tag">' + esc(ex.variante) + '</span>' : '') + '</div>';
     var yid = ytId(ex.video);
     if (ex.video) {
