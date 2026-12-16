@@ -123,7 +123,7 @@
       if (!p) { p = document.createElement('p'); box.appendChild(p); ci = 0; }
       var txt = TXT_FIN[pi];
       if (vite) { ci = txt.length; p.textContent = txt; }
-      else { ci++; p.textContent = txt.slice(0, ci); try { if (window.NK_SON && txt.charAt(ci - 1) !== ' ') window.NK_SON.jouer('frappe', true); } catch (e) {} }
+      else { ci++; p.textContent = txt.slice(0, ci); }
       if (ci >= txt.length) { pi++; p = null; setTimeout(tape, vite ? 40 : 1200); } else setTimeout(tape, vite ? 0 : 32);
     }
     function snd(n) { try { if (window.NK_SON) window.NK_SON.jouer(n, true); } catch (e) {} }
