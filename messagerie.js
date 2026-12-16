@@ -219,6 +219,7 @@
     };
     try { var u = vus(); ms.forEach(function (x) { if (u.indexOf(x.id) < 0) u.push(x.id); }); localStorage.setItem(CLE, JSON.stringify(u.slice(-60))); } catch (e) {}
     brancherQuiz(v, (ms.filter(function (x) { return x.kn; })[0] || {}).kn);
+    try { if (window.NK_SUCCES && ms.some(function (x) { return x.kn; })) window.NK_SUCCES.savoirLu(); } catch (e) {}
     badge();
   };
 
