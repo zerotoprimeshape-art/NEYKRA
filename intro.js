@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   var st = document.createElement('style');
-  st.textContent = "#nk-splash{position:fixed;top:0;left:0;right:0;bottom:0;z-index:99999;background:#0b0c0d;display:flex;flex-direction:column;align-items:center;justify-content:center;transition:opacity .45s ease .22s}#nk-splash.out{opacity:0;pointer-events:none}#nk-splash.out>*{opacity:0!important;transition:opacity .22s}#nk-splash img{mix-blend-mode:lighten;width:min(64vw,300px);height:auto;margin-bottom:-30px;opacity:0;transform:scale(.92);animation:nkLogo 1s .15s cubic-bezier(.2,.8,.2,1) forwards}#nk-splash .nk-ligne{height:2px;width:0;margin:0 0 14px;background:linear-gradient(90deg,transparent,#0770F9,transparent);box-shadow:0 0 14px #0770F9;animation:nkLigne .8s .8s ease-out forwards}#nk-splash p{margin:0;padding:0 28px;text-align:center;color:#e8eefb;font:700 17px/1.4 Manrope,system-ui,sans-serif;letter-spacing:.04em;opacity:0;transform:translateY(8px);animation:nkTxt .7s 1.15s ease-out forwards}@keyframes nkLogo{to{opacity:1;transform:none}}@keyframes nkLigne{to{width:min(70vw,320px)}}@keyframes nkTxt{to{opacity:1;transform:none}}@media (prefers-reduced-motion:reduce){#nk-splash img,#nk-splash p,#nk-splash .nk-ligne{animation-duration:.01s;animation-delay:0s}}#nk-tuto{position:fixed;top:0;left:0;right:0;bottom:0;z-index:99998;background:rgba(8,9,10,.94);display:flex;align-items:center;justify-content:center;padding:20px;opacity:0;transition:opacity .3s}#nk-tuto.in{opacity:1}#nk-tuto .nk-c{width:100%;max-width:420px;background:#17191b;border:1px solid #2a2f35;border-radius:20px;padding:28px 22px 20px;text-align:center;color:#fff;font-family:Manrope,system-ui,sans-serif;box-shadow:0 0 0 1px rgba(7,112,249,.15),0 20px 60px rgba(0,0,0,.6)}#nk-tuto .nk-i{font-size:46px;line-height:1;margin-bottom:14px}#nk-tuto h2{margin:0 0 10px;font-size:21px;font-weight:800}#nk-tuto .nk-x{margin:0;color:#c3cbd6;font-size:15.5px;line-height:1.55;min-height:96px}#nk-tuto .nk-p{display:flex;gap:7px;justify-content:center;margin:18px 0 16px}#nk-tuto .nk-p i{width:8px;height:8px;border-radius:50%;background:#3a4048}#nk-tuto .nk-p i.on{background:#0770F9;width:22px;border-radius:4px}#nk-tuto .nk-b{display:flex;gap:10px}#nk-tuto button{flex:1;min-height:46px;border-radius:12px;border:0;font:700 15px Manrope,system-ui,sans-serif;cursor:pointer}#nk-tuto .nk-s{background:#23272c;color:#aeb7c2}#nk-tuto .nk-n{background:#0770F9;color:#fff;flex:2}#nk-splash .nk-sync{margin-top:12px;font:600 13px Manrope,system-ui,sans-serif;color:#8b95a5;opacity:0;transition:opacity .4s}#nk-splash.att .nk-sync,#nk-splash.sy .nk-sync{opacity:1}#nk-splash.ok .nk-sync{color:#2fbf6b}#nk-splash.att .nk-ligne{width:min(70vw,320px);animation:nkPulse 1.3s ease-in-out infinite}@keyframes nkPulse{50%{opacity:.3}}.nk-perime{opacity:.4}.nk-sq{padding:4px 0}.nk-sq i{display:block;height:58px;border-radius:12px;margin:0 0 10px;background:linear-gradient(90deg,#1d2228 25%,#2e353d 50%,#1d2228 75%);background-size:200% 100%;animation:nkSh 1.4s linear infinite}.nk-sq i.t{height:26px;width:55%;margin-bottom:16px}@keyframes nkSh{to{background-position:-200% 0}}@media (prefers-reduced-motion:reduce){.nk-sq i{animation:none}}.nk-guide{display:block;margin:6px auto 0;background:none;border:0;color:#7f8a97;font:600 12px Manrope,system-ui,sans-serif;text-decoration:underline;padding:6px}";
+  st.textContent = "#nk-splash{position:fixed;top:0;left:0;right:0;bottom:0;z-index:99999;background:#0b0c0d;display:flex;flex-direction:column;align-items:center;justify-content:center;transition:opacity .45s ease .22s}#nk-splash.out{opacity:0;pointer-events:none}#nk-splash.out>*{opacity:0!important;transition:opacity .22s}#nk-splash img{mix-blend-mode:lighten;width:min(64vw,300px);height:auto;margin-bottom:-30px;opacity:0;transform:scale(.92);animation:nkLogo 1s .15s cubic-bezier(.2,.8,.2,1) forwards}#nk-splash .nk-ligne{height:2px;width:0;margin:0 0 14px;background:linear-gradient(90deg,transparent,#0770F9,transparent);box-shadow:0 0 14px #0770F9;animation:nkLigne .8s .8s ease-out forwards}#nk-splash p{margin:0;padding:0 28px;text-align:center;color:#e8eefb;font:700 17px/1.4 Manrope,system-ui,sans-serif;letter-spacing:.04em;opacity:0;transform:translateY(8px);animation:nkTxt .7s 1.15s ease-out forwards}@keyframes nkLogo{to{opacity:1;transform:none}}@keyframes nkLigne{to{width:min(70vw,320px)}}@keyframes nkTxt{to{opacity:1;transform:none}}@media (prefers-reduced-motion:reduce){#nk-splash img,#nk-splash p,#nk-splash .nk-ligne{animation-duration:.01s;animation-delay:0s}}#nk-tuto{position:fixed;top:0;left:0;right:0;bottom:0;z-index:99998;background:rgba(8,9,10,.94);display:flex;align-items:center;justify-content:center;padding:20px;opacity:0;transition:opacity .3s}#nk-tuto.in{opacity:1}#nk-tuto .nk-c{width:100%;max-width:420px;background:#17191b;border:1px solid #2a2f35;border-radius:20px;padding:28px 22px 20px;text-align:center;color:#fff;font-family:Manrope,system-ui,sans-serif;box-shadow:0 0 0 1px rgba(7,112,249,.15),0 20px 60px rgba(0,0,0,.6)}#nk-tuto .nk-i{font-size:46px;line-height:1;margin-bottom:14px}#nk-tuto h2{margin:0 0 10px;font-size:21px;font-weight:800}#nk-tuto .nk-x{margin:0;color:#c3cbd6;font-size:15.5px;line-height:1.55;min-height:96px}#nk-tuto .nk-p{display:flex;gap:7px;justify-content:center;margin:18px 0 16px}#nk-tuto .nk-p i{width:8px;height:8px;border-radius:50%;background:#3a4048}#nk-tuto .nk-p i.on{background:#0770F9;width:22px;border-radius:4px}#nk-tuto .nk-b{display:flex;gap:10px}#nk-tuto button{flex:1;min-height:46px;border-radius:12px;border:0;font:700 15px Manrope,system-ui,sans-serif;cursor:pointer}#nk-tuto .nk-s{background:#23272c;color:#aeb7c2}#nk-tuto .nk-n{background:#0770F9;color:#fff;flex:2}#nk-splash .nk-sync{margin-top:12px;font:600 13px Manrope,system-ui,sans-serif;color:#8b95a5;opacity:0;transition:opacity .4s}#nk-splash.att .nk-sync,#nk-splash.sy .nk-sync{opacity:1}#nk-splash.ok .nk-sync{color:#2fbf6b}#nk-splash.att .nk-ligne{width:min(70vw,320px);animation:nkPulse 1.3s ease-in-out infinite}@keyframes nkPulse{50%{opacity:.3}}.nk-perime{opacity:.4}.nk-sq{padding:4px 0}.nk-sq i{display:block;height:58px;border-radius:12px;margin:0 0 10px;background:linear-gradient(90deg,#1d2228 25%,#2e353d 50%,#1d2228 75%);background-size:200% 100%;animation:nkSh 1.4s linear infinite}.nk-sq i.t{height:26px;width:55%;margin-bottom:16px}@keyframes nkSh{to{background-position:-200% 0}}@media (prefers-reduced-motion:reduce){.nk-sq i{animation:none}}.nk-guide{display:block;margin:6px auto 0;background:none;border:0;color:#7f8a97;font:600 12px Manrope,system-ui,sans-serif;text-decoration:underline;padding:6px}#nk-splash:not(.go) img,#nk-splash:not(.go) .nk-ligne,#nk-splash:not(.go) p,#nk-splash:not(.go) .nk-sync{display:none}.nk-snd0{width:84px;height:84px;border-radius:50%;border:1.5px solid #0770F9;background:rgba(7,112,249,.12);color:#e8eefb;display:flex;align-items:center;justify-content:center;padding:0;animation:nkS0 1.3s ease-in-out infinite}#nk-splash.go .nk-snd0{display:none}@keyframes nkS0{0%,100%{transform:scale(1);box-shadow:0 0 0 0 rgba(7,112,249,.55)}50%{transform:scale(1.12);box-shadow:0 0 0 18px rgba(7,112,249,0)}}.nk-gear{width:16px;height:16px;margin-right:8px;vertical-align:-3px;animation:nkG 1.6s linear infinite}@keyframes nkG{to{transform:rotate(360deg)}}";
   document.head.appendChild(st);
 
   function lire(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
@@ -24,6 +24,7 @@
   function fermerSplash() {
     if (splashFini) return;
     splashFini = true;
+    try { if (window.__nkStopB) window.__nkStopB(); } catch (e) {}
     if (splash) { splash.classList.add('out'); setTimeout(function () { if (splash && splash.parentNode) splash.parentNode.removeChild(splash); }, 900); }
   }
   var dejaVu = false;
@@ -33,25 +34,37 @@
     try { sessionStorage.setItem('nk_splash', '1'); } catch (e) {}
     splash = document.createElement('div');
     splash.id = 'nk-splash';
-    splash.innerHTML = '<img src="images/logo-neykra.png" alt="NEYKRA"><div class="nk-ligne"></div><p>La précision au service de ta transformation.</p><div class="nk-sync">Synchronisation de ton suivi…</div>';
+    splash.innerHTML = '<button class="nk-snd0" type="button" aria-label="Activer le son"><svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg></button><img src="images/logo-neykra.png" alt="NEYKRA"><div class="nk-ligne"></div><p>La précision au service de ta transformation.</p><div class="nk-sync"><svg class="nk-gear" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><circle cx="12" cy="12" r="8" stroke-dasharray="3.1 3.14" stroke-width="3.5"/></svg><span>Synchronisation de ton suivi…</span></div>';
     splash.onclick = function (e) { e.stopPropagation(); };
     document.body.appendChild(splash);
     var boot = document.getElementById('nk-boot'); if (boot && boot.parentNode) boot.parentNode.removeChild(boot);
-    var MINI = 8000, t0 = Date.now(), msg = false, syEl = splash.querySelector('.nk-sync');
+    var MINI = 5500, t0 = Date.now(), msg = false, syEl = splash.querySelector('.nk-sync'), syTx = syEl.querySelector('span');
     /* Premier toucher (son débloqué) : on rejoue l'animation depuis le début, avec le son, et le minimum d'affichage repart de zéro. */
     window.NK_SPLASH = { rejouer: function () {
-      if (splashFini || !splash) return;
+      return;
       t0 = Math.max(t0, Date.now() - 3000); msg = false; splash.classList.remove('att', 'sy', 'ok');
       [].forEach.call(splash.querySelectorAll('img,.nk-ligne,p'), function (e) { e.style.animation = 'none'; });
       void splash.offsetWidth;
       [].forEach.call(splash.querySelectorAll('img,.nk-ligne,p'), function (e) { e.style.animation = ''; });
       setTimeout(function () { if (splash) splash.classList.add('sy'); }, 1600);
     } };
-    setTimeout(function () { if (splash) splash.classList.add('sy'); }, 1600);
+    /* Page noire avec l'icône son qui pulse, puis (1,5 s) l'affichage NEYKRA, quoi qu'il arrive. */
+    var bs = splash.querySelector('.nk-snd0');
+    if (bs) bs.onclick = function (e) { e.stopPropagation(); try { if (window.NK_SON && window.NK_SON.activer) window.NK_SON.activer(); } catch (x) {} bs.style.animation = 'none'; };
+    function go() {
+      if (!splash || splashFini) return;
+      splash.classList.add('go'); t0 = Date.now();
+      try { if (window.NK_SON && window.NK_SON.go) window.NK_SON.go(); } catch (x) {}
+      setTimeout(function () {
+        if (!splash) return; splash.classList.add('sy');
+        try { if (window.NK_SON && window.NK_SON.boucle) window.__nkStopB = window.NK_SON.boucle(function () { return Math.min(1, (Date.now() - t0) / (MINI + 1500)); }); } catch (x) {}
+      }, 1400);
+    }
+    setTimeout(go, 1500);
     (function attendre() {
       if (splashFini) return;
       var age = Date.now() - t0, pret = window.NK_PRET2 === true || !lire('nk_token') || navigator.onLine === false;
-      if (age >= MINI && pret) { splash.classList.add('ok'); if (syEl && lire('nk_token')) syEl.textContent = 'Suivi à jour ✓'; setTimeout(fermerSplash, 450); return; }
+      if (age >= MINI && pret) { splash.classList.add('ok'); if (syTx && lire('nk_token')) syTx.textContent = 'Suivi à jour ✓'; setTimeout(fermerSplash, 450); return; }
       if (age >= MINI + 7000) { fermerSplash(); return; }
       if (age >= MINI && !msg) { msg = true; splash.classList.add('att'); }
       setTimeout(attendre, 200);
