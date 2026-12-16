@@ -5,7 +5,7 @@
   var ORDRE = ['entrainement', 'nutrition', 'pas', 'sommeil', 'assiduite', 'partage', 'coach'];
   var RANG = ['bronze', 'argent', 'or', 'platine', 'sommet'];
   var RCOL = ['#CD7F32', '#C9D1D9', '#F2C14E', '#B58CFF', '#0770F9'];
-  var SEUILS = [100, 400, 900, 1500, 2100], TOP = 2942;
+  var SEUILS = [100, 400, 900, 1500, 2100], TOP = 3000;
   var D = null, dernier = 0, enCours = null, ecran = null;
   var reduit = false; try { reduit = window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {}
 
@@ -148,7 +148,7 @@
     root.appendChild(r);
     var an = r.animate([{ transform: 'scale(.3)', opacity: 0.9 }, { transform: 'scale(3.6)', opacity: 0 }], { duration: 1200, delay: delay || 0, easing: 'ease-out', fill: 'forwards' }); an.onfinish = function () { try { r.remove(); } catch (e) {} };
   }
-  var TXT_RANG = ['Ton premier niveau est atteint. Le début d’une belle progression.', 'Tu continues de progresser, et ça se voit.', 'Un cap important. Ta régularité paie.', 'Quelle constance. Bravo.', 'Tu as atteint le sommet. Bravo.'];
+  var TXT_RANG = ['Ton premier niveau est atteint. Le début d’une belle progression.', 'Tu continues de progresser, et ça se voit.', 'Un cap important. Ta régularité paie.', 'Quelle constance. Bravo.', 'Tu as atteint le diamant. Bravo.'];
   var SUBTXT = ['Un chevron de plus.', 'Tu avances régulièrement.', 'Chaque chevron compte.', 'Dernier chevron avant le niveau suivant.'];
   function passageRang(g, replay) {
     var t = tierOf(g), s = g % 5, col = RCOL[t], I = g / 24, B = 1800 + 90 * g;
@@ -315,7 +315,7 @@
   function tuileHtml() {
     if (!D) return ''; if (D.besoinPseudo) return '<button class="sc-tuile" data-sc><span class="sc-a">' + badgeA(-1, 54) + '</span><div><b>Ton score</b><small>Choisis ton pseudo pour démarrer.</small></div></button>';
     var S = scoreAff(), r = rangDe(S), n = suivant(S), b = nbBoites().length, pct = pctNiv(S), reste = n ? n.seuil - S : 0;
-    var info = n ? 'Encore ' + nb(reste) + ' point' + (reste > 1 ? 's' : '') + ' pour le prochain grade.' : 'Tu as atteint le sommet.';
+    var info = n ? 'Encore ' + nb(reste) + ' point' + (reste > 1 ? 's' : '') + ' pour le prochain grade.' : 'Tu as atteint le diamant.';
     return '<button class="sc-tuile" data-sc style="border-color:' + (r >= 0 ? RCOL[r] + '88' : '#0770F955') + '"><span class="sc-a">' + badgeA(r, 30, chev(S)) + '</span><div style="flex:1;min-width:0"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><b>' + esc(D.pseudo || '') + '</b><span class="sc-pts">' + nb(S) + ' pt' + (S > 1 ? 's' : '') + '</span></div>' + (n ? '<div class="sc-barr"><div class="sc-bar"><i style="width:' + Math.max(3, pct) + '%;background:' + RCOL[n.i] + '"></i></div><em>' + pct + ' %</em></div>' : '<small>Sommet atteint</small>') + (b ? '<span class="sc-pastille">' + b + ' succès à ouvrir</span>' : '') + '</div></button>';
   }
   function majTuiles() {
@@ -348,7 +348,7 @@
     var S = scoreAff(), r = rangDe(S), n = suivant(S), b = nbBoites(), att = enAttente(), pct = pctNiv(S), h = '<button class="sc-x" data-x aria-label="Fermer">×</button>';
     h += '<div style="display:flex;align-items:center;gap:14px;margin-top:46px"><div style="width:76px">' + badgeA(r, 76, chev(S)) + '</div><div><h2>' + nb(S) + ' points</h2><p style="margin:0">' + esc(D.pseudo || '') + '</p></div></div>';
     if (n) h += '<div class="sc-barr" style="margin:12px 0 4px"><div class="sc-bar" style="height:7px"><i style="width:' + Math.max(3, pct) + '%;background:' + RCOL[n.i] + '"></i></div><em>' + pct + ' %</em></div><p style="font-size:13px">Encore ' + nb(n.seuil - S) + ' points pour le prochain grade.</p>';
-    else h += '<p style="font-size:13px">Tu as atteint le sommet.</p>';
+    else h += '<p style="font-size:13px">Tu as atteint le diamant.</p>';
     if (b.length) h += '<button class="sc-btn" data-o>Ouvrir un succès (' + b.length + ')</button><p style="font-size:13px;color:#F2C14E">Tes ' + nb(att) + ' points en attente s’ajoutent dès que tu ouvres tes succès.</p>';
     var sr = D.compteurs && D.compteurs.trkSuite; if (sr) h += '<p style="font-size:13px">Ta plus longue série de journées validées : ' + sr + '.</p>';
     ORDRE.forEach(function (k) {
