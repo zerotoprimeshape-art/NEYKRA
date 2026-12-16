@@ -176,7 +176,8 @@
     var x = (C.clients || []).filter(function (y) { return y.ref === T.sel; })[0];
     if (x) {
       h += '<details class="card ad" data-admin-seances="'+esc(x.ref)+'"><summary>Séances en présentiel</summary></details>' +
-        '<details class="card ad" data-admin-acces="'+esc(x.ref)+'"><summary>Classeur et accès client</summary><p role="status" class="lib">Chargement…</p></details>';
+        '<details class="card ad" data-admin-acces="'+esc(x.ref)+'"><summary>Classeur et accès client</summary><p role="status" class="lib">Chargement…</p></details>' +
+        '<details class="card ad" data-obj-coach="'+esc(x.ref)+'"><summary>🎯 Objectifs et points</summary><p role="status" class="lib">Chargement…</p></details>';
       h += window.neykraGestionCoach.questionnaire(x, esc) + window.neykraGestionCoach.entrainement(x, esc) +
         '<div class="card org-coach" data-compet-client="' + esc(x.ref) + '"></div>';
       var F = (T.fiche && T.fiche.ref === x.ref) ? T.fiche : { txt: 'Chargement…' };
@@ -529,6 +530,8 @@
     vue.querySelectorAll("[data-admin-seances], [data-admin-finance]").forEach(function(bloc){window.NK_ADMIN_COACH.lierPresentiel(bloc,clientsAdmin,esc);});
     var accesAdmin = vue.querySelector("[data-admin-acces]");
     if (accesAdmin) window.NK_ADMIN_COACH.lierAcces(accesAdmin,api,esc);
+    var objCoach = vue.querySelector("[data-obj-coach]");
+    if (objCoach && window.NK_OBJ_COACH) window.NK_OBJ_COACH.lier(objCoach,api,esc);
     var nouveauAdmin = $("#ad-nouveau");
     if(nouveauAdmin)window.NK_ADMIN_COACH.lierNouveau(nouveauAdmin,api,function(ref){T.sel=ref;try{localStorage.setItem("nk_coach_sel",ref);}catch(e){}chargerClients();});
     var org = vue.querySelector("[data-compet-client]");
