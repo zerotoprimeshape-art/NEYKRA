@@ -27,7 +27,7 @@
       if (i === 4 && ch === undefined) s0 += ST;
       return '<svg width="' + (w || 44) + '" viewBox="' + (ch === 0 ? (st === 'room' ? '-4 -20 58 50' : '-4 -4 58 34') : '-4 -20 58 50') + '" aria-hidden="true">' + s0 + '</svg>';
     }
-    var c = RCOL[i], s = '', star = i === 4 && (ch === 5 || st === true), top = (star || st === 'room') ? -20 : -4, bas = 26 + (ch - 1) * D + 4;
+    var c = RCOL[i], s = '', star = ch === 5 || st === true, top = (star || st === 'room') ? -20 : -4, bas = 26 + (ch - 1) * D + 4;
     for (var k = ch - 1; k >= 0; k--) s += '<g transform="translate(0,' + ((ch - 1 - k) * D) + ')"><polygon class="sc-ch" data-k="' + k + '" points="' + P + '" fill="' + c + '"/></g>';
     if (star) s += ST;
     return '<svg width="' + (w || 44) + '" viewBox="-4 ' + top + ' 58 ' + (bas - top) + '" aria-hidden="true">' + s + '</svg>';
@@ -102,6 +102,23 @@
     g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime((v || 0.3) * VOL, t + 0.015); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
     o.connect(g); g.connect(a.destination); o.start(t); o.stop(t + d + 0.05);
   }
+  function bruit(t0, d, v, f0, f1) {
+    var a = ctx(); if (!a || !son()) return;
+    var n = Math.max(1, Math.floor(a.sampleRate * d)), buf = a.createBuffer(1, n, a.sampleRate), x = buf.getChannelData(0), i;
+    for (i = 0; i < n; i++) x[i] = Math.random() * 2 - 1;
+    var sr = a.createBufferSource(), fl = a.createBiquadFilter(), g = a.createGain(), t = a.currentTime + t0;
+    sr.buffer = buf; fl.type = 'lowpass'; fl.frequency.setValueAtTime(f0, t); fl.frequency.exponentialRampToValueAtTime(f1, t + d);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime((v || 0.3) * VOL, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+    sr.connect(fl); fl.connect(g); g.connect(a.destination); sr.start(t); sr.stop(t + d + 0.05);
+  }
+  function cor(f, t0, d, v) {
+    var a = ctx(); if (!a || !son()) return;
+    var fl = a.createBiquadFilter(), g = a.createGain(), t = a.currentTime + t0;
+    fl.type = 'lowpass'; fl.frequency.setValueAtTime(250, t); fl.frequency.linearRampToValueAtTime(900, t + d * 0.5); fl.frequency.linearRampToValueAtTime(300, t + d);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime((v || 0.4) * VOL, t + d * 0.35); g.gain.setValueAtTime((v || 0.4) * VOL, t + d * 0.7); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+    fl.connect(g); g.connect(a.destination);
+    [1, 1.007, 1.5].forEach(function (m, i) { var o = a.createOscillator(); o.type = 'sawtooth'; o.frequency.setValueAtTime(f * m * 0.94, t); o.frequency.exponentialRampToValueAtTime(f * m, t + 0.4); o.connect(fl); o.start(t); o.stop(t + d + 0.05); });
+  }
   var SONS = {
     porte: { att: function () { [0, 0.5, 1.0].forEach(function (x) { ton(110, x, 0.4, 'sine', 0.6); ton(55, x, 0.4, 'sine', 0.5); }); }, ouv: function () { ton(180, 0, 0.9, 'sawtooth', 0.22, 900); ton(90, 0, 0.9, 'sine', 0.5, 450); }, rev: function () { ton(392, 0, 1.4, 'triangle', 0.35); ton(494, 0.06, 1.4, 'triangle', 0.3); ton(587, 0.12, 1.5, 'triangle', 0.3); ton(784, 0.2, 1.6, 'sine', 0.2); } },
     hexa: { att: function () { for (var i = 0; i < 6; i++) ton(660, i * 0.22, 0.07, 'square', 0.12); }, ouv: function () { [440, 554, 659, 880].forEach(function (f, i) { ton(f, i * 0.11, 0.3, 'triangle', 0.32); }); }, rev: function () { ton(880, 0, 1.2, 'sine', 0.3); ton(1109, 0.08, 1.2, 'sine', 0.25); ton(1319, 0.16, 1.3, 'sine', 0.2); } },
@@ -114,17 +131,19 @@
   function sonRare(n) { if (n >= 1) { [1568, 2093, 2637].forEach(function (f, i) { ton(f, 0.1 + i * 0.09, 0.9, 'sine', 0.14); }); } if (n >= 2) { ton(65, 0, 1.6, 'sine', 0.7, 40); ton(130, 0, 1.4, 'triangle', 0.3); [523, 659, 784, 1046, 1319].forEach(function (f, i) { ton(f, 0.2 + i * 0.12, 1.8, 'sine', 0.22); }); } }
   function sonAtt2() { ton(80, 0, 2.2, 'sawtooth', 0.12, 260); ton(160, 0, 2.2, 'sine', 0.2, 520); }
   function sonRang(g, B, nA, T) {
-    var t = Math.min(4, Math.floor(g / 5)), s = g % 5, b = [262, 294, 330, 392, 440][t] * (1 + s * 0.05), nt = 3 + Math.floor(g / 4);
+    var t = Math.min(4, Math.floor(g / 5)), s = g % 5, b = [262, 294, 330, 392, 440][t] * (1 + s * 0.05) / 2, nt = 3 + Math.floor(g / 4);
     nA = nA || 1; T = T || 0.42; var Bf = B + 0.25 + (nA - 1) * T;
-    ton(110, 0, B, 'sawtooth', 0.1, b * 2); ton(b / 2, 0, B, 'sine', 0.35, b * 1.2);
-    for (var k = 0; k < nt; k++) ton(b * 3, k * (B / nt), 0.09, 'square', 0.07);
-    for (var j = 0; j < nA; j++) { var f = b * Math.pow(1.122, j), tj = B + 0.25 + j * T; ton(f, tj, 0.7, 'sine', 0.4, f * 0.97); ton(f * 2.01, tj, 0.4, 'sine', 0.13); ton(f / 2, tj, 0.28, 'sine', 0.5, f / 4); }
-    [1, 1.25, 1.5, 2, 2.5, 3].slice(0, 3 + Math.min(t, 2) + (s >= 2 ? 1 : 0)).forEach(function (m, i) { ton(b * m, Bf + i * 0.12, 2.0, 'triangle', 0.3); ton(b * m * 2, Bf + 0.05 + i * 0.12, 1.6, 'sine', 0.12); });
-    if (t >= 2) ton(65, Bf, 1.6, 'sine', 0.5, 40);
-    if (t >= 4) {
-      ton(b / 2, Bf, 3, 'sine', 0.5);
-      if (g >= 24) { [1568, 2093, 2637, 3136, 2637, 3136, 3951, 3136, 3951, 4186].forEach(function (f, i) { ton(f, Bf + 0.8 + i * 0.2, 0.5, 'sine', 0.14); }); ton(b, Bf + 2.9, 3, 'sine', 0.5); ton(b * 3, Bf + 2.9, 2.4, 'triangle', 0.3); ton(2093, Bf + 2.95, 1.6, 'sine', 0.18); ton(3136, Bf + 3.05, 1.6, 'sine', 0.14); }
-      else [1568, 2093, 2637, 3136].forEach(function (f, i) { ton(f, Bf + 0.6 + i * 0.15, 1.4, 'sine', 0.16); });
+    ton(70, 0, B, 'sawtooth', 0.12, b * 1.4); ton(b / 2, 0, B, 'sine', 0.4, b * 0.9);
+    for (var k = 0; k < nt; k++) { ton(b, k * (B / nt), 0.12, 'square', 0.08); ton(45, k * (B / nt), 0.2, 'sine', 0.4, 32); }
+    for (var j = 0; j < nA; j++) { var f = b * Math.pow(1.122, j), tj = B + 0.25 + j * T; ton(f, tj, 0.9, 'sine', 0.55, f * 0.96); ton(f * 2, tj, 0.5, 'triangle', 0.14); ton(f / 2, tj, 0.35, 'sine', 0.75, f / 4); bruit(tj, 0.12, 0.25, 900, 120); }
+    [1, 1.25, 1.5, 2].slice(0, 3 + Math.min(t, 2) + (s >= 2 ? 1 : 0)).forEach(function (m, i) { ton(b * m, Bf + i * 0.12, 2.2, 'triangle', 0.32); ton(b * m / 2, Bf + 0.05 + i * 0.12, 2, 'sine', 0.2); });
+    if (t >= 1) ton(55, Bf, 1.8, 'sine', 0.6, 34);
+    if (s === 4) {
+      var V = Bf;
+      cor(82, V + 0.3, 1.7, 0.42); cor(98, V + 2.0, 1.3, 0.4);
+      [0.9, 1.35, 1.8, 2.15, 2.45, 2.65, 2.85, 3.05, 3.2].forEach(function (d) { ton(75, V + d, 0.3, 'sine', 0.75, 38); bruit(V + d, 0.12, 0.3, 500, 100); });
+      bruit(V + 2.3, 1.1, 0.3, 250, 3500);
+      ton(38, V + 3.4, 2.4, 'sine', 1, 26); bruit(V + 3.4, 1.6, 0.8, 3000, 120); ton(196, V + 3.4, 0.5, 'square', 0.22, 160); ton(311, V + 3.42, 0.4, 'square', 0.14, 250); ton(b, V + 3.5, 3, 'triangle', 0.35); ton(b / 2, V + 3.5, 3.4, 'sine', 0.5);
     }
   }
   function burst(host, col, n, dist, dur) {
@@ -149,9 +168,9 @@
   function passageRang(g, replay) {
     var t = tierOf(g), s = g % 5, col = RCOL[t], I = g / 24, B = 1800 + 90 * g;
     var chN = s + 1, TS = 420;
-    var hB = Math.round(130 * (26 + (chN - 1) * 9.5 + 4 - ((t === 4 && chN === 5) ? -20 : -4)) / 58);
+    var hB = Math.round(130 * (26 + (chN - 1) * 9.5 + 4 - (chN === 5 ? -20 : -4)) / 58);
     var sc = document.createElement('div'); sc.className = 'sc-scene sc-rang'; sc.style.setProperty('--cc', col);
-    sc.innerHTML = '<div class="sc-flash"></div><div class="sc-rays"></div><div class="sc-rb" style="height:' + hB + 'px"><div class="sc-rb0"></div><svg class="sc-svg sc-att sc-rcore" viewBox="-110 -110 220 220" aria-hidden="true"><g class="core"><rect x="-16" y="-16" width="32" height="32" rx="3" transform="rotate(45)" fill="none" stroke="' + col + '" stroke-width="2.2"/><rect x="-7" y="-7" width="14" height="14" transform="rotate(45)" fill="' + col + '" fill-opacity=".4"/></g></svg><div class="sc-rb1">' + badgeA(t, 130, chN) + '</div></div><div class="sc-aide2">' + (replay ? 'Touche pour revoir' : 'Touche pour ouvrir') + '</div><div class="sc-rt"><small>' + (g >= 24 ? 'Le sommet' : s === 0 ? 'Nouveau niveau' : 'Nouveau grade') + '</small><b>' + nb(replay ? GS[g] : Math.max(scoreAff(), GS[g])) + ' points</b><p>' + (g >= 24 ? 'Cinq chevrons et l’étoile : tu es au sommet.' : s === 0 ? TXT_RANG[t] : SUBTXT[s - 1]) + '</p></div><button class="sc-btn sc-rbtn">' + (replay ? 'Fermer' : 'Continuer') + '</button>';
+    sc.innerHTML = '<div class="sc-flash"></div><div class="sc-rays"></div><div class="sc-rb" style="height:' + hB + 'px"><div class="sc-rb0"></div><svg class="sc-svg sc-att sc-rcore" viewBox="-110 -110 220 220" aria-hidden="true"><g class="core"><rect x="-16" y="-16" width="32" height="32" rx="3" transform="rotate(45)" fill="none" stroke="' + col + '" stroke-width="2.2"/><rect x="-7" y="-7" width="14" height="14" transform="rotate(45)" fill="' + col + '" fill-opacity=".4"/></g></svg><div class="sc-rb1">' + badgeA(t, 130, chN) + '</div></div><div class="sc-aide2">' + (replay ? 'Touche pour revoir' : 'Touche pour ouvrir') + '</div><div class="sc-rt"><small>' + (g >= 24 ? 'Le sommet' : s === 4 ? 'Niveau complet' : s === 0 ? 'Nouveau niveau' : 'Nouveau grade') + '</small><b>' + nb(replay ? GS[g] : Math.max(scoreAff(), GS[g])) + ' points</b><p>' + (g >= 24 ? 'Cinq chevrons et l’étoile : tu es au sommet.' : s === 4 ? 'Cinq chevrons et l’étoile : ce niveau est conquis.' : s === 0 ? TXT_RANG[t] : SUBTXT[s - 1]) + '</p></div><button class="sc-btn sc-rbtn">' + (replay ? 'Fermer' : 'Continuer') + '</button>';
     document.body.appendChild(sc);
     var b0 = sc.querySelector('.sc-rb0'), b1 = sc.querySelector('.sc-rb1'), bx = sc.querySelector('.sc-rb'), core = sc.querySelector('.sc-rcore'), rays = sc.querySelector('.sc-rays'), ai = sc.querySelector('.sc-aide2'), tx = sc.querySelector('.sc-rt'), bt = sc.querySelector('.sc-rbtn'), fl = sc.querySelector('.sc-flash'), tim = [], lance = false, sk = null;
     var rc = bx.getBoundingClientRect(); rays.style.left = (rc.left + rc.width / 2) + 'px'; rays.style.top = (rc.top + rc.height / 2) + 'px';
@@ -176,9 +195,18 @@
         function etoile() {
           if (!stl.animate) { stl.style.opacity = 1; return; }
           stl.style.opacity = 1;
-          stl.animate([{ transform: 'translateY(-34px) scale(.2) rotate(0deg)', opacity: 0 }, { transform: 'translateY(-34px) scale(2.2) rotate(360deg)', opacity: 1, offset: .25 }, { transform: 'translateY(-34px) scale(1.7) rotate(900deg)', opacity: 1, offset: .75 }, { transform: 'translateY(0) scale(1) rotate(1080deg)', opacity: 1 }], { duration: 2200, delay: 700, easing: 'ease-in-out', fill: 'backwards' });
-          [800, 1250, 1700, 2150, 2600].forEach(function (d) { tim.push(setTimeout(function () { burst(stl, '#ffffff', 12, 80, 900); }, d)); });
-          tim.push(setTimeout(function () { burst(stl, '#ffffff', 50, 200, 1500); ring(stl, '#ffffff', 0); fl.classList.remove('on'); void fl.offsetWidth; fl.classList.add('on'); }, 2900));
+          stl.animate([
+            { transform: 'translateY(-80px) scale(.3) rotate(0deg)', opacity: 0, easing: 'ease-out' },
+            { transform: 'translateY(-80px) scale(2.6) rotate(300deg)', opacity: 1, offset: .18, easing: 'linear' },
+            { transform: 'translateY(-80px) scale(2.2) rotate(1260deg)', opacity: 1, offset: .74, easing: 'cubic-bezier(.6,0,1,.6)' },
+            { transform: 'translateY(0) scale(1) rotate(1440deg)', opacity: 1 }], { duration: 3000, delay: 400, fill: 'backwards' });
+          [900, 1500, 2100, 2600].forEach(function (d) { tim.push(setTimeout(function () { burst(stl, '#ffffff', 10, 70, 800); }, d)); });
+          tim.push(setTimeout(function () {
+            sc.animate([{ transform: 'translate(0,0)' }, { transform: 'translate(-16px,7px)' }, { transform: 'translate(14px,-9px)' }, { transform: 'translate(-9px,5px)' }, { transform: 'translate(6px,-3px)' }, { transform: 'translate(0,0)' }], { duration: 650, easing: 'ease-out' });
+            burst(stl, '#ffffff', 70, 280, 1500); burst(stl, '#FF8A3D', 45, 230, 1400); burst(stl, '#F2C14E', 30, 180, 1300);
+            ring(stl, '#ffffff', 0); ring(stl, col, 120); ring(stl, '#FF8A3D', 260);
+            fl.classList.remove('on'); void fl.offsetWidth; fl.classList.add('on');
+          }, 3400));
         }
         for (var k = 0; k < chN; k++) (function (k) {
           tim.push(setTimeout(function () {
@@ -190,13 +218,13 @@
             bx.animate([{ transform: 'scale(1)' }, { transform: 'scale(' + (1.12 + 0.12 * I) + ')' }, { transform: 'scale(1)' }], { duration: 700, easing: 'ease-out' });
             burst(bx, col, 30 + g * 5, 150 + 130 * I, 1500);
             if (t >= 2) burst(bx, '#F2C14E', 14 + g * 2, 130 + 100 * I, 1600);
-            if (g < 24 && g >= 20) burst(bx, '#ffffff', 30, 180, 1300);
+            if (chN < 5 && g >= 20) burst(bx, '#ffffff', 30, 180, 1300);
             ring(bx, col, 0); if (g >= 5) ring(bx, col, 250); if (g >= 10) ring(bx, '#F2C14E', 500); if (g >= 15) ring(bx, col, 750);
-            if (g >= 24 && stl) etoile();
+            if (chN === 5 && stl) etoile();
           }, 250 + k * TS));
         })(k);
       }, B));
-      var fin2 = 250 + (chN - 1) * TS + (g >= 24 ? 2900 : 0);
+      var fin2 = 250 + (chN - 1) * TS + (chN === 5 ? 3400 : 0);
       tim.push(setTimeout(function () { tx.animate([{ opacity: 0, transform: 'translateY(12px)' }, { opacity: 1, transform: 'none' }], { duration: 600, fill: 'forwards' }); }, B + fin2 + 700));
       tim.push(setTimeout(bouton, B + fin2 + 1500));
     }
@@ -355,7 +383,7 @@
     var G = gradeDe(S);
     SEUILS.forEach(function (sv, i) {
       h += '<div class="sc-niv"><span class="sc-a">' + badgeA(i, 42, 1) + '</span><span>' + (i < 4 ? 'De ' + nb(sv) + ' à ' + nb(SEUILS[i + 1]) + ' points · 5 grades' : 'De ' + nb(sv) + ' à ' + nb(TOP) + ' points · 5 grades. Le dernier : ' + nb(TOP) + ' m, l’altitude du Coma Pedrosa, point culminant d’Andorre.') + '</span></div>';
-      var pl = ''; for (var q = 0; q < 5; q++) { var gg = i * 5 + q; if (gg <= G) pl += '<button class="sc-pill" data-rv="' + gg + '">' + (gg === 24 ? '★' : q + 1) + '</button>'; }
+      var pl = ''; for (var q = 0; q < 5; q++) { var gg = i * 5 + q; if (gg <= G) pl += '<button class="sc-pill" data-rv="' + gg + '">' + (q === 4 ? '★' : q + 1) + '</button>'; }
       if (pl) h += '<div class="sc-pills"><em>Revoir</em>' + pl + '</div>';
     });
     h += '<p style="font-size:12.5px;color:#8B939B;margin-top:8px">Ton pseudo et ton score ne sont visibles dans la communauté que si tu choisis de les partager.</p></div>';
