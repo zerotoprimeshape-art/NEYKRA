@@ -255,7 +255,7 @@
           if (code === 'SEMAINE' || code === 'PAUSE' || code === 'MASQUE' || code === 'VALEUR') charger(esc, api, true);
         } else {
           var l = document.querySelector('[data-ligne="' + c + '"]'); if (l) l.classList.add('ko');
-          toast('Non enregistré : vérifie ta connexion, la saisie sera renvoyée.');
+          /* silencieux */
           if (!document.querySelector('#ph-pend')) dessiner(null, esc, api);
         }
       });
