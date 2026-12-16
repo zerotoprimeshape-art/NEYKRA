@@ -62,7 +62,9 @@
     function carte(p) {
       const ig=typeof p.instagram==='string'&&/^[a-zA-Z0-9._]{1,30}$/.test(p.instagram)
         ? '<a href="https://www.instagram.com/'+encodeURIComponent(p.instagram)+'/" target="_blank" rel="noopener noreferrer" aria-label="'+esc('Ouvrir Instagram pour @'+p.instagram)+'">@'+esc(p.instagram)+'</a>' : '';
-      return '<article class="card commun-membre"><h3>'+esc(p.pseudo||'Membre NEYKRA')+'</h3><dl>'+
+      const rgI=['bronze','argent','or','platine','sommet'].indexOf(p.rg);
+      const sc=p.sp&&window.NK_SUCCES?'<div class="commun-sc" style="display:flex;align-items:center;gap:12px"><span style="width:40px;flex:none">'+window.NK_SUCCES.badge(rgI,40)+'</span><div><h3 style="margin:0">'+esc(p.sp)+'</h3><small>'+esc(String(Number(p.sc)||0))+' points</small></div></div>'+(p.pseudo?'<p class="lib" style="margin:6px 0 0">'+esc(p.pseudo)+'</p>':''):'';
+      return '<article class="card commun-membre">'+(sc||'<h3>'+esc(p.pseudo||'Membre NEYKRA')+'</h3>')+'<dl>'+
         (p.ville?ligne('Ville',esc(p.ville)):'')+(p.salle?ligne('Salle',esc(p.salle)):'')+(ig?ligne('Instagram',ig):'')+'</dl></article>';
     }
 
@@ -89,6 +91,7 @@
     function dessiner() {
       if(!encore())return;
       racine.innerHTML='<h1>Ma communauté</h1><p class="lib">Retrouve des membres près de chez toi pour une séance, une sortie cardio ou une rencontre.</p>'+
+        (window.NK_SUCCES?'<button class="s" type="button" data-score style="width:100%;margin-bottom:12px">Mon score et mes récompenses</button>':'')+
         '<section class="card commun-profil"><h2>Mon profil</h2><p class="lib">L’annuaire est réservé aux clients NEYKRA qui choisissent d’y participer. Seules les informations que tu coches y apparaissent.</p>'+
         '<p class="lib" role="status">'+esc(messageProfil||retour)+'</p>'+
         (profil?.actif&&!retrait?'<dl>'+champs.filter(x=>profil.profil[x.cle]).map(x=>ligne(x.titre,esc(x.cle==='instagram'?'@'+profil.profil[x.cle]:profil.profil[x.cle]))).join('')+'</dl>'+
@@ -98,6 +101,7 @@
         (profil?.actif&&!retrait?'<section><h2>Les membres</h2><form class="card commun-filtres"><label>Ville<input name="ville" maxlength="80" value="'+esc(filtre.ville)+'"></label>'+
           '<label>Salle<input name="salle" maxlength="100" value="'+esc(filtre.salle)+'"></label><div class="commun-actions"><button class="p" type="submit">Rechercher</button>'+
           '<button class="s" type="button" data-effacer>Effacer les filtres</button></div></form><div data-annuaire></div></section>':'');
+      const sb=racine.querySelector('[data-score]'); if(sb)sb.onclick=()=>window.NK_SUCCES.ouvrir();
       const c=racine.querySelector('[data-creer]'), a=racine.querySelector('[data-retirer]'), b=racine.querySelector('[data-charger]');
       if(c)c.onclick=editeur;
       if(a)a.onclick=retirer;
