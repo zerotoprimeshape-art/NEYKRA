@@ -73,15 +73,15 @@ nav#tabs::-webkit-scrollbar{display:none}
 
 .seances button.on{border-color:var(--acc);color:var(--acc2)}
 nav#tabs button .ic{display:block;font-size:19px;line-height:1.1;margin-bottom:2px}
-#vue[data-tab="logbook"] .card{border-left:3px solid #3b82f6}
-#vue[data-tab="evolution"] .card{border-left:3px solid #a78bfa}
-#vue[data-tab="photos"] .card{border-left:3px solid #ec4899}
-#vue[data-tab="plan"] .card{border-left:3px solid #14b8a6}
-#vue[data-tab="repas"] .card{border-left:3px solid #f59e0b}
-#vue[data-tab="tracking"] .card{border-left:3px solid #ef4444}
-#vue[data-tab="roadmap"] .card{border-left:3px solid #22c55e}
-#vue[data-tab="bilan"] .card{border-left:3px solid #eab308}
-#vue[data-tab="medias"] .card{border-left:3px solid #06b6d4}
+#vue[data-tab="logbook"] .card{border-left:0;position:relative}
+#vue[data-tab="evolution"] .card{border-left:0;position:relative}
+#vue[data-tab="photos"] .card{border-left:0;position:relative}
+#vue[data-tab="plan"] .card{border-left:0;position:relative}
+#vue[data-tab="repas"] .card{border-left:0;position:relative}
+#vue[data-tab="tracking"] .card{border-left:0;position:relative}
+#vue[data-tab="roadmap"] .card{border-left:0;position:relative}
+#vue[data-tab="bilan"] .card{border-left:0;position:relative}
+#vue[data-tab="medias"] .card{border-left:0;position:relative}
 
 .bilan-etat[data-etat="a-faire"]{color:#fbbf24}
 .bilan-etat[data-etat="brouillon"]{color:var(--acc2)}
@@ -105,3 +105,14 @@ body:has(.signature-client){display:flex;flex-direction:column}
 body:has(.signature-client) main{flex:1;padding-bottom:20px}
 .signature-client{padding:10px 16px calc(88px + env(safe-area-inset-bottom));text-align:center;font-style:italic;font-size:17px;color:var(--mut)}
 #vue[data-tab="aujourdhui"]{max-width:680px;margin-inline:auto}
+
+/* Bordure gauche en dégradé (comme les fonds) */
+#vue[data-tab="logbook"] .card::before{content:"";position:absolute;left:0;top:0;bottom:0;width:6px;border-radius:14px 0 0 14px;pointer-events:none;background:linear-gradient(180deg,#3b82f6,color-mix(in srgb,#3b82f6 15%,transparent))}
+#vue[data-tab="evolution"] .card::before{content:"";position:absolute;left:0;top:0;bottom:0;width:6px;border-radius:14px 0 0 14px;pointer-events:none;background:linear-gradient(180deg,#a78bfa,color-mix(in srgb,#a78bfa 15%,transparent))}
+#vue[data-tab="photos"] .card::before{content:"";position:absolute;left:0;top:0;bottom:0;width:6px;border-radius:14px 0 0 14px;pointer-events:none;background:linear-gradient(180deg,#ec4899,color-mix(in srgb,#ec4899 15%,transparent))}
+#vue[data-tab="plan"] .card::before{content:"";position:absolute;left:0;top:0;bottom:0;width:6px;border-radius:14px 0 0 14px;pointer-events:none;background:linear-gradient(180deg,#14b8a6,color-mix(in srgb,#14b8a6 15%,transparent))}
+#vue[data-tab="repas"] .card::before{content:"";position:absolute;left:0;top:0;bottom:0;width:6px;border-radius:14px 0 0 14px;pointer-events:none;background:linear-gradient(180deg,#f59e0b,color-mix(in srgb,#f59e0b 15%,transparent))}
+#vue[data-tab="tracking"] .card::before{content:"";position:absolute;left:0;top:0;bottom:0;width:6px;border-radius:14px 0 0 14px;pointer-events:none;background:linear-gradient(180deg,#ef4444,color-mix(in srgb,#ef4444 15%,transparent))}
+#vue[data-tab="roadmap"] .card::before{content:"";position:absolute;left:0;top:0;bottom:0;width:6px;border-radius:14px 0 0 14px;pointer-events:none;background:linear-gradient(180deg,#22c55e,color-mix(in srgb,#22c55e 15%,transparent))}
+#vue[data-tab="bilan"] .card::before{content:"";position:absolute;left:0;top:0;bottom:0;width:6px;border-radius:14px 0 0 14px;pointer-events:none;background:linear-gradient(180deg,#eab308,color-mix(in srgb,#eab308 15%,transparent))}
+#vue[data-tab="medias"] .card::before{content:"";position:absolute;left:0;top:0;bottom:0;width:6px;border-radius:14px 0 0 14px;pointer-events:none;background:linear-gradient(180deg,#06b6d4,color-mix(in srgb,#06b6d4 15%,transparent))}
