@@ -80,7 +80,7 @@
       '<div class="ed-bas" id="ed-bas">' +
                 '<div class="ed-ligne"><button id="ed-pp" style="min-width:56px">▶</button><button id="ed-m5" style="display:none">−5 s</button><input type="range" id="ed-seek" min="0" max="1000" value="0"><button id="ed-p5" style="display:none">+5 s</button><span class="ed-t" id="ed-tps">0:00</span></div>' +
         '<div class="ed-ligne" id="ed-vit"></div>' +
-        '<div class="ed-ligne"><label><input type="checkbox" id="ed-cam" checked><span id="ed-camt">Caméra + micro</span></label><button class="rec" id="ed-rec" style="flex:1">● Enregistrer ma correction</button></div>' +
+        '<div class="ed-ligne"><label><input type="checkbox" id="ed-cam" checked><span id="ed-camt">Caméra + micro</span></label><button class="rec" id="ed-rec" style="flex:1">● Enregistrer ma correction</button><button id="ed-camb" hidden>📷 Caméra</button><button id="ed-camf" hidden>⤢ Plein écran</button></div>' +
         '<div class="lib" id="ed-msg">Dessine sur la vidéo (pince à deux doigts pour zoomer ; avec « Main », un doigt déplace l’image), puis appuie sur Enregistrer et explique à voix haute : tout est capturé dans une seule vidéo.</div>' +
       '</div>';
     document.body.appendChild(ov);
@@ -201,7 +201,13 @@
       }
     }
     function bulle() {
-      if (!E.cam || !camVid || camVid.readyState < 2 || !camVid.videoWidth) return;
+      if (!E.camOn || !camVid || camVid.readyState < 2 || !camVid.videoWidth) return;
+      if (E.camPlein) {
+        ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
+        var kk = Math.min(W / camVid.videoWidth, H / camVid.videoHeight), ww = camVid.videoWidth * kk, hh = camVid.videoHeight * kk;
+        ctx.drawImage(camVid, (W - ww) / 2, (H - hh) / 2, ww, hh);
+        return;
+      }
       var d = Math.round(W * 0.3), m = Math.round(W * 0.03), x = W - d - m, y = H - d - m;
       var s = Math.min(camVid.videoWidth, camVid.videoHeight);
       ctx.save();
@@ -210,6 +216,13 @@
       ctx.restore();
       ctx.beginPath(); ctx.arc(x + d / 2, y + d / 2, d / 2, 0, Math.PI * 2);
       ctx.strokeStyle = '#fff'; ctx.lineWidth = Math.max(3, W / 160); ctx.stroke();
+    }
+    function majCamBtn() {
+      var b = $('#ed-camb'), f = $('#ed-camf'); if (!b || !f) return;
+      b.hidden = f.hidden = !E.rec || !camVid;
+      b.textContent = E.camOn ? '📷 Retirer la caméra' : '📷 Afficher la caméra';
+      f.textContent = E.camPlein ? '⤡ Réduire' : '⤢ Caméra plein écran';
+      f.disabled = !E.camOn; b.classList.toggle('on', !!E.camOn); imageSale = true;
     }
     function tailleCanvas(max) {
       var echelle = Math.min(1, max / Math.max(W, H));
@@ -275,7 +288,7 @@
         if (z && z.textContent !== tz) z.textContent = tz;
         if (E.rec) {
           var chrono = $('#ed-chr'), secondes = fmt((Date.now() - E.t0) / 1000);
-          if (Date.now() - (E.derChunk || E.t0) > 8000) { if (!E.alerteFige) { E.alerteFige = true; msg('Attention : la capture ne reçoit plus de données depuis 8 secondes. Arrête l’enregistrement et vérifie la prise : ce qui suit ne sera pas dans la vidéo.', true); } } else E.alerteFige = false;
+          if (Date.now() - (E.derChunk || E.t0) > 8000) { if (!E.alerteFige) { E.alerteFige = true; try { if (recorder && recorder.state === 'recording') recorder.requestData(); } catch (x) {} msg('Attention : la capture ne reçoit plus de données depuis 8 secondes. Arrête l’enregistrement et vérifie la prise : ce qui suit ne sera pas dans la vidéo.', true); } } else E.alerteFige = false;
           if (chrono && E.alerteFige) { chrono.dataset.temps = secondes; chrono.innerHTML = '<span class="pt-rec"></span>⚠ ' + secondes; }
           if (chrono && chrono.dataset.temps !== secondes) {
             chrono.dataset.temps = secondes;
@@ -369,6 +382,12 @@
     }
     c.addEventListener('pointerdown', function (e) {
       if (E.blob) return;
+      if (E.rec && E.camOn && camVid) {
+        var s0 = ecran(e), dd = W * 0.3, mm = W * 0.03;
+        if (E.camPlein || Math.hypot(s0[0] - (W - dd - mm + dd / 2), s0[1] - (H - dd - mm + dd / 2)) <= dd / 2 * 1.15) {
+          e.preventDefault(); E.camPlein = !E.camPlein; majCamBtn(); try { if (window.NK_SON) window.NK_SON.jouer('clic'); } catch (x) {} return;
+        }
+      }
       imageSale = true;
       if (e.pointerType === 'pen') E.penVu = true;
       e.preventDefault();
@@ -449,8 +468,10 @@
         vd.currentTime = seek.value / 1000 * vd.duration;
       });
     };
-    $('#ed-cam').onchange = function () { E.cam = this.checked; $('#ed-camt').textContent = this.checked ? 'Caméra + micro' : 'Micro seul'; savePref(); };
-    if (!E.cam) { $('#ed-cam').checked = false; $('#ed-camt').textContent = 'Micro seul'; }
+    $('#ed-camb').onclick = function () { E.camOn = !E.camOn; if (!E.camOn) E.camPlein = false; majCamBtn(); };
+    $('#ed-camf').onclick = function () { E.camPlein = !E.camPlein; majCamBtn(); };
+    $('#ed-cam').onchange = function () { E.cam = this.checked; $('#ed-camt').textContent = this.checked ? 'Caméra + micro' : 'Micro seul (caméra au toucher)'; savePref(); };
+    if (!E.cam) { $('#ed-cam').checked = false; $('#ed-camt').textContent = 'Micro seul (caméra au toucher)'; }
     vd.addEventListener('ended', function () {
       if (!E.segment || !vivant) return;
       E.fige = 0;
@@ -609,8 +630,8 @@
       if (mime === null || !c.captureStream) { msg('Ce navigateur ne sait pas enregistrer la vidéo. Utilise Safari à jour sur iPad ou iPhone.', true); return; }
       var rb = $('#ed-rec'); rb.disabled = true;
       var md = navigator.mediaDevices;
-      var essai = md && md.getUserMedia ? md.getUserMedia({ audio: true, video: E.cam ? { facingMode: 'user', width: { ideal: 320 }, height: { ideal: 240 }, frameRate: { ideal: 20, max: 24 } } : false })
-        .catch(function () { return E.cam ? md.getUserMedia({ audio: true, video: false }) : Promise.reject(); })
+      var essai = md && md.getUserMedia ? md.getUserMedia({ audio: true, video: { facingMode: 'user', width: { ideal: 960 }, height: { ideal: 720 }, frameRate: { ideal: 24, max: 24 } } })
+        .catch(function () { return md.getUserMedia({ audio: true, video: false }); })
         .catch(function () { return null; }) : Promise.resolve(null);
       essai.then(function (s) {
         if (!vivant) { if (s) s.getTracks().forEach(function (t) { t.stop(); }); return; }
@@ -646,6 +667,7 @@
         try { if (navigator.wakeLock) navigator.wakeLock.request('screen').then(function (l) { if (vivant && E.rec) verrou = l; else l.release().catch(function () {}); }).catch(function () {}); } catch (e) {}
         rb.disabled = false; rb.textContent = '■ Arrêter l’enregistrement';
         $('#ed-cam').disabled = true;
+        E.camOn = !!(E.cam && camVid); E.camPlein = false; majCamBtn();
       }).catch(function () { arreterCamera(); rb.disabled = false; msg('Capture : accès à la caméra ou au micro impossible.', true); });
     }
     function arreter() {
@@ -671,7 +693,7 @@
     }
     function apercu() {
       if (!vivant) return;
-      E.rec = false;
+      E.rec = false; E.camOn = false; E.camPlein = false;
       vd.pause();
       arreterCamera();
       var type = (recorder && recorder.mimeType) || mime || 'video/mp4';
