@@ -122,12 +122,13 @@
     [1, 1.25, 1.5, 2, 2.5, 3].slice(0, 3 + Math.min(t, 2) + (s >= 2 ? 1 : 0)).forEach(function (m, i) { ton(b * m, Bf + i * 0.12, 2.0, 'triangle', 0.3); ton(b * m * 2, Bf + 0.05 + i * 0.12, 1.6, 'sine', 0.12); });
     if (t >= 2) ton(65, Bf, 1.6, 'sine', 0.5, 40);
     if (s === 4) {
-      var V = Bf, q = b * 2, N = [1, 1.125, 1.25, 1.5, 1.667, 2];
-      for (var i = 0; i < 14; i++) { var fq = q * N[i % 6] * (i >= 6 ? 2 : 1) * (i >= 12 ? 1.5 : 1), tq = V + 0.45 + i * 0.2 - i * i * 0.004; ton(fq, tq, 0.9, 'sine', 0.13 + i * 0.008); ton(fq * 2.005, tq, 0.5, 'sine', 0.05); }
-      [0, 0.4, 0.8, 1.2, 1.6, 2.0, 2.4, 2.8].forEach(function (d) { ton(4186 - d * 500, V + 0.5 + d, 0.35, 'sine', 0.07); });
-      [1, 1.25, 1.5, 2, 2.5].forEach(function (m, i) { ton(b * 2 * m, V + 3.4 + i * 0.07, 3.0, 'triangle', 0.26); ton(b * 4 * m, V + 3.42 + i * 0.07, 2.2, 'sine', 0.1); });
-      ton(2093, V + 3.45, 1.8, 'sine', 0.16); ton(3136, V + 3.55, 1.8, 'sine', 0.13); ton(4186, V + 3.65, 1.6, 'sine', 0.09);
-      if (t >= 4) ton(b, V + 3.4, 3.2, 'sine', 0.35);
+      var V = Bf, N = [1, 1.125, 1.25, 1.5, 1.667, 2], u = b;
+      ton(b, V + 0.4, 0.55, 'sine', 0.22, b * 3); ton(b * 2, V + 0.45, 0.5, 'triangle', 0.07, b * 5);
+      for (var i = 0; i < 13; i++) { var fp = u * N[i % 6] * (i < 6 ? 1 : 1.5), tp = V + 0.94 + i * 0.126; ton(fp, tp, 0.35, 'sine', 0.17); ton(fp * 2.005, tp, 0.2, 'sine', 0.04); }
+      var tc = 0; [0.14, 0.12, 0.1, 0.08, 0.07, 0.06, 0.05, 0.04].forEach(function (d, j) { tc += d; var ff = u * 1.5 * Math.pow(1.1, j + 1); ton(ff, V + 2.62 + tc, 0.28, 'sine', 0.16 + j * 0.01); ton(ff * 2.005, V + 2.62 + tc, 0.16, 'sine', 0.04); });
+      ton(b, V + 2.62, 0.78, 'sine', 0.14, b * 3.2);
+      [1, 1.25, 1.5, 2, 2.5].forEach(function (m, i) { ton(b * m, V + 3.4 + i * 0.06, 3.0, 'triangle', 0.28); ton(b * 2 * m, V + 3.42 + i * 0.06, 2.2, 'sine', 0.1); });
+      if (t >= 4) ton(b, V + 3.4, 3.2, 'sine', 0.3);
     }
   }
   function burst(host, col, n, dist, dur) {
