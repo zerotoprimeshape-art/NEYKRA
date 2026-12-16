@@ -48,6 +48,7 @@
   function vibra(t0) { [175, 220, 262, 349].forEach(function (f, i) { ton(f * 1.25, t0 + i * 0.13, 1.2, 'sine', 0.2); ton(f * 5, t0 + i * 0.13, 0.15, 'sine', 0.03); }); }
   function scint(t0, n) { var k; for (k = 0; k < n; k++) ton(2000 + Math.random() * 2200, t0 + k * 0.07, 0.25, 'sine', 0.07 - k * 0.004); }
   var S = {
+    menu: function () { S.caseOn(); },
     nav: function () { ton(440, 0, 0.1, 'sine', 0.5, 520); ton(660, 0.035, 0.09, 'sine', 0.2); },
     eau: function () { var k, r; for (k = 0; k < 3; k++) { r = 1 + Math.random() * 0.1; ton((250 + k * 45) * r, k * 0.12, 0.12, 'sine', 0.22, (600 + k * 50) * r); } balayage(0.2, 1.3, 260, 900, 0.07); ton(80, 0, 1.2, 'sine', 0.25, 140); vibra(1.3); },
     flamme: function () { bruit(0, 1.2, 700, 0.12); balayage(0, 1.4, 180, 1100, 0.07); ton(70, 0, 1.2, 'sine', 0.3, 130); for (var q = 0; q < 6; q++) bruit(0.3 + q * 0.17, 0.04, 2500, 0.07); vibra(1.2); },
@@ -114,10 +115,12 @@
   function jouer(n, geste) {
     if (!on() || !S[n]) return;
     var a = ctx(); if (!a) return;
-    if (geste || ouvert) { if (a.state !== 'running') { try { a.resume(); } catch (e) {} } }
-    if (!geste && a.state !== 'running') return;
+    if (a.state !== 'running') { if (geste || ouvert) { try { var pr = a.resume(); if (pr && pr.then) pr.then(function () { if (a.state === 'running') lancer(n); }); } catch (e) {} } return; }
+    lancer(n);
+  }
+  function lancer(n) {
     var m = Date.now(); if (der[n] && m - der[n] < 45) return; der[n] = m;
-    var vs = VOL; if (n === 'ouverture' || n === 'syncOk') VOL = vs * 4;
+    var vs = VOL; if (n === 'ouverture' || n === 'syncOk') VOL = vs * 4; else if (n === 'menu') VOL = vs * 3;
     try { S[n](); } catch (e) {}
     VOL = vs;
   }
@@ -135,12 +138,13 @@
   }
 
   /* Boutons */
+  ['visibilitychange', 'pageshow', 'focus'].forEach(function (e) { window.addEventListener(e, function () { if (document.visibilityState === 'hidden') return; var a = AC; if (a && a.state !== 'running') { try { a.resume(); } catch (x) {} } }); });
   document.addEventListener('click', function (ev) {
     var b = ev.target && ev.target.closest ? ev.target.closest('button,a[href],summary,select,[role="button"],.aj-action') : null;
     if (!b || b.disabled) return;
     if (b.closest('.sc-ov,.sc-scene,#nk-splash') || b.hasAttribute('data-qi')) return;
     var t = (b.tagName === 'BUTTON' ? (b.textContent || '') : '').trim().toLowerCase(), n = null;
-    if (b.closest('#tabs')) n = /physio|chimie|protocole/.test(b.dataset.t || '') ? 'fiole' : 'nav';
+    if (b.closest('#tabs')) n = 'menu';
     else if (b.hasAttribute('data-ok')) n = 'impact';
     else if (/^(\+|ajouter|insérer|créer|nouvel)|ajouter à la banque/.test(t)) n = 'ajout';
     else if (/supprimer|retirer|effacer/.test(t) || /^(✕|×|x)$/.test(t) || b.classList.contains('md-x')) n = 'vitre';
