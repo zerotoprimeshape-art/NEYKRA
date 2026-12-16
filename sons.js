@@ -109,17 +109,39 @@
       [523, 659, 784, 1047].forEach(function (f, i) { ton(f, 0.25 + i * 0.11, 0.5, 'triangle', 0.15); });
       ton(1568, 0.75, 0.9, 'sine', 0.12); ton(2093, 0.85, 0.8, 'sine', 0.06);
     },
-    /* Signature sonore NEYKRA, version Stargate (≈ 11 s) : nappe grave, 5 verrous (un par lettre) + 6e verrou au chevron, montée de tension, 7e verrou, ouverture du portail (impact, souffle), motif de cloche La–Ré–Fa# et accord chaud. */
+    /* Signature sonore NEYKRA, version Minimal premium hybride (≈ 11 s) : bourdon grave, cinq notes cristallines (une par lettre) avec écho stéréo, montée au chevron, impact grave, accord large qui tourne lentement, deux cloches gauche et droite. Indépendante de PF et de VOL. */
     ouverture: function () {
-      var N = [220, 247, 277, 330, 370, 440], i, s;
-      pad(55, 0, 9, 0.32, 2); pad(82.4, 0.4, 8, 0.11, 2);
-      for (i = 0; i < 5; i++) { s = 0.9 + i * 1.1; ton(125, s, 0.4, 'sine', 0.3, 45); bruit(s, 0.12, 900, 0.1); ton(N[i] * 2, s + 0.06, 1, 'sine', 0.09); ton(N[i] * 4, s + 0.06, 0.4, 'sine', 0.03); }
-      ton(110, 6.46, 0.5, 'sine', 0.38, 38); bruit(6.46, 0.15, 700, 0.14); ton(N[5] * 2, 6.52, 1.3, 'sine', 0.11);
-      balayage(6.5, 1.5, 250, 5500, 0.1); ton(180, 6.5, 1.5, 'sine', 0.1, 900);
-      ton(140, 7.7, 0.3, 'sine', 0.35, 48); bruit(7.7, 0.1, 1000, 0.12);
-      ton(80, 8.0, 1.4, 'sine', 0.6, 30); bruit(8.0, 0.6, 300, 0.22); balayage(8.0, 1.8, 4500, 140, 0.18);
-      cloche(220, 8.05, 1.6, 0.2); cloche(293.7, 8.23, 1.6, 0.2); cloche(370, 8.41, 2.2, 0.22); cloche(740, 8.6, 2.4, 0.1);
-      pad(146.8, 8.5, 2.8, 0.2, 0.5); pad(220, 8.5, 2.8, 0.16, 0.5); pad(293.7, 8.55, 2.8, 0.14, 0.5); pad(370, 8.6, 2.8, 0.1, 0.5);
+      var a = AC, T0 = a.currentTime + 0.05, i, c, d, LT = [0.9, 2.0, 3.1, 4.2, 5.3];
+      function nf(m) { return 440 * Math.pow(2, (m - 69) / 12); }
+      var mg = a.createGain(); mg.gain.value = 2.0; mg.connect(a.destination);
+      var rv = a.createConvolver(), nn = Math.floor(a.sampleRate * 3.2), bf = a.createBuffer(2, nn, a.sampleRate);
+      for (c = 0; c < 2; c++) { d = bf.getChannelData(c); for (i = 0; i < nn; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / nn, 2.4); }
+      rv.buffer = bf; var rg = a.createGain(); rg.gain.value = 0.5; rv.connect(rg); rg.connect(mg);
+      function bus(w) { var g = a.createGain(); g.connect(mg); var s = a.createGain(); s.gain.value = w; g.connect(s); s.connect(rv); return g; }
+      function tn(f, t, du, o) {
+        o = o || {}; var T = T0 + t, os = a.createOscillator(), g = a.createGain(), v = Math.max(o.vol == null ? 0.2 : o.vol, 0.0002), at = o.a || 0.01;
+        os.type = 'sine'; os.frequency.setValueAtTime(f, T); if (o.f2) os.frequency.exponentialRampToValueAtTime(o.f2, T + (o.glide || du)); if (o.det) os.detune.value = o.det;
+        g.gain.setValueAtTime(0.0001, T); g.gain.exponentialRampToValueAtTime(v, T + Math.min(at, du * 0.9)); g.gain.exponentialRampToValueAtTime(0.0001, T + du);
+        os.connect(g); var dest = bus(o.rv == null ? 0.4 : o.rv);
+        if ((o.pan != null || o.pl) && a.createStereoPanner) { var pn = a.createStereoPanner(); pn.pan.value = o.pan || 0; g.connect(pn); pn.connect(dest); if (o.pl) { var lf = a.createOscillator(), lg = a.createGain(); lf.frequency.value = o.pl[0]; lg.gain.value = o.pl[1]; lf.connect(lg); lg.connect(pn.pan); lf.start(T); lf.stop(T + du + 0.1); } } else g.connect(dest);
+        os.start(T); os.stop(T + du + 0.1);
+      }
+      function nz(t, du, f0, f1, vol) {
+        var T = T0 + t, len = Math.ceil(a.sampleRate * du), b2 = a.createBuffer(1, len, a.sampleRate), dt = b2.getChannelData(0), k;
+        for (k = 0; k < len; k++) dt[k] = Math.random() * 2 - 1;
+        var s = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain();
+        s.buffer = b2; f.type = 'highpass'; f.frequency.setValueAtTime(f0, T); f.frequency.exponentialRampToValueAtTime(f1, T + du);
+        g.gain.setValueAtTime(0.0001, T); g.gain.exponentialRampToValueAtTime(vol, T + 0.002); g.gain.exponentialRampToValueAtTime(0.0001, T + du);
+        s.connect(f); f.connect(g); g.connect(bus(0.2)); s.start(T);
+      }
+      function cl(m, t, v, du, pan) { var f = nf(m); tn(f, t, du, { vol: v, a: 0.004, rv: 0.8, pan: pan }); tn(f * 2.76, t, du * 0.3, { vol: v * 0.4, a: 0.004, rv: 0.8, pan: pan }); }
+      tn(nf(38), 0, 9.5, { vol: 0.12, a: 5, rv: 0.2 }); tn(nf(50), 1, 8, { vol: 0.025, a: 5, rv: 0.5 });
+      [86, 88, 90, 93, 95].forEach(function (m, k) { var f = nf(m), pn = -0.6 + k * 0.3, x = LT[k]; tn(f, x, 1.4, { vol: 0.07, a: 0.003, rv: 0.9, pan: pn }); tn(f * 2, x, 0.5, { vol: 0.018, a: 0.003, rv: 0.9, pan: pn }); tn(f, x + 0.33, 1, { vol: 0.022, a: 0.003, rv: 0.9, pan: -pn }); });
+      nz(6.46, 0.03, 4000, 6000, 0.1);
+      tn(300, 6.46, 1.5, { f2: 1500, glide: 1.5, vol: 0.045, a: 1, rv: 0.6, pan: -0.3 }); tn(450, 6.46, 1.5, { f2: 2250, glide: 1.5, vol: 0.025, a: 1, rv: 0.6, pan: 0.3 });
+      tn(65, 8, 1.2, { f2: 36, glide: 0.4, vol: 0.5, a: 0.004, rv: 0.1 });
+      [50, 57, 62, 66, 69, 74].forEach(function (m, k) { var f = nf(m); tn(f, 8.05, 5, { vol: 0.07, a: 0.2, rv: 0.9, det: -4, pl: [0.12 * (0.8 + k * 0.12), 0.6] }); tn(f, 8.05, 5, { vol: 0.05, a: 0.2, rv: 0.9, det: 4, pl: [0.12 * (1 + k * 0.1), 0.51] }); });
+      cl(98, 8.35, 0.05, 3, -0.7); cl(105, 8.7, 0.035, 3, 0.7);
     }
   };
   function jouer(n, geste) {
