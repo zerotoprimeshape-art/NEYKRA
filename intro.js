@@ -25,7 +25,7 @@
     if (splashFini) return;
     splashFini = true;
     try { if (window.__nkStopB) window.__nkStopB(); } catch (e) {}
-    try { document.body.classList.remove('nk-sp'); if (!window.NK_SND_ON) document.body.classList.add('nk-nosnd'); } catch (e) {}
+    try { document.body.classList.remove('nk-sp'); document.body.classList.remove('nk-nosnd'); } catch (e) {}
     if (splash) { splash.classList.add('out'); setTimeout(function () { if (splash && splash.parentNode) splash.parentNode.removeChild(splash); }, 900); }
   }
   var dejaVu = false;
