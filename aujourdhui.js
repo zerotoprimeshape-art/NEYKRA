@@ -184,6 +184,7 @@
       var el = v.querySelector('#aj-serie'); if (!el) return;
       if (window.NK_SUCCES && window.NK_SUCCES.pret && window.NK_SUCCES.pret()) { window.NK_SUCCES.tuile(el); return; }
       if (window.NK_SUCCES && !el._scDemande) { el._scDemande = true; window.NK_SUCCES.charger(false).then(function () { if (window.NK_SUCCES.pret()) majSerie(); }); }
+      el.innerHTML = ''; return; /* la carte série (flamme) n’est plus affichée */
       var r = serieJours(donnees('tracking'), jour);
       if (!r) { el.innerHTML = ''; return; }
       var t, d;
@@ -218,11 +219,20 @@
       bulleAccueil();
     }
     mettreAJour();
+    var cachesAj = [v.querySelector('#aj-serie'), liste];
+    function reveler() { cachesAj.forEach(function (e) { if (e) e.style.opacity = ''; }); }
+    var attSucces = Promise.resolve();
+    if (lire && contexte.verifie !== false) {
+      cachesAj.forEach(function (e) { if (e) { e.style.opacity = '0'; e.style.transition = 'opacity .25s'; } });
+      setTimeout(reveler, 4500);
+      if (window.NK_SUCCES && window.NK_SUCCES.charger) attSucces = Promise.resolve(window.NK_SUCCES.charger(false)).catch(function () {});
+    }
     if (!lire || contexte.verifie === false) return;
     Promise.all(sources.map(function (a) {
       return lire({ a: a }).then(function (d) { lectures[a] = { donnees: d }; })
         .catch(function (e) { lectures[a] = { erreur: e?.err || 'RESEAU' }; }).finally(mettreAJour);
-    })).then(function () {
+    })).then(function () { return attSucces; }).then(function () {
+      if (rendu === montage && liste.isConnected) { majSerie(); reveler(); }
       if (rendu === montage && liste.isConnected && contexte.notifier) contexte.notifier(suivi, lectures, jour);
     });
   }
