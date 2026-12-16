@@ -5,7 +5,7 @@
   var st = document.createElement('style');
   st.textContent = '#nk-sel{position:fixed;left:0;right:0;top:0;bottom:0;z-index:100000;font-family:Manrope,system-ui,sans-serif}' +
     '#nk-sel .nk-sb{position:absolute;left:0;right:0;top:0;bottom:0;background:rgba(0,0,0,.6);opacity:0;transition:opacity .2s}' +
-    '#nk-sel .nk-sx{position:absolute;left:50%;top:54%;width:min(88vw,380px);background:#0b0c0d;border:1px solid #23262b;border-radius:18px;overflow:hidden;opacity:0;transform:translate(-50%,-46%) scale(.94);transition:opacity .2s,transform .25s cubic-bezier(.2,.8,.2,1);box-shadow:0 20px 60px rgba(0,0,0,.6)}' +
+    '#nk-sel .nk-sx{position:absolute;left:50%;top:64%;width:min(88vw,380px);background:#0b0c0d;border:1px solid #23262b;border-radius:18px;overflow:hidden;opacity:0;transform:translate(-50%,-46%) scale(.94);transition:opacity .2s,transform .25s cubic-bezier(.2,.8,.2,1);box-shadow:0 20px 60px rgba(0,0,0,.6)}' +
     '#nk-sel.on .nk-sb{opacity:1}#nk-sel.on .nk-sx{opacity:1;transform:translate(-50%,-50%) scale(1)}' +
     '#nk-sel .nk-st{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 10px;border-bottom:1px solid #1b1e22}' +
     '#nk-sel .nk-st b{flex:1;text-align:center;color:#9aa3ad;font-size:13px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}' +
@@ -19,9 +19,9 @@
     '#nk-sel .nk-it.c{color:#fff}#nk-sel .nk-it.d{opacity:.35}' +
     '#nk-sel .nk-sd{position:absolute;left:12px;right:12px;top:' + (H * 3) + 'px;height:' + H + 'px;border-top:1px solid #0770F9;border-bottom:1px solid #0770F9;background:rgba(7,112,249,.10);pointer-events:none;border-radius:10px}' +
     '#nk-sel .nk-sp{position:absolute;left:50%;top:' + (H * 3) + 'px;height:' + H + 'px;display:flex;align-items:center;transform:translateX(-50%);color:#fff;font-weight:800;font-size:20px;pointer-events:none;z-index:1}' +
-    '#nk-sel .nk-sfoot{display:flex;gap:10px;padding:10px 14px 14px;border-top:1px solid #1b1e22}' +
-    '#nk-sel .nk-sfoot button{min-height:52px;border-radius:14px;font-family:inherit;font-size:17px;font-weight:800;border:0}' +
-    '#nk-sel .nk-sfoot .rz{flex:1;background:#1b1e22;color:#fff;border:1px solid #2a2f36;font-weight:700;font-size:15px}' +
+    '#nk-sel .nk-sfoot{display:flex;gap:10px;padding:8px 14px 10px;border-top:1px solid #1b1e22}' +
+    '#nk-sel .nk-sfoot button{min-height:40px;border-radius:12px;font-family:inherit;font-size:15px;font-weight:800;border:0}' +
+    '#nk-sel .nk-sfoot .rz{flex:1;background:#1b1e22;color:#fff;border:1px solid #2a2f36;font-weight:700;font-size:14px}' +
     '#nk-sel .nk-sfoot .nk-ok{flex:2;background:#0770F9;color:#fff}' +
     '#nk-sel .nk-sf{position:absolute;left:0;right:0;top:0;bottom:0;pointer-events:none;background:linear-gradient(#0b0c0d,rgba(11,12,13,0) 28%,rgba(11,12,13,0) 72%,#0b0c0d)}';
   document.head.appendChild(st);
