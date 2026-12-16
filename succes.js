@@ -1,11 +1,11 @@
 /* Succès NEYKRA : score, rang (A coloré), pseudo, boîtes à ouvrir et animations. Module autonome. */
 (function () {
   'use strict';
-  var CAT = { entrainement: ['Entraînement', '#0770F9'], nutrition: ['Nutrition', '#4CC38A'], pas: ['Pas', '#2FD0C8'], sommeil: ['Sommeil', '#A78BFA'], assiduite: ['Assiduité', '#F2C14E'], partage: ['Partage', '#FF6B8B'] };
-  var ORDRE = ['entrainement', 'nutrition', 'pas', 'sommeil', 'assiduite', 'partage'];
+  var CAT = { entrainement: ['Entraînement', '#0770F9'], nutrition: ['Nutrition', '#4CC38A'], pas: ['Pas', '#2FD0C8'], sommeil: ['Sommeil', '#A78BFA'], assiduite: ['Assiduité', '#F2C14E'], partage: ['Partage', '#FF6B8B'], coach: ['Objectifs de ton coach', '#FFFFFF'] };
+  var ORDRE = ['entrainement', 'nutrition', 'pas', 'sommeil', 'assiduite', 'partage', 'coach'];
   var RANG = ['bronze', 'argent', 'or', 'platine', 'sommet'];
   var RCOL = ['#CD7F32', '#C9D1D9', '#F2C14E', '#B58CFF', '#0770F9'];
-  var SEUILS = [100, 400, 900, 1500, 2942];
+  var SEUILS = [100, 400, 900, 1500, 2100], TOP = 2942;
   var D = null, dernier = 0, enCours = null, ecran = null;
   var reduit = false; try { reduit = window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {}
 
@@ -22,17 +22,18 @@
   /* ---------- Badge : le A du logo, seule la couleur change ---------- */
   function badgeA(i, w, ch) {
     var c = i >= 0 ? RCOL[i] : '#4a4f55', s = i >= 0 ? '<polygon points="3,26 25.6,0 48,26 41.3,26 25.6,7 9.7,26" fill="' + c + '"/>' : '<polygon points="3,26 25.6,0 48,26 41.3,26 25.6,7 9.7,26" fill="none" stroke="' + c + '" stroke-width="1.6" stroke-dasharray="3 2.5"/>';
-    if (i === 4) s += '<polygon points="25.6,-17 27.6,-11.5 33.4,-11.5 28.7,-8.2 30.5,-2.6 25.6,-6 20.7,-2.6 22.5,-8.2 17.8,-11.5 23.6,-11.5" fill="#fff"/>';
+    var star = i === 4 && (ch === undefined || ch === 5);
+    if (star) s += '<polygon points="25.6,-17 27.6,-11.5 33.4,-11.5 28.7,-8.2 30.5,-2.6 25.6,-6 20.7,-2.6 22.5,-8.2 17.8,-11.5 23.6,-11.5" fill="#fff"/>';
     var vb = '-4 -20 58 50';
-    if (ch && i >= 0 && i < 4) { for (var k = 0; k < 5; k++) { var cx = 5.6 + k * 10; s += '<polyline points="' + (cx - 4) + ',40 ' + cx + ',35 ' + (cx + 4) + ',40" fill="none" stroke="' + (k < ch ? c : '#3a4046') + '" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>'; } vb = '-4 -4 58 48'; }
+    if (ch && i >= 0) { for (var k = 0; k < 5; k++) { var cx = 5.6 + k * 10; s += '<polyline points="' + (cx - 4) + ',40 ' + cx + ',35 ' + (cx + 4) + ',40" fill="none" stroke="' + (k < ch ? c : '#3a4046') + '" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>'; } vb = star ? '-4 -20 58 64' : '-4 -4 58 48'; }
     return '<svg width="' + (w || 44) + '" viewBox="' + vb + '" aria-hidden="true">' + s + '</svg>';
   }
   function rangIdx(r) { return RANG.indexOf(r); }
-  var GS = []; (function () { for (var t = 0; t < 4; t++) for (var q = 0; q < 5; q++) GS.push(Math.round(SEUILS[t] + q * (SEUILS[t + 1] - SEUILS[t]) / 5)); GS.push(SEUILS[4]); })();
-  function tierOf(g) { return g < 0 ? -1 : g >= 20 ? 4 : Math.floor(g / 5); }
+  var GS = []; (function () { for (var t = 0; t < 4; t++) for (var q = 0; q < 5; q++) GS.push(Math.round(SEUILS[t] + q * (SEUILS[t + 1] - SEUILS[t]) / 5)); for (var u = 0; u < 5; u++) GS.push(Math.round(SEUILS[4] + u * (TOP - SEUILS[4]) / 4)); })();
+  function tierOf(g) { return g < 0 ? -1 : Math.min(4, Math.floor(g / 5)); }
   function gradeDe(sc) { var g = -1; for (var i = 0; i < GS.length; i++) if (sc >= GS[i]) g = i; return g; }
-  function chev(sc) { var g = gradeDe(sc); return g < 0 || g >= 20 ? 0 : g % 5 + 1; }
-  function suivant(score) { var g = gradeDe(score); if (g >= 20) return null; return { seuil: GS[g + 1], i: tierOf(g + 1), avant: g >= 0 ? GS[g] : 0 }; }
+  function chev(sc) { var g = gradeDe(sc); return g < 0 ? 0 : g % 5 + 1; }
+  function suivant(score) { var g = gradeDe(score); if (g >= 24) return null; return { seuil: GS[g + 1], i: tierOf(g + 1), avant: g >= 0 ? GS[g] : 0 }; }
 
   function rar(s) { return s.pts >= 100 ? 2 : s.pts >= 40 ? 1 : 0; }
   function rangDe(sc) { var r = -1; for (var i = 0; i < SEUILS.length; i++) if (sc >= SEUILS[i]) r = i; return r; }
@@ -80,7 +81,7 @@
     '.sc-flash{position:absolute;inset:0;background:var(--cc);opacity:0;pointer-events:none}.sc-flash.on{animation:scFlash .6s ease-out}@keyframes scFlash{0%{opacity:.55}100%{opacity:0}}' +
     '.sc-svg .draw,.sc-svg .blink,.sc-svg .irisg{opacity:0}.sc-rev .irisg{animation:scIrisO 1.2s cubic-bezier(.2,.8,.2,1) forwards}@keyframes scIrisO{from{opacity:0;transform:scale(.45) rotate(-50deg)}to{opacity:1;transform:none}}' +
     '.sc-barr{display:flex;align-items:center;gap:8px;margin-top:7px}.sc-barr .sc-bar{flex:1;margin:0}.sc-barr em{font-style:normal;font-size:12.5px;font-weight:800;color:#d6e4ff;min-width:36px;text-align:right}' +
-    '.sc-grille{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.sc-tg{position:relative;border:1px solid #23272c;border-radius:12px;background:#121416;padding:10px 6px 9px;color:#dfe3e7;font:inherit;display:flex;flex-direction:column;align-items:center;gap:6px;min-height:92px;cursor:pointer}.sc-tg svg{width:40px;height:40px}.sc-tg span{font-size:12px;line-height:1.2;text-align:center;color:#c3c9cf;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.sc-tg.ver{cursor:default;border-style:dashed;background:#0e1012}.sc-tg.ver span{color:#5b626a}.sc-tg.att{animation:scGlow 1.6s ease-in-out infinite}@keyframes scGlow{50%{box-shadow:0 0 14px var(--cc)}}.sc-tg i.j{position:absolute;top:6px;right:7px;width:7px;height:7px;border-radius:50%;background:#F2C14E;box-shadow:0 0 6px #F2C14E}' +
+    '.sc-grille{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.sc-tg{position:relative;border:1px solid #23272c;border-radius:12px;background:#121416;padding:10px 6px 9px;color:#dfe3e7;font:inherit;display:flex;flex-direction:column;align-items:center;gap:6px;min-height:92px;cursor:pointer}.sc-tg svg{width:40px;height:40px}.sc-tg span{font-size:12px;line-height:1.2;text-align:center;color:#c3c9cf;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.sc-tg.ver{cursor:default;border-style:dashed;background:#0e1012}.sc-tg.ver span{color:#5b626a}.sc-tg.ver.obj span{color:#c3c9cf}.sc-tg.att{animation:scGlow 1.6s ease-in-out infinite}@keyframes scGlow{50%{box-shadow:0 0 14px var(--cc)}}.sc-tg i.j{position:absolute;top:6px;right:7px;width:7px;height:7px;border-radius:50%;background:#F2C14E;box-shadow:0 0 6px #F2C14E}' +
     '.sc-niv.rv{width:100%;background:none;border:0;color:inherit;font:inherit;text-align:left;cursor:pointer}.sc-niv em{margin-left:auto;font-style:normal;font-size:12px;color:#7fb2ff}' +
     '.sc-rang{background:radial-gradient(circle at 50% 45%,#10151c,#0b0c0d 70%)}.sc-rb{position:relative;width:170px;height:147px}.sc-rb>div{position:absolute;inset:0}.sc-rb1{opacity:0}.sc-rt{text-align:center;margin-top:26px;opacity:0;padding:0 24px}.sc-rt small{display:block;color:var(--cc);font-size:13px;font-weight:800;letter-spacing:.08em;text-transform:uppercase}.sc-rt b{display:block;font-size:30px;margin:6px 0}.sc-rt p{margin:0;color:#C3C9CF;font-size:15px;line-height:1.5}.sc-rbtn{position:absolute;left:20px;right:20px;bottom:calc(env(safe-area-inset-bottom) + 24px);width:auto;max-width:460px;margin:0 auto;opacity:0;pointer-events:none}' +
     '.sc-rb{height:150px}.sc-rb0{opacity:.25}.sc-rcore{position:absolute;left:50%;top:50%;width:300px;height:300px;margin:-150px 0 0 -150px}.sc-rays{position:absolute;width:460px;height:460px;margin:-230px 0 0 -230px;border-radius:50%;background:repeating-conic-gradient(var(--cc) 0 3deg,transparent 3deg 15deg);-webkit-mask:radial-gradient(circle,#000 12%,transparent 66%);mask:radial-gradient(circle,#000 12%,transparent 66%);opacity:0;pointer-events:none}.sc-aide2{margin-top:30px;color:#8B939B;font-size:14px}' +
@@ -109,7 +110,7 @@
   function sonRare(n) { if (n >= 1) { [1568, 2093, 2637].forEach(function (f, i) { ton(f, 0.1 + i * 0.09, 0.9, 'sine', 0.14); }); } if (n >= 2) { ton(65, 0, 1.6, 'sine', 0.7, 40); ton(130, 0, 1.4, 'triangle', 0.3); [523, 659, 784, 1046, 1319].forEach(function (f, i) { ton(f, 0.2 + i * 0.12, 1.8, 'sine', 0.22); }); } }
   function sonAtt2() { ton(80, 0, 2.2, 'sawtooth', 0.12, 260); ton(160, 0, 2.2, 'sine', 0.2, 520); }
   function sonRang(g, B) {
-    var t = g >= 20 ? 4 : Math.floor(g / 5), s = g >= 20 ? 0 : g % 5, b = [262, 294, 330, 392, 440][t] * (1 + s * 0.05), nt = 3 + Math.floor(g / 4);
+    var t = Math.min(4, Math.floor(g / 5)), s = g % 5, b = [262, 294, 330, 392, 440][t] * (1 + s * 0.05), nt = 3 + Math.floor(g / 4);
     ton(110, 0, B, 'sawtooth', 0.1, b * 2); ton(b / 2, 0, B, 'sine', 0.35, b * 1.2);
     for (var k = 0; k < nt; k++) ton(b * 3, k * (B / nt), 0.09, 'square', 0.07);
     [1, 1.25, 1.5, 2, 2.5, 3].slice(0, 3 + Math.min(t, 2) + (s >= 2 ? 1 : 0)).forEach(function (m, i) { ton(b * m, B + i * 0.12, 2.0, 'triangle', 0.3); ton(b * m * 2, B + 0.05 + i * 0.12, 1.6, 'sine', 0.12); });
@@ -136,10 +137,10 @@
   var TXT_RANG = ['Ton premier niveau est atteint. Le début d’une belle progression.', 'Tu continues de progresser, et ça se voit.', 'Un cap important. Ta régularité paie.', 'Quelle constance. Bravo.', 'Tu as atteint le sommet. Bravo.'];
   var SUBTXT = ['Un chevron de plus.', 'Tu avances régulièrement.', 'Chaque chevron compte.', 'Dernier chevron avant le niveau suivant.'];
   function passageRang(g, replay) {
-    var t = tierOf(g), s = g >= 20 ? 0 : g % 5, col = RCOL[t], I = g / 20, B = 1800 + 90 * g;
-    var chN = t < 4 ? s + 1 : 0, ot = g > 0 ? tierOf(g - 1) : -1, chO = g > 0 && ot < 4 ? (g - 1) % 5 + 1 : 0;
+    var t = tierOf(g), s = g % 5, col = RCOL[t], I = g / 24, B = 1800 + 90 * g;
+    var chN = s + 1, ot = g > 0 ? tierOf(g - 1) : -1, chO = g > 0 ? (g - 1) % 5 + 1 : 0;
     var sc = document.createElement('div'); sc.className = 'sc-scene sc-rang'; sc.style.setProperty('--cc', col);
-    sc.innerHTML = '<div class="sc-flash"></div><div class="sc-rays"></div><div class="sc-rb"><div class="sc-rb0">' + badgeA(ot, 170, chO) + '</div><svg class="sc-svg sc-att sc-rcore" viewBox="-110 -110 220 220" aria-hidden="true"><g class="core"><rect x="-16" y="-16" width="32" height="32" rx="3" transform="rotate(45)" fill="none" stroke="' + col + '" stroke-width="2.2"/><rect x="-7" y="-7" width="14" height="14" transform="rotate(45)" fill="' + col + '" fill-opacity=".4"/></g></svg><div class="sc-rb1">' + badgeA(t, 170, chN) + '</div></div><div class="sc-aide2">' + (replay ? 'Touche pour revoir' : 'Touche pour ouvrir') + '</div><div class="sc-rt"><small>' + (s === 0 ? 'Nouveau niveau' : 'Nouveau grade') + '</small><b>' + nb(replay ? GS[g] : Math.max(scoreAff(), GS[g])) + ' points</b><p>' + (s === 0 ? TXT_RANG[t] : SUBTXT[s - 1]) + '</p></div><button class="sc-btn sc-rbtn">' + (replay ? 'Fermer' : 'Continuer') + '</button>';
+    sc.innerHTML = '<div class="sc-flash"></div><div class="sc-rays"></div><div class="sc-rb"><div class="sc-rb0">' + badgeA(ot, 170, chO) + '</div><svg class="sc-svg sc-att sc-rcore" viewBox="-110 -110 220 220" aria-hidden="true"><g class="core"><rect x="-16" y="-16" width="32" height="32" rx="3" transform="rotate(45)" fill="none" stroke="' + col + '" stroke-width="2.2"/><rect x="-7" y="-7" width="14" height="14" transform="rotate(45)" fill="' + col + '" fill-opacity=".4"/></g></svg><div class="sc-rb1">' + badgeA(t, 170, chN) + '</div></div><div class="sc-aide2">' + (replay ? 'Touche pour revoir' : 'Touche pour ouvrir') + '</div><div class="sc-rt"><small>' + (g >= 24 ? 'Le sommet' : s === 0 ? 'Nouveau niveau' : 'Nouveau grade') + '</small><b>' + nb(replay ? GS[g] : Math.max(scoreAff(), GS[g])) + ' points</b><p>' + (g >= 24 ? 'Cinq chevrons et l’étoile : tu es au sommet.' : s === 0 ? TXT_RANG[t] : SUBTXT[s - 1]) + '</p></div><button class="sc-btn sc-rbtn">' + (replay ? 'Fermer' : 'Continuer') + '</button>';
     document.body.appendChild(sc);
     var b0 = sc.querySelector('.sc-rb0'), b1 = sc.querySelector('.sc-rb1'), bx = sc.querySelector('.sc-rb'), core = sc.querySelector('.sc-rcore'), rays = sc.querySelector('.sc-rays'), ai = sc.querySelector('.sc-aide2'), tx = sc.querySelector('.sc-rt'), bt = sc.querySelector('.sc-rbtn'), fl = sc.querySelector('.sc-flash'), tim = [], lance = false, sk = null;
     var rc = bx.getBoundingClientRect(); rays.style.left = (rc.left + rc.width / 2) + 'px'; rays.style.top = (rc.top + rc.height / 2) + 'px';
@@ -162,7 +163,7 @@
         bx.animate([{ transform: 'scale(.6)' }, { transform: 'scale(' + (1.2 + 0.2 * I) + ')' }, { transform: 'scale(1)' }], { duration: 800, easing: 'ease-out' });
         burst(bx, col, 30 + g * 5, 150 + 130 * I, 1500);
         if (t >= 2) burst(bx, '#F2C14E', 14 + g * 2, 130 + 100 * I, 1600);
-        if (g >= 20) burst(bx, '#ffffff', 40, 200, 1400);
+        if (g >= 24) burst(bx, '#ffffff', 60, 220, 1500); else if (g >= 20) burst(bx, '#ffffff', 30, 180, 1300);
         ring(bx, col, 0); if (g >= 5) ring(bx, col, 250); if (g >= 10) ring(bx, '#F2C14E', 500); if (g >= 15) ring(bx, col, 750);
       }, B));
       tim.push(setTimeout(function () { tx.animate([{ opacity: 0, transform: 'translateY(12px)' }, { opacity: 1, transform: 'none' }], { duration: 600, fill: 'forwards' }); }, B + 700));
@@ -203,7 +204,7 @@
   /* ---------- Ouverture d'une boîte ---------- */
   function ouvrirBoite(s, suite, replay) {
     var col = (CAT[s.cat] || CAT.entrainement)[1], forme = s.forme || 'iris', so = SONS[forme] || SONS.iris, ra = rar(s), dl = ra === 2 ? 800 : 0;
-    var lib = ra === 2 ? 'Grand jalon' : ra === 1 ? 'Jalon' : 'Succès débloqué';
+    var lib = s.cat === 'coach' ? (ra === 2 ? 'Grand objectif atteint' : 'Objectif atteint') : ra === 2 ? 'Grand jalon' : ra === 1 ? 'Jalon' : 'Succès débloqué';
     var sc = document.createElement('div'); sc.className = 'sc-scene'; sc.style.setProperty('--cc', col);
     sc.innerHTML = '<div class="sc-flash"></div>' + scene(forme, col) + '<div style="margin-top:14px;color:#8B939B;font-size:14px" class="sc-aide">' + (replay ? 'Touche pour revoir' : 'Touche pour ouvrir') + '</div>' +
       '<div class="sc-carte"><small class="k"' + (ra ? ' style="color:#F2C14E"' : '') + '>' + lib + '</small><b>' + esc(s.titre) + '</b><p>' + esc(s.desc) + '</p><div class="pt">+ ' + s.pts + ' points</div><div class="rg"><button class="sc-btn sec" data-p>Partager</button><button class="sc-btn" data-c>' + (replay ? 'Fermer' : suite ? 'Suivant' : 'Continuer') + '</button></div></div>';
@@ -307,11 +308,14 @@
     if (b.length) h += '<button class="sc-btn" data-o>Ouvrir un succès (' + b.length + ')</button><p style="font-size:13px;color:#F2C14E">Tes ' + nb(att) + ' points en attente s’ajoutent dès que tu ouvres tes succès.</p>';
     var sr = D.compteurs && D.compteurs.trkSuite; if (sr) h += '<p style="font-size:13px">Ta plus longue série de journées validées : ' + sr + '.</p>';
     ORDRE.forEach(function (k) {
-      var tous = D.succes.filter(function (x) { return x.cat === k; }), g = tous.filter(function (x) { return x.gagne; }), col = CAT[k][1];
+      var tous = D.succes.filter(function (x) { return x.cat === k; });
+      if (k === 'coach' && !tous.length) return;
+      var g = tous.filter(function (x) { return x.gagne; }), col = CAT[k][1];
       h += '<div class="sc-cat"><i style="background:' + col + '"></i>' + CAT[k][0] + '<span>' + g.length + ' / ' + tous.length + '</span></div><div class="sc-grille">';
       tous.forEach(function (x) {
         if (x.gagne && x.ouvert) h += '<button class="sc-tg" data-ouv="' + esc(x.id) + '">' + (rar(x) ? '<i class="j"></i>' : '') + mini(x.forme, col) + '<span>' + esc(x.titre) + '</span></button>';
         else if (x.gagne) h += '<button class="sc-tg att" style="--cc:' + col + ';border-color:' + col + '" data-box="' + esc(x.id) + '">' + mini(x.forme, col) + '<span style="color:' + col + '">À ouvrir</span></button>';
+        else if (k === 'coach') h += '<div class="sc-tg ver obj" title="' + esc(x.desc || '') + '">' + mini(x.forme, '#2f353b', true) + '<span>' + esc(x.titre) + ' · +' + x.pts + '</span></div>';
         else h += '<div class="sc-tg ver">' + mini(x.forme, '#2f353b', true) + '<span>À découvrir</span></div>';
       });
       h += '</div>';
@@ -319,8 +323,8 @@
     h += '<div class="sc-fiche"><h2 style="font-size:18px">Ton score</h2><p>Chaque succès débloqué te rapporte des points. Tout compte : ce que tu fais à l’entraînement, à table, au quotidien, ta régularité, et même ce que tu partages. Il n’y a pas un chemin unique : ton score reflète l’ensemble de ton engagement.</p><p>Certains succès se découvrent en route. Reviens, explore, et laisse-toi surprendre. Ton score ne baisse jamais.</p>';
     var G = gradeDe(S);
     SEUILS.forEach(function (sv, i) {
-      h += '<div class="sc-niv"><span class="sc-a">' + badgeA(i, 42, i < 4 ? 5 : 0) + '</span><span>' + (i < 4 ? 'De ' + nb(sv) + ' à ' + nb(SEUILS[i + 1]) + ' points · 5 grades' : nb(sv) + ' points : l’altitude du Coma Pedrosa, point culminant d’Andorre') + '</span></div>';
-      var pl = ''; for (var q = 0; q < (i < 4 ? 5 : 1); q++) { var gg = i * 5 + q; if (gg <= G) pl += '<button class="sc-pill" data-rv="' + gg + '">' + (i < 4 ? q + 1 : '★') + '</button>'; }
+      h += '<div class="sc-niv"><span class="sc-a">' + badgeA(i, 42, 5) + '</span><span>' + (i < 4 ? 'De ' + nb(sv) + ' à ' + nb(SEUILS[i + 1]) + ' points · 5 grades' : 'De ' + nb(sv) + ' à ' + nb(TOP) + ' points · 5 grades. Le dernier : ' + nb(TOP) + ' m, l’altitude du Coma Pedrosa, point culminant d’Andorre.') + '</span></div>';
+      var pl = ''; for (var q = 0; q < 5; q++) { var gg = i * 5 + q; if (gg <= G) pl += '<button class="sc-pill" data-rv="' + gg + '">' + (gg === 24 ? '★' : q + 1) + '</button>'; }
       if (pl) h += '<div class="sc-pills"><em>Revoir</em>' + pl + '</div>';
     });
     h += '<p style="font-size:12.5px;color:#8B939B;margin-top:8px">Ton pseudo et ton score ne sont visibles dans la communauté que si tu choisis de les partager.</p></div>';
@@ -336,5 +340,5 @@
   }
 
   setTimeout(function () { if (tok()) charger(false); }, 1500);
-  window.NK_SUCCES = { pret: function () { return !!D; }, tuile: tuile, charger: charger, ouvrir: ouvrirEcran, boite: ouvrirBoite, rangup: passageRang, badge: badgeA, chev: chev, gradeDe: gradeDe, savoirLu: function () { if (D && !D.besoinPseudo) appel('savoir_lu').catch(function () {}); } };
+  window.NK_SUCCES = { pret: function () { return !!D; }, tuile: tuile, charger: charger, ouvrir: ouvrirEcran, boite: ouvrirBoite, rangup: passageRang, badge: badgeA, chev: chev, gradeDe: gradeDe, tier: rangDe, savoirLu: function () { if (D && !D.besoinPseudo) appel('savoir_lu').catch(function () {}); } };
 })();
