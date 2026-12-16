@@ -62,8 +62,8 @@
 
   /* ---------- Style ---------- */
   var st = document.createElement('style');
-  st.textContent = '.sc-tuile{display:flex;align-items:center;gap:14px;width:100%;margin:0 0 12px;padding:12px 14px;border-radius:14px;background:#0770F91a;border:1px solid #0770F955;color:inherit;font:inherit;text-align:left;cursor:pointer}' +
-    '.sc-tuile .sc-a{width:54px;flex:none}.sc-tuile b{display:block;font-size:19px}.sc-tuile small{display:block;color:#9fb0c2;font-size:12.5px;margin-top:2px}.sc-bar{height:5px;border-radius:3px;background:#ffffff1f;margin-top:7px;overflow:hidden}.sc-bar i{display:block;height:100%;background:#0770F9;border-radius:3px}' +
+  st.textContent = '.sc-tuile{display:flex;align-items:center;gap:10px;width:100%;margin:0 0 10px;padding:8px 12px;border-radius:14px;background:#0770F91a;border:1px solid #0770F955;color:inherit;font:inherit;text-align:left;cursor:pointer}' +
+    '.sc-tuile .sc-a{width:30px;flex:none}.sc-tuile b{display:block;font-size:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.sc-pts{font-weight:800;font-size:14px;color:#d6e4ff;white-space:nowrap}.sc-tuile small{display:block;color:#9fb0c2;font-size:12.5px;margin-top:2px}.sc-bar{height:5px;border-radius:3px;background:#ffffff1f;margin-top:7px;overflow:hidden}.sc-bar i{display:block;height:100%;background:#0770F9;border-radius:3px}' +
     '.sc-pastille{display:inline-block;margin-top:6px;padding:2px 10px;border-radius:99px;background:#F2C14E;color:#241a00;font-size:12px;font-weight:800}' +
     '.sc-ov{position:fixed;inset:0;z-index:99990;background:#0b0c0d;color:#E4E5E7;overflow:auto;padding:calc(env(safe-area-inset-top) + 14px) 16px 40px;font-family:var(--font,Manrope,system-ui,sans-serif)}' +
     '.sc-ov h2{font-size:22px;margin:0 0 4px}.sc-ov p{margin:0 0 10px;line-height:1.55;color:#C3C9CF;font-size:14.5px}.sc-x{position:absolute;right:12px;top:calc(env(safe-area-inset-top) + 8px);width:40px;height:40px;border-radius:50%;border:1px solid #34373B;background:#202225;color:#fff;font-size:20px}' +
@@ -287,7 +287,7 @@
       majTuiles(); if (ecran) dessinerEcran();
       if (!D || D.besoinPseudo) return;
       var gr = gradeDe(scoreAff()), v = rangVu();
-      if (v === null) setRangVu(gr); else if (gr > v) { setRangVu(gr); passageRang(gr, false); }
+      if (v === null || gr < v) setRangVu(gr); else if (gr > v) { setRangVu(gr); passageRang(gr, false); }
     });
   }
 
@@ -316,7 +316,7 @@
     if (!D) return ''; if (D.besoinPseudo) return '<button class="sc-tuile" data-sc><span class="sc-a">' + badgeA(-1, 54) + '</span><div><b>Ton score</b><small>Choisis ton pseudo pour démarrer.</small></div></button>';
     var S = scoreAff(), r = rangDe(S), n = suivant(S), b = nbBoites().length, pct = pctNiv(S), reste = n ? n.seuil - S : 0;
     var info = n ? 'Encore ' + nb(reste) + ' point' + (reste > 1 ? 's' : '') + ' pour le prochain grade.' : 'Tu as atteint le sommet.';
-    return '<button class="sc-tuile" data-sc style="border-color:' + (r >= 0 ? RCOL[r] + '88' : '#0770F955') + '"><span class="sc-a">' + badgeA(r, 54, chev(S)) + '</span><div style="flex:1"><b>' + nb(S) + ' point' + (S > 1 ? 's' : '') + '</b><small>' + info + '</small>' + (n ? '<div class="sc-barr"><div class="sc-bar"><i style="width:' + Math.max(3, pct) + '%;background:' + RCOL[n.i] + '"></i></div><em>' + pct + ' %</em></div>' : '') + (b ? '<span class="sc-pastille">' + b + ' succès à ouvrir</span>' : '') + '</div></button>';
+    return '<button class="sc-tuile" data-sc style="border-color:' + (r >= 0 ? RCOL[r] + '88' : '#0770F955') + '"><span class="sc-a">' + badgeA(r, 30, chev(S)) + '</span><div style="flex:1;min-width:0"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><b>' + esc(D.pseudo || '') + '</b><span class="sc-pts">' + nb(S) + ' pt' + (S > 1 ? 's' : '') + '</span></div>' + (n ? '<div class="sc-barr"><div class="sc-bar"><i style="width:' + Math.max(3, pct) + '%;background:' + RCOL[n.i] + '"></i></div><em>' + pct + ' %</em></div>' : '<small>Sommet atteint</small>') + (b ? '<span class="sc-pastille">' + b + ' succès à ouvrir</span>' : '') + '</div></button>';
   }
   function majTuiles() {
     tuiles = tuiles.filter(function (el) { return el.isConnected; });
