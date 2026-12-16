@@ -154,19 +154,45 @@
     return '<details class="card" style="' + st + '"><summary style="list-style:none;cursor:pointer">' + ent + imgKn(it, esc) + '<div style="font-weight:700;font-size:17px;margin-top:6px">' + esc(it.t) + '</div><div class="notes" style="margin-top:4px">⏱ Lecture ' + (it.min || 1) + ' min · touche pour lire</div></summary>' +
       it.p.map(function (t) { return '<p style="margin:10px 0 0">' + esc(t) + '</p>'; }).join('') + achatKn(it, esc) + '</details>';
   }
+  var AC2 = null;
+  function sonQ(t) {
+    try {
+      if (localStorage.getItem('nk_son') === '0') return;
+      var a = AC2 || (AC2 = new (window.AudioContext || window.webkitAudioContext)()); if (a.state === 'suspended') a.resume();
+      var N = { ok: [[659, 0, 0.14, 'triangle'], [988, 0.12, 0.16, 'triangle'], [1319, 0.26, 0.4, 'sine']], err: [[392, 0, 0.16, 'triangle'], [294, 0.15, 0.32, 'triangle']], fin: [[330, 0, 0.24, 'sine'], [277, 0.24, 0.24, 'sine'], [220, 0.48, 0.6, 'sine']] }[t];
+      N.forEach(function (n) {
+        var o = a.createOscillator(), g = a.createGain(), s0 = a.currentTime + n[1];
+        o.type = n[3]; o.frequency.value = n[0];
+        g.gain.setValueAtTime(0.0001, s0); g.gain.exponentialRampToValueAtTime(0.16, s0 + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, s0 + n[2]);
+        o.connect(g); g.connect(a.destination); o.start(s0); o.stop(s0 + n[2] + 0.05);
+      });
+    } catch (e) {}
+  }
   function brancherQuiz(v, it) {
     var bloc = v.querySelector('[data-kn]'); if (!bloc || !it || it.type !== 'quiz') return;
-    var fin = function (choix) {
+    var tent = function () { return lsj('nk_kn_try', {})[it.id]; };
+    var fin = function (choix, calme) {
       Array.prototype.forEach.call(bloc.querySelectorAll('[data-qi]'), function (b) {
         var i = +b.dataset.qi; b.disabled = true;
         if (i === it.ok) { b.style.borderColor = '#22c55e'; b.style.background = 'rgba(34,197,94,.16)'; }
-        else if (i === choix) { b.style.borderColor = '#e5484d'; b.style.background = 'rgba(229,72,77,.16)'; }
+        else if (i === choix || i === tent()) { b.style.borderColor = '#e5484d'; b.style.background = 'rgba(229,72,77,.16)'; }
       });
-      bloc.querySelector('[data-qe]').textContent = (choix === it.ok ? '✅ Bonne réponse. ' : '❌ Pas tout à fait. ') + it.e;
+      bloc.querySelector('[data-qe]').textContent = (choix === it.ok ? (tent() != null ? '✅ Bonne réponse, à la deuxième tentative. ' : '✅ Bonne réponse. ') : '❌ Pas cette fois. ') + it.e;
+      if (!calme) sonQ(choix === it.ok ? 'ok' : 'fin');
     };
-    var rep = lsj('nk_kn_rep', {})[it.id]; if (rep != null) fin(rep);
+    var erreur1 = function (i) {
+      var b = bloc.querySelector('[data-qi="' + i + '"]');
+      if (b) { b.disabled = true; b.style.borderColor = '#e5484d'; b.style.background = 'rgba(229,72,77,.16)'; }
+      bloc.querySelector('[data-qe]').textContent = '❌ Erreur. Recommence : tu as droit à une deuxième chance.';
+    };
+    var rep = lsj('nk_kn_rep', {})[it.id]; if (rep != null) fin(rep, true);
+    else if (tent() != null) erreur1(tent());
     Array.prototype.forEach.call(bloc.querySelectorAll('[data-qi]'), function (b) {
-      b.onclick = function () { var r = lsj('nk_kn_rep', {}); r[it.id] = +b.dataset.qi; lss('nk_kn_rep', r); fin(+b.dataset.qi); };
+      b.onclick = function () {
+        var i = +b.dataset.qi;
+        if (i === it.ok || tent() != null) { var r = lsj('nk_kn_rep', {}); r[it.id] = i; lss('nk_kn_rep', r); fin(i); }
+        else { var t = lsj('nk_kn_try', {}); t[it.id] = i; lss('nk_kn_try', t); erreur1(i); sonQ('err'); }
+      };
     });
   }
   function chargerKn(api) {
