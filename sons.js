@@ -48,6 +48,7 @@
     nav: function () { bruit(0, 0.05, 900, 0.12); ton(520, 0, 0.1, 'sine', 0.26, 380); },
     clic: function () { bruit(0, 0.03, 1400, 0.25); ton(260, 0, 0.09, 'triangle', 0.32, 170); },
     caseOn: function () { ton(392, 0, 0.08, 'triangle', 0.3); ton(587, 0.07, 0.16, 'triangle', 0.24); },
+    menu: function () { ton(440, 0, 0.07, 'triangle', 0.22, 520); ton(660, 0.06, 0.14, 'sine', 0.16); },
     caseOff: function () { ton(330, 0, 0.12, 'sine', 0.28, 190); },
     ajout: function () { ton(330, 0, 0.09, 'triangle', 0.22, 520); ton(660, 0.09, 0.22, 'sine', 0.2); },
     valide: function () { ton(523, 0, 0.12, 'triangle', 0.15); ton(659, 0.09, 0.12, 'triangle', 0.15); ton(784, 0.18, 0.14, 'triangle', 0.15); ton(1047, 0.28, 0.5, 'sine', 0.17); },
@@ -65,14 +66,6 @@
     },
     molette: function () { ton(95, 0, 0.2, 'sine', 0.22, 50); ton(80, 0.2, 0.24, 'sine', 0.16, 45); },
     cardio: function () { ton(100, 0, 0.22, 'sine', 0.34, 50); bruit(0, 0.05, 250, 0.08); ton(82, 0.21, 0.28, 'sine', 0.26, 44); },
-    training: function () {
-      pad(55, 0, 5, 0.3, 1.6); pad(82.4, 0.3, 4.6, 0.12, 1.6); pad(110, 0.9, 4, 0.08, 1.2);
-      balayage(0.2, 2.8, 120, 700, 0.12);
-      [1.2, 2.0, 2.8].forEach(function (t, k) { ton(70, t, 0.4, 'sine', 0.34 + k * 0.05, 38); bruit(t, 0.06, 200, 0.12); });
-      bruit(3.4, 0.45, 250, 0.3); ton(55, 3.4, 1.4, 'sine', 0.5, 33);
-      cloche(147, 3.45, 2.2, 0.16); cloche(220, 3.62, 2.2, 0.12);
-      pad(98, 3.5, 2.6, 0.12, 0.3); pad(147, 3.55, 2.6, 0.1, 0.3); pad(196, 3.6, 2.6, 0.07, 0.3);
-    },
     syncOk: function () { ton(660, 0, 0.12, 'sine', 0.14); ton(990, 0.1, 0.32, 'sine', 0.14); },
     err: function () { ton(392, 0, 0.16, 'triangle', 0.14); ton(294, 0.15, 0.32, 'triangle', 0.14); },
     envoye: function () {
@@ -82,13 +75,13 @@
     },
     /* Signature sonore NEYKRA (≈ 6 s) : nappe grave, lettres une à une, balayage du chevron, impact, motif de cloche (La–Ré–Fa#) et accord chaud. */
     ouverture: function () {
-      var L = [147, 165, 185, 220, 247], i, s;
-      pad(55, 0, 8.4, 0.34, 2); pad(82.4, 0.4, 7.5, 0.12, 2);
-      for (i = 0; i < 5; i++) { s = 0.3 + i * 0.7; ton(L[i], s + 0.7, 0.7, 'triangle', 0.15); bruit(s + 0.7, 0.05, 600, 0.07); balayage(s + 1.15, 0.8, 320, 140, 0.05); }
-      balayage(5.1, 0.9, 150, 800, 0.14); ton(294, 5.95, 0.7, 'triangle', 0.1); balayage(6.64, 1.2, 800, 200, 0.14);
-      ton(80, 7.9, 0.8, 'sine', 0.55, 42); bruit(7.9, 0.25, 300, 0.2);
-      cloche(220, 7.95, 1.6, 0.2); cloche(293.7, 8.13, 1.6, 0.2); cloche(370, 8.31, 2.2, 0.22);
-      pad(146.8, 8.4, 2.8, 0.2, 0.5); pad(220, 8.4, 2.8, 0.16, 0.5); pad(293.7, 8.45, 2.8, 0.14, 0.5); pad(370, 8.5, 2.8, 0.1, 0.5);
+      var L = [196, 220, 247, 294, 330], i, s;
+      pad(55, 0, 9, 0.32, 2); pad(82.4, 0.4, 8, 0.11, 2);
+      for (i = 0; i < 5; i++) { s = 0.3 + i * 1.1 + 0.6; ton(L[i], s, 1.3, 'sine', 0.13); ton(L[i] * 2, s, 0.9, 'sine', 0.04); }
+      ton(392, 6.46, 1.4, 'sine', 0.13); ton(784, 6.46, 1, 'sine', 0.04);
+      ton(80, 8.0, 0.8, 'sine', 0.55, 42); bruit(8.0, 0.25, 300, 0.18);
+      cloche(220, 8.05, 1.6, 0.2); cloche(293.7, 8.23, 1.6, 0.2); cloche(370, 8.41, 2.2, 0.22);
+      pad(146.8, 8.5, 2.8, 0.2, 0.5); pad(220, 8.5, 2.8, 0.16, 0.5); pad(293.7, 8.55, 2.8, 0.14, 0.5); pad(370, 8.6, 2.8, 0.1, 0.5);
     }
   };
   function jouer(n, geste) {
@@ -114,17 +107,17 @@
 
   /* Boutons */
   document.addEventListener('click', function (ev) {
-    var b = ev.target && ev.target.closest ? ev.target.closest('button') : null;
+    var b = ev.target && ev.target.closest ? ev.target.closest('button,a[href],summary,select,[role="button"],.aj-action') : null;
     if (!b || b.disabled) return;
     if (b.closest('.sc-ov,.sc-scene,#nk-splash') || b.hasAttribute('data-qi')) return;
-    var t = (b.textContent || '').trim().toLowerCase(), n = null;
+    var t = (b.tagName === 'BUTTON' ? (b.textContent || '') : '').trim().toLowerCase(), n = null;
     if (b.closest('#tabs')) n = 'nav';
     else if (/^(\+|ajouter|insérer|créer|nouvel)|ajouter à la banque/.test(t)) n = 'ajout';
     else if (/valider|envoyer|enregistrer|clôturer|cloturer|terminer|confirmer|publier/.test(t)) n = 'valide';
     else if (b.classList.contains('p')) n = 'clic';
     else if (b.classList.contains('s')) n = 'nav';
+    else n = 'clic';
     if (n) jouer(n, true);
-    if (b.closest('#tabs') && b.dataset && b.dataset.t === 'logbook') { var mt = Date.now(); if (!window.__nkTr || mt - window.__nkTr > 600000) { window.__nkTr = mt; setTimeout(function () { jouer('training', true); }, 120); } }
   }, true);
 
   /* Fêtes : animation plein écran quand on valide ses repas ou son tracking (l'écran « bouscule » sur les côtés). */
@@ -169,6 +162,7 @@
       if (t.files && t.files.length && (/image|video/i.test(t.accept || '') || t.hasAttribute('capture') || /image|video/i.test(t.files[0].type || ''))) jouer('photo', true);
       return;
     }
+    if (t.tagName === 'SELECT' || t.type === 'radio') { jouer('menu', true); return; }
     if (t.type !== 'checkbox') return;
     var lab = (t.getAttribute('aria-label') || '');
     if (!lab && t.id) { var l = document.querySelector('label[for="' + t.id + '"]'); if (l) lab = l.textContent || ''; }
