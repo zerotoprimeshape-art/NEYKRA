@@ -109,14 +109,16 @@
       [523, 659, 784, 1047].forEach(function (f, i) { ton(f, 0.25 + i * 0.11, 0.5, 'triangle', 0.15); });
       ton(1568, 0.75, 0.9, 'sine', 0.12); ton(2093, 0.85, 0.8, 'sine', 0.06);
     },
-    /* Signature sonore NEYKRA (≈ 6 s) : nappe grave, lettres une à une, balayage du chevron, impact, motif de cloche (La–Ré–Fa#) et accord chaud. */
+    /* Signature sonore NEYKRA, version Stargate (≈ 11 s) : nappe grave, 5 verrous (un par lettre) + 6e verrou au chevron, montée de tension, 7e verrou, ouverture du portail (impact, souffle), motif de cloche La–Ré–Fa# et accord chaud. */
     ouverture: function () {
-      var L = [196, 220, 247, 294, 330], i, s;
+      var N = [220, 247, 277, 330, 370, 440], i, s;
       pad(55, 0, 9, 0.32, 2); pad(82.4, 0.4, 8, 0.11, 2);
-      for (i = 0; i < 5; i++) { s = 0.3 + i * 1.1 + 0.6; ton(L[i], s, 1.3, 'sine', 0.13); ton(L[i] * 2, s, 0.9, 'sine', 0.04); }
-      ton(392, 6.46, 1.4, 'sine', 0.13); ton(784, 6.46, 1, 'sine', 0.04);
-      ton(80, 8.0, 0.8, 'sine', 0.55, 42); bruit(8.0, 0.25, 300, 0.18);
-      cloche(220, 8.05, 1.6, 0.2); cloche(293.7, 8.23, 1.6, 0.2); cloche(370, 8.41, 2.2, 0.22);
+      for (i = 0; i < 5; i++) { s = 0.9 + i * 1.1; ton(125, s, 0.4, 'sine', 0.3, 45); bruit(s, 0.12, 900, 0.1); ton(N[i] * 2, s + 0.06, 1, 'sine', 0.09); ton(N[i] * 4, s + 0.06, 0.4, 'sine', 0.03); }
+      ton(110, 6.46, 0.5, 'sine', 0.38, 38); bruit(6.46, 0.15, 700, 0.14); ton(N[5] * 2, 6.52, 1.3, 'sine', 0.11);
+      balayage(6.5, 1.5, 250, 5500, 0.1); ton(180, 6.5, 1.5, 'sine', 0.1, 900);
+      ton(140, 7.7, 0.3, 'sine', 0.35, 48); bruit(7.7, 0.1, 1000, 0.12);
+      ton(80, 8.0, 1.4, 'sine', 0.6, 30); bruit(8.0, 0.6, 300, 0.22); balayage(8.0, 1.8, 4500, 140, 0.18);
+      cloche(220, 8.05, 1.6, 0.2); cloche(293.7, 8.23, 1.6, 0.2); cloche(370, 8.41, 2.2, 0.22); cloche(740, 8.6, 2.4, 0.1);
       pad(146.8, 8.5, 2.8, 0.2, 0.5); pad(220, 8.5, 2.8, 0.16, 0.5); pad(293.7, 8.55, 2.8, 0.14, 0.5); pad(370, 8.6, 2.8, 0.1, 0.5);
     }
   };
