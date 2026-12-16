@@ -179,7 +179,8 @@
         '<details class="card ad" data-admin-acces="'+esc(x.ref)+'"><summary>Classeur et accès client</summary><p role="status" class="lib">Chargement…</p></details>' +
         '<details class="card ad" data-obj-coach="'+esc(x.ref)+'"><summary>🎯 Objectifs et points</summary><p role="status" class="lib">Chargement…</p></details>';
       h += window.neykraGestionCoach.questionnaire(x, esc) + window.neykraGestionCoach.entrainement(x, esc) +
-        '<div class="card org-coach" data-compet-client="' + esc(x.ref) + '"></div>';
+        '<div class="card org-coach" data-compet-client="' + esc(x.ref) + '"></div>' +
+        '<details class="card ad" data-achats-coach="' + esc(x.ref) + '"></details>';
       var F = (T.fiche && T.fiche.ref === x.ref) ? T.fiche : { txt: 'Chargement…' };
       h += '<div class="cv">';
       if (F.txt) h += '<div class="lib">' + esc(F.txt) + '</div>';
@@ -536,6 +537,8 @@
     if(nouveauAdmin)window.NK_ADMIN_COACH.lierNouveau(nouveauAdmin,api,function(ref){T.sel=ref;try{localStorage.setItem("nk_coach_sel",ref);}catch(e){}chargerClients();});
     var org = vue.querySelector("[data-compet-client]");
     if (org) window.NK_ORGANISATION.lierCoach(org, org.dataset.competClient, api);
+    var achC = vue.querySelector("[data-achats-coach]");
+    if (achC && window.NK_ORGANISATION && window.NK_ORGANISATION.lierCoachAchats) window.NK_ORGANISATION.lierCoachAchats(achC, achC.dataset.achatsCoach, api, esc);
     if (o === 'clients' && T.sel && T.cl && (!T.fiche || T.fiche.ref !== T.sel)) chargerFiche(T.sel);
     vue.querySelectorAll('[data-voir]').forEach(function (e) { e.onclick = function () { voir(e.dataset.voir); }; });
     vue.querySelectorAll('[data-fermer]').forEach(function (e) { e.onclick = function () { T.ouvert = null; dessiner(); }; });
