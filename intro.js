@@ -39,7 +39,7 @@
     splash.onclick = function (e) { e.stopPropagation(); };
     document.body.appendChild(splash); document.body.classList.add('nk-sp');
     var boot = document.getElementById('nk-boot'); if (boot && boot.parentNode) boot.parentNode.removeChild(boot);
-    var MINI = 9500, t0 = Date.now(), msg = false, syEl = splash.querySelector('.nk-sync'), syTx = syEl.querySelector('span');
+    var MINI = 11000, t0 = Date.now(), msg = false, syEl = splash.querySelector('.nk-sync'), syTx = syEl.querySelector('span');
     /* Premier toucher (son débloqué) : on rejoue l'animation depuis le début, avec le son, et le minimum d'affichage repart de zéro. */
     window.NK_SPLASH = { rejouer: function () {
       return;
@@ -62,14 +62,14 @@
       }, 1500);
     }
     setTimeout(go, 2800);
-    function progres(age, pret) { var bi = splash.querySelector('.nk-bar i'); if (!bi) return; var p = Math.min(1, age / MINI) * 100; if (age >= MINI) p = 100; p = Math.floor(p); bi.style.width = p + '%'; if (syTx && p < 100) syTx.textContent = 'Synchronisation de ton suivi… ' + p + ' %'; }
+    function progres(age, pret) { var bi = splash.querySelector('.nk-bar i'); if (!bi) return; var p = Math.min(1, age / MINI) * 100; if (age >= MINI) p = 100; p = Math.floor(p); bi.style.width = p + '%'; if (syTx) syTx.textContent = 'Synchronisation de ton suivi… ' + p + ' %'; }
     (function attendre() {
       if (splashFini) return;
       var age = Date.now() - t0, pret = window.NK_PRET2 === true || !lire('nk_token') || navigator.onLine === false;
       progres(age, pret);
-      if (age >= MINI) { splash.classList.add('ok'); if (syTx) syTx.textContent = 'Suivi à jour ✓'; try { if (window.NK_SON) window.NK_SON.jouer('syncOk'); } catch (e) {} setTimeout(fermerSplash, 1100); return; }
+      if (age >= MINI + 2000) { splash.classList.add('ok'); if (syTx) syTx.textContent = 'Suivi à jour ✓'; try { if (window.NK_SON) window.NK_SON.jouer('syncOk'); } catch (e) {} setTimeout(fermerSplash, 1100); return; }
       if (age >= MINI + 7000) { fermerSplash(); return; }
-      if (age >= MINI && !msg) { msg = true; splash.classList.add('att'); }
+      if (age >= MINI + 2000 && !msg) { msg = true; splash.classList.add('att'); }
       setTimeout(attendre, 200);
     })();
   }
