@@ -280,12 +280,19 @@
     });
   }
 
+  function nombreKc(x) { var n = Number(String(x).replace(',', '.').replace(/[^0-9.\-]/g, '')); return (String(x) !== '' && x != null && isFinite(n)) ? n : null; }
+  function litresBus(j) { var d = T.data, t = 0; if (!d || !d.v || !d.v[j]) return 0; d.champs.forEach(function (ch, i) { if (ch.y === 'bool' && /hydrat/i.test(ch.g || '') && d.v[j][i] === true) t += 0.5; }); return t; }
+  function eauOk(j) { var c = T.data && T.data.cibles && T.data.cibles.eau; return !!c && litresBus(j) >= c - 1e-9; }
+  function flammeOk(j) { var k = T.data && T.data.kc && T.data.kc[j]; return !!k && k[0] > 0 && k[1] != null && k[1] >= k[0]; }
+  function feteNk(t) { try { window.dispatchEvent(new CustomEvent('nk-fete', { detail: { type: t } })); } catch (e) {} }
   function indice(c) { var k = -1; T.data.champs.forEach(function (x, i) { if (x.c === c) k = i; }); return k; }
 
   function appliquerJour(j, r) {
     if (!T.data || !r) return;
+    var flAv = flammeOk(j);
     if (r.v) T.data.v[j] = r.v;
     if (r.a) T.data.a[j] = r.a;
+    if (r.kc) { if (!T.data.kc) T.data.kc = []; T.data.kc[j] = r.kc.map(nombreKc); if (!flAv && flammeOk(j) && actif()) setTimeout(function () { feteNk('flamme'); }, 500); }
     if (r.pasActivites) {
       if (!T.data.pasActivites) T.data.pasActivites = [];
       T.data.pasActivites[j] = r.pasActivites;
@@ -306,8 +313,10 @@
     var valeurBrute = val;
     var ch = d.champs[i];
     if (ch.y === 'time' && typeof val === 'string' && val !== '') valeurBrute = minutes(val) / 1440;
+    var eauAv = ch.y === 'bool' && /hydrat/i.test(ch.g || '') ? eauOk(j) : true;
     d.v[j][i] = (ch.y === 'num' && val !== '' && !isNaN(parseFloat(val))) ? parseFloat(val) : (ch.y === 'list' && ch.n && val !== '' ? parseFloat(val) : valeurBrute);
     T.pend[cle] = val; sauve();
+    if (!eauAv && eauOk(j)) setTimeout(function () { feteNk('eau'); }, 1100);
     T.chaine = T.chaine.then(function () {
       return api({ a: 'tracking_ecrire', sem: d.sem, j: j, c: c, v: val }).then(function (r) {
         delete T.pend[cle];
