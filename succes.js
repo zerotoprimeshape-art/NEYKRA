@@ -102,23 +102,6 @@
     g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime((v || 0.3) * VOL, t + 0.015); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
     o.connect(g); g.connect(a.destination); o.start(t); o.stop(t + d + 0.05);
   }
-  function bruit(t0, d, v, f0, f1) {
-    var a = ctx(); if (!a || !son()) return;
-    var n = Math.max(1, Math.floor(a.sampleRate * d)), buf = a.createBuffer(1, n, a.sampleRate), x = buf.getChannelData(0), i;
-    for (i = 0; i < n; i++) x[i] = Math.random() * 2 - 1;
-    var sr = a.createBufferSource(), fl = a.createBiquadFilter(), g = a.createGain(), t = a.currentTime + t0;
-    sr.buffer = buf; fl.type = 'lowpass'; fl.frequency.setValueAtTime(f0, t); fl.frequency.exponentialRampToValueAtTime(f1, t + d);
-    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime((v || 0.3) * VOL, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
-    sr.connect(fl); fl.connect(g); g.connect(a.destination); sr.start(t); sr.stop(t + d + 0.05);
-  }
-  function cor(f, t0, d, v) {
-    var a = ctx(); if (!a || !son()) return;
-    var fl = a.createBiquadFilter(), g = a.createGain(), t = a.currentTime + t0;
-    fl.type = 'lowpass'; fl.frequency.setValueAtTime(250, t); fl.frequency.linearRampToValueAtTime(900, t + d * 0.5); fl.frequency.linearRampToValueAtTime(300, t + d);
-    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime((v || 0.4) * VOL, t + d * 0.35); g.gain.setValueAtTime((v || 0.4) * VOL, t + d * 0.7); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
-    fl.connect(g); g.connect(a.destination);
-    [1, 1.007, 1.5].forEach(function (m, i) { var o = a.createOscillator(); o.type = 'sawtooth'; o.frequency.setValueAtTime(f * m * 0.94, t); o.frequency.exponentialRampToValueAtTime(f * m, t + 0.4); o.connect(fl); o.start(t); o.stop(t + d + 0.05); });
-  }
   var SONS = {
     porte: { att: function () { [0, 0.5, 1.0].forEach(function (x) { ton(110, x, 0.4, 'sine', 0.6); ton(55, x, 0.4, 'sine', 0.5); }); }, ouv: function () { ton(180, 0, 0.9, 'sawtooth', 0.22, 900); ton(90, 0, 0.9, 'sine', 0.5, 450); }, rev: function () { ton(392, 0, 1.4, 'triangle', 0.35); ton(494, 0.06, 1.4, 'triangle', 0.3); ton(587, 0.12, 1.5, 'triangle', 0.3); ton(784, 0.2, 1.6, 'sine', 0.2); } },
     hexa: { att: function () { for (var i = 0; i < 6; i++) ton(660, i * 0.22, 0.07, 'square', 0.12); }, ouv: function () { [440, 554, 659, 880].forEach(function (f, i) { ton(f, i * 0.11, 0.3, 'triangle', 0.32); }); }, rev: function () { ton(880, 0, 1.2, 'sine', 0.3); ton(1109, 0.08, 1.2, 'sine', 0.25); ton(1319, 0.16, 1.3, 'sine', 0.2); } },
@@ -131,19 +114,20 @@
   function sonRare(n) { if (n >= 1) { [1568, 2093, 2637].forEach(function (f, i) { ton(f, 0.1 + i * 0.09, 0.9, 'sine', 0.14); }); } if (n >= 2) { ton(65, 0, 1.6, 'sine', 0.7, 40); ton(130, 0, 1.4, 'triangle', 0.3); [523, 659, 784, 1046, 1319].forEach(function (f, i) { ton(f, 0.2 + i * 0.12, 1.8, 'sine', 0.22); }); } }
   function sonAtt2() { ton(80, 0, 2.2, 'sawtooth', 0.12, 260); ton(160, 0, 2.2, 'sine', 0.2, 520); }
   function sonRang(g, B, nA, T) {
-    var t = Math.min(4, Math.floor(g / 5)), s = g % 5, b = [262, 294, 330, 392, 440][t] * (1 + s * 0.05) / 2, nt = 3 + Math.floor(g / 4);
+    var t = Math.min(4, Math.floor(g / 5)), s = g % 5, b = [262, 294, 330, 392, 440][t] * (1 + s * 0.05), nt = 3 + Math.floor(g / 4);
     nA = nA || 1; T = T || 0.42; var Bf = B + 0.25 + (nA - 1) * T;
-    ton(70, 0, B, 'sawtooth', 0.12, b * 1.4); ton(b / 2, 0, B, 'sine', 0.4, b * 0.9);
-    for (var k = 0; k < nt; k++) { ton(b, k * (B / nt), 0.12, 'square', 0.08); ton(45, k * (B / nt), 0.2, 'sine', 0.4, 32); }
-    for (var j = 0; j < nA; j++) { var f = b * Math.pow(1.122, j), tj = B + 0.25 + j * T; ton(f, tj, 0.9, 'sine', 0.55, f * 0.96); ton(f * 2, tj, 0.5, 'triangle', 0.14); ton(f / 2, tj, 0.35, 'sine', 0.75, f / 4); bruit(tj, 0.12, 0.25, 900, 120); }
-    [1, 1.25, 1.5, 2].slice(0, 3 + Math.min(t, 2) + (s >= 2 ? 1 : 0)).forEach(function (m, i) { ton(b * m, Bf + i * 0.12, 2.2, 'triangle', 0.32); ton(b * m / 2, Bf + 0.05 + i * 0.12, 2, 'sine', 0.2); });
-    if (t >= 1) ton(55, Bf, 1.8, 'sine', 0.6, 34);
+    ton(110, 0, B, 'sawtooth', 0.1, b * 2); ton(b / 2, 0, B, 'sine', 0.35, b * 1.2);
+    for (var k = 0; k < nt; k++) ton(b * 3, k * (B / nt), 0.09, 'square', 0.07);
+    for (var j = 0; j < nA; j++) { var f = b * Math.pow(1.122, j), tj = B + 0.25 + j * T; ton(f, tj, 0.7, 'sine', 0.4, f * 0.97); ton(f * 2.01, tj, 0.4, 'sine', 0.13); ton(f / 2, tj, 0.28, 'sine', 0.5, f / 4); }
+    [1, 1.25, 1.5, 2, 2.5, 3].slice(0, 3 + Math.min(t, 2) + (s >= 2 ? 1 : 0)).forEach(function (m, i) { ton(b * m, Bf + i * 0.12, 2.0, 'triangle', 0.3); ton(b * m * 2, Bf + 0.05 + i * 0.12, 1.6, 'sine', 0.12); });
+    if (t >= 2) ton(65, Bf, 1.6, 'sine', 0.5, 40);
     if (s === 4) {
-      var V = Bf;
-      cor(82, V + 0.3, 1.7, 0.42); cor(98, V + 2.0, 1.3, 0.4);
-      [0.9, 1.35, 1.8, 2.15, 2.45, 2.65, 2.85, 3.05, 3.2].forEach(function (d) { ton(75, V + d, 0.3, 'sine', 0.75, 38); bruit(V + d, 0.12, 0.3, 500, 100); });
-      bruit(V + 2.3, 1.1, 0.3, 250, 3500);
-      ton(38, V + 3.4, 2.4, 'sine', 1, 26); bruit(V + 3.4, 1.6, 0.8, 3000, 120); ton(196, V + 3.4, 0.5, 'square', 0.22, 160); ton(311, V + 3.42, 0.4, 'square', 0.14, 250); ton(b, V + 3.5, 3, 'triangle', 0.35); ton(b / 2, V + 3.5, 3.4, 'sine', 0.5);
+      var V = Bf, q = b * 2, N = [1, 1.125, 1.25, 1.5, 1.667, 2];
+      for (var i = 0; i < 14; i++) { var fq = q * N[i % 6] * (i >= 6 ? 2 : 1) * (i >= 12 ? 1.5 : 1), tq = V + 0.45 + i * 0.2 - i * i * 0.004; ton(fq, tq, 0.9, 'sine', 0.13 + i * 0.008); ton(fq * 2.005, tq, 0.5, 'sine', 0.05); }
+      [0, 0.4, 0.8, 1.2, 1.6, 2.0, 2.4, 2.8].forEach(function (d) { ton(4186 - d * 500, V + 0.5 + d, 0.35, 'sine', 0.07); });
+      [1, 1.25, 1.5, 2, 2.5].forEach(function (m, i) { ton(b * 2 * m, V + 3.4 + i * 0.07, 3.0, 'triangle', 0.26); ton(b * 4 * m, V + 3.42 + i * 0.07, 2.2, 'sine', 0.1); });
+      ton(2093, V + 3.45, 1.8, 'sine', 0.16); ton(3136, V + 3.55, 1.8, 'sine', 0.13); ton(4186, V + 3.65, 1.6, 'sine', 0.09);
+      if (t >= 4) ton(b, V + 3.4, 3.2, 'sine', 0.35);
     }
   }
   function burst(host, col, n, dist, dur) {
