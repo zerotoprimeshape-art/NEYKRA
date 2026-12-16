@@ -34,14 +34,14 @@
     splash = document.createElement('div');
     splash.id = 'nk-splash';
     splash.innerHTML = '<img src="images/logo-neykra.png" alt="NEYKRA"><div class="nk-ligne"></div><p>La précision au service de ta transformation.</p><div class="nk-sync">Synchronisation de ton suivi…</div>';
-    splash.onclick = function () { if (Date.now() - t0 >= MINI) fermerSplash(); };
+    splash.onclick = function (e) { e.stopPropagation(); };
     document.body.appendChild(splash);
     var boot = document.getElementById('nk-boot'); if (boot && boot.parentNode) boot.parentNode.removeChild(boot);
-    var MINI = 4200, t0 = Date.now(), msg = false, syEl = splash.querySelector('.nk-sync');
+    var MINI = 8000, t0 = Date.now(), msg = false, syEl = splash.querySelector('.nk-sync');
     /* Premier toucher (son débloqué) : on rejoue l'animation depuis le début, avec le son, et le minimum d'affichage repart de zéro. */
     window.NK_SPLASH = { rejouer: function () {
       if (splashFini || !splash) return;
-      t0 = Date.now(); msg = false; splash.classList.remove('att', 'sy', 'ok');
+      t0 = Math.max(t0, Date.now() - 3000); msg = false; splash.classList.remove('att', 'sy', 'ok');
       [].forEach.call(splash.querySelectorAll('img,.nk-ligne,p'), function (e) { e.style.animation = 'none'; });
       void splash.offsetWidth;
       [].forEach.call(splash.querySelectorAll('img,.nk-ligne,p'), function (e) { e.style.animation = ''; });
@@ -50,9 +50,9 @@
     setTimeout(function () { if (splash) splash.classList.add('sy'); }, 1600);
     (function attendre() {
       if (splashFini) return;
-      var age = Date.now() - t0, pret = window.NK_PRET === true || !lire('nk_token');
+      var age = Date.now() - t0, pret = window.NK_PRET2 === true || !lire('nk_token') || navigator.onLine === false;
       if (age >= MINI && pret) { splash.classList.add('ok'); if (syEl && lire('nk_token')) syEl.textContent = 'Suivi à jour ✓'; setTimeout(fermerSplash, 450); return; }
-      if (age >= MINI + 4000) { fermerSplash(); return; }
+      if (age >= MINI + 7000) { fermerSplash(); return; }
       if (age >= MINI && !msg) { msg = true; splash.classList.add('att'); }
       setTimeout(attendre, 200);
     })();
