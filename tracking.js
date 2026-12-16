@@ -323,7 +323,7 @@
           if (code === 'SEMAINE' || code === 'PAUSE' || code === 'MASQUE' || code === 'VALEUR' || code === 'MARCHE_PLATE') charger(esc, api, true);
         } else {
           var ligne = document.querySelector('[data-ligne="' + c + '"]'); if (ligne) ligne.classList.add('ko');
-          toast('Non enregistré : vérifie ta connexion, la saisie sera renvoyée.');
+          /* silencieux : la saisie est renvoyée automatiquement */
           var b = document.querySelector('#tk-pend'); if (!b) dessiner(null, esc, api);
         }
       });
