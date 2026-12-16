@@ -280,7 +280,7 @@
     progression: [['roadmap', 'Roadmap'], ['photos', 'Photos'], ['bilan', 'Bilan']],
     messages: [['messages', 'Messages'], ['communaute', 'Ma communauté']]
   };
-  var CL = { logbook: '#5b9cff', evolution: '#4cc38a', medias: '#f5a623', physio: '#2fd0c8', protocole: '#a78bfa', sante: '#ff6b8b', outils: '#f2c14e', repas: '#4cc38a', plan: '#5b9cff', roadmap: '#a78bfa', photos: '#f2c14e', bilan: '#ff6b8b', messages: '#5b9cff', communaute: '#4cc38a' };
+  var CL = { logbook: '#5b9cff', evolution: '#4cc38a', medias: '#f5a623', physio: '#2fd0c8', protocole: '#a78bfa', sante: '#ff6b8b', outils: '#f2c14e', repas: '#4cc38a', plan: '#5b9cff', roadmap: '#a78bfa', photos: '#f2c14e', bilan: '#ff6b8b', messages: '#5b9cff', communaute: '#4cc38a', tracking: '#ff8a4c', organisation: '#38bdf8' };
   var stg = document.createElement('style');
   stg.textContent = '#tabs button.grp{color:var(--acc2);box-shadow:inset 0 3px 0 var(--acc)}#tabs button.sub{display:none}#rp-maj{display:none}';
   document.head.appendChild(stg);
@@ -299,11 +299,12 @@
     var bar = document.getElementById('st-bar');
     if (!bar) { bar = document.createElement('div'); bar.id = 'st-bar'; v.parentNode.insertBefore(bar, v); }
     var gk = groupeDe(S.tab), liste = gk ? SO[gk].filter(function (x) { return gk !== 'chimie' || ongletDispo(x[0]); }) : [];
-    var ok = liste.length > 1;
+    var ok = liste.length > 1, solo = false;
+    if (!gk && (S.tab === 'tracking' || S.tab === 'organisation')) { liste = [[S.tab, S.tab === 'tracking' ? 'Tracking' : 'Organisation']]; ok = true; solo = true; }
     if (!ok) { bar.innerHTML = ''; return; }
     bar.innerHTML = '<div class="seances" style="display:grid;grid-template-columns:repeat(' + liste.length + ',minmax(0,1fr));gap:8px;margin:10px 0">' + liste.map(function (x) {
       var on = S.tab === x[0], col = CL[x[0]] || '#5b9cff';
-      return '<button data-st="' + x[0] + '" class="' + (on ? 'on' : '') + '" style="min-height:40px;padding:6px;font-size:14px;text-align:center;font-weight:700;color:' + col + ';border:1.5px solid ' + col + (on ? '' : '66') + ';background:' + (on ? col + '30' : 'var(--card)') + '">' + x[1] + '</button>';
+      return '<button data-st="' + x[0] + '" class="' + (on ? 'on' : '') + '" style="min-height:40px;padding:6px;font-size:14px;text-align:center;font-weight:700;' + (solo ? 'pointer-events:none;' : '') + 'color:' + col + ';border:1.5px solid ' + col + (on ? '' : '66') + ';background:' + (on ? col + '30' : 'var(--card)') + '">' + x[1] + '</button>';
     }).join('') + '</div>';
     bar.querySelectorAll('[data-st]').forEach(function (b) { b.onclick = function () { ouvrirOnglet(b.dataset.st); }; });
     badgesCorr();
