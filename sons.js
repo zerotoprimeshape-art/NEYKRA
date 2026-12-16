@@ -234,7 +234,7 @@ var CSSX = '.nf-rise{animation:nfRs 1.5s ease-in-out both}@keyframes nfRs{from{t
     function horloge(t) { return t && t.tagName === 'INPUT' && /^(time|date|datetime-local|month|week)$/.test(t.type); }
     document.addEventListener('focusin', function (e) { var t = e.target; if (!on() || !t) return; if (t.tagName === 'SELECT' || horloge(t)) jouer('ouvreSel', true); }, true);
     document.addEventListener('focusout', function (e) { var t = e.target; if (!on() || !t) return; if ((t.tagName === 'SELECT' || horloge(t)) && Date.now() - dernierChoix > 350) jouer('fermeSel', true); }, true);
-    document.addEventListener('input', function (e) { var t = e.target; if (!on() || !t) return; if (horloge(t)) jouer('tic', true); }, true);
+    document.addEventListener('input', function (e) { var t = e.target; if (!on() || !t) return; if (horloge(t) || t.tagName === 'SELECT') jouer('tic', true); }, true);
     document.addEventListener('change', function (e) { var t = e.target; if (!on() || !t) return; if (t.tagName === 'SELECT' || horloge(t)) { dernierChoix = Date.now(); jouer('choixSel', true); } }, true);
   })();
 
