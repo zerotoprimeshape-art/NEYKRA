@@ -358,7 +358,7 @@ var CSSX = '.nf-rise{animation:nfRs 1.5s ease-in-out both}@keyframes nfRs{from{t
       (function tic() {
         if (stop) return;
         var a = ctx();
-        if (on() && a && a.state === 'running') { try { S.cardio(); } catch (e) {} }
+        /* pulsation cardio retirée : l'ouverture reste pure, sans battement sous les lettres */
         setTimeout(tic, 1100);
       })();
       return function () { stop = true; };
