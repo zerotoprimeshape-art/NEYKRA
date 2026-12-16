@@ -143,7 +143,7 @@
   }
 
   function ouvrir(s) {
-    if (ouvert || s.disabled || s.readOnly) return;
+    if (ouvert || s.disabled) return;
     if (s.tagName === 'SELECT') ouvrirSelect(s);
     else if (s.type === 'time') ouvrirHeure(s);
     else ouvrirDuree(s);
