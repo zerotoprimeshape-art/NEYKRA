@@ -105,7 +105,7 @@
         if(suivant)suivant.focus({preventScroll:true});
       });
     }
-const TO={}, TS={}, nid=()=>Math.random().toString(36).slice(2,10);
+const TO={}, TS={}, IDA={}, nid=()=>Math.random().toString(36).slice(2,10);
     const ST=[['À faire','#60a5fa'],['En cours','#facc15'],['En suspens','#c084fc'],['Terminé','#4ade80']];
     const parseT=x=>{try{const a=JSON.parse(x.texte||'[]');return Array.isArray(a)?a.filter(t=>t&&typeof t.i==='string'&&ST[t.s]):[];}catch(e){return [];}};
     function todoCarte(x) {
@@ -128,13 +128,13 @@ const TO={}, TS={}, nid=()=>Math.random().toString(36).slice(2,10);
       const s=TS[id]||(TS[id]={});clearTimeout(s.t);s.t=setTimeout(()=>todoEnvoi(id),450);
     }
     async function todoEnvoi(id) {
-      const s=TS[id]||(TS[id]={});
+      id=IDA[id]||id;const s=TS[id]||(TS[id]={});
       if(s.en){s.pend=true;return;}
       const x=items.find(a=>a.id===id);if(!x)return;
       s.en=true;
       try{
         const resp=await apiOrg(api,espace,'sauver',{id:x.id,type:'todos',version:x.version,item:{titre:x.titre,texte:x.texte}});
-        const nx=items.find(a=>a.id===id);if(nx&&resp.item)nx.version=resp.item.version;
+        if(resp.item){x.version=resp.item.version;if(resp.item.id!==x.id){IDA[x.id]=resp.item.id;TS[resp.item.id]=s;x.id=resp.item.id;id=x.id;}}
       }catch(e){
         s.en=false;s.pend=false;
         if(e&&e.err==='CONFLIT'){charger(messages.CONFLIT);return;}
@@ -220,7 +220,7 @@ const TO={}, TS={}, nid=()=>Math.random().toString(36).slice(2,10);
       NTen=true;const val=x.texte||ZW;
       try{
         const resp=await apiOrg(api,espace,'sauver',{id:x.id,type:'notes',version:x.version,item:{titre:x.titre||'Bloc-notes',texte:val}});
-        const nx=items.find(a=>a.id===x.id);if(nx&&resp.item)nx.version=resp.item.version;
+        if(resp.item){x.version=resp.item.version;x.id=resp.item.id;}
         noteSt('Enregistré');
       }catch(e){
         if(e&&e.err==='CONFLIT'){NTen=false;charger(messages.CONFLIT);return;}
