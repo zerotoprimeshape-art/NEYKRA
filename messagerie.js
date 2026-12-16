@@ -100,10 +100,42 @@
   var ITEMS = []; try { ITEMS = JSON.parse(localStorage.getItem('nk_kn_cache') || '[]'); } catch (e) {}
   function lsj(c, d) { try { var x = JSON.parse(localStorage.getItem(c)); return x == null ? d : x; } catch (e) { return d; } }
   function lss(c, v) { try { localStorage.setItem(c, JSON.stringify(v)); } catch (e) {} }
-  function graine() { var g = lsj('nk_kn_seed', 0); if (!g) { g = 1 + Math.floor(Math.random() * 4294967294); lss('nk_kn_seed', g); } return g; }
+  /* ---------- État du Savoir conservé côté serveur (changement d'appareil) ---------- */
+  var PRET = false, SYNC_OK = false, tSync = null, ESC = function (s) { return String(s); };
+  function etatLocal() { return { vus: lsj('nk_kn_vus', []), jour: lsj('nk_kn_jour', null), rep: lsj('nk_kn_rep', {}), tr: lsj('nk_kn_try', {}), lus: lsj('nk_kn_lus', {}), seed: lsj('nk_kn_seed', 0) }; }
+  function sauveSrv() {
+    if (!API || !SYNC_OK) return;
+    clearTimeout(tSync);
+    tSync = setTimeout(function () { try { API({ a: 'kn_etat', op: 'sauver', etat: etatLocal() }).catch(function () {}); } catch (e) {} }, 700);
+  }
+  function lssS(c, v) { lss(c, v); sauveSrv(); }
+  function lireSrv(cb) {
+    var fait = false, fin = function () { if (!fait) { fait = true; cb(); } };
+    setTimeout(fin, 6000);
+    try {
+      API({ a: 'kn_etat', op: 'lire' }).then(function (j) {
+        var e = j && j.ok && j.etat;
+        if (e) {
+          var vide = !(e.vus && e.vus.length) && !e.seed;
+          if (vide) { SYNC_OK = true; if (lsj('nk_kn_vus', []).length || lsj('nk_kn_seed', 0)) sauveSrv(); }
+          else {
+            lss('nk_kn_vus', e.vus || []); if (e.jour) lss('nk_kn_jour', e.jour);
+            lss('nk_kn_rep', e.rep || {}); lss('nk_kn_try', e.tr || {}); lss('nk_kn_lus', e.lus || {});
+            if (e.seed) lss('nk_kn_seed', e.seed);
+            SYNC_OK = true;
+          }
+        }
+        fin();
+      }).catch(fin);
+    } catch (e) { fin(); }
+  }
+  function estLu(it) { return !!lsj('nk_kn_lus', {})[it.id] || lsj('nk_kn_rep', {})[it.id] != null; }
+  function marqueLu(id) { var l = lsj('nk_kn_lus', {}); if (!l[id]) { l[id] = 1; lssS('nk_kn_lus', l); } }
+  function titreKn(it) { return it.t || it.q || (it.p && it.p[0]) || ''; }
+  function graine() { var g = lsj('nk_kn_seed', 0); if (!g) { g = 1 + Math.floor(Math.random() * 4294967294); lssS('nk_kn_seed', g); } return g; }
   function rng(a) { return function () { a = (a + 0x6D2B79F5) | 0; var t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
   function contenuDuJour() {
-    if (!ITEMS.length) return null;
+    if (!ITEMS.length || !PRET) return null;
     var d = new Date(), k = jour(d), c = lsj('nk_kn_jour', null), i;
     if (c && c.k === k) { for (i = 0; i < ITEMS.length; i++) if (ITEMS[i].id === c.id) return ITEMS[i]; }
     var N = Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5), sem = Math.floor((N + 3) / 7), t = TYPES.slice(), r = rng(graine() + sem * 7919);
@@ -115,7 +147,7 @@
     if (!pool.length) { vus = []; pool = ITEMS.filter(function (x) { return x.type === type; }); }
     if (!pool.length) pool = ITEMS;
     var it = pool[Math.floor(rng(graine() + N)() * pool.length)];
-    vus.push(it.id); lss('nk_kn_vus', vus.slice(-400)); lss('nk_kn_jour', { k: k, id: it.id });
+    vus.push(it.id); lssS('nk_kn_vus', vus.slice(-400)); lssS('nk_kn_jour', { k: k, id: it.id });
     return it;
   }
   var DEJA = {};
@@ -147,13 +179,13 @@
   function carteKn(it, esc) {
     var ent = '<span style="font-size:12px;font-weight:700;letter-spacing:.04em;color:#6db0ff;text-transform:uppercase">' + (RUB[it.r] || '💡') + ' ' + esc(it.r) + (it.type === 'quiz' ? ' · mini-quiz' : it.type === 'citation' ? ' · mindset' : it.type === 'astuce' ? ' · astuce' : it.type === 'produit' ? (it.r === 'Nutrition' ? ' · complément' : ' · accessoire') : '') + '</span>';
     var st = 'margin-bottom:10px;border-color:#0770f9';
-    if (it.type === 'citation') return '<div class="card" style="' + st + '">' + ent + '<p style="margin:10px 0 0;font-size:20px;line-height:1.35;font-weight:700">' + (it.a ? '« ' : '') + esc(it.p[0]) + (it.a ? ' »' : '') + '</p>' + (it.a ? '<p style="margin:8px 0 0;font-weight:700">— ' + esc(it.a) + '</p>' : '') + (it.vo ? '<p class="notes" style="margin:4px 0 0;font-style:italic">' + esc(it.vo) + '</p>' : '') + (it.c ? '<p class="notes" style="margin:10px 0 0">' + esc(it.c) + '</p>' : '') + '</div>';
+    if (it.type === 'citation') return '<div class="card" style="' + st + '">' + ent + '<p style="margin:10px 0 0;font-size:20px;line-height:1.35;font-weight:700">' + (it.a ? '« ' : '') + esc(it.p[0]) + (it.a ? ' »' : '') + '</p>' + (it.a ? '<p style="margin:8px 0 0;font-weight:700">— ' + esc(it.a) + '</p>' : '') + (it.vo ? '<p class="notes" style="margin:4px 0 0;font-style:italic">' + esc(it.vo) + '</p>' : '') + (it.c ? '<p class="notes" style="margin:10px 0 0">' + esc(it.c) + '</p>' : '') + btnLu(it) + '</div>';
     if (it.type === 'quiz') {
       var rep = lsj('nk_kn_rep', {})[it.id];
       return '<div class="card" style="' + st + '" data-kn="' + esc(it.id) + '">' + ent + '<p style="margin:10px 0;font-weight:700">' + esc(it.q) + '</p>' +
         it.o.map(function (o, i) { return '<button class="s" data-qi="' + i + '" style="width:100%;margin-bottom:6px;text-align:left"' + (rep != null ? ' disabled' : '') + '>' + esc(o) + '</button>'; }).join('') + '<p class="notes" data-qe style="margin:8px 0 0"></p></div>';
     }
-    return '<details class="card" style="' + st + '"><summary style="list-style:none;cursor:pointer">' + ent + imgKn(it, esc) + '<div style="font-weight:700;font-size:17px;margin-top:6px">' + esc(it.t) + '</div><div class="notes" style="margin-top:4px">⏱ Lecture ' + (it.min || 1) + ' min · touche pour lire</div></summary>' +
+    return '<details class="card" data-kid="' + esc(it.id) + '" style="' + st + '"><summary style="list-style:none;cursor:pointer">' + ent + imgKn(it, esc) + '<div style="font-weight:700;font-size:17px;margin-top:6px">' + esc(it.t) + '</div><div class="notes" style="margin-top:4px">⏱ Lecture ' + (it.min || 1) + ' min · touche pour lire</div></summary>' +
       it.p.map(function (t) { return '<p style="margin:10px 0 0">' + esc(t) + '</p>'; }).join('') + achatKn(it, esc) + '</details>';
   }
   var AC2 = null;
@@ -192,12 +224,16 @@
     Array.prototype.forEach.call(bloc.querySelectorAll('[data-qi]'), function (b) {
       b.onclick = function () {
         var i = +b.dataset.qi;
-        if (i === it.ok || tent() != null) { var r = lsj('nk_kn_rep', {}); r[it.id] = i; lss('nk_kn_rep', r); fin(i); }
-        else { var t = lsj('nk_kn_try', {}); t[it.id] = i; lss('nk_kn_try', t); erreur1(i); sonQ('err'); }
+        if (i === it.ok || tent() != null) { var r = lsj('nk_kn_rep', {}); r[it.id] = i; lssS('nk_kn_rep', r); fin(i); }
+        else { var t = lsj('nk_kn_try', {}); t[it.id] = i; lssS('nk_kn_try', t); erreur1(i); sonQ('err'); }
       };
     });
   }
   function chargerKn(api) {
+    if (!api) return;
+    lireSrv(function () { PRET = true; chargerItems(api); badge(); });
+  }
+  function chargerItems(api) {
     if (!api) return;
     var p1 = fetch('connaissances.json?v=k2', { cache: 'no-store' }).then(function (r) { return r.json(); });
     var p2 = api({ a: 'kn_public' }).then(function (j) { return j.d || {}; }).catch(function () { return null; });
@@ -218,6 +254,47 @@
     }).catch(function () {});
   }
 
+  function btnLu(it) {
+    return lsj('nk_kn_lus', {})[it.id] ? '<p class="notes" style="margin:10px 0 0">✓ Rangée dans la bibliothèque</p>'
+      : '<button type="button" class="s" data-lu="' + it.id + '" style="margin-top:10px;min-height:44px">✓ Lu, ranger dans la bibliothèque</button>';
+  }
+  function itemParId(id) { for (var i = 0; i < ITEMS.length; i++) if (ITEMS[i].id === id) return ITEMS[i]; return null; }
+  function knJour(it, esc) {
+    if (!estLu(it)) return carteKn(it, esc);
+    return '<div data-wrap="' + esc(it.id) + '"><div class="card" style="margin-bottom:10px;border-color:#0770f9"><p class="notes" style="margin:0 0 8px">✅ Fiche du jour lue : elle est rangée dans la bibliothèque.</p>' +
+      '<button type="button" class="s" data-relire="' + esc(it.id) + '" style="min-height:44px">📖 Relire la fiche savoir d’aujourd’hui</button></div></div>';
+  }
+  /* Fiches déjà montrées au client (hors fiche du jour pas encore lue), triées par rubrique puis par titre. */
+  function bibItems() {
+    var vu = lsj('nk_kn_vus', []), j = lsj('nk_kn_jour', null), tid = j && j.k === jour(new Date()) ? j.id : null, out = [];
+    ITEMS.forEach(function (it) { if (vu.indexOf(it.id) < 0) return; if (it.id === tid && !estLu(it)) return; out.push(it); });
+    out.sort(function (a, b) { return String(a.r || '').localeCompare(String(b.r || ''), 'fr') || titreKn(a).localeCompare(titreKn(b), 'fr'); });
+    return out;
+  }
+  function majBibBtn(v) { var b = v.querySelector('#kn-bib-btn'); if (b) b.textContent = '📚 Bibliothèque des fiches de savoir (' + bibItems().length + ')'; }
+  function rendreBib(v, rub) {
+    var box = v.querySelector('#kn-bib'); if (!box) return;
+    var l = bibItems(), rs = [], esc = ESC;
+    l.forEach(function (x) { if (rs.indexOf(x.r) < 0) rs.push(x.r); });
+    var f = rub ? l.filter(function (x) { return x.r === rub; }) : l;
+    var chip = function (r, txt) { var on = (rub || '') === r; return '<button type="button" class="s" data-bib-r="' + esc(r) + '" style="min-height:40px;padding:6px 12px;' + (on ? 'border-color:#0770f9;background:rgba(7,112,249,.22);font-weight:800' : '') + '">' + txt + '</button>'; };
+    var h = '';
+    if (l.length) h += '<div style="display:flex;flex-wrap:wrap;gap:6px;margin:10px 0">' + chip('', 'Toutes (' + l.length + ')') + rs.map(function (r) { return chip(r, (RUB[r] || '💡') + ' ' + esc(r)); }).join('') + '</div>';
+    h += f.length ? f.map(function (x) { return '<div data-wrap="' + esc(x.id) + '">' + carteKn(x, esc) + '</div>'; }).join('') : '<p class="notes">Aucune fiche pour l’instant. Celles que tu lis ou auxquelles tu réponds se rangent ici.</p>';
+    box.innerHTML = h;
+    f.forEach(function (x) { if (x.type === 'quiz') { var w = box.querySelector('[data-wrap="' + x.id + '"]'); if (w) brancherQuiz(w, x); } });
+  }
+  function brancherBib(v) {
+    if (v.__kn) return; v.__kn = 1;
+    v.addEventListener('toggle', function (e) { var d = e.target; if (d && d.dataset && d.dataset.kid && d.open) { marqueLu(d.dataset.kid); majBibBtn(v); } }, true);
+    v.addEventListener('click', function (e) {
+      var t = e.target.closest ? e.target.closest('[data-lu],[data-bib-r],#kn-bib-btn,[data-relire]') : null; if (!t) return;
+      if (t.dataset.lu) { marqueLu(t.dataset.lu); t.outerHTML = '<p class="notes" style="margin:10px 0 0">✓ Rangée dans la bibliothèque</p>'; majBibBtn(v); }
+      else if (t.id === 'kn-bib-btn') { var b = v.querySelector('#kn-bib'); if (b.style.display === 'none') { b.style.display = 'block'; rendreBib(v, ''); } else b.style.display = 'none'; }
+      else if (t.hasAttribute('data-bib-r')) rendreBib(v, t.dataset.bibR);
+      else if (t.hasAttribute('data-relire')) { var it = itemParId(t.dataset.relire), w = t.closest('[data-wrap]'); if (it && w) { w.innerHTML = carteKn(it, ESC); brancherQuiz(w, it); } }
+    });
+  }
   function badge() {
     var bt = document.querySelector('#tabs [data-t="messages"]'); if (!bt) return;
     var v = vus(), n = messages().filter(function (x) { return v.indexOf(x.id) < 0; }).length, b = bt.querySelector('.bulle');
@@ -231,9 +308,10 @@
   }
 
   window.rendreMessagerie = function (v, api, esc, navigation) {
-    if (api && !API) { API = api; chargerKn(api); }
+    ESC = esc; if (api && !API) { API = api; chargerKn(api); }
     var ms = messages(), h = '<h1>💬 Messages</h1>';
-    h += ms.length ? '<h2>Aujourd’hui</h2>' + ms.map(function (x) { if (x.kn) return carteKn(x.kn, esc); return '<div class="card" style="margin-bottom:10px"><b>' + esc(x.t) + '</b><p class="notes" style="margin:6px 0 0">' + esc(x.x) + '</p>' + (x.bilan ? boutonOnglet('bilan','Accéder à mon bilan') : '') + '</div>'; }).join('') : '<p class="notes">Aucun nouveau message.</p>';
+    h += ms.length ? '<h2>Aujourd’hui</h2>' + ms.map(function (x) { if (x.kn) return knJour(x.kn, esc); return '<div class="card" style="margin-bottom:10px"><b>' + esc(x.t) + '</b><p class="notes" style="margin:6px 0 0">' + esc(x.x) + '</p>' + (x.bilan ? boutonOnglet('bilan','Accéder à mon bilan') : '') + '</div>'; }).join('') : '<p class="notes">Aucun nouveau message.</p>';
+    h += '<button type="button" class="s" id="kn-bib-btn" style="width:100%;min-height:48px;margin:6px 0 4px;text-align:left">📚 Bibliothèque des fiches de savoir (' + bibItems().length + ')</button><div id="kn-bib" style="display:none"></div>';
     h += '<h2 style="margin-top:18px">Rappels essentiels</h2>';
     var video = navigation && /^[A-Za-z0-9_-]{11}$/.test(navigation.videoBilan || '') ? navigation.videoBilan : '';
     v.innerHTML = h + '<div class="msg-rappels">'+rappels(video)+'</div>';
@@ -248,6 +326,7 @@
     try { var u = vus(); ms.forEach(function (x) { if (u.indexOf(x.id) < 0) u.push(x.id); }); localStorage.setItem(CLE, JSON.stringify(u.slice(-60))); } catch (e) {}
     brancherQuiz(v, (ms.filter(function (x) { return x.kn; })[0] || {}).kn);
     try { if (window.NK_SUCCES && ms.some(function (x) { return x.kn; })) window.NK_SUCCES.savoirLu(); } catch (e) {}
+    brancherBib(v);
     badge();
   };
 
