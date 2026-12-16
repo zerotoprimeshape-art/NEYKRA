@@ -173,7 +173,7 @@
     var l = (it.lk || []).filter(function (x) { return x && /^https?:\/\//.test(x.u || ''); });
     if (!l.length) return '';
     return '<div style="margin-top:12px">' + l.map(function (x) {
-      return '<a class="s" href="' + esc(x.u) + '" target="_blank" rel="noopener noreferrer" style="display:inline-block;margin:0 8px 8px 0;padding:10px 14px;text-decoration:none">🛒 ' + esc(x.l || 'Acheter') + '</a>';
+      return '<a class="s" href="' + esc(x.u) + '" target="_blank" rel="noopener noreferrer" style="display:inline-block;margin:0 8px 8px 0;padding:10px 14px;text-decoration:underline;font-weight:800;color:#a3e635">🛒 ' + esc(x.l || 'Acheter') + '</a>';
     }).join('') + '<p class="notes" style="margin:2px 0 0">NEYKRA ne touche aucune commission sur ces liens : ils sont là pour t’aider à bien choisir.</p></div>';
   }
   function carteKn(it, esc) {
