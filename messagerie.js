@@ -69,7 +69,7 @@
   var style = document.createElement('style');
   style.textContent = '.msg-rappels summary{font-weight:700;font-size:16px;cursor:pointer}.msg-rappels ol{padding-left:22px}.msg-rappels li{margin:8px 0}.msg-rappels select{display:block;width:100%;min-height:44px;margin-top:6px;color:var(--txt);background:var(--card2);font-size:16px}.msg-photo-astuce{background:#1d344c;color:#f2f7fc;padding:10px 12px;border-radius:9px}.msg-photo-astuce strong{color:#b4dcff;font-weight:800}'+
     '#vue[data-tab="messages"] details.card{--mc:#4d9bff;border-left:0;background:linear-gradient(180deg,var(--mc),color-mix(in srgb,var(--mc) 15%,transparent)) left/6px 100% no-repeat,linear-gradient(135deg,color-mix(in srgb,var(--mc) 16%,var(--card)),var(--card) 65%);padding-left:20px;box-shadow:0 0 14px color-mix(in srgb,var(--mc) 18%,transparent)}#vue[data-tab="messages"] details.card>summary{color:color-mix(in srgb,var(--mc) 40%,#fff);font-weight:800}#vue[data-tab="messages"] details.card:nth-of-type(5n+2){--mc:#a78bfa}#vue[data-tab="messages"] details.card:nth-of-type(5n+3){--mc:#fb923c}#vue[data-tab="messages"] details.card:nth-of-type(5n+4){--mc:#facc15}#vue[data-tab="messages"] details.card:nth-of-type(5n+5){--mc:#4ade80}'+
-    '';
+    '#vue[data-tab="messages"] #kn-bib-btn{--mc:#2dd4bf;display:flex;align-items:center;gap:10px;border:1px solid color-mix(in srgb,var(--mc) 35%,var(--line));border-radius:14px;background:linear-gradient(180deg,var(--mc),color-mix(in srgb,var(--mc) 15%,transparent)) left/6px 100% no-repeat,linear-gradient(135deg,color-mix(in srgb,var(--mc) 16%,var(--card)),var(--card) 65%);padding-left:20px;box-shadow:0 0 14px color-mix(in srgb,var(--mc) 18%,transparent);color:color-mix(in srgb,var(--mc) 40%,#fff);font-weight:800}#vue[data-tab="messages"] #kn-bib-btn::before{content:"▶";color:var(--mc);font-size:14px}#vue[data-tab="messages"] #kn-bib-btn[aria-expanded="true"]::before{content:"▼"}';
   document.head.appendChild(style);
 
   function vus() { try { return JSON.parse(localStorage.getItem(CLE) || '[]'); } catch (e) { return []; } }
@@ -290,7 +290,7 @@
     v.addEventListener('click', function (e) {
       var t = e.target.closest ? e.target.closest('[data-lu],[data-bib-r],#kn-bib-btn,[data-relire]') : null; if (!t) return;
       if (t.dataset.lu) { marqueLu(t.dataset.lu); t.outerHTML = '<p class="notes" style="margin:10px 0 0">✓ Rangée dans la bibliothèque</p>'; majBibBtn(v); }
-      else if (t.id === 'kn-bib-btn') { var b = v.querySelector('#kn-bib'); if (b.style.display === 'none') { b.style.display = 'block'; rendreBib(v, ''); } else b.style.display = 'none'; }
+      else if (t.id === 'kn-bib-btn') { var b = v.querySelector('#kn-bib'); if (b.style.display === 'none') { b.style.display = 'block'; rendreBib(v, ''); } else b.style.display = 'none'; t.setAttribute('aria-expanded', b.style.display === 'block' ? 'true' : 'false'); }
       else if (t.hasAttribute('data-bib-r')) rendreBib(v, t.dataset.bibR);
       else if (t.hasAttribute('data-relire')) { var it = itemParId(t.dataset.relire), w = t.closest('[data-wrap]'); if (it && w) { w.innerHTML = carteKn(it, ESC); brancherQuiz(w, it); } }
     });
