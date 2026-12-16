@@ -147,8 +147,20 @@
       b.setAttribute('aria-label', m ? 'Activer les sons' : 'Couper les sons');
       b.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z"/>' + (m ? '<path d="M22 9l-6 6M16 9l6 6"/>' : '<path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/>') + '</svg>';
     }
-    b.onclick = function (e) { e.stopPropagation(); try { localStorage.setItem('nk_son', on() ? '0' : '1'); } catch (x) {} dessiner(); if (on()) jouer('caseOn', true); };
+    b.onclick = function (e) {
+      e.stopPropagation();
+      if (!ouvert) { try { localStorage.setItem('nk_son', '1'); } catch (x) {} debloquer(); dessiner(); b.classList.remove('nkp'); return; }
+      try { localStorage.setItem('nk_son', on() ? '0' : '1'); } catch (x) {} dessiner(); if (on()) jouer('caseOn', true);
+    };
     dessiner(); document.body.appendChild(b);
+    /* Pendant l'ouverture : le bouton pulse pour inviter à activer le son (indispensable sur iPhone). */
+    var sp = document.createElement('style');
+    sp.textContent = '@keyframes nkPu{0%,100%{transform:scale(1);box-shadow:0 0 0 0 rgba(7,112,249,.6)}50%{transform:scale(1.16);box-shadow:0 0 0 10px rgba(7,112,249,0)}}#nk-snd.nkp{animation:nkPu 1.4s ease-in-out infinite;opacity:1!important;border-color:#0770F9!important;z-index:100000!important}';
+    document.head.appendChild(sp);
+    if (document.getElementById('nk-splash') && !ouvert) {
+      b.classList.add('nkp');
+      var iv = setInterval(function () { if (!document.getElementById('nk-splash')) { b.classList.remove('nkp'); clearInterval(iv); } }, 400);
+    }
   }
   bouton();
   window.NK_SON = { jouer: function (n) { jouer(n, true); }, boucle: boucle };
