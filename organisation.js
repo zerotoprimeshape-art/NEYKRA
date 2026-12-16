@@ -4,7 +4,7 @@
   const rubriques = {
     taches: {nom:'Tâches', ajout:'Ajouter une tâche', vide:'Aucune tâche.', champ:'Intitulé', statut:['À faire','Terminée']},
     notes: {nom:'Notes', ajout:'Ajouter une note', vide:'Aucune note.'},
-    achats: {nom:'Réapprovisionnement', ajout:'Ajouter un produit', vide:'Aucun produit.', champ:'Produit', statut:['À acheter','Acheté']},
+    achats: {nom:'Ma liste d’achat', ajout:'Ajouter un produit', vide:'Aucun produit.', champ:'Produit', statut:['À acheter','Acheté']},
     prepa: {nom:'Préparation', ajout:'Ajouter une tâche de préparation', vide:'Aucune tâche de préparation.', champ:'Intitulé', statut:['À faire','Terminée']},
     sac: {nom:'À emporter', ajout:'Ajouter une affaire', vide:'Aucune affaire à emporter.', champ:'Affaire à emporter', statut:['À préparer','Prêt']},
     inscriptions: {nom:'Inscriptions', ajout:'Ajouter une inscription', vide:'Aucune inscription.', champ:'Épreuve ou inscription', statut:['À faire','Inscription faite']},
@@ -39,6 +39,9 @@
     racine.className='org';
     v.replaceChildren(racine);
     let espace='general', type='taches', items=[], active=false, attente=true, chargee=false, message='', revision=0, occupation=false;
+    const lsj=(k,d)=>{try{const x=JSON.parse(localStorage.getItem(k));return x==null?d:x;}catch(e){return d;}};
+    const lss=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}};
+    let A=lsj('nk_achat',{c:{},q:{}}), sousAchat=lsj('nk_achat_sub','comp'), SD=lsj('nk_achat_supp',null), AC=lsj('nk_achat_acc',null), achLance=false;
     const filtre = () => items.filter(x=>x.type===type).sort((a,b)=>
       Number(!!a.fait)-Number(!!b.fait) || (a.date||'9999').localeCompare(b.date||'9999'));
 
@@ -54,8 +57,8 @@
         vues+'<p class="lib" role="status">'+esc(message || (attente?'Chargement…':''))+'</p>'+
         (chargee ? '<div class="org-categories" aria-label="Rubriques">'+categories+'</div><h2 style="color:'+couleurs[type]+'">'+emojis[type]+' '+r.nom+'</h2>'+
         (type==='depenses'&&liste.length?budget(liste):'')+
-        '<button class="p org-ajouter" type="button" data-ajout'+(attente||occupation?' disabled':'')+'>＋ '+r.ajout+'</button>'+
-        (liste.length ? '<div class="org-liste">'+liste.map(carte).join('')+'</div>' : '<p class="lib">'+r.vide+'</p>') : '');
+        (type==='achats'?achatHtml():'')+((type==='achats'&&sousAchat!=='autres')?'':'<button class="p org-ajouter" type="button" data-ajout'+(attente||occupation?' disabled':'')+'>＋ '+r.ajout+'</button>'+
+        (liste.length ? '<div class="org-liste">'+liste.map(carte).join('')+'</div>' : '<p class="lib">'+r.vide+'</p>')) : '');
       racine.querySelector('[data-actualiser]').onclick=charger;
       racine.querySelectorAll('[data-espace]').forEach(b=>b.onclick=()=>{
         if(occupation||b.dataset.espace===espace)return;
@@ -65,6 +68,7 @@
         if(occupation)return;
         type=b.dataset.categorie;message='';dessiner();
       });
+      lierAchat();
       const ajout=racine.querySelector('[data-ajout]');
       if(ajout)ajout.onclick=()=>editeur(null);
       racine.querySelectorAll('[data-modifier]').forEach(b=>b.onclick=()=>editeur(items.find(x=>x.id===b.dataset.modifier)));
@@ -81,6 +85,49 @@
         const suivant=racine.querySelector('[data-cocher="'+x.id+'"]');
         if(suivant)suivant.focus({preventScroll:true});
       });
+    }
+    function achatListe() {
+      if(sousAchat==='comp'){const r=[];(SD&&SD.groupes||[]).forEach(g=>(g.items||[]).forEach(it=>{if(/SUSPENS/i.test(it.s||''))return;const m=/^(.*?)\s*\((.*)\)\s*$/.exec(it.n||'');r.push({id:'s:'+(it.n||''),nom:m?m[1]:(it.n||''),unite:m?m[2]:'',d:'',q:it.q||'',l:it.l||''});}));return r;}
+      return (AC||[]).map(x=>({id:'a:'+x.id,nom:x.t,unite:'',d:(x.p&&x.p[0])||'',q:'1',l:(x.lk&&x.lk[0]&&x.lk[0].u)||''}));
+    }
+    function ligneA(x,col) {
+      const q=A.q[x.id]!=null?A.q[x.id]:x.q, d=x.d?x.d.slice(0,110)+(x.d.length>110?'…':''):'';
+      return '<div class="ach-l'+(A.c[x.id]?' on':'')+'" style="--c:'+col+'"><label class="ach-c"><input type="checkbox" data-ach="'+esc(x.id)+'"'+(A.c[x.id]?' checked':'')+'><span class="ach-n"><b>'+esc(x.nom)+'</b>'+(x.unite?'<small>'+esc(x.unite)+'</small>':'')+(d?'<small>'+esc(d)+'</small>':'')+'</span></label>'+
+        '<input class="ach-q" type="text" inputmode="text" data-achq="'+esc(x.id)+'" aria-label="Quantité" value="'+esc(q)+'" placeholder="Qté">'+
+        (/^https:\/\//i.test(x.l)?'<a class="ach-a" href="'+esc(x.l)+'" target="_blank" rel="noopener noreferrer">Acheter</a>':'')+'</div>';
+    }
+    function achatZone() {
+      const comp=sousAchat==='comp', col=comp?'#a3e635':'#38bdf8';
+      const tabs='<div class="ach-st">'+[['comp','💊 Compléments'],['acc','🎒 Accessoires'],['autres','📝 Autres']].map(t=>'<button class="s" type="button" data-asub="'+t[0]+'" aria-pressed="'+(sousAchat===t[0])+'">'+t[1]+'</button>').join('')+'</div>';
+      if(sousAchat==='autres')return tabs;
+      const l=achatListe(), pris=l.filter(x=>A.c[x.id]);
+      const recap='<div class="card ach-r" style="--c:'+col+'"><b>🛒 À acheter · '+pris.length+'</b>'+(pris.length?'<ul>'+pris.map(x=>'<li>'+esc(x.nom)+' <em>× '+esc(A.q[x.id]!=null?A.q[x.id]:x.q)+'</em></li>').join('')+'</ul>':'<p class="lib">Coche ce que tu veux acheter.</p>')+'</div>';
+      const vide=!l.length?'<p class="lib">'+(comp?(SD?'Ton coach n’a pas encore renseigné de compléments.':'Chargement…'):(AC?'Aucun accessoire.':'Chargement…'))+'</p>':'';
+      return tabs+recap+vide+l.map(x=>ligneA(x,col)).join('');
+    }
+    function achatHtml() {
+      if(!achLance){achLance=true;chargerAchat();}
+      return '<div id="ach">'+achatZone()+'</div>';
+    }
+    function majAchat(){const z=racine.querySelector('#ach');if(!z||type!=='achats')return;z.innerHTML=achatZone();lierAchat();}
+    function lierAchat() {
+      racine.querySelectorAll('[data-asub]').forEach(b=>b.onclick=()=>{sousAchat=b.dataset.asub;lss('nk_achat_sub',sousAchat);dessiner();});
+      racine.querySelectorAll('[data-ach]').forEach(c=>c.onchange=()=>{A.c[c.dataset.ach]=c.checked;lss('nk_achat',A);if(c.checked)animAchat(sousAchat);majAchat();});
+      racine.querySelectorAll('[data-achq]').forEach(i=>i.onchange=()=>{A.q[i.dataset.achq]=i.value.trim();lss('nk_achat',A);majAchat();});
+    }
+    async function chargerAchat() {
+      try{const j=await api({a:'supplementation'});if(j&&j.groupes){SD=j;lss('nk_achat_supp',j);}}catch(e){}
+      try{const r=await fetch('connaissances.json');const k=await r.json();const arr=Array.isArray(k)?k:(k.items||[]);AC=arr.filter(x=>x.type==='produit'&&x.r==='Matériel');lss('nk_achat_acc',AC);}catch(e){}
+      majAchat();
+    }
+    function animAchat(t) {
+      const o=document.createElement('div');o.className='ach-an';
+      o.innerHTML=t==='comp'
+        ? '<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M18 50 L50 38 L82 50 L50 62Z" fill="#5a3d16"/><rect class="ach-it" x="40" y="0" width="20" height="30" rx="5" fill="#a3e635"/><path d="M18 50 L50 62 L50 94 L18 80Z" fill="#c8964f"/><path d="M82 50 L50 62 L50 94 L82 80Z" fill="#a97a38"/><path d="M50 62 V94" stroke="#7a521b" stroke-width="3"/></svg>'
+        : '<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M34 44 q0-20 16-20 t16 20" fill="none" stroke="#38bdf8" stroke-width="4"/><rect class="ach-it" x="40" y="0" width="20" height="30" rx="5" fill="#fbbf24"/><rect x="14" y="46" width="72" height="42" rx="14" fill="#1f2937" stroke="#38bdf8" stroke-width="3"/><path d="M14 62 H86" stroke="#38bdf8" stroke-width="3"/></svg>';
+      document.body.append(o);
+      try{if(window.NK_SON){window.NK_SON.jouer('caseOn');setTimeout(()=>window.NK_SON.jouer('impact'),480);}}catch(e){}
+      setTimeout(()=>o.remove(),1700);
     }
     function budget(liste) {
       const t=liste.reduce((a,x)=>[a[0]+x.montant,a[1]+x.paye],[0,0]);
@@ -220,6 +267,10 @@
     '.org-dialogue{box-sizing:border-box;width:min(100%,520px);max-width:100%;margin:auto auto 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom));max-height:90dvh;overflow:auto;background:var(--card);color:var(--txt);border:1px solid var(--line);border-radius:18px 18px 0 0}.org-dialogue::backdrop{background:#000a}.org-dialogue label{display:block;margin:10px 0}.org-dialogue input:not([type=checkbox]),.org-dialogue textarea{box-sizing:border-box;width:100%;min-height:44px;margin-top:4px;padding:8px 10px;font-size:16px;color-scheme:dark}'+
     '.org-vues,.org-categories{flex-direction:column;flex-wrap:nowrap}.org-vues button,.org-categories button{width:100%;flex:none;text-align:left;font-weight:700}.org-budget{grid-template-columns:1fr}.org-budget>div{display:flex;justify-content:space-between;align-items:baseline;gap:12px}'+
     '.org-categories button{border-left:5px solid var(--c)}.org-categories button[aria-pressed=true]{background:var(--slate);background:color-mix(in srgb,var(--c) 20%,var(--slate));border-color:var(--c);color:var(--txt)}.org-item{border-left:5px solid var(--c)}'+
+    '.ach-st{display:flex;gap:6px;margin:10px 0}.ach-st button{flex:1;min-height:44px;font-weight:700;padding:6px 4px}.ach-st button[aria-pressed=true]{box-shadow:0 0 0 2px #0770F9}.ach-r{border-left:6px solid var(--c);margin:8px 0;background:linear-gradient(135deg,color-mix(in srgb,var(--c) 16%,var(--card)),var(--card) 65%)}.ach-r ul{margin:8px 0 0;padding-left:20px}.ach-r em{color:var(--c);font-style:normal;font-weight:800}'+
+    '.ach-l{display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-left:5px solid var(--c);border-radius:12px;padding:10px 12px;margin:8px 0;background:var(--card)}.ach-l.on{background:linear-gradient(135deg,color-mix(in srgb,var(--c) 18%,var(--card)),var(--card) 70%);border-color:var(--c)}.ach-c{display:flex;align-items:center;gap:12px;flex:1;min-width:0;margin:0}.ach-c input{width:26px!important;height:26px;min-height:0!important;flex:none;accent-color:var(--c)}.ach-n{display:flex;flex-direction:column;min-width:0}.ach-n b{font-size:16px;overflow-wrap:anywhere}.ach-n small{color:var(--mut);font-size:12px;line-height:1.3;margin-top:2px}'+
+    '.ach-q{width:64px!important;min-height:44px;text-align:center;font-size:16px;font-weight:800;box-sizing:border-box;padding:4px!important;background:transparent;border:1px solid var(--line);border-radius:10px;color:var(--txt)}.ach-a{font-weight:800;color:var(--c);white-space:nowrap}'+
+    '.ach-an{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 130px);width:130px;margin-left:-65px;z-index:99980;pointer-events:none;animation:achIn 1.6s ease both}@keyframes achIn{0%{opacity:0;transform:translateY(20px) scale(.8)}15%{opacity:1;transform:none}80%{opacity:1}100%{opacity:0;transform:translateY(-12px)}}.ach-it{animation:achD .7s .25s cubic-bezier(.5,0,.8,.6) both}@keyframes achD{from{transform:translateY(-8px)}to{transform:translateY(54px)}}'+
     '.org-categories button{background:linear-gradient(90deg,color-mix(in srgb,var(--c) 22%,var(--slate)),var(--slate) 70%);border-color:color-mix(in srgb,var(--c) 45%,transparent);font-size:16px}.org-categories button[aria-pressed=true]{box-shadow:0 0 0 2px var(--c),0 0 18px color-mix(in srgb,var(--c) 45%,transparent)}'+
     '.org-vues button:first-child{border-left:5px solid #0770F9}.org-vues button:last-child{border-left:5px solid #f59e0b}.org-vues button[aria-pressed=true]{box-shadow:0 0 0 2px var(--acc)}'+
     '.org h2{padding-bottom:6px;border-bottom:2px solid currentColor}.org-item{background:linear-gradient(135deg,color-mix(in srgb,var(--c) 16%,var(--card)),var(--card) 65%);box-shadow:0 0 14px color-mix(in srgb,var(--c) 18%,transparent)}.org-item h3{color:color-mix(in srgb,var(--c) 40%,#fff)}.org-case input{accent-color:var(--c)}.org-ajouter{background:var(--c,#0770F9);color:#0b0c0d;border-color:transparent;font-weight:800}';
