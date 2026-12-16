@@ -30,7 +30,7 @@
     ajout: function () { ton(523, 0, 0.1, 'triangle', 0.16); ton(784, 0.08, 0.24, 'triangle', 0.16); },
     valide: function () { ton(523, 0, 0.12, 'triangle', 0.15); ton(659, 0.09, 0.12, 'triangle', 0.15); ton(784, 0.18, 0.14, 'triangle', 0.15); ton(1047, 0.28, 0.5, 'sine', 0.17); },
     photo: function () { bruit(0, 0.035, 3600, 0.55); ton(1800, 0, 0.02, 'square', 0.05); bruit(0.075, 0.07, 2200, 0.45); ton(1100, 0.075, 0.03, 'square', 0.04); },
-    glou: function () { var k, r; for (k = 0; k < 3; k++) { r = 1 + Math.random() * 0.12; ton((250 + k * 45) * r, k * 0.115, 0.11, 'sine', 0.22, (600 + k * 50) * r); } },
+    glou: function () { var k, r; for (k = 0; k < 3; k++) { r = 1 + Math.random() * 0.12; ton((250 + k * 45) * r, k * 0.115, 0.11, 'sine', 0.22, (600 + k * 50) * r); } for (k = 0; k < 5; k++) ton(700 + k * 130, 0.12 + k * 0.17, 0.05, 'sine', 0.1); ton(1175, 0.98, 0.3, 'sine', 0.15); ton(1568, 1.03, 0.4, 'sine', 0.1); },
     molette: function () { var t = 0, dt = 0.07, i; for (i = 0; i < 14; i++) { bruit(t, 0.014, 4200, 0.22); ton(1300 + i * 28, t, 0.022, 'square', 0.035); t += dt; dt = Math.max(0.034, dt * 0.93); } },
     syncOk: function () { ton(660, 0, 0.12, 'sine', 0.14); ton(990, 0.1, 0.32, 'sine', 0.14); },
     err: function () { ton(392, 0, 0.16, 'triangle', 0.14); ton(294, 0.15, 0.32, 'triangle', 0.14); },
@@ -80,6 +80,25 @@
     if (n) jouer(n, true);
   }, true);
 
+  /* Hydratation : jauge ronde qui monte de 0 à 0,5 L */
+  function animEau(t) {
+    try {
+      var r = t.getBoundingClientRect(), d = 84, o = document.createElement('div'), C = 2 * Math.PI * 36;
+      var x = Math.max(8, Math.min(innerWidth - d - 8, r.left + r.width / 2 - d / 2)), y = Math.max(8, r.top - d - 6);
+      o.style.cssText = 'position:fixed;z-index:99998;pointer-events:none;width:' + d + 'px;height:' + d + 'px;left:' + x + 'px;top:' + y + 'px;border-radius:50%;background:rgba(11,12,13,.94);box-shadow:0 0 22px rgba(7,112,249,.55);transition:opacity .35s,transform .35s;transform:scale(.7);opacity:0;font:700 22px/1 system-ui,sans-serif;color:#fff;display:flex;align-items:center;justify-content:center;flex-direction:column';
+      o.innerHTML = '<svg viewBox="0 0 84 84" style="position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg)"><circle cx="42" cy="42" r="36" fill="none" stroke="rgba(255,255,255,.14)" stroke-width="5"/><circle class="nk-ar" cx="42" cy="42" r="36" fill="none" stroke="#0770F9" stroke-width="5" stroke-linecap="round" stroke-dasharray="' + C + '" stroke-dashoffset="' + C + '"/></svg><span class="nk-an" style="position:relative">0,0</span><small style="position:relative;font:600 10px/1 system-ui,sans-serif;color:#0770F9;margin-top:3px">LITRE</small>';
+      document.body.appendChild(o);
+      var ar = o.querySelector('.nk-ar'), an = o.querySelector('.nk-an'), t0 = performance.now(), D = 950;
+      requestAnimationFrame(function () { o.style.opacity = 1; o.style.transform = 'scale(1)'; });
+      (function pas(n) {
+        var p = Math.min(1, (n - t0) / D), e = 1 - Math.pow(1 - p, 2);
+        ar.setAttribute('stroke-dashoffset', C * (1 - e)); an.textContent = (0.5 * e).toFixed(1).replace('.', ',');
+        if (p < 1) requestAnimationFrame(pas);
+        else { an.textContent = '0,5'; o.style.boxShadow = '0 0 30px rgba(7,112,249,.95)'; setTimeout(function () { o.style.opacity = 0; o.style.transform = 'scale(.85)'; setTimeout(function () { o.remove(); }, 380); }, 450); }
+      })(t0);
+    } catch (e) {}
+  }
+
   /* Cases à cocher et photos */
   document.addEventListener('change', function (ev) {
     var t = ev.target; if (!t || !t.tagName) return;
@@ -92,7 +111,7 @@
     if (!lab && t.id) { var l = document.querySelector('label[for="' + t.id + '"]'); if (l) lab = l.textContent || ''; }
     if (!lab && t.closest('label')) lab = t.closest('label').textContent || '';
     if (t.id === 'rp-validation') { if (t.checked) jouer('valide', true); return; }
-    if (/hydrat|\beau\b|boisson|0,5 ?l/i.test(lab)) { if (t.checked) jouer('glou', true); else jouer('caseOff', true); return; }
+    if (/hydrat|\beau\b|boisson|0,5 ?l/i.test(lab)) { if (t.checked) { jouer('glou', true); animEau(t); } else jouer('caseOff', true); return; }
     jouer(t.checked ? 'caseOn' : 'caseOff', true);
   }, true);
 
