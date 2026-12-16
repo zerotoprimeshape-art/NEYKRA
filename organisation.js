@@ -112,10 +112,26 @@
     function majAchat(){const z=racine.querySelector('#ach');if(!z||type!=='achats')return;z.innerHTML=achatZone();lierAchat();}
     function lierAchat() {
       racine.querySelectorAll('[data-asub]').forEach(b=>b.onclick=()=>{sousAchat=b.dataset.asub;lss('nk_achat_sub',sousAchat);dessiner();});
-      racine.querySelectorAll('[data-ach]').forEach(c=>c.onchange=()=>{A.c[c.dataset.ach]=c.checked;lss('nk_achat',A);if(c.checked)animAchat(sousAchat);majAchat();});
-      racine.querySelectorAll('[data-achq]').forEach(i=>i.onchange=()=>{A.q[i.dataset.achq]=i.value.trim();lss('nk_achat',A);majAchat();});
+      racine.querySelectorAll('[data-ach]').forEach(c=>c.onchange=()=>{A.c[c.dataset.ach]=c.checked;lss('nk_achat',A);sauveAchat();if(c.checked)animAchat(sousAchat);majAchat();});
+      racine.querySelectorAll('[data-achq]').forEach(i=>i.onchange=()=>{A.q[i.dataset.achq]=i.value.trim();lss('nk_achat',A);sauveAchat();majAchat();});
+    }
+    let achTim=null;
+    function sauveAchat(){clearTimeout(achTim);achTim=setTimeout(()=>{api({a:'achat_etat',op:'sauver',etat:{c:A.c,q:A.q}}).catch(()=>{});},600);}
+    async function lireAchatServeur(){
+      try{
+        const j=await api({a:'achat_etat',op:'lire'});
+        if(!j||!j.ok||!j.etat)return;
+        const sc=j.etat.c||{}, sq=j.etat.q||{};
+        if(!Object.keys(sc).length&&!Object.keys(sq).length){
+          if(Object.keys(A.c).some(k=>A.c[k])||Object.keys(A.q).some(k=>A.q[k]))sauveAchat();
+          return;
+        }
+        const q={};Object.keys(sq).forEach(k=>{if(sq[k])q[k]=String(sq[k]);});
+        A={c:sc,q:q};lss('nk_achat',A);
+      }catch(e){}
     }
     async function chargerAchat() {
+      await lireAchatServeur();
       try{const j=await api({a:'supplementation'});if(j&&j.groupes){SD=j;lss('nk_achat_supp',j);}}catch(e){}
       try{const r=await fetch('connaissances.json');const k=await r.json();const arr=Array.isArray(k)?k:(k.items||[]);AC=arr.filter(x=>x.type==='produit'&&x.r==='Matériel');lss('nk_achat_acc',AC);}catch(e){}
       majAchat();
