@@ -20,13 +20,19 @@
   function son() { try { return localStorage.getItem('nk_son') !== '0'; } catch (e) { return true; } }
 
   /* ---------- Badge : le A du logo, seule la couleur change ---------- */
-  function badgeA(i, w) {
+  function badgeA(i, w, ch) {
     var c = i >= 0 ? RCOL[i] : '#4a4f55', s = i >= 0 ? '<polygon points="3,26 25.6,0 48,26 41.3,26 25.6,7 9.7,26" fill="' + c + '"/>' : '<polygon points="3,26 25.6,0 48,26 41.3,26 25.6,7 9.7,26" fill="none" stroke="' + c + '" stroke-width="1.6" stroke-dasharray="3 2.5"/>';
     if (i === 4) s += '<polygon points="25.6,-17 27.6,-11.5 33.4,-11.5 28.7,-8.2 30.5,-2.6 25.6,-6 20.7,-2.6 22.5,-8.2 17.8,-11.5 23.6,-11.5" fill="#fff"/>';
-    return '<svg width="' + (w || 44) + '" viewBox="-4 -20 58 50" aria-hidden="true">' + s + '</svg>';
+    var vb = '-4 -20 58 50';
+    if (ch && i >= 0 && i < 4) { for (var k = 0; k < 5; k++) { var cx = 5.6 + k * 10; s += '<polyline points="' + (cx - 4) + ',40 ' + cx + ',35 ' + (cx + 4) + ',40" fill="none" stroke="' + (k < ch ? c : '#3a4046') + '" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>'; } vb = '-4 -4 58 48'; }
+    return '<svg width="' + (w || 44) + '" viewBox="' + vb + '" aria-hidden="true">' + s + '</svg>';
   }
   function rangIdx(r) { return RANG.indexOf(r); }
-  function suivant(score) { for (var i = 0; i < SEUILS.length; i++) if (score < SEUILS[i]) return { seuil: SEUILS[i], i: i, avant: i ? SEUILS[i - 1] : 0 }; return null; }
+  var GS = []; (function () { for (var t = 0; t < 4; t++) for (var q = 0; q < 5; q++) GS.push(Math.round(SEUILS[t] + q * (SEUILS[t + 1] - SEUILS[t]) / 5)); GS.push(SEUILS[4]); })();
+  function tierOf(g) { return g < 0 ? -1 : g >= 20 ? 4 : Math.floor(g / 5); }
+  function gradeDe(sc) { var g = -1; for (var i = 0; i < GS.length; i++) if (sc >= GS[i]) g = i; return g; }
+  function chev(sc) { var g = gradeDe(sc); return g < 0 || g >= 20 ? 0 : g % 5 + 1; }
+  function suivant(score) { var g = gradeDe(score); if (g >= 20) return null; return { seuil: GS[g + 1], i: tierOf(g + 1), avant: g >= 0 ? GS[g] : 0 }; }
 
   function rar(s) { return s.pts >= 100 ? 2 : s.pts >= 40 ? 1 : 0; }
   function rangDe(sc) { var r = -1; for (var i = 0; i < SEUILS.length; i++) if (sc >= SEUILS[i]) r = i; return r; }
@@ -34,8 +40,8 @@
   function scoreAff() { return D ? Math.max(0, (D.score || 0) - enAttente()) : 0; }
   function rangAff() { return rangDe(scoreAff()); }
   function pctNiv(sc) { var n = suivant(sc); return n ? Math.min(99, Math.floor((sc - n.avant) / (n.seuil - n.avant) * 100)) : 100; }
-  function rangVu() { try { var v = localStorage.getItem('nk_rang_vu'); return v === null ? null : parseInt(v, 10); } catch (e) { return null; } }
-  function setRangVu(i) { try { localStorage.setItem('nk_rang_vu', String(i)); } catch (e) {} }
+  function rangVu() { try { var v = localStorage.getItem('nk_grade_vu'); return v === null ? null : parseInt(v, 10); } catch (e) { return null; } }
+  function setRangVu(i) { try { localStorage.setItem('nk_grade_vu', String(i)); } catch (e) {} }
 
   /* ---------- Chargement ---------- */
   function charger(force) {
@@ -43,7 +49,7 @@
     var t = Date.now();
     if (!force && enCours) return enCours;
     if (!force && D && t - dernier < 20000) return Promise.resolve(D);
-    enCours = appel('succes').then(function (j) { D = j; dernier = Date.now(); enCours = null; if (j.besoinPseudo) pseudoEcran(); else if (rangVu() === null) setRangVu(rangAff()); majTuiles(); return j; })
+    enCours = appel('succes').then(function (j) { D = j; dernier = Date.now(); enCours = null; if (j.besoinPseudo) pseudoEcran(); else if (rangVu() === null) setRangVu(gradeDe(scoreAff())); majTuiles(); return j; })
       .catch(function (e) { enCours = null; return null; });
     return enCours;
   }
@@ -76,7 +82,9 @@
     '.sc-barr{display:flex;align-items:center;gap:8px;margin-top:7px}.sc-barr .sc-bar{flex:1;margin:0}.sc-barr em{font-style:normal;font-size:12.5px;font-weight:800;color:#d6e4ff;min-width:36px;text-align:right}' +
     '.sc-grille{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.sc-tg{position:relative;border:1px solid #23272c;border-radius:12px;background:#121416;padding:10px 6px 9px;color:#dfe3e7;font:inherit;display:flex;flex-direction:column;align-items:center;gap:6px;min-height:92px;cursor:pointer}.sc-tg svg{width:40px;height:40px}.sc-tg span{font-size:12px;line-height:1.2;text-align:center;color:#c3c9cf;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.sc-tg.ver{cursor:default;border-style:dashed;background:#0e1012}.sc-tg.ver span{color:#5b626a}.sc-tg.att{animation:scGlow 1.6s ease-in-out infinite}@keyframes scGlow{50%{box-shadow:0 0 14px var(--cc)}}.sc-tg i.j{position:absolute;top:6px;right:7px;width:7px;height:7px;border-radius:50%;background:#F2C14E;box-shadow:0 0 6px #F2C14E}' +
     '.sc-niv.rv{width:100%;background:none;border:0;color:inherit;font:inherit;text-align:left;cursor:pointer}.sc-niv em{margin-left:auto;font-style:normal;font-size:12px;color:#7fb2ff}' +
-    '.sc-rang{background:radial-gradient(circle at 50% 45%,#10151c,#0b0c0d 70%)}.sc-rb{position:relative;width:170px;height:147px}.sc-rb>div{position:absolute;inset:0}.sc-rb1{opacity:0}.sc-rt{text-align:center;margin-top:26px;opacity:0;padding:0 24px}.sc-rt small{display:block;color:var(--cc);font-size:13px;font-weight:800;letter-spacing:.08em;text-transform:uppercase}.sc-rt b{display:block;font-size:30px;margin:6px 0}.sc-rt p{margin:0;color:#C3C9CF;font-size:15px;line-height:1.5}.sc-rbtn{position:absolute;left:20px;right:20px;bottom:calc(env(safe-area-inset-bottom) + 24px);width:auto;max-width:460px;margin:0 auto;opacity:0;pointer-events:none}';
+    '.sc-rang{background:radial-gradient(circle at 50% 45%,#10151c,#0b0c0d 70%)}.sc-rb{position:relative;width:170px;height:147px}.sc-rb>div{position:absolute;inset:0}.sc-rb1{opacity:0}.sc-rt{text-align:center;margin-top:26px;opacity:0;padding:0 24px}.sc-rt small{display:block;color:var(--cc);font-size:13px;font-weight:800;letter-spacing:.08em;text-transform:uppercase}.sc-rt b{display:block;font-size:30px;margin:6px 0}.sc-rt p{margin:0;color:#C3C9CF;font-size:15px;line-height:1.5}.sc-rbtn{position:absolute;left:20px;right:20px;bottom:calc(env(safe-area-inset-bottom) + 24px);width:auto;max-width:460px;margin:0 auto;opacity:0;pointer-events:none}' +
+    '.sc-rb{height:150px}.sc-rb0{opacity:.25}.sc-rcore{position:absolute;left:50%;top:50%;width:300px;height:300px;margin:-150px 0 0 -150px}.sc-rays{position:absolute;width:460px;height:460px;margin:-230px 0 0 -230px;border-radius:50%;background:repeating-conic-gradient(var(--cc) 0 3deg,transparent 3deg 15deg);-webkit-mask:radial-gradient(circle,#000 12%,transparent 66%);mask:radial-gradient(circle,#000 12%,transparent 66%);opacity:0;pointer-events:none}.sc-aide2{margin-top:30px;color:#8B939B;font-size:14px}' +
+    '.sc-pills{display:flex;align-items:center;gap:8px;margin:0 0 8px 54px}.sc-pills em{font-style:normal;font-size:12px;color:#7fb2ff}.sc-pill{width:34px;height:34px;border-radius:50%;border:1px solid #34373B;background:#15171a;color:#fff;font:inherit;font-weight:700}';
   document.head.appendChild(st);
 
   /* ---------- Sons (WebAudio) : attente, ouverture et révélation propres à chaque animation ---------- */
@@ -100,10 +108,13 @@
   function dingCarte() { ton(1318, 0, 0.9, 'sine', 0.35); ton(1976, 0.12, 1.0, 'sine', 0.25); }
   function sonRare(n) { if (n >= 1) { [1568, 2093, 2637].forEach(function (f, i) { ton(f, 0.1 + i * 0.09, 0.9, 'sine', 0.14); }); } if (n >= 2) { ton(65, 0, 1.6, 'sine', 0.7, 40); ton(130, 0, 1.4, 'triangle', 0.3); [523, 659, 784, 1046, 1319].forEach(function (f, i) { ton(f, 0.2 + i * 0.12, 1.8, 'sine', 0.22); }); } }
   function sonAtt2() { ton(80, 0, 2.2, 'sawtooth', 0.12, 260); ton(160, 0, 2.2, 'sine', 0.2, 520); }
-  function sonRang(r) {
-    var b = [262, 294, 330, 392, 440][r]; ton(110, 0, 1.3, 'sawtooth', 0.1, b * 2); ton(b / 2, 0, 1.3, 'sine', 0.35, b);
-    [1, 1.25, 1.5, 2, 2.5].slice(0, 3 + Math.min(r, 2)).forEach(function (m, i) { ton(b * m, 1.4 + i * 0.12, 2.0, 'triangle', 0.3); ton(b * m * 2, 1.45 + i * 0.12, 1.6, 'sine', 0.12); });
-    if (r === 4) { ton(b / 2, 1.4, 3, 'sine', 0.5); [1568, 2093, 2637, 3136].forEach(function (f, i) { ton(f, 2.0 + i * 0.15, 1.4, 'sine', 0.16); }); }
+  function sonRang(g, B) {
+    var t = g >= 20 ? 4 : Math.floor(g / 5), s = g >= 20 ? 0 : g % 5, b = [262, 294, 330, 392, 440][t] * (1 + s * 0.05), nt = 3 + Math.floor(g / 4);
+    ton(110, 0, B, 'sawtooth', 0.1, b * 2); ton(b / 2, 0, B, 'sine', 0.35, b * 1.2);
+    for (var k = 0; k < nt; k++) ton(b * 3, k * (B / nt), 0.09, 'square', 0.07);
+    [1, 1.25, 1.5, 2, 2.5, 3].slice(0, 3 + Math.min(t, 2) + (s >= 2 ? 1 : 0)).forEach(function (m, i) { ton(b * m, B + i * 0.12, 2.0, 'triangle', 0.3); ton(b * m * 2, B + 0.05 + i * 0.12, 1.6, 'sine', 0.12); });
+    if (t >= 2) ton(65, B, 1.6, 'sine', 0.5, 40);
+    if (t >= 4) { ton(b / 2, B, 3, 'sine', 0.5); [1568, 2093, 2637, 3136].forEach(function (f, i) { ton(f, B + 0.6 + i * 0.15, 1.4, 'sine', 0.16); }); }
   }
   function burst(host, col, n, dist, dur) {
     if (reduit || !host || !host.animate) return;
@@ -123,21 +134,41 @@
     var an = r.animate([{ transform: 'scale(.3)', opacity: 0.9 }, { transform: 'scale(3.6)', opacity: 0 }], { duration: 1200, delay: delay || 0, easing: 'ease-out', fill: 'forwards' }); an.onfinish = function () { try { r.remove(); } catch (e) {} };
   }
   var TXT_RANG = ['Ton premier niveau est atteint. Le début d’une belle progression.', 'Tu continues de progresser, et ça se voit.', 'Un cap important. Ta régularité paie.', 'Quelle constance. Bravo.', 'Tu as atteint le sommet. Bravo.'];
-  function passageRang(r, replay) {
-    var col = RCOL[r], sc = document.createElement('div'); sc.className = 'sc-scene sc-rang'; sc.style.setProperty('--cc', col);
-    sc.innerHTML = '<div class="sc-flash"></div><div class="sc-rb"><div class="sc-rb0">' + badgeA(r - 1, 170) + '</div><div class="sc-rb1">' + badgeA(r, 170) + '</div></div><div class="sc-rt"><small>Nouveau niveau</small><b>' + nb(replay ? SEUILS[r] : Math.max(scoreAff(), SEUILS[r])) + ' points</b><p>' + TXT_RANG[r] + '</p></div><button class="sc-btn sc-rbtn">' + (replay ? 'Fermer' : 'Continuer') + '</button>';
+  var SUBTXT = ['Un chevron de plus.', 'Tu avances régulièrement.', 'Chaque chevron compte.', 'Dernier chevron avant le niveau suivant.'];
+  function passageRang(g, replay) {
+    var t = tierOf(g), s = g >= 20 ? 0 : g % 5, col = RCOL[t], I = g / 20, B = 1800 + 90 * g;
+    var chN = t < 4 ? s + 1 : 0, ot = g > 0 ? tierOf(g - 1) : -1, chO = g > 0 && ot < 4 ? (g - 1) % 5 + 1 : 0;
+    var sc = document.createElement('div'); sc.className = 'sc-scene sc-rang'; sc.style.setProperty('--cc', col);
+    sc.innerHTML = '<div class="sc-flash"></div><div class="sc-rays"></div><div class="sc-rb"><div class="sc-rb0">' + badgeA(ot, 170, chO) + '</div><svg class="sc-svg sc-att sc-rcore" viewBox="-110 -110 220 220" aria-hidden="true"><g class="core"><rect x="-16" y="-16" width="32" height="32" rx="3" transform="rotate(45)" fill="none" stroke="' + col + '" stroke-width="2.2"/><rect x="-7" y="-7" width="14" height="14" transform="rotate(45)" fill="' + col + '" fill-opacity=".4"/></g></svg><div class="sc-rb1">' + badgeA(t, 170, chN) + '</div></div><div class="sc-aide2">' + (replay ? 'Touche pour revoir' : 'Touche pour ouvrir') + '</div><div class="sc-rt"><small>' + (s === 0 ? 'Nouveau niveau' : 'Nouveau grade') + '</small><b>' + nb(replay ? GS[g] : Math.max(scoreAff(), GS[g])) + ' points</b><p>' + (s === 0 ? TXT_RANG[t] : SUBTXT[s - 1]) + '</p></div><button class="sc-btn sc-rbtn">' + (replay ? 'Fermer' : 'Continuer') + '</button>';
     document.body.appendChild(sc);
-    var b0 = sc.querySelector('.sc-rb0'), b1 = sc.querySelector('.sc-rb1'), bx = sc.querySelector('.sc-rb'), tx = sc.querySelector('.sc-rt'), bt = sc.querySelector('.sc-rbtn'), fl = sc.querySelector('.sc-flash'), tim = [];
+    var b0 = sc.querySelector('.sc-rb0'), b1 = sc.querySelector('.sc-rb1'), bx = sc.querySelector('.sc-rb'), core = sc.querySelector('.sc-rcore'), rays = sc.querySelector('.sc-rays'), ai = sc.querySelector('.sc-aide2'), tx = sc.querySelector('.sc-rt'), bt = sc.querySelector('.sc-rbtn'), fl = sc.querySelector('.sc-flash'), tim = [], lance = false, sk = null;
+    var rc = bx.getBoundingClientRect(); rays.style.left = (rc.left + rc.width / 2) + 'px'; rays.style.top = (rc.top + rc.height / 2) + 'px';
     function fin() { tim.forEach(clearTimeout); try { sc.remove(); } catch (e) {} }
     bt.onclick = fin;
     function bouton() { bt.style.transition = 'opacity .6s'; bt.style.opacity = 1; bt.style.pointerEvents = 'auto'; }
-    if (reduit) { b0.style.opacity = 0; b1.style.opacity = 1; tx.style.opacity = 1; bouton(); return; }
-    ctx(); sonRang(r);
-    b0.animate([{ opacity: 0, transform: 'scale(.7)' }, { opacity: 1, transform: 'scale(1)' }], { duration: 700, easing: 'ease-out', fill: 'backwards' });
-    tim.push(setTimeout(function () { bx.animate([{ transform: 'translateX(0)' }, { transform: 'translateX(-4px)' }, { transform: 'translateX(4px)' }, { transform: 'translateX(-3px)' }, { transform: 'translateX(0)' }], { duration: 250, iterations: 3 }); ring(bx, col, 0); ring(bx, col, 350); }, 800));
-    tim.push(setTimeout(function () { fl.classList.add('on'); b0.style.opacity = 0; b1.style.opacity = 1; bx.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.28)' }, { transform: 'scale(1)' }], { duration: 700, easing: 'ease-out' }); burst(bx, col, r === 4 ? 70 : 40, 190, 1400); if (r === 4) burst(bx, '#ffffff', 24, 150, 1200); }, 1400));
-    tim.push(setTimeout(function () { tx.animate([{ opacity: 0, transform: 'translateY(12px)' }, { opacity: 1, transform: 'none' }], { duration: 600, fill: 'forwards' }); }, 2100));
-    tim.push(setTimeout(bouton, 2700));
+    if (reduit) { ai.remove(); core.remove(); b0.style.opacity = 0; b1.style.opacity = 1; tx.style.opacity = 1; bouton(); return; }
+    function go() {
+      if (lance) return; lance = true; ai.remove(); ctx(); sonRang(g, B / 1000);
+      core.style.setProperty('--pv', '.5s');
+      var am = 1 + 4 * I; sk = bx.animate([{ transform: 'translate(0,0)' }, { transform: 'translate(' + (-am) + 'px,1px)' }, { transform: 'translate(' + am + 'px,-1px)' }, { transform: 'translate(0,0)' }], { duration: 130, iterations: Infinity });
+      if (g >= 3 && rays.animate) { rays.animate([{ opacity: 0 }, { opacity: 0.2 + 0.5 * I }], { duration: B + 1200, fill: 'forwards' }); rays.animate([{ transform: 'rotate(0deg)' }, { transform: 'rotate(360deg)' }], { duration: 30000, iterations: Infinity }); }
+      var nr = 2 + Math.floor(g / 4);
+      for (var k = 0; k < nr; k++) (function (k) { tim.push(setTimeout(function () { ring(bx, col, 0); }, 250 + k * ((B - 700) / nr))); })(k);
+      tim.push(setTimeout(function () {
+        if (sk) sk.cancel();
+        core.animate([{ transform: 'scale(1)', opacity: 1 }, { transform: 'scale(3.5)', opacity: 0 }], { duration: 500, easing: 'ease-in', fill: 'forwards' });
+        fl.classList.add('on'); if (g >= 8) tim.push(setTimeout(function () { fl.classList.remove('on'); void fl.offsetWidth; fl.classList.add('on'); }, 300));
+        b0.style.opacity = 0; b1.style.opacity = 1;
+        bx.animate([{ transform: 'scale(.6)' }, { transform: 'scale(' + (1.2 + 0.2 * I) + ')' }, { transform: 'scale(1)' }], { duration: 800, easing: 'ease-out' });
+        burst(bx, col, 30 + g * 5, 150 + 130 * I, 1500);
+        if (t >= 2) burst(bx, '#F2C14E', 14 + g * 2, 130 + 100 * I, 1600);
+        if (g >= 20) burst(bx, '#ffffff', 40, 200, 1400);
+        ring(bx, col, 0); if (g >= 5) ring(bx, col, 250); if (g >= 10) ring(bx, '#F2C14E', 500); if (g >= 15) ring(bx, col, 750);
+      }, B));
+      tim.push(setTimeout(function () { tx.animate([{ opacity: 0, transform: 'translateY(12px)' }, { opacity: 1, transform: 'none' }], { duration: 600, fill: 'forwards' }); }, B + 700));
+      tim.push(setTimeout(bouton, B + 1500));
+    }
+    sc.addEventListener('click', function (e) { if (e.target.closest('.sc-rbtn')) return; go(); });
   }
 
   /* ---------- Scènes : une animation par forme ---------- */
@@ -185,13 +216,13 @@
       if (reduit) { svg.setAttribute('class', 'sc-svg sc-rev'); carte.classList.add('on'); return; }
       svg.style.setProperty('--pv', ra === 2 ? '.6s' : '.9s'); so.att();
       if (ra === 2) { sonAtt2(); if (svg.animate) sk = svg.animate([{ transform: 'translate(0,0)' }, { transform: 'translate(-3px,1px)' }, { transform: 'translate(3px,-1px)' }, { transform: 'translate(0,0)' }], { duration: 140, iterations: Infinity }); }
-      tim.push(setTimeout(function () { if (sk) sk.cancel(); svg.setAttribute('class', 'sc-svg sc-ouv'); so.ouv(); fl.classList.add('on'); }, 1500 + dl));
+      tim.push(setTimeout(function () { if (sk) sk.cancel(); svg.setAttribute('class', 'sc-svg sc-ouv'); so.ouv(); fl.classList.add('on'); }, 1900 + dl));
       tim.push(setTimeout(function () {
         svg.setAttribute('class', 'sc-svg sc-rev'); so.rev();
         if (ra >= 1) { sonRare(ra); burst(svg, col, ra === 2 ? 60 : 28, ra === 2 ? 200 : 150, 1300); }
         if (ra === 2) { burst(svg, '#F2C14E', 34, 170, 1500); ring(svg, col, 0); ring(svg, '#F2C14E', 300); fl.classList.remove('on'); void fl.offsetWidth; fl.classList.add('on'); }
-      }, 2250 + dl));
-      tim.push(setTimeout(function () { carte.classList.add('on'); dingCarte(); }, 3900 + dl));
+      }, 2800 + dl));
+      tim.push(setTimeout(function () { carte.classList.add('on'); dingCarte(); }, 4600 + dl));
     }
     svg.parentNode.addEventListener('click', function (e) { if (e.target.closest('.sc-carte')) return; go(); });
     carte.querySelector('[data-c]').onclick = function () { fin(); if (replay) return; if (suite) suite(); else apres(); };
@@ -210,8 +241,8 @@
     charger(true).then(function () {
       majTuiles(); if (ecran) dessinerEcran();
       if (!D || D.besoinPseudo) return;
-      var r = rangAff(), v = rangVu();
-      if (v === null) setRangVu(r); else if (r > v) { setRangVu(r); passageRang(r, false); }
+      var gr = gradeDe(scoreAff()), v = rangVu();
+      if (v === null) setRangVu(gr); else if (gr > v) { setRangVu(gr); passageRang(gr, false); }
     });
   }
 
@@ -239,8 +270,8 @@
   function tuileHtml() {
     if (!D) return ''; if (D.besoinPseudo) return '<button class="sc-tuile" data-sc><span class="sc-a">' + badgeA(-1, 54) + '</span><div><b>Ton score</b><small>Choisis ton pseudo pour démarrer.</small></div></button>';
     var S = scoreAff(), r = rangDe(S), n = suivant(S), b = nbBoites().length, pct = pctNiv(S), reste = n ? n.seuil - S : 0;
-    var info = n ? 'Encore ' + nb(reste) + ' point' + (reste > 1 ? 's' : '') + ' pour le niveau suivant.' : 'Tu as atteint le sommet.';
-    return '<button class="sc-tuile" data-sc style="border-color:' + (r >= 0 ? RCOL[r] + '88' : '#0770F955') + '"><span class="sc-a">' + badgeA(r, 54) + '</span><div style="flex:1"><b>' + nb(S) + ' point' + (S > 1 ? 's' : '') + '</b><small>' + info + '</small>' + (n ? '<div class="sc-barr"><div class="sc-bar"><i style="width:' + Math.max(3, pct) + '%;background:' + RCOL[n.i] + '"></i></div><em>' + pct + ' %</em></div>' : '') + (b ? '<span class="sc-pastille">' + b + ' succès à ouvrir</span>' : '') + '</div></button>';
+    var info = n ? 'Encore ' + nb(reste) + ' point' + (reste > 1 ? 's' : '') + ' pour le prochain grade.' : 'Tu as atteint le sommet.';
+    return '<button class="sc-tuile" data-sc style="border-color:' + (r >= 0 ? RCOL[r] + '88' : '#0770F955') + '"><span class="sc-a">' + badgeA(r, 54, chev(S)) + '</span><div style="flex:1"><b>' + nb(S) + ' point' + (S > 1 ? 's' : '') + '</b><small>' + info + '</small>' + (n ? '<div class="sc-barr"><div class="sc-bar"><i style="width:' + Math.max(3, pct) + '%;background:' + RCOL[n.i] + '"></i></div><em>' + pct + ' %</em></div>' : '') + (b ? '<span class="sc-pastille">' + b + ' succès à ouvrir</span>' : '') + '</div></button>';
   }
   function majTuiles() {
     tuiles = tuiles.filter(function (el) { return el.isConnected; });
@@ -270,8 +301,8 @@
     if (!ecran) return;
     if (!D) { ecran.innerHTML = '<button class="sc-x" data-x aria-label="Fermer">×</button><h2 style="margin-top:50px">Mes récompenses</h2><p>Chargement…</p>'; ecran.querySelector('[data-x]').onclick = fermerEcran; return; }
     var S = scoreAff(), r = rangDe(S), n = suivant(S), b = nbBoites(), att = enAttente(), pct = pctNiv(S), h = '<button class="sc-x" data-x aria-label="Fermer">×</button>';
-    h += '<div style="display:flex;align-items:center;gap:14px;margin-top:46px"><div style="width:76px">' + badgeA(r, 76) + '</div><div><h2>' + nb(S) + ' points</h2><p style="margin:0">' + esc(D.pseudo || '') + '</p></div></div>';
-    if (n) h += '<div class="sc-barr" style="margin:12px 0 4px"><div class="sc-bar" style="height:7px"><i style="width:' + Math.max(3, pct) + '%;background:' + RCOL[n.i] + '"></i></div><em>' + pct + ' %</em></div><p style="font-size:13px">Encore ' + nb(n.seuil - S) + ' points pour le niveau suivant.</p>';
+    h += '<div style="display:flex;align-items:center;gap:14px;margin-top:46px"><div style="width:76px">' + badgeA(r, 76, chev(S)) + '</div><div><h2>' + nb(S) + ' points</h2><p style="margin:0">' + esc(D.pseudo || '') + '</p></div></div>';
+    if (n) h += '<div class="sc-barr" style="margin:12px 0 4px"><div class="sc-bar" style="height:7px"><i style="width:' + Math.max(3, pct) + '%;background:' + RCOL[n.i] + '"></i></div><em>' + pct + ' %</em></div><p style="font-size:13px">Encore ' + nb(n.seuil - S) + ' points pour le prochain grade.</p>';
     else h += '<p style="font-size:13px">Tu as atteint le sommet.</p>';
     if (b.length) h += '<button class="sc-btn" data-o>Ouvrir un succès (' + b.length + ')</button><p style="font-size:13px;color:#F2C14E">Tes ' + nb(att) + ' points en attente s’ajoutent dès que tu ouvres tes succès.</p>';
     var sr = D.compteurs && D.compteurs.trkSuite; if (sr) h += '<p style="font-size:13px">Ta plus longue série de journées validées : ' + sr + '.</p>';
@@ -286,9 +317,11 @@
       h += '</div>';
     });
     h += '<div class="sc-fiche"><h2 style="font-size:18px">Ton score</h2><p>Chaque succès débloqué te rapporte des points. Tout compte : ce que tu fais à l’entraînement, à table, au quotidien, ta régularité, et même ce que tu partages. Il n’y a pas un chemin unique : ton score reflète l’ensemble de ton engagement.</p><p>Certains succès se découvrent en route. Reviens, explore, et laisse-toi surprendre. Ton score ne baisse jamais.</p>';
-    SEUILS.forEach(function (s, i) {
-      var ok = i <= r, tag = ok ? 'button' : 'div';
-      h += '<' + tag + (ok ? ' data-rv="' + i + '" class="sc-niv rv"' : ' class="sc-niv"') + '><span class="sc-a">' + badgeA(i, 42) + '</span><span>' + (i < 4 ? 'À partir de ' + nb(s) + ' points' : nb(s) + ' points : l’altitude du Coma Pedrosa, point culminant d’Andorre') + '</span>' + (ok ? '<em>Revoir</em>' : '') + '</' + tag + '>';
+    var G = gradeDe(S);
+    SEUILS.forEach(function (sv, i) {
+      h += '<div class="sc-niv"><span class="sc-a">' + badgeA(i, 42, i < 4 ? 5 : 0) + '</span><span>' + (i < 4 ? 'De ' + nb(sv) + ' à ' + nb(SEUILS[i + 1]) + ' points · 5 grades' : nb(sv) + ' points : l’altitude du Coma Pedrosa, point culminant d’Andorre') + '</span></div>';
+      var pl = ''; for (var q = 0; q < (i < 4 ? 5 : 1); q++) { var gg = i * 5 + q; if (gg <= G) pl += '<button class="sc-pill" data-rv="' + gg + '">' + (i < 4 ? q + 1 : '★') + '</button>'; }
+      if (pl) h += '<div class="sc-pills"><em>Revoir</em>' + pl + '</div>';
     });
     h += '<p style="font-size:12.5px;color:#8B939B;margin-top:8px">Ton pseudo et ton score ne sont visibles dans la communauté que si tu choisis de les partager.</p></div>';
     h += '<button class="sc-btn sec" data-s style="margin-top:18px">Son : ' + (son() ? 'activé' : 'coupé') + '</button>';
@@ -303,5 +336,5 @@
   }
 
   setTimeout(function () { if (tok()) charger(false); }, 1500);
-  window.NK_SUCCES = { pret: function () { return !!D; }, tuile: tuile, charger: charger, ouvrir: ouvrirEcran, boite: ouvrirBoite, rangup: passageRang, badge: badgeA, savoirLu: function () { if (D && !D.besoinPseudo) appel('savoir_lu').catch(function () {}); } };
+  window.NK_SUCCES = { pret: function () { return !!D; }, tuile: tuile, charger: charger, ouvrir: ouvrirEcran, boite: ouvrirBoite, rangup: passageRang, badge: badgeA, chev: chev, gradeDe: gradeDe, savoirLu: function () { if (D && !D.besoinPseudo) appel('savoir_lu').catch(function () {}); } };
 })();
