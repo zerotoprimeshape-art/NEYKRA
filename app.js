@@ -280,7 +280,7 @@
     progression: [['roadmap', 'Roadmap'], ['photos', 'Photos'], ['bilan', 'Bilan']],
     messages: [['messages', 'Messages'], ['communaute', 'Ma communauté']]
   };
-  var CL = { logbook: '#5b9cff', evolution: '#4cc38a', medias: '#f5a623', physio: '#2fd0c8', protocole: '#a78bfa', sante: '#ff6b8b', outils: '#f2c14e', repas: '#4cc38a', plan: '#5b9cff', roadmap: '#a78bfa', photos: '#f2c14e', bilan: '#ff6b8b', messages: '#5b9cff', communaute: '#4cc38a', tracking: '#ff8a4c', organisation: '#38bdf8' };
+  var CL = { logbook: '#5b9cff', evolution: '#4cc38a', medias: '#f5a623', physio: '#2fd0c8', protocole: '#a78bfa', sante: '#ff6b8b', outils: '#f2c14e', repas: '#4cc38a', plan: '#5b9cff', roadmap: '#a78bfa', photos: '#ff6b8b', bilan: '#f2c14e', messages: '#5b9cff', communaute: '#4cc38a', tracking: '#ff8a4c', organisation: '#38bdf8' };
   var stg = document.createElement('style');
   stg.textContent = '#tabs button.grp{color:var(--acc2);box-shadow:inset 0 3px 0 var(--acc)}#tabs button.sub{display:none}#rp-maj{display:none}';
   document.head.appendChild(stg);
