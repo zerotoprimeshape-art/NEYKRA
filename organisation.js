@@ -377,6 +377,56 @@ const TO={}, TS={}, nid=()=>Math.random().toString(36).slice(2,10);
     lire();
   }
 
+  function lierCoachAchats(zone,ref,api,esc) {
+    const kid=s=>{let h=5381;for(let i=0;i<s.length;i++)h=((h*33)^s.charCodeAt(i))>>>0;return 'k'+h.toString(36);};
+    const e=esc||(s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])));
+    let portee='tous', cat={}, supp=[], acc=[], charge=false;
+    zone.innerHTML='<summary>🛒 Achats : liens, intitulés, affichage client</summary><div class="ac-corps"><p class="lib">Chargement…</p></div>';
+    const corps=zone.querySelector('.ac-corps');
+    async function lire() {
+      corps.innerHTML='<p class="lib">Chargement…</p>';
+      try {
+        const j=await api({a:'coach_achat_cat',op:'lire',ref,portee:portee==='client'?'client':'tous'});
+        cat=j.cat||{};supp=j.supp||[];
+        if(!acc.length){const r=await fetch('connaissances.json');const k=await r.json();const arr=Array.isArray(k)?k:(k.items||[]);acc=arr.filter(x=>x.type==='produit'&&x.r==='Matériel');}
+        dessiner();
+      } catch(err) {
+        corps.innerHTML='<p class="lib">Connexion indisponible.</p><button class="s" type="button" data-r>Réessayer</button>';
+        corps.querySelector('[data-r]').onclick=lire;
+      }
+    }
+    function ligne(id,nom,lienDef) {
+      const k=kid(id), o=cat[k]||{};
+      return '<div class="ac-l"><b>'+e(nom)+'</b><label>Intitulé affiché<input type="text" data-ct="'+k+'" maxlength="120" value="'+e(o.t||'')+'" placeholder="'+e(nom)+'"></label>'+
+        '<label>Lien d’achat (https)<input type="url" inputmode="url" data-cl="'+k+'" maxlength="500" value="'+e(o.l||'')+'" placeholder="'+e(lienDef||'Aucun lien par défaut')+'"></label>'+
+        '<label class="org-case"><input type="checkbox" data-ch="'+k+'"'+(o.h?'':' checked')+'> Afficher côté client</label></div>';
+    }
+    function dessiner() {
+      const sup=supp.map(n=>ligne('s:'+n,n,'')).join(''), ac=acc.map(x=>ligne('a:'+x.id,x.t,(x.lk&&x.lk[0]&&x.lk[0].u)||'')).join('');
+      corps.innerHTML='<label>Modifier pour<select data-portee><option value="tous"'+(portee==='tous'?' selected':'')+'>Tous les clients</option><option value="client"'+(portee==='client'?' selected':'')+'>Ce client seulement</option></select></label>'+
+        '<p class="lib">« Ce client seulement » remplace « Tous les clients » pour ce client. Un produit décoché n’apparaît pas dans la liste d’achat du client.</p>'+
+        '<details class="ac-g" open><summary><b>💊 Compléments ('+supp.length+')</b></summary>'+(sup||'<p class="lib">Aucun complément dans le classeur de ce client.</p>')+'</details>'+
+        '<details class="ac-g"><summary><b>🎒 Accessoires ('+acc.length+')</b></summary>'+ac+'</details>'+
+        '<p class="lib" role="status"></p><button class="p" type="button" data-sv>Enregistrer</button>';
+      corps.querySelector('[data-portee]').onchange=function(){portee=this.value;lire();};
+      corps.querySelector('[data-sv]').onclick=sauver;
+    }
+    async function sauver() {
+      const msg=corps.querySelector('[role=status]'), out=Object.assign({},cat);
+      const ks=new Set();corps.querySelectorAll('[data-ct],[data-cl],[data-ch]').forEach(i=>ks.add(i.dataset.ct||i.dataset.cl||i.dataset.ch));
+      for(const k of ks){
+        const t=corps.querySelector('[data-ct="'+k+'"]').value.trim(), l=corps.querySelector('[data-cl="'+k+'"]').value.trim(), vis=corps.querySelector('[data-ch="'+k+'"]').checked;
+        if(l&&!/^https:\/\//i.test(l)){msg.textContent='Le lien doit commencer par https://';return;}
+        const o={};if(t)o.t=t;if(l)o.l=l;if(!vis)o.h=true;
+        if(Object.keys(o).length)out[k]=o;else delete out[k];
+      }
+      msg.textContent='Enregistrement…';
+      try{const j=await api({a:'coach_achat_cat',op:'sauver',ref,portee:portee==='client'?'client':'tous',cat:out});cat=j.cat||{};msg.textContent='Enregistré. Le client verra les changements à son prochain chargement.';}
+      catch(err){msg.textContent='Échec de l’enregistrement.';}
+    }
+    zone.addEventListener('toggle',()=>{if(zone.open&&!charge){charge=true;lire();}});
+  }
+
   const style=document.createElement('style');
   style.textContent='.org h1,.org h2,.org h3{margin:0}.org h2{margin:14px 0 8px}.org h3{font-size:17px;overflow-wrap:anywhere}.org-entete,.org-item-tete{display:flex;align-items:center;justify-content:space-between;gap:12px}'+
     '.org button,.org-coach button{min-height:44px}.org button[aria-pressed=true]{color:var(--acc2);border-color:var(--acc);background:var(--slate)}.org-vues,.org-categories,.org-actions{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.org-vues button{flex:1}.org-ajouter{width:100%;margin-bottom:10px}'+
@@ -390,10 +440,11 @@ const TO={}, TS={}, nid=()=>Math.random().toString(36).slice(2,10);
     '.ach-r summary{list-style:none;min-height:44px;display:flex;align-items:center;cursor:pointer}.ach-r summary::-webkit-details-marker{display:none}.ach-r summary::after{content:"⌄";margin-left:auto;color:var(--c);font-size:20px}.ach-r[open] summary::after{transform:rotate(180deg)}.ach-rl{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line)}.ach-rl span{min-width:0;overflow-wrap:anywhere}.ach-tout>summary{list-style:none;min-height:44px;display:flex;align-items:center;font-weight:800;cursor:pointer;margin-top:6px}.ach-tout>summary::-webkit-details-marker{display:none}.ach-tout>summary::after{content:"⌄";margin-left:auto;font-size:20px}.ach-tout[open]>summary::after{transform:rotate(180deg)}'+
     '.td{border-left:0;position:relative;margin:10px 0;padding:12px 14px;background:linear-gradient(135deg,color-mix(in srgb,var(--c) 14%,var(--card)),var(--card) 65%)}.td::before{content:"";position:absolute;left:0;top:0;bottom:0;width:6px;border-radius:12px 0 0 12px;background:linear-gradient(180deg,var(--c),color-mix(in srgb,var(--c) 15%,transparent))}.td>summary{list-style:none;display:flex;align-items:center;gap:10px;min-height:44px;cursor:pointer}.td>summary::-webkit-details-marker{display:none}.td>summary b{flex:1;font-size:18px;overflow-wrap:anywhere}.td-p{color:var(--mut);font-weight:800}.td-bar{height:6px;border-radius:3px;background:var(--line);margin:8px 0 12px;overflow:hidden}.td-bar i{display:block;height:100%;background:linear-gradient(90deg,#0770F9,#4ade80);border-radius:3px}.td-add{display:flex;gap:8px;margin:0 0 10px}.td-add input{flex:1;min-width:0;min-height:46px;font-size:16px;box-sizing:border-box;padding:8px 12px;border:1px solid var(--line);border-radius:12px;background:transparent;color:var(--txt)}.td-add button{min-width:52px;font-size:22px}'+
     '.td-r{display:flex;align-items:center;gap:8px;position:relative;margin:6px 0;padding:6px 6px 6px 16px;border:1px solid color-mix(in srgb,var(--c) 40%,transparent);border-radius:12px;background:color-mix(in srgb,var(--c) 12%,var(--card))}.td-r::before{content:"";position:absolute;left:0;top:0;bottom:0;width:5px;border-radius:12px 0 0 12px;background:linear-gradient(180deg,var(--c),color-mix(in srgb,var(--c) 15%,transparent))}.td-r>input[type=checkbox]{width:26px!important;height:26px;min-height:0!important;flex:none;accent-color:var(--c)}.td-t{flex:1;min-width:0;min-height:44px;font-size:16px;font-weight:600;background:transparent;border:0;color:var(--txt);padding:0 4px;box-sizing:border-box}.td-r.fait .td-t{text-decoration:line-through;color:var(--mut)}.td-s{min-height:36px!important;border-radius:999px;border:0;padding:4px 10px;font-weight:800;font-size:13px;background:var(--c);color:#0b0c0d;max-width:112px}.td-x{min-height:36px!important;min-width:44px;border:0;background:transparent;color:var(--mut);font-size:14px;padding:0}'+
+    '.ac-corps label{display:block;margin:8px 0;font-size:13px;color:var(--mut)}.ac-corps input:not([type=checkbox]),.ac-corps select{width:100%;box-sizing:border-box;min-height:40px;font-size:15px;margin-top:2px;padding:6px 8px;background:transparent;border:1px solid var(--line);border-radius:8px;color:var(--txt)}.ac-l{border-top:1px solid var(--line);padding:10px 0}.ac-g>summary{min-height:44px;display:flex;align-items:center;cursor:pointer}.ac-corps .org-case{display:flex}'+
     '.ach-an{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 130px);width:130px;margin-left:-65px;z-index:99980;pointer-events:none;animation:achIn 1.6s ease both}@keyframes achIn{0%{opacity:0;transform:translateY(20px) scale(.8)}15%{opacity:1;transform:none}80%{opacity:1}100%{opacity:0;transform:translateY(-12px)}}.ach-it{animation:achD .7s .25s cubic-bezier(.5,0,.8,.6) both}@keyframes achD{from{transform:translateY(-8px)}to{transform:translateY(54px)}}'+
     '.org-categories button{background:linear-gradient(90deg,color-mix(in srgb,var(--c) 22%,var(--slate)),var(--slate) 70%);border-color:color-mix(in srgb,var(--c) 45%,transparent);font-size:16px}.org-categories button[aria-pressed=true]{box-shadow:0 0 0 2px var(--c),0 0 18px color-mix(in srgb,var(--c) 45%,transparent)}'+
     '.org-vues button:first-child{border-left:0;position:relative;}.org-vues button:last-child{border-left:0;position:relative;}.org-vues button[aria-pressed=true]{box-shadow:0 0 0 2px var(--acc)}'+
     '.org h2{padding-bottom:6px;border-bottom:2px solid currentColor}.org-item{background:linear-gradient(135deg,color-mix(in srgb,var(--c) 16%,var(--card)),var(--card) 65%);box-shadow:0 0 14px color-mix(in srgb,var(--c) 18%,transparent)}.org-item h3{color:color-mix(in srgb,var(--c) 40%,#fff)}.org-case input{accent-color:var(--c)}.org-ajouter{background:var(--c,#0770F9);color:#0b0c0d;border-color:transparent;font-weight:800}';
   document.head.append(style);
-  window.NK_ORGANISATION={ouvrir,lierCoach};
+  window.NK_ORGANISATION={ouvrir,lierCoach,lierCoachAchats};
 })();
