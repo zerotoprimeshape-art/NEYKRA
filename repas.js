@@ -17,6 +17,9 @@
     '.rp-fond{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:20;display:flex;align-items:flex-end}' +
     '.rp-feuille{box-sizing:border-box;width:100%;max-height:90vh;overflow:auto;background:var(--card);border-radius:18px 18px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom))}' +
     '.rp-feuille input{padding:10px 12px;min-height:48px;margin:6px 0 10px}' +
+    '.ph-cb{position:relative;display:flow-root}.ph-cb .ph-in{padding-right:38px}.ph-fl{position:absolute;right:14px;top:14px;color:var(--mut,#9fa6ad);pointer-events:none;font-size:18px}' +
+    '.ph-ls{position:absolute;left:0;right:0;top:calc(100% - 8px);z-index:6;max-height:270px;overflow:auto;background:var(--card2);border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 28px rgba(0,0,0,.55)}' +
+    '.ph-ls button{display:block;width:100%;text-align:left;padding:13px 12px;border:0;border-bottom:1px solid var(--line);background:transparent;color:var(--txt);font:600 15px var(--font);line-height:1.3}.ph-ls button[aria-selected="true"]{background:rgba(7,112,249,.24)}' +
 
     '.rp-act{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}' +
     '.rp-choix{display:block;width:100%;box-sizing:border-box;text-align:left;margin-bottom:8px;padding:12px;background:var(--card2);border:2px solid var(--line);border-radius:12px;color:var(--txt);font:600 15px var(--font);line-height:1.4}' +
@@ -324,8 +327,7 @@
       h += '<select id="ph-m" style="' + sel + '">' + phSections().map(function (s) { return '<option value="' + s.m + '"' + (s.m === PH.m ? ' selected' : '') + (s.libre < 0 ? ' disabled' : '') + '>' + esc(s.label) + '</option>'; }).join('') + '</select>';
       h += PH.items.map(function (it, i) {
         return '<div class="card" style="margin:8px 0"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span class="lib">' + (it.manuel ? 'Aliment ajouté à la main' : 'Détecté : ' + esc(it.nom)) + '</span><button class="rp-x" data-px="' + i + '" style="margin:0" aria-label="Retirer">✕</button></div>' +
-          '<select data-ps="' + i + '" style="' + sel + '">' + optsAl(it, esc) + '</select>' +
-          '<input type="search" data-pr="' + i + '" placeholder="Chercher un autre aliment" autocomplete="off">' +
+          '<div class="ph-cb"><input type="text" class="ph-in" data-pr="' + i + '" value="' + esc(it.cands[it.sel] || '') + '" placeholder="Choisis ou tape un aliment" autocomplete="off" autocapitalize="off" spellcheck="false"><span class="ph-fl">⌄</span><div class="ph-ls" data-pl="' + i + '" hidden></div></div>' +
           '<label data-ph-huile="' + i + '"' + (phHuile(it) ? '' : ' hidden') + '><input type="checkbox" data-ph-inclure="' + i + '"' + (it.inclureHuile ? ' checked' : '') + '> Inclure cette huile si tu en as utilisé</label>' +
           '<div style="display:flex;gap:8px;align-items:center"><input type="number" inputmode="decimal" min="1" step="any" data-pq="' + i + '" value="' + esc(String(it.g)) + '" style="margin:6px 0"><span class="lib" style="white-space:nowrap">g (estimé)</span></div></div>';
       }).join('');
@@ -350,19 +352,31 @@
     });
     o.querySelectorAll('[data-pq]').forEach(function (q) { q.oninput = function () { var n = num(q.value); PH.items[+q.dataset.pq].g = n == null ? '' : n; }; });
     o.querySelectorAll('[data-pr]').forEach(function (inp) {
-      var tm = null;
+      var i = +inp.dataset.pr, it = PH.items[i], ls = o.querySelector('[data-pl="' + i + '"]'), tm = null;
+      function montre(arr) {
+        ls._arr = arr;
+        ls.innerHTML = arr.length ? arr.map(function (n, k) { return '<button type="button" data-k="' + k + '"' + (arr === it.cands && k === it.sel ? ' aria-selected="true"' : '') + '>' + esc(n) + '</button>'; }).join('') : '<div class="notes" style="padding:12px">Aucun résultat. Essaie un autre mot.</div>';
+        ls.hidden = false;
+      }
+      inp.onfocus = function () { try { inp.select(); } catch (er) {} if (it.cands.length) montre(it.cands); };
       inp.oninput = function () {
-        clearTimeout(tm); var i = +inp.dataset.pr, texte = inp.value;
-        if (texte.trim().length < 2) return;
+        clearTimeout(tm); var texte = inp.value;
+        if (texte.trim().length < 2) { if (it.cands.length) montre(it.cands); else ls.hidden = true; return; }
         tm = setTimeout(function () {
           api({ a: 'aliments', q: texte }).then(function (j) {
             if (!PH || !inp.isConnected || inp.value !== texte) return;
-            var it = PH.items[i]; it.cands = (j.res || []).slice(0, 30); it.sel = 0;
-            phChoix(it, 0, o.querySelector('[data-ph-huile="' + i + '"]'));
-            var s = o.querySelector('[data-ps="' + i + '"]'); if (s) s.innerHTML = optsAl(it, esc);
+            montre(((j && j.res) || []).slice(0, 40));
           }).catch(function () {});
-        }, 350);
+        }, 300);
       };
+      ls.onclick = function (ev) {
+        var bt = ev.target.closest ? ev.target.closest('button[data-k]') : null; if (!bt) return;
+        var arr = ls._arr || it.cands, nom = arr[+bt.dataset.k]; if (nom == null) return;
+        if (arr !== it.cands) it.cands = arr.slice();
+        phChoix(it, it.cands.indexOf(nom), o.querySelector('[data-ph-huile="' + i + '"]'));
+        inp.value = nom; ls.hidden = true; inp.blur();
+      };
+      inp.onblur = function () { setTimeout(function () { ls.hidden = true; inp.value = it.cands[it.sel] || ''; }, 300); };
     });
     var ad = o.querySelector('#ph-add');
     if (ad) ad.onclick = function () {
