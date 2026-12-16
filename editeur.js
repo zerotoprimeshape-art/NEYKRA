@@ -46,6 +46,7 @@
     '.ed-tf{flex:1;min-height:0;position:relative;background:#000}.ed-tf iframe{position:absolute;inset:0;width:100%;height:100%;border:0}' +
     '.ed-tuto select{min-height:40px;border-radius:10px;background:var(--card2);color:var(--txt);border:1px solid var(--line);font:600 14px var(--font);padding:0 8px;width:100%}' +
     '.ed-tuto button{min-height:40px;padding:0 8px;font-size:14px}' +
+    '.ed-tuto input{min-height:40px;border-radius:10px;background:var(--card2);color:var(--txt);border:1px solid var(--line);font:600 14px var(--font);padding:0 10px;width:100%;box-sizing:border-box}' +
     '#ed-vit label{display:inline-flex;align-items:center;gap:4px}#ed-vit select{font:inherit;color:var(--txt);background:var(--card2);border:1px solid var(--line);border-radius:8px;min-height:44px;padding:4px 6px}' +
     '.ed-bas #ed-msg{max-height:none;overflow:visible}.ed-points{max-height:28dvh;overflow:auto;overscroll-behavior:contain}.ed-points input,.ed-points textarea{display:block;width:100%;box-sizing:border-box;font-size:16px;min-height:38px;margin:4px 0;user-select:text;-webkit-user-select:text}';
   document.head.appendChild(st);
@@ -274,6 +275,8 @@
         if (z && z.textContent !== tz) z.textContent = tz;
         if (E.rec) {
           var chrono = $('#ed-chr'), secondes = fmt((Date.now() - E.t0) / 1000);
+          if (Date.now() - (E.derChunk || E.t0) > 8000) { if (!E.alerteFige) { E.alerteFige = true; msg('Attention : la capture ne reçoit plus de données depuis 8 secondes. Arrête l’enregistrement et vérifie la prise : ce qui suit ne sera pas dans la vidéo.', true); } } else E.alerteFige = false;
+          if (chrono && E.alerteFige) { chrono.dataset.temps = secondes; chrono.innerHTML = '<span class="pt-rec"></span>⚠ ' + secondes; }
           if (chrono && chrono.dataset.temps !== secondes) {
             chrono.dataset.temps = secondes;
             chrono.innerHTML = '<span class="pt-rec"></span>' + secondes;
@@ -301,6 +304,15 @@
     }
     vd.addEventListener('error', function () { msg('Impossible de lire cette vidéo dans l’éditeur. Ferme et réessaie.', true); });
     raf = requestAnimationFrame(boucle);
+
+    /* Si l'app passe en arrière-plan pendant la prise, on met l'enregistrement en pause (sinon l'iPad gèle la capture en silence) puis on reprend. */
+    var pauseDepuis = 0;
+    function visibilite() {
+      if (!vivant || !E.rec || !recorder) return;
+      if (document.hidden && recorder.state === 'recording') { try { recorder.pause(); pauseDepuis = Date.now(); } catch (e) {} }
+      else if (!document.hidden && recorder.state === 'paused') { try { recorder.resume(); E.t0 += Date.now() - pauseDepuis; msg('Enregistrement repris après une pause de ' + fmt((Date.now() - pauseDepuis) / 1000) + ' (l’app était passée en arrière-plan).', true); } catch (e) {} }
+    }
+    document.addEventListener('visibilitychange', visibilite);
 
     /* Surveillance : si la vidéo du client est censée jouer mais n'avance plus, on prévient au lieu de laisser une image figée. */
     veille = setInterval(function () {
@@ -512,6 +524,24 @@
 
     /* ----- Tutoriel YouTube à côté de la vidéo du client (affichage seulement : YouTube interdit de dessiner dessus ou de l'enregistrer) ----- */
     var TU = { i: 0, m: PREF.m || '', inv: !!PREF.inv };
+    function norm(x) { return String(x || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim(); }
+    function trierTutos(L) {
+      var m = /Exercice\s*:\s*([^\n]+)/i.exec(cfg.info || ''), cible = norm(m ? m[1] : ''), jet = cible ? cible.split(' ').filter(function (w) { return w.length > 2; }) : [];
+      var sc = L.map(function (t, i) {
+        var n = norm(t.exo), s = 0;
+        if (cible && n === cible) s = 1000; else if (cible && n && (n.indexOf(cible) >= 0 || cible.indexOf(n) >= 0)) s = 500;
+        else jet.forEach(function (w) { if (n.indexOf(w) >= 0) s += 10; });
+        t.exact = s >= 500; return { t: t, s: s, i: i };
+      });
+      sc.sort(function (a, b) { return b.s - a.s || a.i - b.i; });
+      return sc.map(function (x) { return x.t; });
+    }
+    function optsTuto(q) {
+      var L = cfg.tutos || [], k = norm(q);
+      return L.map(function (t, i) { return [t, i, norm(t.exo)]; }).filter(function (a) { return !k || a[2].indexOf(k) >= 0; })
+        .sort(function (a, b) { return (k && b[2].indexOf(k) === 0) - (k && a[2].indexOf(k) === 0) || a[1] - b[1]; })
+        .map(function (a) { return '<option value="' + a[1] + '"' + (a[1] === TU.i ? ' selected' : '') + '>' + (a[0].exact ? '★ ' : '') + String(a[0].exo || '').replace(/[&<>"]/g, '') + '</option>'; }).join('');
+    }
     function majDispo() { var z = $('#ed-zone'); z.classList.remove('mh', 'mv', 'inv'); if (TU.m) z.classList.add(TU.m); if (TU.inv) z.classList.add('inv'); savePref(); window.dispatchEvent(new Event('resize')); }
     function idYt(u) { var m = String(u || '').match(/(?:v=|youtu\.be\/|shorts\/|embed\/)([\w-]{11})/); return m ? m[1] : ''; }
     function cmdYt(func, args) { var f = ov.querySelector('#ed-tf iframe'); if (f && f.contentWindow) { try { f.contentWindow.postMessage(JSON.stringify({ event: 'command', func: func, args: args || [] }), '*'); } catch (e) {} } }
@@ -521,13 +551,18 @@
       if (!L.length) return;
       p = document.createElement('div'); p.id = 'ed-tuto'; p.className = 'ed-tuto';
       var h = '';
-      if (L.length > 1) h += '<select id="ed-tsel">' + L.map(function (t, i) { return '<option value="' + i + '"' + (i === TU.i ? ' selected' : '') + '>' + (t.exact ? '★ ' : '') + String(t.exo || '').replace(/[&<>"]/g, '') + '</option>'; }).join('') + '</select>';
+      h += '<input id="ed-tq" type="search" placeholder="Rechercher un tutoriel (nom ou lettres)…" autocomplete="off" autocapitalize="off"><select id="ed-tsel">' + optsTuto('') + '</select>';
       h += '<div class="ed-tf" id="ed-tf"></div>';
       p.innerHTML = h;
       z.insertBefore(p, z.firstChild); z.classList.add('tuto'); $('#ed-tu').classList.add('on');
       var tbar = document.createElement('div'); tbar.className = 'ed-ligne'; tbar.id = 'ed-tv'; tbar.style.cssText = 'padding:2px 8px 4px'; ov.insertBefore(tbar, $('.ed-mid')); majDispo();
       chargeTuto();
       var sl = $('#ed-tsel'); if (sl) sl.onchange = function () { TU.i = Number(this.value) || 0; chargeTuto(); };
+      var tq = $('#ed-tq');
+      if (tq) {
+        tq.oninput = function () { var s2 = $('#ed-tsel'); if (!s2) return; s2.innerHTML = optsTuto(tq.value); s2.size = tq.value ? Math.max(2, Math.min(6, s2.options.length)) : 1; };
+        tq.onkeydown = function (e) { if (e.key === 'Enter') { e.preventDefault(); var s2 = $('#ed-tsel'); if (s2 && s2.options.length) { TU.i = Number(s2.options[0].value) || 0; s2.value = String(TU.i); chargeTuto(); tq.blur(); } } };
+      }
     }
     function chargeTuto() {
       var t = (cfg.tutos || [])[TU.i], f = $('#ed-tf'); if (!t || !f) return;
@@ -545,7 +580,7 @@
     if ($('#ed-tu')) {
       $('#ed-tu').onclick = panneauTuto;
       if (cfg.tutos && cfg.tutos.length) $('#ed-tu').hidden = false;
-      Promise.resolve(cfg.tutosP).then(function (l) { if (l && l.length && $('#ed-tu')) { cfg.tutos = l; $('#ed-tu').hidden = false; } }).catch(function () {});
+      Promise.resolve(cfg.tutosP).then(function (l) { if (l && l.length && $('#ed-tu')) { cfg.tutos = trierTutos(l); TU.i = 0; $('#ed-tu').hidden = false; if (!cfg.prise && !$('#ed-tuto') && !E.rec && !E.blob) panneauTuto(); } }).catch(function () {});
     }
 
     /* ----- Enregistrement ----- */
@@ -597,7 +632,7 @@
         sauvegarde = cfg.id ? stockage.debut(cfg.id, type0).catch(function () { disqueOk = false; }) : Promise.resolve();
         recorder.ondataavailable = function (ev) {
           if (!ev.data || !ev.data.size) return;
-          var n = chunks.push(ev.data) - 1;
+          E.derChunk = Date.now(); var n = chunks.push(ev.data) - 1;
           if (cfg.id) sauvegarde = sauvegarde.then(function () { if (disqueOk) return stockage.morceau(cfg.id, n, ev.data); }).catch(function () { disqueOk = false; });
         };
         recorder.onerror = function (ev) {
@@ -607,7 +642,7 @@
         recorder.onstop = apercu;
         try { recorder.start(2000); }
         catch (err) { arreterCamera(); rb.disabled = false; msg('Capture : démarrage refusé (' + err.name + ').', true); return; }
-        E.rec = true; E.t0 = Date.now(); imageSale = true;
+        E.rec = true; window.NK_REC = true; E.t0 = Date.now(); E.derChunk = Date.now(); E.alerteFige = false; imageSale = true;
         try { if (navigator.wakeLock) navigator.wakeLock.request('screen').then(function (l) { if (vivant && E.rec) verrou = l; else l.release().catch(function () {}); }).catch(function () {}); } catch (e) {}
         rb.disabled = false; rb.textContent = '■ Arrêter l’enregistrement';
         $('#ed-cam').disabled = true;
@@ -640,7 +675,7 @@
       vd.pause();
       arreterCamera();
       var type = (recorder && recorder.mimeType) || mime || 'video/mp4';
-      var secondes = (Date.now() - E.t0) / 1000;
+      var secondes = (Date.now() - E.t0) / 1000; window.NK_REC = false; try { if (window.NK_SON) window.NK_SON.jouer('caseOn'); } catch (e) {}
       E.blob = new Blob(chunks, { type: type });
       chunks = [];
       if (cfg.id) sauvegarde.then(function () { if (disqueOk) return stockage.fin(cfg.id, type, finVoulue && !erreurCapture, secondes); })
@@ -672,7 +707,10 @@
         sauvegarde.then(function () { if (cfg.id) return stockage.supprimer(cfg.id); }).catch(function () {}).then(reinit);
       };
       $('#ed-dl').onclick = donner;
+      E.dureeSuspecte = false;
+      (function () { var av = $('.ed-apercu'); if (!av) return; av.addEventListener('loadedmetadata', function () { var d = av.duration; if (isFinite(d) && secondes > 20 && d < secondes * 0.8) { E.dureeSuspecte = true; msg('⚠ Cette prise ne dure que ' + fmt(d) + ' alors que tu as enregistré ' + fmt(secondes) + '. Une partie de ta correction n’a pas été capturée : refais-la ou télécharge-la pour vérifier avant d’envoyer.', true); } }); })();
       $('#ed-envoi').onclick = function () {
+        if (E.dureeSuspecte && !window.confirm('La prise est plus courte que ton enregistrement : une partie manque. L’envoyer quand même ?')) return;
         if (!complete && !window.confirm('Cette prise a été interrompue. As-tu vérifié qu’elle contient toute ta correction ?')) return;
         envoyer();
       };
@@ -691,7 +729,8 @@
         return cfg.envoyer(E.blob, (E.blob.type || 'video/mp4').split(';')[0], function (p) { var i = $('#ed-bi'); if (i) i.style.width = p + '%'; }, $('#ed-bas'));
       }).then(function () {
         return sauvegarde.then(function () { if (cfg.id) return stockage.supprimer(cfg.id); }).catch(function () {});
-      }).then(function () { fermer(true); if (cfg.fin) cfg.fin(); })
+      }).then(function () { try { if (window.NK_SON) window.NK_SON.jouer('envoye'); } catch (e) {}
+        fermer(true); if (cfg.fin) cfg.fin(); })
         .catch(function (err) { E.occupe = false; var e1 = $('#ed-envoi'), e2 = $('#ed-refaire'), e3 = $('#ed-dl'); if (e1) e1.disabled = false; if (e2) e2.disabled = false; if (e3) e3.disabled = false; msg(err && err.annule ? 'Envoi annulé : ta correction est conservée.' : (err && err.etape ? err.etape + ' : ' : '') + 'envoi impossible. Vérifie la connexion et réessaie : ta correction est conservée.', !(err && err.annule)); });
     }
 
@@ -703,7 +742,7 @@
 
     /* ----- Fermeture ----- */
     function fermer(sans) {
-      vivant = false; arreterBoucle(); cancelAnimationFrame(sautRAF); clearInterval(veille);
+      vivant = false; window.NK_REC = false; arreterBoucle(); cancelAnimationFrame(sautRAF); clearInterval(veille);
       try { if (recorder && E.rec) { recorder.onstop = null; recorder.stop(); } } catch (e) {}
       E.rec = false; arreterCamera();
       try { vd.pause(); vd.removeAttribute('src'); vd.load(); } catch (e) {}
