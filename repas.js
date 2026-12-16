@@ -106,8 +106,9 @@
     if (!pause) h += '<button class="s" id="rp-ph" style="width:100%;min-height:44px;margin-bottom:8px">📷 Photo du plat</button><input type="file" id="rp-phf" accept="image/*" hidden>';
     if (pause) h += '<div class="pause">Semaine clôturée. Ton coach prépare la suivante.</div>';
     h += '<div class="rp-jours" aria-label="Jours et moyenne">' + d.jours.map(function (j, i) {
-      var actif = !R.moyenne && i === R.jour;
-      return '<button data-j="' + i + '" type="button" class="s" aria-pressed="'+actif+'"' + (actif ? ' style="background:var(--btn);color:#fff"' : '') + '>' +
+      var actif = !R.moyenne && i === R.jour, auj = i === aujourdhui(d.jours);
+      var st = (actif ? 'background:var(--btn);color:#fff;' : '') + (auj ? 'border:2px solid #0770F9;box-shadow:0 0 0 2px rgba(7,112,249,.28),0 0 14px rgba(7,112,249,.45);font-weight:800;font-size:1.18em;' + (actif ? '' : 'color:#4d9bff;background:rgba(7,112,249,.14);') : '');
+      return '<button data-j="' + i + '" type="button" class="s" aria-pressed="'+actif+'"' + (auj ? ' aria-current="date"' : '') + (st ? ' style="' + st + '"' : '') + '>' +
         esc(nomCourt(j.nom)) + (d.validations?.[i] ? '<span class="rp-validee" aria-label="Journée validée">✓</span>' : '') + '</button>';
     }).join('') + '<button id="rp-moyenne" type="button" class="s" aria-pressed="'+!!R.moyenne+'" aria-label="Moyenne de la semaine"'+
       (R.moyenne?' style="background:var(--btn);color:#fff"':'')+'>MOY</button></div>';
