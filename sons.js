@@ -23,6 +23,27 @@
     g.gain.setValueAtTime((v || 0.3) * VOL, t); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
     s.connect(f); f.connect(g); g.connect(a.destination); s.start(t);
   }
+  function pad(f, t0, d, v, att) {
+    var a = AC, o = a.createOscillator(), g = a.createGain(), lp = a.createBiquadFilter(), t = a.currentTime + t0;
+    o.type = 'triangle'; o.frequency.value = f; lp.type = 'lowpass'; lp.frequency.value = 900;
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(Math.max(0.0002, v * VOL), t + att); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+    o.connect(lp); lp.connect(g); g.connect(a.destination); o.start(t); o.stop(t + d + 0.05);
+  }
+  function cloche(f, t0, d, v) {
+    var a = AC, c = a.createOscillator(), m = a.createOscillator(), mg = a.createGain(), g = a.createGain(), t = a.currentTime + t0;
+    c.type = 'sine'; c.frequency.value = f; m.type = 'sine'; m.frequency.value = f * 1.41;
+    mg.gain.setValueAtTime(f * 1.1, t); mg.gain.exponentialRampToValueAtTime(0.01, t + d * 0.8);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v * VOL, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+    m.connect(mg); mg.connect(c.frequency); c.connect(g); g.connect(a.destination); m.start(t); c.start(t); m.stop(t + d + 0.05); c.stop(t + d + 0.05);
+  }
+  function balayage(t0, d, f1, f2, v) {
+    var a = AC, n = Math.max(1, Math.floor(a.sampleRate * d)), b = a.createBuffer(1, n, a.sampleRate), x = b.getChannelData(0), i;
+    for (i = 0; i < n; i++) x[i] = Math.random() * 2 - 1;
+    var s = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain(), t = a.currentTime + t0;
+    s.buffer = b; f.type = 'bandpass'; f.Q.value = 2.2; f.frequency.setValueAtTime(f1, t); f.frequency.exponentialRampToValueAtTime(f2, t + d);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v * VOL, t + d * 0.45); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+    s.connect(f); f.connect(g); g.connect(a.destination); s.start(t);
+  }
   var S = {
     nav: function () { bruit(0, 0.05, 900, 0.12); ton(520, 0, 0.1, 'sine', 0.26, 380); },
     clic: function () { bruit(0, 0.03, 1400, 0.25); ton(260, 0, 0.09, 'triangle', 0.32, 170); },
@@ -50,10 +71,17 @@
       [523, 659, 784, 1047].forEach(function (f, i) { ton(f, 0.25 + i * 0.11, 0.5, 'triangle', 0.15); });
       ton(1568, 0.75, 0.9, 'sine', 0.12); ton(2093, 0.85, 0.8, 'sine', 0.06);
     },
+    /* Signature sonore NEYKRA (≈ 6 s) : nappe grave, lettres une à une, balayage du chevron, impact, motif de cloche (La–Ré–Fa#) et accord chaud. */
     ouverture: function () {
-      bruit(0.1, 0.7, 1500, 0.07);
-      ton(320, 0.8, 0.8, 'sine', 0.12, 2200); ton(480, 0.8, 0.8, 'triangle', 0.05, 3300);
-      ton(659, 1.6, 1.5, 'triangle', 0.11); ton(988, 1.65, 1.4, 'triangle', 0.09); ton(1319, 1.7, 1.4, 'sine', 0.1);
+      var L = [294, 330, 370, 440, 494], i;
+      pad(55, 0, 2.8, 0.38, 1.2); pad(82.4, 0.2, 2.8, 0.15, 1.2);
+      for (i = 0; i < 5; i++) { ton(L[i], 0.35 + i * 0.3, 0.26, 'triangle', 0.2); bruit(0.35 + i * 0.3, 0.05, 700, 0.1); }
+      balayage(1.75, 0.5, 150, 900, 0.16); balayage(2.25, 0.5, 900, 250, 0.16);
+      ton(196, 1.75, 0.5, 'triangle', 0.08, 392); ton(392, 2.25, 0.5, 'triangle', 0.08, 196);
+      ton(80, 3.0, 0.8, 'sine', 0.55, 42); bruit(3.0, 0.25, 300, 0.2);
+      cloche(220, 3.05, 1.6, 0.2); cloche(293.7, 3.23, 1.6, 0.2); cloche(370, 3.41, 2.2, 0.22);
+      pad(146.8, 3.5, 2.8, 0.2, 0.5); pad(220, 3.5, 2.8, 0.16, 0.5); pad(293.7, 3.55, 2.8, 0.14, 0.5); pad(370, 3.6, 2.8, 0.1, 0.5);
+      balayage(3.1, 0.8, 200, 1200, 0.1); ton(110, 3.1, 0.8, 'sawtooth', 0.05, 330);
     }
   };
   function jouer(n, geste) {
@@ -67,7 +95,7 @@
   function debloquer() {
     if (!ouvert) { ouvert = true; }
     var a = ctx(); if (a && a.state !== 'running') { try { a.resume(); } catch (e) {} }
-    if (!ouvPlay && window.NK_GO && document.getElementById('nk-splash')) { ouvPlay = true; jouer('ouverture', true); }
+    
   }
   ['touchend', 'click'].forEach(function (e) { document.addEventListener(e, debloquer, { capture: true, passive: true }); });
 
@@ -191,5 +219,21 @@
     }
   }
   bouton();
-  window.NK_SON = { jouer: function (n) { jouer(n, true); }, boucle: boucle, activer: function () { try { localStorage.setItem('nk_son', '1'); } catch (e) {} debloquer(); var b = document.getElementById('nk-snd'); if (b) b.classList.remove('nkp'); }, go: function () { window.NK_GO = true; if (ouvert && !ouvPlay) { ouvPlay = true; jouer('ouverture', true); } } };
+  window.NK_SON = { jouer: function (n) { jouer(n, true); }, boucle: boucle, activer: function () { try { localStorage.setItem('nk_son', '1'); } catch (e) {} debloquer(); var b = document.getElementById('nk-snd'); if (b) b.classList.remove('nkp'); }, go: function () { window.NK_GO = true; if (ouvert && !ouvPlay) { ouvPlay = true; jouer('ouverture', true); } },
+    /* Synchronisation : cliquetis d'engrenage + pulsation grave au rythme de la barre bleue. Retourne la fonction d'arrêt. */
+    sync: function () {
+      var stop = false, n = 0;
+      (function tic() {
+        if (stop) return;
+        var a = ctx();
+        if (on() && a && a.state === 'running') {
+          try {
+            bruit(0, 0.014, 2200, 0.2); ton(n % 2 ? 420 : 520, 0, 0.025, 'square', 0.05);
+            if (n % 13 === 0) { ton(180, 0, 0.3, 'sine', 0.3, 110); bruit(0, 0.12, 500, 0.12); }
+          } catch (e) {}
+        }
+        n++; setTimeout(tic, 100);
+      })();
+      return function () { stop = true; };
+    } };
 })();
