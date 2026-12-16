@@ -81,7 +81,7 @@
       } else if (e && (e.err === 'ACCES' || e.err === 'CONFIG')) {
         setSync('Lien invalide', true);
       } else {
-        setSync('En attente de réseau (' + S.pending.length + ')', true);
+        setSync('Mise à jour…');
       }
     });
   }
@@ -135,7 +135,7 @@
       $('#sem').textContent = c.semaine || '—';
       $('#sem').classList.remove('nk-perime');
       window.NK_PRET = true;
-      setSync(S.pending.length ? 'En attente (' + S.pending.length + ')' : 'À jour ✓');
+      setSync(S.pending.length ? 'Mise à jour…' : 'À jour ✓');
       vider();
       if (S.tab === 'logbook' || S.tab === 'seance') chargerHisto().then(majHisto).catch(function () {});
       if (reset || S.tab === 'aujourdhui') signalerBilan();
@@ -147,8 +147,8 @@
       var acces = e && e.err === 'ACCES';
       if (acces) window.NK_PRET = true;
       var reessai = !acces && navigator.onLine !== false && (S.essaisTout || 0) < 3;
-      if (reessai) { S.essaisTout = (S.essaisTout || 0) + 1; setSync('Connexion lente… nouvel essai'); clearTimeout(S.retTout); S.retTout = setTimeout(function () { charger(false); }, 4000); }
-      else setSync(acces ? 'Lien invalide' : 'Hors ligne', true);
+      if (reessai) { S.essaisTout = (S.essaisTout || 0) + 1; setSync('Mise à jour…'); clearTimeout(S.retTout); S.retTout = setTimeout(function () { charger(false); }, 4000); }
+      else setSync(acces ? 'Lien invalide' : 'Mise à jour…', !!acces);
       if (e && e.err === 'ACCES') $('#vue').innerHTML = '<div class="vide">Ce lien n’est plus valide. Demande un nouveau lien à ton coach.</div>';
       else if (reessai) { /* nouvel essai en cours */ }
       else if (S.tab === 'aujourdhui') {
