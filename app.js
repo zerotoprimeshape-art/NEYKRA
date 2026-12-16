@@ -52,7 +52,7 @@
     clearTimeout(tCalme);
     tCalme = setTimeout(function () {
       if (!veutOk) return;
-      if (NB > 0 || S.pending.length) { attendreCalme(); return; }
+      if (NB > 0 || S.pending.length || window.NK_ACC === false) { attendreCalme(); return; }
       veutOk = false; window.NK_PRET2 = true; setSyncBrut('À jour ✓');
     }, 1500);
   }
