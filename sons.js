@@ -56,6 +56,11 @@
     frappeEntree: function () { var k; for (k = 0; k < 4; k++) bruit(k * 0.022, 0.012, 2400, 0.18); ton(150, 0.09, 0.07, 'triangle', 0.14, 90); cloche(2637, 0.14, 0.7, 0.06); },
     vitre: function () { bruit(0, 0.04, 6000, 0.4); ton(5200, 0, 0.12, 'sine', 0.08, 3800); ton(3300, 0.03, 0.18, 'sine', 0.06, 2600); bruit(0.05, 0.08, 7000, 0.2); },
     impact: function () { bruit(0, 0.05, 3000, 0.5); ton(140, 0, 0.14, 'sine', 0.4, 60); ton(2600, 0, 0.05, 'square', 0.05); },
+    fiole: function () { ton(2600, 0, 0.09, 'sine', 0.09, 2450); ton(3900, 0.012, 0.06, 'sine', 0.04); balayage(0.06, 0.22, 450, 950, 0.06); ton(520, 0.1, 0.08, 'sine', 0.1, 820); },
+    aiguille: function () { bruit(0, 0.02, 6200, 0.2); ton(2100, 0, 0.02, 'square', 0.03); balayage(0.08, 0.5, 280, 720, 0.07); ton(1180, 0.62, 0.06, 'sine', 0.08); },
+    goutte: function () { ton(950, 0, 0.07, 'sine', 0.13, 420); ton(1550, 0.045, 0.04, 'sine', 0.04); },
+    photoOk: function () { ton(784, 0, 0.1, 'triangle', 0.14); ton(988, 0.08, 0.1, 'triangle', 0.14); ton(1319, 0.16, 0.14, 'triangle', 0.14); cloche(2093, 0.26, 0.7, 0.07); bruit(0.26, 0.05, 6500, 0.12); },
+    bilanOk: function () { bruit(0, 0.05, 2400, 0.3); ton(90, 0, 0.18, 'sine', 0.36, 55); bruit(0.14, 0.12, 5200, 0.1); ton(523, 0.3, 0.14, 'triangle', 0.14); ton(659, 0.42, 0.14, 'triangle', 0.14); ton(784, 0.54, 0.14, 'triangle', 0.14); ton(1047, 0.66, 0.6, 'sine', 0.16); cloche(1568, 0.7, 0.9, 0.08); },
     seringue: function () {
       var k; bruit(0.4, 0.03, 4200, 0.25); ton(900, 0.42, 0.04, 'sine', 0.1, 400);
       balayage(0.6, 1.2, 300, 900, 0.09);
@@ -125,7 +130,8 @@
     if (!b || b.disabled) return;
     if (b.closest('.sc-ov,.sc-scene,#nk-splash') || b.hasAttribute('data-qi')) return;
     var t = (b.tagName === 'BUTTON' ? (b.textContent || '') : '').trim().toLowerCase(), n = null;
-    if (b.closest('#tabs')) n = 'nav';
+    if (b.closest('#tabs')) n = /physio|chimie|protocole/.test(b.dataset.t || '') ? 'fiole' : 'nav';
+    else if (b.hasAttribute('data-ok')) n = 'impact';
     else if (/^(\+|ajouter|insérer|créer|nouvel)|ajouter à la banque/.test(t)) n = 'ajout';
     else if (/supprimer|retirer|effacer/.test(t) || /^(✕|×|x)$/.test(t) || b.classList.contains('md-x')) n = 'vitre';
     else if (/valider|envoyer|enregistrer|clôturer|cloturer|terminer|confirmer|publier/.test(t)) n = 'valide';
@@ -181,8 +187,24 @@
     var t = ev.target; if (!t || !t.tagName) return;
     if (!(t.tagName === 'TEXTAREA' || (t.tagName === 'INPUT' && /^(text|search|number|tel|email|url|password|)$/i.test(t.type || '')))) return;
     var it = ev.inputType || '';
+    var tb0 = document.getElementById('vue'), tb1 = tb0 && tb0.getAttribute('data-tab'); if (tb1 === 'physio' || tb1 === 'protocole') { jouer('goutte', true); return; }
     jouer(/^delete/.test(it) ? 'frappeRet' : /insertLineBreak|insertParagraph/.test(it) ? 'frappeEntree' : (ev.data === ' ' ? 'frappeEsp' : 'frappe'), true);
   }, true);
+
+  /* Réussites réseau : photo envoyée, bilan validé (son joué seulement si le serveur a bien accepté). */
+  if (window.fetch && !window.fetch.nkSon) {
+    var F0 = window.fetch;
+    window.fetch = function (u, o) {
+      var p = F0.apply(this, arguments), b = o && typeof o.body === 'string' ? o.body : '', son = '';
+      try {
+        if (b.indexOf('"a":"photo_ajout"') > 0) son = 'photoOk';
+        else if (b.indexOf('"a":"bilan_ecrire"') > 0 && b.indexOf('"valider":true') > 0) son = 'bilanOk';
+        if (son) p.then(function (r) { return r.clone().json(); }).then(function (j) { if (j && j.ok !== false && !j.err) jouer(son, true); }).catch(function () {});
+      } catch (e) {}
+      return p;
+    };
+    window.fetch.nkSon = true;
+  }
 
   /* Cases à cocher et photos */
   document.addEventListener('change', function (ev) {
@@ -200,6 +222,8 @@
     if (t.id === 'ph-validation') { if (t.checked) { jouer('seringue', true); fete('physio'); } else jouer('caseOff', true); return; }
     if (t.id === 'tk-validation') { if (t.checked) { jouer('carnet', true); fete('tracking'); } else jouer('caseOff', true); return; }
     if (/hydrat|\beau\b|boisson|0,5 ?l/i.test(lab)) { if (t.checked) { jouer('glou', true); animEau(t); } else jouer('caseOff', true); return; }
+    var tv = document.getElementById('vue'), tt = tv && tv.getAttribute('data-tab');
+    if (tt === 'physio' || tt === 'protocole') { jouer(t.checked ? (/injection|pique|aiguille|seringue/i.test(lab) ? 'aiguille' : 'fiole') : 'caseOff', true); return; }
     jouer(t.checked ? 'caseOn' : 'caseOff', true);
   }, true);
 
