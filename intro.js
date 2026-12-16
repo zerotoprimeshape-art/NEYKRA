@@ -86,7 +86,11 @@
       { i: '🏋️', t: 'Tes séances', x: 'Tu choisis quand tu t’entraînes. L’application te montre simplement combien de séances il te reste avant la fin de la semaine.' },
       { i: '📅', t: 'Ta semaine', x: 'Une semaine va du dimanche au samedi. Le samedi, tu fais ton bilan : ton coach prépare ensuite la semaine suivante.' },
       { i: '🏆', t: 'Tes succès', x: 'Chaque action régulière (séances, repas, pas, sommeil, bilans, photos) débloque des succès. Ils s’accumulent dans des boîtes que tu ouvres quand tu veux. Tu ne perds jamais un succès.' },
-      { i: '⭐', t: 'Ton score et ton grade', x: 'Chaque succès rapporte des points. Ton score ne baisse jamais et fait évoluer ton grade : la lettre A de NEYKRA change de couleur, du bronze jusqu’au sommet à 2 942 points. Tout compte : régularité, entraînement, alimentation, partage.' }
+      { i: '⭐', t: 'Ton score et ton grade', x: 'Chaque succès rapporte des points. Ton score ne baisse jamais et fait évoluer ton grade : la lettre A de NEYKRA change de couleur, du bronze jusqu’au sommet à 2 942 points. Tout compte : régularité, entraînement, alimentation, partage.' },
+      { i: '🔷', t: 'Découvre la signification de NEYKRA', x: 'Six lettres, six piliers, travaillés ensemble : un seul pilier négligé suffit à freiner les résultats. Voici ce que chacun représente.' },
+      { i: '🥗', t: 'N · Nutrition  —  E · Exercise', x: 'N : un plan construit sur tes goûts, ton budget et ton emploi du temps, ajusté chaque semaine. E : un programme adapté à ton niveau, ton matériel et tes éventuelles blessures, avec l’analyse de tes vidéos d’exécution.' },
+      { i: '🧭', t: 'Y · You  —  K · Knowledge', x: 'Y : tout part de toi, de ta vie et de tes contraintes. Le programme s’adapte à toi, pas l’inverse. K : des recommandations fondées sur la science, et tu comprends le « pourquoi » de chaque choix.' },
+      { i: '📈', t: 'R · Recovery  —  A · Analysis', x: 'R : le muscle se construit pendant la récupération (sommeil, stress, fatigue, caféine). A : poids, mensurations, photos, performances et ressentis sont mesurés. Chaque samedi, ton bilan ajuste le plan.' }
     ];
     if (!standalone()) p.push({ i: '📲', t: 'Installe l’application', x: 'Sur iPhone : touche le bouton Partager, puis « Sur l’écran d’accueil ». Tu retrouveras NEYKRA comme une vraie application.' });
     return p;
