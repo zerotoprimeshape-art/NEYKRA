@@ -1,7 +1,7 @@
 /* Effets sonores NEYKRA : retour sonore sur les gestes (boutons, cases, photo, synchronisation, ouverture). Se coupe avec le réglage Son (nk_son). */
 (function () {
   'use strict';
-  var AC = null, VOL = 0.9, PF = 0.8, ouvert = false, der = {}, ouvPlay = false, derMol = 0, molOk = 0, derErr = 0;
+  var AC = null, VOL = 0.9, PF = 0.8, ouvert = false, der = {}, ouvPlay = false, retourApp = false, masque = false, derMol = 0, molOk = 0, derErr = 0;
   function on() { try { if (document.body && document.body.classList.contains('nk-nosnd')) return false; return localStorage.getItem('nk_son') !== '0'; } catch (e) { return true; } }
   function ctx() {
     if (!AC) { try { AC = new (window.AudioContext || window.webkitAudioContext)(); try { var d0 = AC.destination, cp = AC.createDynamicsCompressor(); cp.threshold.value = -10; cp.knee.value = 12; cp.ratio.value = 8; cp.attack.value = 0.003; cp.release.value = 0.25; cp.connect(d0); Object.defineProperty(AC, 'destination', { get: function () { return cp; } }); } catch (e2) {} } catch (e) { AC = null; } }
@@ -120,12 +120,13 @@
   }
   function lancer(n) {
     var m = Date.now(); if (der[n] && m - der[n] < 45) return; der[n] = m;
-    var vs = VOL; if (n === 'ouverture' || n === 'syncOk') VOL = vs * 4; else if (n === 'menu') VOL = vs * 3;
+    var vs = VOL; if (n === 'ouverture' || n === 'syncOk') VOL = vs * 4; else if (n === 'menu') VOL = vs * 9;
     try { S[n](); } catch (e) {}
     VOL = vs;
   }
   function debloquer() {
     if (!ouvert) { ouvert = true; }
+    if (retourApp && AC && AC.state !== 'running') { retourApp = false; try { AC.close(); } catch (e) {} AC = null; } else if (AC && AC.state === 'running') retourApp = false;
     var a = ctx(); if (a && a.state !== 'running') { try { a.resume(); } catch (e) {} }
     
   }
@@ -138,7 +139,8 @@
   }
 
   /* Boutons */
-  ['visibilitychange', 'pageshow', 'focus'].forEach(function (e) { window.addEventListener(e, function () { if (document.visibilityState === 'hidden') return; var a = AC; if (a && a.state !== 'running') { try { a.resume(); } catch (x) {} } }); });
+  document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') { masque = true; } else if (masque) { masque = false; retourApp = true; var a = AC; if (a && a.state !== 'running') { try { a.resume(); } catch (x) {} } } });
+  window.addEventListener('pageshow', function () { retourApp = true; });
   document.addEventListener('click', function (ev) {
     var b = ev.target && ev.target.closest ? ev.target.closest('button,a[href],summary,select,[role="button"],.aj-action') : null;
     if (!b || b.disabled) return;
