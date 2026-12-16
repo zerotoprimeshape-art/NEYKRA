@@ -53,7 +53,7 @@
         '<div class="org-vues"><button class="s" type="button" data-espace="general" aria-pressed="'+(espace==='general')+'">🗂️ Mon organisation</button>'+
         '<button class="s" type="button" data-espace="competition" aria-pressed="'+(espace==='competition')+'">🏆 Compétition</button></div>' : '';
       const categories=sections[espace].map(k=>'<button class="s" type="button" data-categorie="'+k+'" style="--c:'+couleurs[k]+'" aria-pressed="'+(type===k)+'">'+emojis[k]+' '+rubriques[k].nom+'</button>').join('');
-      racine.innerHTML='<header class="org-entete">'+(espace==='competition'?'<h1>🏆 Compétition</h1>':'')+
+      racine.innerHTML='<header class="org-entete">'+
         '<button class="s" type="button" style="margin-left:auto" data-actualiser'+(attente||occupation?' disabled':'')+'>Actualiser</button></header>'+
         vues+'<p class="lib" role="status">'+esc(message || (attente?'Chargement…':''))+'</p>'+
         (chargee ? '<div class="org-categories" aria-label="Rubriques">'+categories+'</div><h2 style="color:'+couleurs[type]+'">'+emojis[type]+' '+r.nom+'</h2>'+
