@@ -26,7 +26,7 @@
 
   var ERREURS = {
     TYPE: 'Ce fichier n’est pas reconnu comme une vidéo.',
-    TAILLE: 'Vidéo trop lourde (300 Mo maximum). Rogne-la davantage pour l’alléger.',
+    TAILLE: 'Vidéo trop lourde (300 Mo maximum). Rogne-la dans l’app Photos de ton téléphone.',
     DRIVE: 'Le stockage est momentanément indisponible. Réessaie dans quelques minutes.',
     ENVOI: 'Envoi interrompu. Reste sur cette page avec l’écran allumé, vérifie ta connexion et réessaie.',
     ACCES: 'Accès refusé : ouvre l’application avec ton lien personnel.'
@@ -136,14 +136,16 @@
     var ov = document.createElement('div');
     ov.className = 'ev';
     ov.innerHTML =
-      '<div class="ev-haut"><button id="ev-x">Annuler</button><b>Rogne ta vidéo</b><span style="width:70px"></span></div>' +
+      '<div class="ev-haut"><button id="ev-x">Annuler</button><b>Envoyer ta vidéo</b><span style="width:70px"></span></div>' +
       '<div class="ev-zone"><video id="ev-v" playsinline preload="auto"></video></div>' +
       '<div class="ev-bas">' +
-        '<div class="lib">Avance jusqu’au début de ton exécution, appuie sur « Début ici », puis fais pareil pour la fin avec « Fin ici ». Ton coach ne verra que l’extrait.</div>' +
+        '<div class="lib">Rogne ta vidéo dans l’app Photos de ton téléphone avant de l’envoyer (3 minutes maximum). Elle est envoyée telle quelle, sans modification.</div>' +
+        '<div hidden>' +
         '<input type="range" id="ev-pos" min="0" max="1000" value="0">' +
         '<div class="ev-piste"><i id="ev-sel"></i></div>' +
         '<div class="ev-ligne"><button id="ev-deb" class="bd">▶| Début ici</button><span class="ev-plage" id="ev-plage"></span><button id="ev-fin" class="bf">Fin ici |■</button></div>' +
         '<div class="ev-ligne"><button id="ev-lire" style="flex:1">▶ Voir l’extrait</button></div>' +
+        '</div>' +
         (avecSerie ? '<div class="ev-ligne"><label class="cm">Répétitions<input id="ev-reps" type="number" inputmode="numeric" min="0" max="200" value="' + (inf0.reps == null ? '' : inf0.reps) + '"></label><label class="cm">Charge (kg)<input id="ev-kg" type="number" inputmode="decimal" step="0.25" min="0" value="' + (inf0.kg == null ? '' : inf0.kg) + '"></label></div>' : '') +
         '<div class="lib" id="ev-msg"></div>' +
         '<div class="ev-barre" id="ev-barre" hidden><i id="ev-bi"></i></div>' +
@@ -171,9 +173,10 @@
       D.dur = isFinite(vd.duration) ? vd.duration : 0; D.fin = D.dur; maj();
       try { vd.currentTime = 0.001; } catch (e) {}
       peindre();
-      if (!D.dur) msg('Durée de la vidéo illisible : elle sera envoyée en entier.', true);
+      if (D.dur > 185 || f.size > MAX) { msg(D.dur > 185 ? 'Vidéo trop longue (3 minutes maximum) : rogne-la dans l’app Photos de ton téléphone, puis recommence.' : 'Vidéo trop lourde (300 Mo maximum) : rogne-la dans l’app Photos de ton téléphone, puis recommence.', true); $('#ev-envoi').disabled = true; var dl0 = $('#ev-dl'); if (dl0) dl0.disabled = true; }
+      else if (!D.dur) msg('Durée de la vidéo illisible : elle sera envoyée en entier.', true);
       else if (f.size > MAX) msg('Fichier de plus de 300 Mo. NEYKRA le compressera à l’envoi. Tu peux aussi garder seulement ta série pour accélérer la préparation.', false);
-      else if (Math.max(vd.videoWidth, vd.videoHeight) > 1920) msg('Vidéo 4K prête. Envoie-la entière pour conserver la définition d’origine, ou rogne-la pour un envoi en 1080p.', false);
+      else if (Math.max(vd.videoWidth, vd.videoHeight) > 1920) msg('Vidéo 4K prête : elle sera envoyée telle quelle, en pleine définition.', false);
     });
     vd.addEventListener('error', function () { msg('Impossible de lire cette vidéo sur cet appareil. Choisis-en une autre.', true); $('#ev-envoi').disabled = true; });
     vd.addEventListener('timeupdate', function () { if (D.dur && document.activeElement !== $('#ev-pos')) $('#ev-pos').value = Math.round(vd.currentTime / D.dur * 1000); });
@@ -234,15 +237,27 @@
       if (window.NK_SON) window.NK_SON.jouer('envoye');
       $('#ev-ok').onclick = function () { URL.revokeObjectURL(url); ov.remove(); if (o.fin) o.fin(); };
     }
+    /* Animation d'envoi : une lettre part vers une boîte aux lettres pendant le téléversement. */
+    function scene() {
+      var cache = [], bas = $('.ev-bas');
+      [$('.ev-haut'), $('.ev-zone')].forEach(function (e) { if (e) { cache.push([e, e.style.display]); e.style.display = 'none'; } });
+      [].slice.call(bas.children).forEach(function (e) { if (e.id !== 'ev-msg' && e.id !== 'ev-barre') { cache.push([e, e.style.display]); e.style.display = 'none'; } });
+      var s3 = document.createElement('style');
+      s3.textContent = '@keyframes evEnv{0%{transform:translate(-125px,34px) rotate(-14deg) scale(1);opacity:0}15%{opacity:1}68%{transform:translate(72px,-4px) rotate(0) scale(.92);opacity:1}86%{transform:translate(98px,-4px) rotate(0) scale(.5);opacity:0}100%{transform:translate(98px,-4px) scale(.5);opacity:0}}@keyframes evFlag{0%,66%{transform:rotate(0)}80%,100%{transform:rotate(-72deg)}}.ev-sc{margin:auto auto 0;text-align:center;padding:20px 20px 4px;color:#fff;font-family:Manrope,system-ui,sans-serif}.ev-sc .zn{position:relative;width:260px;height:150px;margin:0 auto 10px;overflow:hidden}.ev-sc .env{position:absolute;left:50%;top:50px;margin-left:-23px;width:46px;height:32px;animation:evEnv 2.3s ease-in-out infinite}.ev-sc .fl{transform-origin:236px 62px;animation:evFlag 2.3s ease-in-out infinite}.ev-sc h2{font-size:20px;margin:6px 0 2px}.ev-sc p{color:#aeb7c2;font-size:14px;margin:0}';
+      var w = document.createElement('div'); w.className = 'ev-sc';
+      w.innerHTML = '<div class="zn"><svg viewBox="0 0 260 150" width="260" height="150" aria-hidden="true"><rect x="206" y="92" width="8" height="58" fill="#2a2f35"/><rect x="170" y="48" width="80" height="46" rx="22" fill="#1d2228" stroke="#0770F9" stroke-width="2.5"/><rect x="186" y="66" width="46" height="5" rx="2.5" fill="#0770F9"/><g class="fl"><rect x="234" y="40" width="4" height="24" fill="#0770F9"/><rect x="226" y="40" width="12" height="9" rx="2" fill="#0770F9"/></g></svg><svg class="env" viewBox="0 0 46 32" aria-hidden="true"><rect x="1.5" y="1.5" width="43" height="29" rx="4" fill="#f4f7fb" stroke="#0770F9" stroke-width="2"/><path d="M3 5 L23 20 L43 5" fill="none" stroke="#0770F9" stroke-width="2" stroke-linejoin="round"/></svg></div><h2>Ta vidéo part chez ton coach…</h2><p>Garde l’écran allumé jusqu’à la fin.</p>';
+      bas.parentNode.insertBefore(s3, bas); bas.parentNode.insertBefore(w, bas);
+      return function () { s3.remove(); w.remove(); cache.forEach(function (x) { x[0].style.display = x[1]; }); };
+    }
     function bloquer(oui) {
       ['#ev-envoi', '#ev-dl', '#ev-save', '#ev-x', '#ev-deb', '#ev-fin', '#ev-lire', '#ev-entier'].forEach(function (s) { var b = $(s); if (b) b.disabled = oui; });
       $('#ev-pos').disabled = oui;
     }
-    function estEntier() { return D.entier || !D.dur || (D.deb < 0.2 && D.fin > D.dur - 0.2); }
+    function estEntier() { return true; }
     /* Fichier à envoyer ou à télécharger : la vidéo d'origine, ou l'extrait rogné (ré-encodé une seule fois par plage). */
     function preparer(pourEnvoi) {
       var ext0 = (f.name.match(/\.([A-Za-z0-9]{2,5})$/) || [])[1] || 'mp4';
-      var lourd = pourEnvoi && f.size > MAX && D.dur;
+      var lourd = false;
       if (estEntier() && !lourd) return Promise.resolve({ blob: f, type: (f.type && f.type.indexOf('video/') === 0) ? f.type : 'video/mp4', ext: ext0, entier: true });
       var deb = estEntier() ? 0 : D.deb, fin = estEntier() ? D.dur : D.fin, cle = deb + '-' + fin;
       if (D.cache && D.cache.cle === cle) return Promise.resolve(D.cache.res);
@@ -291,7 +306,7 @@
     function envoyer() {
       if (D.occupe) return;
       D.occupe = true; arreterLecture();
-      bloquer(true); $('#ev-entier').hidden = true;
+      bloquer(true); $('#ev-entier').hidden = true; var fs = scene();
       var bar = $('#ev-barre'); bar.hidden = false; $('#ev-bi').style.width = '0%';
       var stopSon = (window.NK_SON && window.NK_SON.boucle) ? window.NK_SON.boucle(function () { var b = $('#ev-bi'); return b ? parseFloat(b.style.width) / 100 : 0; }) : function () {};
       preparer(true).then(function (r) {
@@ -304,7 +319,7 @@
       }).then(function () {
         stopSon(); reussite();
       }).catch(function (er) {
-        stopSon(); D.occupe = false;
+        stopSon(); D.occupe = false; fs();
         bloquer(false); $('#ev-barre').hidden = true;
         if (er && er.err === 'ENC') {
           if (f.size > MAX) msg('La préparation a échoué. Sélectionne un extrait plus court ou compresse la vidéo sur ton téléphone avant de réessayer.', true);
