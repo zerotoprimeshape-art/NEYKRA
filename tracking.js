@@ -107,22 +107,33 @@
     var n = String(valeur ?? '').trim().replace(',', '.');
     return n && Number.isFinite(Number(n)) ? Number(n) : null;
   }
+  (function () {
+    var st = document.createElement('style');
+    st.textContent = '.tk-score.tk-top{position:relative;font-weight:800;background:linear-gradient(110deg,#c9eace 0%,#f3e6a0 25%,#9fe3b0 50%,#f3e6a0 75%,#c9eace 100%)!important;background-size:250% 100%;animation:tkShine 3s linear infinite,tkGlow 2.2s ease-in-out infinite}' +
+      '@keyframes tkShine{to{background-position:-250% 0}}' +
+      '@keyframes tkGlow{0%,100%{box-shadow:0 0 0 0 rgba(120,230,160,0)}50%{box-shadow:0 0 14px 3px rgba(120,230,160,.65)}}' +
+      '.tk-score.tk-top::after{content:"\\2726";position:absolute;top:-7px;right:-4px;font-size:15px;color:#ffe27a;pointer-events:none;animation:tkStar 1.6s ease-in-out infinite}' +
+      '@keyframes tkStar{0%,100%{transform:scale(.4) rotate(0);opacity:0}50%{transform:scale(1.15) rotate(40deg);opacity:1}}' +
+      '@media (prefers-reduced-motion:reduce){.tk-score.tk-top,.tk-score.tk-top::after{animation:none}}';
+    document.head.appendChild(st);
+  })();
   function afficherCalculee(el, c, i, d, j) {
     var raw = d.v[j][i], aff = d.a[j][i];
     if (c.c === 'S' && !tapisIncline(brut(d,j,'Q'))) {
       el.textContent = '—';
       return;
     }
-    if (c.c === 'AI' && !(Number(brut(d,j,'AJ')) > 0)) { el.classList.remove('tk-score'); el.textContent = '—'; return; }
+    if (c.c === 'AI' && !(Number(brut(d,j,'AJ')) > 0)) { el.classList.remove('tk-score', 'tk-top'); el.textContent = '—'; return; }
     var score = c.c === 'AI' ? scoreSommeil(raw,aff) : null;
     if (score !== null) {
       var couleurs = score < 60 ? ['#f4a8a3','#662b37'] : score < 70 ? ['#ffe8a5','#603702'] : ['#c9eace','#164a35'];
       el.textContent = String(Math.round(score));
       el.classList.add('tk-score');
+      el.classList.toggle('tk-top', score >= 80);
       el.style.setProperty('--tk-fond', couleurs[0]);
       el.style.setProperty('--tk-texte', couleurs[1]);
     } else {
-      el.classList.remove('tk-score');
+      el.classList.remove('tk-score', 'tk-top');
       el.classList.toggle('tk-kcal', KCAL.includes(c.c) && typeof raw === 'number' && raw > 0);
       el.textContent = valeurCalculee(c,aff,d,j);
     }
@@ -175,7 +186,7 @@
     } else if (c.y === 'time') {
       h += '<input type="time"' + attributs + ' value="' + hhmm(raw) + '">';
     } else if (c.y === 'num') {
-      h += '<input type="number" inputmode="decimal" step="any" min="0"' + attributs + ' value="' + (typeof raw === 'number' ? raw : '') + '">';
+      h += '<input type="number" inputmode="decimal" step="any" min="0"' + attributs + (duree ? ' data-duree="1" readonly' : '') + ' value="' + (typeof raw === 'number' ? raw : '') + '">';
     } else {
       h += '<input type="text"' + attributs + ' maxlength="500"' + (c.g === 'ÉCARTS ALIMENTAIRES' ? ' placeholder="Ex. 1 barre Mars"' : '') + ' value="' + esc(raw == null ? '' : raw) + '">';
     }
