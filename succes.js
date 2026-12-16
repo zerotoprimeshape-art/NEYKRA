@@ -93,13 +93,13 @@
   document.head.appendChild(st);
 
   /* ---------- Sons (WebAudio) : attente, ouverture et révélation propres à chaque animation ---------- */
-  var AC = null, VOL = 0.4;
+  var AC = null, VOL = 0.4, VF = 1;
   function ctx() { if (!AC) { try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { AC = null; } } if (AC && AC.state === 'suspended') AC.resume(); return AC; }
   function ton(f, t0, d, type, v, f2) {
     var a = ctx(); if (!a || !son()) return;
     var o = a.createOscillator(), g = a.createGain(), t = a.currentTime + t0;
     o.type = type || 'sine'; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + d);
-    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime((v || 0.3) * VOL, t + 0.015); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime((v || 0.3) * VOL * VF, t + 0.015); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
     o.connect(g); g.connect(a.destination); o.start(t); o.stop(t + d + 0.05);
   }
   var SONS = {
@@ -259,9 +259,9 @@
       if (lance) return; lance = true; sc.querySelector('.sc-aide').remove(); ctx();
       if (!s.ouvert && !replay) appel('succes_ouvrir', { id: s.id }).then(function () { s.ouvert = true; }).catch(function () {});
       if (reduit) { svg.setAttribute('class', 'sc-svg sc-rev'); carte.classList.add('on'); return; }
-      svg.style.setProperty('--pv', ra === 2 ? '.6s' : '.9s'); so.att();
+      svg.style.setProperty('--pv', ra === 2 ? '.6s' : '.9s'); VF = 1; so.att();
       if (ra === 2) { sonAtt2(); if (svg.animate) sk = svg.animate([{ transform: 'translate(0,0)' }, { transform: 'translate(-3px,1px)' }, { transform: 'translate(3px,-1px)' }, { transform: 'translate(0,0)' }], { duration: 140, iterations: Infinity }); }
-      tim.push(setTimeout(function () { if (sk) sk.cancel(); svg.setAttribute('class', 'sc-svg sc-ouv'); so.ouv(); fl.classList.add('on'); }, 1900 + dl));
+      tim.push(setTimeout(function () { if (sk) sk.cancel(); svg.setAttribute('class', 'sc-svg sc-ouv'); VF = 0.62; so.ouv(); fl.classList.add('on'); }, 1900 + dl));
       tim.push(setTimeout(function () {
         svg.setAttribute('class', 'sc-svg sc-rev'); so.rev();
         if (ra >= 1) { sonRare(ra); burst(svg, col, ra === 2 ? 60 : 28, ra === 2 ? 200 : 150, 1300); }
