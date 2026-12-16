@@ -28,13 +28,22 @@
   function rangIdx(r) { return RANG.indexOf(r); }
   function suivant(score) { for (var i = 0; i < SEUILS.length; i++) if (score < SEUILS[i]) return { seuil: SEUILS[i], i: i, avant: i ? SEUILS[i - 1] : 0 }; return null; }
 
+  function rar(s) { return s.pts >= 100 ? 2 : s.pts >= 40 ? 1 : 0; }
+  function rangDe(sc) { var r = -1; for (var i = 0; i < SEUILS.length; i++) if (sc >= SEUILS[i]) r = i; return r; }
+  function enAttente() { var p = 0; (D && D.succes ? D.succes : []).forEach(function (x) { if (x.gagne && !x.ouvert) p += x.pts; }); return p; }
+  function scoreAff() { return D ? Math.max(0, (D.score || 0) - enAttente()) : 0; }
+  function rangAff() { return rangDe(scoreAff()); }
+  function pctNiv(sc) { var n = suivant(sc); return n ? Math.min(99, Math.floor((sc - n.avant) / (n.seuil - n.avant) * 100)) : 100; }
+  function rangVu() { try { var v = localStorage.getItem('nk_rang_vu'); return v === null ? null : parseInt(v, 10); } catch (e) { return null; } }
+  function setRangVu(i) { try { localStorage.setItem('nk_rang_vu', String(i)); } catch (e) {} }
+
   /* ---------- Chargement ---------- */
   function charger(force) {
     if (!tok()) return Promise.resolve(null);
     var t = Date.now();
     if (!force && enCours) return enCours;
     if (!force && D && t - dernier < 20000) return Promise.resolve(D);
-    enCours = appel('succes').then(function (j) { D = j; dernier = Date.now(); enCours = null; if (j.besoinPseudo) pseudoEcran(); majTuiles(); return j; })
+    enCours = appel('succes').then(function (j) { D = j; dernier = Date.now(); enCours = null; if (j.besoinPseudo) pseudoEcran(); else if (rangVu() === null) setRangVu(rangAff()); majTuiles(); return j; })
       .catch(function (e) { enCours = null; return null; });
     return enCours;
   }
@@ -63,7 +72,11 @@
     '.sc-rev .draw{stroke-dasharray:var(--l,400);stroke-dashoffset:var(--l,400);animation:scDraw 1.2s ease-out forwards;animation-delay:var(--d,0s);opacity:1}@keyframes scDraw{to{stroke-dashoffset:0}}' +
     '.sc-rev .sweep{animation:scSpin 2.4s linear infinite}.sc-rev .blink{animation:scBlink 1.4s ease-in-out infinite;animation-delay:var(--d,0s)}@keyframes scBlink{0%,100%{opacity:1}50%{opacity:.25}}' +
     '.sc-flash{position:absolute;inset:0;background:var(--cc);opacity:0;pointer-events:none}.sc-flash.on{animation:scFlash .6s ease-out}@keyframes scFlash{0%{opacity:.55}100%{opacity:0}}' +
-    '.sc-svg .draw,.sc-svg .blink,.sc-svg .irisg{opacity:0}.sc-rev .irisg{animation:scIrisO 1.2s cubic-bezier(.2,.8,.2,1) forwards}@keyframes scIrisO{from{opacity:0;transform:scale(.45) rotate(-50deg)}to{opacity:1;transform:none}}';
+    '.sc-svg .draw,.sc-svg .blink,.sc-svg .irisg{opacity:0}.sc-rev .irisg{animation:scIrisO 1.2s cubic-bezier(.2,.8,.2,1) forwards}@keyframes scIrisO{from{opacity:0;transform:scale(.45) rotate(-50deg)}to{opacity:1;transform:none}}' +
+    '.sc-barr{display:flex;align-items:center;gap:8px;margin-top:7px}.sc-barr .sc-bar{flex:1;margin:0}.sc-barr em{font-style:normal;font-size:12.5px;font-weight:800;color:#d6e4ff;min-width:36px;text-align:right}' +
+    '.sc-grille{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.sc-tg{position:relative;border:1px solid #23272c;border-radius:12px;background:#121416;padding:10px 6px 9px;color:#dfe3e7;font:inherit;display:flex;flex-direction:column;align-items:center;gap:6px;min-height:92px;cursor:pointer}.sc-tg svg{width:40px;height:40px}.sc-tg span{font-size:12px;line-height:1.2;text-align:center;color:#c3c9cf;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.sc-tg.ver{cursor:default;border-style:dashed;background:#0e1012}.sc-tg.ver span{color:#5b626a}.sc-tg.att{animation:scGlow 1.6s ease-in-out infinite}@keyframes scGlow{50%{box-shadow:0 0 14px var(--cc)}}.sc-tg i.j{position:absolute;top:6px;right:7px;width:7px;height:7px;border-radius:50%;background:#F2C14E;box-shadow:0 0 6px #F2C14E}' +
+    '.sc-niv.rv{width:100%;background:none;border:0;color:inherit;font:inherit;text-align:left;cursor:pointer}.sc-niv em{margin-left:auto;font-style:normal;font-size:12px;color:#7fb2ff}' +
+    '.sc-rang{background:radial-gradient(circle at 50% 45%,#10151c,#0b0c0d 70%)}.sc-rb{position:relative;width:170px;height:147px}.sc-rb>div{position:absolute;inset:0}.sc-rb1{opacity:0}.sc-rt{text-align:center;margin-top:26px;opacity:0;padding:0 24px}.sc-rt small{display:block;color:var(--cc);font-size:13px;font-weight:800;letter-spacing:.08em;text-transform:uppercase}.sc-rt b{display:block;font-size:30px;margin:6px 0}.sc-rt p{margin:0;color:#C3C9CF;font-size:15px;line-height:1.5}.sc-rbtn{position:absolute;left:20px;right:20px;bottom:calc(env(safe-area-inset-bottom) + 24px);width:auto;max-width:460px;margin:0 auto;opacity:0;pointer-events:none}';
   document.head.appendChild(st);
 
   /* ---------- Sons (WebAudio) : attente, ouverture et révélation propres à chaque animation ---------- */
@@ -85,6 +98,47 @@
     cristal: { att: function () { [1800, 2400, 2100, 2700, 1900].forEach(function (f, i) { ton(f, i * 0.28, 0.35, 'sine', 0.12); }); }, ouv: function () { ton(130, 0, 0.35, 'square', 0.3, 55); ton(2200, 0.1, 0.8, 'sine', 0.25); }, rev: function () { [2093, 2637, 3136, 4186].forEach(function (f, i) { ton(f, i * 0.1, 1.2, 'sine', 0.22); }); } }
   };
   function dingCarte() { ton(1318, 0, 0.9, 'sine', 0.35); ton(1976, 0.12, 1.0, 'sine', 0.25); }
+  function sonRare(n) { if (n >= 1) { [1568, 2093, 2637].forEach(function (f, i) { ton(f, 0.1 + i * 0.09, 0.9, 'sine', 0.14); }); } if (n >= 2) { ton(65, 0, 1.6, 'sine', 0.7, 40); ton(130, 0, 1.4, 'triangle', 0.3); [523, 659, 784, 1046, 1319].forEach(function (f, i) { ton(f, 0.2 + i * 0.12, 1.8, 'sine', 0.22); }); } }
+  function sonAtt2() { ton(80, 0, 2.2, 'sawtooth', 0.12, 260); ton(160, 0, 2.2, 'sine', 0.2, 520); }
+  function sonRang(r) {
+    var b = [262, 294, 330, 392, 440][r]; ton(110, 0, 1.3, 'sawtooth', 0.1, b * 2); ton(b / 2, 0, 1.3, 'sine', 0.35, b);
+    [1, 1.25, 1.5, 2, 2.5].slice(0, 3 + Math.min(r, 2)).forEach(function (m, i) { ton(b * m, 1.4 + i * 0.12, 2.0, 'triangle', 0.3); ton(b * m * 2, 1.45 + i * 0.12, 1.6, 'sine', 0.12); });
+    if (r === 4) { ton(b / 2, 1.4, 3, 'sine', 0.5); [1568, 2093, 2637, 3136].forEach(function (f, i) { ton(f, 2.0 + i * 0.15, 1.4, 'sine', 0.16); }); }
+  }
+  function burst(host, col, n, dist, dur) {
+    if (reduit || !host || !host.animate) return;
+    var rc = host.getBoundingClientRect(), root = host.closest('.sc-scene') || document.body;
+    for (var i = 0; i < n; i++) {
+      var p = document.createElement('i'), sz = 3 + Math.random() * 4, a = Math.random() * 6.2832, d = dist * (0.45 + Math.random() * 0.8);
+      p.style.cssText = 'position:absolute;left:' + (rc.left + rc.width / 2) + 'px;top:' + (rc.top + rc.height / 2) + 'px;width:' + sz + 'px;height:' + sz + 'px;margin:' + (-sz / 2) + 'px 0 0 ' + (-sz / 2) + 'px;border-radius:50%;background:' + col + ';box-shadow:0 0 8px ' + col + ';pointer-events:none';
+      root.appendChild(p);
+      (function (p, a, d) { var an = p.animate([{ transform: 'translate(0,0) scale(1)', opacity: 1 }, { transform: 'translate(' + (Math.cos(a) * d).toFixed(0) + 'px,' + (Math.sin(a) * d).toFixed(0) + 'px) scale(.2)', opacity: 0 }], { duration: dur * (0.7 + Math.random() * 0.6), easing: 'cubic-bezier(.1,.8,.2,1)', fill: 'forwards' }); an.onfinish = function () { try { p.remove(); } catch (e) {} }; })(p, a, d);
+    }
+  }
+  function ring(host, col, delay) {
+    if (reduit || !host || !host.animate) return;
+    var rc = host.getBoundingClientRect(), root = host.closest('.sc-scene') || document.body, r = document.createElement('i');
+    r.style.cssText = 'position:absolute;left:' + (rc.left + rc.width / 2) + 'px;top:' + (rc.top + rc.height / 2) + 'px;width:120px;height:120px;margin:-60px 0 0 -60px;border-radius:50%;border:2px solid ' + col + ';pointer-events:none;opacity:0';
+    root.appendChild(r);
+    var an = r.animate([{ transform: 'scale(.3)', opacity: 0.9 }, { transform: 'scale(3.6)', opacity: 0 }], { duration: 1200, delay: delay || 0, easing: 'ease-out', fill: 'forwards' }); an.onfinish = function () { try { r.remove(); } catch (e) {} };
+  }
+  var TXT_RANG = ['Ton premier niveau est atteint. Le début d’une belle progression.', 'Tu continues de progresser, et ça se voit.', 'Un cap important. Ta régularité paie.', 'Quelle constance. Bravo.', 'Tu as atteint le sommet. Bravo.'];
+  function passageRang(r, replay) {
+    var col = RCOL[r], sc = document.createElement('div'); sc.className = 'sc-scene sc-rang'; sc.style.setProperty('--cc', col);
+    sc.innerHTML = '<div class="sc-flash"></div><div class="sc-rb"><div class="sc-rb0">' + badgeA(r - 1, 170) + '</div><div class="sc-rb1">' + badgeA(r, 170) + '</div></div><div class="sc-rt"><small>Nouveau niveau</small><b>' + nb(replay ? SEUILS[r] : Math.max(scoreAff(), SEUILS[r])) + ' points</b><p>' + TXT_RANG[r] + '</p></div><button class="sc-btn sc-rbtn">' + (replay ? 'Fermer' : 'Continuer') + '</button>';
+    document.body.appendChild(sc);
+    var b0 = sc.querySelector('.sc-rb0'), b1 = sc.querySelector('.sc-rb1'), bx = sc.querySelector('.sc-rb'), tx = sc.querySelector('.sc-rt'), bt = sc.querySelector('.sc-rbtn'), fl = sc.querySelector('.sc-flash'), tim = [];
+    function fin() { tim.forEach(clearTimeout); try { sc.remove(); } catch (e) {} }
+    bt.onclick = fin;
+    function bouton() { bt.style.transition = 'opacity .6s'; bt.style.opacity = 1; bt.style.pointerEvents = 'auto'; }
+    if (reduit) { b0.style.opacity = 0; b1.style.opacity = 1; tx.style.opacity = 1; bouton(); return; }
+    ctx(); sonRang(r);
+    b0.animate([{ opacity: 0, transform: 'scale(.7)' }, { opacity: 1, transform: 'scale(1)' }], { duration: 700, easing: 'ease-out', fill: 'backwards' });
+    tim.push(setTimeout(function () { bx.animate([{ transform: 'translateX(0)' }, { transform: 'translateX(-4px)' }, { transform: 'translateX(4px)' }, { transform: 'translateX(-3px)' }, { transform: 'translateX(0)' }], { duration: 250, iterations: 3 }); ring(bx, col, 0); ring(bx, col, 350); }, 800));
+    tim.push(setTimeout(function () { fl.classList.add('on'); b0.style.opacity = 0; b1.style.opacity = 1; bx.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.28)' }, { transform: 'scale(1)' }], { duration: 700, easing: 'ease-out' }); burst(bx, col, r === 4 ? 70 : 40, 190, 1400); if (r === 4) burst(bx, '#ffffff', 24, 150, 1200); }, 1400));
+    tim.push(setTimeout(function () { tx.animate([{ opacity: 0, transform: 'translateY(12px)' }, { opacity: 1, transform: 'none' }], { duration: 600, fill: 'forwards' }); }, 2100));
+    tim.push(setTimeout(bouton, 2700));
+  }
 
   /* ---------- Scènes : une animation par forme ---------- */
   function scene(forme, c) {
@@ -116,25 +170,31 @@
   }
 
   /* ---------- Ouverture d'une boîte ---------- */
-  function ouvrirBoite(s, suite) {
-    var col = (CAT[s.cat] || CAT.entrainement)[1], forme = s.forme || 'iris', so = SONS[forme] || SONS.iris;
+  function ouvrirBoite(s, suite, replay) {
+    var col = (CAT[s.cat] || CAT.entrainement)[1], forme = s.forme || 'iris', so = SONS[forme] || SONS.iris, ra = rar(s), dl = ra === 2 ? 800 : 0;
+    var lib = ra === 2 ? 'Grand jalon' : ra === 1 ? 'Jalon' : 'Succès débloqué';
     var sc = document.createElement('div'); sc.className = 'sc-scene'; sc.style.setProperty('--cc', col);
-    sc.innerHTML = '<div class="sc-flash"></div>' + scene(forme, col) + '<div style="margin-top:14px;color:#8B939B;font-size:14px" class="sc-aide">Touche pour ouvrir</div>' +
-      '<div class="sc-carte"><small class="k">Succès débloqué</small><b>' + esc(s.titre) + '</b><p>' + esc(s.desc) + '</p><div class="pt">+ ' + s.pts + ' points</div><div class="rg"><button class="sc-btn sec" data-p>Partager</button><button class="sc-btn" data-c>' + (suite ? 'Suivant' : 'Continuer') + '</button></div></div>';
+    sc.innerHTML = '<div class="sc-flash"></div>' + scene(forme, col) + '<div style="margin-top:14px;color:#8B939B;font-size:14px" class="sc-aide">' + (replay ? 'Touche pour revoir' : 'Touche pour ouvrir') + '</div>' +
+      '<div class="sc-carte"><small class="k"' + (ra ? ' style="color:#F2C14E"' : '') + '>' + lib + '</small><b>' + esc(s.titre) + '</b><p>' + esc(s.desc) + '</p><div class="pt">+ ' + s.pts + ' points</div><div class="rg"><button class="sc-btn sec" data-p>Partager</button><button class="sc-btn" data-c>' + (replay ? 'Fermer' : suite ? 'Suivant' : 'Continuer') + '</button></div></div>';
     document.body.appendChild(sc);
-    var svg = sc.querySelector('.sc-svg'), carte = sc.querySelector('.sc-carte'), fl = sc.querySelector('.sc-flash'), lance = false, tim = [];
+    var svg = sc.querySelector('.sc-svg'), carte = sc.querySelector('.sc-carte'), fl = sc.querySelector('.sc-flash'), lance = false, tim = [], sk = null;
     function fin() { tim.forEach(clearTimeout); try { sc.remove(); } catch (e) {} }
     function go() {
       if (lance) return; lance = true; sc.querySelector('.sc-aide').remove(); ctx();
-      appel('succes_ouvrir', { id: s.id }).then(function () { s.ouvert = true; }).catch(function () {});
+      if (!s.ouvert && !replay) appel('succes_ouvrir', { id: s.id }).then(function () { s.ouvert = true; }).catch(function () {});
       if (reduit) { svg.setAttribute('class', 'sc-svg sc-rev'); carte.classList.add('on'); return; }
-      svg.style.setProperty('--pv', '.9s'); so.att();
-      tim.push(setTimeout(function () { svg.setAttribute('class', 'sc-svg sc-ouv'); so.ouv(); fl.classList.add('on'); }, 1500));
-      tim.push(setTimeout(function () { svg.setAttribute('class', 'sc-svg sc-rev'); so.rev(); }, 2250));
-      tim.push(setTimeout(function () { carte.classList.add('on'); dingCarte(); }, 3900));
+      svg.style.setProperty('--pv', ra === 2 ? '.6s' : '.9s'); so.att();
+      if (ra === 2) { sonAtt2(); if (svg.animate) sk = svg.animate([{ transform: 'translate(0,0)' }, { transform: 'translate(-3px,1px)' }, { transform: 'translate(3px,-1px)' }, { transform: 'translate(0,0)' }], { duration: 140, iterations: Infinity }); }
+      tim.push(setTimeout(function () { if (sk) sk.cancel(); svg.setAttribute('class', 'sc-svg sc-ouv'); so.ouv(); fl.classList.add('on'); }, 1500 + dl));
+      tim.push(setTimeout(function () {
+        svg.setAttribute('class', 'sc-svg sc-rev'); so.rev();
+        if (ra >= 1) { sonRare(ra); burst(svg, col, ra === 2 ? 60 : 28, ra === 2 ? 200 : 150, 1300); }
+        if (ra === 2) { burst(svg, '#F2C14E', 34, 170, 1500); ring(svg, col, 0); ring(svg, '#F2C14E', 300); fl.classList.remove('on'); void fl.offsetWidth; fl.classList.add('on'); }
+      }, 2250 + dl));
+      tim.push(setTimeout(function () { carte.classList.add('on'); dingCarte(); }, 3900 + dl));
     }
     svg.parentNode.addEventListener('click', function (e) { if (e.target.closest('.sc-carte')) return; go(); });
-    carte.querySelector('[data-c]').onclick = function () { fin(); if (suite) suite(); else rafraichir(); };
+    carte.querySelector('[data-c]').onclick = function () { fin(); if (replay) return; if (suite) suite(); else apres(); };
     carte.querySelector('[data-p]').onclick = function () {
       var txt = 'Succès débloqué sur NEYKRA : ' + s.titre;
       if (navigator.share) navigator.share({ title: 'NEYKRA', text: txt }).then(function () { appel('succes_partage').catch(function () {}); }).catch(function () {});
@@ -142,10 +202,18 @@
     };
   }
   function ouvrirSuivante() {
-    var b = nbBoites(); if (!b.length) { rafraichir(); return; }
+    var b = nbBoites(); if (!b.length) { apres(); return; }
     ouvrirBoite(b[0], b.length > 1 ? ouvrirSuivante : null);
   }
   function rafraichir() { charger(true).then(function () { majTuiles(); if (ecran) dessinerEcran(); }); }
+  function apres() {
+    charger(true).then(function () {
+      majTuiles(); if (ecran) dessinerEcran();
+      if (!D || D.besoinPseudo) return;
+      var r = rangAff(), v = rangVu();
+      if (v === null) setRangVu(r); else if (r > v) { setRangVu(r); passageRang(r, false); }
+    });
+  }
 
   /* ---------- Pseudo ---------- */
   var ERR = { FORMAT: 'Entre 3 et 16 caractères : lettres et chiffres seulement.', INTERDIT: 'Ce pseudo n’est pas possible. Essaie un autre.', PRIS: 'Ce pseudo est déjà pris. Essaie un autre.', DEJA: 'Tu as déjà un pseudo.' };
@@ -170,10 +238,9 @@
   var tuiles = [];
   function tuileHtml() {
     if (!D) return ''; if (D.besoinPseudo) return '<button class="sc-tuile" data-sc><span class="sc-a">' + badgeA(-1, 54) + '</span><div><b>Ton score</b><small>Choisis ton pseudo pour démarrer.</small></div></button>';
-    var r = rangIdx(D.rang), n = suivant(D.score || 0), b = nbBoites().length;
-    var pct = n ? Math.max(3, Math.round(((D.score - n.avant) / (n.seuil - n.avant)) * 100)) : 100;
-    var info = n ? 'Encore ' + nb(n.seuil - D.score) + ' point' + (n.seuil - D.score > 1 ? 's' : '') + ' pour le prochain niveau.' : 'Tu as atteint le sommet.';
-    return '<button class="sc-tuile" data-sc style="border-color:' + (r >= 0 ? RCOL[r] + '88' : '#0770F955') + '"><span class="sc-a">' + badgeA(r, 54) + '</span><div style="flex:1"><b>' + nb(D.score || 0) + ' point' + ((D.score || 0) > 1 ? 's' : '') + '</b><small>' + info + '</small>' + (n ? '<div class="sc-bar"><i style="width:' + pct + '%"></i></div>' : '') + (b ? '<span class="sc-pastille">' + b + ' succès à ouvrir</span>' : '') + '</div></button>';
+    var S = scoreAff(), r = rangDe(S), n = suivant(S), b = nbBoites().length, pct = pctNiv(S), reste = n ? n.seuil - S : 0;
+    var info = n ? 'Encore ' + nb(reste) + ' point' + (reste > 1 ? 's' : '') + ' pour le niveau suivant.' : 'Tu as atteint le sommet.';
+    return '<button class="sc-tuile" data-sc style="border-color:' + (r >= 0 ? RCOL[r] + '88' : '#0770F955') + '"><span class="sc-a">' + badgeA(r, 54) + '</span><div style="flex:1"><b>' + nb(S) + ' point' + (S > 1 ? 's' : '') + '</b><small>' + info + '</small>' + (n ? '<div class="sc-barr"><div class="sc-bar"><i style="width:' + Math.max(3, pct) + '%;background:' + RCOL[n.i] + '"></i></div><em>' + pct + ' %</em></div>' : '') + (b ? '<span class="sc-pastille">' + b + ' succès à ouvrir</span>' : '') + '</div></button>';
   }
   function majTuiles() {
     tuiles = tuiles.filter(function (el) { return el.isConnected; });
@@ -188,32 +255,53 @@
     ecran = document.createElement('div'); ecran.className = 'sc-ov'; document.body.appendChild(ecran); dessinerEcran(); charger(true).then(function () { if (ecran) dessinerEcran(); });
   }
   function fermerEcran() { if (ecran) { ecran.remove(); ecran = null; } }
+  function hexp(r, c, w) { var p = []; for (var j = 0; j < 6; j++) { var t = Math.PI / 6 + j * Math.PI / 3; p.push((r * Math.cos(t)).toFixed(1) + ',' + (r * Math.sin(t)).toFixed(1)); } return '<polygon points="' + p.join(' ') + '" fill="none" stroke="' + c + '" stroke-width="' + w + '" stroke-linejoin="round"/>'; }
+  function mini(f, c, lock) {
+    var g = '', i;
+    if (f === 'porte') g = '<circle r="40" fill="none" stroke="' + c + '" stroke-width="5" stroke-dasharray="14 6"/><path d="M-14 8L0-8L14 8" fill="none" stroke="' + c + '" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>';
+    else if (f === 'hexa') g = hexp(40, c, 5) + hexp(21, c, 4);
+    else if (f === 'radar') g = '<circle r="40" fill="none" stroke="' + c + '" stroke-width="4"/><circle r="22" fill="none" stroke="' + c + '" stroke-width="4"/><path d="M0 0L36-14" stroke="' + c + '" stroke-width="5" stroke-linecap="round"/><circle cx="20" cy="-18" r="5" fill="' + c + '"/>';
+    else if (f === 'orbites') g = [0, 60, 120].map(function (r) { return '<ellipse rx="42" ry="15" transform="rotate(' + r + ')" fill="none" stroke="' + c + '" stroke-width="4"/>'; }).join('') + '<circle r="8" fill="' + c + '"/>';
+    else if (f === 'iris') { for (i = 0; i < 6; i++) g += '<path transform="rotate(' + i * 60 + ')" d="M0 0L31-11L36 7Z" fill="' + c + '" fill-opacity=".35" stroke="' + c + '" stroke-width="3.5" stroke-linejoin="round"/>'; }
+    else g = '<polygon points="0,-42 22,-21 22,19 0,42 -22,19 -22,-21" fill="' + c + '" fill-opacity=".25" stroke="' + c + '" stroke-width="5" stroke-linejoin="round"/>';
+    return '<svg viewBox="-50 -50 100 100" aria-hidden="true">' + g + (lock ? '<text y="13" text-anchor="middle" font-size="36" font-weight="800" fill="#59616a">?</text>' : '') + '</svg>';
+  }
   function dessinerEcran() {
     if (!ecran) return;
     if (!D) { ecran.innerHTML = '<button class="sc-x" data-x aria-label="Fermer">×</button><h2 style="margin-top:50px">Mes récompenses</h2><p>Chargement…</p>'; ecran.querySelector('[data-x]').onclick = fermerEcran; return; }
-    var r = rangIdx(D.rang), n = suivant(D.score || 0), b = nbBoites(), h = '<button class="sc-x" data-x aria-label="Fermer">×</button>';
-    h += '<div style="display:flex;align-items:center;gap:14px;margin-top:46px"><div style="width:76px">' + badgeA(r, 76) + '</div><div><h2>' + nb(D.score || 0) + ' points</h2><p style="margin:0">' + esc(D.pseudo || '') + '</p></div></div>';
-    if (n) h += '<div class="sc-bar" style="height:7px;margin:12px 0 4px"><i style="width:' + Math.max(3, Math.round(((D.score - n.avant) / (n.seuil - n.avant)) * 100)) + '%"></i></div><p style="font-size:13px">Encore ' + nb(n.seuil - D.score) + ' points pour le prochain niveau.</p>';
-    if (b.length) h += '<button class="sc-btn" data-o>Ouvrir un succès (' + b.length + ')</button>';
+    var S = scoreAff(), r = rangDe(S), n = suivant(S), b = nbBoites(), att = enAttente(), pct = pctNiv(S), h = '<button class="sc-x" data-x aria-label="Fermer">×</button>';
+    h += '<div style="display:flex;align-items:center;gap:14px;margin-top:46px"><div style="width:76px">' + badgeA(r, 76) + '</div><div><h2>' + nb(S) + ' points</h2><p style="margin:0">' + esc(D.pseudo || '') + '</p></div></div>';
+    if (n) h += '<div class="sc-barr" style="margin:12px 0 4px"><div class="sc-bar" style="height:7px"><i style="width:' + Math.max(3, pct) + '%;background:' + RCOL[n.i] + '"></i></div><em>' + pct + ' %</em></div><p style="font-size:13px">Encore ' + nb(n.seuil - S) + ' points pour le niveau suivant.</p>';
+    else h += '<p style="font-size:13px">Tu as atteint le sommet.</p>';
+    if (b.length) h += '<button class="sc-btn" data-o>Ouvrir un succès (' + b.length + ')</button><p style="font-size:13px;color:#F2C14E">Tes ' + nb(att) + ' points en attente s’ajoutent dès que tu ouvres tes succès.</p>';
     var sr = D.compteurs && D.compteurs.trkSuite; if (sr) h += '<p style="font-size:13px">Ta plus longue série de journées validées : ' + sr + '.</p>';
     ORDRE.forEach(function (k) {
       var tous = D.succes.filter(function (x) { return x.cat === k; }), g = tous.filter(function (x) { return x.gagne; }), col = CAT[k][1];
-      h += '<div class="sc-cat"><i style="background:' + col + '"></i>' + CAT[k][0] + '<span>' + g.length + ' / ' + tous.length + '</span></div>';
-      var ouv = g.filter(function (x) { return x.ouvert; }), att = g.length - ouv.length;
-      ouv.forEach(function (x) { h += '<div class="sc-ligne"><div class="sc-ico" style="border-color:' + col + ';color:' + col + '">✓</div><div><b>' + esc(x.titre) + '</b><small>' + esc(x.desc) + '</small></div></div>'; });
-      if (att) h += '<div class="sc-ligne"><div class="sc-ico" style="border-color:' + col + ';color:' + col + '">' + att + '</div><div><b>' + att + ' succès à ouvrir</b></div></div>';
-      if (!g.length) h += '<div class="sc-ligne"><div class="sc-ico" style="border-color:#34373B;color:#6b727a">?</div><div><small>À découvrir au fil de ton parcours.</small></div></div>';
+      h += '<div class="sc-cat"><i style="background:' + col + '"></i>' + CAT[k][0] + '<span>' + g.length + ' / ' + tous.length + '</span></div><div class="sc-grille">';
+      tous.forEach(function (x) {
+        if (x.gagne && x.ouvert) h += '<button class="sc-tg" data-ouv="' + esc(x.id) + '">' + (rar(x) ? '<i class="j"></i>' : '') + mini(x.forme, col) + '<span>' + esc(x.titre) + '</span></button>';
+        else if (x.gagne) h += '<button class="sc-tg att" style="--cc:' + col + ';border-color:' + col + '" data-box="' + esc(x.id) + '">' + mini(x.forme, col) + '<span style="color:' + col + '">À ouvrir</span></button>';
+        else h += '<div class="sc-tg ver">' + mini(x.forme, '#2f353b', true) + '<span>À découvrir</span></div>';
+      });
+      h += '</div>';
     });
     h += '<div class="sc-fiche"><h2 style="font-size:18px">Ton score</h2><p>Chaque succès débloqué te rapporte des points. Tout compte : ce que tu fais à l’entraînement, à table, au quotidien, ta régularité, et même ce que tu partages. Il n’y a pas un chemin unique : ton score reflète l’ensemble de ton engagement.</p><p>Certains succès se découvrent en route. Reviens, explore, et laisse-toi surprendre. Ton score ne baisse jamais.</p>';
-    SEUILS.forEach(function (s, i) { h += '<div class="sc-niv"><span class="sc-a">' + badgeA(i, 42) + '</span><span>' + (i < 4 ? 'À partir de ' + nb(s) + ' points' : nb(s) + ' points : l’altitude du Coma Pedrosa, point culminant d’Andorre') + '</span></div>'; });
+    SEUILS.forEach(function (s, i) {
+      var ok = i <= r, tag = ok ? 'button' : 'div';
+      h += '<' + tag + (ok ? ' data-rv="' + i + '" class="sc-niv rv"' : ' class="sc-niv"') + '><span class="sc-a">' + badgeA(i, 42) + '</span><span>' + (i < 4 ? 'À partir de ' + nb(s) + ' points' : nb(s) + ' points : l’altitude du Coma Pedrosa, point culminant d’Andorre') + '</span>' + (ok ? '<em>Revoir</em>' : '') + '</' + tag + '>';
+    });
     h += '<p style="font-size:12.5px;color:#8B939B;margin-top:8px">Ton pseudo et ton score ne sont visibles dans la communauté que si tu choisis de les partager.</p></div>';
     h += '<button class="sc-btn sec" data-s style="margin-top:18px">Son : ' + (son() ? 'activé' : 'coupé') + '</button>';
     ecran.innerHTML = h;
     ecran.querySelector('[data-x]').onclick = fermerEcran;
     var o = ecran.querySelector('[data-o]'); if (o) o.onclick = function () { fermerEcran(); ouvrirSuivante(); };
+    function par(id) { return D.succes.filter(function (x) { return x.id === id; })[0]; }
+    [].forEach.call(ecran.querySelectorAll('[data-ouv]'), function (el) { el.onclick = function () { var x = par(el.getAttribute('data-ouv')); if (x) ouvrirBoite(x, null, true); }; });
+    [].forEach.call(ecran.querySelectorAll('[data-box]'), function (el) { el.onclick = function () { var x = par(el.getAttribute('data-box')); if (x) { fermerEcran(); ouvrirBoite(x, null); } }; });
+    [].forEach.call(ecran.querySelectorAll('[data-rv]'), function (el) { el.onclick = function () { passageRang(parseInt(el.getAttribute('data-rv'), 10), true); }; });
     ecran.querySelector('[data-s]').onclick = function () { try { localStorage.setItem('nk_son', son() ? '0' : '1'); } catch (e) {} dessinerEcran(); };
   }
 
   setTimeout(function () { if (tok()) charger(false); }, 1500);
-  window.NK_SUCCES = { pret: function () { return !!D; }, tuile: tuile, charger: charger, ouvrir: ouvrirEcran, boite: ouvrirBoite, badge: badgeA, savoirLu: function () { if (D && !D.besoinPseudo) appel('savoir_lu').catch(function () {}); } };
+  window.NK_SUCCES = { pret: function () { return !!D; }, tuile: tuile, charger: charger, ouvrir: ouvrirEcran, boite: ouvrirBoite, rangup: passageRang, badge: badgeA, savoirLu: function () { if (D && !D.besoinPseudo) appel('savoir_lu').catch(function () {}); } };
 })();
