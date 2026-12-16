@@ -5,7 +5,7 @@
   var ORDRE = ['entrainement', 'nutrition', 'pas', 'sommeil', 'assiduite', 'partage', 'coach'];
   var RANG = ['bronze', 'argent', 'or', 'platine', 'sommet'];
   var RCOL = ['#CD7F32', '#C9D1D9', '#F2C14E', '#B58CFF', '#0770F9'];
-  var SEUILS = [100, 400, 900, 1500, 2100], TOP = 3000;
+  var SEUILS = [100, 400, 900, 1500, 3000], TOP = 3000;
   var D = null, dernier = 0, enCours = null, ecran = null;
   var reduit = false; try { reduit = window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {}
 
