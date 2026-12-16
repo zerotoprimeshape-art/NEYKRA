@@ -316,11 +316,42 @@
     if (!D) return ''; if (D.besoinPseudo) return '<button class="sc-tuile" data-sc><span class="sc-a">' + badgeA(-1, 54) + '</span><div><b>Ton score</b><small>Choisis ton pseudo pour démarrer.</small></div></button>';
     var S = scoreAff(), r = rangDe(S), n = suivant(S), b = nbBoites().length, pct = pctNiv(S), reste = n ? n.seuil - S : 0;
     var info = n ? 'Encore ' + nb(reste) + ' point' + (reste > 1 ? 's' : '') + ' pour le prochain grade.' : 'Tu as atteint le diamant.';
-    return '<button class="sc-tuile" data-sc style="border-color:' + (r >= 0 ? RCOL[r] + '88' : '#0770F955') + '"><span class="sc-a">' + badgeA(r, 30, chev(S)) + '</span><div style="flex:1;min-width:0"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><b>' + esc(D.pseudo || '') + '</b><span class="sc-pts">' + nb(S) + ' pt' + (S > 1 ? 's' : '') + '</span></div>' + (n ? '<div class="sc-barr"><div class="sc-bar"><i style="width:' + Math.max(3, pct) + '%;background:' + RCOL[n.i] + '"></i></div><em>' + pct + ' %</em></div>' : '<small>Sommet atteint</small>') + (b ? '<span class="sc-pastille">' + b + ' succès à ouvrir</span>' : '') + '</div></button>';
+    var gc = r >= 0 ? RCOL[r] : '#0770F9', gs = 'border:2px solid ' + gc + ';background:linear-gradient(180deg,' + gc + ',color-mix(in srgb,' + gc + ' 15%,transparent)) left/7px 100% no-repeat,linear-gradient(135deg,' + gc + '66,' + gc + '1f);padding-left:16px;box-shadow:0 0 18px ' + gc + '33';
+    return '<button class="sc-tuile" data-sc style="' + gs + '"><span class="sc-a">' + badgeA(r, 30, chev(S)) + '</span><div style="flex:1;min-width:0"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><b style="color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.7)">' + esc(D.pseudo || '') + '</b><span class="sc-pts" style="color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.7)">' + nb(S) + ' pt' + (S > 1 ? 's' : '') + '</span></div>' + (n ? '<div class="sc-barr"><div class="sc-bar"><i style="width:' + Math.max(3, pct) + '%;background:' + RCOL[n.i] + '"></i></div><em>' + pct + ' %</em></div>' : '<small>Sommet atteint</small>') + (b ? '<span class="sc-pastille">' + b + ' succès à ouvrir</span>' : '') + '</div></button>';
   }
+  /* Code secret : 3 appuis rapides sur le pseudo = masque / affiche toute la partie Chimie (pour montrer l'appli). */
+  var cptSecret = 0, tmSecret = null;
+  function appliquerChimie() {
+    var off = false; try { off = localStorage.getItem('nk_cacher_chimie') === '1'; } catch (e) {}
+    if (!document.getElementById('nk-chimie-css')) {
+      var cs = document.createElement('style'); cs.id = 'nk-chimie-css';
+      cs.textContent = ['chimie', 'physio', 'protocole', 'sante', 'outils'].map(function (t) { return 'body.nk-chimie-off #tabs [data-t="' + t + '"],body.nk-chimie-off #st-bar [data-st="' + t + '"],body.nk-chimie-off .aj-action[data-aj="' + t + '"]'; }).join(',') + '{display:none!important}';
+      document.head.appendChild(cs);
+    }
+    if (document.body) document.body.classList.toggle('nk-chimie-off', off);
+    if (off) { var on = document.querySelector('#tabs button.on'); if (on && /^(chimie|physio|protocole|sante|outils)$/.test(on.dataset.t || '')) { var h = document.querySelector('#tabs [data-t="aujourdhui"]'); if (h) h.click(); } }
+  }
+  function basculerChimie() {
+    var off = false; try { off = localStorage.getItem('nk_cacher_chimie') === '1'; localStorage.setItem('nk_cacher_chimie', off ? '0' : '1'); } catch (e) {}
+    appliquerChimie();
+    try { if (window.NK_SON) window.NK_SON.jouer('tic'); } catch (e) {}
+    try { if (navigator.vibrate) navigator.vibrate(off ? 30 : [30, 60, 30]); } catch (e) {}
+  }
+  function toucheTuile(e) {
+    if (e && e.target && e.target.closest && e.target.closest('b')) {
+      clearTimeout(tmSecret); cptSecret++;
+      if (cptSecret >= 3) { cptSecret = 0; basculerChimie(); return; }
+      tmSecret = setTimeout(function () { cptSecret = 0; ouvrirEcran(); }, 450);
+      return;
+    }
+    ouvrirEcran();
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', appliquerChimie); else appliquerChimie();
+  setInterval(appliquerChimie, 2000);
+
   function majTuiles() {
     tuiles = tuiles.filter(function (el) { return el.isConnected; });
-    tuiles.forEach(function (el) { el.innerHTML = tuileHtml(); var bt = el.querySelector('[data-sc]'); if (bt) bt.onclick = ouvrirEcran; });
+    tuiles.forEach(function (el) { el.innerHTML = tuileHtml(); var bt = el.querySelector('[data-sc]'); if (bt) bt.onclick = toucheTuile; });
   }
   function tuile(el) { if (tuiles.indexOf(el) < 0) tuiles.push(el); majTuiles(); charger(false); }
 
