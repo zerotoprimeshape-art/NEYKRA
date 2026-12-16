@@ -12,6 +12,11 @@
     '.rm-poids{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}.rm-poids .rm-c{padding:9px 5px;text-align:center}' +
     '.rm-pas{border-top:1px solid var(--line);margin-top:12px;padding-top:8px}.rm-pas summary,.rm-strat summary{cursor:pointer;min-height:44px;align-content:center}.rm-pas .rm-paire{font-size:16px}' +
     '.rm-t{font-size:13px;line-height:1.5;white-space:pre-line}.rm-ph{display:inline-block;font:800 13px var(--font);padding:5px 12px;border-radius:10px;letter-spacing:.3px;background:var(--card2)}';
+  st.textContent += '.rm-box{--rc:#94a3b8;border:1px solid color-mix(in srgb,var(--rc) 45%,var(--line));padding-left:20px;background:linear-gradient(180deg,var(--rc),color-mix(in srgb,var(--rc) 15%,transparent)) left/6px 100% no-repeat,linear-gradient(135deg,color-mix(in srgb,var(--rc) 18%,var(--card)),var(--card))}' +
+    '.rm-box>h2{color:var(--rc)}.rm-box .rm-c{background:color-mix(in srgb,var(--rc) 12%,var(--card2));border-color:color-mix(in srgb,var(--rc) 35%,var(--line))}.rm-box .rm-c b{color:var(--rc)}.rm-box .rm-c span{color:#fff}' +
+    '[data-rm=nutrition]{--rc:#4ade80}[data-rm=strategie]{--rc:#a78bfa}[data-rm=activite]{--rc:#fb923c}[data-rm=pas]{--rc:#2dd4bf}[data-rm=poids]{--rc:#5b9cff}';
+  var PCART = ['#f472b6', '#facc15', '#38bdf8', '#5b9cff', '#fb7185'];
+  function couleurCarte(t) { if (/poids/i.test(t)) return '#5b9cff'; var h = 0, i; for (i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) >>> 0; return PCART[h % PCART.length]; }
   document.head.appendChild(st);
   try { R.data = JSON.parse(localStorage.getItem(CLE) || 'null'); } catch (e) {}
 
@@ -39,7 +44,7 @@
     return '<div class="rm-c"><b>' + esc(titre) + '</b><span>' + esc(vide(valeur) ? '—' : valeur) + '</span></div>';
   }
   function cartes(esc, titre, champs) {
-    return '<section class="rm-box"><h2>' + esc(titre) + '</h2><div class="rm-grid">' + champs.map(function (c) {
+    return '<section class="rm-box" style="--rc:' + couleurCarte(String(titre)) + '"><h2>' + esc(titre) + '</h2><div class="rm-grid">' + champs.map(function (c) {
       return cellule(esc, c[0], c[1]);
     }).join('') + '</div></section>';
   }
