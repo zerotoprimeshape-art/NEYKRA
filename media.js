@@ -82,26 +82,50 @@
     for (var i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
     return u;
   }
+  /* Animation d'attente : le facteur du coach porte la lettre jusqu'à ta boîte aux lettres. */
+  var stC = document.createElement('style');
+  stC.textContent = '.md-sc{display:grid;justify-items:center;gap:14px;padding:34px 16px;color:var(--mut)}.md-pb{width:min(280px,80%);height:8px;border-radius:5px;background:var(--card2);overflow:hidden}.md-pb i{display:block;height:100%;width:0;background:#0770F9;transition:width .3s}' +
+    '@keyframes mdFac{0%{transform:translateX(0)}42%{transform:translateX(160px)}58%{transform:translateX(160px)}100%{transform:translateX(0)}}@keyframes mdBob{0%,100%{transform:translateY(0)}50%{transform:translateY(-2px)}}' +
+    '@keyframes mdLet{0%,42%{opacity:1;transform:none}56%{opacity:1;transform:translate(34px,-30px) scale(.3)}57%,99%{opacity:0;transform:none}100%{opacity:1;transform:none}}' +
+    '.md-fac{animation:mdFac 4s ease-in-out infinite}.md-bob{animation:mdBob .5s ease-in-out infinite}.md-let{transform-box:fill-box;transform-origin:center;animation:mdLet 4s ease-in-out infinite}' +
+    '.md-vit{display:flex;gap:8px;align-items:center;justify-content:center;padding:10px 14px;color:var(--mut);font-size:13px}.md-vit button{min-height:40px;min-width:58px;padding:0 10px;font:700 14px var(--font);border-radius:10px;border:1px solid var(--line);background:var(--card2);color:#fff}.md-vit button.on{background:#0770F9;border-color:#0770F9}';
+  document.head.appendChild(stC);
+  function sceneSvg(w) {
+    var bt = function (x, c, t) { return '<rect x="' + (x + 16) + '" y="62" width="6" height="46" fill="#2a2f35"/><rect x="' + x + '" y="38" width="38" height="26" rx="13" fill="#1d2228" stroke="' + c + '" stroke-width="2"/><rect x="' + (x + 10) + '" y="48" width="18" height="3" rx="1.5" fill="#0770F9"/><text x="' + (x + 19) + '" y="30" font-size="9" font-weight="800" fill="#9aa0a6" text-anchor="middle" font-family="sans-serif">' + t + '</text>'; };
+    return '<svg viewBox="0 0 300 120" width="' + w + '" height="' + Math.round(w * 0.4) + '" aria-hidden="true" style="max-width:100%"><rect x="0" y="108" width="300" height="2" fill="#2a2f35"/>' + bt(12, '#5a6068', 'COACH') + bt(250, '#0770F9', 'TOI') +
+      '<g class="md-fac"><g class="md-bob"><circle cx="66" cy="62" r="7" fill="#f1c9a5"/><path d="M58 60a8 8 0 0 1 16 0z" fill="#0770F9"/><rect x="58" y="59" width="18" height="2.5" fill="#0a4fb0"/><rect x="59" y="70" width="14" height="22" rx="4" fill="#0770F9"/><rect x="61" y="92" width="4" height="16" fill="#1d2228"/><rect x="67" y="92" width="4" height="16" fill="#1d2228"/><rect x="52" y="74" width="9" height="12" rx="2" fill="#2a2f35"/></g>' +
+      '<rect class="md-let" x="72" y="76" width="14" height="10" rx="1.5" fill="#fff"/><path class="md-let" d="M72 76l7 5 7-5" stroke="#0770F9" fill="none" stroke-width="1.2"/></g></svg>';
+  }
+  function compte() { var n = (M.liste || []).filter(function (x) { return x.corr && !x.vue; }).length; window.NK_CORR_N = n; try { window.dispatchEvent(new CustomEvent('nk-corr', { detail: { n: n } })); } catch (e) {} return n; }
   /* Lecteur de correction : la vidéo arrive par morceaux via l'API (jeton du client), jamais par un lien partageable. */
   function lire(corr, src, v, esc, api) {
     var ov = document.createElement('div');
     ov.className = 'md-lec';
-    ov.innerHTML = '<div class="md-haut"><b>Correction de ton coach</b><button class="s" id="md-fermer">Fermer</button></div><div class="md-etat" id="md-etat">Chargement de la correction…</div>';
+    ov.innerHTML = '<div class="md-haut"><b>Correction de ton coach</b><button class="s" id="md-fermer">Fermer</button></div><div class="md-sc" id="md-sc">' + sceneSvg(300) + '<div class="md-pb"><i id="md-pi"></i></div><div class="md-etat" id="md-etat">Ta correction arrive…</div></div>';
     document.body.appendChild(ov);
     var vivant = true, etat = ov.querySelector('#md-etat');
     ov.querySelector('#md-fermer').onclick = function () { vivant = false; var vd = ov.querySelector('video'); if (vd) vd.pause(); ov.remove(); };
     function montrer(url) {
       if (!vivant) return;
-      etat.remove();
+      var sc0 = ov.querySelector('#md-sc'); if (sc0) sc0.remove();
       var vd = document.createElement('video');
       vd.controls = true; vd.playsInline = true; vd.setAttribute('playsinline', ''); vd.src = url;
       vd.addEventListener('play', function marquer() {
         vd.removeEventListener('play', marquer);
         api({ a: 'correction_vue', id: src }).catch(function () {});
         (M.liste || []).forEach(function (x) { if (x.id === src) x.vue = true; });
+        compte();
         if (actif()) dessiner(v, esc, api);
       });
       ov.appendChild(vd);
+      var vit = 1; try { vit = Number(localStorage.getItem('nk_corr_vit')) || 1; } catch (x) {}
+      var barV = document.createElement('div'); barV.className = 'md-vit';
+      barV.innerHTML = '<span>Vitesse</span>' + [0.75, 1, 1.25, 1.5].map(function (q) { return '<button type="button" data-vit="' + q + '">' + String(q).replace('.', ',') + '×</button>'; }).join('');
+      function setV(q) { vit = q; vd.playbackRate = q; try { localStorage.setItem('nk_corr_vit', String(q)); } catch (x) {} barV.querySelectorAll('button').forEach(function (b) { b.classList.toggle('on', Number(b.dataset.vit) === q); }); }
+      barV.querySelectorAll('button').forEach(function (b) { b.onclick = function () { setV(Number(b.dataset.vit)); }; });
+      ['loadedmetadata', 'play'].forEach(function (n) { vd.addEventListener(n, function () { if (vd.playbackRate !== vit) vd.playbackRate = vit; }); });
+      setV(vit);
+      ov.appendChild(barV);
       var dl = document.createElement('button'); dl.className = 's'; dl.textContent = 'Télécharger la correction'; dl.style.cssText = 'margin:10px 14px';
       dl.onclick = function () {
         fetch(url).then(function (r) { return r.blob(); }).then(function (b) {
@@ -119,8 +143,8 @@
       api({ a: 'correction_morceau', id: corr, o: o }).then(function (r) {
         parts.push(octets(r.d)); mime = r.mime || mime;
         var fait = o + r.n;
-        if (fait < r.total) { etat.textContent = 'Chargement de la correction… ' + Math.round(fait * 100 / r.total) + ' %'; suite(fait); }
-        else { M.cache[corr] = URL.createObjectURL(new Blob(parts, { type: mime })); montrer(M.cache[corr]); }
+        if (fait < r.total) { var pc = Math.round(fait * 100 / r.total); etat.textContent = 'Ta correction arrive… ' + pc + ' %'; var pi = ov.querySelector('#md-pi'); if (pi) pi.style.width = pc + '%'; suite(fait); }
+        else { M.cache[corr] = URL.createObjectURL(new Blob(parts, { type: mime })); var pi2 = ov.querySelector('#md-pi'); if (pi2) pi2.style.width = '100%'; etat.textContent = 'Ta correction est arrivée ✓'; try { if (window.NK_SON) window.NK_SON.jouer('envoye'); } catch (x) {} setTimeout(function () { montrer(M.cache[corr]); }, 700); }
       }).catch(function () { if (vivant) etat.textContent = 'Impossible de charger la correction pour le moment. Ferme et réessaie.'; });
     })(0);
   }
@@ -133,9 +157,11 @@
 
   /* Utilisé par le logbook : liste des vidéos (avec corrections et points clés), lecture d'une correction, bloc de points. */
   window.NK_CORR = {
-    liste: function (api) { return api({ a: 'media_liste' }).then(function (r) { M.liste = r.videos || []; return M.liste; }); },
+    liste: function (api) { return api({ a: 'media_liste' }).then(function (r) { M.liste = r.videos || []; compte(); return M.liste; }); },
     lire: function (corr, src, esc, api) { lire(corr, src, null, esc, api); },
-    blocHtml: blocHtml
+    blocHtml: blocHtml,
+    sceneSvg: sceneSvg,
+    compte: compte
   };
 
   window.rendreMedias = function (v, api, esc) {
