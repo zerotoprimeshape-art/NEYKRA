@@ -554,6 +554,7 @@
         var n = +b.dataset.ok, x = ex.series[n];
         var r = v.querySelector('[data-n="' + n + '"][data-c="reps"]').value, k = v.querySelector('[data-n="' + n + '"][data-c="kg"]').value;
         if (r === '') { toast('Renseigne les répétitions.'); return; }
+        var toutAvant = D.exos.every(function (e2) { return e2.series.every(fait); });
         x.reps = parseFloat(r); x.kg = k === '' ? null : parseFloat(k); marquerTemps();
         sauver([{ e: ex.e, n: n, c: 'reps', v: x.reps }, { e: ex.e, n: n, c: 'kg', v: k === '' ? '' : x.kg }]);
         if (n < ex.series.length - 1) chrono(x.repos);
@@ -572,6 +573,7 @@
         }
         var pg = document.querySelector('.prog i');
         if (pg) pg.style.width = progressionSeance(D) + '%';
+        if (!toutAvant && D.exos.every(function (e2) { return e2.series.every(fait); })) setTimeout(function () { try { window.dispatchEvent(new CustomEvent('nk-fete', { detail: { type: 'seance' } })); } catch (e3) {} }, 700);
       };
     });
     v.querySelectorAll('[data-film]').forEach(function (b) {
