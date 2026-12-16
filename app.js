@@ -301,7 +301,7 @@
     if (!bar) { bar = document.createElement('div'); bar.id = 'st-bar'; v.parentNode.insertBefore(bar, v); }
     var gk = groupeDe(S.tab), liste = gk ? SO[gk].filter(function (x) { return gk !== 'chimie' || ongletDispo(x[0]); }) : [];
     var ok = liste.length > 1, solo = false;
-    if (!gk && (S.tab === 'tracking' || S.tab === 'organisation')) { liste = [[S.tab, S.tab === 'tracking' ? 'Tracking' : 'Organisation']]; ok = true; solo = true; }
+    if (!gk && S.tab === 'tracking') { liste = [[S.tab, S.tab === 'tracking' ? 'Tracking' : 'Organisation']]; ok = true; solo = true; }
     if (!ok) { bar.innerHTML = ''; return; }
     bar.innerHTML = '<div class="seances" style="display:grid;grid-template-columns:repeat(' + liste.length + ',minmax(0,1fr));gap:8px;margin:10px 0">' + liste.map(function (x) {
       var on = S.tab === x[0], col = CL[x[0]] || '#5b9cff';
