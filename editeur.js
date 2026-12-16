@@ -288,8 +288,17 @@
       W = Math.max(2, Math.round(vw * s / 2) * 2); H = Math.max(2, Math.round(vh * s / 2) * 2);
       if (!E.rec) tailleCanvas(1920);
       vd.playbackRate = E.vit;
-      try { vd.currentTime = 0.05; } catch (e) {}
+      var rp = E.reprise; E.reprise = null;
+      try { vd.currentTime = rp ? rp.t : 0.05; } catch (e) {}
+      if (rp) { if (rp.lect) vd.play().catch(function () {}); msg('Vidéo rechargée ✓ (tes dessins et ta prise sont conservés)'); }
     });
+    function recharger() {
+      if (E.rech) return; E.rech = true;
+      E.reprise = { t: vd.currentTime || 0, lect: !vd.paused };
+      msg('Rechargement de la vidéo…');
+      try { vd.pause(); vd.removeAttribute('src'); vd.load(); vd.src = cfg.url; vd.load(); } catch (e) {}
+      setTimeout(function () { E.rech = false; }, 2500);
+    }
     vd.addEventListener('error', function () { msg('Impossible de lire cette vidéo dans l’éditeur. Ferme et réessaie.', true); });
     raf = requestAnimationFrame(boucle);
 
@@ -299,7 +308,8 @@
       if (!vd.paused && !vd.ended && Math.abs(vd.currentTime - E.lastT) < 0.01) {
         E.fige++;
         if (E.fige === 2) { vd.play().catch(function () {}); }
-        if (E.fige === 3 && !erreurCapture) msg('Lecture source bloquée à ' + fmt(vd.currentTime) + '. Mets la vidéo en pause puis reprends la lecture. La prise peut être arrêtée et sauvegardée.', true);
+        if (E.fige === 3 && (E.auto = (E.auto || 0) + 1) <= 2) { recharger(); }
+        else if (E.fige === 3 && !erreurCapture) msg('Lecture source bloquée à ' + fmt(vd.currentTime) + '. Mets la vidéo en pause puis reprends la lecture. La prise peut être arrêtée et sauvegardée.', true);
       } else E.fige = 0;
       E.lastT = vd.currentTime;
       if (cadenceReduite || (!E.rec && modeFluide) || vd.paused || vd.seeking || vd.ended || !vd.getVideoPlaybackQuality) {
@@ -443,7 +453,8 @@
       $('#ed-vit').innerHTML = '' + VITESSES.map(function (v) { return '<button data-v="' + v + '"' + (E.vit === v ? ' class="on"' : '') + '>' + (v < 1 ? '÷' + (1 / v) : '×' + v).replace('.', ',') + '</button>'; }).join('');
       $('#ed-vit').insertAdjacentHTML('beforeend', '<button id="ed-i-" aria-label="Image précédente">‹ Img</button><button id="ed-i+" aria-label="Image suivante">Img ›</button><button id="ed-pp2" aria-label="Lecture ou pause" style="min-width:56px">❚❚</button>');
       $('#ed-pp2').onclick = function () { if (vd.paused) vd.play().catch(function () {}); else vd.pause(); };
-      $('#ed-vit').insertAdjacentHTML('beforeend', '<button id="ed-mk">⚑ Repère</button>' + E.marks.map(function (t, i) { return '<button data-mk="' + i + '">' + fmt(t) + '</button>'; }).join('') + (E.marks.length ? '<button id="ed-mkx">✕</button>' : ''));
+      $('#ed-vit').insertAdjacentHTML('beforeend', '<button id="ed-mk">⚑ Repère</button>' + E.marks.map(function (t, i) { return '<button data-mk="' + i + '">' + fmt(t) + '</button>'; }).join('') + (E.marks.length ? '<button id="ed-mkx">✕</button>' : '') + '<button id="ed-rl" aria-label="Recharger la vidéo">↻ Vidéo</button>');
+      $('#ed-rl').onclick = recharger;
       var bas = $('#ed-vit'), premier = E.marks[0], dernier = E.marks[E.marks.length - 1];
       if (dernier - premier >= 0.1) {
         bas.insertAdjacentHTML('beforeend', '<button id="ed-loop" aria-pressed="' + !!E.segment + '"' +
