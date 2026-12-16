@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   var AC = null, VOL = 0.9, PF = 0.8, ouvert = false, der = {}, ouvPlay = false, derMol = 0, molOk = 0, derErr = 0;
-  function on() { try { return localStorage.getItem('nk_son') !== '0'; } catch (e) { return true; } }
+  function on() { try { if (document.body && document.body.classList.contains('nk-nosnd')) return false; return localStorage.getItem('nk_son') !== '0'; } catch (e) { return true; } }
   function ctx() {
     if (!AC) { try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { AC = null; } }
     return AC;
@@ -63,7 +63,16 @@
       for (i = 0; i < 5; i++) ton(900 + i * 60, 0.4 + i * 0.07, 0.02, 'square', 0.04);
       ton(98, 1.0, 0.35, 'sine', 0.34, 60); ton(392, 1.0, 0.12, 'triangle', 0.22); ton(587, 1.1, 0.12, 'triangle', 0.22); ton(784, 1.2, 0.7, 'sine', 0.18);
     },
-    molette: function () { var t = 0, dt = 0.07, i; for (i = 0; i < 14; i++) { bruit(t, 0.014, 4200, 0.22); ton(1300 + i * 28, t, 0.022, 'square', 0.035); t += dt; dt = Math.max(0.034, dt * 0.93); } },
+    molette: function () { ton(95, 0, 0.2, 'sine', 0.22, 50); ton(80, 0.2, 0.24, 'sine', 0.16, 45); },
+    cardio: function () { ton(100, 0, 0.22, 'sine', 0.34, 50); bruit(0, 0.05, 250, 0.08); ton(82, 0.21, 0.28, 'sine', 0.26, 44); },
+    training: function () {
+      pad(55, 0, 5, 0.3, 1.6); pad(82.4, 0.3, 4.6, 0.12, 1.6); pad(110, 0.9, 4, 0.08, 1.2);
+      balayage(0.2, 2.8, 120, 700, 0.12);
+      [1.2, 2.0, 2.8].forEach(function (t, k) { ton(70, t, 0.4, 'sine', 0.34 + k * 0.05, 38); bruit(t, 0.06, 200, 0.12); });
+      bruit(3.4, 0.45, 250, 0.3); ton(55, 3.4, 1.4, 'sine', 0.5, 33);
+      cloche(147, 3.45, 2.2, 0.16); cloche(220, 3.62, 2.2, 0.12);
+      pad(98, 3.5, 2.6, 0.12, 0.3); pad(147, 3.55, 2.6, 0.1, 0.3); pad(196, 3.6, 2.6, 0.07, 0.3);
+    },
     syncOk: function () { ton(660, 0, 0.12, 'sine', 0.14); ton(990, 0.1, 0.32, 'sine', 0.14); },
     err: function () { ton(392, 0, 0.16, 'triangle', 0.14); ton(294, 0.15, 0.32, 'triangle', 0.14); },
     envoye: function () {
@@ -73,15 +82,13 @@
     },
     /* Signature sonore NEYKRA (≈ 6 s) : nappe grave, lettres une à une, balayage du chevron, impact, motif de cloche (La–Ré–Fa#) et accord chaud. */
     ouverture: function () {
-      var L = [294, 330, 370, 440, 494], i;
-      pad(55, 0, 2.8, 0.38, 1.2); pad(82.4, 0.2, 2.8, 0.15, 1.2);
-      for (i = 0; i < 5; i++) { ton(L[i], 0.35 + i * 0.3, 0.26, 'triangle', 0.2); bruit(0.35 + i * 0.3, 0.05, 700, 0.1); }
-      balayage(1.75, 0.5, 150, 900, 0.16); balayage(2.25, 0.5, 900, 250, 0.16);
-      ton(196, 1.75, 0.5, 'triangle', 0.08, 392); ton(392, 2.25, 0.5, 'triangle', 0.08, 196);
-      ton(80, 3.0, 0.8, 'sine', 0.55, 42); bruit(3.0, 0.25, 300, 0.2);
-      cloche(220, 3.05, 1.6, 0.2); cloche(293.7, 3.23, 1.6, 0.2); cloche(370, 3.41, 2.2, 0.22);
-      pad(146.8, 3.5, 2.8, 0.2, 0.5); pad(220, 3.5, 2.8, 0.16, 0.5); pad(293.7, 3.55, 2.8, 0.14, 0.5); pad(370, 3.6, 2.8, 0.1, 0.5);
-      balayage(3.1, 0.8, 200, 1200, 0.1); ton(110, 3.1, 0.8, 'sawtooth', 0.05, 330);
+      var L = [147, 165, 185, 220, 247], i, s;
+      pad(55, 0, 8.4, 0.34, 2); pad(82.4, 0.4, 7.5, 0.12, 2);
+      for (i = 0; i < 5; i++) { s = 0.3 + i * 0.7; ton(L[i], s + 0.7, 0.7, 'triangle', 0.15); bruit(s + 0.7, 0.05, 600, 0.07); balayage(s + 1.15, 0.8, 320, 140, 0.05); }
+      balayage(5.1, 0.9, 150, 800, 0.14); ton(294, 5.95, 0.7, 'triangle', 0.1); balayage(6.64, 1.2, 800, 200, 0.14);
+      ton(80, 7.9, 0.8, 'sine', 0.55, 42); bruit(7.9, 0.25, 300, 0.2);
+      cloche(220, 7.95, 1.6, 0.2); cloche(293.7, 8.13, 1.6, 0.2); cloche(370, 8.31, 2.2, 0.22);
+      pad(146.8, 8.4, 2.8, 0.2, 0.5); pad(220, 8.4, 2.8, 0.16, 0.5); pad(293.7, 8.45, 2.8, 0.14, 0.5); pad(370, 8.5, 2.8, 0.1, 0.5);
     }
   };
   function jouer(n, geste) {
@@ -117,6 +124,7 @@
     else if (b.classList.contains('p')) n = 'clic';
     else if (b.classList.contains('s')) n = 'nav';
     if (n) jouer(n, true);
+    if (b.closest('#tabs') && b.dataset && b.dataset.t === 'logbook') { var mt = Date.now(); if (!window.__nkTr || mt - window.__nkTr > 600000) { window.__nkTr = mt; setTimeout(function () { jouer('training', true); }, 120); } }
   }, true);
 
   /* Fêtes : animation plein écran quand on valide ses repas ou son tracking (l'écran « bouscule » sur les côtés). */
@@ -222,17 +230,12 @@
   window.NK_SON = { jouer: function (n) { jouer(n, true); }, boucle: boucle, activer: function () { try { localStorage.setItem('nk_son', '1'); } catch (e) {} debloquer(); var b = document.getElementById('nk-snd'); if (b) b.classList.remove('nkp'); }, go: function () { window.NK_GO = true; if (ouvert && !ouvPlay) { ouvPlay = true; jouer('ouverture', true); } },
     /* Synchronisation : cliquetis d'engrenage + pulsation grave au rythme de la barre bleue. Retourne la fonction d'arrêt. */
     sync: function () {
-      var stop = false, n = 0;
+      var stop = false;
       (function tic() {
         if (stop) return;
         var a = ctx();
-        if (on() && a && a.state === 'running') {
-          try {
-            bruit(0, 0.014, 2200, 0.2); ton(n % 2 ? 420 : 520, 0, 0.025, 'square', 0.05);
-            if (n % 13 === 0) { ton(180, 0, 0.3, 'sine', 0.3, 110); bruit(0, 0.12, 500, 0.12); }
-          } catch (e) {}
-        }
-        n++; setTimeout(tic, 100);
+        if (on() && a && a.state === 'running') { try { S.cardio(); } catch (e) {} }
+        setTimeout(tic, 1100);
       })();
       return function () { stop = true; };
     } };
