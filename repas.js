@@ -323,12 +323,13 @@
       h += '<div class="lib" style="margin-bottom:8px">Estimations à vérifier : ajuste les aliments et les quantités avant d’ajouter.</div>';
       h += '<select id="ph-m" style="' + sel + '">' + phSections().map(function (s) { return '<option value="' + s.m + '"' + (s.m === PH.m ? ' selected' : '') + (s.libre < 0 ? ' disabled' : '') + '>' + esc(s.label) + '</option>'; }).join('') + '</select>';
       h += PH.items.map(function (it, i) {
-        return '<div class="card" style="margin:8px 0"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span class="lib">' + 'Détecté : ' + esc(it.nom) + '</span><button class="rp-x" data-px="' + i + '" style="margin:0" aria-label="Retirer">✕</button></div>' +
+        return '<div class="card" style="margin:8px 0"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span class="lib">' + (it.manuel ? 'Aliment ajouté à la main' : 'Détecté : ' + esc(it.nom)) + '</span><button class="rp-x" data-px="' + i + '" style="margin:0" aria-label="Retirer">✕</button></div>' +
           '<select data-ps="' + i + '" style="' + sel + '">' + optsAl(it, esc) + '</select>' +
           '<input type="search" data-pr="' + i + '" placeholder="Chercher un autre aliment" autocomplete="off">' +
           '<label data-ph-huile="' + i + '"' + (phHuile(it) ? '' : ' hidden') + '><input type="checkbox" data-ph-inclure="' + i + '"' + (it.inclureHuile ? ' checked' : '') + '> Inclure cette huile si tu en as utilisé</label>' +
           '<div style="display:flex;gap:8px;align-items:center"><input type="number" inputmode="decimal" min="1" step="any" data-pq="' + i + '" value="' + esc(String(it.g)) + '" style="margin:6px 0"><span class="lib" style="white-space:nowrap">g (estimé)</span></div></div>';
       }).join('');
+      h += '<button type="button" class="s" id="ph-add" style="width:100%;min-height:48px;margin:8px 0">➕ Ajouter un aliment (non détecté)</button>';
       h += '<div class="rp-act"><button class="s" id="ph-x">Annuler</button><button class="p" id="ph-ok"' + (PH.occupe ? ' disabled' : '') + '>Ajouter au repas</button></div>';
     }
     o.innerHTML = h + '</div>';
@@ -363,6 +364,13 @@
         }, 350);
       };
     });
+    var ad = o.querySelector('#ph-add');
+    if (ad) ad.onclick = function () {
+      PH.items.push({ nom: '', g: '', cands: [], sel: 0, inclureHuile: false, manuel: true });
+      phDessine();
+      var l = document.querySelectorAll('#ph-fond [data-pr]');
+      if (l.length) { var e = l[l.length - 1]; try { e.scrollIntoView({ block: 'center' }); e.focus(); } catch (er) {} }
+    };
     var ok = o.querySelector('#ph-ok'); if (ok) ok.onclick = phAjoute;
   }
   function phAjoute() {
