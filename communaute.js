@@ -5,15 +5,37 @@
     {cle:'pseudo', titre:'Prénom ou pseudonyme', longueur:45},
     {cle:'instagram', titre:'Compte Instagram', longueur:31, exemple:'@toncompte'},
     {cle:'ville', titre:'Ville', longueur:80, exemple:'Ex. Toulon'},
-    {cle:'salle', titre:'Salle de musculation', longueur:100, exemple:'Ex. Nom et quartier de la salle'}
+    {cle:'salle', titre:'Salle de musculation', longueur:100, exemple:'Ex. Nom et quartier de la salle'},
+    {cle:'bio', titre:'Présentation', longueur:280, exemple:'Quelques mots sur toi, tes objectifs, ton rythme d’entraînement…', long:true}
   ];
   const erreurs = {
     CHAMPS:'Vérifie les informations cochées. Pour Instagram, indique ton nom d’utilisateur.',
     CONFLIT:'Tes choix ont été modifiés ailleurs. Ferme ce formulaire et actualise ton profil.',
-    CONSENTEMENT:'Ton profil doit être publié pour consulter l’annuaire.'
+    CONSENTEMENT:'Ton profil doit être publié pour consulter l’annuaire.',
+    IMAGE:'Cette photo n’a pas pu être utilisée. Essaie une autre image.'
   };
   const msg = e => erreurs[e?.err] || 'La communauté est indisponible pour le moment. Réessaie dans un instant.';
   let detacher;
+  const MAXPH=3;
+  function reduire(file) {
+    return new Promise((ok,ko)=>{
+      const url=URL.createObjectURL(file), im=new Image();
+      im.onload=()=>{
+        URL.revokeObjectURL(url);
+        let w=im.naturalWidth,h=im.naturalHeight;
+        if(!w||!h){ko();return;}
+        const k=Math.min(1,560/Math.max(w,h));
+        w=Math.round(w*k);h=Math.round(h*k);
+        const cv=document.createElement('canvas');cv.width=w;cv.height=h;
+        cv.getContext('2d').drawImage(im,0,0,w,h);
+        let q=.82,d=cv.toDataURL('image/jpeg',q);
+        while(d.length>90000&&q>.42){q-=.08;d=cv.toDataURL('image/jpeg',q);}
+        d.length>200000?ko():ok(d.split(',')[1]);
+      };
+      im.onerror=()=>{URL.revokeObjectURL(url);ko();};
+      im.src=url;
+    });
+  }
 
   function ouvrir(v,api,esc) {
     if(detacher)detacher();
@@ -21,6 +43,7 @@
     racine.className='commun';
     v.replaceChildren(racine);
     let profil=null, annuaire=null, formulaire=null;
+    let srcs={}, promesses={};
     let filtre={ville:'',salle:''}, page=0, retour='', messageProfil='';
     let revisionProfil=0, revisionListe=0, retrait=false, actif=true, occupe=false;
 
@@ -56,6 +79,39 @@
       }
     }
 
+    function photo(mid,i) {
+      const k=mid+':'+i;
+      if(!promesses[k])promesses[k]=appeler('photo',{mid,i}).then(r=>{srcs[k]=r.src;return r.src;}).catch(()=>{delete promesses[k];return '';});
+      return promesses[k];
+    }
+    function pastilles(n,i) {let o='';for(let j=0;j<n;j++)o+='<i'+(j===i?' class="on"':'')+'></i>';return o;}
+    function montrer(el,i) {
+      const mid=el.dataset.phmid, n=Number(el.dataset.n)||1;
+      photo(mid,i).then(src=>{
+        if(!el.isConnected||!src)return;
+        el.querySelector('img').src=src;el.dataset.i=i;
+        const d=el.querySelector('.commun-dots');if(d)d.innerHTML=pastilles(n,i);
+      });
+    }
+    function hydrater(zone) {
+      zone.querySelectorAll('[data-phmid]').forEach(el=>{
+        if(!el.querySelector('img').getAttribute('src'))montrer(el,Number(el.dataset.i)||0);
+      });
+      if(!zone.__ph){
+        zone.__ph=1;
+        zone.addEventListener('click',e=>{
+          const el=e.target.closest('[data-phmid]');
+          if(!el)return;
+          const n=Number(el.dataset.n)||1;
+          if(n>1)montrer(el,((Number(el.dataset.i)||0)+1)%n);
+        });
+      }
+    }
+    function blocPhoto(p) {
+      if(!(Number(p.ph)>0)||!p.mid)return '';
+      const n=Math.min(MAXPH,Number(p.ph)), s=srcs[p.mid+':0'];
+      return '<div class="commun-ph" data-phmid="'+esc(p.mid)+'" data-n="'+n+'" data-i="0"><img alt="Photo de profil"'+(s?' src="'+s+'"':'')+'>'+(n>1?'<span class="commun-dots">'+pastilles(n,0)+'</span>':'')+'</div>';
+    }
     function ligne(titre,valeur) {
       return '<div><dt>'+titre+'</dt><dd>'+valeur+'</dd></div>';
     }
@@ -64,7 +120,7 @@
         ? '<a href="https://www.instagram.com/'+encodeURIComponent(p.instagram)+'/" target="_blank" rel="noopener noreferrer" aria-label="'+esc('Ouvrir Instagram pour @'+p.instagram)+'">@'+esc(p.instagram)+'</a>' : '';
       const rgI=window.NK_SUCCES&&window.NK_SUCCES.tier?window.NK_SUCCES.tier(Number(p.sc)||0):['bronze','argent','or','platine','sommet'].indexOf(p.rg);
       const sc=p.sp&&window.NK_SUCCES?'<div class="commun-sc" style="display:flex;align-items:center;gap:12px"><span style="width:40px;flex:none">'+window.NK_SUCCES.badge(rgI,40,window.NK_SUCCES.chev?window.NK_SUCCES.chev(Number(p.sc)||0):0)+'</span><div><h3 style="margin:0">'+esc(p.sp)+'</h3><small>'+esc(String(Number(p.sc)||0))+' points</small></div></div>'+(p.pseudo?'<p class="lib" style="margin:6px 0 0">'+esc(p.pseudo)+'</p>':''):'';
-      return '<article class="card commun-membre">'+(sc||'<h3>'+esc(p.pseudo||'Membre NEYKRA')+'</h3>')+'<dl>'+
+      return '<article class="card commun-membre">'+blocPhoto(p)+(sc||'<h3>'+esc(p.pseudo||'Membre NEYKRA')+'</h3>')+(p.bio?'<p class="commun-bio">'+esc(p.bio)+'</p>':'')+'<dl>'+
         (p.ville?ligne('Ville',esc(p.ville)):'')+(p.salle?ligne('Salle',esc(p.salle)):'')+(ig?ligne('Instagram',ig):'')+'</dl></article>';
     }
 
@@ -83,6 +139,7 @@
         '<p class="lib">'+(filtre.ville||filtre.salle?'Aucun membre ne correspond à ces filtres.':'Aucun autre membre participant pour le moment.')+'</p>')+
         (page>0||annuaire.plus?'<div class="commun-actions">'+(page>0?'<button class="s" type="button" data-prev>Précédent</button>':'')+
           (annuaire.plus?'<button class="s" type="button" data-next>Suivant</button>':'')+'</div>':'');
+      hydrater(zone);
       const prev=zone.querySelector('[data-prev]'), next=zone.querySelector('[data-next]');
       if(prev)prev.onclick=()=>{page--;annuaire=null;chargerAnnuaire();};
       if(next)next.onclick=()=>{page++;annuaire=null;chargerAnnuaire();};
@@ -94,7 +151,7 @@
         (window.NK_SUCCES?'<button class="s" type="button" data-score style="width:100%;margin-bottom:12px">Mon score et mes récompenses</button>':'')+
         '<section class="card commun-profil"><h2>Mon profil</h2><p class="lib">L’annuaire est réservé aux clients NEYKRA qui choisissent d’y participer. Seules les informations que tu coches y apparaissent.</p>'+
         '<p class="lib" role="status">'+esc(messageProfil||retour)+'</p>'+
-        (profil?.actif&&!retrait?'<dl>'+champs.filter(x=>profil.profil[x.cle]).map(x=>ligne(x.titre,esc(x.cle==='instagram'?'@'+profil.profil[x.cle]:profil.profil[x.cle]))).join('')+'</dl>'+
+        (profil?.actif&&!retrait?'<p class="lib"><b>Voici comment les autres membres te voient :</b></p><div data-apercu>'+carte(Object.assign({},profil.moi||{},profil.profil,{mid:profil.mid,ph:profil.ph||0}))+'</div>'+
           '<div class="commun-actions"><button class="s" type="button" data-creer>Modifier mon partage</button><button class="s" type="button" data-retirer>Retirer mon profil</button></div>':
           profil&&!retrait?'<button class="p" type="button" data-creer>Choisir ce que je partage</button>':
           !profil&&messageProfil!=='Chargement…'?'<button class="s" type="button" data-charger>Réessayer</button>':'')+'</section>'+
@@ -102,6 +159,7 @@
           '<label>Salle<input name="salle" maxlength="100" value="'+esc(filtre.salle)+'"></label><div class="commun-actions"><button class="p" type="submit">Rechercher</button>'+
           '<button class="s" type="button" data-effacer>Effacer les filtres</button></div></form><div data-annuaire></div></section>':'');
       const sb=racine.querySelector('[data-score]'); if(sb)sb.onclick=()=>window.NK_SUCCES.ouvrir();
+      hydrater(racine);
       const c=racine.querySelector('[data-creer]'), a=racine.querySelector('[data-retirer]'), b=racine.querySelector('[data-charger]');
       if(c)c.onclick=editeur;
       if(a)a.onclick=retirer;
@@ -125,7 +183,7 @@
       try{
         const rep=await appeler('retirer');
         if(!encore())return;
-        profil=rep;retour='Ton profil a été retiré de l’annuaire.';messageProfil='';
+        profil=rep;srcs={};promesses={};retour='Ton profil a été retiré de l’annuaire.';messageProfil='';
       }catch(e){if(encore())messageProfil='Le retrait n’a pas pu être confirmé. Réessaie.';}
       finally{if(encore()){retrait=false;dessiner();}}
     }
@@ -139,10 +197,12 @@
       d.setAttribute('aria-label','Choisir les informations à partager');
       d.innerHTML='<form><header><h2>Choisir les informations à partager</h2><button class="s" type="button" data-fermer>Fermer</button></header>'+
         '<p>Partage uniquement les informations que tu souhaites montrer aux autres participants NEYKRA.</p>'+
+        '<p class="lib"><b>Aperçu : ce que les autres verront</b><br>Ton pseudo de score et tes points sont toujours affichés avec ton profil.</p><div data-apercu2></div>'+
+        '<fieldset><legend>Mes photos (3 maximum)</legend>'+(avant.actif?'<p class="lib">Une seule photo = ta photo de profil. Avec plusieurs, les autres membres font défiler ton album en touchant l’image.</p><div class="commun-slots" data-slots></div><p class="lib" role="status" data-phst></p>':'<p class="lib">Tu pourras ajouter tes photos dès que ton profil sera publié (reviens ici juste après).</p>')+'</fieldset>'+
         champs.map(c=>{
           const val=avant.profil[c.cle]||'';
           return '<fieldset><legend>'+c.titre+'</legend><label class="commun-check"><input type="checkbox" name="p-'+c.cle+'"'+(val?' checked':'')+'> Partager '+c.titre.toLowerCase()+'</label>'+
-            '<label data-saisie'+(val?'':' hidden')+'><span class="commun-nom">'+c.titre+'</span><input name="v-'+c.cle+'" maxlength="'+c.longueur+'" value="'+esc(c.cle==='instagram'&&val?'@'+val:val)+'" placeholder="'+esc(c.exemple||'')+'"'+(val?' required':'')+'></label></fieldset>';
+            '<label data-saisie'+(val?'':' hidden')+'><span class="commun-nom">'+c.titre+'</span>'+(c.long?'<textarea name="v-'+c.cle+'" rows="4" maxlength="'+c.longueur+'" placeholder="'+esc(c.exemple||'')+'"'+(val?' required':'')+'>'+esc(val)+'</textarea>':'<input name="v-'+c.cle+'" maxlength="'+c.longueur+'" value="'+esc(c.cle==='instagram'&&val?'@'+val:val)+'" placeholder="'+esc(c.exemple||'')+'"'+(val?' required':'')+'>')+'</label></fieldset>';
         }).join('')+
         '<label class="commun-check commun-consent"><input type="checkbox" name="consentement" required> J’accepte que les informations cochées soient visibles dans l’annuaire par les clients NEYKRA qui y participent, pour faciliter les rencontres et activités sportives. Je peux retirer mon profil à tout moment.</label>'+
         '<p class="lib" role="status"></p><button class="p" type="submit">'+(avant.actif?'Enregistrer mes choix':'Publier mon profil')+'</button></form>';
@@ -151,6 +211,59 @@
       d.addEventListener('cancel',e=>{if(occupe)e.preventDefault();});
       d.querySelector('[data-fermer]').onclick=()=>{if(!occupe)d.close();};
       const f=d.querySelector('form'), statut=d.querySelector('[role=status]'), bouton=f.querySelector('[type=submit]');
+      const zoneAp=d.querySelector('[data-apercu2]'), zoneSl=d.querySelector('[data-slots]'), stPh=d.querySelector('[data-phst]');
+      function majApercu() {
+        const v={};
+        champs.forEach(c=>{
+          if(f.elements['p-'+c.cle].checked){
+            let x=f.elements['v-'+c.cle].value.trim();
+            if(c.cle==='instagram')x=x.replace(/^@/,'');
+            if(x)v[c.cle]=x;
+          }
+        });
+        zoneAp.innerHTML=carte(Object.assign({},profil?.moi||{},v,{mid:profil?.mid,ph:profil?.ph||0}));
+        hydrater(zoneAp);
+      }
+      function dessinerSlots() {
+        if(!zoneSl)return;
+        const n=profil?.ph||0;
+        let h='';
+        for(let i=0;i<MAXPH;i++){
+          const k=(profil?.mid||'')+':'+i;
+          h+='<div class="commun-slot">'+(i<n?(srcs[k]?'<img alt="Photo '+(i+1)+'" src="'+srcs[k]+'">':'')+'<button type="button" class="s" data-sup="'+i+'" aria-label="Supprimer la photo '+(i+1)+'">✕</button>':'')+
+            '<label aria-label="'+(i<n?'Remplacer':'Ajouter')+' la photo '+(i+1)+'">'+(i<n?'':'＋')+'<input type="file" accept="image/*" data-fic="'+i+'"></label></div>';
+        }
+        zoneSl.innerHTML=h;
+        for(let i=0;i<n;i++)photo(profil.mid,i).then(src=>{if(src&&d.isConnected&&zoneSl.isConnected){const im=zoneSl.querySelectorAll('.commun-slot')[i];if(im&&!im.querySelector('img')){im.insertAdjacentHTML('afterbegin','<img alt="Photo '+(i+1)+'" src="'+src+'">');}}});
+        zoneSl.querySelectorAll('[data-fic]').forEach(inp=>{
+          inp.onchange=async()=>{
+            const fich=inp.files&&inp.files[0], i=Number(inp.dataset.fic);
+            if(!fich||occupe)return;
+            occupe=true;stPh.textContent='Envoi de la photo…';
+            try{
+              const b64=await reduire(fich);
+              const rep=await appeler('photo_ajouter',{i,img:b64});
+              if(!encore())return;
+              profil=rep;srcs={};promesses={};stPh.textContent='Photo enregistrée.';
+            }catch(e){stPh.textContent=e&&e.err?msg(e):'Cette image n’a pas pu être lue. Essaie une autre photo.';}
+            finally{occupe=false;if(d.isConnected){dessinerSlots();majApercu();}}
+          };
+        });
+        zoneSl.querySelectorAll('[data-sup]').forEach(b=>{
+          b.onclick=async()=>{
+            if(occupe)return;
+            occupe=true;stPh.textContent='Suppression…';
+            try{
+              const rep=await appeler('photo_supprimer',{i:Number(b.dataset.sup)});
+              if(!encore())return;
+              profil=rep;srcs={};promesses={};stPh.textContent='Photo supprimée.';
+            }catch(e){stPh.textContent=msg(e);}
+            finally{occupe=false;if(d.isConnected){dessinerSlots();majApercu();}}
+          };
+        });
+      }
+      f.addEventListener('input',majApercu);f.addEventListener('change',majApercu);
+      dessinerSlots();majApercu();
       champs.forEach(c=>{
         const choisir=f.elements['p-'+c.cle], valeur=f.elements['v-'+c.cle];
         choisir.onchange=()=>{valeur.closest('[data-saisie]').hidden=!choisir.checked;valeur.required=choisir.checked;if(choisir.checked)valeur.focus();};
@@ -195,8 +308,10 @@
   }
 
   const style=document.createElement('style');style.textContent=
-    '.commun h2,.commun h3{margin:0 0 8px}.commun label{display:block;margin:8px 0}.commun input:not([type=checkbox]){width:100%;min-height:44px;box-sizing:border-box;margin-top:4px;padding:8px 10px;font-size:16px}.commun [hidden]{display:none!important}.commun button{min-height:44px}.commun-actions{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 0}.commun-liste{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:10px;margin-top:10px}'+
+    '.commun h2,.commun h3{margin:0 0 8px}.commun label{display:block;margin:8px 0}.commun textarea{width:100%;min-height:96px;box-sizing:border-box;margin-top:4px;padding:8px 10px;font-size:16px;font-family:inherit;resize:vertical}.commun input:not([type=checkbox]):not([type=file]){width:100%;min-height:44px;box-sizing:border-box;margin-top:4px;padding:8px 10px;font-size:16px}.commun [hidden]{display:none!important}.commun button{min-height:44px}.commun-actions{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 0}.commun-liste{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:10px;margin-top:10px}'+
     '.commun dl{margin:6px 0}.commun dl div{display:grid;grid-template-columns:minmax(70px,auto) 1fr;gap:12px;padding:4px 0}.commun dt{color:var(--mut);font-size:13px}.commun dd{margin:0;overflow-wrap:anywhere}.commun a{color:var(--acc2)}.commun-membre h3{overflow-wrap:anywhere}.commun-filtres{display:grid;gap:4px}.commun-filtres label{margin:0 0 4px}'+
+    '.commun-ph{position:relative;aspect-ratio:4/5;max-height:340px;overflow:hidden;border-radius:12px;background:var(--card2);margin:0 0 10px;cursor:pointer}.commun-ph img{width:100%;height:100%;object-fit:cover;display:block}.commun-dots{position:absolute;bottom:8px;left:0;right:0;display:flex;justify-content:center;gap:6px}.commun-dots i{width:7px;height:7px;border-radius:50%;background:#fff6}.commun-dots i.on{background:#fff}.commun-bio{margin:8px 0;white-space:pre-line;overflow-wrap:anywhere}'+
+    '.commun-slots{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:8px 0}.commun-slot{position:relative;aspect-ratio:1;border:1px dashed var(--line);border-radius:10px;overflow:hidden;background:var(--card2)}.commun-slot img{width:100%;height:100%;object-fit:cover;display:block}.commun-slot label{position:absolute;inset:0;margin:0;display:flex;align-items:center;justify-content:center;font-size:28px;cursor:pointer}.commun-slot input[type=file]{display:none}.commun-slot button{position:absolute;top:4px;right:4px;z-index:2;min-height:30px;width:30px;padding:0;border-radius:50%}'+
     '.commun-dialogue{width:min(100%,540px);max-width:100%;max-height:90dvh;box-sizing:border-box;margin:auto auto 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom));background:var(--card);color:var(--txt);border:1px solid var(--line);border-radius:18px 18px 0 0}.commun-dialogue::backdrop{background:#000a}.commun-dialogue header{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}.commun-dialogue fieldset{margin:12px 0;padding:4px 10px;border:1px solid var(--line);border-radius:10px}.commun-dialogue legend{padding:0 4px}.commun .commun-check{display:flex;align-items:flex-start;gap:10px;min-height:40px}.commun-check input{flex:none;width:20px;height:20px;margin-top:2px;accent-color:var(--acc)}.commun-consent{background:var(--card2);border-radius:10px;padding:10px}.commun-nom{display:block;color:var(--mut);font-size:13px}';
   document.head.append(style);
   window.NK_COMMUNAUTE={ouvrir};
