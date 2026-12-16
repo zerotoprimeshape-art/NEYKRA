@@ -192,7 +192,8 @@
     var j = T.j;
     var h = '<div class="tk-tete"><div><h1>Tracking</h1><h2>📅 Semaine ' + esc(d.sem.replace(/^S/, '')) +
       '</h2></div></div>' + (window.nkBandeau ? window.nkBandeau(d.sem) : '');
-    if (Object.keys(T.pend).length) h += '<div class="pause" id="tk-pend">Certaines saisies ne sont pas encore enregistrées (⚠). <button class="s" id="tk-retry" style="margin-top:8px">Réessayer</button></div>';
+    /* Pas de bandeau d'erreur : les saisies en attente sont renvoyées automatiquement. */
+    if (Object.keys(T.pend).length) { clearTimeout(T.tRe); T.tRe = setTimeout(function () { if (actif() && Object.keys(T.pend).length) reessayer(esc, api); }, 6000); }
     h += '<div class="tk-jours">' + d.jours.map(function (x, i) {
       var jr = String(x.date || '').split('/')[0];
       return '<button data-j="' + i + '" class="' + (i === j ? 'on' : '') + '">' + esc(maj(x.nom).slice(0, 3)) + '<small>' + esc(jr) + '</small></button>';
