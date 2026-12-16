@@ -367,7 +367,7 @@
     h += '<div class="sc-fiche"><h2 style="font-size:18px">Ton score</h2><p>Chaque succès débloqué te rapporte des points. Tout compte : ce que tu fais à l’entraînement, à table, au quotidien, ta régularité, et même ce que tu partages. Il n’y a pas un chemin unique : ton score reflète l’ensemble de ton engagement.</p><p>Certains succès se découvrent en route. Reviens, explore, et laisse-toi surprendre. Ton score ne baisse jamais.</p>';
     var G = gradeDe(S);
     SEUILS.forEach(function (sv, i) {
-      h += '<div class="sc-niv"><span class="sc-a">' + badgeA(i, 42, 1) + '</span><span>' + (i < 4 ? 'De ' + nb(sv) + ' à ' + nb(SEUILS[i + 1]) + ' points · 5 grades' : 'De ' + nb(sv) + ' à ' + nb(TOP) + ' points · 5 grades. Le dernier : ' + nb(TOP) + ' m, l’altitude du Coma Pedrosa, point culminant d’Andorre.') + '</span></div>';
+      h += '<div class="sc-niv"><span class="sc-a">' + badgeA(i, 42, 1) + '</span><span>' + (i < 4 ? 'De ' + nb(sv) + ' à ' + nb(SEUILS[i + 1]) + ' points · 5 grades' : 'De ' + nb(sv) + ' à ' + nb(TOP) + ' points · 5 grades') + '</span></div>';
       var pl = ''; for (var q = 0; q < 5; q++) { var gg = i * 5 + q; if (gg <= G) pl += '<button class="sc-pill" data-rv="' + gg + '">' + (q === 4 ? '★' : q + 1) + '</button>'; }
       if (pl) h += '<div class="sc-pills"><em>Revoir</em>' + pl + '</div>';
     });
