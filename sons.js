@@ -146,6 +146,7 @@
   };
   function jouer(n, geste) {
     if (!on() || !S[n]) return;
+    if ((n === 'molette' || n === 'cardio') && document.getElementById('nk-splash')) return;
     var a = ctx(); if (!a) return;
     if (a.state !== 'running') { if (geste || ouvert) { try { var pr = a.resume(); if (pr && pr.then) pr.then(function () { if (a.state === 'running') lancer(n); }); } catch (e) {} } return; }
     lancer(n);
