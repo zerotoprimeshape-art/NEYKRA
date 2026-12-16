@@ -35,7 +35,32 @@
     if (body.a === 'bilan') bilanLecture = { token: TOKEN, requete: requete };
     return requete;
   }
-  function setSync(t, ko) { var el = $('#sync'); el.textContent = t; el.className = 'sync' + (ko ? ' ko' : ''); }
+  function setSyncBrut(t, ko) { var el = $('#sync'); el.textContent = t; el.className = 'sync' + (ko ? ' ko' : ''); }
+  /* « À jour » n'apparaît que lorsque plus aucune requête vers le serveur n'est en cours (tâches, succès, etc.). */
+  var NB = 0, tCalme = 0, veutOk = false;
+  (function () {
+    var f0 = window.fetch; if (!f0) return;
+    window.fetch = function (u) {
+      var mien = !!(window.NEKRA_API && String(u).indexOf(window.NEKRA_API) === 0);
+      if (mien) NB++;
+      var p = f0.apply(this, arguments);
+      if (mien) { var fin = function () { NB = Math.max(0, NB - 1); if (veutOk) attendreCalme(); }; p.then(fin, fin); }
+      return p;
+    };
+  })();
+  function attendreCalme() {
+    clearTimeout(tCalme);
+    tCalme = setTimeout(function () {
+      if (!veutOk) return;
+      if (NB > 0 || S.pending.length) { attendreCalme(); return; }
+      veutOk = false; window.NK_PRET2 = true; setSyncBrut('À jour ✓');
+    }, 1500);
+  }
+  function setSync(t, ko) {
+    if (t === 'À jour ✓') { veutOk = true; setSyncBrut('Mise à jour…'); attendreCalme(); return; }
+    veutOk = false; setSyncBrut(t, ko);
+    if (ko) window.NK_PRET2 = true;
+  }
   function toast(t) { var el = $('#toast'); el.textContent = t; el.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(function () { el.hidden = true; }, 3500); }
 
   /* ---------- Mémoire locale : affichage instantané, mise à jour en arrière-plan ---------- */
