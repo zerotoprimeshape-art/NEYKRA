@@ -1,13 +1,14 @@
 /* Effets sonores NEYKRA : retour sonore sur les gestes (boutons, cases, photo, synchronisation, ouverture). Se coupe avec le réglage Son (nk_son). */
 (function () {
   'use strict';
-  var AC = null, VOL = 0.9, ouvert = false, der = {}, ouvPlay = false, derMol = 0, molOk = 0, derErr = 0;
+  var AC = null, VOL = 0.9, PF = 0.8, ouvert = false, der = {}, ouvPlay = false, derMol = 0, molOk = 0, derErr = 0;
   function on() { try { return localStorage.getItem('nk_son') !== '0'; } catch (e) { return true; } }
   function ctx() {
     if (!AC) { try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { AC = null; } }
     return AC;
   }
   function ton(f, t0, d, ty, v, f2) {
+    f = f * PF; if (f2) f2 = f2 * PF;
     var a = AC, o = a.createOscillator(), g = a.createGain(), t = a.currentTime + t0;
     o.type = ty || 'sine'; o.frequency.setValueAtTime(f, t);
     if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + d);
@@ -18,19 +19,29 @@
     var a = AC, n = Math.max(1, Math.floor(a.sampleRate * d)), b = a.createBuffer(1, n, a.sampleRate), x = b.getChannelData(0), i;
     for (i = 0; i < n; i++) x[i] = Math.random() * 2 - 1;
     var s = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain(), t = a.currentTime + t0;
-    s.buffer = b; f.type = 'bandpass'; f.frequency.value = fc; f.Q.value = 1.2;
+    s.buffer = b; f.type = 'bandpass'; f.frequency.value = fc * PF; f.Q.value = 1.2;
     g.gain.setValueAtTime((v || 0.3) * VOL, t); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
     s.connect(f); f.connect(g); g.connect(a.destination); s.start(t);
   }
   var S = {
-    nav: function () { ton(1000, 0, 0.07, 'triangle', 0.22, 700); },
-    clic: function () { ton(700, 0, 0.09, 'triangle', 0.28, 480); },
-    caseOn: function () { ton(880, 0, 0.09, 'triangle', 0.28, 1100); ton(1320, 0.05, 0.09, 'sine', 0.12); },
-    caseOff: function () { ton(620, 0, 0.09, 'triangle', 0.22, 480); },
-    ajout: function () { ton(523, 0, 0.1, 'triangle', 0.16); ton(784, 0.08, 0.24, 'triangle', 0.16); },
+    nav: function () { bruit(0, 0.05, 900, 0.12); ton(520, 0, 0.1, 'sine', 0.26, 380); },
+    clic: function () { bruit(0, 0.03, 1400, 0.25); ton(260, 0, 0.09, 'triangle', 0.32, 170); },
+    caseOn: function () { ton(392, 0, 0.08, 'triangle', 0.3); ton(587, 0.07, 0.16, 'triangle', 0.24); },
+    caseOff: function () { ton(330, 0, 0.12, 'sine', 0.28, 190); },
+    ajout: function () { ton(330, 0, 0.09, 'triangle', 0.22, 520); ton(660, 0.09, 0.22, 'sine', 0.2); },
     valide: function () { ton(523, 0, 0.12, 'triangle', 0.15); ton(659, 0.09, 0.12, 'triangle', 0.15); ton(784, 0.18, 0.14, 'triangle', 0.15); ton(1047, 0.28, 0.5, 'sine', 0.17); },
     photo: function () { bruit(0, 0.035, 3600, 0.55); ton(1800, 0, 0.02, 'square', 0.05); bruit(0.075, 0.07, 2200, 0.45); ton(1100, 0.075, 0.03, 'square', 0.04); },
     glou: function () { var k, r; for (k = 0; k < 3; k++) { r = 1 + Math.random() * 0.12; ton((250 + k * 45) * r, k * 0.115, 0.11, 'sine', 0.22, (600 + k * 50) * r); } for (k = 0; k < 5; k++) ton(700 + k * 130, 0.12 + k * 0.17, 0.05, 'sine', 0.1); ton(1175, 0.98, 0.3, 'sine', 0.15); ton(1568, 1.03, 0.4, 'sine', 0.1); },
+    repas: function () {
+      ton(90, 0, 0.4, 'sine', 0.42, 55); bruit(0, 0.18, 280, 0.25); ton(220, 0.35, 0.3, 'sawtooth', 0.06, 330);
+      ton(523, 0.62, 0.3, 'triangle', 0.17); ton(784, 0.7, 0.5, 'triangle', 0.15);
+      ton(659, 1.05, 0.15, 'sine', 0.17); ton(988, 1.15, 0.7, 'sine', 0.17);
+    },
+    carnet: function () {
+      var i; bruit(0, 0.08, 2500, 0.32); bruit(0.18, 0.08, 2200, 0.32);
+      for (i = 0; i < 5; i++) ton(900 + i * 60, 0.4 + i * 0.07, 0.02, 'square', 0.04);
+      ton(98, 1.0, 0.35, 'sine', 0.34, 60); ton(392, 1.0, 0.12, 'triangle', 0.22); ton(587, 1.1, 0.12, 'triangle', 0.22); ton(784, 1.2, 0.7, 'sine', 0.18);
+    },
     molette: function () { var t = 0, dt = 0.07, i; for (i = 0; i < 14; i++) { bruit(t, 0.014, 4200, 0.22); ton(1300 + i * 28, t, 0.022, 'square', 0.035); t += dt; dt = Math.max(0.034, dt * 0.93); } },
     syncOk: function () { ton(660, 0, 0.12, 'sine', 0.14); ton(990, 0.1, 0.32, 'sine', 0.14); },
     err: function () { ton(392, 0, 0.16, 'triangle', 0.14); ton(294, 0.15, 0.32, 'triangle', 0.14); },
@@ -56,7 +67,7 @@
   function debloquer() {
     if (!ouvert) { ouvert = true; }
     var a = ctx(); if (a && a.state !== 'running') { try { a.resume(); } catch (e) {} }
-    if (!ouvPlay && document.getElementById('nk-splash')) { ouvPlay = true; try { if (window.NK_SPLASH) window.NK_SPLASH.rejouer(); } catch (e) {} jouer('ouverture', true); }
+    if (!ouvPlay && window.NK_GO && document.getElementById('nk-splash')) { ouvPlay = true; jouer('ouverture', true); }
   }
   ['touchend', 'click'].forEach(function (e) { document.addEventListener(e, debloquer, { capture: true, passive: true }); });
 
@@ -79,6 +90,22 @@
     else if (b.classList.contains('s')) n = 'nav';
     if (n) jouer(n, true);
   }, true);
+
+  /* Fêtes : animation plein écran quand on valide ses repas ou son tracking (l'écran « bouscule » sur les côtés). */
+  var CSSF = '#nk-fete{position:fixed;top:0;left:0;right:0;bottom:0;z-index:99990;pointer-events:none;display:flex;align-items:center;justify-content:center;transition:opacity .4s}#nk-fete .nf-bords{position:absolute;top:0;left:0;right:0;bottom:0;box-shadow:inset 0 0 70px 6px rgba(7,112,249,.55);animation:nfB 1.2s ease-out forwards}@keyframes nfB{0%{opacity:0}20%{opacity:1}100%{opacity:0}}#nk-fete .nf-c{position:relative;text-align:center;color:#fff;font:800 20px Manrope,system-ui,sans-serif;background:rgba(11,12,13,.92);border:1px solid rgba(7,112,249,.35);border-radius:22px;padding:18px 30px 16px;box-shadow:0 0 40px rgba(7,112,249,.35);animation:nfP .45s cubic-bezier(.2,1.4,.4,1) both}@keyframes nfP{0%{transform:scale(.6);opacity:0}100%{transform:none;opacity:1}}#nk-fete svg{width:170px;height:150px;display:block;margin:0 auto 6px;overflow:visible}.nf-lid{transform-origin:16px 46px;animation:nfLid .5s .35s ease-out forwards}@keyframes nfLid{to{transform:rotate(-105deg)}}.nf-plat{animation:nfUp .6s .6s cubic-bezier(.2,1,.3,1) both}@keyframes nfUp{0%{transform:translateY(34px);opacity:0}100%{transform:none;opacity:1}}.nf-chk{stroke-dasharray:60;stroke-dashoffset:60;animation:nfD .5s 1.1s ease-out forwards}@keyframes nfD{to{stroke-dashoffset:0}}.nf-pop{transform-box:fill-box;transform-origin:center;animation:nfPop .4s 1s cubic-bezier(.2,1.6,.4,1) both}@keyframes nfPop{0%{transform:scale(0)}100%{transform:scale(1)}}.nf-ln{stroke-dasharray:30;stroke-dashoffset:30;animation:nfD2 .5s ease-out forwards}@keyframes nfD2{to{stroke-dashoffset:0}}#vue.nf-sh{animation:nfS .6s ease-out}@keyframes nfS{0%,100%{transform:none}15%{transform:translateX(-9px)}30%{transform:translateX(8px)}45%{transform:translateX(-6px)}60%{transform:translateX(4px)}80%{transform:translateX(-2px)}}';
+  var SVG_REPAS = '<svg viewBox="0 0 100 90" aria-hidden="true"><g class="nf-plat"><ellipse cx="50" cy="46" rx="22" ry="6" fill="#e8eefb"/><circle cx="42" cy="40" r="7" fill="#F2C14E"/><circle cx="55" cy="39" r="6" fill="#2fbf6b"/><circle cx="48" cy="36" r="4" fill="#ff7a59"/></g><rect x="20" y="50" width="60" height="34" rx="3" fill="#1d2228" stroke="#0770F9" stroke-width="2"/><rect class="nf-lid" x="16" y="40" width="68" height="12" rx="3" fill="#0770F9"/><circle class="nf-pop" cx="84" cy="20" r="13" fill="#2fbf6b"/><path class="nf-chk" d="M77 20 L82 25 L91 14" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  var SVG_CARNET = '<svg viewBox="0 0 100 90" aria-hidden="true"><rect x="12" y="14" width="36" height="62" rx="3" fill="#f4f7fb"/><rect x="52" y="14" width="36" height="62" rx="3" fill="#f4f7fb"/><rect x="48" y="12" width="4" height="66" fill="#0770F9"/><path class="nf-ln" style="animation-delay:.3s" d="M18 28 H42" stroke="#0770F9" stroke-width="2.5" stroke-linecap="round"/><path class="nf-ln" style="animation-delay:.45s" d="M18 38 H42" stroke="#0770F9" stroke-width="2.5" stroke-linecap="round"/><path class="nf-ln" style="animation-delay:.6s" d="M18 48 H36" stroke="#0770F9" stroke-width="2.5" stroke-linecap="round"/><path class="nf-ln" style="animation-delay:.75s" d="M58 28 H82" stroke="#0770F9" stroke-width="2.5" stroke-linecap="round"/><circle class="nf-pop" cx="70" cy="56" r="14" fill="#2fbf6b"/><path class="nf-chk" d="M63 56 L68 61 L77 50" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  function fete(type) {
+    try {
+      var vieux = document.getElementById('nk-fete'); if (vieux) vieux.remove();
+      if (!document.getElementById('nk-fete-st')) { var st = document.createElement('style'); st.id = 'nk-fete-st'; st.textContent = CSSF; document.head.appendChild(st); }
+      var rep = type === 'repas', o = document.createElement('div'); o.id = 'nk-fete';
+      o.innerHTML = '<div class="nf-bords"></div><div class="nf-c">' + (rep ? SVG_REPAS : SVG_CARNET) + '<span>' + (rep ? 'Repas validés' : 'Tracking terminé') + '</span></div>';
+      document.body.appendChild(o);
+      var vu = document.getElementById('vue'); if (vu) { vu.classList.remove('nf-sh'); void vu.offsetWidth; vu.classList.add('nf-sh'); setTimeout(function () { vu.classList.remove('nf-sh'); }, 700); }
+      setTimeout(function () { o.style.opacity = 0; setTimeout(function () { o.remove(); }, 420); }, 2400);
+    } catch (e) {}
+  }
 
   /* Hydratation : jauge ronde qui monte de 0 à 0,5 L */
   function animEau(t) {
@@ -110,7 +137,8 @@
     var lab = (t.getAttribute('aria-label') || '');
     if (!lab && t.id) { var l = document.querySelector('label[for="' + t.id + '"]'); if (l) lab = l.textContent || ''; }
     if (!lab && t.closest('label')) lab = t.closest('label').textContent || '';
-    if (t.id === 'rp-validation') { if (t.checked) jouer('valide', true); return; }
+    if (t.id === 'rp-validation') { if (t.checked) { jouer('repas', true); fete('repas'); } else jouer('caseOff', true); return; }
+    if (t.id === 'tk-validation') { if (t.checked) { jouer('carnet', true); fete('tracking'); } else jouer('caseOff', true); return; }
     if (/hydrat|\beau\b|boisson|0,5 ?l/i.test(lab)) { if (t.checked) { jouer('glou', true); animEau(t); } else jouer('caseOff', true); return; }
     jouer(t.checked ? 'caseOn' : 'caseOff', true);
   }, true);
@@ -163,5 +191,5 @@
     }
   }
   bouton();
-  window.NK_SON = { jouer: function (n) { jouer(n, true); }, boucle: boucle };
+  window.NK_SON = { jouer: function (n) { jouer(n, true); }, boucle: boucle, activer: function () { try { localStorage.setItem('nk_son', '1'); } catch (e) {} debloquer(); var b = document.getElementById('nk-snd'); if (b) b.classList.remove('nkp'); }, go: function () { window.NK_GO = true; if (ouvert && !ouvPlay) { ouvPlay = true; jouer('ouverture', true); } } };
 })();
