@@ -44,12 +44,14 @@
       var mime = choisirMime();
       if (mime === null) return ko({ err: 'ENC' });
       var v = document.createElement('video'), c = document.createElement('canvas'), ctx = c.getContext('2d'), rec = null, chunks = [], fini = false, minuteur = 0, raf = 0;
-      var ac = null, dest = null;
+      var ac = null, dest = null, sonde = document.createElement('canvas'), sctx = null, derniere = null, derniereT = 0, dernierTest = 0, dernierKick = 0, prevT = 0, blocTotal = 0, kicks = 0;
+      sonde.width = 16; sonde.height = 16; try { sctx = sonde.getContext('2d', { willReadFrequently: true }); } catch (e) {}
       v.playsInline = true; v.setAttribute('playsinline', ''); v.preload = 'auto';
       /* Son d'origine conservé : l'audio de la vidéo est envoyé vers l'enregistreur sans passer par les haut-parleurs. */
       try { var AC = window.AudioContext || window.webkitAudioContext; if (AC) { ac = new AC(); dest = ac.createMediaStreamDestination(); ac.createMediaElementSource(v).connect(dest); } } catch (e) { ac = null; dest = null; }
       v.muted = !dest;
-      v.style.cssText = 'position:fixed;width:2px;height:2px;opacity:.01;pointer-events:none;left:0;top:0';
+      /* Élément réellement « visible » pour le navigateur (sinon iPhone cesse de livrer les images après quelques secondes) ; il reste caché derrière l'écran d'envoi. */
+      v.style.cssText = 'position:fixed;width:160px;height:90px;opacity:1;pointer-events:none;left:0;top:0;z-index:1';
       document.body.appendChild(v);
       function nettoyer() { try { if (ac) ac.close(); } catch (e) {} fini = true; cancelAnimationFrame(raf); clearTimeout(minuteur); try { v.pause(); v.removeAttribute('src'); v.load(); } catch (e) {} v.remove(); }
       function echec() { if (fini) return; try { if (rec && rec.state !== 'inactive') { rec.onstop = null; rec.stop(); } } catch (e) {} nettoyer(); ko({ err: 'ENC' }); }
@@ -71,13 +73,34 @@
         rec.start();
         var t0 = Date.now();
         v.play().catch(function () { v.muted = true; v.play().catch(echec); });
+        derniereT = prevT = Date.now();
         (function boucle() {
           if (fini) return;
           try { ctx.drawImage(v, 0, 0, c.width, c.height); } catch (e) {}
+          /* Surveillance : si l'image ne change plus alors que la lecture avance (image figée), on relance la lecture ; si ça dure, on refuse ce fichier. */
+          var maintenant = Date.now();
+          if (sctx && maintenant - dernierTest >= 250) {
+            dernierTest = maintenant;
+            try {
+              sctx.drawImage(c, 0, 0, 16, 16);
+              var d = sctx.getImageData(0, 0, 16, 16).data, h = 0, k;
+              for (k = 0; k < d.length; k += 4) h = (h * 31 + d[k] + d[k + 1] * 3 + d[k + 2] * 7) | 0;
+              if (h !== derniere) { derniere = h; derniereT = maintenant; }
+              else if (!v.paused && maintenant - derniereT > 1500) {
+                blocTotal += maintenant - prevT;
+                if (maintenant - dernierKick > 1500) { dernierKick = maintenant; kicks++; try { v.pause(); v.play().catch(function () {}); } catch (e) {} }
+              }
+            } catch (e) { sctx = null; }
+          }
+          prevT = maintenant;
           var p = Math.min(1, Math.max(0, (v.currentTime - deb) / Math.max(0.1, fin - deb)));
           prog(Math.round(p * 100));
           if ((Date.now() - t0) / 1000 > (fin - deb) * 2.5 + 8) return echec();
-          if (v.currentTime >= fin - 0.03 || v.ended) { try { v.pause(); } catch (e) {} setTimeout(function () { try { rec.stop(); } catch (e) { echec(); } }, 150); return; }
+          if (v.currentTime >= fin - 0.03 || v.ended) {
+            try { v.pause(); } catch (e) {}
+            if (blocTotal > Math.max(3000, (fin - deb) * 250)) return echec();
+            setTimeout(function () { try { rec.stop(); } catch (e) { echec(); } }, 150); return;
+          }
           raf = requestAnimationFrame(boucle);
         })();
       }
@@ -198,6 +221,19 @@
       });
     }
 
+    /* Écran de réussite : coche verte animée, message et son. */
+    function reussite() {
+      clearInterval(D.boucle); try { vd.pause(); vd.removeAttribute('src'); vd.load(); } catch (e) {}
+      var st2 = document.createElement('style');
+      st2.textContent = '.ev-ok{margin:auto;text-align:center;padding:28px;color:#fff;max-width:420px;font-family:Manrope,system-ui,sans-serif}.ev-ok svg{width:132px;height:132px;display:block;margin:0 auto 18px}.ev-ok circle{fill:rgba(47,191,107,.12);stroke:#2fbf6b;stroke-width:4;stroke-dasharray:289;stroke-dashoffset:289;animation:evc .7s ease-out forwards}.ev-ok path{fill:none;stroke:#2fbf6b;stroke-width:7;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:70;stroke-dashoffset:70;animation:evc .5s .55s ease-out forwards}.ev-ok h2{margin:0 0 10px;font-size:24px;font-weight:800;opacity:0;animation:evt .5s 1s forwards}.ev-ok p{margin:0 0 22px;color:#c3cbd6;font-size:16px;line-height:1.5;opacity:0;animation:evt .5s 1.2s forwards}.ev-ok button{opacity:0;animation:evt .5s 1.5s forwards;width:100%}@keyframes evc{to{stroke-dashoffset:0}}@keyframes evt{to{opacity:1}}';
+      ov.appendChild(st2);
+      [].slice.call(ov.children).forEach(function (n) { if (n !== st2) n.remove(); });
+      var w = document.createElement('div'); w.className = 'ev-ok';
+      w.innerHTML = '<svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="46"/><path d="M30 52 L45 67 L71 36"/></svg><h2>Vidéo envoyée ✓</h2><p>Ton coach a bien reçu ta vidéo. Ta correction te sera envoyée dans les plus brefs délais.</p><button class="p" id="ev-ok">Parfait</button>';
+      ov.appendChild(w);
+      if (window.NK_SON) window.NK_SON.jouer('envoye');
+      $('#ev-ok').onclick = function () { URL.revokeObjectURL(url); ov.remove(); if (o.fin) o.fin(); };
+    }
     function bloquer(oui) {
       ['#ev-envoi', '#ev-dl', '#ev-save', '#ev-x', '#ev-deb', '#ev-fin', '#ev-lire', '#ev-entier'].forEach(function (s) { var b = $(s); if (b) b.disabled = oui; });
       $('#ev-pos').disabled = oui;
@@ -257,6 +293,7 @@
       D.occupe = true; arreterLecture();
       bloquer(true); $('#ev-entier').hidden = true;
       var bar = $('#ev-barre'); bar.hidden = false; $('#ev-bi').style.width = '0%';
+      var stopSon = (window.NK_SON && window.NK_SON.boucle) ? window.NK_SON.boucle(function () { var b = $('#ev-bi'); return b ? parseFloat(b.style.width) / 100 : 0; }) : function () {};
       preparer(true).then(function (r) {
         if (r.blob.size > MAX) throw { err: 'TAILLE' };
         var inf = (o.info && o.info()) || {};
@@ -265,9 +302,9 @@
         $('#ev-bi').style.width = '0%'; msg('Envoi en cours…');
         return televerser(r.blob, r.type, r.ext, inf).then(function () { if (avecSerie && o.maj) o.maj(kg, reps); });
       }).then(function () {
-        fermer(); if (o.fin) o.fin();
+        stopSon(); reussite();
       }).catch(function (er) {
-        D.occupe = false;
+        stopSon(); D.occupe = false;
         bloquer(false); $('#ev-barre').hidden = true;
         if (er && er.err === 'ENC') {
           if (f.size > MAX) msg('La préparation a échoué. Sélectionne un extrait plus court ou compresse la vidéo sur ton téléphone avant de réessayer.', true);
