@@ -81,10 +81,12 @@
   function pages() {
     var p = [
       { i: '🚀', t: 'Bienvenue sur NEYKRA', x: 'La précision au service de ta transformation. Voici l’essentiel, en 30 secondes.' },
-      { i: '🏠', t: 'Ton Accueil', x: 'Chaque jour, tes tâches apparaissent ici : À faire, En cours ou Fait. Le chiffre rouge indique ce qu’il te reste à faire aujourd’hui.' },
+      { i: '🏠', t: 'Ton Accueil', x: 'Chaque jour, tes tâches apparaissent ici : À faire, En cours ou Fait. Le chiffre rouge indique ce qu’il te reste à faire aujourd’hui. Ta tuile Score et ton rang y sont aussi.' },
       { i: '✅', t: 'Valider ta journée', x: 'Remplis tes repas et ton tracking, puis coche « J’ai fini ». Tu peux décocher à tout moment si tu veux corriger.' },
       { i: '🏋️', t: 'Tes séances', x: 'Tu choisis quand tu t’entraînes. L’application te montre simplement combien de séances il te reste avant la fin de la semaine.' },
-      { i: '📅', t: 'Ta semaine', x: 'Une semaine va du dimanche au samedi. Le samedi, tu fais ton bilan : ton coach prépare ensuite la semaine suivante.' }
+      { i: '📅', t: 'Ta semaine', x: 'Une semaine va du dimanche au samedi. Le samedi, tu fais ton bilan : ton coach prépare ensuite la semaine suivante.' },
+      { i: '🏆', t: 'Tes succès', x: 'Chaque action régulière (séances, repas, pas, sommeil, bilans, photos) débloque des succès. Ils s’accumulent dans des boîtes que tu ouvres quand tu veux. Tu ne perds jamais un succès.' },
+      { i: '⭐', t: 'Ton score et ton grade', x: 'Chaque succès rapporte des points. Ton score ne baisse jamais et fait évoluer ton grade : la lettre A de NEYKRA change de couleur, du bronze jusqu’au sommet à 2 942 points. Tout compte : régularité, entraînement, alimentation, partage.' }
     ];
     if (!standalone()) p.push({ i: '📲', t: 'Installe l’application', x: 'Sur iPhone : touche le bouton Partager, puis « Sur l’écran d’accueil ». Tu retrouveras NEYKRA comme une vraie application.' });
     return p;
