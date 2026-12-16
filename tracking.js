@@ -191,8 +191,7 @@
     if (d.pause || !d.sem) { v.innerHTML = '<div class="pause">Semaine clôturée. Ton coach prépare la suivante : la saisie reprendra dès son ouverture.</div>'; return; }
     if (T.j == null || T.j >= d.jours.length) T.j = aujourdhui(d.jours);
     var j = T.j;
-    var h = '<div class="tk-tete"><div><h1>Tracking</h1><h2>📅 Semaine ' + esc(d.sem.replace(/^S/, '')) +
-      '</h2></div></div>' + (window.nkBandeau ? window.nkBandeau(d.sem) : '');
+    var h = (window.nkBandeau ? window.nkBandeau(d.sem) : '');
     /* Pas de bandeau d'erreur : les saisies en attente sont renvoyées automatiquement. */
     if (Object.keys(T.pend).length) { clearTimeout(T.tRe); T.tRe = setTimeout(function () { if (actif() && Object.keys(T.pend).length) reessayer(esc, api); }, 6000); }
     h += '<div class="tk-jours">' + d.jours.map(function (x, i) {
