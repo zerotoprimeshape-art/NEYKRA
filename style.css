@@ -111,7 +111,7 @@ body:has(.signature-client) main{flex:1;padding-bottom:20px}
 #vue[data-tab="evolution"] .card::before{content:"";position:absolute;left:0;top:0;bottom:0;width:6px;border-radius:14px 0 0 14px;pointer-events:none;background:linear-gradient(180deg,#a78bfa,color-mix(in srgb,#a78bfa 15%,transparent))}
 #vue[data-tab="photos"] .card::before{content:"";position:absolute;left:0;top:0;bottom:0;width:6px;border-radius:14px 0 0 14px;pointer-events:none;background:linear-gradient(180deg,#ec4899,color-mix(in srgb,#ec4899 15%,transparent))}
 #vue[data-tab="plan"] .card::before{content:"";position:absolute;left:0;top:0;bottom:0;width:6px;border-radius:14px 0 0 14px;pointer-events:none;background:linear-gradient(180deg,#14b8a6,color-mix(in srgb,#14b8a6 15%,transparent))}
-#vue[data-tab="repas"] .card::before{content:"";position:absolute;left:0;top:0;bottom:0;width:6px;border-radius:14px 0 0 14px;pointer-events:none;background:linear-gradient(180deg,#f59e0b,color-mix(in srgb,#f59e0b 15%,transparent))}
+/* Repas : cadre de couleur par repas, pas de barre gauche en plus */
 #vue[data-tab="tracking"] .card::before{content:"";position:absolute;left:0;top:0;bottom:0;width:6px;border-radius:14px 0 0 14px;pointer-events:none;background:linear-gradient(180deg,#ef4444,color-mix(in srgb,#ef4444 15%,transparent))}
 #vue[data-tab="roadmap"] .card::before{content:"";position:absolute;left:0;top:0;bottom:0;width:6px;border-radius:14px 0 0 14px;pointer-events:none;background:linear-gradient(180deg,#22c55e,color-mix(in srgb,#22c55e 15%,transparent))}
 #vue[data-tab="bilan"] .card::before{content:"";position:absolute;left:0;top:0;bottom:0;width:6px;border-radius:14px 0 0 14px;pointer-events:none;background:linear-gradient(180deg,#eab308,color-mix(in srgb,#eab308 15%,transparent))}
