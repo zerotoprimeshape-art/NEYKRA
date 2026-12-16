@@ -18,6 +18,7 @@
 
   /* ---------- Réseau ---------- */
   var bilanLecture = null;
+  window.nkApi = function (b, d) { return api(b, d); };
   function api(body, delai) {
     if (body.a === 'bilan' && bilanLecture && bilanLecture.token === TOKEN) return bilanLecture.requete;
     if (!window.NEKRA_API) return Promise.reject({ err: 'CONFIG' });
