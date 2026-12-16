@@ -138,7 +138,7 @@
   var SUBTXT = ['Un chevron de plus.', 'Tu avances régulièrement.', 'Chaque chevron compte.', 'Dernier chevron avant le niveau suivant.'];
   function passageRang(g, replay) {
     var t = tierOf(g), s = g % 5, col = RCOL[t], I = g / 24, B = 1800 + 90 * g;
-    var chN = s + 1, ot = g > 0 ? tierOf(g - 1) : -1, chO = g > 0 ? (g - 1) % 5 + 1 : 0;
+    var chN = s + 1, ot = s > 0 ? t : -1, chO = s > 0 ? s : 0;
     var sc = document.createElement('div'); sc.className = 'sc-scene sc-rang'; sc.style.setProperty('--cc', col);
     sc.innerHTML = '<div class="sc-flash"></div><div class="sc-rays"></div><div class="sc-rb"><div class="sc-rb0">' + badgeA(ot, 170, chO) + '</div><svg class="sc-svg sc-att sc-rcore" viewBox="-110 -110 220 220" aria-hidden="true"><g class="core"><rect x="-16" y="-16" width="32" height="32" rx="3" transform="rotate(45)" fill="none" stroke="' + col + '" stroke-width="2.2"/><rect x="-7" y="-7" width="14" height="14" transform="rotate(45)" fill="' + col + '" fill-opacity=".4"/></g></svg><div class="sc-rb1">' + badgeA(t, 170, chN) + '</div></div><div class="sc-aide2">' + (replay ? 'Touche pour revoir' : 'Touche pour ouvrir') + '</div><div class="sc-rt"><small>' + (g >= 24 ? 'Le sommet' : s === 0 ? 'Nouveau niveau' : 'Nouveau grade') + '</small><b>' + nb(replay ? GS[g] : Math.max(scoreAff(), GS[g])) + ' points</b><p>' + (g >= 24 ? 'Cinq chevrons et l’étoile : tu es au sommet.' : s === 0 ? TXT_RANG[t] : SUBTXT[s - 1]) + '</p></div><button class="sc-btn sc-rbtn">' + (replay ? 'Fermer' : 'Continuer') + '</button>';
     document.body.appendChild(sc);
