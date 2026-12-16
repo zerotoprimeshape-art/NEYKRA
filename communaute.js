@@ -62,7 +62,7 @@
     function carte(p) {
       const ig=typeof p.instagram==='string'&&/^[a-zA-Z0-9._]{1,30}$/.test(p.instagram)
         ? '<a href="https://www.instagram.com/'+encodeURIComponent(p.instagram)+'/" target="_blank" rel="noopener noreferrer" aria-label="'+esc('Ouvrir Instagram pour @'+p.instagram)+'">@'+esc(p.instagram)+'</a>' : '';
-      const rgI=['bronze','argent','or','platine','sommet'].indexOf(p.rg);
+      const rgI=window.NK_SUCCES&&window.NK_SUCCES.tier?window.NK_SUCCES.tier(Number(p.sc)||0):['bronze','argent','or','platine','sommet'].indexOf(p.rg);
       const sc=p.sp&&window.NK_SUCCES?'<div class="commun-sc" style="display:flex;align-items:center;gap:12px"><span style="width:40px;flex:none">'+window.NK_SUCCES.badge(rgI,40,window.NK_SUCCES.chev?window.NK_SUCCES.chev(Number(p.sc)||0):0)+'</span><div><h3 style="margin:0">'+esc(p.sp)+'</h3><small>'+esc(String(Number(p.sc)||0))+' points</small></div></div>'+(p.pseudo?'<p class="lib" style="margin:6px 0 0">'+esc(p.pseudo)+'</p>':''):'';
       return '<article class="card commun-membre">'+(sc||'<h3>'+esc(p.pseudo||'Membre NEYKRA')+'</h3>')+'<dl>'+
         (p.ville?ligne('Ville',esc(p.ville)):'')+(p.salle?ligne('Salle',esc(p.salle)):'')+(ig?ligne('Instagram',ig):'')+'</dl></article>';
