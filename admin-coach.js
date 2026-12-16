@@ -293,3 +293,62 @@
   document.head.append(style);
   window.NK_ADMIN_COACH={lierPresentiel,lierAcces,lierNouveau,nouveau};
 })();
+
+;(function(){
+  'use strict';
+  var ERR={TITRE:'Le titre doit faire entre 3 et 60 caractères.',DESC:'La description fait 120 caractères au maximum.',POINTS:'Les points doivent être un nombre entier entre 1 et 500.',LIMITE:'Maximum 30 objectifs par client.',INTROUVABLE:'Objectif introuvable.',DEJA_ATTEINT:'Cet objectif est déjà atteint : il ne peut plus être modifié ni supprimé.',DEJA_OUVERT:'Le client a déjà ouvert cette récompense : impossible de l’annuler.',ACCES:'Accès refusé.',CLIENT:'Client introuvable.'};
+  var cache={}, ouvertRef=null;
+  function msg(e){return (e&&ERR[e.err])||(e&&e.message)||'Action indisponible. Réessaie dans un instant.';}
+  function lier(zone,api,esc){
+    var ref=zone.dataset.objCoach, liste=cache[ref]||null, edit=null, info='';
+    function call(op,d){return api(Object.assign({a:'coach_objectif',op:op,ref:ref},d||{}));}
+    function date(s){try{return new Date(s).toLocaleDateString('fr-FR');}catch(e){return '';}}
+    function ligne(o){
+      var b='';
+      if(!o.atteint)b='<button class="p" data-act="atteint" data-oid="'+esc(o.oid)+'">Marquer atteint</button><button class="s" data-act="edit" data-oid="'+esc(o.oid)+'">Modifier</button><button class="s" data-act="suppr" data-oid="'+esc(o.oid)+'">Supprimer</button>';
+      else if(!o.ouvert)b='<button class="s" data-act="annuler" data-oid="'+esc(o.oid)+'">Annuler l’atteinte</button>';
+      var st=o.atteint?('Atteint le '+date(o.atteint)+(o.ouvert?' · récompense ouverte par le client':' · à ouvrir par le client')):'En cours';
+      return '<div class="ad-ligne"><b>'+esc(o.titre)+'</b> · +'+o.pts+' pts'+(o.desc?'<br><span class="lib">'+esc(o.desc)+'</span>':'')+'<br><span class="lib">'+esc(st)+'</span>'+(b?'<div class="ad-actions">'+b+'</div>':'')+'</div>';
+    }
+    function form(){
+      var e=edit?liste.filter(function(o){return o.oid===edit;})[0]:null;
+      return '<form class="ad-form" data-form><b>'+(e?'Modifier l’objectif':'Nouvel objectif')+'</b>'+
+        '<label>Objectif (3 à 60 caractères)<input name="titre" maxlength="60" autocomplete="off" placeholder="Ex. Squat 120 kg x 5" value="'+esc(e?e.titre:'')+'"></label>'+
+        '<label>Détail visible par le client (facultatif)<input name="desc" maxlength="120" autocomplete="off" placeholder="Ex. Avec une bonne amplitude, sur 2 séances" value="'+esc(e?e.desc:'')+'"></label>'+
+        '<label>Points offerts (1 à 500)<input name="pts" inputmode="numeric" autocomplete="off" placeholder="Ex. 60" value="'+esc(e?e.pts:'')+'"></label>'+
+        '<div class="ad-actions"><button class="p" type="submit">'+(e?'Enregistrer':'Ajouter l’objectif')+'</button>'+(e?'<button class="s" type="button" data-act="annulerEdit">Annuler</button>':'')+'</div></form>';
+    }
+    function dessiner(){
+      if(!zone.isConnected)return;
+      var enc=(liste||[]).filter(function(o){return !o.atteint;}), att=(liste||[]).filter(function(o){return o.atteint;});
+      zone.innerHTML='<summary>🎯 Objectifs et points</summary><div class="ad-interieur">'+
+        '<p class="lib">Un objectif personnalisé rapporte au client les points que tu choisis, en plus de ses succès habituels. Il voit le titre, le détail et les points. Reste sur des objectifs sains et réalistes, surtout pour le poids ou le physique.</p>'+
+        (liste===null?'':(enc.length?'<p><b>En cours (' + enc.length + ')</b></p>'+enc.map(ligne).join(''):'<p class="lib">Aucun objectif en cours.</p>')+
+          (att.length?'<p><b>Atteints (' + att.length + ')</b></p>'+att.map(ligne).join(''):'')+form())+
+        '<p class="lib" role="status">'+esc(info)+'</p></div>';
+      if(ouvertRef===ref)zone.open=true;
+    }
+    function maj(r){liste=r.objectifs;cache[ref]=liste;edit=null;}
+    async function lire(){try{maj(await call('lire'));info='';}catch(e){info=msg(e);}dessiner();}
+    async function agir(op,d,ok){try{maj(await call(op,d));info=ok||'';}catch(e){info=msg(e);}dessiner();}
+    zone.addEventListener('toggle',function(){if(zone.open){ouvertRef=ref;if(liste!==null)lire();}else if(ouvertRef===ref)ouvertRef=null;});
+    zone.addEventListener('click',function(ev){
+      var bt=ev.target.closest('[data-act]');if(!bt)return;
+      var act=bt.dataset.act, oid=bt.dataset.oid, o=liste&&liste.filter(function(x){return x.oid===oid;})[0];
+      if(act==='edit'){edit=oid;dessiner();}
+      else if(act==='annulerEdit'){edit=null;dessiner();}
+      else if(act==='atteint'&&o){if(confirm('Marquer « '+o.titre+' » comme atteint ?\n\nLe client recevra '+o.pts+' points à l’ouverture de sa récompense.'))agir('atteint',{oid:oid},'Objectif marqué comme atteint.');}
+      else if(act==='suppr'&&o){if(confirm('Supprimer l’objectif « '+o.titre+' » ?'))agir('suppr',{oid:oid},'Objectif supprimé.');}
+      else if(act==='annuler'&&o){if(confirm('Annuler l’atteinte de « '+o.titre+' » ? Les '+o.pts+' points seront retirés.'))agir('annuler',{oid:oid},'Atteinte annulée.');}
+    });
+    zone.addEventListener('submit',function(ev){
+      var f=ev.target.closest('[data-form]');if(!f)return;ev.preventDefault();
+      var d={titre:f.titre.value,desc:f.desc.value,pts:String(f.pts.value).trim()};
+      if(!/^\d{1,3}$/.test(d.pts)){info=ERR.POINTS;dessiner();return;}
+      d.pts=Number(d.pts);
+      if(edit){d.oid=edit;agir('modifier',d,'Objectif modifié.');}else agir('creer',d,'Objectif ajouté.');
+    });
+    if(liste!==null)dessiner();else{dessiner();lire();}
+  }
+  window.NK_OBJ_COACH={lier:lier};
+})();
