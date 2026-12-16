@@ -487,6 +487,7 @@
   }
 
   var PT = ['🔵', '🟣', '🟠', '🟢', '🔴', '🟡', '🟤', '⚪'], PC = ['#4d9bff', '#a78bfa', '#fb923c', '#4ade80', '#f87171', '#facc15', '#c08a5a', '#cbd5e1'];
+  function NUM(i) { return i < 9 ? (i + 1) + '\uFE0F\u20E3' : i === 9 ? '\uD83D\uDD1F' : (i + 1) + '.'; }
   function styleSel(i) { var c = PC[(+i || 0) % PC.length]; return 'border-left:8px solid ' + c + ';background:linear-gradient(90deg,color-mix(in srgb,' + c + ' 30%,#23262b),#23262b 85%);font-weight:700'; }
   function avantSemaine(d) { var t = new Date(d); if (isNaN(t)) return true; var n = new Date(); n.setHours(0, 0, 0, 0); n.setDate(n.getDate() - ((n.getDay() + 6) % 7)); return t < n; }
   document.addEventListener('click', function (e) {
@@ -494,6 +495,16 @@
     var z = Math.min(24, Math.max(11, (LS.g('nk_zoom_n2', 11) || 11) + (+b.dataset.zn) * 1)); LS.s('nk_zoom_n2', z);
     var n = document.querySelector('.exo-nt .notes'); if (n) n.style.fontSize = z + 'px';
   });
+  (function () {
+    var s = document.createElement('style');
+    s.textContent = '#exo-det>summary::-webkit-details-marker{display:none}#exo-det .exo-chv{transition:transform .2s;color:#9fb0c2}#exo-det[open] .exo-chv{transform:rotate(180deg)}';
+    document.head.appendChild(s);
+    document.addEventListener('toggle', function (e) {
+      var d = e.target; if (!d || d.id !== 'exo-det') return;
+      window.__nkRegl = d.open;
+      if (d.open) { var t = d.querySelector('textarea'); if (t) { t.style.height = 'auto'; t.style.height = (t.scrollHeight + 2) + 'px'; } }
+    }, true);
+  })();
   /* Réglages et consignes : le client peut compléter les crochets ou tout effacer ; enregistré sur le serveur. */
   (function () {
     var tm = null, tmx = null;
@@ -530,7 +541,7 @@
     if (!ex) return rendreChoix(v);
     var h = '<div class="row"><label class="log-choix grow"><span>Séance</span><select id="log-seance" style="' + styleSel(S.s) + '">' +
       S.etat.seances.map(function (seance) {
-        return '<option value="' + seance.i + '"' + (+seance.i === S.s ? ' selected' : '') + '>' + PT[+seance.i % PT.length] + ' ' +
+        return '<option value="' + seance.i + '"' + (+seance.i === S.s ? ' selected' : '') + '>' + NUM(+seance.i) + ' ' +
           esc(seance.titre || 'Séance ' + (+seance.i + 1)) + '</option>';
       }).join('') + '</select></label></div>';
     h += echauffementHtml();
@@ -544,7 +555,7 @@
     h += '<h1>' + esc(ex.nom) + '</h1>';
     var zn = LS.g('nk_zoom_n2', 11) || 11;
     h += '<div class="exo-ligne" style="margin:0 0 10px"><div class="exo-im" style="width:44%;max-width:44%"><img hidden id="illustration-exercice" alt="Illustration de ' + esc(ex.nom) + '" style="width:100%;max-height:130px;object-fit:contain;border-radius:12px;background:#fff"></div>' +
-      '<div class="exo-nt card" style="margin:10px 0 0;padding:12px"><div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:6px"><b style="font-size:14px">Réglages et consignes</b><span style="display:flex;gap:4px"><button class="s" type="button" data-nx hidden aria-label="Effacer tout le texte" style="min-height:34px;padding:0 12px;font-size:16px">✕</button><button class="s" type="button" data-zn="-1" style="min-height:34px;padding:0 10px">A-</button><button class="s" type="button" data-zn="1" style="min-height:34px;padding:0 10px">A+</button></span></div><textarea class="notes" id="exo-notes" maxlength="900" rows="4" placeholder="Touche ici pour noter tes réglages (hauteur de poulie, siège, position…)" aria-label="Réglages et consignes" style="display:block;width:100%;box-sizing:border-box;font-size:' + zn + 'px;line-height:1.45;background:transparent;color:inherit;border:0;outline:0;resize:none;padding:0;margin:0;overflow:hidden;font-family:inherit">' + esc(ex.notes || '') + '</textarea><small id="exo-nst" style="display:block;min-height:14px;margin-top:4px;color:#9fb0c2;font-size:11.5px"></small></div></div>';
+      '<details class="exo-nt card" id="exo-det"' + (window.__nkRegl ? ' open' : '') + ' style="margin:10px 0 0;padding:12px"><summary style="cursor:pointer;list-style:none;display:flex;align-items:center;justify-content:space-between;gap:6px;font-weight:700;font-size:14px;min-height:34px"><b style="font-size:14px">Réglages et consignes</b><span class="exo-chv">▾</span></summary><div style="display:flex;align-items:center;justify-content:flex-end;gap:6px;margin:6px 0"><span style="display:flex;gap:4px"><button class="s" type="button" data-nx hidden aria-label="Effacer tout le texte" style="min-height:34px;padding:0 12px;font-size:16px">✕</button><button class="s" type="button" data-zn="-1" style="min-height:34px;padding:0 10px">A-</button><button class="s" type="button" data-zn="1" style="min-height:34px;padding:0 10px">A+</button></span></div><textarea class="notes" id="exo-notes" maxlength="900" rows="4" placeholder="Touche ici pour noter tes réglages (hauteur de poulie, siège, position…)" aria-label="Réglages et consignes" style="display:block;width:100%;box-sizing:border-box;font-size:' + zn + 'px;line-height:1.45;background:transparent;color:inherit;border:0;outline:0;resize:none;padding:0;margin:0;overflow:hidden;font-family:inherit">' + esc(ex.notes || '') + '</textarea><small id="exo-nst" style="display:block;min-height:14px;margin-top:4px;color:#9fb0c2;font-size:11.5px"></small></details></div>';
     h += '<div class="tags">' + (ex.muscle ? '<span class="tag">' + esc(ex.muscle) + '</span>' : '') + (ex.variante ? '<span class="tag">' + esc(ex.variante) + '</span>' : '') + '</div>';
     var yid = ytId(ex.video);
     if (ex.video) {
