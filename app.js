@@ -126,6 +126,33 @@
     $('#sem').classList.add('nk-perime');
     rendre();
   }
+  /* Corrections du coach non lues : pastilles rouges sur Training et sur Corrections, carte sur l'Accueil. */
+  function pastille(el, n, cls) {
+    if (!el) return; var e = el.querySelector('.' + cls);
+    if (!n) { if (e) e.remove(); return; }
+    if (!e) {
+      e = document.createElement('span'); e.className = 'bulle ' + cls;
+      e.style.cssText = 'position:absolute;top:' + (cls === 'bc-s' ? '-6px;right:-4px' : '4px;right:4px') + ';min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:#e5484d;color:#fff;font:700 11px/18px sans-serif;text-align:center;box-sizing:border-box;z-index:2;pointer-events:none';
+      el.style.position = 'relative'; el.insertBefore(e, el.firstChild);
+    }
+    e.textContent = String(n);
+  }
+  function badgesCorr() {
+    var n = window.NK_CORR_N || 0;
+    pastille(document.querySelector('#tabs [data-t="logbook"]'), n, 'bc-t');
+    pastille(document.querySelector('#st-bar [data-st="medias"]'), n, 'bc-s');
+  }
+  window.addEventListener('nk-corr', function () {
+    var n = window.NK_CORR_N || 0;
+    if (S.corrPrec != null && n > S.corrPrec) { try { if (window.NK_SON) window.NK_SON.jouer('envoye'); } catch (e) {} }
+    S.corrPrec = n; badgesCorr();
+  });
+  function majCorr(force) {
+    if (!TOKEN || !window.NK_CORR) return;
+    if (!force && S.corrT && Date.now() - S.corrT < 60000) { badgesCorr(); return; }
+    S.corrT = Date.now();
+    window.NK_CORR.liste(api).catch(function () { S.corrT = 0; });
+  }
   function charger(reset) {
     if (!TOKEN) {
       $('#vue').innerHTML = '<h1>Bienvenue</h1><div class="card"><p class="notes">Ouvre ton lien personnel NEYKRA, ou colle ici ton code personnel :</p>' +
@@ -138,6 +165,11 @@
       };
       return;
     }
+    /* Données déjà téléchargées il y a moins de 90 s : on affiche tout de suite, sans recharger. */
+    if (!reset && S.cache && S.accueilVerifie && S.derniereMaj && Date.now() - S.derniereMaj < 90000 && !S.pending.length) {
+      if (S.tab === 'aujourdhui') rendre();
+      majCorr(); return;
+    }
     if (S.tab === 'aujourdhui') {
       S.accueilErreur = '';
       if (!S.accueilVerifie) rendre();
@@ -148,7 +180,7 @@
     var lecture = S.lectureTout = (S.lectureTout || 0) + 1;
     api({ a: 'tout' }, S.tab === 'aujourdhui' ? 20000 : 0).then(function (j) {
       if (lecture !== S.lectureTout) return;
-      S.accueilVerifie = true;
+      S.accueilVerifie = true; S.derniereMaj = Date.now();
       S.essaisTout = 0;
       S.accueilErreur = '';
       var c = { semaine: j.semaine, seances: j.seances, donnees: j.donnees };
@@ -164,11 +196,13 @@
       vider();
       if (S.tab === 'logbook' || S.tab === 'seance') chargerHisto().then(majHisto).catch(function () {});
       if (reset || S.tab === 'aujourdhui') signalerBilan();
+      majCorr(true);
       var ae = document.activeElement;
       var saisie = ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA');
       if (S.tab === 'aujourdhui' || reset || !avant || (JSON.stringify(c) !== avant && !saisie)) rendre();
     }).catch(function (e) {
       if (lecture !== S.lectureTout) return;
+      S.derniereMaj = 0;
       var acces = e && e.err === 'ACCES';
       if (acces) window.NK_PRET = true;
       var reessai = !acces && navigator.onLine !== false && (S.essaisTout || 0) < 3;
@@ -212,7 +246,7 @@
     }
     window.NK_AUJOURDHUI.ouvrir(v, function (req) { return api(req, 18000); }, esc, {
       suivi: function () { var bs = etatSeances(); return { semaine: S.etat.semaine, seance: seanceAReprendre(), restantes: bs.total ? bs.restantes : null, total: bs.total }; },
-      actualiser: function () { charger(false); },
+      actualiser: function () { S.derniereMaj = 0; charger(false); },
       naviguer: function (action, jour, donnees) {
         if (action === 'seance') {
           var reprise = seanceAReprendre();
@@ -272,6 +306,7 @@
       return '<button data-st="' + x[0] + '" class="' + (on ? 'on' : '') + '" style="min-height:40px;padding:6px;font-size:14px;text-align:center;font-weight:700;color:' + col + ';border:1.5px solid ' + col + (on ? '' : '66') + ';background:' + (on ? col + '30' : 'var(--card)') + '">' + x[1] + '</button>';
     }).join('') + '</div>';
     bar.querySelectorAll('[data-st]').forEach(function (b) { b.onclick = function () { ouvrirOnglet(b.dataset.st); }; });
+    badgesCorr();
   }
   function rendre() {
     var v = $('#vue'); v.setAttribute('data-tab', S.tab);
@@ -1047,6 +1082,7 @@
   });
   document.addEventListener('visibilitychange', function () { if (!document.hidden) { tic(); vider(); if (TOKEN && (S.tab === 'aujourdhui' || (S.etat && (S.tab === 'seance' || S.tab === 'logbook')))) charger(false); } });
 
+  window.NK_OUVRIR = ouvrirOnglet;
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {});
   setTimeout(function () { if (window.nkMsgInit) window.nkMsgInit(api); }, 0);
   charger(false);
