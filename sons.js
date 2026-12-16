@@ -1,7 +1,7 @@
 /* Effets sonores NEYKRA : retour sonore sur les gestes (boutons, cases, photo, synchronisation, ouverture). Se coupe avec le réglage Son (nk_son). */
 (function () {
   'use strict';
-  var AC = null, VOL = 0.6, ouvert = false, der = {}, ouvPlay = false, derMol = 0, molOk = 0, derErr = 0;
+  var AC = null, VOL = 0.9, ouvert = false, der = {}, ouvPlay = false, derMol = 0, molOk = 0, derErr = 0;
   function on() { try { return localStorage.getItem('nk_son') !== '0'; } catch (e) { return true; } }
   function ctx() {
     if (!AC) { try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { AC = null; } }
@@ -23,10 +23,10 @@
     s.connect(f); f.connect(g); g.connect(a.destination); s.start(t);
   }
   var S = {
-    nav: function () { ton(1200, 0, 0.04, 'triangle', 0.08, 900); },
-    clic: function () { ton(700, 0, 0.07, 'triangle', 0.13, 500); },
-    caseOn: function () { ton(880, 0, 0.06, 'triangle', 0.14, 1040); },
-    caseOff: function () { ton(620, 0, 0.06, 'triangle', 0.1, 500); },
+    nav: function () { ton(1000, 0, 0.07, 'triangle', 0.22, 700); },
+    clic: function () { ton(700, 0, 0.09, 'triangle', 0.28, 480); },
+    caseOn: function () { ton(880, 0, 0.09, 'triangle', 0.28, 1100); ton(1320, 0.05, 0.09, 'sine', 0.12); },
+    caseOff: function () { ton(620, 0, 0.09, 'triangle', 0.22, 480); },
     ajout: function () { ton(523, 0, 0.1, 'triangle', 0.16); ton(784, 0.08, 0.24, 'triangle', 0.16); },
     valide: function () { ton(523, 0, 0.12, 'triangle', 0.15); ton(659, 0.09, 0.12, 'triangle', 0.15); ton(784, 0.18, 0.14, 'triangle', 0.15); ton(1047, 0.28, 0.5, 'sine', 0.17); },
     photo: function () { bruit(0, 0.035, 3600, 0.55); ton(1800, 0, 0.02, 'square', 0.05); bruit(0.075, 0.07, 2200, 0.45); ton(1100, 0.075, 0.03, 'square', 0.04); },
@@ -34,6 +34,11 @@
     molette: function () { var t = 0, dt = 0.07, i; for (i = 0; i < 14; i++) { bruit(t, 0.014, 4200, 0.22); ton(1300 + i * 28, t, 0.022, 'square', 0.035); t += dt; dt = Math.max(0.034, dt * 0.93); } },
     syncOk: function () { ton(660, 0, 0.12, 'sine', 0.14); ton(990, 0.1, 0.32, 'sine', 0.14); },
     err: function () { ton(392, 0, 0.16, 'triangle', 0.14); ton(294, 0.15, 0.32, 'triangle', 0.14); },
+    envoye: function () {
+      bruit(0, 0.35, 1800, 0.05); ton(300, 0, 0.3, 'sine', 0.08, 1500);
+      [523, 659, 784, 1047].forEach(function (f, i) { ton(f, 0.25 + i * 0.11, 0.5, 'triangle', 0.15); });
+      ton(1568, 0.75, 0.9, 'sine', 0.12); ton(2093, 0.85, 0.8, 'sine', 0.06);
+    },
     ouverture: function () {
       bruit(0.1, 0.7, 1500, 0.07);
       ton(320, 0.8, 0.8, 'sine', 0.12, 2200); ton(480, 0.8, 0.8, 'triangle', 0.05, 3300);
@@ -51,7 +56,7 @@
   function debloquer() {
     if (!ouvert) { ouvert = true; }
     var a = ctx(); if (a && a.state !== 'running') { try { a.resume(); } catch (e) {} }
-    if (!ouvPlay && document.getElementById('nk-splash')) { ouvPlay = true; jouer('ouverture', true); }
+    if (!ouvPlay && document.getElementById('nk-splash')) { ouvPlay = true; try { if (window.NK_SPLASH) window.NK_SPLASH.rejouer(); } catch (e) {} jouer('ouverture', true); }
   }
   ['touchend', 'click'].forEach(function (e) { document.addEventListener(e, debloquer, { capture: true, passive: true }); });
 
@@ -87,7 +92,7 @@
     if (!lab && t.id) { var l = document.querySelector('label[for="' + t.id + '"]'); if (l) lab = l.textContent || ''; }
     if (!lab && t.closest('label')) lab = t.closest('label').textContent || '';
     if (t.id === 'rp-validation') { if (t.checked) jouer('valide', true); return; }
-    if (/hydrat|\beau\b/i.test(lab)) { if (t.checked) jouer('glou', true); else jouer('caseOff', true); return; }
+    if (/hydrat|\beau\b|boisson|0,5 ?l/i.test(lab)) { if (t.checked) jouer('glou', true); else jouer('caseOff', true); return; }
     jouer(t.checked ? 'caseOn' : 'caseOff', true);
   }, true);
 
@@ -103,5 +108,29 @@
       else if (/ko/.test(el.className) && m - derErr > 30000) { derErr = m; jouer('err', false); }
     }).observe(el, { childList: true, characterData: true, subtree: true, attributes: true });
   }
-  window.NK_SON = { jouer: function (n) { jouer(n, true); } };
+  /* Son de chargement : une pulsation douce dont la hauteur monte avec l'avancement (0 à 1) ; renvoie la fonction d'arrêt. */
+  function boucle(getP) {
+    var id = setInterval(function () {
+      if (!on() || !AC || AC.state !== 'running') return;
+      var p = 0; try { p = Math.max(0, Math.min(1, +getP() || 0)); } catch (e) {}
+      var f = 440 * Math.pow(2, p);
+      try { ton(f, 0, 0.16, 'sine', 0.07); ton(f * 1.5, 0.1, 0.14, 'sine', 0.04); } catch (e) {}
+    }, 750);
+    return function () { clearInterval(id); };
+  }
+  /* Bouton discret, toujours au même endroit (en bas à droite) : couper / remettre les sons. */
+  function bouton() {
+    if (document.getElementById('nk-snd') || !document.body) return;
+    var b = document.createElement('button'); b.id = 'nk-snd'; b.type = 'button';
+    b.style.cssText = 'position:fixed;right:12px;bottom:calc(env(safe-area-inset-bottom) + 92px);width:38px;height:38px;min-height:0;border-radius:50%;border:1px solid rgba(255,255,255,.18);background:rgba(20,22,24,.72);color:#e8eefb;z-index:30;padding:0;display:flex;align-items:center;justify-content:center;opacity:.75;-webkit-tap-highlight-color:transparent';
+    function dessiner() {
+      var m = !on();
+      b.setAttribute('aria-label', m ? 'Activer les sons' : 'Couper les sons');
+      b.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z"/>' + (m ? '<path d="M22 9l-6 6M16 9l6 6"/>' : '<path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/>') + '</svg>';
+    }
+    b.onclick = function (e) { e.stopPropagation(); try { localStorage.setItem('nk_son', on() ? '0' : '1'); } catch (x) {} dessiner(); if (on()) jouer('caseOn', true); };
+    dessiner(); document.body.appendChild(b);
+  }
+  bouton();
+  window.NK_SON = { jouer: function (n) { jouer(n, true); }, boucle: boucle };
 })();
