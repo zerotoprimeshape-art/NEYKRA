@@ -80,7 +80,7 @@
                 '<div class="ed-ligne"><button id="ed-pp" style="min-width:56px">▶</button><button id="ed-m5" style="display:none">−5 s</button><input type="range" id="ed-seek" min="0" max="1000" value="0"><button id="ed-p5" style="display:none">+5 s</button><span class="ed-t" id="ed-tps">0:00</span></div>' +
         '<div class="ed-ligne" id="ed-vit"></div>' +
         '<div class="ed-ligne"><label><input type="checkbox" id="ed-cam" checked><span id="ed-camt">Caméra + micro</span></label><button class="rec" id="ed-rec" style="flex:1">● Enregistrer ma correction</button></div>' +
-        '<div class="lib" id="ed-msg">Dessine sur la vidéo (pince à deux doigts pour zoomer), puis appuie sur Enregistrer et explique à voix haute : tout est capturé dans une seule vidéo.</div>' +
+        '<div class="lib" id="ed-msg">Dessine sur la vidéo (pince à deux doigts pour zoomer ; avec « Main », un doigt déplace l’image), puis appuie sur Enregistrer et explique à voix haute : tout est capturé dans une seule vidéo.</div>' +
       '</div>';
     document.body.appendChild(ov);
     if (cfg.info) { var di = document.createElement('div'); di.className = 'ed-info'; di.textContent = cfg.info; ov.insertBefore(di, ov.children[1]); }
@@ -356,7 +356,7 @@
       if (e.pointerType === 'touch' && touches().length >= 2) { E.cour = null; E.geste = debutGeste(); return; }
       if (e.pointerType === 'touch' && E.penVu) return;
       if (E.geste) return;
-      if (E.outil === 'main') { E.tap = { id: e.pointerId, s: s }; return; }
+      if (E.outil === 'main') { E.tap = { id: e.pointerId, s: s, x0: E.vue.x, y0: E.vue.y }; return; }
       if (E.outil === 'texte') { E.tapT = { id: e.pointerId, s: s }; return; }
       if (!E.rec && !vd.paused) vd.pause();
       E.cour = { o: E.outil, c: E.couleur, s: E.sens, p: [monde(s)], id: e.pointerId };
@@ -367,6 +367,12 @@
       q0.s = ecran(e);
       imageSale = true;
       if (E.geste) { majGeste(); return; }
+      /* Outil « Main » : un doigt déplace l'image zoomée. */
+      if (E.tap && E.tap.id === e.pointerId && E.vue.k > 1.001) {
+        var dx = q0.s[0] - E.tap.s[0], dy = q0.s[1] - E.tap.s[1];
+        if (E.tap.pan || Math.abs(dx) + Math.abs(dy) > 14) { E.tap.pan = true; E.vue.x = E.tap.x0 + dx; E.vue.y = E.tap.y0 + dy; borner(); }
+        return;
+      }
       if (!E.cour || E.cour.id !== e.pointerId) return;
       var q = monde(q0.s);
       if (E.cour.o === 'stylo') E.cour.p.push(q); else if (E.cour.o === 'angle' || E.cour.o === 'plomb' || E.cour.o === 'niveau') E.cour.p = [q]; else E.cour.p = [E.cour.p[0], q];
