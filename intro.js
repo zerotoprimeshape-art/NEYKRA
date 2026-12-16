@@ -86,14 +86,48 @@
       { i: '🏋️', t: 'Tes séances', x: 'Tu choisis quand tu t’entraînes. L’application te montre simplement combien de séances il te reste avant la fin de la semaine.' },
       { i: '📅', t: 'Ta semaine', x: 'Une semaine va du dimanche au samedi. Le samedi, tu fais ton bilan : ton coach prépare ensuite la semaine suivante.' },
       { i: '🏆', t: 'Tes succès', x: 'Chaque action régulière (séances, repas, pas, sommeil, bilans, photos) débloque des succès. Ils s’accumulent dans des boîtes que tu ouvres quand tu veux. Tu ne perds jamais un succès.' },
-      { i: '⭐', t: 'Ton score et ton grade', x: 'Chaque succès rapporte des points. Ton score ne baisse jamais et fait évoluer ton grade : la lettre A de NEYKRA change de couleur, du bronze jusqu’au sommet à 2 942 points. Tout compte : régularité, entraînement, alimentation, partage.' },
+      { i: '⭐', t: 'Ton score et ton grade', x: 'Chaque succès rapporte des points. Ton score ne baisse jamais et fait évoluer ton grade : la lettre A de NEYKRA change de couleur, du bronze jusqu’au diamant à 3 000 points. Tout compte : régularité, entraînement, alimentation, partage.' },
+      { i: '🎯', t: 'Les défis de la semaine', x: 'Ton coach peut te lancer des défis : un objectif de poids, une performance sur un exercice ou autre chose. Les réussir rapporte des points de succès, qui font monter ton score.' },
       { i: '🔷', t: 'Découvre la signification de NEYKRA', x: 'Six lettres, six piliers, travaillés ensemble : un seul pilier négligé suffit à freiner les résultats. Voici ce que chacun représente.' },
-      { i: '🥗', t: 'N · Nutrition  —  E · Exercise', x: 'N : un plan construit sur tes goûts, ton budget et ton emploi du temps, ajusté chaque semaine. E : un programme adapté à ton niveau, ton matériel et tes éventuelles blessures, avec l’analyse de tes vidéos d’exécution.' },
-      { i: '🧭', t: 'Y · You  —  K · Knowledge', x: 'Y : tout part de toi, de ta vie et de tes contraintes. Le programme s’adapte à toi, pas l’inverse. K : des recommandations fondées sur la science, et tu comprends le « pourquoi » de chaque choix.' },
-      { i: '📈', t: 'R · Recovery  —  A · Analysis', x: 'R : le muscle se construit pendant la récupération (sommeil, stress, fatigue, caféine). A : poids, mensurations, photos, performances et ressentis sont mesurés. Chaque samedi, ton bilan ajuste le plan.' }
+      { i: '🥗', t: 'N · Nutrition', x: 'Un plan construit sur tes goûts, ton budget et ton emploi du temps, avec des recettes simples et des quantités faciles à repérer. Pas de régime copié-collé : il t’est donné une fois, puis ajusté au besoin selon tes résultats et ton ressenti.' },
+      { i: '🏋️', t: 'E · Exercise', x: 'Un programme adapté à ton niveau, ton matériel, ton temps et tes éventuelles blessures. Chaque exercice a une raison d’être, et le volume et l’intensité évoluent pour progresser sans stagner ni te blesser. Tes vidéos d’exécution sont analysées pour corriger ta technique.' },
+      { i: '🙋', t: 'Y · You', x: 'Tout part de toi : ta vie, ton travail, tes contraintes, ta motivation. C’est le programme qui s’adapte à toi, pas l’inverse.' },
+      { i: '📚', t: 'K · Knowledge', x: 'Des recommandations fondées sur la science, pas sur les modes. Tu comprends le « pourquoi » de chaque choix et tu repars avec des connaissances qui te serviront toute ta vie.' },
+      { i: '😴', t: 'R · Recovery', x: 'Le muscle se construit pendant la récupération. Sommeil, stress, fatigue et caféine sont suivis au même titre que l’entraînement.' },
+      { i: '📊', t: 'A · Analysis', x: 'Poids, mensurations, photos, performances, sommeil et ressentis sont mesurés. Chaque samedi, ton bilan permet d’ajuster le plan : on ne devine pas, on mesure.' }
     ];
     if (!standalone()) p.push({ i: '📲', t: 'Installe l’application', x: 'Sur iPhone : touche le bouton Partager, puis « Sur l’écran d’accueil ». Tu retrouveras NEYKRA comme une vraie application.' });
+    p.push({ fin: 1 });
     return p;
+  }
+  var TXT_FIN = [
+    'Merci pour ta confiance. Je suis persuadé qu’on va aller très loin ensemble.',
+    'N’oublie pas : je suis là pour t’aider. Il n’y a aucune question bête. Si tu t’impliques, tu auras des résultats à la hauteur de ton implication.',
+    'Pose tes questions dès que tu en as. Dis-moi tes difficultés. Remplis ton bilan chaque samedi. Travaille ta technique et envoie-moi une vidéo au moindre doute. Ne me cache rien : un écart noté vaut mieux qu’un écart caché.',
+    'Applique ton plan avec rigueur, organise-toi chaque semaine et investis dans ta transformation. Partage tes micro-victoires avec moi, ou sur Instagram en me taguant.',
+    'Désormais, tu commences l’aventure NEYKRA. Merci pour ta confiance. C’est parti !'
+  ];
+  function finale(o, fin) {
+    if (!document.getElementById('nk-fin-st')) {
+      var sf = document.createElement('style'); sf.id = 'nk-fin-st';
+      sf.textContent = '#nk-tuto .nk-f{position:absolute;top:0;left:0;right:0;bottom:0;background:#000;display:flex;flex-direction:column;align-items:center;padding:calc(env(safe-area-inset-top) + 16px) 24px 24px;overflow:hidden;font-family:Manrope,system-ui,sans-serif}#nk-tuto .nk-fl{display:block;width:min(64vw,290px);height:auto;margin-top:34vh;mix-blend-mode:lighten;opacity:0;transform:scale(.82);filter:blur(10px);animation:nkFi 1.6s .2s cubic-bezier(.2,.8,.2,1) forwards,nkFg 2.4s 1.8s ease-in-out infinite;transition:margin-top 1.1s cubic-bezier(.5,0,.2,1),width 1.1s cubic-bezier(.5,0,.2,1)}#nk-tuto .nk-fl.up{margin-top:0;width:min(40vw,170px)}#nk-tuto .nk-fli{height:2px;width:0;margin:10px 0 0;background:linear-gradient(90deg,transparent,#0770F9,transparent);box-shadow:0 0 14px #0770F9;animation:nkFl 1.2s 1s ease-out forwards}@keyframes nkFi{to{opacity:1;transform:none;filter:blur(0)}}@keyframes nkFg{0%,100%{filter:drop-shadow(0 0 4px rgba(7,112,249,.3))}50%{filter:drop-shadow(0 0 22px rgba(7,112,249,.85))}}@keyframes nkFl{to{width:min(64vw,290px)}}#nk-tuto .nk-ft{margin-top:22px;width:100%;max-width:430px;text-align:left;color:#e8eefb;font-weight:500;font-size:16.5px;line-height:1.6}#nk-tuto .nk-ft p{margin:0 0 14px}#nk-tuto .nk-ft p:last-child{color:#fff;font-weight:800}#nk-tuto .nk-fb{position:absolute;left:24px;right:24px;bottom:calc(env(safe-area-inset-bottom) + 22px);opacity:0;pointer-events:none;transition:opacity .6s;display:flex;justify-content:center}#nk-tuto .nk-fb.on{opacity:1;pointer-events:auto}#nk-tuto .nk-fb button{max-width:420px}';
+      document.head.appendChild(sf);
+    }
+    o.innerHTML = '<div class="nk-f"><img class="nk-fl" src="images/logo-neykra.png" alt="NEYKRA"><div class="nk-fli"></div><div class="nk-ft"></div><div class="nk-fb"><button type="button" class="nk-n nk-fgo">Commencer l’aventure</button></div></div>';
+    var img = o.querySelector('.nk-fl'), box = o.querySelector('.nk-ft'), fb = o.querySelector('.nk-fb'), go = o.querySelector('.nk-fgo'), pi = 0, ci = 0, p = null, vite = false;
+    go.onclick = fin;
+    o.querySelector('.nk-f').onclick = function (e) { if (e.target !== go) vite = true; };
+    function tape() {
+      if (!o.parentNode) return;
+      if (pi >= TXT_FIN.length) { fb.classList.add('on'); return; }
+      if (!p) { p = document.createElement('p'); box.appendChild(p); ci = 0; }
+      var txt = TXT_FIN[pi];
+      if (vite) { ci = txt.length; p.textContent = txt; }
+      else { ci++; p.textContent = txt.slice(0, ci); try { if (window.NK_SON && txt.charAt(ci - 1) !== ' ') window.NK_SON.jouer('frappe', true); } catch (e) {} }
+      if (ci >= txt.length) { pi++; p = null; setTimeout(tape, vite ? 40 : 1200); } else setTimeout(tape, vite ? 0 : 32);
+    }
+    setTimeout(function () { img.classList.add('up'); }, 2700);
+    setTimeout(tape, 3900);
   }
   function tuto(force) {
     if (document.getElementById('nk-tuto')) return;
@@ -109,6 +143,7 @@
     }
     function dessiner() {
       var p = liste[n], dots = '';
+      if (p.fin) { finale(o, fin); return; }
       liste.forEach(function (x, k) { dots += '<i' + (k === n ? ' class="on"' : '') + '></i>'; });
       o.innerHTML = '<div class="nk-c"><div class="nk-i">' + p.i + '</div><h2>' + p.t + '</h2><p class="nk-x">' + p.x + '</p><div class="nk-p">' + dots + '</div><div class="nk-b">' +
         (n < liste.length - 1 ? '<button type="button" class="nk-s">Passer</button><button type="button" class="nk-n">Suivant</button>' : '<button type="button" class="nk-n">C’est parti</button>') + '</div></div>';
