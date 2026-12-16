@@ -66,7 +66,7 @@
   document.head.appendChild(stAj);
   var libelles = {
     logbook: 'Ouvrir mon Logbook', photos: 'Voir mes photos', plan: 'Consulter mon plan',
-    repas: 'Voir mes repas', tracking: 'Renseigner mon Tracking', physio: 'Renseigner ma Physio', protocole: 'Voir mon Protocole', sante: 'Voir ma Santé', outils: 'Ouvrir mes Outils', roadmap: 'Voir ma Roadmap',
+    repas: 'Renseigner mes repas', tracking: 'Renseigner mon Tracking', physio: 'Renseigner ma Physio', protocole: 'Voir mon Protocole', sante: 'Voir ma Santé', outils: 'Ouvrir mes Outils', roadmap: 'Voir ma Roadmap',
     bilan: 'Ouvrir mon bilan', messages: 'Lire mes messages', medias: 'Voir mes corrections',
     evolution: 'Voir mon évolution', organisation: 'Gérer mon organisation', communaute: 'Ouvrir Ma communauté'
   };
@@ -220,9 +220,10 @@
     }
     mettreAJour();
     var cachesAj = [v.querySelector('#aj-serie'), liste];
-    function reveler() { cachesAj.forEach(function (e) { if (e) e.style.opacity = ''; }); }
+    function reveler() { window.NK_ACC = true; cachesAj.forEach(function (e) { if (e) e.style.opacity = ''; }); }
     var attSucces = Promise.resolve();
     if (lire && contexte.verifie !== false) {
+      window.NK_ACC = false;
       cachesAj.forEach(function (e) { if (e) { e.style.opacity = '0'; e.style.transition = 'opacity .25s'; } });
       setTimeout(reveler, 4500);
       if (window.NK_SUCCES && window.NK_SUCCES.charger) attSucces = Promise.resolve(window.NK_SUCCES.charger(false)).catch(function () {});
