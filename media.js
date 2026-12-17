@@ -47,9 +47,13 @@
   function dessiner(v, esc, api) {
     if (!actif()) return;
     var h = '<h1>Corrections</h1>';
-    h += '<div class="card"><div class="lib">Pour envoyer une série à ton coach, utilise le bouton « Envoyer une vidéo à mon coach » dans ton logbook. Tes vidéos envoyées et les corrections de ton coach apparaissent ici.</div><div class="lib" style="margin-top:8px"><b>Consignes pour tes vidéos</b></div><div class="lib" style="margin-top:6px"><b>Consigne 1 :</b> filme-toi en 1080p à 30 i/s (pas en 4K ni en 60 i/s). Sur iPhone : Réglages › Caméra › Enregistrer une vidéo, puis choisis « 1080p HD à 30 i/s ».</div><div class="lib" style="margin-top:6px"><b>Consigne 2 :</b> avant l’envoi, ouvre ta vidéo dans ta galerie (Photos), touche Modifier, puis raccourcis le début et la fin pour ne garder que ton exécution. Elle sera plus légère et plus rapide à envoyer.</div><div class="lib" style="margin-top:6px"><b>Consigne 3 :</b> dans la mesure du possible, place ton téléphone à hauteur de ton nombril (pas posé au sol) et garde-le fixe.</div><div class="lib" style="margin-top:6px">Ainsi l’envoi est rapide et la correction de ton coach est fluide.</div><div class="lib" style="margin-top:8px">Les vidéos et leurs corrections sont supprimées automatiquement 14 jours après la correction. Télécharge la tienne avant si tu veux la garder.</div>';
+    var consignes = v.querySelector('#md-consignes');
+    h += '<details class="card" id="md-consignes"' + (consignes && consignes.open ? ' open' : '') + '><summary>Consignes pour envoyer tes vidéos à ton coach</summary>' +
+      '<div class="lib">Pour envoyer une série à ton coach, utilise le bouton « Envoyer une vidéo à mon coach » dans ton logbook. Tes vidéos envoyées et les corrections de ton coach apparaissent ici.</div>' +
+      '<div class="lib" style="margin-top:8px"><b>Format vidéo.</b> Filme-toi en 1080p à 30 i/s (pas en 4K ni en 60 i/s). Sur iPhone : Réglages › Caméra › Enregistrer une vidéo, puis choisis « 1080p HD à 30 i/s ».</div>' +
+      '<div class="lib" style="margin-top:8px"><b>Placement du téléphone.</b> Dans la mesure du possible, place ton téléphone à hauteur de ton nombril (pas posé au sol) et garde-le fixe.</div>' +
+      '<div class="lib" style="margin-top:8px">Les vidéos et leurs corrections sont supprimées automatiquement 14 jours après la correction. Télécharge la tienne avant si tu veux la garder.</div></details>';
     if (M.msg) h += '<div class="' + (M.ko ? 'md-ko ' : '') + 'lib" style="margin-top:6px">' + esc(M.msg) + '</div>';
-    h += '</div>';
 
     h += '<h2>🎥 Mes vidéos envoyées</h2><div class="card">';
     if (M.liste == null) h += '<div class="lib">' + (M.charge ? 'Chargement…' : 'Liste indisponible hors ligne.') + '</div>';
