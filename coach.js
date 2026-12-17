@@ -216,7 +216,7 @@
     var o = T.onglet || 'corr';
     var position = n.scrollLeft;
     var rappels = window.neykraGestionCoach.nbRappels();
-    n.innerHTML = [['photos', '📸', 'Photos'], ['corr', '🎥', 'Corrections'], ['clients', '👤', 'Clients'], ['conseils', '💡', 'Conseils'], ['savoir', '📚', 'Savoir'], ['messages', '💬', 'Messages' + (rappels ? ' (' + rappels + ')' : '')], ['paiements', '💶', 'Paiements'], ['bilans', '📋', 'Bilans'], ['recettes', '🍽️', 'Recettes']].map(function (t) { return '<button data-t="' + t[0] + '"' + (o === t[0] ? ' class="on"' : '') + '><span class="ic">' + t[1] + '</span>' + t[2] + '</button>'; }).join('');
+    n.innerHTML = [['photos', '📸', 'Photos'], ['corr', '🎥', 'Corrections'], ['clients', '👤', 'Clients'], ['savoir', '📚', 'Savoir'], ['messages', '💬', 'Messages' + (rappels ? ' (' + rappels + ')' : '')], ['paiements', '💶', 'Paiements'], ['bilans', '📋', 'Bilans'], ['recettes', '🍽️', 'Recettes']].map(function (t) { return '<button data-t="' + t[0] + '"' + (o === t[0] ? ' class="on"' : '') + '><span class="ic">' + t[1] + '</span>' + t[2] + '</button>'; }).join('');
     n.scrollLeft = position;
     var actif = n.querySelector('button.on');
     if (actif) {
@@ -256,6 +256,7 @@
             Object.keys(lo).forEach(function (id) { var q = lo[id] || {}; if (q.s || q.n) { T.knS[id] = { st: q.s === 'x' ? 's' : (q.s || ''), n: q.n || '' }; sauver(id); } });
           } catch (e) {}
         }
+        T.kn = T.kn.filter(function (fiche) { return T.knS[fiche.id]?.st !== 'd'; });
       }).catch(function () { T.knErr = true; }).then(function () { T.knCharge = false; dessiner(); });
     }
     var LAB = { g: '✅ Garder', m: '✏️ Modifier', s: '🗑️ Supprimer' }, COUL = { g: '#22c55e', m: '#f59e0b', s: '#e5484d' };
@@ -327,6 +328,37 @@
         if (apres === 's') msg(avant === 'g' ? '✔ Fiche retirée de Savoir côté client. Tu peux la restaurer dans Supprimées.' : '✔ Fiche déplacée dans Supprimées.');
       });
     };
+    function supprimerFiche(bouton) {
+      var id = bouton.dataset.knDef;
+      if (T.knSErr || Sx(id).st !== 's' || T.knTri?.[id]) return;
+      var fiche = T.kn.find(function (x) { return x.id === id; });
+      if (!fiche || !window.confirm('Supprimer définitivement « ' + eff(fiche).t + ' » ? La fiche et ses modifications ne pourront plus être restaurées depuis NEYKRA Coach.')) return;
+      T.knTri = T.knTri || {};
+      T.knTri[id] = true;
+      var champs = Array.from(bouton.closest('details').querySelectorAll('button,textarea,input')).filter(function (x) { return !x.disabled; });
+      champs.forEach(function (x) { x.disabled = true; });
+      var aSauver = T.knTm && T.knTm[id];
+      if (aSauver) {
+        clearTimeout(aSauver);
+        delete T.knTm[id];
+        sauver(id);
+      }
+      msg('Suppression en cours…');
+      return Promise.resolve(T.knWrites?.[id]).then(function () {
+        return api({ a: 'coach_kn_set', id: id, e: { st: 'd' } });
+      }).then(function () {
+        delete T.knTri[id];
+        T.knS[id] = { st: 'd' };
+        T.kn = T.kn.filter(function (x) { return x.id !== id; });
+        if (document.getElementById('kn-f')) dessiner();
+        msg('Fiche supprimée définitivement.');
+      }).catch(function (e) {
+        delete T.knTri[id];
+        champs.forEach(function (x) { x.disabled = false; });
+        if (e?.err === 'FICHE_NON_RETIREE') msg('Le statut de la fiche a changé. Recharge la page puis réessaie.');
+        else msg('La suppression n’a pas été confirmée. Réessaie.');
+      });
+    }
     window.nkNote = function (id, v) {
       if (T.knSErr) return;
       var e = T.knS[id] = T.knS[id] || {};
@@ -473,40 +505,21 @@
       var btn = '<button class="s" data-s="g" onclick="window.nkTri(\'' + esc(b.id) + '\',\'g\',this)" style="flex:1;min-height:44px;padding:4px' + (q.st === 'g' ? ';background:' + COUL.g + ';color:#000' : '') + '">' + LAB.g + '</button>' +
         '<button class="s" onclick="window.nkEd(\'' + esc(b.id) + '\')" style="flex:1;min-height:44px;padding:4px">✏️ Modifier</button>' +
         '<button class="s" data-s="s" onclick="window.nkTri(\'' + esc(b.id) + '\',\'s\',this)" style="flex:1;min-height:44px;padding:4px' + (q.st === 's' ? ';background:' + COUL.s + ';color:#000' : '') + '">' + libelleSuppression(q.st) + '</button>';
+      if (q.st === 's') btn += '<button type="button" class="s" data-kn-def="' + esc(b.id) + '" style="min-height:44px;color:#ff9999;border-color:#e5484d">Supprimer définitivement</button>';
       h += '<details data-kid="' + esc(b.id) + '" ontoggle="window.nkImgShow(\'' + esc(b.id) + '\',this)"' + (ouvert ? ' open' : '') + ' style="background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:8px 0"><summary style="font-weight:700;font-size:15px">N° ' + esc(b.id) + ' · ' + esc(b.r) + ' · ' + (b.type === 'produit' && b.r === 'Nutrition' ? '🛒 Complément' : (ty[b.type] || esc(b.type))) + '<br><span style="font-weight:400">' + esc(x.t) + '</span><br><span class="lib" data-pt>' + (q.st ? LAB[q.st] : '⚪ Pas encore trié') + '</span> <span class="lib" data-env>' + (q.st === 'g' ? '· 🟢 envoyé aux clients' : '· non envoyé') + '</span>' + (q.ed ? ' <span class="lib">· ✏️ texte modifié</span>' : '') + '</summary>' + corps + (edition ? '' : src +
-        '<div style="display:flex;gap:6px;margin-top:12px">' + btn + '</div><textarea rows="2" placeholder="Ta remarque (ce qui ne va pas, ce qu’il faut changer)" oninput="window.nkNote(\'' + esc(b.id) + '\',this.value)" style="width:100%;margin-top:8px;box-sizing:border-box">' + esc(q.n || '') + '</textarea>') + '</details>';
+        '<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:12px">' + btn + '</div><textarea rows="2" placeholder="Ta remarque (ce qui ne va pas, ce qu’il faut changer)" oninput="window.nkNote(\'' + esc(b.id) + '\',this.value)" style="width:100%;margin-top:8px;box-sizing:border-box">' + esc(q.n || '') + '</textarea>') + '</details>';
     });
-    setTimeout(majCompteur, 0);
+    setTimeout(function () {
+      majCompteur();
+      document.querySelectorAll('[data-kn-def]').forEach(function (b) { b.onclick = function () { supprimerFiche(b); }; });
+    }, 0);
     setTimeout(function () { Array.prototype.forEach.call(document.querySelectorAll('details[data-kid][open]'), function (d) { window.nkImgShow(d.dataset.kid, d); }); }, 0);
     return h;
   }
-  function blocConseils() {
-    function sec(t, ouvert, items) { return '<details' + (ouvert ? ' open' : '') + ' style="background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:10px 0"><summary style="font-weight:800;font-size:15px">' + t + '</summary><ul style="margin:10px 0 0;padding-left:18px;line-height:1.5;font-size:14px">' + items.map(function (i) { return '<li style="margin:6px 0">' + i + '</li>'; }).join('') + '</ul></details>'; }
-    return '<div class="bar"><h1>💡 Conseils</h1></div>' +
-      sec('🎥 Corrections : éviter que l’app plante', true, [
-        '<b>Batterie :</b> vise plus de 30 %, ou branche le téléphone. Constaté le 10/12 : une correction s’est interrompue (page blanche, retour à la liste) avec 3 % de batterie.',
-        '<b>Ferme les autres applications :</b> glisse depuis le bas de l’écran en marquant une pause, puis balaie vers le haut les applications ouvertes.',
-        '<b>Mode économie d’énergie :</b> désactive-le pendant la correction (Réglages › Batterie).',
-        '<b>Panneau Tutoriel :</b> il n’est pas enregistré dans ta vidéo et consomme de la mémoire. Si l’app plante, ferme-le avant de lancer l’enregistrement.',
-        '<b>Pas d’enregistrement d’écran en même temps :</b> ça alourdit encore le téléphone.',
-        '<b>Corrections courtes :</b> quelques minutes au maximum. Pour une vidéo longue, fais plusieurs corrections courtes.',
-        '<b>Garde l’écran allumé</b> et ne change pas d’application pendant l’enregistrement.',
-        '<b>Si la page se recharge :</b> la correction en cours est perdue, il faut la refaire.'
-      ]) +
-      sec('📤 Envoi de la correction', false, [
-        'Utilise le Wi-Fi quand c’est possible.',
-        'Attends la fin de l’envoi avant de fermer l’app ou de verrouiller le téléphone.'
-      ]) +
-      sec('📥 Vidéos des clients', false, [
-        'Les vidéos « À corriger » se préchargent quand l’app est ouverte (2 maximum à la fois). Laisse-lui un moment avant d’ouvrir la première.',
-        'Les vidéos 4K entières sont acceptées jusqu’à 300 Mo si ton navigateur sait les lire. Les extraits rognés sont préparés en 1080p maximum.'
-      ]);
-  }
-
   function dessiner() {
     var l = T.liste;
-    var o = T.onglet || (T.onglet = (function () { try { return localStorage.getItem('nk_coach_ong') || 'corr'; } catch (e) { return 'corr'; } })()), h = '';
-    if (o === 'photos') h = blocPhotos(); else if (o === 'clients') h = blocClients(); else if (o === 'conseils') h = blocConseils(); else if (o === 'savoir') h = blocSavoir();
+    var o = T.onglet || (T.onglet = (function () { try { var actif = localStorage.getItem('nk_coach_ong'); return actif && actif !== 'conseils' ? actif : 'corr'; } catch (e) { return 'corr'; } })()), h = '';
+    if (o === 'photos') h = blocPhotos(); else if (o === 'clients') h = blocClients(); else if (o === 'savoir') h = blocSavoir();
     else if (o === 'recettes') h = '<h1>Recettes de la communauté</h1><div id="nk-rc-coach"></div>';
     else if (o === 'messages') h = window.neykraGestionCoach.messages(esc);
     else if (o === 'bilans') h = '<h1>Bilans à réaliser</h1><div id="nk-bilans-coach"></div>';
