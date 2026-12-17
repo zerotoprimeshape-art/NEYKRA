@@ -117,12 +117,19 @@
       var titreEnfant = nom.toLowerCase();
       if (!titreParent || titreEnfant === titreParent || (!groupeHormonal(c) && titreEnfant.indexOf(titreParent + ' · prise ') === 0)) return false;
     }
+    var jour = String(d.jours[j].nom || '').trim().toLowerCase();
+    if (/peptides?/i.test(c.g || '')) {
+      var choix = / · Jour : (dimanche|lundi|mardi|mercredi|jeudi|vendredi|samedi)$/i.exec(nom);
+      if (choix) return jour === choix[1].toLowerCase();
+      if (/ · Jour à choisir$/i.test(nom) ||
+          /(^|[^0-9])(?:1\s*(?:[x×]|fois(?:\s+(?:par|dans\s+la))?)|une\s+fois(?:\s+(?:par|dans\s+la))?)\s*(?:\/\s*)?sem(?:aine)?\b/i.test(nom)) return false;
+    }
     if (!(groupeHormonal(c) || /peptides?/i.test(c.g || '')) || !/(^|[^0-9])2\s*(?:[x×]|fois(?:\s+par)?)\s*(?:\/\s*)?sem(?:aine)?\b/i.test(nom)) return true;
-    return /^(dim|mer)/i.test(String(d.jours[j].nom || '').trim());
+    return /^(dim|mer)/.test(jour);
   }
 
   function champ(c, i, j, d, esc, paire) {
-    var raw = d.v[j][i], id = 'ph-' + c.c, nom = titre(c);
+    var raw = d.v[j][i], id = 'ph-' + c.c, nom = titre(c).replace(/ · Jour : (dimanche|lundi|mardi|mercredi|jeudi|vendredi|samedi)$/i, '');
     var u = c.u ? '<span class="ph-u">' + esc(c.u) + '</span>' : '';
     if (c.l) return '<div class="ph-l ro"><div class="ph-n">' + esc(nom) + '</div><div class="ph-val">' + esc(d.a[j][i] || '—') + '</div></div>';
     if (/ · site$/i.test(c.t) && raw != null && String(raw).trim() !== '') return '<div class="ph-l ro"><div class="ph-n">' + esc(nom.replace(/ · site$/i, '')) + ' · site du jour</div><div class="ph-val">' + esc(raw) + '</div></div>';
