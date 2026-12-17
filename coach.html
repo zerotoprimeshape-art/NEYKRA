@@ -40,7 +40,16 @@ form[data-g-form] button{min-height:44px}
 .nk-bilan-fiche textarea{width:100%;box-sizing:border-box}
 .g-ligne{margin-top:12px;padding-top:10px;border-top:1px solid var(--line);display:grid;gap:5px}
 </style>
-<style>a:not(.p):not(.s),a:not(.p):not(.s):visited,a:not(.p):not(.s):link{color:#fff !important;text-decoration:underline}</style>
+<style>
+/* La couleur des liens et libellés de l’espace coach reste lisible sur fond sombre. */
+a:any-link {color:#fff !important}
+a:any-link:not(.p,.s) {text-decoration:underline}
+#top :is(.logo,.pill),
+#vue :is(details summary,.cv-cl,.bad.g,.an b,.fi span,.tag,.td2-h b),
+nav#tabs button.on,
+body .org button[aria-pressed=true],
+body .ed button.on {color:#fff}
+</style>
 </head>
 <body>
 <header id="top"><span class="logo">NEYKRA</span><span class="pill">Coach</span><span id="sync" class="sync"></span></header>
