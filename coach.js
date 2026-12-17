@@ -216,7 +216,7 @@
     var o = T.onglet || 'corr';
     var position = n.scrollLeft;
     var rappels = window.neykraGestionCoach.nbRappels();
-    n.innerHTML = [['photos', '📸', 'Photos'], ['corr', '🎥', 'Corrections'], ['clients', '👤', 'Clients'], ['conseils', '💡', 'Conseils'], ['savoir', '📚', 'Savoir'], ['messages', '💬', 'Messages' + (rappels ? ' (' + rappels + ')' : '')], ['paiements', '💶', 'Paiements'], ['recettes', '🍽️', 'Recettes']].map(function (t) { return '<button data-t="' + t[0] + '"' + (o === t[0] ? ' class="on"' : '') + '><span class="ic">' + t[1] + '</span>' + t[2] + '</button>'; }).join('');
+    n.innerHTML = [['photos', '📸', 'Photos'], ['corr', '🎥', 'Corrections'], ['clients', '👤', 'Clients'], ['conseils', '💡', 'Conseils'], ['savoir', '📚', 'Savoir'], ['messages', '💬', 'Messages' + (rappels ? ' (' + rappels + ')' : '')], ['paiements', '💶', 'Paiements'], ['bilans', '📋', 'Bilans'], ['recettes', '🍽️', 'Recettes']].map(function (t) { return '<button data-t="' + t[0] + '"' + (o === t[0] ? ' class="on"' : '') + '><span class="ic">' + t[1] + '</span>' + t[2] + '</button>'; }).join('');
     n.scrollLeft = position;
     var actif = n.querySelector('button.on');
     if (actif) {
@@ -509,6 +509,7 @@
     if (o === 'photos') h = blocPhotos(); else if (o === 'clients') h = blocClients(); else if (o === 'conseils') h = blocConseils(); else if (o === 'savoir') h = blocSavoir();
     else if (o === 'recettes') h = '<h1>Recettes de la communauté</h1><div id="nk-rc-coach"></div>';
     else if (o === 'messages') h = window.neykraGestionCoach.messages(esc);
+    else if (o === 'bilans') h = '<h1>Bilans à réaliser</h1><div id="nk-bilans-coach"></div>';
     else if (o === 'paiements') h = window.neykraGestionCoach.paiements((T.cl && T.cl.clients) || [], esc);
     else h += '<div class="bar"><h1>🎥 Corrections vidéo</h1>' + (T.ouvert ? '<button class="s" data-fermer="1" style="min-height:44px">← Retour</button>' : '') + '<button class="s" id="rafr" style="min-height:44px">Actualiser</button></div>';
     if (o !== 'corr') { /* autre onglet */ } else if (l == null) h += '<div class="vide">' + (T.charge ? 'Chargement…' : 'Liste indisponible.') + '</div>';
@@ -519,6 +520,7 @@
     }
     vue.innerHTML = h;
     nav();
+    if (o === 'bilans') window.NK_BILANS_COACH.lier($('#nk-bilans-coach'),T.cl?.clients,api,esc);
     if (o === 'recettes') window.NK_RCP_PARTAGE.moderation($('#nk-rc-coach'),api);
     if (o === 'clients' || o === 'messages' || o === 'paiements') {
       window.neykraGestionCoach.connecter(api, dessiner);
@@ -528,7 +530,13 @@
     var cs = $('#cl-sel'); if (cs) cs.onchange = function () { T.sel = this.value; try { localStorage.setItem('nk_coach_sel', T.sel); } catch (e) {} dessiner(); };
     if (o === 'savoir' && $('#kn-f')) $('#kn-f').onchange = function () { T.knf = this.value; dessiner(); }; if (o === 'photos' && T.sel && $('#phc')) window.photosCoach(T.sel, $('#phc'), api, esc);
     var clientsAdmin = (T.cl && T.cl.clients) || [];
-    vue.querySelectorAll("[data-admin-seances], [data-admin-finance]").forEach(function(bloc){window.NK_ADMIN_COACH.lierPresentiel(bloc,clientsAdmin,esc);});
+    vue.querySelectorAll("[data-admin-seances], [data-admin-finance]").forEach(function(bloc){
+      window.NK_ADMIN_COACH.lierPresentiel(bloc,clientsAdmin,esc,o==='paiements'?function(ouvrir){
+        if(T.onglet!=='paiements')return;
+        dessiner();
+        if(ouvrir)vue.querySelector('[data-admin-finance]').open=true;
+      }:null);
+    });
     var accesAdmin = vue.querySelector("[data-admin-acces]");
     if (accesAdmin) window.NK_ADMIN_COACH.lierAcces(accesAdmin,api,esc);
     var objCoach = vue.querySelector("[data-obj-coach]");
@@ -1099,3 +1107,4 @@
     }
   };
 })();
+

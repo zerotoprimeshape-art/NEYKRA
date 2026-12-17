@@ -48,7 +48,7 @@
   }
   const store = ()=>window.neykraGestionCoach;
 
-  function lierPresentiel(zone,clients,esc) {
+  function lierPresentiel(zone,clients,esc,actualiser) {
     let filtre=zone.dataset.adminSeances||'', message='', occupe=false, sessionOuverte='';
     const vuePaiements=zone.hasAttribute('data-admin-finance');
     const ouvert=zone.tagName==='DETAILS' ? zone.open : true;
@@ -56,12 +56,12 @@
       if(!zone.isConnected)return;
       const etat=store().presentiel();
       if(!etat){
-        zone.innerHTML=(vuePaiements?'':'<summary>Séances en présentiel</summary>')+'<p class="lib">Chargement du suivi financier…</p>';
+        zone.innerHTML=(vuePaiements?'<summary>Séances et crédits · Historique</summary>':'<summary>Séances en présentiel</summary>')+'<p class="lib">Chargement du suivi financier…</p>';
         return;
       }
       const courant=filtre?{seances:etat.seances.filter(s=>s.ref===filtre),avances:etat.avances.filter(a=>a.ref===filtre)}:etat;
       const x=solde(courant), nom=clients.find(c=>c.ref===filtre)?.nom;
-      let h=(vuePaiements?'<h2>Séances planifiées et avances</h2>':'<summary>Séances en présentiel</summary>')+
+      let h=(vuePaiements?'<summary>Séances et crédits · Historique</summary>':'<summary>Séances en présentiel</summary>')+
         '<div class="ad-interieur"><p class="lib" role="status">'+esc(message)+'</p>';
       if(vuePaiements){
         h+='<label>Client <select data-filtre><option value="">Tous les clients</option>'+
@@ -112,7 +112,7 @@
           const a=etat.avances.find(x=>x.id===b.dataset.ravance);
           if(!a||utilises(etat,a))throw Error('Cette avance a déjà servi.');
           etat.avances=etat.avances.filter(x=>x.id!==a.id);
-        });
+        }).then(ok=>{if(ok&&actualiser)actualiser(true);});
       });
       if(occupe)zone.querySelectorAll('button,input,select').forEach(el=>el.disabled=true);
     }
@@ -146,19 +146,24 @@
           }else if(a==='forfait')s.paiement='forfait';
           else if(a==='credit'&&!affecter(etat,s))throw Error('Aucun crédit disponible à ce tarif.');
           else if(a==='liberer'){s.paiement='';delete s.avance;}
-        });
+        }).then(ok=>{if(ok&&actualiser)actualiser(true);});
       }
     }
-    function editeur(type,x) {
+    function editeur(type,x,rapide=false) {
       const estSeance=type==='seance', d=document.createElement('dialog'), id=x?.id||crypto.randomUUID();
+      const soldeClient=store().presentiel().avances.filter(a=>a.ref===filtre&&utilises(store().presentiel(),a)<capacite(a));
+      const tarifs=[...new Set(soldeClient.map(a=>a.tarif))];
+      const tarifParDefaut=tarifs.length===1 ? tarifs[0]/100 : '';
       d.className='ad-dialogue';
       d.setAttribute('aria-label',estSeance?'Séance en présentiel':'Paiement anticipé');
       d.innerHTML='<form class="ad-form"><header><h2>'+(estSeance?'Séance en présentiel':'Paiement anticipé')+'</h2><button class="s" type="button" data-fermer>Fermer</button></header>'+
-        '<label>'+(estSeance?'Date de la séance':'Date d’encaissement')+'<input type="date" name="date" required value="'+esc(x?.date||aujourd())+'"'+(!estSeance?' max="'+aujourd()+'"':'')+'></label>'+
+        '<label>'+(estSeance ? 'Date de la séance'+(rapide?' (facultative)':'') : 'Date d’encaissement')+'<input type="date" name="date"'+(rapide&&estSeance?'':' required')+' value="'+esc(x?.date||(rapide&&estSeance?'':aujourd()))+'"'+(!estSeance||rapide?' max="'+aujourd()+'"':'')+'></label>'+
         (estSeance?
-          '<label>Horaire<input type="time" required name="heure" value="'+esc(x?.heure||'')+'"></label><label>Prix (€)<input name="prix" inputmode="decimal" required value="'+(x?x.prix/100:'')+'"'+(x?.paiement?' readonly':'')+'></label>'+
-          '<label class="ad-check"><input type="checkbox" name="auto"'+(!x||x.auto?' checked':'')+'> Utiliser automatiquement un crédit au même tarif quand la séance est réalisée</label>':
-          '<label>Montant encaissé (€)<input name="montant" inputmode="decimal" required></label><label>Tarif d’une séance (€)<input name="tarif" inputmode="decimal" required></label><p class="lib" data-simu></p>')+
+          (rapide ? '<p class="lib">Si la date est vide, la séance est enregistrée à la date du jour.</p>' : '<label>Horaire<input type="time" required name="heure" value="'+esc(x?.heure||'')+'"></label>')+
+          '<label>Prix (€)<input name="prix" inputmode="decimal" required value="'+(x?x.prix/100:tarifParDefaut)+'"'+(x?.paiement?' readonly':'')+'></label>'+
+          (rapide ? '<label class="ad-check"><input type="checkbox" name="realisee" required> Séance réalisée · débiter le crédit disponible à ce tarif</label>' :
+          '<label class="ad-check"><input type="checkbox" name="auto"'+(!x||x.auto?' checked':'')+'> Utiliser automatiquement un crédit au même tarif quand la séance est réalisée</label>'):
+          '<label>Montant encaissé (€)<input name="montant" inputmode="decimal" required></label><label>Tarif d’une séance (€)<input name="tarif" inputmode="decimal" value="'+tarifParDefaut+'" required></label><p class="lib" data-simu></p>')+
         '<p class="lib" role="status"></p><button class="p" type="submit">Enregistrer</button></form>';
       document.body.append(d);
       d.addEventListener('close',()=>d.remove(),{once:true});
@@ -175,10 +180,10 @@
       };
       f.onsubmit=async e=>{
         e.preventDefault();
-        const a=f.elements, ref=filtre, date=a.date.value;
+        const a=f.elements, ref=filtre, date=a.date.value||aujourd();
         let ligne;
         try{
-          if(estSeance)ligne={id,ref,date,heure:a.heure.value,prix:montant(a.prix.value),auto:a.auto.checked,realisee:false,paiement:''};
+          if(estSeance)ligne={id,ref,date,heure:a.heure?.value||'00:00',prix:montant(a.prix.value),auto:rapide||a.auto.checked,realisee:rapide,paiement:''};
           else {
             const total=montant(a.montant.value), tarif=montant(a.tarif.value);
             if(!total||!tarif)throw Error('Le montant et le tarif doivent être supérieurs à zéro.');
@@ -192,13 +197,21 @@
             if(avant){
               avant.date=ligne.date;avant.heure=ligne.heure;avant.auto=ligne.auto;
               if(!avant.paiement)avant.prix=ligne.prix;
-            }else etat.seances.push(ligne);
+            }else {
+              if(ligne.realisee&&ligne.prix>0&&!affecter(etat,ligne))throw Error('Aucun crédit disponible à ce tarif.');
+              etat.seances.push(ligne);
+            }
           }else if(!etat.avances.some(a=>a.id===id))etat.avances.push(ligne);
         });
-        if(ok)d.close();else {status.textContent=message;b.disabled=false;}
+        if(ok){d.close();if(actualiser)actualiser();}else {status.textContent=message;b.disabled=false;}
       };
       d.showModal();
     }
+    if(vuePaiements)zone.parentElement.querySelectorAll('[data-paie-action]').forEach(b=>b.onclick=()=>{
+      if(occupe)return;
+      filtre=b.dataset.ref;
+      editeur(b.dataset.paieAction,undefined,true);
+    });
     if(ouvert && zone.tagName==='DETAILS')zone.open=true;
     afficher();
   }
@@ -352,3 +365,4 @@
   }
   window.NK_OBJ_COACH={lier:lier};
 })();
+
