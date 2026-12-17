@@ -104,6 +104,22 @@
     cardio: function () { ton(100, 0, 0.22, 'sine', 0.34, 50); bruit(0, 0.05, 250, 0.08); ton(82, 0.21, 0.28, 'sine', 0.26, 44); },
     syncOk: function () { ton(660, 0, 0.12, 'sine', 0.14); ton(990, 0.1, 0.32, 'sine', 0.14); },
     err: function () { ton(392, 0, 0.16, 'triangle', 0.14); ton(294, 0.15, 0.32, 'triangle', 0.14); },
+    facteurPas: function () {
+      var variation = 0.9 + Math.random() * 0.2;
+      ton(152 * variation, 0, 0.095, 'sine', 0.13, 74);
+      bruit(0, 0.075, 870 * variation, 0.17);
+      bruit(0.028, 0.055, 1730 * variation, 0.08);
+    },
+    facteurLettre: function () {
+      balayage(0, 0.12, 3400, 1300, 0.17);
+      bruit(0.075, 0.08, 2700, 0.14);
+      bruit(0.12, 0.04, 1060, 0.16);
+      ton(460, 0.12, 0.16, 'triangle', 0.12, 290);
+    },
+    facteurArrivee: function () {
+      ton(660, 0, 0.2, 'triangle', 0.12);
+      ton(990, 0.105, 0.28, 'sine', 0.16);
+    },
     envoye: function () {
       bruit(0, 0.35, 1800, 0.05); ton(300, 0, 0.3, 'sine', 0.08, 1500);
       [523, 659, 784, 1047].forEach(function (f, i) { ton(f, 0.25 + i * 0.11, 0.5, 'triangle', 0.15); });
@@ -353,7 +369,9 @@ var CSSX = '.nf-rise{animation:nfRs 1.5s ease-in-out both}@keyframes nfRs{from{t
     }
   }
   bouton();
-  window.NK_SON = { jouer: function (n) { jouer(n, true); }, boucle: boucle, activer: function () { try { localStorage.setItem('nk_son', '1'); } catch (e) {} debloquer(); var b = document.getElementById('nk-snd'); if (b) b.classList.remove('nkp'); }, go: function () { window.NK_GO = true; if (ouvert && !ouvPlay) { ouvPlay = true; jouer('ouverture', true); } },
+  window.NK_SON = { jouer: function (n) { jouer(n, true); }, jouerSiActif: function (n) {
+    if (!document.hidden && on() && AC && AC.state === 'running') lancer(n);
+  }, boucle: boucle, activer: function () { try { localStorage.setItem('nk_son', '1'); } catch (e) {} debloquer(); var b = document.getElementById('nk-snd'); if (b) b.classList.remove('nkp'); }, go: function () { window.NK_GO = true; if (ouvert && !ouvPlay) { ouvPlay = true; jouer('ouverture', true); } },
     /* Synchronisation : cliquetis d'engrenage + pulsation grave au rythme de la barre bleue. Retourne la fonction d'arrêt. */
     sync: function () {
       var stop = false;
