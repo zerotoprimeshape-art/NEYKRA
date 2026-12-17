@@ -14,7 +14,7 @@
     '.rm-t{font-size:13px;line-height:1.5;white-space:pre-line}.rm-ph{display:inline-block;font:800 13px var(--font);padding:5px 12px;border-radius:10px;letter-spacing:.3px;background:var(--card2)}';
   st.textContent += '.rm-box{--rc:#94a3b8;border:1px solid color-mix(in srgb,var(--rc) 45%,var(--line));padding-left:20px;background:linear-gradient(180deg,var(--rc),color-mix(in srgb,var(--rc) 15%,transparent)) left/6px 100% no-repeat,linear-gradient(135deg,color-mix(in srgb,var(--rc) 18%,var(--card)),var(--card))}' +
     '.rm-box>h2{color:var(--rc)}.rm-box .rm-c{background:color-mix(in srgb,var(--rc) 12%,var(--card2));border-color:color-mix(in srgb,var(--rc) 35%,var(--line))}.rm-box .rm-c b{color:var(--rc)}.rm-box .rm-c span{color:#fff}' +
-    '[data-rm=nutrition]{--rc:#ffffff;border-color:#ffffff;background:linear-gradient(180deg,#ffffff,rgba(255,255,255,.15)) left/6px 100% no-repeat,linear-gradient(135deg,rgba(255,255,255,.22),#0b0c0d)}[data-rm=strategie]{--rc:#a78bfa}[data-rm=activite]{--rc:#fb923c}[data-rm=pas]{--rc:#2dd4bf}[data-rm=poids]{--rc:#5b9cff}';
+    '[data-rm=nutrition]{--rc:#0770F9;border-color:#0770F9;background:linear-gradient(180deg,#0770F9,rgba(7,112,249,.15)) left/6px 100% no-repeat,linear-gradient(135deg,rgba(7,112,249,.22),#0b0c0d)}[data-rm=strategie]{--rc:#a78bfa}[data-rm=activite]{--rc:#fb923c}[data-rm=pas]{--rc:#2dd4bf}[data-rm=poids]{--rc:#5b9cff}';
   var PCART = ['#f472b6', '#facc15', '#38bdf8', '#5b9cff', '#fb7185'];
   function couleurCarte(t) { if (/poids/i.test(t)) return '#5b9cff'; var h = 0, i; for (i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) >>> 0; return PCART[h % PCART.length]; }
   document.head.appendChild(st);
