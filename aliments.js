@@ -2,14 +2,16 @@ function nkBm(on) { return '<svg viewBox="0 0 24 24" width="20" height="20" fill
 (function () {
   'use strict';
 
-  var modes = [
-    ['tous', 'Tous les aliments'], ['favoris', 'Favoris'],
-    ['utilises', 'Aliments récemment utilisés'], ['recherches', 'Recherches récentes']
-  ];
+  var profils = new WeakMap();
   var normaliser = function (valeur) {
     return valeur.normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase();
   };
-  var options = modes.map(function (mode) { return '<option value="' + mode[0] + '">' + mode[1] + '</option>'; }).join('');
+  function memoriserUtilise(api, nom, terme) {
+    var profil = profils.get(api);
+    if (!profil) return;
+    profil.utilises = [nom].concat(profil.utilises.filter(function (x) { return x !== nom; })).slice(0, 20);
+    if (terme) profil.recherches = [terme].concat(profil.recherches.filter(function (x) { return x !== terme; })).slice(0, 20);
+  }
   var erreurs = {
     DOUBLON: 'Un aliment portant ce nom existe déjà.',
     NOM: 'Indique un nom valide, de 2 à 120 caractères.',
@@ -86,7 +88,9 @@ function nkBm(on) { return '<svg viewBox="0 0 24 24" width="20" height="20" fill
     dialogue.setAttribute('aria-label', 'Choisir un aliment');
     dialogue.innerHTML =
       '<div class="nk-aliments-entete"><h2>Choisir un aliment</h2><button class="s" data-fermer type="button">Fermer</button></div>' +
-      '<div data-liste><label>Afficher<select>' + options + '</select></label>' +
+      '<div data-liste><div class="nk-aliments-modes" aria-label="Accès rapides">' +
+      '<button class="s" data-filtre="recents" type="button" aria-pressed="false">Récents</button>' +
+      '<button class="s" data-filtre="favoris" type="button" aria-pressed="false">Favoris</button></div>' +
       '<label>Rechercher un aliment<input placeholder="Ex. pomme, poulet, autoroute" data-recherche maxlength="100" type="search" autocomplete="off"></label>' +
       '<button class="s" data-creer type="button">＋ Créer un aliment</button><div data-resultats></div></div>' +
       '<form hidden><div class="nk-aliments-modes">' +
@@ -110,7 +114,8 @@ function nkBm(on) { return '<svg viewBox="0 0 24 24" width="20" height="20" fill
     document.body.append(dialogue);
 
     var input = dialogue.querySelector('[data-recherche]');
-    var select = dialogue.querySelector('select');
+    var filtres = dialogue.querySelectorAll('[data-filtre]');
+    var mode = config.accueil || 'tous';
     var liste = dialogue.querySelector('[data-liste]');
     var resultats = dialogue.querySelector('[data-resultats]');
     var message = dialogue.querySelector('[data-message]');
@@ -122,8 +127,9 @@ function nkBm(on) { return '<svg viewBox="0 0 24 24" width="20" height="20" fill
     var photo = scan.querySelector('[data-photo]');
     var scanMessage = scan.querySelector('[data-scan-message]');
     var bouton = formulaire.querySelector('[type=submit]');
-    var profil = { favoris: [], utilises: [], recherches: [] };
-    var pret = false, chargement = false, minuterie, revision = 0, enregistrement = false, lectureProfil;
+    var memorise = profils.get(config.api);
+    var profil = memorise || { favoris: [], utilises: [], recherches: [] };
+    var pret = !!memorise, chargement = false, minuterie, revision = 0, enregistrement = false, lectureProfil;
     var lecture = 0, rechercheProduit;
     var api = function (operation, parametres) {
       return config.api(Object.assign({ a: 'aliments_perso', operation: operation }, parametres));
@@ -222,30 +228,24 @@ function nkBm(on) { return '<svg viewBox="0 0 24 24" width="20" height="20" fill
       if (terme && !config.historiqueApresSaisie) api('recherche', { q: terme }).catch(function () {});
     }
 
-    function afficher(noms, navigation) {
-      resultats.replaceChildren();
-      var terme = normaliser(input.value);
-      if (!/[a-z0-9]/.test(terme)) return;
-      var filtres = select.value === 'tous' ? noms : noms.filter(function (nom) {
-        return terme.split(/\s+/).every(function (mot) { return normaliser(nom).includes(mot); });
-      });
-      if (!filtres.length) {
+    function afficher(noms, navigation, ajouter) {
+      if (!ajouter) resultats.replaceChildren();
+      if (!noms.length && (!navigation || mode !== 'recents')) {
         var vide = document.createElement('p');
         vide.className = 'lib';
-        vide.textContent = { favoris: 'Aucun favori à afficher.', utilises: 'Aucun aliment utilisé à afficher.',
-          recherches: 'Aucune recherche récente.', tous: 'Aucun résultat.' }[select.value];
+        vide.textContent = mode === 'favoris' ? 'Aucun favori enregistré.' : 'Aucun résultat.';
         resultats.append(vide);
         return;
       }
-      filtres.forEach(function (nom) {
+      noms.forEach(function (nom) {
         var ligne = document.createElement('div');
         ligne.className = 'nk-aliments-ligne';
         var bouton = document.createElement('button');
         bouton.type = 'button';
         bouton.textContent = nom;
         bouton.onclick = function () {
-          if (!navigation) { choisir(nom, select.value === 'tous' ? input.value.trim() : ''); return; }
-          select.value = 'tous';
+          if (!navigation) { choisir(nom, mode === 'tous' ? input.value.trim() : ''); return; }
+          mode = 'tous';
           input.value = nom;
           actualiser();
         };
@@ -270,7 +270,7 @@ function nkBm(on) { return '<svg viewBox="0 0 24 24" width="20" height="20" fill
             try {
               profil.favoris = (await api('favori', { aliment: nom, actif: actif })).profil.favoris;
               message.textContent = '';
-              if (select.value === 'favoris') afficher(profil.favoris, false);
+              if (mode === 'favoris') actualiser();
               else peindre();
             } catch (e) {
               message.textContent = 'Le favori n’a pas pu être enregistré.';
@@ -282,20 +282,41 @@ function nkBm(on) { return '<svg viewBox="0 0 24 24" width="20" height="20" fill
       });
     }
 
+    function afficherRaccourcis() {
+      resultats.replaceChildren();
+      if (!pret) return;
+      if (mode === 'favoris') {
+        afficher(profil.favoris, false);
+        return;
+      }
+      var utilises = profil.utilises.slice(0, 6);
+      if (utilises.length) afficher(utilises, false);
+      var recherches = profil.recherches.filter(function (q) {
+        return !utilises.some(function (nom) { return normaliser(nom) === normaliser(q); });
+      }).slice(0, 4);
+      if (recherches.length) {
+        var titre = document.createElement('p');
+        titre.className = 'lib';
+        titre.textContent = 'Recherches récentes';
+        resultats.append(titre);
+        afficher(recherches, true, true);
+      }
+      if (!utilises.length && !recherches.length) message.textContent = 'Aucun aliment ni recherche récente.';
+    }
+
     function actualiser() {
       clearTimeout(minuterie);
       var courant = ++revision;
-      var mode = select.value;
-      var q = input.value.trim();
+      var q = input.value.trim(), terme = normaliser(q);
+      filtres.forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.filtre === mode)); });
       message.textContent = '';
       resultats.replaceChildren();
-      var terme = normaliser(q);
-      if (!/[a-z0-9]/.test(terme)) return;
       if (mode !== 'tous') {
-        afficher(profil[mode], mode === 'recherches');
+        afficherRaccourcis();
         chargerProfil();
         return;
       }
+      if (!/[a-z0-9]/.test(terme)) return;
       minuterie = setTimeout(async function () {
         try {
           var r = await api('chercher', { q: q });
@@ -321,8 +342,10 @@ function nkBm(on) { return '<svg viewBox="0 0 24 24" width="20" height="20" fill
       dialogue.remove();
       if (focusPrecedent && document.contains(focusPrecedent) && !document.activeElement?.matches('input')) focusPrecedent.focus();
     });
-    input.oninput = actualiser;
-    select.onchange = actualiser;
+    input.oninput = function () { mode = input.value.trim() ? 'tous' : (config.accueil || 'tous'); actualiser(); };
+    filtres.forEach(function (b) {
+      b.onclick = function () { mode = b.dataset.filtre; input.value = ''; actualiser(); };
+    });
     formulaire.querySelectorAll('[data-mode]').forEach(function (mode) {
       mode.onclick = function () { if (!enregistrement) changerMode(mode.dataset.mode === 'scan'); };
     });
@@ -389,10 +412,11 @@ function nkBm(on) { return '<svg viewBox="0 0 24 24" width="20" height="20" fill
       lectureProfil = api('lire').then(function (r) {
         profil.favoris = r.profil.favoris;
         profil.utilises = r.profil.utilises;
-        if (!profil.recherches.length) profil.recherches = r.profil.recherches;
+        profil.recherches = r.profil.recherches;
+        profils.set(config.api, profil);
         pret = true;
         if (dialogue.open && !liste.hidden) {
-          if (select.value === 'tous') {
+          if (mode === 'tous') {
             resultats.querySelectorAll('.nk-aliments-coeur').forEach(function (coeur) {
               var nom = coeur.previousElementSibling.textContent;
               var estFavori = profil.favoris.includes(nom);
@@ -401,14 +425,14 @@ function nkBm(on) { return '<svg viewBox="0 0 24 24" width="20" height="20" fill
               coeur.setAttribute('aria-label', (estFavori ? 'Retirer des favoris · ' : 'Ajouter aux favoris · ') + nom);
               coeur.disabled = false;
             });
-          } else afficher(profil[select.value], select.value === 'recherches');
+          } else afficherRaccourcis();
         }
       }).catch(function () {
-        if (dialogue.open && select.value !== 'tous' && normaliser(input.value) && !message.textContent) message.textContent = 'Favoris et historiques indisponibles pour le moment.';
+        if (dialogue.open && mode !== 'tous' && !message.textContent) message.textContent = 'Favoris et historiques indisponibles pour le moment.';
       }).finally(function () { lectureProfil = null; });
     }
     dialogue.showModal();
-    input.focus();
+    if (mode === 'tous') input.focus();
     actualiser();
   }
 
@@ -423,5 +447,5 @@ function nkBm(on) { return '<svg viewBox="0 0 24 24" width="20" height="20" fill
     '.nk-aliments-ligne{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;margin-bottom:6px}.nk-aliments-ligne button{padding:9px 10px;text-align:left;overflow-wrap:anywhere;min-height:44px;background:var(--card2);border:1px solid var(--line);border-radius:10px;color:var(--txt);font:inherit}' +
     '.nk-aliments-ligne .nk-aliments-coeur{min-width:44px;text-align:center;font-size:1.3em}.nk-aliments-coeur[aria-pressed=true]{color:#ff8792}.nk-aliments [data-message]:empty{display:none}';
   document.head.append(style);
-  window.NK_ALIMENTS = { ouvrir: ouvrir };
+  window.NK_ALIMENTS = { ouvrir: ouvrir, memoriserUtilise: memoriserUtilise };
 })();
