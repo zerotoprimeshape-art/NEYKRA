@@ -55,12 +55,24 @@
     compteDemarrage = TOKEN;
     var compte = TOKEN;
     demarrage.avecCode = true;
-    ['repas', 'tracking'].forEach(function (id) {
+    var priorites = ['repas', 'tracking'].map(function (id) {
       demarrage[id] = 'attente';
-      lireSuivi(id).then(function () {
+      return lireSuivi(id).then(function () {
         if (TOKEN === compte) demarrage[id] = 'pret';
       }, function () {
         if (TOKEN === compte) demarrage[id] = 'erreur';
+      });
+    });
+    function pendantAnimation() {
+      return TOKEN === compte && navigator.onLine !== false &&
+        !!document.querySelector('#nk-splash:not(.out)');
+    }
+    Promise.all(priorites).then(function () {
+      if (!pendantAnimation()) return;
+      var recettes = lireSuivi('recettes').catch(function () {});
+      if (demarrage.training === 'pret') chargerHisto().catch(function () {});
+      return recettes.then(function () {
+        if (pendantAnimation()) return lireSuivi('plan').catch(function () {});
       });
     });
   }
@@ -89,6 +101,7 @@
       /^(?:tracking_ecrire|tracking_pas_confirmer)$/.test(action) ||
       (action === 'suivi_validation' && body.type === 'tracking') ? 'tracking' : '';
     if (modifie) lecturesSuivi.delete(modifie);
+    if (action === 'recette_perso' || action === 'recette_communaute') lecturesSuivi.delete('recettes');
     var suiviBilan = body.a === 'bilan' || body.a === 'bilan_ecrire';
     var controle = (suiviBilan || delai) && typeof AbortController !== 'undefined' ? new AbortController() : null;
     var expiration = controle ? setTimeout(function () { controle.abort(); }, delai || 25000) : 0;
@@ -98,6 +111,7 @@
       .finally(function () {
         if (expiration) clearTimeout(expiration);
         if (modifie) lecturesSuivi.delete(modifie);
+        if (action === 'recette_perso' || action === 'recette_communaute') lecturesSuivi.delete('recettes');
         if (bilanLecture && bilanLecture.requete === requete) bilanLecture = null;
       });
     if (body.a === 'bilan') bilanLecture = { token: TOKEN, requete: requete };
@@ -457,7 +471,7 @@
     if (S.tab === 'organisation') return window.NK_ORGANISATION.ouvrir(v, api, esc);
     if (S.tab === 'bilan') return rendreBilan(v);
     if (S.tab === 'medias') return window.rendreMedias ? window.rendreMedias(v, api, esc) : rendreAcademie(v);
-    if (S.tab === 'plan') return window.rendrePlan ? window.rendrePlan(v, api, esc) : null;
+    if (S.tab === 'plan') return window.rendrePlan ? window.rendrePlan(v, api, esc, lireSuivi) : null;
     if (S.tab === 'repas') return window.rendreRepas ? window.rendreRepas(v, api, esc, entreeSuivi('repas', entree), TOKEN, S.etat.semaine, lireSuivi) : null;
     if (S.tab === 'tracking') return window.rendreTracking ? window.rendreTracking(v, api, esc, entreeSuivi('tracking', entree), TOKEN, S.etat.semaine, lireSuivi) : null;
     if (S.tab === 'physio') return window.rendrePhysio ? window.rendrePhysio(v, api, esc) : null;
@@ -886,7 +900,7 @@
 
   /* ---------- Historique des séries (intégré au logbook) ---------- */
   function chargerHisto() {
-    return api({ a: 'historique' }).then(function (j) { S.histo = j; LS.s('nk_histo', j); return j; });
+    return lireSuivi('historique').then(function (j) { S.histo = j; LS.s('nk_histo', j); return j; });
   }
   function numSem(t) { var m = /(\d+)/.exec(String(t)); return m ? +m[1] : 0; }
   function histoExo(ex) {

@@ -469,8 +469,8 @@
     }).catch(function () { R.charge = false; if (!R.data && actif()) relire(null, esc, api); });
   }
 
-  function chargerRecettes(api, esc) {
-    api({ a: 'recettes' }).then(function (j) { R.recettes = j.recettes || []; try { localStorage.setItem('nk_recettes', JSON.stringify(R.recettes)); } catch (e) {} if (!R.edit && !R.conf && R.recettes.length) relire(null, esc, api); }).catch(function () {});
+  function chargerRecettes(api, esc, lireSuivi) {
+    (lireSuivi ? lireSuivi('recettes') : api({ a: 'recettes' })).then(function (j) { R.recettes = j.recettes || []; try { localStorage.setItem('nk_recettes', JSON.stringify(R.recettes)); } catch (e) {} if (!R.edit && !R.conf && R.recettes.length) relire(null, esc, api); }).catch(function () {});
   }
 
   /* ---------- Photo du plat : estimation par IA, toujours corrigeable avant ajout ---------- */
@@ -666,12 +666,12 @@
       R.chargeReperes = true;
       // Les repères ne bloquent pas le chargement des repas et de leur formulaire.
       setTimeout(function () {
-        api({a:'plan'},18000).then(function (rep) {
+        (lireSuivi ? lireSuivi('plan') : api({a:'plan'},18000)).then(function (rep) {
           R.reperes = Array.isArray(rep.micro) ? rep.micro : [];
           if (!R.edit && !R.occupe) relire(v,esc,api);
         }).catch(function () {}).finally(function () { R.chargeReperes = false; });
       }, 1200);
     }
-    if (!R.recettes.length) chargerRecettes(api, esc);
+    if (!R.recettes.length) chargerRecettes(api, esc, lireSuivi);
   };
 })();
