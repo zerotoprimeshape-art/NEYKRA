@@ -63,6 +63,7 @@
     var finVoulue = false, erreurCapture = '', sauvegarde = Promise.resolve(), disqueOk = true;
     var imageSale = true, frameId = null, dernierRendu = -Infinity, prochaineInterface = 0;
     var modeFluide = false, cadenceReduite = false, debitVideo = null, surcharge = 0;
+    var pointeurSouris = null;
     var stockage = window.neykraVideoCoach;
     var px = document.createElement('canvas'), pctx = px.getContext('2d');
 
@@ -200,7 +201,8 @@
         }
       }
     }
-    function bulle() {
+    function tailleVignette() { return Math.round(Math.min(W * 0.225, H / 2)); }
+    function vignetteCamera() {
       if (!E.camOn || !camVid || camVid.readyState < 2 || !camVid.videoWidth) return;
       if (E.camPlein) {
         ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
@@ -208,14 +210,19 @@
         ctx.drawImage(camVid, (W - ww) / 2, (H - hh) / 2, ww, hh);
         return;
       }
-      var d = Math.round(W * 0.3), m = Math.round(W * 0.03), x = W - d - m, y = H - d - m;
+      var d = tailleVignette(), x = W - d;
       var s = Math.min(camVid.videoWidth, camVid.videoHeight);
+      ctx.drawImage(camVid, (camVid.videoWidth - s) / 2, (camVid.videoHeight - s) / 2, s, s, x, 0, d, d);
+    }
+    function tracerPointeurSouris() {
+      if (!pointeurSouris || E.camPlein) return;
+      var rayon = Math.max(8, Math.min(W, H) / 46);
       ctx.save();
-      ctx.beginPath(); ctx.arc(x + d / 2, y + d / 2, d / 2, 0, Math.PI * 2); ctx.clip();
-      ctx.drawImage(camVid, (camVid.videoWidth - s) / 2, (camVid.videoHeight - s) / 2, s, s, x, y, d, d);
+      ctx.beginPath();
+      ctx.arc(pointeurSouris[0], pointeurSouris[1], rayon, 0, Math.PI * 2);
+      ctx.strokeStyle = '#05152b'; ctx.lineWidth = rayon * 0.56; ctx.stroke();
+      ctx.strokeStyle = '#58baff'; ctx.lineWidth = rayon * 0.32; ctx.stroke();
       ctx.restore();
-      ctx.beginPath(); ctx.arc(x + d / 2, y + d / 2, d / 2, 0, Math.PI * 2);
-      ctx.strokeStyle = '#fff'; ctx.lineWidth = Math.max(3, W / 160); ctx.stroke();
     }
     function majCamBtn() {
       var b = $('#ed-camb'), f = $('#ed-camf'); if (!b || !f) return;
@@ -242,7 +249,8 @@
         if (E.cour && E.cour.o !== 'angle') tracer(E.cour);
         if (E.ang.p.length || (E.cour && E.cour.o === 'angle')) tracer({ o: 'angle', c: E.couleur, p: E.ang.p.concat(E.cour && E.cour.o === 'angle' ? E.cour.p : []) });
         ctx.setTransform(sx, 0, 0, sy, 0, 0);
-        bulle();
+        vignetteCamera();
+        tracerPointeurSouris();
       } catch (e) {}
     }
 
@@ -362,6 +370,18 @@
 
     /* ----- Pointeurs : un doigt ou le stylet dessine, deux doigts zooment / déplacent ----- */
     function ecran(e) { var r = c.getBoundingClientRect(); return [(e.clientX - r.left) * W / r.width, (e.clientY - r.top) * H / r.height]; }
+    function masquerPointeurSouris() {
+      if (!pointeurSouris) return;
+      pointeurSouris = null;
+      imageSale = true;
+    }
+    function suivrePointeurSouris(e, position) {
+      if (e.pointerType !== 'mouse') { masquerPointeurSouris(); return; }
+      var x = position[0], y = position[1];
+      if (!(x >= 0 && x < W && y >= 0 && y < H)) { masquerPointeurSouris(); return; }
+      pointeurSouris = position;
+      imageSale = true;
+    }
     function monde(s) { var v = E.vue; return [(s[0] - v.x) / v.k, (s[1] - v.y) / v.k]; }
     function borner() {
       var v = E.vue;
@@ -382,9 +402,11 @@
     }
     c.addEventListener('pointerdown', function (e) {
       if (E.blob) return;
-      if (E.rec && E.camOn && camVid) {
-        var s0 = ecran(e), dd = W * 0.3, mm = W * 0.03;
-        if (E.camPlein || Math.hypot(s0[0] - (W - dd - mm + dd / 2), s0[1] - (H - dd - mm + dd / 2)) <= dd / 2 * 1.15) {
+      var s = ecran(e);
+      suivrePointeurSouris(e, s);
+      if (E.rec && E.camOn && camVid && camVid.readyState >= 2 && camVid.videoWidth) {
+        var d = tailleVignette();
+        if (E.camPlein || (s[0] >= W - d && s[1] < d)) {
           e.preventDefault(); E.camPlein = !E.camPlein; majCamBtn(); try { if (window.NK_SON) window.NK_SON.jouer('clic'); } catch (x) {} return;
         }
       }
@@ -392,7 +414,6 @@
       if (e.pointerType === 'pen') E.penVu = true;
       e.preventDefault();
       try { c.setPointerCapture(e.pointerId); } catch (x) {}
-      var s = ecran(e);
       E.pts[e.pointerId] = { s: s, t: e.pointerType };
       if (e.pointerType === 'touch' && touches().length >= 2) { E.cour = null; E.geste = debutGeste(); return; }
       if (e.pointerType === 'touch' && E.penVu) return;
@@ -403,9 +424,11 @@
       E.cour = { o: E.outil, c: E.couleur, s: E.sens, p: [monde(s)], id: e.pointerId };
     });
     c.addEventListener('pointermove', function (e) {
+      var s = ecran(e);
+      suivrePointeurSouris(e, s);
       var q0 = E.pts[e.pointerId]; if (!q0) return;
       e.preventDefault();
-      q0.s = ecran(e);
+      q0.s = s;
       imageSale = true;
       if (E.geste) { majGeste(); return; }
       /* Outil « Main » : un doigt déplace l'image zoomée. */
@@ -434,6 +457,8 @@
     }
     function relache(e) {
       imageSale = true;
+      if (e.type === 'pointercancel') masquerPointeurSouris();
+      else if (e.pointerType === 'mouse') suivrePointeurSouris(e, ecran(e));
       if (E.tapT && E.tapT.id === e.pointerId) { var qT = ecran(e), tT = E.tapT; E.tapT = null; if (e.type === 'pointerup' && dist(qT, tT.s) < 14) { var tx = window.prompt('Texte à écrire sur la vidéo :', ''); if (tx && tx.trim()) E.traits.push({ o: 'texte', c: E.couleur, p: [monde(tT.s)], t: tx.trim().slice(0, 40) }); } }
       if (E.tap && E.tap.id === e.pointerId) { var q9 = ecran(e); if (dist(q9, E.tap.s) < 14 && e.type === 'pointerup') { if (vd.paused) vd.play().catch(function () {}); else vd.pause(); } E.tap = null; }
       delete E.pts[e.pointerId];
@@ -442,6 +467,7 @@
     }
     c.addEventListener('pointerup', relache);
     c.addEventListener('pointercancel', relache);
+    c.addEventListener('pointerleave', masquerPointeurSouris);
     c.addEventListener('contextmenu', function (e) { e.preventDefault(); });
     c.addEventListener('gesturestart', function (e) { e.preventDefault(); });
     c.addEventListener('wheel', function (e) {
