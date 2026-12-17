@@ -157,7 +157,7 @@
       var actif = !R.moyenne && i === R.jour, auj = i === aujourdhui(d.jours);
       var st = (actif ? 'background:var(--btn);color:#fff;' : '') + (auj ? 'border:2px solid #0770F9;box-shadow:0 0 0 2px rgba(7,112,249,.28),0 0 14px rgba(7,112,249,.45);font-weight:800;font-size:1.18em;' + (actif ? '' : 'color:#4d9bff;background:rgba(7,112,249,.14);') : '');
       return '<button data-j="' + i + '" type="button" class="s" aria-pressed="'+actif+'"' + (auj ? ' aria-current="date"' : '') + (st ? ' style="' + st + '"' : '') + '>' +
-        esc(nomCourt(j.nom)) + (d.validations?.[i] ? '<span class="rp-validee" aria-label="Journée validée">✓</span>' : '') + '</button>';
+        esc(nomCourt(j.nom)) + (d.validations?.[i] ? '<span class="nk-jour-valide" aria-label="Journée validée">✓</span>' : '') + '</button>';
     }).join('') + '<button id="rp-moyenne" type="button" class="s" aria-pressed="'+!!R.moyenne+'" aria-label="Moyenne de la semaine"'+
       (R.moyenne?' style="background:var(--btn);color:#fff"':'')+'>MOY</button></div>';
     var nutrition = window.NK_NUTRITION, reperes = R.reperes, moy = Array.isArray(d.micro) && d.micro.length ? d.micro : null;
