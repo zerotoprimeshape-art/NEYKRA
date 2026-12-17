@@ -124,21 +124,23 @@
     '#vue[data-tab=tracking] .tk-l input:not([type=checkbox]),#vue[data-tab=tracking] .tk-l select{width:46%!important;max-width:170px;flex:none;height:34px!important;min-height:34px!important;padding-top:0!important;padding-bottom:0!important;font-size:13.5px!important}',
     '#vue[data-tab=tracking] .tk-l input[type=number]{width:92px!important}',
     '#vue[data-tab=tracking] .tk-l input[type=checkbox]{width:22px!important;height:22px!important;flex:none}',
-    '#vue[data-tab=tracking] .tk-l:has(input[type=text]){flex-wrap:wrap}',
+    '#vue[data-tab=tracking] .tk-l{flex-wrap:wrap!important}',
+    '#vue[data-tab=tracking] .tk-l:not(.ro)>:not(.tk-n):not(input):not(select):not(label){flex:1 0 100%;order:5;font-size:11.5px;margin:0;color:#8a93a3}',
+    '#vue[data-tab=tracking] .tk-l .tk-n{min-width:38%}',
     '#vue[data-tab=tracking] .tk-l input[type=text]{width:100%!important;max-width:none}',
     '#vue[data-tab=tracking] .tk-l[data-ligne=AW]{flex-wrap:wrap}',
     '#vue[data-tab=tracking] .tk-l[data-ligne=AW]>div{flex-wrap:nowrap!important;gap:3px!important;width:100%;justify-content:space-between}',
     '#vue[data-tab=tracking] .tk-l[data-ligne=AW] input{width:22px!important;height:22px!important;min-height:0!important}',
     /* Progression */
-    '#vue[data-tab=roadmap] .rm-box{padding:8px 12px!important;margin:0 0 6px!important}',
-    '#vue[data-tab=roadmap] .rm-box h2{font-size:14px!important;margin:0 0 4px!important}',
-    '#vue[data-tab=roadmap] .rm-grid,#vue[data-tab=roadmap] .rm-poids{gap:6px!important}',
-    '#vue[data-tab=roadmap] .rm-c,#vue[data-tab=roadmap] .rm-macro{padding:5px 8px!important}',
-    '#vue[data-tab=roadmap] .card{padding:10px 12px!important;margin:0 0 8px!important}',
-    '#vue[data-tab=roadmap] .card h2{font-size:15px!important;margin:0 0 6px!important}',
-    '#vue[data-tab=roadmap] .ph-up{border:1.5px dashed var(--pc,#ec4899)!important}',
+    '#vue:is([data-tab=roadmap],[data-tab=photos],[data-tab=bilan]) .rm-box{padding:8px 12px!important;margin:0 0 6px!important}',
+    '#vue:is([data-tab=roadmap],[data-tab=photos],[data-tab=bilan]) .rm-box h2{font-size:14px!important;margin:0 0 4px!important}',
+    '#vue:is([data-tab=roadmap],[data-tab=photos],[data-tab=bilan]) .rm-grid,#vue:is([data-tab=roadmap],[data-tab=photos],[data-tab=bilan]) .rm-poids{gap:6px!important}',
+    '#vue:is([data-tab=roadmap],[data-tab=photos],[data-tab=bilan]) .rm-c,#vue:is([data-tab=roadmap],[data-tab=photos],[data-tab=bilan]) .rm-macro{padding:5px 8px!important}',
+    '#vue:is([data-tab=roadmap],[data-tab=photos],[data-tab=bilan]) .card{padding:10px 12px!important;margin:0 0 8px!important}',
+    '#vue:is([data-tab=roadmap],[data-tab=photos],[data-tab=bilan]) .card h2{font-size:15px!important;margin:0 0 6px!important}',
+    '#vue:is([data-tab=roadmap],[data-tab=photos],[data-tab=bilan]) .ph-up{border:1.5px dashed var(--pc,#ec4899)!important}',
     '#ph-s0 input,#ph-s0 select{height:34px!important;min-height:34px!important;font-size:13.5px!important}',
-    '#vue[data-tab=roadmap] .bilan-question{padding:8px 12px!important;margin:0 0 6px!important}',
+    '#vue:is([data-tab=roadmap],[data-tab=photos],[data-tab=bilan]) .bilan-question{padding:8px 12px!important;margin:0 0 6px!important}',
     '.bl-t{display:flex;align-items:center;gap:10px;margin:4px 0 6px;flex-wrap:nowrap}',
     '.bl-t h1{font-size:17px!important;margin:0!important;white-space:nowrap}',
     '.bl-t .bilan-etat{margin:0!important;padding:3px 10px!important;font-size:11.5px!important;white-space:nowrap}',
@@ -178,7 +180,7 @@
       }
     }
   }
-  function plan_() { if (!plan) { plan = true; requestAnimationFrame(fix); } }
+  function plan_() { if (!plan) { plan = true; setTimeout(fix, 40); } }
   function lance() {
     var v = document.getElementById('vue');
     if (!v) { setTimeout(lance, 400); return; }
