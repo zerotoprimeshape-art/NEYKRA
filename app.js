@@ -245,6 +245,10 @@
       if (bouton) bouton.onclick = function () { charger(false); };
       return;
     }
+    var reprise = seanceAReprendre(), seance = reprise?.s ?? S.s ?? +S.etat.seances[0]?.i;
+    var donneesSeance = S.cache.donnees[seance];
+    var exercice = donneesSeance?.exos[reprise?.e ?? (seance === S.s ? S.e : 0)] || donneesSeance?.exos[0];
+    prechargerIllustration('aujourdhui', donneesSeance, seance, exercice, 1200);
     window.NK_AUJOURDHUI.ouvrir(v, function (req) { return api(req, 18000); }, esc, {
       suivi: function () { var bs = etatSeances(); return { semaine: S.etat.semaine, seance: seanceAReprendre(), restantes: bs.total ? bs.restantes : null, total: bs.total }; },
       actualiser: function () { S.derniereMaj = 0; charger(false); },
@@ -441,25 +445,40 @@
     });
   }
 
-  var illustrationsExercice = new Map();
-
-  function afficherIllustrationExercice(v, ex) {
-    var image = v.querySelector('#illustration-exercice');
-    var cle = [S.data.semaine, S.s, ex.e, ex.nom].join('|');
+  var illustrationsExercice = new Map(), attenteIllustration, illustrationAnticipee = false;
+  function illustrationPour(d, seance, ex) {
+    var cle = JSON.stringify([TOKEN, d.semaine, seance, ex.e, ex.nom]);
     var chargement = illustrationsExercice.get(cle);
     if (!chargement) {
-      chargement = api({ a: 'illustration_exercice', s: S.s, e: ex.e }).catch(function () {
-        illustrationsExercice.delete(cle);
-        return null;
+      chargement = api({ a: 'illustration_exercice', s: seance, e: ex.e }, 25000).then(function (rep) {
+        return /^data:image\/(?:png|jpeg|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(rep.image) ? rep.image : '';
+      }).catch(function () {
+        if (illustrationsExercice.get(cle) === chargement) illustrationsExercice.delete(cle);
+        return '';
       });
-      if (illustrationsExercice.size >= 16) illustrationsExercice.delete(illustrationsExercice.keys().next().value);
-      illustrationsExercice.set(cle, chargement);
-    }
-    chargement.then(function (reponse) {
-      if (!image.isConnected || !reponse ||
-          !/^data:image\/(?:png|jpeg|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(reponse.image)) return;
+      if (illustrationsExercice.size >= 24) illustrationsExercice.delete(illustrationsExercice.keys().next().value);
+    } else illustrationsExercice.delete(cle);
+    illustrationsExercice.set(cle, chargement);
+    return chargement;
+  }
+
+  function prechargerIllustration(onglet, d, seance, ex, delai) {
+    clearTimeout(attenteIllustration);
+    if (!d || !ex || navigator.connection?.saveData) return;
+    var token = TOKEN;
+    attenteIllustration = setTimeout(function () {
+      if (document.hidden || S.tab !== onglet || TOKEN !== token || S.cache?.donnees[seance] !== d || illustrationAnticipee) return;
+      illustrationAnticipee = true;
+      illustrationPour(d, seance, ex).finally(function () { illustrationAnticipee = false; });
+    }, delai);
+  }
+
+  function afficherIllustration(image, d, seance, ex) {
+    illustrationPour(d, seance, ex).then(function (source) {
+      if (!image.isConnected || !source) return;
       image.onload = function () { image.hidden = false; };
-      image.src = reponse.image;
+      image.src = source;
+      if (image.complete && image.naturalWidth) image.hidden = false;
     });
   }
 
@@ -555,16 +574,6 @@
     if (l.length > 1) h += '<small class="mus-leg">1 = muscle principal · 2 à 5 = muscles sollicités ensuite</small>';
     return h;
   }
-  function illustrationPour(ex) {
-    var cle = [S.data.semaine, S.s, ex.e, ex.nom].join('|');
-    var ch = illustrationsExercice.get(cle);
-    if (!ch) {
-      ch = api({ a: 'illustration_exercice', s: S.s, e: ex.e }).catch(function () { illustrationsExercice.delete(cle); return null; });
-      if (illustrationsExercice.size >= 16) illustrationsExercice.delete(illustrationsExercice.keys().next().value);
-      illustrationsExercice.set(cle, ch);
-    }
-    return ch;
-  }
   function ouvrirVueSeance() {
     var D = S.data; if (!D || !D.exos || !D.exos.length) return;
     var vieux = document.getElementById('nk-vs'); if (vieux) vieux.remove();
@@ -582,10 +591,7 @@
     [].forEach.call(r.querySelectorAll('.vs-e'), function (bt) {
       var i = +bt.dataset.vi, ex = D.exos[i], im = bt.querySelector('img');
       bt.onclick = function () { fermer(); if (i === S.e) return; S.e = i; LS.s('nk_e', S.e); S.vid = -1; rendre(); scrollTo(0, 0); };
-      illustrationPour(ex).then(function (rep) {
-        if (!im.isConnected || !rep || !/^data:image\/(?:png|jpeg|webp|gif);base64,[A-Za-z0-9+\/=]+$/.test(rep.image)) return;
-        im.onload = function () { im.hidden = false; }; im.src = rep.image;
-      });
+      afficherIllustration(im, D, S.s, ex);
     });
   }
   document.addEventListener('click', function (e) { var b = e.target && e.target.closest ? e.target.closest('#vue-seance') : null; if (b) ouvrirVueSeance(); });
@@ -594,7 +600,7 @@
     if (!ex) return rendreChoix(v);
     var cleFiche = [D.semaine, S.s, ex.e].join('|');
     var memeFiche = v.dataset.logFiche === cleFiche;
-    var ouvertes = new Set(memeFiche ? Array.from(v.querySelectorAll('details.sr[open]'), function (serie) { return serie.dataset.sr; }) : []);
+    var ouvertes = new Set(memeFiche ? Array.from(v.querySelectorAll('details[data-sr][open]'), function (serie) { return serie.dataset.sr; }) : []);
     var remarques = memeFiche && !!v.querySelector('#log-remarques[open]');
     v.dataset.logFiche = cleFiche;
     var h = '<div class="row log-seance-ligne"><label class="log-choix grow"><select id="log-seance" aria-label="Séance" style="' + styleSel(S.s) + '">' +
@@ -627,17 +633,18 @@
         '<div class="info">Objectif <b>' + esc(x.cible || '—') + '</b> · <b class="rir">' + esc(x.rir || '') + '</b> · repos ' + esc(x.repos || '—') + (x.indic ? '<br>' + esc(x.indic) : '') + '<div class="lib" data-hs="' + n + '"></div></div></div>' +
         '<button class="p" style="width:100%" data-ok="' + n + '">' + (fait(x) ? 'Série enregistrée · relancer le repos' : 'Série terminée') + '</button><button class="s" style="width:100%;margin-top:8px" data-film="' + n + '">Envoyer une vidéo à mon coach</button></details>';
     });
-    h += '<details id="hx"><summary>Historique de cet exercice</summary><div id="hx-b" style="padding:4px 0"></div></details>';
-    h += '<details class="card log-remarques" id="log-remarques"' + (remarques ? ' open' : '') + '><summary>Tes remarques sur cet exercice</summary>' +
+    h += '<details class="card sr" id="log-remarques"' + (remarques ? ' open' : '') + '><summary>Tes remarques sur cet exercice</summary>' +
       '<label class="f"><textarea id="rem" aria-label="Tes remarques sur cet exercice" placeholder="Ex. sensibilité, prise, réglage…">' +
       esc(ex.remarque) + '</textarea></label></details>';
+    h += '<details id="hx"><summary>Historique de cet exercice</summary><div id="hx-b" style="padding:4px 0"></div></details>';
     h += '<div class="nav"><button class="s" id="prec"' + (S.e === 0 ? ' disabled' : '') + '>← Précédent</button><button class="p" id="suiv">' + (S.e >= D.exos.length - 1 ? 'Terminer' : 'Suivant →') + '</button></div>';
     v.innerHTML = h;
 
     remplirHisto(v, ex);
     connecterEchauffement(v);
     v.querySelectorAll('[data-cr]').forEach(function (b) { b.onclick = function () { chrono(b.dataset.cr + 's'); }; });
-    afficherIllustrationExercice(v, ex);
+    afficherIllustration(v.querySelector('#illustration-exercice'), D, S.s, ex);
+    prechargerIllustration('logbook', D, S.s, D.exos[S.e + 1], 450);
     afficherCorrection(v, ex);
     $('#log-seance').onchange = function () { choisirSeance(+this.value); scrollTo(0, 0); };
     $('#log-exercice').onchange = function () {
