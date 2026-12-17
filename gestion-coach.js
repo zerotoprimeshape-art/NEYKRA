@@ -151,10 +151,73 @@
     return liste.map(function (item) { return '<option value="' + esc(item[0]) + '"' + (item[0] === valeur ? ' selected' : '') + '>' + esc(item[1]) + '</option>'; }).join('');
   }
 
+  function tableauAnnuel(clients, esc) {
+    if (revision === undefined) return '';
+    const annee = '2027';
+    const mois = ['Janvier','Février','Mars','Avril','Mai','Juin','Juillet','Août','Septembre','Octobre','Novembre','Décembre'];
+    const indexMois = date => typeof date === 'string' && /^2027-(0[1-9]|1[0-2])-\d{2}$/.test(date) ? Number(date.slice(5,7))-1 : -1;
+    const lignes = new Map();
+    function ligne(id, nom, ref) {
+      if (!lignes.has(id)) lignes.set(id, { nom, ref, mois:mois.map(() => ({recus:[], reste:0})), credit:0 });
+      return lignes.get(id);
+    }
+    const clientsParRef = new Map(clients.map(c => [c.ref,c.nom]));
+    function client(ref) { return ligne('client:'+ref, clientsParRef.get(ref) || 'Ancien client', clientsParRef.has(ref) ? ref : ''); }
+    function recu(l, date, montant) {
+      const m = indexMois(date);
+      if (m >= 0) l.mois[m].recus.push({date,montant});
+    }
+    function attendu(l, date, montant) {
+      const m = indexMois(date);
+      if (m >= 0) l.mois[m].reste += montant;
+    }
+    clients.forEach(c => client(c.ref));
+    etat.dossiers.forEach(d => {
+      const l = d.ref ? client(d.ref) : ligne('dossier:'+d.id, nom(d), '');
+      if (l.nom === 'Ancien client') l.nom = nom(d);
+      Object.entries(d.paye || {}).forEach(([date,p]) => recu(l,p.date || date,p.montant ?? d.montant));
+      echeances(d,annee+'-12-31').forEach(date => {
+        if (!d.paye?.[date]) attendu(l,date,d.montant);
+      });
+    });
+    const presentiel = presentielV2();
+    const usages = new Map();
+    presentiel.seances.forEach(s => {
+      const l = client(s.ref);
+      if (s.paiement === 'direct') recu(l,s.encaisse || s.date,s.prix);
+      if (s.paiement === 'credit') usages.set(s.avance,(usages.get(s.avance) || 0)+1);
+      if (!s.paiement) attendu(l,s.date,s.prix);
+    });
+    presentiel.avances.forEach(a => {
+      const l = client(a.ref);
+      recu(l,a.date,a.montant);
+      l.credit += Math.max(0,a.montant-(usages.get(a.id) || 0)*a.tarif);
+    });
+    const total = m => m.recus.reduce((n,r) => n+r.montant,0);
+    const chiffres = [...lignes.values()].flatMap(l => l.mois);
+    const col = cell => {
+      const montant = total(cell);
+      const dates = cell.recus.map(r => dateFr(r.date).slice(0,5)).sort((a,b) => a.localeCompare(b, 'fr', {numeric:true}));
+      return '<td>'+(cell.recus.length ? '<strong class="paie-recu">✓ '+euros(montant)+'</strong><small>Reçu · '+esc([...new Set(dates)].join(', '))+'</small>' : '')+
+        (cell.reste ? '<small class="paie-reste">'+euros(cell.reste)+' à recevoir</small>' : '')+(!cell.recus.length && !cell.reste ? '—' : '')+'</td>';
+    };
+    return '<section class="card paie-annuelle"><dl class="ad-chiffres"><div><dt>Encaissé en 2027</dt><dd>'+euros(chiffres.reduce((n,m)=>n+total(m),0))+
+      '</dd></div><div><dt>À recevoir sur les échéances et séances de 2027</dt><dd>'+euros(chiffres.reduce((n,m)=>n+m.reste,0))+'</dd></div></dl>'+
+      (lignes.size ? '<div class="paie-defilement" tabindex="0" role="region" aria-label="Tableau des paiements 2027"><table><caption class="paie-legende">Paiements reçus par mois d’encaissement · Crédit disponible à ce jour</caption><thead><tr><th scope="col">Client</th><th scope="col">Actions présentiel</th><th scope="col">Encaissé 2027</th>'+
+        mois.map(m=>'<th scope="col">'+m+'</th>').join('')+'</tr></thead><tbody>'+
+        [...lignes.values()].sort((a,b)=>a.nom.localeCompare(b.nom,'fr')).map(l =>
+          '<tr><th scope="row">'+esc(l.nom)+'</th><td><small>Crédit · '+euros(l.credit)+'</small>'+
+            (l.ref ? '<div class="paie-actions"><button type="button" class="s" data-paie-action="avance" data-ref="'+esc(l.ref)+'">Ajouter un crédit</button>'+
+              '<button type="button" class="s" data-paie-action="seance" data-ref="'+esc(l.ref)+'">Cocher une séance</button></div>' : '')+
+            '</td><td><strong>'+euros(l.mois.reduce((n,m)=>n+total(m),0))+'</strong></td>'+l.mois.map(col).join('')+'</tr>'
+        ).join('')+'</tbody></table></div>' : '<p class="lib">Aucun suivi financier.</p>')+'</section>';
+  }
+
   function paiements(clients, esc) {
     var aujourd = dateLocale();
-    var h = titre('Paiements') + '<div data-g-erreur class="lib" role="status">' + esc(erreur) + '</div>';
-    h += '<section class="card ad" data-admin-finance></section>';
+    var h = titre('Paiements 2027') + '<div data-g-erreur class="lib" role="status">' + esc(erreur) + '</div>';
+    h += tableauAnnuel(clients, esc);
+    h += '<details class="card ad" data-admin-finance><summary>Séances et crédits · Historique</summary></details>';
     h += '<details class="card"><summary>Ajouter un suivi</summary><form data-g-form="dossier">' +
       '<label>Associer une fiche client<select name="ref">' + options([['', 'Saisie manuelle']].concat(clients.map(function (x) { return [x.ref, x.nom]; })), '', esc) + '</select></label>' +
       '<label>Prénom<input name="prenom" required maxlength="80"></label><label>Nom<input name="nom" maxlength="80"></label>' +
@@ -355,3 +418,4 @@
   function encaisseHistorique(){return etat.dossiers.reduce((a,d)=>a+Object.values(d.paye||{}).reduce((n,p)=>n+(Number(p.montant)||0),0),0); }
   window.neykraGestionCoach = { presentiel:presentielV2, modifierPresentiel:modifierPresentiel, encaisseHistorique:encaisseHistorique, connecter: connecter, entrainement: entrainement, paiements: paiements, messages: messages, questionnaire: questionnaire, lier: lier, nbRappels: function () { return rappels(dateLocale()).length; } };
 }());
+
