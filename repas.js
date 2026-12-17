@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   var CLE = 'nk_repas', CLE_J = 'nk_repas_jour';
-  var R = { data: null, jour: null, charge: false, edit: null, occupe: false, recettes: [], conf: null, envoi: null, brouillon: null, version: 0 };
+  var R = { data: null, jour: null, charge: false, edit: null, occupe: false, recettes: [], conf: null, envoi: null, brouillon: null, confirme: null, version: 0 };
   try { R.recettes = JSON.parse(localStorage.getItem('nk_recettes') || '[]') || []; } catch (e) {}
   try { R.data = JSON.parse(localStorage.getItem(CLE) || 'null'); } catch (e) {}
 
@@ -13,6 +13,10 @@
     '.rp-conf{margin:10px 0;padding:12px;background:var(--card2);border:1px solid var(--acc);border-radius:12px;line-height:1.4}' +
     '.rp-jours{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:4px;margin:12px 0}.rp-jours button.s{min-height:44px;min-width:0;padding:0 1px;overflow:hidden;white-space:nowrap;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;font-size:clamp(9px,2.7vw,12px)!important;font-weight:700;letter-spacing:0}' +
     '.rp-ligne{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;box-sizing:border-box;min-height:52px;padding:10px 0;background:none;border:0;border-bottom:1px solid var(--line);color:var(--txt);text-align:left;font:600 16px var(--font)}' +
+    '.rp-sync-ligne{display:inline-flex;align-items:center;gap:7px}.rp-sync-point{width:7px;height:7px;border-radius:50%;background:var(--acc2);animation:rp-sync-pulse .58s ease-in-out 2}' +
+    '.rp-sync-valide{display:inline-block;margin-left:6px;color:var(--acc2);animation:rp-sync-apparition .18s ease-out}' +
+    '@keyframes rp-sync-pulse{50%{opacity:.42;transform:scale(.7)}}@keyframes rp-sync-apparition{from{opacity:0;transform:translateY(3px)}}' +
+    '@media(prefers-reduced-motion:reduce){.rp-sync-point,.rp-sync-valide{animation:none}}' +
     '.rp-ajout{display:block;width:100%;min-height:48px;margin-top:8px;background:none;border:1px dashed var(--line);border-radius:12px;color:var(--acc2);font:700 15px var(--font)}' +
     '.rp-fond{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:20;display:flex;align-items:flex-end}' +
     '.rp-feuille{box-sizing:border-box;width:100%;max-height:90vh;overflow:auto;background:var(--card);border-radius:18px 18px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom))}' +
@@ -67,13 +71,16 @@
     if (window.NK_NUTRITION) h += window.NK_NUTRITION.macros(esc, s.macros);
     h += s.items.map(function (it) {
       var unite = '';
-      var corps = '<span>' + esc(it.a) + (it.note ? '<br><span class="lib">' + esc(it.note) + '</span>' : '') + '</span>' +
+      var confirme = R.confirme;
+      var coche = !lecture && confirme && confirme.sem === R.data.semaine && confirme.j === R.jour &&
+        confirme.m === s.m && confirme.n === it.n ? '<span id="rp-sync-valide" class="rp-sync-valide" role="img" aria-label="Enregistré">✓</span>' : '';
+      var corps = '<span>' + esc(it.a) + coche + (it.note ? '<br><span class="lib">' + esc(it.note) + '</span>' : '') + '</span>' +
         '<span style="text-align:right;max-width:52%">' + esc(it.qa || it.q) + unite + window.NK_NUTRITION.aliment(esc,it) + '</span>';
       return lecture ? '<div class="rp-ligne">' + corps + '</div>' : '<button class="rp-ligne" data-m="' + s.m + '" data-n="' + it.n + '"' + bloque + '>' + corps + '</button>';
     }).join('');
 
     if (envoi) h += '<div class="rp-ligne" role="status"><span>' + esc(envoi.edit.aliment) +
-      '<br><span class="lib">Enregistrement…</span></span><span>' + esc(envoi.edit.q) + '</span></div>';
+      '<br><span class="lib rp-sync-ligne"><span class="rp-sync-point" aria-hidden="true"></span>Enregistrement…</span></span><span>' + esc(envoi.edit.q) + '</span></div>';
     if (!lecture && R.brouillon && R.brouillon.sem === R.data.semaine && R.brouillon.j === R.jour && R.brouillon.m === s.m) {
       h += '<button class="s" data-reprendre' + bloque + '>Reprendre la saisie</button>';
     }
@@ -281,6 +288,16 @@
       if (suite && sec && sec.libre >= 0 && actif() && R.jour === e.j && !R.moyenne) {
         R.edit = { j: e.j, m: e.m, n: sec.libre, label: e.label, existe: false, aliment: '', q: '', note: '' };
         toast('Aliment enregistré · ajoute le suivant');
+      } else if (ajout && !R.moyenne && R.jour === e.j && actif() && sec &&
+          sec.items.some(function (it) { return it.n === e.n; })) {
+        var confirmation = { sem: sem, j: e.j, m: e.m, n: e.n };
+        R.confirme = confirmation;
+        setTimeout(function () {
+          if (R.confirme !== confirmation) return;
+          R.confirme = null;
+          var coche = document.getElementById('rp-sync-valide');
+          if (coche) coche.remove();
+        }, 1400);
       } else toast(aliment ? 'Aliment enregistré' : 'Aliment supprimé');
       relire(v, esc, api);
     }).catch(function (er) {
