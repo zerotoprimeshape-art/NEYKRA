@@ -423,10 +423,10 @@
     Object.values(T.pend).forEach(function (p) { envoyerSaisie(p, esc, api); });
   }
 
-  function charger(esc, api, force) {
+  function charger(esc, api, force, lireSuivi) {
     if (T.charge) return;
     T.charge = true;
-    api({ a: 'tracking' }).then(function (j) {
+    (lireSuivi && !force ? lireSuivi('tracking') : api({ a: 'tracking' })).then(function (j) {
       T.charge = false; T.vu = Date.now();
       var ae = document.activeElement, saisie = ae && /INPUT|SELECT|TEXTAREA/.test(ae.tagName) && ae.closest && ae.closest('#vue');
       var avant = JSON.stringify(T.data);
@@ -449,7 +449,7 @@
   }, 30000);
 
   window.etatJourTracking = etatJourTracking;
-  window.rendreTracking = function (v, api, esc, entree, scope, semaine) {
+  window.rendreTracking = function (v, api, esc, entree, scope, semaine, lireSuivi) {
     window.__nkApi = api; T.esc = esc; T.api = api;
     semaine = numeroSemaine(semaine);
     if (T.scope !== scope || T.semaine !== semaine) {
@@ -463,12 +463,12 @@
       if (!T.pend || typeof T.pend !== 'object' || Array.isArray(T.pend)) T.pend = {};
       Object.values(T.pend).forEach(function (p) { p.envoi = false; p.echec = true; });
     }
-    if (entree && (!Object.keys(T.pend).length || numeroSemaine(T.data?.sem) !== semaine)) T.data = entree.donnees;
+    if (entree?.donnees && (!Object.keys(T.pend).length || numeroSemaine(T.data?.sem) !== semaine)) T.data = entree.donnees;
     if (numeroSemaine(T.data?.sem) === semaine) T.data.jours.forEach(function (_, index) { restaurerJour(index); });
     reessayer(esc, api);
-    if (entree) T.j = entree.j;
+    if (Number.isInteger(entree?.j)) T.j = entree.j;
     else if (T.data && T.data.jours) T.j = aujourdhui(T.data.jours); else T.j = null;
-    charger(esc, api, false);
+    charger(esc, api, false, lireSuivi);
     dessiner(v, esc, api);
   };
 })();

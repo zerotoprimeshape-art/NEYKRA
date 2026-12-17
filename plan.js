@@ -146,10 +146,10 @@
   }
 
   var suiviPlan = null;
-  function chargerPlan(api, esc) {
+  function chargerPlan(api, esc, lireSuivi) {
     if (P.charge) return;
     P.charge = true;
-    api({ a: 'plan' }).then(function (j) {
+    (lireSuivi ? lireSuivi('plan') : api({ a: 'plan' })).then(function (j) {
       var avant = JSON.stringify(P.data);
       P.data = j; P.charge = false;
       try { localStorage.setItem(CLE, JSON.stringify(j)); } catch (e) {}
@@ -167,9 +167,9 @@
       chargerPlan(suiviPlan.api, suiviPlan.esc);
     }
   }
-  window.rendrePlan = function (v, api, esc) {
+  window.rendrePlan = function (v, api, esc, lireSuivi) {
     suiviPlan = {api:api, esc:esc};
-    chargerPlan(api, esc);
+    chargerPlan(api, esc, lireSuivi);
     dessiner(v, esc, api);
     if (P.mode === 'supp') chargerSupp(esc, api);
   };

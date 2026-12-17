@@ -455,11 +455,11 @@
     });
   }
 
-  function charger(esc, api, force) {
+  function charger(esc, api, force, lireSuivi) {
     if ((R.occupe && numeroSemaine(R.data?.semaine) === R.semaine) || R.charge) return;
     var version = R.version;
     R.charge = true;
-    api({ a: 'repas' }).then(function (j) {
+    (lireSuivi && !force ? lireSuivi('repas') : api({ a: 'repas' })).then(function (j) {
       R.charge = false;
       if (version !== R.version || (R.edit && !force)) return;
       var avant = JSON.stringify(R.data);
@@ -469,8 +469,8 @@
     }).catch(function () { R.charge = false; if (!R.data && actif()) relire(null, esc, api); });
   }
 
-  function chargerRecettes(api, esc) {
-    api({ a: 'recettes' }).then(function (j) { R.recettes = j.recettes || []; try { localStorage.setItem('nk_recettes', JSON.stringify(R.recettes)); } catch (e) {} if (!R.edit && !R.conf && R.recettes.length) relire(null, esc, api); }).catch(function () {});
+  function chargerRecettes(api, esc, lireSuivi) {
+    (lireSuivi ? lireSuivi('recettes') : api({ a: 'recettes' })).then(function (j) { R.recettes = j.recettes || []; try { localStorage.setItem('nk_recettes', JSON.stringify(R.recettes)); } catch (e) {} if (!R.edit && !R.conf && R.recettes.length) relire(null, esc, api); }).catch(function () {});
   }
 
   /* ---------- Photo du plat : estimation par IA, toujours corrigeable avant ajout ---------- */
@@ -636,7 +636,7 @@
     }, { passive: true });
   })();
 
-  window.rendreRepas = function (v, api, esc, entree, scope, semaine) {
+  window.rendreRepas = function (v, api, esc, entree, scope, semaine, lireSuivi) {
     window.__nkApi = api;
     semaine = numeroSemaine(semaine);
     R.api = api; R.esc = esc; R.conf = null;
@@ -656,22 +656,22 @@
     }
     if (entree) {
       R.moyenne = false;
-      if (!R.file.length || numeroSemaine(R.data?.semaine) !== semaine) R.data = entree.donnees;
-      R.jour = entree.j;
+      if (entree.donnees && (!R.file.length || numeroSemaine(R.data?.semaine) !== semaine)) R.data = entree.donnees;
+      if (Number.isInteger(entree.j)) R.jour = entree.j;
     }
     reprendreFile(esc, api);
-    charger(esc, api, false);
+    charger(esc, api, false, lireSuivi);
     dessiner(v, esc, api);
     if (!R.reperes && !R.chargeReperes) {
       R.chargeReperes = true;
       // Les repères ne bloquent pas le chargement des repas et de leur formulaire.
       setTimeout(function () {
-        api({a:'plan'},18000).then(function (rep) {
+        (lireSuivi ? lireSuivi('plan') : api({a:'plan'},18000)).then(function (rep) {
           R.reperes = Array.isArray(rep.micro) ? rep.micro : [];
           if (!R.edit && !R.occupe) relire(v,esc,api);
         }).catch(function () {}).finally(function () { R.chargeReperes = false; });
       }, 1200);
     }
-    if (!R.recettes.length) chargerRecettes(api, esc);
+    if (!R.recettes.length) chargerRecettes(api, esc, lireSuivi);
   };
 })();
