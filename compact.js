@@ -79,3 +79,111 @@
   }
   setInterval(placer, 700); addEventListener('resize', placer); placer();
 })();
+
+/* cmp2 — Repas, Plan, Tracking, Progression, Messages, Accueil compacts + correctifs séries */
+(function () {
+  'use strict';
+  var css = [
+    '.sr .f input{height:46px!important;min-height:46px!important;padding-top:17px!important;padding-bottom:2px!important}',
+    '.sr:not([open]){padding:0 12px!important}',
+    '.sr:not([open])>summary{min-height:34px!important;display:flex;align-items:center;margin:0!important}',
+    /* Repas */
+    '#vue[data-tab=repas] .log-choix>span{display:none}',
+    '#vue[data-tab=repas] .rp-tete h1{font-size:17px;margin:4px 0 6px}',
+    '#vue[data-tab=repas] #rp-rec,#vue[data-tab=repas] #rp-cour,#vue[data-tab=repas] #rp-ph,#vue[data-tab=repas] .rp-ajout button,#vue[data-tab=repas] button.rp-ajout{min-height:34px!important;height:34px!important;font-size:12.5px!important;padding:0 8px!important;white-space:nowrap;border-radius:12px!important;line-height:1}',
+    '#vue[data-tab=repas] .rp-ajout{min-height:0!important}',
+    '#vue[data-tab=repas] select[data-rec]{height:34px!important;min-height:34px!important;font-size:13.5px!important;padding-top:0!important;padding-bottom:0!important}',
+    '#vue[data-tab=repas] .card{padding:8px 12px!important;margin:0 0 8px!important}',
+    '#vue[data-tab=repas] .rp-ligne{display:flex!important;flex-wrap:wrap;align-items:baseline;gap:0 8px;min-height:0!important;padding:5px 0!important}',
+    '#vue[data-tab=repas] .rp-ligne>span:first-child{flex:1;min-width:0;font-size:13.5px}',
+    '#vue[data-tab=repas] .rp-ligne>span:last-child{display:contents;font-size:12px}',
+    '#vue[data-tab=repas] .rp-ligne .nt-items{order:3;flex:1 0 100%;display:flex!important;flex-wrap:nowrap;gap:10px;font-size:10.5px;margin:1px 0 0;white-space:nowrap}',
+    '.rp-validation,.card:has(#tk-validation){background:linear-gradient(135deg,#f6d77a,#d9a21b)!important;border-color:#f2c14e!important}',
+    '.rp-validation label,.card>label:has(#tk-validation){color:#1a1405!important;font-weight:700!important;min-height:36px!important}',
+    '.rp-validation label::after,.card>label:has(#tk-validation)::after{content:" ✅"}',
+    /* Plan */
+    '.pl-t{display:flex;align-items:center;flex-wrap:nowrap;gap:8px;margin:6px 0 6px}',
+    '.pl-t h1{font-size:15px;margin:0;white-space:nowrap}',
+    '.pl-sub{font-size:12px;color:#8a93a3;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
+    '.pl-z{display:inline-flex;gap:4px;flex:none}',
+    '.pl-z button{min-height:26px;padding:0 8px;font-size:11px;border-radius:8px;border:1px solid #2c3036;background:#23262b;color:#fff}',
+    '#vue[data-tab=plan] .mc-fr{padding:8px 12px!important;margin:0 0 8px!important}',
+    '#vue[data-tab=plan] .mc-fr h1{font-size:15px;margin:0}',
+    '#vue[data-tab=plan] .mc-fr table{display:block;width:100%}',
+    '#vue[data-tab=plan] .mc-fr tbody{display:block}',
+    '#vue[data-tab=plan] .mc-fr tr{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 8px;padding:5px 0;border-top:1px solid rgba(255,255,255,.08)}',
+    '#vue[data-tab=plan] .mc-fr td{display:block;padding:0!important;border:0!important}',
+    '#vue[data-tab=plan] .mc-fr td:first-child{flex:1;min-width:0;font-size:calc(13px*var(--pz,1))}',
+    '#vue[data-tab=plan] .mc-fr td:last-child{display:contents;font-size:calc(12px*var(--pz,1))}',
+    '#vue[data-tab=plan] .mc-fr td:last-child .nt-items{order:3;flex:1 0 100%;display:flex!important;flex-wrap:nowrap;gap:10px;font-size:calc(10.5px*var(--pz,1));margin:1px 0 0;white-space:nowrap}',
+    /* Tracking */
+    '#vue[data-tab=tracking] .tk-g{padding:6px 12px 8px!important;margin:8px 0!important}',
+    '#vue[data-tab=tracking] .tk-g>summary{min-height:30px!important;font-size:14px!important;margin:0!important}',
+    '#vue[data-tab=tracking] .tk-l{display:flex!important;align-items:center;gap:8px;padding:2px 0!important;min-height:36px!important;flex-wrap:nowrap}',
+    '#vue[data-tab=tracking] .tk-l .tk-n{flex:1;min-width:0;font-size:13px!important;margin:0!important;line-height:1.2}',
+    '#vue[data-tab=tracking] .tk-l input:not([type=checkbox]),#vue[data-tab=tracking] .tk-l select{width:46%!important;max-width:170px;flex:none;height:34px!important;min-height:34px!important;padding-top:0!important;padding-bottom:0!important;font-size:13.5px!important}',
+    '#vue[data-tab=tracking] .tk-l input[type=number]{width:92px!important}',
+    '#vue[data-tab=tracking] .tk-l input[type=checkbox]{width:22px!important;height:22px!important;flex:none}',
+    '#vue[data-tab=tracking] .tk-l:has(input[type=text]){flex-wrap:wrap}',
+    '#vue[data-tab=tracking] .tk-l input[type=text]{width:100%!important;max-width:none}',
+    '#vue[data-tab=tracking] .tk-l[data-ligne=AW]{flex-wrap:wrap}',
+    '#vue[data-tab=tracking] .tk-l[data-ligne=AW]>div{flex-wrap:nowrap!important;gap:3px!important;width:100%;justify-content:space-between}',
+    '#vue[data-tab=tracking] .tk-l[data-ligne=AW] input{width:22px!important;height:22px!important;min-height:0!important}',
+    /* Progression */
+    '#vue[data-tab=roadmap] .rm-box{padding:8px 12px!important;margin:0 0 6px!important}',
+    '#vue[data-tab=roadmap] .rm-box h2{font-size:14px!important;margin:0 0 4px!important}',
+    '#vue[data-tab=roadmap] .rm-grid,#vue[data-tab=roadmap] .rm-poids{gap:6px!important}',
+    '#vue[data-tab=roadmap] .rm-c,#vue[data-tab=roadmap] .rm-macro{padding:5px 8px!important}',
+    '#vue[data-tab=roadmap] .card{padding:10px 12px!important;margin:0 0 8px!important}',
+    '#vue[data-tab=roadmap] .card h2{font-size:15px!important;margin:0 0 6px!important}',
+    '#vue[data-tab=roadmap] .ph-up{border:1.5px dashed var(--pc,#ec4899)!important}',
+    '#ph-s0 input,#ph-s0 select{height:34px!important;min-height:34px!important;font-size:13.5px!important}',
+    '#vue[data-tab=roadmap] .bilan-question{padding:8px 12px!important;margin:0 0 6px!important}',
+    '.bl-t{display:flex;align-items:center;gap:10px;margin:4px 0 6px;flex-wrap:nowrap}',
+    '.bl-t h1{font-size:17px!important;margin:0!important;white-space:nowrap}',
+    '.bl-t .bilan-etat{margin:0!important;padding:3px 10px!important;font-size:11.5px!important;white-space:nowrap}',
+    /* Messages */
+    '#vue[data-tab=messages] .msg-rappels .card{padding:0 12px!important;margin:0 0 6px!important}',
+    '#vue[data-tab=messages] .msg-rappels summary{min-height:36px!important;font-size:13px!important;line-height:1.25;padding:6px 0!important}',
+    '#vue[data-tab=messages] button.s{min-height:36px!important;font-size:13px!important}',
+    '#kn-bib-btn{white-space:nowrap;padding:0 8px!important;font-size:13px!important}',
+    /* Accueil */
+    '.aj-entete h1{white-space:nowrap;font-size:clamp(14px,4.8vw,20px)!important}'
+  ].join('');
+  var st = document.createElement('style'); st.id = 'nk-cmp2'; st.textContent = css; document.head.appendChild(st);
+  var plan = false;
+  function fix() {
+    plan = false;
+    var v = document.getElementById('vue'); if (!v) return;
+    v.querySelectorAll('details.tk-g').forEach(function (d) {
+      var s = d.querySelector('summary');
+      if (s && /macro-?nutriments/i.test(s.textContent) && d.style.display !== 'none') d.style.display = 'none';
+    });
+    v.querySelectorAll('.tk-l').forEach(function (l) { if (l.querySelector('#tk-CF') && l.style.display !== 'none') l.style.display = 'none'; });
+    var dp = document.getElementById('ph-depot');
+    if (dp && !dp.style.getPropertyValue('--pc')) {
+      var m = getComputedStyle(dp, '::before').backgroundImage.match(/rgb\([^)]*\)/);
+      if (m) dp.style.setProperty('--pc', m[0]);
+    }
+    var w = document.createTreeWalker(v, NodeFilter.SHOW_TEXT, null), n;
+    while ((n = w.nextNode())) { if (n.nodeValue.indexOf('📏') >= 0) n.nodeValue = n.nodeValue.replace(/📏\s?/g, ''); }
+    var p = document.getElementById('bilan-etat');
+    if (p) {
+      var h = v.querySelector('h1'), t = p.textContent, mm = t.match(/semaine\s+(\d+)/i);
+      if (h && mm && !/^Bilan hebdomadaire S/.test(h.textContent)) h.textContent = 'Bilan hebdomadaire S' + mm[1];
+      if (mm) p.textContent = t.replace(/\s*·\s*semaine\s+\d+/i, '');
+      if (h && p.parentNode && !p.parentNode.classList.contains('bl-t') && h.parentNode === p.parentNode) {
+        var d = document.createElement('div'); d.className = 'bl-t';
+        p.parentNode.insertBefore(d, h); d.appendChild(h); d.appendChild(p);
+      }
+    }
+  }
+  function plan_() { if (!plan) { plan = true; requestAnimationFrame(fix); } }
+  function lance() {
+    var v = document.getElementById('vue');
+    if (!v) { setTimeout(lance, 400); return; }
+    new MutationObserver(plan_).observe(v, { childList: true, subtree: true, characterData: true });
+    fix();
+  }
+  lance();
+})();
