@@ -1,7 +1,11 @@
 (function () {
   'use strict';
   var MAX_CARACTERES = 66, MAX_DUREE = 6;
-  function texteBrut(texte) { return String(texte || '').replace(/\s+/gu, ' ').trim(); }
+  function texteBrut(texte) {
+    return String(texte || '').replace(/\s+/gu, ' ').trim()
+      .replace(/(\p{L})\s*(['’])\s*(?=\p{L})/gu, '$1$2')
+      .replace(/(\p{L})\s+-(?=\p{L})/gu, '$1-');
+  }
   function mots(texte) { return texte.toLowerCase().match(/[\p{L}\p{N}]+/gu) || []; }
 
   // Détecte les boucles sur un mot ou une courte phrase. Deux répétitions naturelles restent possibles.
