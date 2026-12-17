@@ -117,17 +117,21 @@
       ton(460, 0.12, 0.16, 'triangle', 0.12, 290);
     },
     facteurFlexion: function () { balayage(0, 0.13, 1100, 430, 0.15); ton(125, 0.02, 0.12, 'sine', 0.09, 68); },
-    facteurLacet: function () { bruit(0, 0.035, 3100, 0.17); balayage(0.035, 0.13, 1600, 3500, 0.14); },
-    facteurNoeud: function () { bruit(0, 0.055, 2400, 0.19); bruit(0.065, 0.035, 3400, 0.12); ton(234, 0.04, 0.08, 'triangle', 0.07, 130); },
     facteurBanc: function () { ton(158, 0, 0.19, 'triangle', 0.15, 73); bruit(0, 0.065, 720, 0.21); ton(451, 0.027, 0.11, 'sine', 0.065, 282); },
-    facteurBouchon: function () { bruit(0, 0.06, 1700, 0.16); bruit(0.055, 0.028, 5100, 0.15); ton(530, 0.04, 0.09, 'triangle', 0.10, 260); },
-    facteurGorgee: function () { ton(180, 0, 0.1, 'sine', 0.15, 290); ton(263, 0.085, 0.14, 'sine', 0.12, 118); bruit(0.06, 0.12, 850, 0.12); },
     facteurSouffle: function () { balayage(0, 0.24, 630, 2300, 0.14); bruit(0.10, 0.16, 1100, 0.055); },
     facteurTissu: function () { balayage(0, 0.18, 2400, 700, 0.15); bruit(0.044, 0.12, 1500, 0.10); },
     facteurFront: function () { bruit(0, 0.15, 1050, 0.15); balayage(0.07, 0.15, 900, 1700, 0.10); },
     facteurEnvol: function () { balayage(0, 0.19, 650, 3100, 0.11); ton(145, 0, 0.075, 'sine', 0.08, 235); },
     facteurReception: function () { ton(158, 0, 0.14, 'sine', 0.21, 65); bruit(0, 0.10, 850, 0.20); bruit(0.038, 0.065, 2260, 0.12); },
-    facteurMontre: function () { bruit(0, 0.022, 2400, 0.07); ton(1360, 0.006, 0.06, 'triangle', 0.12, 1120); },
+    facteurPoids: function () { bruit(0, 0.045, 2600, 0.15); ton(460, 0.018, 0.16, 'triangle', 0.12, 350); },
+    facteurStructure: function () { ton(340, 0, 0.13, 'triangle', 0.10, 295); bruit(0.018, 0.075, 1150, 0.13); },
+    facteurParole: function () { ton(255, 0, 0.08, 'triangle', 0.10, 328); ton(315, 0.105, 0.13, 'triangle', 0.10, 210); },
+    facteurReponse: function () { ton(410, 0, 0.09, 'triangle', 0.10, 460); ton(505, 0.11, 0.12, 'triangle', 0.09, 390); },
+    facteurMiaou: function () { ton(660, 0, 0.13, 'triangle', 0.10, 900); ton(900, 0.10, 0.25, 'triangle', 0.11, 420); },
+    facteurRonron: function () {
+      for (var pulsation = 0; pulsation < 6; pulsation++) bruit(pulsation * 0.063, 0.062, 190, 0.12);
+      ton(118, 0, 0.26, 'sine', 0.07, 96);
+    },
     facteurArrivee: function () {
       ton(660, 0, 0.2, 'triangle', 0.12);
       ton(990, 0.105, 0.28, 'sine', 0.16);
