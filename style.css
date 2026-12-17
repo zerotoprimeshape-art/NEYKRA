@@ -144,3 +144,7 @@ body:has(.signature-client) main{flex:1;padding-bottom:20px}
 .nk-etat-saisie button{min-height:44px}
 #vue>.vide{padding:14px;background:var(--card);border:1px solid var(--line);border-radius:12px;color:var(--mut)}
 #vue :is(button,input,select,textarea,summary):focus-visible{outline:2px solid var(--acc2);outline-offset:2px}
+
+/* Coche de validation des jours dans Repas, Tracking et Physio. */
+:is(.rp-jours,.tk-jours) button[data-j]{position:relative}
+.nk-jour-valide{position:absolute;inset-block-start:2px;inset-inline-end:4px;color:#8fbdff;font-size:12px;font-weight:800;line-height:1}
