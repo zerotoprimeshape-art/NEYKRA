@@ -253,7 +253,7 @@ function nkBm(on) { return '<svg viewBox="0 0 24 24" width="20" height="20" fill
       }
     }
 
-    function choisir(nom, terme) {
+    function choisir(nom, terme, depuisListe) {
       if (repas) {
         if (!formulaire.hidden) basculerFormulaire(false);
         choisi = { nom: nom, terme: terme };
@@ -262,7 +262,8 @@ function nkBm(on) { return '<svg viewBox="0 0 24 24" width="20" height="20" fill
         revision++;
         resultats.replaceChildren();
         message.textContent = '';
-        quantite.focus();
+        if (depuisListe) enregistrerRepas(false, true);
+        else quantite.focus();
         return;
       }
       valide = true;
@@ -289,7 +290,7 @@ function nkBm(on) { return '<svg viewBox="0 0 24 24" width="20" height="20" fill
         bouton.textContent = nom;
         if (repas) bouton.title = nom;
         bouton.onclick = function () {
-          if (!navigation) { choisir(nom, mode === 'tous' ? input.value.trim() : ''); return; }
+          if (!navigation) { choisir(nom, mode === 'tous' ? input.value.trim() : '', true); return; }
           choisi = null;
           mode = 'tous';
           input.value = nom;
@@ -381,16 +382,24 @@ function nkBm(on) { return '<svg viewBox="0 0 24 24" width="20" height="20" fill
       }, 200);
     }
 
-    if (repas) {
-      function enregistrerRepas(suite) {
-        if (valide) return;
-        if (!choisi) { message.textContent = 'Choisis un aliment dans la liste.'; input.focus(); return; }
-        var q = nombreSaisi(quantite.value);
-        if (!(q > 0) || q > 5000) { message.textContent = 'Indique une quantité valide (g ou ml).'; quantite.focus(); return; }
-        valide = true;
-        dialogue.close();
-        repas.enregistrer(choisi.nom, q, note.value, suite, choisi.terme);
+    function enregistrerRepas(suite, depuisListe) {
+      if (valide) return;
+      if (!choisi) {
+        message.textContent = 'Choisis un aliment dans la liste.';
+        input.focus();
+        return;
       }
+      var q = nombreSaisi(quantite.value);
+      if (!(q > 0) || q > 5000) {
+        if (!depuisListe || quantite.value.trim()) message.textContent = 'Indique une quantité valide (g ou ml).';
+        quantite.focus();
+        return;
+      }
+      valide = true;
+      dialogue.close();
+      repas.enregistrer(choisi.nom, q, note.value, suite, choisi.terme);
+    }
+    if (repas) {
       dialogue.querySelector('[data-enregistrer]').onclick = function () { enregistrerRepas(false); };
       dialogue.querySelector('[data-autre]').onclick = function () { enregistrerRepas(true); };
       quantite.onkeydown = function (ev) { if (ev.key === 'Enter') { ev.preventDefault(); enregistrerRepas(false); } };
