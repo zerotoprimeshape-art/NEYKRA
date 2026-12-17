@@ -8,7 +8,18 @@
     {cle:'salle', titre:'Salle de musculation', longueur:100, exemple:'Ex. Nom et quartier de la salle'},
     {cle:'bio', titre:'Présentation', longueur:280, exemple:'Quelques mots sur toi, tes objectifs, ton rythme d’entraînement…', long:true}
   ];
+  function lienPlaylist(v) {
+    return typeof v === 'string' && v.length <= 500 && /^https:\/\/(?:[a-z0-9][a-z0-9-]{0,62}\.)+[a-z]{2,63}(?::443)?\/[^\s<>\\]+$/i.test(v);
+  }
+  function champPlaylist(p, esc) {
+    const v=p||{}, actif=Boolean(v.lien);
+    return '<fieldset data-playlist><legend>Ma playlist</legend><label class="commun-check"><input type="checkbox" name="p-playlist"'+(actif?' checked':'')+'> Partager ma playlist</label>'+
+      '<div data-playlist-champs'+(actif?'':' hidden')+'><label>Titre<input name="playlistTitre" maxlength="70" value="'+esc(v.titre||'')+'"'+(actif?' required':' disabled')+'></label>'+
+      '<label>Lien de la playlist<input type="url" name="playlistLien" maxlength="500" value="'+esc(v.lien||'')+'" placeholder="https://…"'+(actif?' required':' disabled')+'></label>'+
+      '<label>Description (facultative)<textarea name="playlistDescription" rows="2" maxlength="160"'+(actif?'':' disabled')+'>'+esc(v.description||'')+'</textarea></label></div></fieldset>';
+  }
   const erreurs = {
+    PLAYLIST:'Vérifie le titre et le lien HTTPS de ta playlist.',
     CHAMPS:'Vérifie les informations cochées. Pour Instagram, indique ton nom d’utilisateur.',
     CONFLIT:'Tes choix ont été modifiés ailleurs. Ferme ce formulaire et actualise ton profil.',
     CONSENTEMENT:'Ton profil doit être publié pour consulter l’annuaire.',
@@ -120,8 +131,11 @@
         ? '<a href="https://www.instagram.com/'+encodeURIComponent(p.instagram)+'/" target="_blank" rel="noopener noreferrer" aria-label="'+esc('Ouvrir Instagram pour @'+p.instagram)+'">@'+esc(p.instagram)+'</a>' : '';
       const rgI=window.NK_SUCCES&&window.NK_SUCCES.tier?window.NK_SUCCES.tier(Number(p.sc)||0):['bronze','argent','or','platine','sommet'].indexOf(p.rg);
       const sc=p.sp&&window.NK_SUCCES?'<div class="commun-sc" style="display:flex;align-items:center;gap:12px"><span style="width:40px;flex:none">'+window.NK_SUCCES.badge(rgI,40,window.NK_SUCCES.chev?window.NK_SUCCES.chev(Number(p.sc)||0):0)+'</span><div><h3 style="margin:0">'+esc(p.sp)+'</h3><small>'+esc(String(Number(p.sc)||0))+' points</small></div></div>'+(p.pseudo?'<p class="lib" style="margin:6px 0 0">'+esc(p.pseudo)+'</p>':''):'';
+      const musique=p.playlist&&lienPlaylist(p.playlist.lien)&&p.playlist.titre
+        ? '<div class="commun-playlist"><small>Playlist</small><a href="'+esc(p.playlist.lien)+'" target="_blank" rel="noopener noreferrer">'+esc(p.playlist.titre)+' <span aria-hidden="true">↗</span></a>'+
+          (p.playlist.description?'<p>'+esc(p.playlist.description)+'</p>':'')+'</div>' : '';
       return '<article class="card commun-membre">'+blocPhoto(p)+(sc||'<h3>'+esc(p.pseudo||'Membre NEYKRA')+'</h3>')+(p.bio?'<p class="commun-bio">'+esc(p.bio)+'</p>':'')+'<dl>'+
-        (p.ville?ligne('Ville',esc(p.ville)):'')+(p.salle?ligne('Salle',esc(p.salle)):'')+(ig?ligne('Instagram',ig):'')+'</dl></article>';
+        (p.ville?ligne('Ville',esc(p.ville)):'')+(p.salle?ligne('Salle',esc(p.salle)):'')+(ig?ligne('Instagram',ig):'')+'</dl>'+musique+'</article>';
     }
 
     function afficherAnnuaire(message,reessayer) {
@@ -153,7 +167,7 @@
         '<section class="card commun-profil"><h2>Mon profil</h2><p class="lib">L’annuaire est réservé aux clients NEYKRA qui choisissent d’y participer. Seules les informations que tu coches y apparaissent.</p>'+
         '<p class="lib" role="status">'+esc(messageProfil||retour)+'</p>'+
         (profil?.actif&&!retrait?'<h3 class="commun-apercu-titre">Ton profil tel qu’il apparaît aux membres</h3><div data-apercu>'+carte(Object.assign({},profil.moi||{},profil.profil,{mid:profil.mid,ph:profil.ph||0}))+'</div>'+
-          '<div class="commun-actions"><button class="s" type="button" data-creer>Modifier mon partage</button><button class="s" type="button" data-retirer>Retirer mon profil</button></div>':
+          '<div class="commun-actions"><button class="s" type="button" data-creer>Modifier mon partage</button><button class="s" type="button" data-editer-playlist>Ma playlist</button><button class="s" type="button" data-retirer>Retirer mon profil</button></div>':
           profil&&!retrait?'<button class="p" type="button" data-creer>Choisir ce que je partage</button>':
           !profil&&messageProfil!=='Chargement…'?'<button class="s" type="button" data-charger>Réessayer</button>':'')+'</section>'+
         (profil?.actif&&!retrait?'<section class="commun-recherche"><form class="card commun-filtres"><h2 tabindex="-1">Les membres</h2><label>Ville<input name="ville" maxlength="80" placeholder="Ex. Toulon" value="'+esc(filtre.ville)+'"></label>'+
@@ -168,7 +182,9 @@
       };
       hydrater(racine);
       const c=racine.querySelector('[data-creer]'), a=racine.querySelector('[data-retirer]'), b=racine.querySelector('[data-charger]');
-      if(c)c.onclick=editeur;
+      if(c)c.onclick=()=>editeur(false);
+      const pl=racine.querySelector('[data-editer-playlist]');
+      if(pl)pl.onclick=()=>editeur(true);
       if(a)a.onclick=retirer;
       if(b)b.onclick=chargerProfil;
       const f=racine.querySelector('form');
@@ -195,7 +211,7 @@
       finally{if(encore()){retrait=false;dessiner();}}
     }
 
-    function editeur() {
+    function editeur(allerPlaylist) {
       if(formulaire||retrait)return;
       const d=document.createElement('dialog');
       const avant=profil;
@@ -210,7 +226,7 @@
           const val=avant.profil[c.cle]||'';
           return '<fieldset><legend>'+c.titre+'</legend><label class="commun-check"><input type="checkbox" name="p-'+c.cle+'"'+(val?' checked':'')+'> Partager '+c.titre.toLowerCase()+'</label>'+
             '<label data-saisie'+(val?'':' hidden')+'><span class="commun-nom">'+c.titre+'</span>'+(c.long?'<textarea name="v-'+c.cle+'" rows="4" maxlength="'+c.longueur+'" placeholder="'+esc(c.exemple||'')+'"'+(val?' required':'')+'>'+esc(val)+'</textarea>':'<input name="v-'+c.cle+'" maxlength="'+c.longueur+'" value="'+esc(c.cle==='instagram'&&val?'@'+val:val)+'" placeholder="'+esc(c.exemple||'')+'"'+(val?' required':'')+'>')+'</label></fieldset>';
-        }).join('')+
+        }).join('')+champPlaylist(avant.profil.playlist,esc)+
         '<label class="commun-check commun-consent"><input type="checkbox" name="consentement" required> J’accepte que les informations cochées soient visibles dans l’annuaire par les clients NEYKRA qui y participent, pour faciliter les rencontres et activités sportives. Je peux retirer mon profil à tout moment.</label>'+
         '<p class="lib" role="status"></p><button class="p" type="submit">'+(avant.actif?'Enregistrer mes choix':'Publier mon profil')+'</button></form>';
       document.body.append(d);
@@ -219,6 +235,16 @@
       d.querySelector('[data-fermer]').onclick=()=>{if(!occupe)d.close();};
       const f=d.querySelector('form'), statut=d.querySelector('[role=status]'), bouton=f.querySelector('[type=submit]');
       const zoneAp=d.querySelector('[data-apercu2]'), zoneSl=d.querySelector('[data-slots]'), stPh=d.querySelector('[data-phst]');
+      const pPlaylist=f.elements['p-playlist'], zonePlaylist=f.querySelector('[data-playlist-champs]');
+      function lirePlaylist() {
+        return {titre:f.elements.playlistTitre.value.trim(),lien:f.elements.playlistLien.value.trim(),description:f.elements.playlistDescription.value.trim()};
+      }
+      pPlaylist.onchange=()=>{
+        zonePlaylist.hidden=!pPlaylist.checked;
+        zonePlaylist.querySelectorAll('input,textarea').forEach(el=>{el.disabled=!pPlaylist.checked;});
+        f.elements.playlistTitre.required=f.elements.playlistLien.required=pPlaylist.checked;
+        if(pPlaylist.checked)f.elements.playlistTitre.focus();
+      };
       function majApercu() {
         const v={};
         champs.forEach(c=>{
@@ -228,6 +254,7 @@
             if(x)v[c.cle]=x;
           }
         });
+        if(pPlaylist.checked)v.playlist=lirePlaylist();
         zoneAp.innerHTML=carte(Object.assign({},profil?.moi||{},v,{mid:profil?.mid,ph:profil?.ph||0}));
         hydrater(zoneAp);
       }
@@ -285,17 +312,31 @@
             valeurs[c.cle]=f.elements['v-'+c.cle].value.trim();
           }
         });
+        if(pPlaylist.checked){
+          valeurs.playlist=lirePlaylist();
+          if(!valeurs.playlist.titre||!lienPlaylist(valeurs.playlist.lien)){statut.textContent=erreurs.PLAYLIST;return;}
+          partage.playlist=true;
+        }
         if(!Object.keys(partage).length){statut.textContent='Choisis au moins une information à partager.';return;}
+        if(!pPlaylist.checked)partage.playlist=false;
         occupe=true;bouton.disabled=true;statut.textContent='Enregistrement…';
         try{
           const rep=await appeler('publier',{version:1,consentement:f.elements.consentement.checked,revision:avant.revision,partage,valeurs});
           if(!encore())return;
           revisionListe++;revisionProfil++;profil=rep;annuaire=null;page=0;retour='Ton profil est visible dans l’annuaire.';messageProfil='';
+          if(rep.succesPlaylist){
+            retour='Playlist partagée · succès débloqué (+10 points).';
+            if(window.NK_SUCCES)window.NK_SUCCES.charger(true);
+          }
           d.close();dessiner();
         }catch(e){statut.textContent=msg(e);if(e?.err==='CONFLIT')d.addEventListener('close',chargerProfil,{once:true});}
         finally{occupe=false;bouton.disabled=false;if(encore()&&!d.open&&profil?.actif)chargerAnnuaire();}
       };
       d.showModal();
+      if(allerPlaylist){
+        pPlaylist.focus({preventScroll:true});
+        f.querySelector('[data-playlist]').scrollIntoView({block:'center'});
+      }
     }
 
     function actualiser() {
@@ -316,7 +357,7 @@
 
   const style=document.createElement('style');style.textContent=
     '.commun h2,.commun h3{margin:0 0 8px}.commun label{display:block;margin:8px 0}.commun textarea{width:100%;min-height:96px;box-sizing:border-box;margin-top:4px;padding:8px 10px;font-size:16px;font-family:inherit;resize:vertical}.commun input:not([type=checkbox]):not([type=file]){width:100%;min-height:44px;box-sizing:border-box;margin-top:4px;padding:8px 10px;font-size:16px}.commun [hidden]{display:none!important}.commun button{min-height:44px}.commun-actions{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 0}.commun-liste{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:10px;margin-top:10px}'+
-    '.commun dl{margin:6px 0}.commun dl div{display:grid;grid-template-columns:minmax(70px,auto) 1fr;gap:12px;padding:4px 0}.commun dt{color:var(--mut);font-size:13px}.commun dd{margin:0;overflow-wrap:anywhere}.commun a{color:var(--acc2)}.commun-membre h3{overflow-wrap:anywhere}.commun-filtres{display:grid;gap:4px}.commun-filtres label{margin:0 0 4px}'+
+    '.commun dl{margin:6px 0}.commun dl div{display:grid;grid-template-columns:minmax(70px,auto) 1fr;gap:12px;padding:4px 0}.commun dt{color:var(--mut);font-size:13px}.commun dd{margin:0;overflow-wrap:anywhere}.commun-playlist{display:grid;gap:3px;margin-top:12px;padding:12px;border:1px solid #3c597e;border-radius:12px;background:#769feb16;overflow-wrap:anywhere}.commun-playlist small{color:var(--acc2)}.commun-playlist a{font-weight:750}.commun-playlist p{margin:0;color:var(--mut);white-space:pre-line}.commun a{color:var(--acc2)}.commun-membre h3{overflow-wrap:anywhere}.commun-filtres{display:grid;gap:4px}.commun-filtres label{margin:0 0 4px}'+
     '.commun-ph{position:relative;aspect-ratio:4/5;max-height:340px;overflow:hidden;border-radius:12px;background:var(--card2);margin:0 0 10px;cursor:pointer}.commun-ph img{width:100%;height:100%;object-fit:cover;display:block}.commun-dots{position:absolute;bottom:8px;left:0;right:0;display:flex;justify-content:center;gap:6px}.commun-dots i{width:7px;height:7px;border-radius:50%;background:#fff6}.commun-dots i.on{background:#fff}.commun-bio{margin:8px 0;white-space:pre-line;overflow-wrap:anywhere}'+
     '.commun{--commun-vert:#4cc38a;--commun-or:#f2c14e;--commun-bleu:var(--acc2)}'+
     '.commun-tete{padding:18px 16px;margin:0 0 10px;border:1px solid #4cc38a66;border-radius:16px;background:radial-gradient(ellipse at 98% 0%,#4cc38a30,transparent 72%),var(--card)}'+
