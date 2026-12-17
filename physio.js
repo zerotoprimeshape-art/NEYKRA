@@ -81,7 +81,7 @@
   function champsPeptides(champs) {
     var secondaires = new Map(), paires = new Map();
     champs.forEach(function (c, i) {
-      var m = c.y === 'bool' && /^(.*?)\s*·\s*Prise 2$/i.exec(titre(c));
+      var m = c.y === 'bool' && /peptides?/i.test(c.g || '') && /^(.*?)\s*·\s*Prise 2$/i.exec(titre(c));
       if (m) secondaires.set(m[1], { x: c, k: i });
     });
     champs.forEach(function (c) {
@@ -92,11 +92,22 @@
     return paires;
   }
 
+  function groupeHormonal(c) {
+    return /hormone de croissance|insuline/i.test(c.g || '');
+  }
+
   function groupeMolecules(c) {
-    return /peptides?|injection|st[ée]ro[ïi]des?/i.test(c.g || '');
+    return groupeHormonal(c) || /peptides?|injection|st[ée]ro[ïi]des?/i.test(c.g || '');
   }
 
   function champVisible(c, j, d) {
+    if (c.y === 'time' && groupeHormonal(c)) {
+      var horaires = d.champs.filter(function (x) { return x.g === c.g && x.y === 'time'; });
+      var prises = d.champs.filter(function (x) {
+        return x.g === c.g && x.y === 'bool' && champVisible(x, j, d);
+      });
+      return horaires.indexOf(c) < prises.length;
+    }
     if (c.y !== 'bool' || !groupeMolecules(c)) return !c.s;
     var nom = titre(c);
     if (!nom || /^(?:(?:st[ée]ro[ïi]de|peptide|prise)\s*\d*|[—–-]+)$/i.test(nom)) return false;
@@ -104,9 +115,9 @@
       var parent = d.champs.find(function (x) { return x.c === c.s; });
       var titreParent = parent ? titre(parent).toLowerCase() : '';
       var titreEnfant = nom.toLowerCase();
-      if (!titreParent || titreEnfant === titreParent || titreEnfant.indexOf(titreParent + ' · prise ') === 0) return false;
+      if (!titreParent || titreEnfant === titreParent || (!groupeHormonal(c) && titreEnfant.indexOf(titreParent + ' · prise ') === 0)) return false;
     }
-    if (!/peptides?/i.test(c.g || '') || !/(^|[^0-9])2\s*(?:[x×]|fois(?:\s+par)?)\s*(?:\/\s*)?sem(?:aine)?\b/i.test(nom)) return true;
+    if (!(groupeHormonal(c) || /peptides?/i.test(c.g || '')) || !/(^|[^0-9])2\s*(?:[x×]|fois(?:\s+par)?)\s*(?:\/\s*)?sem(?:aine)?\b/i.test(nom)) return true;
     return /^(dim|mer)/i.test(String(d.jours[j].nom || '').trim());
   }
 
