@@ -132,7 +132,7 @@
       return { id:b.dataset.t, icone:b.querySelector('.ic').textContent.trim() || ({ messages:'💬', aujourdhui:'🏠' })[b.dataset.t] || '•', nom:b.lastChild.textContent.trim() };
     });
     var date = jour.date.charAt(0).toUpperCase() + jour.date.slice(1);
-    v.innerHTML = '<header class="aj-entete"><h1>' + esc(date) + (sem ? ' · Semaine ' + sem : '') +
+    v.innerHTML = '<header class="aj-entete"><h1>' + esc(date) + (sem ? ' · S' + sem : '') +
       '</h1></header><div id="aj-serie"></div><nav id="aj-actions" aria-label="Accès aux rubriques">' +
       titres.map(function (o) {
         return '<button type="button" class="aj-action" data-aj="' + esc(o.id) + '"><span aria-hidden="true">' +
