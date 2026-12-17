@@ -136,7 +136,7 @@
       }
       const resultats=annuaire.membres;
       zone.innerHTML=(resultats.length?'<div class="commun-liste">'+resultats.map(carte).join('')+'</div>':
-        '<p class="lib">'+(filtre.ville||filtre.salle?'Aucun membre ne correspond à ces filtres.':'Aucun autre membre participant pour le moment.')+'</p>')+
+        '<div class="commun-vide" role="status"><span aria-hidden="true">👥</span><p>'+(filtre.ville||filtre.salle?'Aucun membre ne correspond à ces filtres.':'Aucun autre membre participant pour le moment.')+'</p></div>')+
         (page>0||annuaire.plus?'<div class="commun-actions">'+(page>0?'<button class="s" type="button" data-prev>Précédent</button>':'')+
           (annuaire.plus?'<button class="s" type="button" data-next>Suivant</button>':'')+'</div>':'');
       hydrater(zone);
@@ -147,18 +147,25 @@
 
     function dessiner() {
       if(!encore())return;
-      racine.innerHTML='<h1>Ma communauté</h1><p class="lib">Retrouve des membres près de chez toi pour une séance, une sortie cardio ou une rencontre.</p>'+
-        (window.NK_SUCCES?'<button class="s" type="button" data-score style="width:100%;margin-bottom:12px">Mon score et mes récompenses</button>':'')+
+      racine.innerHTML='<div class="commun-tete"><h1>Ma communauté</h1><p>Retrouve des membres près de chez toi pour une séance ou une sortie cardio.</p>'+
+        (profil?.actif&&!retrait?'<button class="commun-annuaire" type="button" data-aller-membres>Rechercher des membres <span aria-hidden="true">↓</span></button>':'')+'</div>'+
+        (window.NK_SUCCES?'<button class="s commun-score" type="button" data-score><span aria-hidden="true">🏆</span> Mon score et mes récompenses <span aria-hidden="true">›</span></button>':'')+
         '<section class="card commun-profil"><h2>Mon profil</h2><p class="lib">L’annuaire est réservé aux clients NEYKRA qui choisissent d’y participer. Seules les informations que tu coches y apparaissent.</p>'+
         '<p class="lib" role="status">'+esc(messageProfil||retour)+'</p>'+
-        (profil?.actif&&!retrait?'<p class="lib"><b>Voici comment les autres membres te voient :</b></p><div data-apercu>'+carte(Object.assign({},profil.moi||{},profil.profil,{mid:profil.mid,ph:profil.ph||0}))+'</div>'+
+        (profil?.actif&&!retrait?'<h3 class="commun-apercu-titre">Ton profil tel qu’il apparaît aux membres</h3><div data-apercu>'+carte(Object.assign({},profil.moi||{},profil.profil,{mid:profil.mid,ph:profil.ph||0}))+'</div>'+
           '<div class="commun-actions"><button class="s" type="button" data-creer>Modifier mon partage</button><button class="s" type="button" data-retirer>Retirer mon profil</button></div>':
           profil&&!retrait?'<button class="p" type="button" data-creer>Choisir ce que je partage</button>':
           !profil&&messageProfil!=='Chargement…'?'<button class="s" type="button" data-charger>Réessayer</button>':'')+'</section>'+
-        (profil?.actif&&!retrait?'<section><h2>Les membres</h2><form class="card commun-filtres"><label>Ville<input name="ville" maxlength="80" value="'+esc(filtre.ville)+'"></label>'+
-          '<label>Salle<input name="salle" maxlength="100" value="'+esc(filtre.salle)+'"></label><div class="commun-actions"><button class="p" type="submit">Rechercher</button>'+
+        (profil?.actif&&!retrait?'<section class="commun-recherche"><form class="card commun-filtres"><h2 tabindex="-1">Les membres</h2><label>Ville<input name="ville" maxlength="80" placeholder="Ex. Toulon" value="'+esc(filtre.ville)+'"></label>'+
+          '<label>Salle<input name="salle" maxlength="100" placeholder="Ex. Fitness Park" value="'+esc(filtre.salle)+'"></label><div class="commun-actions"><button class="p" type="submit">Rechercher</button>'+
           '<button class="s" type="button" data-effacer>Effacer les filtres</button></div></form><div data-annuaire></div></section>':'');
       const sb=racine.querySelector('[data-score]'); if(sb)sb.onclick=()=>window.NK_SUCCES.ouvrir();
+      const aller=racine.querySelector('[data-aller-membres]');
+      if(aller)aller.onclick=()=>{
+        const section=racine.querySelector('.commun-recherche');
+        section.scrollIntoView({block:'start'});
+        section.querySelector('h2').focus({preventScroll:true});
+      };
       hydrater(racine);
       const c=racine.querySelector('[data-creer]'), a=racine.querySelector('[data-retirer]'), b=racine.querySelector('[data-charger]');
       if(c)c.onclick=editeur;
@@ -311,6 +318,17 @@
     '.commun h2,.commun h3{margin:0 0 8px}.commun label{display:block;margin:8px 0}.commun textarea{width:100%;min-height:96px;box-sizing:border-box;margin-top:4px;padding:8px 10px;font-size:16px;font-family:inherit;resize:vertical}.commun input:not([type=checkbox]):not([type=file]){width:100%;min-height:44px;box-sizing:border-box;margin-top:4px;padding:8px 10px;font-size:16px}.commun [hidden]{display:none!important}.commun button{min-height:44px}.commun-actions{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 0}.commun-liste{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:10px;margin-top:10px}'+
     '.commun dl{margin:6px 0}.commun dl div{display:grid;grid-template-columns:minmax(70px,auto) 1fr;gap:12px;padding:4px 0}.commun dt{color:var(--mut);font-size:13px}.commun dd{margin:0;overflow-wrap:anywhere}.commun a{color:var(--acc2)}.commun-membre h3{overflow-wrap:anywhere}.commun-filtres{display:grid;gap:4px}.commun-filtres label{margin:0 0 4px}'+
     '.commun-ph{position:relative;aspect-ratio:4/5;max-height:340px;overflow:hidden;border-radius:12px;background:var(--card2);margin:0 0 10px;cursor:pointer}.commun-ph img{width:100%;height:100%;object-fit:cover;display:block}.commun-dots{position:absolute;bottom:8px;left:0;right:0;display:flex;justify-content:center;gap:6px}.commun-dots i{width:7px;height:7px;border-radius:50%;background:#fff6}.commun-dots i.on{background:#fff}.commun-bio{margin:8px 0;white-space:pre-line;overflow-wrap:anywhere}'+
+    '.commun{--commun-vert:#4cc38a;--commun-or:#f2c14e;--commun-bleu:var(--acc2)}'+
+    '.commun-tete{padding:18px 16px;margin:0 0 10px;border:1px solid #4cc38a66;border-radius:16px;background:radial-gradient(ellipse at 98% 0%,#4cc38a30,transparent 72%),var(--card)}'+
+    '.commun-tete h1{color:var(--txt);margin:0 0 6px}.commun-tete p{margin:0;color:var(--mut);line-height:1.45}'+
+    '.commun-annuaire{margin-top:12px;display:inline-flex;align-items:center;gap:8px;padding:8px 12px;border:1px solid #4cc38a99;border-radius:10px;background:#4cc38a25;color:#bce8d1;font:inherit;font-weight:800}.commun-annuaire span{font-size:18px}'+
+    '.commun button.commun-score{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;margin:0 0 16px;padding:8px 12px;text-align:left;background:#f2c14e16;border:1px solid #f2c14e60;color:var(--commun-or)}'+
+    '.commun-profil,.commun-filtres{border-top:2px solid var(--commun-bleu)}.commun-profil>h2,.commun-apercu-titre{color:var(--commun-bleu)}'+
+    '.commun .commun-apercu-titre{font-size:14px;margin:12px 0 8px}.commun-profil [role=status]:empty{display:none}.commun-membre.card{margin:0;padding:12px;border-color:#90aed64d;background:linear-gradient(145deg,#90aed619,transparent 56%),var(--card2)}'+
+    '.commun-membre .commun-ph{margin-bottom:12px}.commun-membre .commun-sc small{color:var(--commun-or);font-weight:700}.commun-membre dl:empty{display:none}.commun-membre dl div{border-top:1px solid #90aed630;padding:7px 0}.commun-membre dt{color:var(--commun-bleu)}'+
+    '.commun-profil [data-creer].s{border-color:#90aed680;background:#90aed61a;color:var(--commun-bleu)}.commun-profil [data-retirer]{color:var(--mut)}'+
+    '.commun-recherche{scroll-margin-top:calc(76px + env(safe-area-inset-top))}.commun .commun-filtres{border-top-color:var(--commun-vert);background:linear-gradient(150deg,#4cc38a16,transparent 66%),var(--card)}.commun-filtres h2{color:#bce8d1}'+
+    '.commun-filtres .p{background:#286447;border:1px solid #4cc38a99;color:#fff}.commun-vide{display:flex;align-items:center;gap:10px;padding:12px;margin:8px 0;border:1px dashed #4cc38a66;border-radius:12px;background:#4cc38a13;color:#bce8d1}.commun-vide p{margin:0}'+
     '.commun-slots{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:8px 0}.commun-slot{position:relative;aspect-ratio:1;border:1px dashed var(--line);border-radius:10px;overflow:hidden;background:var(--card2)}.commun-slot img{width:100%;height:100%;object-fit:cover;display:block}.commun-slot label{position:absolute;inset:0;margin:0;display:flex;align-items:center;justify-content:center;font-size:28px;cursor:pointer}.commun-slot input[type=file]{display:none}.commun-slot button{position:absolute;top:4px;right:4px;z-index:2;min-height:30px;width:30px;padding:0;border-radius:50%}'+
     '.commun-dialogue{width:min(100%,540px);max-width:100%;max-height:90dvh;box-sizing:border-box;margin:auto auto 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom));background:var(--card);color:var(--txt);border:1px solid var(--line);border-radius:18px 18px 0 0}.commun-dialogue::backdrop{background:#000a}.commun-dialogue header{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}.commun-dialogue fieldset{margin:12px 0;padding:4px 10px;border:1px solid var(--line);border-radius:10px}.commun-dialogue legend{padding:0 4px}.commun .commun-check{display:flex;align-items:flex-start;gap:10px;min-height:40px}.commun-check input{flex:none;width:20px;height:20px;margin-top:2px;accent-color:var(--acc)}.commun-consent{background:var(--card2);border-radius:10px;padding:10px}.commun-nom{display:block;color:var(--mut);font-size:13px}';
   document.head.append(style);
