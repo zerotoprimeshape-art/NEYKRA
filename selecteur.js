@@ -3,27 +3,28 @@
   'use strict';
   var H = 46, PV = 0.5, ouvert = null, dernierTactile = 0, tx = 0, ty = 0, tt = 0, tcible = null;
   var st = document.createElement('style');
-  st.textContent = '#nk-sel{position:fixed;inset:auto 0 calc(10px + env(safe-area-inset-bottom,0px));margin:0 auto;padding:0;width:min(92vw,400px);height:min(50dvh,510px);min-height:min(68dvh,260px);max-width:100%;max-height:calc(100dvh - 20px);background:transparent;color:var(--txt);border:0;border-radius:18px;overflow:visible;font-family:var(--font)}' +
-    '#nk-sel::backdrop{background:rgba(0,0,0,.62)}' +
-    '#nk-sel .nk-sx{display:flex;flex-direction:column;height:100%;background:var(--card);border:1px solid var(--line);border-radius:18px;overflow:hidden;opacity:0;transform:translateY(12px);transition:opacity .18s,transform .2s;box-shadow:0 16px 52px #0008}' +
-    '#nk-sel.on .nk-sx{opacity:1;transform:none}@media(prefers-reduced-motion:reduce){#nk-sel .nk-sx{transition:none}}' +
-    '#nk-sel .nk-st{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 10px;border-bottom:1px solid var(--line)}' +
-    '#nk-sel .nk-st h2{flex:1;margin:0;text-align:center;color:var(--txt);font-size:14px;font-weight:750;line-height:1.2;overflow-wrap:anywhere}' +
-    '#nk-sel .nk-st button{background:none;border:0;color:#fff;font-family:inherit;font-weight:700;font-size:14px;min-height:44px;min-width:72px;padding:0 6px}' +
+  st.textContent = '#nk-sel{position:fixed;left:0;right:0;top:0;bottom:0;margin:0;padding:0;width:100%;height:100%;max-width:none;max-height:none;background:transparent;color:#fff;border:0;overflow:visible;font-family:Manrope,system-ui,sans-serif}#nk-sel::backdrop{background:transparent}' +
+    '#nk-sel .nk-sb{position:absolute;left:0;right:0;top:0;bottom:0;background:rgba(0,0,0,.6);opacity:0;transition:opacity .2s}' +
+    '#nk-sel .nk-sx{position:absolute;left:50%;top:50%;bottom:calc(10px + env(safe-area-inset-bottom,0px));min-height:min(260px,calc(100dvh - 24px));display:flex;flex-direction:column;width:min(88vw,380px);background:#0b0c0d;border:1px solid #23262b;border-radius:18px;overflow:hidden;opacity:0;transform:translate(-50%,26px) scale(.96);transition:opacity .2s,transform .25s cubic-bezier(.2,.8,.2,1);box-shadow:0 20px 60px rgba(0,0,0,.6)}' +
+    '#nk-sel.on .nk-sb{opacity:1}#nk-sel.on .nk-sx{opacity:1;transform:translate(-50%,0) scale(1)}' +
+    '#nk-sel .nk-st{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 10px;border-bottom:1px solid #1b1e22}' +
+    '#nk-sel .nk-st h2{flex:1;margin:0;text-align:center;color:#9aa3ad;font-size:13px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}' +
+    '#nk-sel .nk-st button{background:none;border:0;color:#fff;font-family:inherit;font-weight:700;font-size:16px;min-height:44px;min-width:80px;padding:0 8px}' +
     '#nk-sel .nk-st button.ok{color:#0770F9;text-align:right}' +
     '#nk-sel .nk-sw{position:relative;flex:1;min-height:0;display:flex}' +
     '#nk-sel .nk-sl{position:relative;flex:1;min-width:0;height:100%;scroll-padding-top:' + (H * PV) + 'px;overflow-y:auto;scroll-snap-type:y mandatory;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;scrollbar-width:none}' +
     '#nk-sel .nk-sl::-webkit-scrollbar{display:none}' +
     '#nk-sel .nk-pd{height:' + (H * PV) + 'px;flex:none}#nk-sel.nk-pt .nk-it{font-size:12px;font-weight:700;line-height:1.2}' +
-    '#nk-sel .nk-it{height:' + H + 'px;display:flex;align-items:center;justify-content:center;scroll-snap-align:start;color:var(--mut);font-size:clamp(13px,3.8vw,16px);font-weight:600;line-height:1.2;padding:0 12px;text-align:center;box-sizing:border-box;overflow-wrap:anywhere;cursor:pointer}' +
-    '#nk-sel .nk-it.c{color:#fff;font-weight:800}#nk-sel .nk-it.d{opacity:.42;cursor:default}' +
-    '#nk-sel .nk-sd{position:absolute;left:12px;right:12px;top:' + (H * PV) + 'px;height:' + H + 'px;border:1px solid var(--acc);background:#90aed619;pointer-events:none;border-radius:10px}' +
+    '#nk-sel .nk-it{height:' + H + 'px;display:flex;align-items:center;justify-content:center;scroll-snap-align:start;color:#6b737c;font-size:18px;font-weight:600;padding:0 12px;text-align:center;box-sizing:border-box;overflow-wrap:anywhere;line-height:1.15}' +
+    '#nk-sel .nk-it.c{color:#fff}#nk-sel .nk-it.d{opacity:.35}' +
+    '#nk-sel .nk-sd{position:absolute;left:12px;right:12px;top:' + (H * PV) + 'px;height:' + H + 'px;border-top:1px solid #0770F9;border-bottom:1px solid #0770F9;background:rgba(7,112,249,.10);pointer-events:none;border-radius:10px}' +
     '#nk-sel .nk-sp{position:absolute;left:50%;top:' + (H * PV) + 'px;height:' + H + 'px;display:flex;align-items:center;transform:translateX(-50%);color:#fff;font-weight:800;font-size:20px;pointer-events:none;z-index:1}' +
-    '#nk-sel .nk-sfoot{display:flex;gap:10px;padding:8px 14px 10px;border-top:1px solid var(--line)}' +
-    '#nk-sel .nk-sfoot button{min-height:44px;border-radius:12px;font-family:inherit;font-size:15px;font-weight:800;border:0}' +
-    '#nk-sel .nk-sfoot .rz{flex:1;background:var(--card2);color:var(--txt);border:1px solid var(--line);font-weight:700;font-size:14px}' +
-    '#nk-sel .nk-sfoot .nk-ok{flex:2;background:var(--btn);color:#fff}#nk-sel .nk-ok:disabled{opacity:.45}' +
-    '#nk-sel :is(button,.nk-sl):focus-visible{outline:2px solid var(--acc2);outline-offset:-3px}';
+    '#nk-sel .nk-sfoot{display:flex;gap:10px;padding:8px 14px 10px;border-top:1px solid #1b1e22}' +
+    '#nk-sel .nk-sfoot button{min-height:40px;border-radius:12px;font-family:inherit;font-size:15px;font-weight:800;border:0}' +
+    '#nk-sel .nk-sfoot .rz{flex:1;background:#1b1e22;color:#fff;border:1px solid #2a2f36;font-weight:700;font-size:14px}' +
+    '#nk-sel .nk-sfoot .nk-ok{flex:2;background:#0770F9;color:#fff}#nk-sel .nk-ok:disabled{opacity:.45}' +
+    '#nk-sel .nk-sf{position:absolute;left:0;right:0;top:0;bottom:0;pointer-events:none;background:linear-gradient(#0b0c0d,rgba(11,12,13,0) 8%,rgba(11,12,13,0) 90%,#0b0c0d)}' +
+    '#nk-sel :is(button,.nk-sl):focus-visible{outline:2px solid #90aed6;outline-offset:-3px}@media(prefers-reduced-motion:reduce){#nk-sel :is(.nk-sx,.nk-sb){transition:none}}';
   document.head.appendChild(st);
 
   function son(n) { try { if (window.NK_SON && window.NK_SON.jouer) window.NK_SON.jouer(n, true); } catch (e) {} }
@@ -46,7 +47,7 @@
     if (ouvert) return;
     var root = document.createElement('dialog'); root.id = 'nk-sel';
     root.setAttribute('aria-labelledby', 'nk-sel-titre');
-    var h = '<div class="nk-sx"><div class="nk-st"><button type="button" class="an">Annuler</button><h2 id="nk-sel-titre"></h2><span style="min-width:72px" aria-hidden="true"></span></div><div class="nk-sw">';
+    var h = '<div class="nk-sb" aria-hidden="true"></div><div class="nk-sx"><div class="nk-st"><button type="button" class="an">Annuler</button><h2 id="nk-sel-titre"></h2><span style="min-width:80px" aria-hidden="true"></span></div><div class="nk-sw">';
     cfg.cols.forEach(function (c, k) {
       h += '<div class="nk-sl" role="listbox" tabindex="0" data-k="' + k + '"><div class="nk-pd"></div>';
       c.items.forEach(function (t, i) {
@@ -55,7 +56,7 @@
       });
       h += '<div class="nk-pd"></div></div>';
     });
-    h += (cfg.sep ? '<div class="nk-sp" aria-hidden="true"></div>' : '') + '<div class="nk-sd"></div></div><div class="nk-sfoot"><button type="button" class="rz">Réinitialiser</button><button type="button" class="ok nk-ok">Valider</button></div></div>';
+    h += (cfg.sep ? '<div class="nk-sp" aria-hidden="true"></div>' : '') + '<div class="nk-sd" aria-hidden="true"></div><div class="nk-sf" aria-hidden="true"></div></div><div class="nk-sfoot"><button type="button" class="rz">Réinitialiser</button><button type="button" class="ok nk-ok">Valider</button></div></div>';
     root.innerHTML = h;
     var nom = cfg.titre || 'Choisir une option';
     root.querySelector('#nk-sel-titre').textContent = nom;
@@ -99,7 +100,7 @@
     root.querySelector('.rz').onclick = function () { if (!O.fermeture) { if (cfg.reset) cfg.reset(); annuler(); } };
     root.querySelector('.an').onclick = annuler;
     root.addEventListener('cancel', function (e) { e.preventDefault(); annuler(); });
-    root.addEventListener('click', function (e) { if (e.target === root) annuler(); });
+    root.addEventListener('click', function (e) { if (e.target === root || e.target.classList.contains('nk-sb')) annuler(); });
     var tk = 0;
     sls.forEach(function (sl, k) {
       function selectionner(i) {
