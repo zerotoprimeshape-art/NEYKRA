@@ -218,7 +218,7 @@
     var x = (T.cl.clients || []).find(function (client) { return client.ref === T.sel; });
     if (!x) return h + choix;
     var jour = new Intl.DateTimeFormat('fr-FR', { timeZone:'Europe/Paris', dateStyle:'full' }).format(new Date());
-    return '<h1>Présentiel</h1><p class="lib ad-pr-jour">' + esc(jour) + '</p>' +
+    return '<div class="bar"><h1>Présentiel</h1><button type="button" class="s ad-pr-annuler" data-pr-annuler aria-label="Annuler la dernière action" title="Annuler la dernière action" disabled>↶</button></div><p class="lib ad-pr-jour">' + esc(jour) + '</p>' +
       '<section class="ad-pr-apercu"><p class="lib ad-pr-aide">+ Prix ajoute un crédit. + Horaire enregistre la séance du jour et déduit son prix.</p>' +
       '<p class="lib" data-pr-statut role="status">' + esc(T.prMessage || '') + '</p><div data-admin-presentiel-rapide></div></section>' +
       '<h2>Suivi de séance</h2>' + choix +
@@ -646,7 +646,8 @@
     var presentielRapide = vue.querySelector('[data-admin-presentiel-rapide]');
     if (presentielRapide) {
       T.prSaisie = T.prSaisie || new Map();
-      window.NK_ADMIN_COACH.lierPresentielRapide(presentielRapide,clientsAdmin,esc,T.prSaisie,function(ref,ouvrir,message){
+      T.prJournal = T.prJournal || {};
+      window.NK_ADMIN_COACH.lierPresentielRapide(presentielRapide,clientsAdmin,esc,T.prSaisie,T.prJournal,function(ref,ouvrir,message){
         if (T.onglet !== 'presentiel') return;
         T.sel=ref; T.prMessage=message||'';
         try { localStorage.setItem('nk_coach_sel',ref); } catch (_) {}
@@ -1258,5 +1259,6 @@
     }
   };
 })();
+
 
 

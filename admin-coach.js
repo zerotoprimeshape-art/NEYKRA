@@ -48,7 +48,7 @@
   }
   const store = ()=>window.neykraGestionCoach;
 
-  function lierPresentielRapide(zone,clients,esc,saisie,actualiser) {
+  function lierPresentielRapide(zone,clients,esc,saisie,journal,actualiser) {
     const etat = store().presentiel();
     if (!etat) {
       zone.textContent = 'Chargement des crédits et des séances…';
@@ -73,49 +73,85 @@
         '<button type="button" class="p" data-pr-action="seance" aria-label="Enregistrer la séance du jour pour '+esc(c.nom)+'">+</button></div></article>';
     }).join(''):'<p class="lib">Aucun client.</p>';
 
+    const statut=zone.parentElement.querySelector('[data-pr-statut]');
+    const annuler=zone.closest('#vue').querySelector('[data-pr-annuler]');
+    function mettreEnAttente(occupe) {
+      journal.occupe=occupe;
+      zone.querySelectorAll('button').forEach(el=>{el.disabled=occupe;});
+      annuler.disabled=occupe||!journal.derniere;
+    }
+    const memeLigne=(a,b)=>a&&b&&[...new Set(Object.keys(a).concat(Object.keys(b)))].every(c=>a[c]===b[c]);
+    mettreEnAttente(Boolean(journal.occupe));
+    annuler.onclick=async()=>{
+      if(journal.occupe||!journal.derniere)return;
+      const derniere=journal.derniere;
+      mettreEnAttente(true);
+      statut.textContent='Annulation…';
+      try {
+        await store().modifierPresentiel(suivi=>{
+          const lignes=derniere.credit?suivi.avances:suivi.seances;
+          const i=lignes.findIndex(l=>l.id===derniere.apres.id);
+          if(!memeLigne(lignes[i],derniere.apres))throw Error('Cette opération a changé. Vérifie son état dans l’historique.');
+          if(derniere.credit&&utilises(suivi,lignes[i]))throw Error('Ce crédit a déjà été utilisé par une séance.');
+          if(derniere.avant)lignes[i]=derniere.avant;
+          else lignes.splice(i,1);
+        });
+        journal.derniere=null;
+        mettreEnAttente(false);
+        actualiser(derniere.apres.ref,false,derniere.credit?'Ajout du crédit annulé.':'Séance annulée · crédit restitué.');
+      } catch(e) {
+        statut.textContent=msg(e);
+      } finally {
+        mettreEnAttente(false);
+      }
+    };
     zone.querySelectorAll('[data-pr-client]').forEach(ligne=>{
       const ref = ligne.dataset.prClient;
       const prix = ligne.querySelector('[data-pr-prix]'), heure = ligne.querySelector('[data-pr-heure]');
       const garder = ()=>saisie.set(ref,{prix:prix.value,heure:heure.value});
       prix.oninput = heure.oninput = garder;
       ligne.querySelectorAll('[data-pr-action]').forEach(b=>b.onclick=async()=>{
-        if (zone.dataset.occupe) return;
+        if (journal.occupe) return;
         const action=b.dataset.prAction, credit=action==='credit';
         if (action==='selection') { actualiser(ref,true); return; }
         let tarif;
-        const statut=zone.parentElement.querySelector('[data-pr-statut]');
         try {
           tarif=montant(prix.value);
           if (!tarif) throw Error('Indique un prix de séance supérieur à zéro.');
         } catch(e) { statut.textContent=msg(e); prix.focus(); return; }
         const id=crypto.randomUUID(), date=aujourd();
         const horaire=heure.value||new Intl.DateTimeFormat('fr-FR',{timeZone:'Europe/Paris',hour:'2-digit',minute:'2-digit'}).format(new Date());
-        zone.dataset.occupe='1';
-        zone.querySelectorAll('button').forEach(el=>{el.disabled=true;});
+        mettreEnAttente(true);
         statut.textContent='Enregistrement…';
+        let annulation;
         try {
           await store().modifierPresentiel(suivi=>{
             if(credit){
-              if(!suivi.avances.some(a=>a.id===id))suivi.avances.push({id,ref,date,montant:tarif,tarif});
+              const avance={id,ref,date,montant:tarif,tarif};
+              suivi.avances.push(avance);
+              annulation={credit:true,apres:{...avance}};
               return;
             }
             if(suivi.seances.some(s=>s.id===id))return;
             const prevue=suivi.seances.find(s=>s.ref===ref&&s.date===date&&s.heure===horaire);
             if(prevue?.realisee)throw Error('Une séance est déjà enregistrée à cet horaire.');
             if(prevue&&(prevue.paiement||prevue.prix!==tarif))throw Error('Vérifie le tarif ou le règlement de cette séance dans l’historique.');
+            const avant=prevue?{...prevue}:null;
             const seance=prevue||{id,ref,date,heure:horaire,prix:tarif,auto:true,paiement:''};
             if(!affecter(suivi,seance))throw Error('Aucun crédit disponible à '+euros(tarif)+' pour ce client.');
             seance.realisee=true;
             if(!prevue)suivi.seances.push(seance);
+            annulation={credit:false,avant,apres:{...seance}};
           });
+          if(annulation)journal.derniere=annulation;
+          mettreEnAttente(false);
           if(!credit)heure.value='';
           garder();
           actualiser(ref,false,credit?'Crédit ajouté · + '+euros(tarif):'Séance enregistrée à '+horaire+' · − '+euros(tarif)+' de crédit.');
         } catch(e) {
           statut.textContent=msg(e);
         } finally {
-          delete zone.dataset.occupe;
-          zone.querySelectorAll('button').forEach(el=>{el.disabled=false;});
+          mettreEnAttente(false);
         }
       });
     });
@@ -438,5 +474,6 @@
   }
   window.NK_OBJ_COACH={lier:lier};
 })();
+
 
 
