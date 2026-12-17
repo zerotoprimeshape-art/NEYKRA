@@ -94,29 +94,30 @@ function nkBm(on) { return '<svg viewBox="0 0 24 24" width="20" height="20" fill
     var focusPrecedent = document.activeElement;
     var dialogue = document.createElement('dialog');
     var repas = config.saisieRepas;
-    var titreListe = repas ? 'Rechercher un aliment' : 'Choisir un aliment';
-    dialogue.className = 'nk-aliments' + (repas ? ' nk-aliments-repas' : '');
+    var ancre = repas || config.annuler;
+    var titreListe = repas ? repas.label : 'Choisir un aliment';
+    dialogue.className = 'nk-aliments' + (ancre ? ' nk-aliments-ancre' : '') + (repas ? ' nk-aliments-repas' : '');
     dialogue.setAttribute('aria-label', titreListe);
-    var filtresHtml = '<button class="s" data-filtre="favoris" type="button" aria-pressed="false">Favoris</button>' +
-      '<button class="s" data-filtre="recents" type="button" aria-pressed="false">Récents</button>';
+    var favorisHtml = '<button class="s" data-filtre="favoris" type="button" aria-pressed="false">Favoris</button>';
+    var recentsHtml = '<button class="s" data-filtre="recents" type="button" aria-pressed="false">Récents</button>';
     var boutonCreer = '<button class="s" data-creer type="button">' + (repas ? 'Ajouter un aliment' : '＋ Créer un aliment') + '</button>';
     var recherche = '<input aria-label="Rechercher un aliment" placeholder="' + (repas ? 'Ex. pâte' : 'Ex. pomme, poulet, autoroute') +
       '" data-recherche maxlength="100" type="search" autocomplete="off">';
     dialogue.innerHTML =
-      '<div class="nk-aliments-entete"><h2>' + titreListe + '</h2>' +
-      (repas ? boutonCreer : '<button class="s" data-fermer type="button">Fermer</button>') + '</div>' +
+      '<div class="nk-aliments-entete"><h2></h2>' +
+      '<button class="s" data-fermer type="button"' + (ancre ? ' autofocus' : '') + '>Fermer</button></div>' +
       '<div data-liste>' + (repas ?
-        '<div class="lib nk-repas-contexte" data-repas-contexte></div>' +
         '<div class="nk-repas-grille">' +
-          '<div>' + recherche + '<input aria-label="Quantité (g ou ml)" placeholder="Quantité (g / ml)" data-quantite inputmode="decimal" type="text"></div>' +
-          '<div class="nk-repas-filtres" aria-label="Filtrer les aliments">' + filtresHtml + '</div></div>' +
+          '<label class="nk-repas-recherche" for="nk-repas-recherche">Rechercher un aliment</label>' + boutonCreer +
+          recherche + favorisHtml +
+          '<input aria-label="Quantité (g ou ml)" placeholder="Quantité (g / ml)" data-quantite inputmode="decimal" type="text">' + recentsHtml + '</div>' +
         '<div data-resultats></div>' +
         '<div class="nk-repas-pied">' +
           '<details class="nk-repas-note"><summary>Note</summary><input aria-label="Note" data-note type="text" maxlength="80"></details>' +
           '<div class="nk-repas-actions"><button class="s" data-fermer type="button">Annuler</button>' +
           '<button class="p" data-enregistrer type="button">Enregistrer</button>' +
           '<button class="s" data-autre type="button">Enregistrer et ajouter un autre</button></div></div>' :
-        '<div class="nk-aliments-modes" aria-label="Accès rapides">' + filtresHtml + '</div>' +
+        '<div class="nk-aliments-modes" aria-label="Accès rapides">' + favorisHtml + recentsHtml + '</div>' +
         '<label>Rechercher un aliment' + recherche + '</label>' + boutonCreer + '<div data-resultats></div>') + '</div>' +
       '<form hidden><div class="nk-aliments-modes">' +
       '<button class="s" data-mode="manuel" type="button" aria-pressed="true">Saisir les valeurs</button>' +
@@ -142,7 +143,7 @@ function nkBm(on) { return '<svg viewBox="0 0 24 24" width="20" height="20" fill
     var quantite = dialogue.querySelector('[data-quantite]');
     var note = dialogue.querySelector('[data-note]');
     var choisi = null, valide = false;
-    if (repas) dialogue.querySelector('[data-repas-contexte]').textContent = repas.label;
+    if (repas) input.id = 'nk-repas-recherche';
     var filtres = dialogue.querySelectorAll('[data-filtre]');
     var mode = config.accueil || 'tous';
     var liste = dialogue.querySelector('[data-liste]');
@@ -150,6 +151,7 @@ function nkBm(on) { return '<svg viewBox="0 0 24 24" width="20" height="20" fill
     var message = dialogue.querySelector('[data-message]');
     var formulaire = dialogue.querySelector('form');
     var titre = dialogue.querySelector('h2');
+    titre.textContent = titreListe;
     var saisie = formulaire.elements;
     var scan = formulaire.querySelector('[data-scan]');
     var codeBarres = scan.querySelector('[data-code]');
@@ -168,7 +170,6 @@ function nkBm(on) { return '<svg viewBox="0 0 24 24" width="20" height="20" fill
       liste.hidden = ouvrirFormulaire;
       formulaire.hidden = !ouvrirFormulaire;
       titre.textContent = ouvrirFormulaire ? 'Créer un aliment' : titreListe;
-      if (repas) dialogue.querySelector('[data-creer]').hidden = ouvrirFormulaire;
       dialogue.setAttribute('aria-label', titre.textContent);
       if (ouvrirFormulaire) {
         clearTimeout(minuterie);
@@ -264,6 +265,7 @@ function nkBm(on) { return '<svg viewBox="0 0 24 24" width="20" height="20" fill
         quantite.focus();
         return;
       }
+      valide = true;
       dialogue.close();
       config.choisir(nom, terme);
       if (terme && !config.historiqueApresSaisie) api('recherche', { q: terme }).catch(function () {});
@@ -271,6 +273,7 @@ function nkBm(on) { return '<svg viewBox="0 0 24 24" width="20" height="20" fill
 
     function afficher(noms, navigation, ajouter) {
       if (!ajouter) resultats.replaceChildren();
+      if (repas && mode === 'favoris' && !noms.length) return;
       if (!noms.length && (!navigation || mode !== 'recents')) {
         var vide = document.createElement('p');
         vide.className = 'lib';
@@ -392,25 +395,27 @@ function nkBm(on) { return '<svg viewBox="0 0 24 24" width="20" height="20" fill
       dialogue.querySelector('[data-autre]').onclick = function () { enregistrerRepas(true); };
       quantite.onkeydown = function (ev) { if (ev.key === 'Enter') { ev.preventDefault(); enregistrerRepas(false); } };
     }
-    dialogue.querySelector('[data-fermer]').onclick = function () { if (!enregistrement) dialogue.close(); };
+    dialogue.querySelectorAll('[data-fermer]').forEach(function (b) {
+      b.onclick = function () { if (!enregistrement) dialogue.close(); };
+    });
     dialogue.querySelector('[data-creer]').onclick = function () { basculerFormulaire(true); };
     dialogue.querySelector('[data-retour]').onclick = function () { if (!enregistrement) basculerFormulaire(false); };
     dialogue.addEventListener('cancel', function (e) { if (enregistrement) e.preventDefault(); });
-    var viewport = repas && window.visualViewport;
+    var viewport = ancre && window.visualViewport;
     function suivreClavier() {
       if (!viewport) return;
-      dialogue.style.setProperty('--nk-clavier', Math.max(0, window.innerHeight - viewport.height - viewport.offsetTop) + 'px');
+      dialogue.style.setProperty('--nk-clavier', Math.max(0, Math.round(document.documentElement.clientHeight - viewport.height - viewport.offsetTop)) + 'px');
       dialogue.style.setProperty('--nk-zone', Math.round(viewport.height) + 'px');
     }
     dialogue.addEventListener('close', function () {
-      if (viewport) {
-        viewport.removeEventListener('resize', suivreClavier);
-        viewport.removeEventListener('scroll', suivreClavier);
-      }
+      if (viewport) viewport.removeEventListener('resize', suivreClavier);
       clearTimeout(minuterie);
       annulerLecture();
       dialogue.remove();
-      if (repas && !valide) repas.annuler();
+      if (ancre) {
+        if (!valide) (repas ? repas.annuler : config.annuler)();
+        return;
+      }
       if (focusPrecedent && document.contains(focusPrecedent) && !document.activeElement?.matches('input')) focusPrecedent.focus();
     });
     input.oninput = function () {
@@ -511,13 +516,9 @@ function nkBm(on) { return '<svg viewBox="0 0 24 24" width="20" height="20" fill
         if (dialogue.open && (mode !== 'tous' || (repas && !input.value.trim())) && !message.textContent) message.textContent = 'Favoris et historiques indisponibles pour le moment.';
       }).finally(function () { lectureProfil = null; });
     }
+    if (viewport) viewport.addEventListener('resize', suivreClavier);
     dialogue.showModal();
-    if (viewport) {
-      suivreClavier();
-      viewport.addEventListener('resize', suivreClavier);
-      viewport.addEventListener('scroll', suivreClavier);
-    }
-    if (mode === 'tous') input.focus();
+    if (!ancre && mode === 'tous') input.focus();
     actualiser();
   }
 
@@ -531,13 +532,20 @@ function nkBm(on) { return '<svg viewBox="0 0 24 24" width="20" height="20" fill
     '.nk-aliments-modes{margin:14px 0}.nk-aliments-modes [aria-pressed=true]{border-color:var(--blue,#91add0)}.nk-aliments [data-scan]{padding:12px;border:1px solid var(--line);border-radius:10px}.nk-aliments [data-scan-message]:empty{display:none}' +
     '.nk-aliments-ligne{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;margin-bottom:6px}.nk-aliments-ligne button{padding:9px 10px;text-align:left;overflow-wrap:anywhere;min-height:44px;background:var(--card2);border:1px solid var(--line);border-radius:10px;color:var(--txt);font:inherit}' +
     '.nk-aliments-ligne .nk-aliments-coeur{min-width:44px;text-align:center;font-size:1.3em}.nk-aliments-coeur[aria-pressed=true]{color:#ff8792}.nk-aliments [data-message]:empty{display:none}' +
-    '.nk-aliments-repas{height:min(88dvh,calc(var(--nk-zone,100dvh) - 12px));max-height:88dvh;bottom:var(--nk-clavier,0px);padding:11px 12px max(8px,env(safe-area-inset-bottom));overflow:hidden}' +
-    '.nk-aliments-repas[open]{display:flex;flex-direction:column;gap:6px}.nk-aliments-repas h2{font-size:clamp(15px,4.4vw,19px);line-height:1.12}' +
-    '.nk-aliments-repas [data-creer]{min-height:34px;padding:4px 8px;font-size:12px;border:1px solid #589df3;background:rgba(60,125,226,.2);color:var(--txt)}' +
-    '.nk-aliments-repas [data-liste]{display:flex;flex:1;min-height:0;flex-direction:column;gap:5px}.nk-repas-contexte{font-size:12px}' +
-    '.nk-repas-grille{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.nk-repas-grille>div{display:grid;grid-template-rows:repeat(2,minmax(38px,auto));gap:5px}' +
+    '.nk-aliments-ancre{position:fixed;inset:auto 0 var(--nk-clavier,0px);margin:0 auto;height:88vh;height:min(88dvh,var(--nk-zone,100dvh));max-height:none}' +
+    '.nk-aliments-repas{padding:11px 12px max(8px,env(safe-area-inset-bottom));overflow:hidden}' +
+    '.nk-aliments-repas[open]{display:flex;flex-direction:column;gap:6px}.nk-aliments-repas h2{color:var(--txt);font-size:clamp(18px,5vw,22px);font-weight:750;line-height:1.12}' +
+    '.nk-aliments-repas .nk-aliments-entete [data-fermer]{min-height:36px;padding:4px 10px;font-size:13px}' +
+    '.nk-aliments-repas [data-liste]{display:flex;flex:1;min-height:0;flex-direction:column;gap:7px}' +
+    '.nk-repas-grille{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:minmax(38px,auto);gap:5px 7px;flex-shrink:0;padding-bottom:7px;border-bottom:1px solid var(--line)}' +
+    '.nk-aliments-repas .nk-repas-grille .nk-repas-recherche,.nk-aliments-repas .nk-repas-grille button{margin:0;padding:3px 6px;font-size:13px;font-weight:650;line-height:1.15}' +
+    '.nk-aliments-repas .nk-repas-grille .nk-repas-recherche{display:flex;align-items:center;padding-left:0}' +
     '.nk-aliments-repas .nk-repas-grille input{min-height:38px;min-width:0;width:100%;margin:0;padding:5px 8px;box-sizing:border-box;font-size:16px;background:var(--card2);color:var(--txt);border:1px solid var(--line);border-radius:8px}' +
-    '.nk-aliments-repas .nk-repas-filtres button{min-height:38px;padding:3px 6px;font-size:13px}.nk-repas-filtres [aria-pressed=true]{background:rgba(60,125,226,.2);border-color:#589df3}' +
+    '.nk-aliments-repas .nk-repas-grille [data-creer]{border:1px solid #589df3;background:rgba(60,125,226,.2);color:var(--txt)}' +
+    '.nk-aliments-repas .nk-repas-grille [data-filtre]{border:1px solid var(--filtre-bord);background:var(--filtre-fond);color:var(--filtre-texte)}' +
+    '.nk-repas-grille [data-filtre=favoris]{--filtre-bord:#855464;--filtre-fond:#392832;--filtre-texte:#ffc3d1}' +
+    '.nk-repas-grille [data-filtre=recents]{--filtre-bord:#47786d;--filtre-fond:#243732;--filtre-texte:#b7ead9}' +
+    '.nk-aliments-repas .nk-repas-grille [aria-pressed=true]{border-color:var(--filtre-texte);box-shadow:inset 0 0 0 1px var(--filtre-texte)}' +
     '.nk-aliments-repas [data-resultats]{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;margin:0;padding:0 2px 3px 0}' +
     '.nk-aliments-repas .nk-aliments-ligne{gap:4px;margin-bottom:3px}.nk-aliments-repas .nk-aliments-ligne button{padding:4px 7px;min-height:32px;font-size:13px;line-height:1.15;border-radius:7px}' +
     '.nk-aliments-repas .nk-aliments-ligne .nk-aliments-coeur{min-width:34px;text-align:center}.nk-aliments-repas .nk-aliments-coeur svg{width:15px;height:15px}' +
