@@ -54,7 +54,7 @@
     var t = Date.now();
     if (!force && enCours) return enCours;
     if (!force && D && t - dernier < 20000) return Promise.resolve(D);
-    enCours = appel('succes').then(function (j) { D = j; dernier = Date.now(); enCours = null; if (j.besoinPseudo) pseudoEcran(); else if (rangVu() === null) setRangVu(gradeDe(scoreAff())); majTuiles(); return j; })
+    enCours = appel('succes').then(function (j) { D = j; dernier = Date.now(); enCours = null; if (j.besoinPseudo) { if (!pseudoReporte()) pseudoEcran(); } else if (rangVu() === null) setRangVu(gradeDe(scoreAff())); majTuiles(); return j; })
       .catch(function (e) { enCours = null; return null; });
     return enCours;
   }
@@ -293,20 +293,38 @@
 
   /* ---------- Pseudo ---------- */
   var ERR = { FORMAT: 'Entre 3 et 16 caractères : lettres et chiffres seulement.', INTERDIT: 'Ce pseudo n’est pas possible. Essaie un autre.', PRIS: 'Ce pseudo est déjà pris. Essaie un autre.', DEJA: 'Tu as déjà un pseudo.' };
-  var pseudoOuvert = false;
+  var pseudoOuvert = false, reportPseudo = false;
+  function pseudoReporte() {
+    try { return reportPseudo || sessionStorage.getItem('nk_pseudo_plus_tard') === '1'; }
+    catch (e) { return reportPseudo; }
+  }
   function pseudoEcran() {
     if (pseudoOuvert) return; pseudoOuvert = true;
     var ov = document.createElement('div'); ov.className = 'sc-ov';
-    ov.innerHTML = '<h2 style="margin-top:50px">Choisis ton pseudo</h2><p>C’est le nom qui t’accompagne dans NEYKRA et dans la communauté, si tu décides de partager. Pas de nom ni de prénom : 3 à 16 caractères, lettres et chiffres.</p><p style="color:#F2C14E"><b>Attention :</b> une fois validé, tu ne pourras plus le modifier toi-même. Choisis-le bien.</p><input class="sc-in" id="sc-ps" maxlength="16" autocapitalize="off" autocomplete="off" spellcheck="false" placeholder="Ton pseudo"><div class="sc-err" id="sc-er"></div><button class="sc-btn" id="sc-ok">Valider mon pseudo</button>';
+    ov.innerHTML = '<h2 style="margin-top:50px">Choisis ton pseudo</h2><p>C’est le nom qui t’accompagne dans NEYKRA et dans la communauté, si tu décides de partager. Pas de nom ni de prénom : 3 à 16 caractères, lettres et chiffres.</p><p style="color:#F2C14E"><b>Attention :</b> une fois validé, tu ne pourras plus le modifier toi-même. Choisis-le bien.</p><input class="sc-in" id="sc-ps" maxlength="16" autocapitalize="off" autocomplete="off" spellcheck="false" placeholder="Ton pseudo"><div class="sc-err" id="sc-er"></div><button class="sc-btn" id="sc-ok">Valider mon pseudo</button><button type="button" class="sc-btn sec" id="sc-plus-tard">Plus tard · Accéder à mon espace</button>';
     document.body.appendChild(ov);
     var inp = ov.querySelector('#sc-ps'), er = ov.querySelector('#sc-er');
-    ov.querySelector('#sc-ok').onclick = function () {
+    var plusTard = ov.querySelector('#sc-plus-tard'), validerPseudo = ov.querySelector('#sc-ok');
+    plusTard.onclick = function () {
+      reportPseudo = true;
+      try { sessionStorage.setItem('nk_pseudo_plus_tard', '1'); } catch (e) {}
+      ov.remove();
+      pseudoOuvert = false;
+    };
+    validerPseudo.onclick = function () {
       var p = inp.value.trim(); er.textContent = '';
       if (!/^[A-Za-z0-9 ]{3,16}$/.test(p)) { er.textContent = ERR.FORMAT; return; }
       if (!ov._conf) { ov._conf = true; er.style.color = '#F2C14E'; er.textContent = 'Tu confirmes « ' + p + ' » ? Tu ne pourras plus le changer. Touche encore « Valider » pour confirmer.'; inp.oninput = function () { ov._conf = false; er.textContent = ''; }; return; }
       er.style.color = '';
-      appel('pseudo', { pseudo: p }).then(function () { ov.remove(); pseudoOuvert = false; return charger(true); }).then(function () { majTuiles(); })
-        .catch(function (e) { er.textContent = ERR[e && e.err] || 'Impossible pour le moment. Réessaie dans un instant.'; });
+      validerPseudo.disabled = plusTard.disabled = true;
+      appel('pseudo', { pseudo: p }).then(function () {
+        ov.remove();
+        pseudoOuvert = reportPseudo = false;
+        try { sessionStorage.removeItem('nk_pseudo_plus_tard'); } catch (e) {}
+        return charger(true);
+      }).then(function () { majTuiles(); })
+        .catch(function (e) { er.textContent = ERR[e && e.err] || 'Impossible pour le moment. Réessaie dans un instant.'; })
+        .finally(function () { validerPseudo.disabled = plusTard.disabled = false; });
     };
   }
 
