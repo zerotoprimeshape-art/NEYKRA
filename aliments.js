@@ -123,7 +123,7 @@ function nkBm(on) { return '<svg viewBox="0 0 24 24" width="20" height="20" fill
     var scanMessage = scan.querySelector('[data-scan-message]');
     var bouton = formulaire.querySelector('[type=submit]');
     var profil = { favoris: [], utilises: [], recherches: [] };
-    var pret = false, chargement = false, minuterie, revision = 0, enregistrement = false, recherches = Promise.resolve();
+    var pret = false, chargement = false, minuterie, revision = 0, enregistrement = false, lectureProfil;
     var lecture = 0, rechercheProduit;
     var api = function (operation, parametres) {
       return config.api(Object.assign({ a: 'aliments_perso', operation: operation }, parametres));
@@ -216,18 +216,19 @@ function nkBm(on) { return '<svg viewBox="0 0 24 24" width="20" height="20" fill
       }
     }
 
-    function choisir(nom) {
+    function choisir(nom, terme) {
       dialogue.close();
-      config.choisir(nom);
+      config.choisir(nom, terme);
+      if (terme && !config.historiqueApresSaisie) api('recherche', { q: terme }).catch(function () {});
     }
 
     function afficher(noms, navigation) {
       resultats.replaceChildren();
       var terme = normaliser(input.value);
-      var filtres = terme ? noms.filter(function (nom) {
+      if (!/[a-z0-9]/.test(terme)) return;
+      var filtres = select.value === 'tous' ? noms : noms.filter(function (nom) {
         return terme.split(/\s+/).every(function (mot) { return normaliser(nom).includes(mot); });
-      }) : noms;
-      if (select.value === 'tous') filtres = noms;
+      });
       if (!filtres.length) {
         var vide = document.createElement('p');
         vide.className = 'lib';
@@ -243,7 +244,7 @@ function nkBm(on) { return '<svg viewBox="0 0 24 24" width="20" height="20" fill
         bouton.type = 'button';
         bouton.textContent = nom;
         bouton.onclick = function () {
-          if (!navigation) { choisir(nom); return; }
+          if (!navigation) { choisir(nom, select.value === 'tous' ? input.value.trim() : ''); return; }
           select.value = 'tous';
           input.value = nom;
           actualiser();
@@ -287,30 +288,27 @@ function nkBm(on) { return '<svg viewBox="0 0 24 24" width="20" height="20" fill
       var mode = select.value;
       var q = input.value.trim();
       message.textContent = '';
+      resultats.replaceChildren();
+      var terme = normaliser(q);
+      if (!/[a-z0-9]/.test(terme)) return;
       if (mode !== 'tous') {
         afficher(profil[mode], mode === 'recherches');
-        return;
-      }
-      resultats.replaceChildren();
-      if (q.length === 1) {
-        message.textContent = 'Saisis au moins deux caractères.';
+        chargerProfil();
         return;
       }
       minuterie = setTimeout(async function () {
         try {
           var r = await api('chercher', { q: q });
           if (courant !== revision || !dialogue.open) return;
-          afficher(r.res || [], false);
+          var noms = r.res || [];
+          if (terme.length === 1) noms = noms.filter(function (nom) { return normaliser(nom).includes(terme); });
+          afficher(noms, false);
           if (r.plus) message.textContent = 'Affine ta recherche pour voir d’autres résultats.';
-          if (q) recherches = recherches.then(function () { return api('recherche', { q: q }); })
-            .then(function (rep) {
-              profil.recherches = rep.profil.recherches;
-              if (dialogue.open && select.value === 'recherches') afficher(profil.recherches, true);
-            }).catch(function () {});
+          chargerProfil();
         } catch (e) {
-          if (courant === revision) message.textContent = 'Recherche indisponible. Réessaie dans un instant.';
+          if (courant === revision && dialogue.open) message.textContent = 'Recherche indisponible. Réessaie dans un instant.';
         }
-      }, q ? 500 : 0);
+      }, 200);
     }
 
     dialogue.querySelector('[data-fermer]').onclick = function () { if (!enregistrement) dialogue.close(); };
@@ -324,10 +322,7 @@ function nkBm(on) { return '<svg viewBox="0 0 24 24" width="20" height="20" fill
       if (focusPrecedent && document.contains(focusPrecedent) && !document.activeElement?.matches('input')) focusPrecedent.focus();
     });
     input.oninput = actualiser;
-    select.onchange = function () {
-      input.value = '';
-      actualiser();
-    };
+    select.onchange = actualiser;
     formulaire.querySelectorAll('[data-mode]').forEach(function (mode) {
       mode.onclick = function () { if (!enregistrement) changerMode(mode.dataset.mode === 'scan'); };
     });
@@ -389,27 +384,32 @@ function nkBm(on) { return '<svg viewBox="0 0 24 24" width="20" height="20" fill
         majValidation();
       }
     };
+    function chargerProfil() {
+      if (pret || lectureProfil) return;
+      lectureProfil = api('lire').then(function (r) {
+        profil.favoris = r.profil.favoris;
+        profil.utilises = r.profil.utilises;
+        if (!profil.recherches.length) profil.recherches = r.profil.recherches;
+        pret = true;
+        if (dialogue.open && !liste.hidden) {
+          if (select.value === 'tous') {
+            resultats.querySelectorAll('.nk-aliments-coeur').forEach(function (coeur) {
+              var nom = coeur.previousElementSibling.textContent;
+              var estFavori = profil.favoris.includes(nom);
+              coeur.innerHTML = nkBm(estFavori);
+              coeur.setAttribute('aria-pressed', String(estFavori));
+              coeur.setAttribute('aria-label', (estFavori ? 'Retirer des favoris · ' : 'Ajouter aux favoris · ') + nom);
+              coeur.disabled = false;
+            });
+          } else afficher(profil[select.value], select.value === 'recherches');
+        }
+      }).catch(function () {
+        if (dialogue.open && select.value !== 'tous' && normaliser(input.value) && !message.textContent) message.textContent = 'Favoris et historiques indisponibles pour le moment.';
+      }).finally(function () { lectureProfil = null; });
+    }
     dialogue.showModal();
     input.focus();
     actualiser();
-    api('lire').then(function (r) {
-      profil.favoris = r.profil.favoris;
-      profil.utilises = r.profil.utilises;
-      if (!profil.recherches.length) profil.recherches = r.profil.recherches;
-      pret = true;
-      if (dialogue.open && !liste.hidden) {
-        if (select.value === 'tous') {
-          resultats.querySelectorAll('.nk-aliments-coeur').forEach(function (coeur) {
-            var nom = coeur.previousElementSibling.textContent;
-            var estFavori = profil.favoris.includes(nom);
-            coeur.innerHTML = nkBm(estFavori);
-            coeur.setAttribute('aria-pressed', String(estFavori));
-            coeur.setAttribute('aria-label', (estFavori ? 'Retirer des favoris · ' : 'Ajouter aux favoris · ') + nom);
-            coeur.disabled = false;
-          });
-        } else afficher(profil[select.value], select.value === 'recherches');
-      }
-    }).catch(function () { if (dialogue.open && !message.textContent) message.textContent = 'Favoris et historiques indisponibles pour le moment.'; });
   }
 
   var style = document.createElement('style');
