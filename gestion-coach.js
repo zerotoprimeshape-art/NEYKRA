@@ -161,7 +161,7 @@
       if (!lignes.has(id)) lignes.set(id, { nom, ref, mois:mois.map(() => ({recus:[], reste:0})), credit:0 });
       return lignes.get(id);
     }
-    const clientsParRef = new Map(clients.map(c => [c.ref,c.nom]));
+    const clientsParRef = new Map(clients.concat(clientsPresentiel()).map(c => [c.ref,c.nom]));
     function client(ref) { return ligne('client:'+ref, clientsParRef.get(ref) || 'Ancien client', clientsParRef.has(ref) ? ref : ''); }
     function recu(l, date, montant) {
       const m = indexMois(date);
@@ -346,20 +346,21 @@
     });
   }
 
-  function entrainement(client, esc) {
-    return '<details class="card" data-g-training="' + esc(client.ref) + '"><summary>Saisir une séance</summary><div data-tr-scope></div></details>';
+  function entrainement(client, esc, presentiel) {
+    return '<details class="card" data-g-training="' + esc(client.ref) + '"' + (presentiel ? ' data-tr-presentiel' : '') + '><summary>Saisir une séance</summary><div data-tr-scope></div></details>';
   }
 
   function lierEntrainement(vue, esc) {
     var bloc = vue.querySelector('[data-g-training]');
     if (!bloc) return;
     var ref = bloc.dataset.gTraining, cible = bloc.querySelector('[data-tr-scope]'), charge = false;
+    var presentiel = bloc.hasAttribute('data-tr-presentiel');
     bloc.ontoggle = async function () {
       if (!bloc.open || charge) return;
       charge = true;
       cible.textContent = 'Chargement des semaines…';
       try {
-        var r = await apiServeur({ a: 'coach_training_semaines', ref: ref });
+        var r = await apiServeur({ a: 'coach_training_semaines', ref: ref, presentiel: presentiel });
         if (!r.semaines.length) { cible.textContent = 'Aucune semaine disponible.'; return; }
         var seances = Array.from({length:7}, function (_, i) {
           var s = r.seances.find(function (x) { return x.i === i; });
@@ -374,7 +375,7 @@
           var w = Number(f.elements.w.value), s = Number(f.elements.s.value);
           out.textContent = garderMessage || 'Chargement de la séance…';
           try {
-            var seance = await apiServeur({ a: 'coach_training_lire', ref: ref, w: w, s: s });
+            var seance = await apiServeur({ a: 'coach_training_lire', ref: ref, presentiel: presentiel, w: w, s: s });
             if (id !== numero) return;
             lecture = { w: w, s: s, seance: seance };
             if (!seance.exos.length) { out.textContent = 'Aucun exercice enregistré pour cette séance et cette semaine.'; return; }
@@ -399,7 +400,7 @@
           if (!cells.length) { message.textContent = 'Aucune modification.'; return; }
           bouton.disabled = f.elements.w.disabled = f.elements.s.disabled = true;
           try {
-            var result = await apiServeur({ a: 'coach_training_ecrire', ref: ref, w: lecture.w, s: lecture.s, cells: cells });
+            var result = await apiServeur({ a: 'coach_training_ecrire', ref: ref, presentiel: presentiel, w: lecture.w, s: lecture.s, cells: cells });
             await chargerSeance(result.ecrit ? 'Performances enregistrées dans le classeur du client.' : 'Aucune valeur enregistrée.');
           } catch (e) { message.textContent = 'Enregistrement impossible. Vérifie la semaine et réessaie.'; }
           finally { bouton.disabled = f.elements.w.disabled = f.elements.s.disabled = false; }
@@ -411,12 +412,13 @@
 
   etat = lire();
   function presentielV2() { return revision === undefined ? null : etat.presentiel || {seances:[],avances:[]}; }
+  function clientsPresentiel() { return presentielV2()?.clients || []; }
   async function modifierPresentiel(fn) {
     const ok=await enregistrer(function(e){if(!e.presentiel)e.presentiel={seances:[],avances:[]};fn(e.presentiel);});
     if(!ok)throw Error(erreur);
   }
   function encaisseHistorique(){return etat.dossiers.reduce((a,d)=>a+Object.values(d.paye||{}).reduce((n,p)=>n+(Number(p.montant)||0),0),0); }
-  window.neykraGestionCoach = { presentiel:presentielV2, modifierPresentiel:modifierPresentiel, encaisseHistorique:encaisseHistorique, connecter: connecter, entrainement: entrainement, paiements: paiements, messages: messages, questionnaire: questionnaire, lier: lier, nbRappels: function () { return rappels(dateLocale()).length; } };
+  window.neykraGestionCoach = { presentiel:presentielV2, clientsPresentiel:clientsPresentiel, erreurSuivi:function(){return erreur;}, modifierPresentiel:modifierPresentiel, encaisseHistorique:encaisseHistorique, connecter: connecter, entrainement: entrainement, paiements: paiements, messages: messages, questionnaire: questionnaire, lier: lier, nbRappels: function () { return rappels(dateLocale()).length; } };
 }());
 
 

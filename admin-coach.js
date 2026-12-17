@@ -48,6 +48,76 @@
   }
   const store = ()=>window.neykraGestionCoach;
 
+  const heureParis = ()=>new Intl.DateTimeFormat('fr-FR',{timeZone:'Europe/Paris',hour:'2-digit',minute:'2-digit'}).format(new Date());
+
+  function ajouterPresentiel(api,journal,actualiser) {
+    if(journal.occupe)return;
+    const d=document.createElement('dialog');
+    d.className='ad-dialogue';
+    d.setAttribute('aria-labelledby','pr-ajout-titre');
+    d.innerHTML='<form class="ad-form"><header><h2 id="pr-ajout-titre">Ajouter en présentiel</h2><button class="s" type="button" data-pr-fermer>Fermer</button></header>'+
+      '<label>Mode<select name="mode"><option value="liaison">Rattacher un suivi Google Sheets</option><option value="manuel">Saisir une séance ponctuelle</option></select></label>'+
+      '<label>Nom du client<input name="nom" required maxlength="120"></label>'+
+      '<label data-pr-lien>URL Google Sheets ou identifiant<input name="classeur" required></label>'+
+      '<fieldset data-pr-manuel hidden disabled><label>Prix de la séance (€)<input name="prix" inputmode="decimal" value="50" required></label>'+
+      '<label>Horaire (facultatif)<input type="time" name="heure"></label>'+
+      '<label>Exercices et notes (facultatif)<textarea name="note" rows="3" maxlength="2000"></textarea></label>'+
+      '<label class="ad-check"><input type="checkbox" name="payee"> Séance déjà payée</label></fieldset>'+
+      '<p class="lib" role="status"></p><button class="p" type="submit">Rattacher le suivi</button></form>';
+    const f=d.querySelector('form'), c=f.elements, b=f.querySelector('[type=submit]');
+    const statut=f.querySelector('[role=status]'), manuel=f.querySelector('[data-pr-manuel]');
+    const lien=f.querySelector('[data-pr-lien]');
+    let occupe=false;
+    const refManuel='pr_'+crypto.randomUUID();
+    const idSeance=crypto.randomUUID();
+    c.mode.onchange=()=>{
+      const saisie=c.mode.value==='manuel';
+      manuel.hidden=manuel.disabled=!saisie;
+      lien.hidden=c.classeur.disabled=saisie;
+      b.textContent=saisie?'Enregistrer la séance':'Rattacher le suivi';
+    };
+    f.querySelector('[data-pr-fermer]').onclick=()=>{if(!occupe)d.close();};
+    d.addEventListener('cancel',e=>{if(occupe)e.preventDefault();});
+    d.addEventListener('close',()=>d.remove(),{once:true});
+    f.onsubmit=async e=>{
+      e.preventDefault();
+      if(occupe||journal.occupe)return;
+      const nom=c.nom.value.trim();
+      if(!nom){statut.textContent=erreurs.NOM;c.nom.focus();return;}
+      occupe=b.disabled=journal.occupe=true;
+      statut.textContent='Enregistrement…';
+      try{
+        const saisie=c.mode.value==='manuel';
+        let fiche={ref:refManuel,nom}, seance;
+        if(saisie){
+          const date=aujourd(), prix=montant(c.prix.value), payee=prix>0&&c.payee.checked;
+          seance={id:idSeance,ref:refManuel,date,heure:c.heure.value||heureParis(),prix,realisee:true,auto:false,paiement:payee?'direct':'',note:c.note.value.trim()};
+          if(payee)seance.encaisse=date;
+        }else{
+          const classeur=idClasseur(c.classeur.value);
+          if(!/^[a-z0-9_-]{20,}$/i.test(classeur))throw Error('Indique l’URL ou l’identifiant Google Sheets.');
+          const r=await api({a:'coach_presentiel_classeur',id:classeur});
+          fiche={ref:r.ref,nom,classeur};
+        }
+        let ajoutee=false;
+        await store().modifierPresentiel(suivi=>{
+          const clients=suivi.clients||(suivi.clients=[]);
+          if(clients.some(x=>x.ref===fiche.ref))return;
+          clients.push(fiche);
+          ajoutee=true;
+          if(seance)suivi.seances.push(seance);
+        });
+        if(seance&&ajoutee)journal.derniere={credit:false,apres:{...seance},fiche};
+        occupe=journal.occupe=false;
+        d.close();
+        actualiser(fiche.ref,false,seance?'Séance ponctuelle enregistrée.':ajoutee?'Suivi rattaché au présentiel.':'Ce suivi est déjà rattaché au présentiel.');
+      }catch(e2){statut.textContent=msg(e2);}
+      finally{occupe=b.disabled=journal.occupe=false;}
+    };
+    document.body.append(d);
+    d.showModal();
+  }
+
   function lierPresentielRapide(zone,clients,esc,saisie,journal,actualiser) {
     const etat = store().presentiel();
     if (!etat) {
@@ -71,7 +141,7 @@
         '<button type="button" class="s" data-pr-action="credit" aria-label="Ajouter un crédit pour '+esc(c.nom)+'">+</button></div>'+
         '<div class="ad-pr-controle"><label>Horaire<input data-pr-heure type="time" value="'+esc(brouillon.heure||'')+'"></label>'+
         '<button type="button" class="p" data-pr-action="seance" aria-label="Enregistrer la séance du jour pour '+esc(c.nom)+'">+</button></div></article>';
-    }).join(''):'<p class="lib">Aucun client.</p>';
+    }).join(''):'<p class="lib">Aucun client présentiel ajouté.</p>';
 
     const statut=zone.parentElement.querySelector('[data-pr-statut]');
     const annuler=zone.closest('#vue').querySelector('[data-pr-annuler]');
@@ -95,10 +165,13 @@
           if(derniere.credit&&utilises(suivi,lignes[i]))throw Error('Ce crédit a déjà été utilisé par une séance.');
           if(derniere.avant)lignes[i]=derniere.avant;
           else lignes.splice(i,1);
+          if(derniere.fiche && !suivi.seances.some(s=>s.ref===derniere.fiche.ref) && !suivi.avances.some(a=>a.ref===derniere.fiche.ref)){
+            suivi.clients=suivi.clients.filter(c=>!memeLigne(c,derniere.fiche));
+          }
         });
         journal.derniere=null;
         mettreEnAttente(false);
-        actualiser(derniere.apres.ref,false,derniere.credit?'Ajout du crédit annulé.':'Séance annulée · crédit restitué.');
+        actualiser(derniere.apres.ref,false,derniere.credit?'Ajout du crédit annulé.':derniere.apres.paiement==='credit'?'Séance annulée · crédit restitué.':'Séance annulée.');
       } catch(e) {
         statut.textContent=msg(e);
       } finally {
@@ -120,7 +193,7 @@
           if (!tarif) throw Error('Indique un prix de séance supérieur à zéro.');
         } catch(e) { statut.textContent=msg(e); prix.focus(); return; }
         const id=crypto.randomUUID(), date=aujourd();
-        const horaire=heure.value||new Intl.DateTimeFormat('fr-FR',{timeZone:'Europe/Paris',hour:'2-digit',minute:'2-digit'}).format(new Date());
+        const horaire=heure.value||heureParis();
         mettreEnAttente(true);
         statut.textContent='Enregistrement…';
         let annulation;
@@ -138,7 +211,7 @@
             if(prevue&&(prevue.paiement||prevue.prix!==tarif))throw Error('Vérifie le tarif ou le règlement de cette séance dans l’historique.');
             const avant=prevue?{...prevue}:null;
             const seance=prevue||{id,ref,date,heure:horaire,prix:tarif,auto:true,paiement:''};
-            if(!affecter(suivi,seance))throw Error('Aucun crédit disponible à '+euros(tarif)+' pour ce client.');
+            if(!affecter(suivi,seance)&&clients.find(c=>c.ref===ref)?.classeur)throw Error('Aucun crédit disponible à '+euros(tarif)+' pour ce client.');
             seance.realisee=true;
             if(!prevue)suivi.seances.push(seance);
             annulation={credit:false,avant,apres:{...seance}};
@@ -147,7 +220,7 @@
           mettreEnAttente(false);
           if(!credit)heure.value='';
           garder();
-          actualiser(ref,false,credit?'Crédit ajouté · + '+euros(tarif):'Séance enregistrée à '+horaire+' · − '+euros(tarif)+' de crédit.');
+          actualiser(ref,false,credit?'Crédit ajouté · + '+euros(tarif):'Séance enregistrée à '+horaire+(annulation?.apres.paiement==='credit'?' · − '+euros(tarif)+' de crédit.':' · À régler.'));
         } catch(e) {
           statut.textContent=msg(e);
         } finally {
@@ -195,6 +268,7 @@
         const statut=s.paiement==='credit'?'Réglée par crédit':s.paiement==='forfait'?'Réglée par forfait':s.paiement==='direct'?'Payée à l’unité':s.realisee&&s.prix?'À payer':'À régler';
         const credit=!!creditDisponible(etat,s);
         return '<details class="ad-ligne" data-seance="'+esc(s.id)+'"'+(sessionOuverte===s.id?' open':'')+'><summary><b>'+(filtre?'':esc(client)+' · ')+dateFr(s.date)+' à '+esc(s.heure)+'</b> · '+euros(s.prix)+'<span class="lib">'+(s.realisee?'Réalisée':'Programmée')+' · '+statut+'</span></summary>'+
+          (s.note?'<p style="white-space:pre-wrap;overflow-wrap:anywhere">'+esc(s.note)+'</p>':'')+
           '<label class="ad-check"><input type="checkbox" data-act="realisee"'+(s.realisee?' checked':'')+(s.date>aujourd()?' disabled':'')+'> Réalisée</label>'+
           (s.paiement==='credit'||s.paiement==='forfait'?
             '<button class="s" data-act="liberer">'+(s.paiement==='credit'?'Restituer le crédit':'Retirer le règlement par forfait')+'</button>':
@@ -386,6 +460,11 @@
     };
   }
 
+  function idClasseur(lien) {
+    const texte=lien.trim();
+    return /^https:\/\/docs\.google\.com\/spreadsheets\/d\/([a-z0-9_-]+)(?:[/?#]|$)/i.exec(texte)?.[1]||texte;
+  }
+
   function lierNouveau(zone,api,selectionner){
     const f=zone.querySelector('form'), champs=f.elements, statut=zone.querySelector('[role=status]'), besoin=zone.querySelector('[data-fichier]');
     let demande=crypto.randomUUID(), derniere='';
@@ -393,7 +472,7 @@
     f.onsubmit=async e=>{
       e.preventDefault();
       const op=champs.mode.value, nom=champs.nom.value.trim(), lien=champs.fichier.value.trim();
-      const id=/^https:\/\/docs\.google\.com\/spreadsheets\/d\/([a-z0-9_-]+)/i.exec(lien)?.[1]||lien;
+      const id=idClasseur(lien);
       if(op==='rattacher'&&!/^[a-z0-9_-]{20,}$/i.test(id)){statut.textContent='Indique l’URL ou l’identifiant Google Sheets.';return;}
       if(derniere&&derniere!==nom)demande=crypto.randomUUID();
       derniere=nom;
@@ -411,9 +490,9 @@
       '<label data-fichier>URL Google Sheets ou identifiant<input name="fichier" required></label><p class="lib" role="status"></p><button class="p">Enregistrer le suivi et l’accès</button></form>';
   }
   const style=document.createElement('style');style.textContent=
-    '.ad button,.ad-dialogue button,.ad-lien{min-height:44px}.ad-interieur,.ad-form{padding-top:10px}.ad select,.ad-form input,.ad-form select,[data-secret] input{display:block;width:100%;box-sizing:border-box;min-height:44px;color-scheme:dark;font-size:16px;margin:4px 0 10px}.ad-check{min-height:42px;display:flex;align-items:center;gap:8px}.ad-check input,.ad-form .ad-check input{width:20px;min-height:0;margin:0;flex:none}.ad-actions{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}.ad-ligne{border-top:1px solid var(--line);padding:10px 0}.ad-ligne summary{cursor:pointer}.ad-ligne summary span{display:block;margin-left:10px}.ad-chiffres{display:grid;grid-template-columns:repeat(auto-fit,minmax(98px,1fr));gap:10px}.ad-chiffres div{background:var(--card2);border-radius:8px;padding:8px}.ad-chiffres dt{color:var(--mut);font-size:12px}.ad-chiffres dd{margin:4px 0 0;font-weight:800;overflow-wrap:anywhere}.ad-lien{display:inline-flex;align-items:center}.ad-dialogue{width:min(100%,520px);box-sizing:border-box;max-width:100%;max-height:90dvh;margin:auto auto 0;background:var(--card);color:var(--txt);border:1px solid var(--line);border-radius:18px 18px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom))}.ad-dialogue::backdrop{background:#000a}.ad-dialogue header{display:flex;justify-content:space-between;align-items:center;gap:10px}.ad-total{display:flex;justify-content:space-between;gap:8px}';
+    '.ad button,.ad-dialogue button,.ad-lien{min-height:44px}.ad-interieur,.ad-form{padding-top:10px}.ad select,.ad-form input,.ad-form select,[data-secret] input{display:block;width:100%;box-sizing:border-box;min-height:44px;color-scheme:dark;font-size:16px;margin:4px 0 10px}.ad-check{min-height:42px;display:flex;align-items:center;gap:8px}.ad-check input,.ad-form .ad-check input{width:20px;min-height:0;margin:0;flex:none}.ad-actions{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}.ad-ligne{border-top:1px solid var(--line);padding:10px 0}.ad-ligne summary{cursor:pointer}.ad-ligne summary span{display:block;margin-left:10px}.ad-chiffres{display:grid;grid-template-columns:repeat(auto-fit,minmax(98px,1fr));gap:10px}.ad-chiffres div{background:var(--card2);border-radius:8px;padding:8px}.ad-chiffres dt{color:var(--mut);font-size:12px}.ad-chiffres dd{margin:4px 0 0;font-weight:800;overflow-wrap:anywhere}.ad-lien{display:inline-flex;align-items:center}.ad-dialogue{width:min(100%,520px);box-sizing:border-box;max-width:100%;max-height:90dvh;margin:auto auto 0;background:var(--card);color:var(--txt);border:1px solid var(--line);border-radius:18px 18px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom))}.ad-dialogue::backdrop{background:#000a}.ad-dialogue header{display:flex;justify-content:space-between;align-items:center;gap:10px}.ad-total{display:flex;justify-content:space-between;gap:8px}[data-pr-manuel]{padding:0;border:0;margin:0;min-width:0}[data-pr-manuel] textarea{display:block;width:100%;box-sizing:border-box}';
   document.head.append(style);
-  window.NK_ADMIN_COACH={lierPresentielRapide,lierPresentiel,lierAcces,lierNouveau,nouveau};
+  window.NK_ADMIN_COACH={ajouterPresentiel,lierPresentielRapide,lierPresentiel,lierAcces,lierNouveau,nouveau};
 })();
 
 ;(function(){

@@ -215,17 +215,20 @@
     return h;
   }
   function blocPresentiel() {
-    var h = '<h1>Présentiel</h1>';
-    if (!T.cl) return h + '<div class="vide">Chargement…</div>';
-    var choix = selClient();
-    var x = (T.cl.clients || []).find(function (client) { return client.ref === T.sel; });
-    if (!x) return h + choix;
+    var gestion = window.neykraGestionCoach, etat = gestion.presentiel();
+    if (!etat) return '<h1>Présentiel</h1><p class="lib">' + esc(gestion.erreurSuivi() || 'Chargement…') + '</p>';
+    var clients = gestion.clientsPresentiel();
+    var x = clients.find(function (client) { return client.ref === T.prSel; });
     var jour = new Intl.DateTimeFormat('fr-FR', { timeZone:'Europe/Paris', dateStyle:'full' }).format(new Date());
-    return '<div class="bar"><h1>Présentiel</h1><button type="button" class="s ad-pr-annuler" data-pr-annuler aria-label="Annuler la dernière action" title="Annuler la dernière action" disabled>↶</button></div><p class="lib ad-pr-jour">' + esc(jour) + '</p>' +
-      '<section class="ad-pr-apercu"><p class="lib ad-pr-aide">+ Prix ajoute un crédit. + Horaire enregistre la séance du jour et déduit son prix.</p>' +
-      '<p class="lib" data-pr-statut role="status">' + esc(T.prMessage || '') + '</p><div data-admin-presentiel-rapide></div></section>' +
-      '<h2>Suivi de séance</h2>' + choix +
-      window.neykraGestionCoach.entrainement(x, esc) +
+    var h = '<div class="bar"><h1>Présentiel</h1><button type="button" class="s ad-pr-annuler" data-pr-annuler aria-label="Annuler la dernière action" title="Annuler la dernière action" disabled>↶</button></div><p class="lib ad-pr-jour">' + esc(jour) + '</p>' +
+      '<button class="p" type="button" data-pr-ajouter>Ajouter en présentiel</button>' +
+      '<section class="ad-pr-apercu">' + (clients.length ? '<p class="lib ad-pr-aide">+ Prix ajoute un crédit. + Horaire enregistre la séance du jour.</p>' : '') +
+      '<p class="lib" data-pr-statut role="status">' + esc(T.prMessage || '') + '</p><div data-admin-presentiel-rapide></div></section>';
+    if (!clients.length) return h;
+    h += '<h2>Suivi de séance</h2><label class="log-choix"><span>Client présentiel</span><select id="pr-sel"><option value="">Choisir un client</option>' +
+      clients.map(function (client) { return '<option value="' + esc(client.ref) + '"' + (client === x ? ' selected' : '') + '>' + esc(client.nom) + '</option>'; }).join('') + '</select></label>';
+    if (!x) return h;
+    return h + (x.classeur ? gestion.entrainement(x, esc, true) : '') +
       '<details class="card ad" data-admin-seances="' + esc(x.ref) + '"><summary>Historique des séances et crédits</summary></details>';
   }
   function chargerFiche(ref) {
@@ -650,19 +653,26 @@
     if (presentielRapide) {
       T.prSaisie = T.prSaisie || new Map();
       T.prJournal = T.prJournal || {};
-      window.NK_ADMIN_COACH.lierPresentielRapide(presentielRapide,clientsAdmin,esc,T.prSaisie,T.prJournal,function(ref,ouvrir,message){
+      var clientsPresentiel = window.neykraGestionCoach.clientsPresentiel();
+      function actualiserPresentiel(ref,ouvrir,message) {
         if (T.onglet !== 'presentiel') return;
-        T.sel=ref; T.prMessage=message||'';
-        try { localStorage.setItem('nk_coach_sel',ref); } catch (_) {}
+        T.prSel=ref; T.prMessage=message||'';
         dessiner();
         if (ouvrir) {
-          var saisie=vue.querySelector('[data-g-training]');
+          var saisie=vue.querySelector('[data-g-training], [data-admin-seances]');
           if (saisie) { saisie.open=true; saisie.scrollIntoView({block:'start'}); }
         }
-      });
+      }
+      vue.querySelector('[data-pr-ajouter]').onclick = function () {
+        window.NK_ADMIN_COACH.ajouterPresentiel(api,T.prJournal,actualiserPresentiel);
+      };
+      var choixPresentiel = $('#pr-sel');
+      if (choixPresentiel) choixPresentiel.onchange = function () { actualiserPresentiel(this.value,false,T.prMessage); };
+      window.NK_ADMIN_COACH.lierPresentielRapide(presentielRapide,clientsPresentiel,esc,T.prSaisie,T.prJournal,actualiserPresentiel);
     }
+    var clientsFinanciers = Array.from(new Map(clientsAdmin.concat(window.neykraGestionCoach.clientsPresentiel()).map(function (x) { return [x.ref,x]; })).values());
     vue.querySelectorAll("[data-admin-seances], [data-admin-finance]").forEach(function(bloc){
-      window.NK_ADMIN_COACH.lierPresentiel(bloc,clientsAdmin,esc,o==='paiements'?function(ouvrir){
+      window.NK_ADMIN_COACH.lierPresentiel(bloc,o==='presentiel'?clientsPresentiel:clientsFinanciers,esc,o==='paiements'?function(ouvrir){
         if(T.onglet!=='paiements')return;
         dessiner();
         if(ouvrir)vue.querySelector('[data-admin-finance]').open=true;
