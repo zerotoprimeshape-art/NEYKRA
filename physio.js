@@ -11,10 +11,6 @@
 
   var st = document.createElement('style');
   st.textContent =
-    '.ph-jours{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin:12px 0}' +
-    '.ph-jours button{background:var(--card);border:1px solid var(--line);border-radius:12px;color:var(--txt);font:700 13px var(--font);min-height:54px;padding:4px 0;line-height:1.25}' +
-    '.ph-jours button small{display:block;color:var(--mut);font-weight:600;font-size:12px}' +
-    '.ph-jours button.on{border-color:var(--acc);color:var(--acc2)}' +
     '.ph-g.card,.pr-w.card{border-left:0;position:relative;padding:12px 18px 8px 20px}' +
     '.ph-note,.ph-sante{margin-left:4px;margin-right:4px}' +
     '.ph-g summary{font-size:15px;text-transform:none;color:var(--ph-accent,#91add0)}' +
@@ -189,10 +185,7 @@
     var j = P.j;
     var h = '<div class="tk-tete"><div><h1>Physio</h1><h2>📅 Semaine ' + esc(d.sem.replace(/^S/, '')) + '</h2></div></div>';
     if (Object.keys(P.pend).length) h += '<div class="pause" id="ph-pend">Certaines saisies ne sont pas encore enregistrées (⚠). <button class="s" id="ph-retry" style="margin-top:8px">Réessayer</button></div>';
-    h += '<div class="ph-jours">' + d.jours.map(function (x, i) {
-      var jr = String(x.date || '').split('/')[0];
-      return '<button data-j="' + i + '" class="' + (i === j ? 'on' : '') + '">' + esc(maj(x.nom).slice(0, 3)) + '<small>' + esc(jr) + '</small></button>';
-    }).join('') + '</div>';
+    h += window.nkJoursSuivi(d, j, esc);
     var groupes = [], index = {}, paires = champsPeptides(d.champs);
     var secondaires = new Set(Array.from(paires.values(), function (paire) { return paire.x.c; }));
     d.champs.forEach(function (c, i) {
