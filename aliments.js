@@ -108,7 +108,7 @@ function nkBm(on) { return '<svg viewBox="0 0 24 24" width="20" height="20" fill
       '<button class="s" data-fermer type="button"' + (ancre ? ' autofocus' : '') + '>Fermer</button></div>' +
       '<div data-liste>' + (repas ?
         '<div class="nk-repas-grille">' +
-          '<label class="nk-repas-recherche" for="nk-repas-recherche">Rechercher un aliment</label>' + boutonCreer +
+          '<label class="nk-repas-recherche" for="nk-repas-recherche">Rechercher un aliment <span aria-hidden="true">↓</span></label>' + boutonCreer +
           recherche + favorisHtml +
           '<input aria-label="Quantité (g ou ml)" placeholder="Quantité (g / ml)" data-quantite inputmode="decimal" type="text">' + recentsHtml + '</div>' +
         '<div data-resultats></div>' +
@@ -129,11 +129,11 @@ function nkBm(on) { return '<svg viewBox="0 0 24 24" width="20" height="20" fill
       '<p class="lib" data-scan-message role="status"></p></div>' +
       '<label>Nom de l’aliment<input name="nom" required minlength="2" maxlength="120"></label>' +
       '<p class="lib">Valeurs nutritionnelles pour <strong>100 g</strong></p>' +
-      '<div class="nk-aliments-champs"><label>Calories (kcal)<input name="kcal" inputmode="decimal" required></label>' +
-      '<label>Protéines (g)<input name="proteines" inputmode="decimal" required></label>' +
-      '<label>Glucides (g)<input name="glucides" inputmode="decimal" required></label>' +
-      '<label>Lipides (g)<input name="lipides" inputmode="decimal" required></label>' +
-      '<label>Fibres (g)<input name="fibres" inputmode="decimal"></label></div>' +
+      '<div class="nk-aliments-champs"><label class="nt-kcal">Calories (kcal)<input name="kcal" inputmode="decimal" required></label>' +
+      '<label class="nt-p">Protéines (g)<input name="proteines" inputmode="decimal" required></label>' +
+      '<label class="nt-g">Glucides (g)<input name="glucides" inputmode="decimal" required></label>' +
+      '<label class="nt-l">Lipides (g)<input name="lipides" inputmode="decimal" required></label>' +
+      '<label class="nt-f">Fibres (g)<input name="fibres" inputmode="decimal"></label></div>' +
       '<div class="nk-aliments-entete"><button class="s" data-retour type="button">Retour</button>' +
       '<button class="p" type="submit">Ajouter à la banque d’aliments et insérer</button></div></form>' +
       '<p class="lib" data-message role="status"></p>';
@@ -529,6 +529,8 @@ function nkBm(on) { return '<svg viewBox="0 0 24 24" width="20" height="20" fill
     '.nk-aliments-entete{display:flex;align-items:center;justify-content:space-between;gap:12px}.nk-aliments label{display:block;margin:10px 0;font-size:.92em}' +
     '.nk-aliments label input,.nk-aliments label select{box-sizing:border-box;width:100%;min-height:44px;margin:4px 0 0;padding:8px 10px;background:var(--card2);border:1px solid var(--line);border-radius:10px;color:var(--txt);font:inherit;font-size:16px}' +
     '.nk-aliments-champs,.nk-aliments-modes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 12px}.nk-aliments [data-resultats]{margin-top:10px}' +
+    '.nk-aliments .nk-aliments-champs label{margin:4px 0 6px;padding:8px;border:1px solid var(--line);border-top:2px solid var(--nt-accent);border-radius:8px;background:var(--card2);color:var(--nt-accent);font-weight:700}' +
+    '.nk-aliments .nk-aliments-champs input{background:var(--card);border-radius:6px}' +
     '.nk-aliments-modes{margin:14px 0}.nk-aliments-modes [aria-pressed=true]{border-color:var(--blue,#91add0)}.nk-aliments [data-scan]{padding:12px;border:1px solid var(--line);border-radius:10px}.nk-aliments [data-scan-message]:empty{display:none}' +
     '.nk-aliments-ligne{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;margin-bottom:6px}.nk-aliments-ligne button{padding:9px 10px;text-align:left;overflow-wrap:anywhere;min-height:44px;background:var(--card2);border:1px solid var(--line);border-radius:10px;color:var(--txt);font:inherit}' +
     '.nk-aliments-ligne .nk-aliments-coeur{min-width:44px;text-align:center;font-size:1.3em}.nk-aliments-coeur[aria-pressed=true]{color:#ff8792}.nk-aliments [data-message]:empty{display:none}' +
@@ -539,7 +541,7 @@ function nkBm(on) { return '<svg viewBox="0 0 24 24" width="20" height="20" fill
     '.nk-aliments-repas [data-liste]{display:flex;flex:1;min-height:0;flex-direction:column;gap:7px}' +
     '.nk-repas-grille{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:minmax(38px,auto);gap:5px 7px;flex-shrink:0;padding-bottom:7px;border-bottom:1px solid var(--line)}' +
     '.nk-aliments-repas .nk-repas-grille .nk-repas-recherche,.nk-aliments-repas .nk-repas-grille button{margin:0;padding:3px 6px;font-size:13px;font-weight:650;line-height:1.15}' +
-    '.nk-aliments-repas .nk-repas-grille .nk-repas-recherche{display:flex;align-items:center;padding-left:0}' +
+    '.nk-aliments-repas .nk-repas-grille .nk-repas-recherche{display:flex;align-items:center;gap:4px;padding-left:0}.nk-repas-recherche span{flex:none;color:var(--acc2);font-size:16px}' +
     '.nk-aliments-repas .nk-repas-grille input{min-height:38px;min-width:0;width:100%;margin:0;padding:5px 8px;box-sizing:border-box;font-size:16px;background:var(--card2);color:var(--txt);border:1px solid var(--line);border-radius:8px}' +
     '.nk-aliments-repas .nk-repas-grille [data-creer]{border:1px solid #589df3;background:rgba(60,125,226,.2);color:var(--txt)}' +
     '.nk-aliments-repas .nk-repas-grille [data-filtre]{border:1px solid var(--filtre-bord);background:var(--filtre-fond);color:var(--filtre-texte)}' +
