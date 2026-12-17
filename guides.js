@@ -8,7 +8,7 @@
 
   var G = {
     aujourdhui: { i: '🏠', t: 'Ton accueil', p: [
-      'Tes tâches du jour sont classées en À faire, En cours et Fait. Le chiffre rouge indique ce qu’il te reste à faire aujourd’hui.',
+      'Les pastilles À faire, En cours et Fait signalent tes tâches. Les raccourcis restent disponibles pendant la mise à jour.',
       'Touche une tâche pour ouvrir la section correspondante.',
       'Ta tuile Score montre ton rang : la lettre A de NEYKRA prend la couleur de ton grade.',
       'Les défis lancés par ton coach apparaissent ici.'] },
@@ -25,18 +25,18 @@
       'Retrouve ici les vidéos de correction de ton coach.',
       'Regarde-les avant ta prochaine séance sur l’exercice concerné.'] },
     repas: { i: '🍽️', t: 'Tes repas', p: [
-      'Choisis ton jour, puis renseigne tes aliments et leurs quantités.',
+      'Choisis ton jour, puis touche « Ajouter un aliment ». Les récents sont affichés à l’ouverture. Tu peux aussi chercher par nom ou ouvrir tes Favoris.',
       'Tu peux aussi choisir une recette dans la liste pour gagner du temps.',
       'Tes apports et les moyennes de la semaine se calculent automatiquement.',
-      'Quand tu as fini, coche « J’ai fini ».'] },
+      'Quand tu as fini, coche « Valider mes repas ».'] },
     plan: { i: '🗓️', t: 'Ton plan', p: [
       'C’est le plan alimentaire préparé par ton coach pour toi.',
       'Il sert de repère : ajuste tes repas pour t’en approcher.',
       'Ton coach le modifie selon tes résultats et ton ressenti.'] },
     tracking: { i: '📊', t: 'Ton tracking', p: [
       'Choisis le jour avec les pastilles en haut, puis renseigne tes données : poids, sommeil, ressentis, pas…',
-      'Les menus déroulants s’ouvrent en roue : fais défiler, puis valide avec OK.',
-      'Quand tout est rempli, coche « J’ai fini ». Tu peux décocher pour corriger.'] },
+      'Touche un menu pour choisir une valeur, puis touche « Valider ».',
+      'Coche « J’ai fini mon tracking » quand tu as terminé. Tu peux décocher pour corriger.'] },
     roadmap: { i: '🧭', t: 'Ta roadmap', p: [
       'Ta roadmap résume ton parcours, par catégories de couleur.',
       'Touche une carte pour voir le détail.'] },

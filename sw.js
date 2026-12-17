@@ -1,6 +1,6 @@
 // Cache de l'enveloppe de l'application (jamais des données client).
-var V = 'neykra-evolution-titres1';
-var FICHIERS = ['./', 'index.html', 'style.css?v=logbook7', 'organisation.js?v=comp18', 'communaute.js?v=6', 'succes.js?v=sc18', 'aujourdhui.js?v=accueil15', 'app.js?v=logbook8', 'intro.js?v=intro18', 'sons.js?v=son22','selecteur.js?v=sel6', 'compact.js?v=cmp4', 'guides.js?v=gui2', 'evolution.js?v=evo4', 'photos.js?v=photos11', 'recap.js?v=rc1', 'messagerie.js?v=msg18', 'connaissances.json?v=k2', 'nutrition.js?v=nutrition7', 'plan.js?v=plan6', 'equiv.js?v=courses5', 'aliments.js?v=aliment11', 'vendor/lecture-code-barres.js?v=1', 'repas.js?v=jour8', 'recettes-partage.js?v=1', 'recettes.js?v=favoris1', 'tracking.js?v=valid13', 'physio.js?v=traitements1', 'roadmap.js?v=roadmap14', 'echauffement.js?v=ech1', 'envoi.js?v=env13', 'media.js?v=med14', 'config.js?v=cfg2', 'manifest.webmanifest', 'icon.svg', 'images/logo-neykra.png'];
+var V = 'neykra-fluidite1';
+var FICHIERS = ['./', 'index.html', 'style.css?v=fluidite1', 'organisation.js?v=comp18', 'communaute.js?v=6', 'succes.js?v=sc18', 'aujourdhui.js?v=fluidite1', 'app.js?v=fluidite1', 'intro.js?v=fluidite1', 'sons.js?v=son23','selecteur.js?v=sel6', 'compact.js?v=fluidite1', 'guides.js?v=fluidite1', 'evolution.js?v=evo4', 'photos.js?v=photos11', 'recap.js?v=rc1', 'messagerie.js?v=msg18', 'connaissances.json?v=k2', 'nutrition.js?v=nutrition7', 'plan.js?v=plan6', 'equiv.js?v=courses5', 'aliments.js?v=aliment11', 'vendor/lecture-code-barres.js?v=1', 'repas.js?v=fluidite1', 'recettes-partage.js?v=1', 'recettes.js?v=favoris1', 'tracking.js?v=fluidite1', 'physio.js?v=traitements1', 'roadmap.js?v=roadmap14', 'echauffement.js?v=ech1', 'envoi.js?v=env13', 'media.js?v=med14', 'config.js?v=cfg2', 'manifest.webmanifest', 'icon.svg', 'images/logo-neykra.png'];
 self.addEventListener('install', function (e) { e.waitUntil(caches.open(V).then(function (c) { return c.addAll(FICHIERS.map(function (f) { return new Request(f, { cache: 'reload' }); })); })); self.skipWaiting(); });
 self.addEventListener('activate', function (e) { e.waitUntil(caches.keys().then(function (k) { return Promise.all(k.filter(function (x) { return x !== V; }).map(function (x) { return caches.delete(x); })); })); self.clients.claim(); });
 self.addEventListener('fetch', function (e) {
@@ -10,8 +10,8 @@ self.addEventListener('fetch', function (e) {
   var versionne = /[?&]v=/.test(u.search);
   e.respondWith(caches.open(V).then(function (c) {
     return c.match(e.request).then(function (m) {
+      if (versionne && m) return m;
       var reseau = fetch(e.request).then(function (r) { if (r && r.ok) c.put(e.request, r.clone()); return r; });
-      if (versionne && m) { reseau.catch(function () {}); return m; }
       if (!m) return reseau;
       return Promise.race([reseau, new Promise(function (ok) { setTimeout(function () { ok(m); }, 3000); })]).catch(function () { return m; });
     });

@@ -133,3 +133,14 @@ body:has(.signature-client) main{flex:1;padding-bottom:20px}
 .log-video-entete h2{margin:0;font-size:1.05rem}
 .log-video-entete button{flex:none}
 .log-video-vide{display:grid;place-items:center;min-height:110px;text-align:center;background:var(--card2);border-radius:12px;color:var(--mut)}
+
+.nk-premiers-pas{border-left:3px solid var(--acc);padding:10px 14px}
+.nk-premiers-pas summary{font-weight:800;cursor:pointer}
+.nk-premiers-pas ol{padding-left:22px;margin:6px 0 10px;color:var(--mut);font-size:14px}
+.nk-premiers-pas li+li{margin-top:5px}
+.nk-etat-saisie{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:8px 0;color:var(--mut);font-size:13px}
+.nk-etat-saisie:empty{display:none}
+.nk-etat-saisie [data-etat="attente"]{color:#f2c14e}
+.nk-etat-saisie button{min-height:44px}
+#vue>.vide{padding:14px;background:var(--card);border:1px solid var(--line);border-radius:12px;color:var(--mut)}
+#vue :is(button,input,select,textarea,summary):focus-visible{outline:2px solid var(--acc2);outline-offset:2px}

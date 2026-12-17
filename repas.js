@@ -4,7 +4,7 @@
   var CLE = 'nk_repas', CLE_J = 'nk_repas_jour';
   var R = { data: null, jour: null, charge: false, edit: null, occupe: false, recettes: [], conf: null, file: [], recherches: new Set(), confirme: null, version: 0 };
   try { R.recettes = JSON.parse(localStorage.getItem('nk_recettes') || '[]') || []; } catch (e) {}
-  try { R.data = JSON.parse(localStorage.getItem(CLE) || 'null'); } catch (e) {}
+
 
   var st = document.createElement('style');
   st.textContent =
@@ -41,7 +41,24 @@
     return 0;
   }
   function fk(s) { return String(s == null ? '' : s).replace(/KCAL/g, 'kcal'); }
-  function sauve() { try { localStorage.setItem(CLE, JSON.stringify(R.data)); } catch (e) {} }
+  function sauve() { if (R.scope) try { localStorage.setItem(CLE + ':' + R.scope, JSON.stringify(R.data)); } catch (e) {} }
+  function numeroSemaine(s) { return Number(String(s || '').match(/\d+/)?.[0] || 0); }
+  function cleFile() { return R.scope && R.semaine ? CLE + ':envois:' + R.scope + ':' + R.semaine : ''; }
+  function garderFile() {
+    var cle = cleFile();
+    if (!cle) return;
+    try {
+      if (R.file.length) localStorage.setItem(cle, JSON.stringify(R.file));
+      else localStorage.removeItem(cle);
+    } catch (e) { toast('Stockage local indisponible. Garde l’application ouverte jusqu’à la fin de l’envoi.'); }
+  }
+  function reprendreFile(esc, api) {
+    var p = R.file[0];
+    if (!p || R.data?.semaine !== p.sem || numeroSemaine(p.sem) !== R.semaine || navigator.onLine === false) return;
+    if (p.etat === 'erreur' && !p.bloque) { p.etat = 'attente'; p.verifier = true; }
+    viderFile(null, esc, api);
+  }
+  window.addEventListener('online', function () { if (R.api) reprendreFile(R.esc, R.api); });
   function toast(t) { var el = document.querySelector('#toast'); if (!el) return; el.textContent = t; el.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(function () { el.hidden = true; }, 3500); }
   function actif() { var b = document.querySelector('#tabs button.on'); return b && b.dataset.t === 'repas'; }
 
@@ -174,9 +191,11 @@
           R.occupe = !!R.file.length;
           if (R.file.length) R.file[0].verifier = true;
           else charger(esc, api, true);
+          garderFile();
         } else {
           p.etat = 'attente';
           p.verifier = true;
+          garderFile();
         }
         viderFile(v, esc, api);
         if (!R.edit) relire(v, esc, api);
@@ -322,9 +341,17 @@
       R.recherches.clear();
       return;
     }
-    if (p.etat !== 'attente') return;
+    if (p.etat !== 'attente' || R.data?.semaine !== p.sem || numeroSemaine(p.sem) !== R.semaine) return;
+    if (navigator.onLine === false) {
+      p.etat = 'erreur'; p.message = 'En attente de connexion';
+      garderFile();
+      if (!R.edit) relire(v, esc, api);
+      return;
+    }
     var e = p.edit;
+    var debutServeur = performance.now();
     p.etat = 'envoi';
+    garderFile();
     R.occupe = true;
     R.version++;
     if (!R.edit) relire(v, esc, api);
@@ -336,13 +363,15 @@
       window.NK_ALIMENTS?.memoriserUtilise?.(api, e.aliment, e.recherche);
       if (e.recherche) R.recherches.add(e.recherche);
       R.file.shift();
+      garderFile();
       R.occupe = !!R.file.length;
+      window.NK_MESURE?.('repas-aliment-serveur', debutServeur);
       afficherConfirmation(e, p.sem);
       viderFile(v, esc, api);
       if (!R.edit) relire(v, esc, api);
     }
 
-    (p.verifier ? api({ a: 'repas' }) : Promise.resolve(R.data)).then(function (donnees) {
+    (p.verifier ? api({ a: 'repas' }, 18000) : Promise.resolve(R.data)).then(function (donnees) {
       if (donnees.semaine !== p.sem || R.data.semaine !== p.sem) throw { err: 'SEMAINE' };
       var jour = donnees.jours[e.j], sec = jour && jour.sections[e.m];
       if (!sec) throw { err: 'SEMAINE' };
@@ -352,12 +381,15 @@
       if (present) { e.n = present.n; confirmer(jour); return; }
       if (sec.libre < 0) throw { err: 'PLEIN' };
       p.n = e.n = sec.libre;
-      return api({ a: 'repas_ecrire', sem: p.sem, j: e.j, m: e.m, n: e.n, aliment: e.aliment, q: Number(e.q), note: e.note })
+      garderFile();
+      return api({ a: 'repas_ecrire', sem: p.sem, j: e.j, m: e.m, n: e.n, aliment: e.aliment, q: Number(e.q), note: e.note }, 18000)
         .then(function (r) { confirmer(r.jour); });
     }).catch(function (er) {
       R.version++;
       p.etat = 'erreur';
-      p.message = er?.err === 'PLEIN' ? 'Repas plein' : (ERREURS[er?.err] || 'Envoi à vérifier');
+      p.bloque = er?.err === 'PLEIN' || !!ERREURS[er?.err];
+      p.message = er?.err === 'PLEIN' ? 'Repas plein' : (ERREURS[er?.err] || 'Envoi en attente');
+      garderFile();
       toast(p.message);
       if (!R.edit) relire(v, esc, api);
     });
@@ -367,13 +399,17 @@
     var e = R.edit;
     if (!e) return;
     var sem = R.data.semaine;
+    if (numeroSemaine(sem) !== R.semaine) { toast('Attends le chargement de la semaine.'); return; }
     if (!e.existe && aliment) {
       if (R.occupe && !R.file.length) return;
+      var debut = performance.now();
       var draft = Object.assign({}, e, { aliment: aliment, q: String(qte), note: note });
       R.file.push({ edit: draft, sem: sem, etat: 'attente' });
+      garderFile();
       R.occupe = true;
       R.edit = suite ? { j: e.j, m: e.m, n: e.n, label: e.label, dialogue: true, existe: false, aliment: '', q: '', note: '' } : null;
       relire(v, esc, api);
+      window.NK_MESURE?.('repas-aliment-interface', debut);
       if (suite && actif()) ouvrirSaisieRepas(v, esc, api);
       viderFile(v, esc, api);
       return;
@@ -420,15 +456,16 @@
   }
 
   function charger(esc, api, force) {
-    if (R.occupe) return;
+    if ((R.occupe && numeroSemaine(R.data?.semaine) === R.semaine) || R.charge) return;
     var version = R.version;
     R.charge = true;
     api({ a: 'repas' }).then(function (j) {
       R.charge = false;
-      if (R.occupe || version !== R.version || (R.edit && !force)) return;
+      if (version !== R.version || (R.edit && !force)) return;
       var avant = JSON.stringify(R.data);
       R.data = j; sauve();
       if (JSON.stringify(j) !== avant) relire(null, esc, api);
+      reprendreFile(esc, api);
     }).catch(function () { R.charge = false; if (!R.data && actif()) relire(null, esc, api); });
   }
 
@@ -599,22 +636,41 @@
     }, { passive: true });
   })();
 
-  window.rendreRepas = function (v, api, esc, entree) {
+  window.rendreRepas = function (v, api, esc, entree, scope, semaine) {
     window.__nkApi = api;
-    R.charge = true; R.conf = null;
+    semaine = numeroSemaine(semaine);
+    R.api = api; R.esc = esc; R.conf = null;
+    if (R.scope !== scope || R.semaine !== semaine) {
+      if (R.scope !== scope) {
+        try { R.data = JSON.parse(localStorage.getItem(CLE + ':' + scope) || 'null'); } catch (e) { R.data = null; }
+      }
+      R.scope = scope; R.semaine = semaine;
+      if (R.data && numeroSemaine(R.data.semaine) !== semaine) R.data = null;
+      var cle = cleFile();
+      try { R.file = cle ? JSON.parse(localStorage.getItem(cle) || '[]') : []; } catch (e) { R.file = []; }
+      if (!Array.isArray(R.file)) R.file = [];
+      R.file.forEach(function (p) {
+        if (p.etat === 'envoi') { p.etat = 'attente'; p.verifier = true; }
+      });
+      R.occupe = !!R.file.length;
+    }
     if (entree) {
       R.moyenne = false;
-      if (!R.file.length) R.data = entree.donnees;
+      if (!R.file.length || numeroSemaine(R.data?.semaine) !== semaine) R.data = entree.donnees;
       R.jour = entree.j;
     }
-    dessiner(v, esc, api);
+    reprendreFile(esc, api);
     charger(esc, api, false);
+    dessiner(v, esc, api);
     if (!R.reperes && !R.chargeReperes) {
       R.chargeReperes = true;
-      api({a:'plan'},18000).then(function (rep) {
-        R.reperes = Array.isArray(rep.micro) ? rep.micro : [];
-        if (!R.edit) relire(v,esc,api);
-      }).catch(function () {}).finally(function () { R.chargeReperes = false; });
+      // Les repères ne bloquent pas le chargement des repas et de leur formulaire.
+      setTimeout(function () {
+        api({a:'plan'},18000).then(function (rep) {
+          R.reperes = Array.isArray(rep.micro) ? rep.micro : [];
+          if (!R.edit && !R.occupe) relire(v,esc,api);
+        }).catch(function () {}).finally(function () { R.chargeReperes = false; });
+      }, 1200);
     }
     if (!R.recettes.length) chargerRecettes(api, esc);
   };

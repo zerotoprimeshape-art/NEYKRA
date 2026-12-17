@@ -148,7 +148,7 @@
     if (!on() || !S[n]) return;
     if ((n === 'molette' || n === 'cardio') && document.getElementById('nk-splash')) return;
     var a = ctx(); if (!a) return;
-    if (a.state !== 'running') { if (geste || ouvert) { try { var pr = a.resume(); if (pr && pr.then) pr.then(function () { if (a.state === 'running') lancer(n); }); } catch (e) {} } return; }
+    if (a.state !== 'running') { if (geste || ouvert) { try { var pr = a.resume(); if (pr && pr.then) pr.then(function () { if (a.state === 'running') lancer(n); }).catch(function () {}); } catch (e) {} } return; }
     lancer(n);
   }
   function lancer(n) {
@@ -158,9 +158,10 @@
     VOL = vs;
   }
   function debloquer() {
+    if (!on()) return;
     if (!ouvert) { ouvert = true; }
-    if (retourApp && AC && AC.state !== 'running') { retourApp = false; try { AC.close(); } catch (e) {} AC = null; } else if (AC && AC.state === 'running') retourApp = false;
-    var a = ctx(); if (a && a.state !== 'running') { try { a.resume(); } catch (e) {} }
+    if (retourApp && AC && AC.state !== 'running') { retourApp = false; try { AC.close().catch(function () {}); } catch (e) {} AC = null; } else if (AC && AC.state === 'running') retourApp = false;
+    var a = ctx(); if (a && a.state !== 'running') { try { a.resume().catch(function () {}); } catch (e) {} }
     
   }
   ['touchend', 'click'].forEach(function (e) { document.addEventListener(e, debloquer, { capture: true, passive: true }); });
@@ -172,7 +173,7 @@
   }
 
   /* Boutons */
-  document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') { masque = true; } else if (masque) { masque = false; retourApp = true; var a = AC; if (a && a.state !== 'running') { try { a.resume(); } catch (x) {} } } });
+  document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') { masque = true; } else if (masque) { masque = false; retourApp = true; var a = AC; if (a && a.state !== 'running') { try { a.resume().catch(function () {}); } catch (x) {} } } });
   window.addEventListener('pageshow', function () { retourApp = true; });
   document.addEventListener('click', function (ev) {
     var b = ev.target && ev.target.closest ? ev.target.closest('button,a[href],summary,select,[role="button"],.aj-action') : null;
