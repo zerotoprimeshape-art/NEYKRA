@@ -3,7 +3,7 @@
 (function () {
   'use strict';
   var MAX = 120 * 1024 * 1024;
-  var M = { cache: {}, liste: null, charge: false, fichier: null, titre: '', msg: '', ko: false, pct: null, occupe: false, conf: null };
+  var M = { liste: null, charge: false, fichier: null, titre: '', msg: '', ko: false, pct: null, occupe: false, conf: null };
 
   var st = document.createElement('style');
   st.textContent =
@@ -246,6 +246,116 @@
     };
   }
   function compte() { var n = (M.liste || []).filter(function (x) { return x.corr && !x.vue; }).length; window.NK_CORR_N = n; try { window.dispatchEvent(new CustomEvent('nk-corr', { detail: { n: n } })); } catch (e) {} return n; }
+  // Le transfert appartient à l'application, même quand son lecteur est fermé.
+  var transfertsCorrections = new Map();
+
+  function cleCorrection(corr) {
+    var compte = '';
+    try { compte = localStorage.getItem('nk_token') || ''; } catch (e) {}
+    return compte + ':' + corr;
+  }
+
+  function suivreCorrection(corr, api) {
+    var cle = cleCorrection(corr), transfert = transfertsCorrections.get(cle);
+    if (!transfert) {
+      transfert = { cle: cle, corr: corr, api: api, ecoutes: new Set(), parties: [], suivants: new Map(),
+        fait: 0, total: 0, bloc: 0, mime: 'video/mp4', parallele: true, etat: 'chargement', enCours: false };
+      transfertsCorrections.set(cle, transfert);
+    }
+    return transfert;
+  }
+
+  function signalerTransfert(t) {
+    t.ecoutes.forEach(function (ecoute) { ecoute(t); });
+  }
+
+  async function prendreMorceau(t, o) {
+    for (var essai = 0; ; essai++) {
+      if (cleCorrection(t.corr) !== t.cle) throw new Error('Compte modifié');
+      try {
+        var r = await t.api({ a: 'correction_morceau', id: t.corr, o: o }, 35000);
+        var taille = Number(r.n), total = Number(r.total), bytes = octets(r.d);
+        if (!Number.isSafeInteger(taille) || !Number.isSafeInteger(total) || taille <= 0 ||
+            o + taille > total || bytes.length !== taille || (t.total && t.total !== total)) throw new Error('Morceau invalide');
+        return { bytes: bytes, total: total, mime: r.mime };
+      } catch (e) {
+        if (essai >= 2 || navigator.onLine === false || (e && /^(ACCES|CONFIG|INTROUVABLE)$/.test(e.err))) throw e;
+        await new Promise(function (ok) { setTimeout(ok, (essai + 1) * 650); });
+      }
+    }
+  }
+
+  function ajouterMorceau(t, morceau) {
+    t.parties.push(morceau.bytes);
+    t.fait += morceau.bytes.length;
+    signalerTransfert(t);
+  }
+
+  async function chargerCorrection(t) {
+    if (t.enCours || t.etat === 'pret' || cleCorrection(t.corr) !== t.cle) return;
+    if (navigator.onLine === false) { t.etat = 'pause'; signalerTransfert(t); return; }
+    t.enCours = true;
+    t.etat = 'chargement';
+    signalerTransfert(t);
+    try {
+      if (!t.total) {
+        var premier = await prendreMorceau(t, 0);
+        t.total = premier.total;
+        t.bloc = premier.bytes.length;
+        t.mime = premier.mime || t.mime;
+        ajouterMorceau(t, premier);
+      }
+      while (t.fait < t.total) {
+        if (!t.parallele) {
+          ajouterMorceau(t, await prendreMorceau(t, t.fait));
+          continue;
+        }
+        var offsets = [];
+        for (var i = 0; i < 3 && t.fait + i * t.bloc < t.total; i++) offsets.push(t.fait + i * t.bloc);
+        var resultats = await Promise.allSettled(offsets.map(function (o) {
+          return t.suivants.has(o) ? t.suivants.get(o) : prendreMorceau(t, o);
+        }));
+        if (resultats.some(function (r, index) {
+          return r.status === 'fulfilled' && r.value.bytes.length !== Math.min(t.bloc, t.total - offsets[index]);
+        })) {
+          t.parallele = false;
+          t.suivants.clear();
+          continue;
+        }
+        resultats.forEach(function (r, index) {
+          if (r.status === 'fulfilled') t.suivants.set(offsets[index], r.value);
+        });
+        while (t.suivants.has(t.fait)) {
+          var suivant = t.suivants.get(t.fait);
+          t.suivants.delete(t.fait);
+          ajouterMorceau(t, suivant);
+        }
+        var erreur = resultats.find(function (r) { return r.status === 'rejected'; });
+        if (erreur) throw erreur.reason;
+      }
+      if (cleCorrection(t.corr) !== t.cle) { transfertsCorrections.delete(t.cle); return; }
+      t.blob = new Blob(t.parties, { type: t.mime });
+      t.parties = [];
+      t.url = URL.createObjectURL(t.blob);
+      t.etat = 'pret';
+    } catch (e) {
+      t.etat = navigator.onLine === false ? 'pause' : 'erreur';
+    } finally {
+      t.enCours = false;
+      signalerTransfert(t);
+    }
+  }
+
+  function reprendreCorrections() {
+    transfertsCorrections.forEach(function (t) {
+      if (t.etat === 'pause' || t.etat === 'erreur') chargerCorrection(t);
+    });
+  }
+  window.addEventListener('online', reprendreCorrections);
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState === 'visible') reprendreCorrections();
+  });
+
   /* Lecteur de correction : la vidéo arrive par morceaux via l'API (jeton du client), jamais par un lien partageable. */
   function lire(corr, src, v, esc, api) {
     var ov = document.createElement('div');
@@ -253,9 +363,10 @@
     ov.innerHTML = '<div class="md-haut"><b>Correction de ton coach</b><button class="s" id="md-fermer">Fermer</button></div><div class="md-sc" id="md-sc">' + sceneSvg(300) + '<div class="md-pb"><i id="md-pi"></i></div><div class="md-etat" id="md-etat">Ta correction arrive…</div></div>';
     document.body.appendChild(ov);
     var vivant = true, etat = ov.querySelector('#md-etat'), arreterFacteur;
+    var transfert = suivreCorrection(corr, api);
     function stopperFacteur() { if (arreterFacteur) { arreterFacteur(); arreterFacteur = null; } }
-    ov.querySelector('#md-fermer').onclick = function () { vivant = false; stopperFacteur(); var vd = ov.querySelector('video'); if (vd) vd.pause(); ov.remove(); };
-    function montrer(url) {
+    ov.querySelector('#md-fermer').onclick = function () { vivant = false; transfert.ecoutes.delete(actualiserTransfert); stopperFacteur(); var vd = ov.querySelector('video'); if (vd) vd.pause(); ov.remove(); };
+    function montrer(url, blob) {
       if (!vivant) return;
       var sc0 = ov.querySelector('#md-sc'); if (sc0) sc0.remove();
       var vd = document.createElement('video');
@@ -278,30 +389,57 @@
       ov.appendChild(barV);
       var dl = document.createElement('button'); dl.className = 's'; dl.textContent = 'Télécharger la correction'; dl.style.cssText = 'margin:10px 14px';
       dl.onclick = function () {
-        fetch(url).then(function (r) { return r.blob(); }).then(function (b) {
-          var f = null; try { f = new File([b], 'NEYKRA - Correction.mp4', { type: b.type || 'video/mp4' }); } catch (x) {}
-          if (f && navigator.canShare && navigator.canShare({ files: [f] })) return navigator.share({ files: [f] }).catch(function () {});
-          var a = document.createElement('a'); a.href = url; a.download = 'NEYKRA - Correction.mp4'; document.body.appendChild(a); a.click(); a.remove();
-        });
+        var ext = /webm/i.test(blob.type) ? 'webm' : /quicktime/i.test(blob.type) ? 'mov' : 'mp4';
+        var nom = 'NEYKRA - Correction.' + ext;
+        var fichier;
+        try { fichier = new File([blob], nom, { type: blob.type }); } catch (e) {}
+        if (fichier && navigator.canShare && navigator.canShare({ files: [fichier] })) {
+          navigator.share({ files: [fichier] }).catch(function (e) { if (!e || e.name !== 'AbortError') enregistrer(); });
+          return;
+        }
+        enregistrer();
+        function enregistrer() {
+          var a = document.createElement('a'); a.href = url; a.download = nom; document.body.appendChild(a); a.click(); a.remove();
+        }
       };
       ov.appendChild(dl);
     }
-    if (M.cache[corr]) return montrer(M.cache[corr]);
-    arreterFacteur = ambianceFacteur(ov.querySelector('#md-sc'));
-    var parts = [], mime = 'video/mp4';
-    (function suite(o) {
+    function actualiserTransfert(t) {
       if (!vivant) return;
-      api({ a: 'correction_morceau', id: corr, o: o }).then(function (r) {
-        if (!vivant) return;
-        parts.push(octets(r.d)); mime = r.mime || mime;
-        var fait = o + r.n;
-        if (fait < r.total) { var pc = Math.round(fait * 100 / r.total); etat.textContent = 'Ta correction arrive… ' + pc + ' %'; var pi = ov.querySelector('#md-pi'); if (pi) pi.style.width = pc + '%'; suite(fait); }
-        else { M.cache[corr] = URL.createObjectURL(new Blob(parts, { type: mime })); var pi2 = ov.querySelector('#md-pi'); if (pi2) pi2.style.width = '100%'; etat.textContent = 'Ta correction est arrivée ✓'; stopperFacteur(); if (window.NK_SON && window.NK_SON.jouerSiActif) window.NK_SON.jouerSiActif('facteurArrivee'); montrer(M.cache[corr]); }
-      }).catch(function () {
+      var pi = ov.querySelector('#md-pi'), relance = ov.querySelector('#md-reessayer');
+      var pc = t.total ? Math.floor(t.fait * 100 / t.total) : 0;
+      if (pi) pi.style.width = pc + '%';
+      if (t.etat === 'pret') {
+        transfert.ecoutes.delete(actualiserTransfert);
         stopperFacteur();
-        if (vivant) etat.textContent = 'Impossible de charger la correction pour le moment. Ferme et réessaie.';
-      });
-    })(0);
+        if (window.NK_SON && window.NK_SON.jouerSiActif) window.NK_SON.jouerSiActif('facteurArrivee');
+        montrer(t.url, t.blob);
+        return;
+      }
+      if (t.etat === 'chargement') {
+        if (relance) relance.remove();
+        etat.textContent = 'Ta correction arrive…' + (t.total ? ' ' + pc + ' %' : '');
+        if (!arreterFacteur) {
+          ov.querySelector('#md-sc').classList.remove('md-arret');
+          arreterFacteur = ambianceFacteur(ov.querySelector('#md-sc'));
+        }
+        return;
+      }
+      stopperFacteur();
+      etat.textContent = (t.etat === 'pause' ? 'En attente de connexion.' : 'Chargement interrompu.') +
+        (pc > 0 ? ' Progression conservée (' + pc + ' %).' : '');
+      if (!relance) {
+        relance = document.createElement('button');
+        relance.id = 'md-reessayer'; relance.type = 'button'; relance.className = 's';
+        relance.textContent = 'Reprendre le téléchargement';
+        relance.onclick = function () { chargerCorrection(t); };
+        etat.after(relance);
+      }
+    }
+    if (transfert.etat === 'pret') return montrer(transfert.url, transfert.blob);
+    transfert.ecoutes.add(actualiserTransfert);
+    if (transfert.enCours) actualiserTransfert(transfert);
+    else chargerCorrection(transfert);
   }
 
   function charger(v, esc, api) {
