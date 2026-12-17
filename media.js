@@ -291,6 +291,34 @@
     signalerTransfert(t);
   }
 
+  async function chargerMorceauxEnContinu(t) {
+    var prochain = t.fait, erreur, echec = false;
+    async function lireMorceaux() {
+      while (prochain < t.total && t.parallele && !echec) {
+        var offset = prochain;
+        prochain += t.bloc;
+        if (offset < t.fait || t.suivants.has(offset)) continue;
+        var morceau;
+        try { morceau = await prendreMorceau(t, offset); }
+        catch (e) { erreur = e; echec = true; return; }
+        if (!t.parallele) return;
+        if (morceau.bytes.length !== Math.min(t.bloc, t.total - offset)) {
+          t.parallele = false;
+          t.suivants.clear();
+          return;
+        }
+        t.suivants.set(offset, morceau);
+        while (t.suivants.has(t.fait)) {
+          var suivant = t.suivants.get(t.fait);
+          t.suivants.delete(t.fait);
+          ajouterMorceau(t, suivant);
+        }
+      }
+    }
+    await Promise.all([lireMorceaux(), lireMorceaux(), lireMorceaux()]);
+    if (t.parallele && echec) throw erreur;
+  }
+
   async function chargerCorrection(t) {
     if (t.enCours || t.etat === 'pret' || cleCorrection(t.corr) !== t.cle) return;
     if (navigator.onLine === false) { t.etat = 'pause'; signalerTransfert(t); return; }
@@ -305,34 +333,8 @@
         t.mime = premier.mime || t.mime;
         ajouterMorceau(t, premier);
       }
-      while (t.fait < t.total) {
-        if (!t.parallele) {
-          ajouterMorceau(t, await prendreMorceau(t, t.fait));
-          continue;
-        }
-        var offsets = [];
-        for (var i = 0; i < 3 && t.fait + i * t.bloc < t.total; i++) offsets.push(t.fait + i * t.bloc);
-        var resultats = await Promise.allSettled(offsets.map(function (o) {
-          return t.suivants.has(o) ? t.suivants.get(o) : prendreMorceau(t, o);
-        }));
-        if (resultats.some(function (r, index) {
-          return r.status === 'fulfilled' && r.value.bytes.length !== Math.min(t.bloc, t.total - offsets[index]);
-        })) {
-          t.parallele = false;
-          t.suivants.clear();
-          continue;
-        }
-        resultats.forEach(function (r, index) {
-          if (r.status === 'fulfilled') t.suivants.set(offsets[index], r.value);
-        });
-        while (t.suivants.has(t.fait)) {
-          var suivant = t.suivants.get(t.fait);
-          t.suivants.delete(t.fait);
-          ajouterMorceau(t, suivant);
-        }
-        var erreur = resultats.find(function (r) { return r.status === 'rejected'; });
-        if (erreur) throw erreur.reason;
-      }
+      if (t.parallele && t.fait < t.total) await chargerMorceauxEnContinu(t);
+      while (!t.parallele && t.fait < t.total) ajouterMorceau(t, await prendreMorceau(t, t.fait));
       if (cleCorrection(t.corr) !== t.cle) { transfertsCorrections.delete(t.cle); return; }
       t.blob = new Blob(t.parties, { type: t.mime });
       t.parties = [];
