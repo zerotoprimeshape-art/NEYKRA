@@ -12,9 +12,10 @@
     '.md-x{flex:none;width:44px;height:44px;background:none;border:0;border-radius:12px;color:var(--mut);font:700 20px var(--font)}' +
     '.md-barre{height:10px;margin:12px 0 4px;background:var(--card2);border-radius:6px;overflow:hidden}.md-barre i{display:block;height:100%;width:0;background:var(--acc);transition:width .2s}' +
     '.md-champ{width:100%;box-sizing:border-box;padding:10px 12px;min-height:48px;margin:6px 0 10px}' +
-    '.md-ligne{flex-wrap:wrap}.md-bas{flex:0 0 100%;display:flex;align-items:center;gap:10px}.md-attente{color:var(--mut);font-size:13px}.md-corr{width:100%;min-height:52px;border:0;border-radius:12px;color:#fff;font:700 16px var(--font);background:#E8731A}.md-corr.vue{background:#2E9E5B}.md-lec{position:fixed;inset:0;z-index:20;background:#000;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top)}.md-lec video{flex:1;min-height:0;width:100%;background:#000}.md-lec .md-haut{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 14px;color:#fff}.md-lec .md-etat{padding:18px;color:var(--mut);text-align:center}' +
+    '.md-ligne{flex-wrap:wrap}.md-bas{flex:0 0 100%;display:flex;align-items:center;gap:10px}.md-attente{color:var(--mut);font-size:13px}.md-corr{width:100%;min-height:52px;border:0;border-radius:12px;color:#fff;font:700 16px var(--font);background:#E8731A}.md-corr.vue{background:#2E9E5B}.md-lec{position:fixed;inset:0;z-index:20;background:#000;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top)}.md-lecture{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;padding-bottom:calc(16px + env(safe-area-inset-bottom))}.md-lec video{display:block;width:100%;height:min(56dvh,620px);background:#000}.md-lec .md-haut{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 14px;color:#fff}.md-lec .md-etat{padding:18px;color:var(--mut);text-align:center}' +
     '.md-act{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}.md-ko{color:#ff6b6b}' +
-    '.md-pts{flex:0 0 100%;box-sizing:border-box;margin:8px 0;padding:8px 12px;border-radius:10px;background:var(--card2);font-size:14px;line-height:1.4;white-space:pre-line}.md-pts ol{margin:4px 0 0 18px;padding:0;white-space:normal}.md-pts b{color:var(--acc2)}' +
+    '.md-pts{flex:0 0 100%;box-sizing:border-box;margin:8px 0;padding:10px 12px;border-radius:12px;background:var(--card2);font-size:14px;line-height:1.45;white-space:pre-line}.md-pts ol{list-style:none;padding:0;margin:8px 0 0;white-space:normal;display:grid;gap:6px}.md-pts li{display:flex;align-items:flex-start;gap:9px;padding:7px 9px;border:1px solid var(--line);border-radius:11px;background:var(--card)}.md-pts li span:first-child{flex:none}.md-pts b{color:var(--acc2)}' +
+    '.md-lecture>.md-pts,.md-transcription{margin:10px 14px}.md-transcription h2{margin:0 0 10px}.md-transcription-lignes{list-style:none;margin:0;padding:0}.md-transcription-lignes li{display:grid;grid-template-columns:max-content minmax(0,1fr);align-items:start;gap:10px;padding:8px 0;border-bottom:1px solid var(--line);font-size:14px}.md-transcription-lignes button{min-height:32px;font-variant-numeric:tabular-nums}' +
     '.corr-new{background:#E8731A;color:#fff;border-radius:99px;padding:1px 8px;font-size:11px;font-weight:700;margin-left:6px}';
   document.head.appendChild(st);
 
@@ -40,7 +41,9 @@
   /* Points clés (3 max) et remarque du coach, rédigés côté coach. */
   function blocHtml(x, esc) {
     var p = (x.pts || []).filter(String), h = '';
-    if (p.length) h += '<div class="md-pts"><b>À retenir</b><ol>' + p.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ol></div>';
+    if (p.length) h += '<div class="md-pts"><b>Axes à améliorer</b><ol role="list">' + p.slice(0, 3).map(function (t, i) {
+      return '<li><span aria-hidden="true">' + ['1️⃣', '2️⃣', '3️⃣'][i] + '</span><span>' + esc(t) + '</span></li>';
+    }).join('') + '</ol></div>';
     if (x.rem) h += '<div class="md-pts"><b>Remarque du coach</b><br>' + esc(x.rem) + '</div>';
     return h;
   }
@@ -104,8 +107,6 @@
   // Chaque pose décrit la tête, les épaules, les hanches, puis les articulations des bras et des jambes.
   var posesFacteur = {
     debout: [145,42,144,61,144,84,133,72,132,84,154,72,156,84,138,96,136,105,149,96,152,105],
-    serviette: [145,42,144,61,144,84,158,63,152,46,136,70,133,83,138,96,136,105,149,96,152,105],
-    front: [145,42,144,61,144,84,161,53,146,37,136,70,133,83,138,96,136,105,149,96,152,105],
     pompeHaute: [186,42,173,57,131,75,180,69,186,83,170,70,176,83,103,88,77,105,108,90,84,105],
     pompeBasse: [194,62,179,73,135,84,166,78,186,83,164,75,176,83,105,91,77,105,110,93,84,105],
     sautMonte: [145,34,144,53,144,76,125,48,116,32,163,48,172,32,128,87,120,98,160,87,168,98],
@@ -113,8 +114,6 @@
     sautFerme: [145,42,144,61,144,84,134,72,132,84,154,72,156,84,139,96,135,105,149,96,153,105],
     squatBas: [156,60,150,76,130,91,157,76,174,71,146,77,165,73,150,91,143,105,143,92,153,105],
     squatHaut: [145,42,144,61,144,84,151,64,173,64,142,66,164,66,138,96,143,105,150,96,153,105],
-    curlBas: [145,42,144,61,144,84,151,76,158,88,142,76,150,88,138,96,136,105,149,96,152,105],
-    curlHaut: [145,42,144,61,144,84,151,76,159,54,142,76,151,54,138,96,136,105,149,96,152,105],
     tractionBas: [150,52,150,65,150,85,136,49,133,33,164,49,167,33,143,95,147,101,156,95,153,103],
     tractionHaut: [150,25,150,41,151,63,131,48,133,33,169,48,167,33,145,76,150,84,156,76,153,86],
     dipsHaut: [151,32,151,49,151,71,140,58,136,70,162,58,166,70,145,85,150,94,156,85,153,94],
@@ -129,26 +128,26 @@
   var dureeSceneFacteur = 8000;
   var scenesFacteur = [
     { periode: 4000, sons: [[500,'Pas'],[1000,'Pas'],[1500,'Pas'],[2240,'Lettre'],[2500,'Pas'],[3000,'Pas'],[3500,'Pas']] },
-    { poses: [[0,'squatHaut'],[850,'squatBas'],[1650,'squatHaut'],[2550,'squatBas'],[3350,'squatHaut'],[4350,'squatBas'],[5150,'squatHaut']],
-      sons: [[320,'Flexion'],[1480,'Souffle'],[2110,'Flexion'],[3180,'Souffle'],[3900,'Flexion'],[4980,'Souffle']] },
-    { accessoire: 'barre', poses: [[0,'curlBas'],[850,'curlHaut'],[1700,'curlBas'],[2600,'curlHaut'],[3450,'curlBas'],[4550,'curlHaut'],[5500,'curlBas']],
-      sons: [[250,'Poids'],[740,'Souffle'],[1670,'Poids'],[2470,'Souffle'],[3400,'Poids'],[4380,'Souffle'],[5450,'Poids']] },
+    { duree: 4000, poses: [[0,'squatHaut'],[850,'squatBas'],[1650,'squatHaut']],
+      sons: [[320,'Flexion'],[1480,'Souffle']] },
     { decor: 'tractions', poses: [[0,'tractionBas'],[850,'tractionHaut'],[1850,'tractionBas'],[2800,'tractionHaut'],[3850,'tractionBas'],[4850,'tractionHaut'],[5900,'tractionBas']],
       sons: [[110,'Structure'],[705,'Souffle'],[1820,'Structure'],[2660,'Souffle'],[3810,'Structure'],[4720,'Souffle'],[5880,'Structure']] },
-    { decor: 'dips', poses: [[0,'dipsHaut'],[950,'dipsBas'],[1750,'dipsHaut'],[2700,'dipsBas'],[3500,'dipsHaut'],[4500,'dipsBas'],[5300,'dipsHaut']],
-      sons: [[200,'Structure'],[930,'Flexion'],[1590,'Souffle'],[2670,'Flexion'],[3340,'Souffle'],[4480,'Flexion'],[5140,'Souffle']] },
+    { decor: 'dips', duree: 4000, poses: [[0,'dipsHaut'],[950,'dipsBas'],[1750,'dipsHaut']],
+      sons: [[200,'Structure'],[930,'Flexion'],[1590,'Souffle']] },
     { decor: 'banc', periode: 4000, poses: [[0,'pompeHaute'],[850,'pompeBasse'],[1500,'pompeHaute'],[2350,'pompeBasse'],[3000,'pompeHaute']],
       sons: [[200,'Banc'],[850,'Flexion'],[1470,'Souffle'],[2350,'Flexion'],[2970,'Souffle']] },
     { periode: 4000, poses: [[0,'sautFerme'],[360,'sautMonte'],[720,'sautOuvert'],[1080,'sautMonte'],[1440,'sautFerme'],[1800,'sautMonte'],[2160,'sautOuvert'],[2520,'sautMonte'],[2880,'sautFerme']],
       sons: [[340,'Envol'],[720,'Reception'],[1060,'Envol'],[1440,'Reception'],[1780,'Envol'],[2160,'Reception'],[2500,'Envol'],[2880,'Reception']] },
-    { accessoire: 'serviette', poses: [[0,'debout'],[650,'serviette'],[1150,'front'],[1700,'serviette'],[2200,'front'],[2800,'serviette'],[3300,'debout']],
-      sons: [[500,'Tissu'],[1130,'Front'],[2150,'Front'],[3120,'Souffle']] },
-    { decor: 'salle', poses: [[0,'ecouter'],[520,'parler'],[1400,'ecouter'],[3400,'parler'],[4500,'ecouter'],[6100,'parler'],[7050,'ecouter']],
-      sons: [[540,'Parole'],[1920,'Reponse'],[3450,'Parole'],[4700,'Reponse'],[6190,'Parole']] },
-    { decor: 'chat', poses: [[0,'chatDebout'],[950,'chatAccroupi'],[1400,'chatCaresse'],[2200,'chatAccroupi'],[2650,'chatCaresse'],[3450,'chatAccroupi'],[3900,'chatCaresse'],[4700,'chatAccroupi'],[5650,'chatAccroupi'],[6700,'chatDebout']],
-      sons: [[500,'Miaou'],[1200,'Ronron'],[2560,'Ronron'],[3830,'Ronron'],[5400,'Miaou'],[6660,'Pas']] }
+    { decor: 'salle', duree: 4000, poses: [[0,'ecouter'],[520,'parler'],[1400,'ecouter']],
+      sons: [[540,'Parole'],[1920,'Reponse']] },
+    { decor: 'chat', duree: 4500, poses: [[0,'chatDebout'],[950,'chatAccroupi'],[1400,'chatCaresse'],[2200,'chatAccroupi'],[3400,'chatDebout']],
+      sons: [[500,'Miaou'],[1200,'Ronron'],[3360,'Pas']] }
   ];
-  var dureeFacteur = scenesFacteur.length * dureeSceneFacteur;
+  var dureeFacteur = scenesFacteur.reduce(function (debut, scene) {
+    scene.debut = debut;
+    scene.duree = scene.duree || dureeSceneFacteur;
+    return debut + scene.duree;
+  }, 0);
 
   var parcFacteur = '<g fill="#203932"><path d="M37 108v-15m8 15v-22m-4 22v-11m215 11V94m-7 14V88m-9 20v-9" stroke="#38594a" stroke-width="2"/><circle cx="48" cy="68" r="13"/><circle cx="35" cy="77" r="10"/><path d="M45 77h4v30h-4z"/></g>';
   var decorsFacteur = {
@@ -171,13 +170,9 @@
     svg.innerHTML = '<path d="M0 108h300" stroke="#2a2f35" stroke-width="2"/>' +
       (decorsFacteur[phase.decor] || '') +
       '<g class="md-corps" fill="none" stroke-linecap="round" stroke-linejoin="round"><path stroke="#354250" stroke-width="7"/><path stroke="#d7a984" stroke-width="5"/><path stroke="#536478" stroke-width="7"/><path stroke="#0770F9" stroke-width="15"/><path stroke="#f1c9a5" stroke-width="5"/><path stroke="#c3d6e8" stroke-width="4"/></g>' +
-      '<g class="md-tete"><circle r="8" fill="#f1c9a5"/><path d="M-9-2a9 9 0 0 1 18 0h3v2H-9z" fill="#0770F9"/><circle cx="4" cy="2" r="1" fill="#51392d"/></g>' +
-      '<g class="md-accessoire">' + ({
-        barre: '<path d="M-22 0h44" stroke="#a9bbcc" stroke-width="3"/><path d="M-19-7V7m4-9v4m30-9V7m4-9v4" stroke="#667b8b" stroke-width="4" stroke-linecap="round"/>',
-        serviette: '<path d="M-8-6q8-2 15 0v12q-7-2-15 0z" fill="#e6effc"/><path d="M-5-5v10" stroke="#70a9d8"/>',
-      }[phase.accessoire] || '') + '</g>';
+      '<g class="md-tete"><circle r="8" fill="#f1c9a5"/><path d="M-9-2a9 9 0 0 1 18 0h3v2H-9z" fill="#0770F9"/><circle cx="4" cy="2" r="1" fill="#51392d"/></g>';
     var traits = svg.querySelectorAll('.md-corps path');
-    var tete = svg.querySelector('.md-tete'), objet = svg.querySelector('.md-accessoire');
+    var tete = svg.querySelector('.md-tete');
     var bulle = svg.querySelector('.md-bulle-dialogue'), brasDialogue = svg.querySelector('.md-bras-dialogue');
     var queueChat = svg.querySelector('.md-queue-chat');
     function ligne(p, points) {
@@ -197,11 +192,9 @@
       });
       traits[5].setAttribute('d', 'M' + (p[16] - 3) + ' ' + p[17] + 'h9M' + (p[20] - 3) + ' ' + p[21] + 'h9');
       tete.setAttribute('transform', 'translate(' + p[0] + ' ' + p[1] + ')');
-      var objetX = phase.accessoire === 'barre' ? (p[8] + p[12]) / 2 : p[8];
-      objet.setAttribute('transform', 'translate(' + objetX + ' ' + p[9] + ')');
       if (bulle) {
-        var ilParle = temps >= 520 && temps < 1400 || temps >= 3400 && temps < 4500 || temps >= 6100 && temps < 7050;
-        var elleParle = temps >= 1900 && temps < 2950 || temps >= 4670 && temps < 5650;
+        var ilParle = temps >= 520 && temps < 1400;
+        var elleParle = temps >= 1900 && temps < 2950;
         bulle.setAttribute('opacity', ilParle || elleParle ? '1' : '0');
         bulle.setAttribute('transform', 'translate(' + (ilParle ? 129 : 152) + ' 22)');
         var mainY = elleParle ? 60 + Math.sin(temps / 140) * 3 : 84;
@@ -217,8 +210,8 @@
     function avancer(instant) {
       if (debut === null) debut = instant;
       var temps = instant - debut, cycle = Math.floor(temps / dureeFacteur), position = temps % dureeFacteur;
-      var suivante = scenesFacteur[Math.floor(position / dureeSceneFacteur)];
-      var local = position % dureeSceneFacteur;
+      var suivante = scenesFacteur.find(function (s) { return position < s.debut + s.duree; });
+      var local = position - suivante.debut;
       if (suivante !== phase || cycle !== tour) {
         phase = suivante;
         tour = cycle;
@@ -228,7 +221,7 @@
           element.style.animationDelay = '-' + local + 'ms';
         });
       }
-      var geste = local % (phase.periode || dureeSceneFacteur);
+      var geste = local % (phase.periode || phase.duree);
       if (dessin && temps - trace >= 32) { dessin(geste); trace = temps; }
       var debutGeste = temps - geste, son = window.NK_SON;
       if (son && son.jouerSiActif && temps - precedent <= 120) {
@@ -358,6 +351,133 @@
     if (document.visibilityState === 'visible') reprendreCorrections();
   });
 
+  function tempsSousTitre(temps, court) {
+    var ms = Math.round(Math.max(0, temps) * 1000), sec = Math.floor(ms / 1000);
+    var deux = function (n) { return String(n).padStart(2, '0'); };
+    var horloge = deux(Math.floor(sec / 60) % 60) + ':' + deux(sec % 60);
+    if (!court || sec >= 3600) horloge = deux(Math.floor(sec / 3600)) + ':' + horloge;
+    return court ? horloge : horloge + '.' + String(ms % 1000).padStart(3, '0');
+  }
+
+  function sousTitres(resultat, duree) {
+    var morceaux = resultat.chunks || [], dernier = 0;
+    return morceaux.reduce(function (segments, morceau, i) {
+      var t = morceau.timestamp || [], texte = String(morceau.text || '').trim();
+      if (!texte || !Number.isFinite(t[0])) return segments;
+      var debut = Math.max(dernier, t[0]);
+      var suivant = morceaux[i + 1], prochaine = suivant && (suivant.timestamp || [])[0];
+      var fin = Number.isFinite(t[1]) ? t[1] : Number.isFinite(prochaine) ? prochaine : debut + 4;
+      if (Number.isFinite(prochaine) && prochaine > debut) fin = Math.min(fin, prochaine);
+      fin = Math.min(duree, fin);
+      if (fin - debut >= 0.05) { segments.push({ debut: debut, fin: fin, texte: texte }); dernier = fin; }
+      return segments;
+    }, []);
+  }
+
+  function transcrireCorrection(blob, etat) {
+    var Audio = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+    if (!Audio || !window.Worker) return Promise.reject(new Error('Audio indisponible'));
+    var audio = new Audio(1, 1, 16000);
+    return blob.arrayBuffer().then(function (octets) { return audio.decodeAudioData(octets); }).then(function (piste) {
+      var echantillons = new Float32Array(piste.length), canaux = piste.numberOfChannels;
+      for (var k = 0; k < canaux; k++) {
+        var valeurs = piste.getChannelData(k);
+        for (var i = 0; i < echantillons.length; i++) echantillons[i] += valeurs[i] / canaux;
+      }
+      etat('Préparation du modèle de transcription…');
+      return new Promise(function (resolve, reject) {
+        var worker = new Worker(new URL('transcription-correction.js?v=1', document.baseURI), { type: 'module' });
+        function terminer(callback, valeur) { clearTimeout(delai); worker.terminate(); callback(valeur); }
+        var dureeMax = Math.max(240000, Math.min(1200000, Math.ceil(piste.duration * 3000)));
+        var delai = setTimeout(function () { terminer(reject, new Error('Délai dépassé')); }, dureeMax);
+        worker.onerror = function () { terminer(reject, new Error('Modèle indisponible')); };
+        worker.onmessage = function (ev) {
+          if (ev.data.type === 'analyse') etat('Transcription de la correction…');
+          if (ev.data.type === 'erreur') terminer(reject, new Error('Analyse indisponible'));
+          if (ev.data.type === 'resultat') {
+            var r = ev.data.resultat;
+            terminer(resolve, { texte: String(r.text || '').trim(), segments: sousTitres(r, piste.duration) });
+          }
+        };
+        try { worker.postMessage(echantillons, [echantillons.buffer]); }
+        catch (e) { terminer(reject, e); }
+      });
+    });
+  }
+
+  function blocTranscription(parent, video, transfert) {
+    var bloc = document.createElement('section');
+    bloc.className = 'card md-transcription';
+    bloc.innerHTML = '<h2>Transcription</h2><button class="s" type="button">Générer la transcription</button>' +
+      '<p class="lib" role="status">La transcription automatique se fait sur ton appareil.</p>';
+    parent.appendChild(bloc);
+    var bouton = bloc.querySelector('button'), etat = bloc.querySelector('[role="status"]');
+    var adresseSousTitres = '';
+    function afficher(resultat) {
+      if (!bloc.isConnected) return;
+      if (!resultat.texte && !resultat.segments.length) {
+        etat.textContent = 'Aucune parole n’a été reconnue dans cette correction.';
+        bouton.disabled = false;
+        return;
+      }
+      bouton.remove();
+      etat.textContent = 'Transcription automatique';
+      if (resultat.segments.length) {
+        var lignes = document.createElement('ol');
+        lignes.className = 'md-transcription-lignes';
+        var vtt = 'WEBVTT\n\n';
+        resultat.segments.forEach(function (segment) {
+          var ligne = document.createElement('li'), aller = document.createElement('button');
+          aller.type = 'button'; aller.className = 's'; aller.textContent = tempsSousTitre(segment.debut, true);
+          aller.setAttribute('aria-label', 'Aller à ' + aller.textContent);
+          aller.onclick = function () { video.currentTime = segment.debut; };
+          var texte = document.createElement('span'); texte.textContent = segment.texte;
+          ligne.append(aller, texte); lignes.appendChild(ligne);
+          var cue = segment.texte.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\s*\n\s*/g, ' ');
+          vtt += tempsSousTitre(segment.debut) + ' --> ' + tempsSousTitre(segment.fin) + '\n' + cue + '\n\n';
+        });
+        bloc.appendChild(lignes);
+        var piste = document.createElement('track');
+        piste.kind = 'subtitles'; piste.srclang = 'fr'; piste.label = 'Français · automatique'; piste.default = true;
+        adresseSousTitres = URL.createObjectURL(new Blob([vtt], { type: 'text/vtt;charset=utf-8' }));
+        piste.src = adresseSousTitres;
+        video.appendChild(piste);
+        piste.track.mode = 'showing';
+      } else {
+        var texte = document.createElement('p'); texte.textContent = resultat.texte; bloc.appendChild(texte);
+      }
+    }
+    function attendre() {
+      bouton.disabled = true;
+      etat.textContent = transfert.etatTranscription;
+      transfert.ecoutesTranscription.add(mettreAJour);
+      transfert.transcription.then(afficher).catch(function () {
+        if (!bloc.isConnected) return;
+        bouton.disabled = false;
+        etat.textContent = 'Transcription indisponible sur cet appareil pour le moment. Tu peux réessayer.';
+      }).finally(function () { transfert.ecoutesTranscription.delete(mettreAJour); });
+    }
+    function mettreAJour(message) { etat.textContent = message; }
+    bouton.onclick = function () {
+      if (!transfert.transcription) {
+        transfert.etatTranscription = 'Lecture de l’audio…';
+        transfert.ecoutesTranscription = new Set();
+        transfert.transcription = Promise.resolve().then(function () {
+          return transcrireCorrection(transfert.blob, function (message) {
+            transfert.etatTranscription = message;
+            transfert.ecoutesTranscription.forEach(function (ecoute) { ecoute(message); });
+          });
+        }).catch(function (e) { transfert.transcription = null; throw e; });
+      }
+      attendre();
+    };
+    if (transfert.transcription) attendre();
+    return function () {
+      if (transfert.ecoutesTranscription) transfert.ecoutesTranscription.delete(mettreAJour);
+      if (adresseSousTitres) URL.revokeObjectURL(adresseSousTitres);
+    };
+  }
+
   /* Lecteur de correction : la vidéo arrive par morceaux via l'API (jeton du client), jamais par un lien partageable. */
   function lire(corr, src, v, esc, api) {
     var ov = document.createElement('div');
@@ -365,9 +485,9 @@
     ov.innerHTML = '<div class="md-haut"><b>Correction de ton coach</b><button class="s" id="md-fermer">Fermer</button></div><div class="md-sc" id="md-sc">' + sceneSvg(300) + '<div class="md-pb"><i id="md-pi"></i></div><div class="md-etat" id="md-etat">Ta correction arrive…</div></div>';
     document.body.appendChild(ov);
     var vivant = true, etat = ov.querySelector('#md-etat'), arreterFacteur;
-    var transfert = suivreCorrection(corr, api);
+    var transfert = suivreCorrection(corr, api), fermerTranscription;
     function stopperFacteur() { if (arreterFacteur) { arreterFacteur(); arreterFacteur = null; } }
-    ov.querySelector('#md-fermer').onclick = function () { vivant = false; transfert.ecoutes.delete(actualiserTransfert); stopperFacteur(); var vd = ov.querySelector('video'); if (vd) vd.pause(); ov.remove(); };
+    ov.querySelector('#md-fermer').onclick = function () { vivant = false; transfert.ecoutes.delete(actualiserTransfert); stopperFacteur(); if (fermerTranscription) fermerTranscription(); var vd = ov.querySelector('video'); if (vd) vd.pause(); ov.remove(); };
     function montrer(url, blob) {
       if (!vivant) return;
       var sc0 = ov.querySelector('#md-sc'); if (sc0) sc0.remove();
@@ -378,9 +498,11 @@
         api({ a: 'correction_vue', id: src }).catch(function () {});
         (M.liste || []).forEach(function (x) { if (x.id === src) x.vue = true; });
         compte();
-        if (actif()) dessiner(v, esc, api);
+        if (v && actif()) dessiner(v, esc, api);
       });
-      ov.appendChild(vd);
+      var lecture = document.createElement('div'); lecture.className = 'md-lecture';
+      ov.appendChild(lecture);
+      lecture.appendChild(vd);
       var vit = 1; try { vit = Number(localStorage.getItem('nk_corr_vit')) || 1; } catch (x) {}
       var barV = document.createElement('div'); barV.className = 'md-vit';
       barV.innerHTML = '<span>Vitesse</span>' + [0.75, 1, 1.25, 1.5].map(function (q) { return '<button type="button" data-vit="' + q + '">' + String(q).replace('.', ',') + '×</button>'; }).join('');
@@ -388,7 +510,7 @@
       barV.querySelectorAll('button').forEach(function (b) { b.onclick = function () { setV(Number(b.dataset.vit)); }; });
       ['loadedmetadata', 'play'].forEach(function (n) { vd.addEventListener(n, function () { if (vd.playbackRate !== vit) vd.playbackRate = vit; }); });
       setV(vit);
-      ov.appendChild(barV);
+      lecture.appendChild(barV);
       var dl = document.createElement('button'); dl.className = 's'; dl.textContent = 'Télécharger la correction'; dl.style.cssText = 'margin:10px 14px';
       dl.onclick = function () {
         var ext = /webm/i.test(blob.type) ? 'webm' : /quicktime/i.test(blob.type) ? 'mov' : 'mp4';
@@ -404,7 +526,10 @@
           var a = document.createElement('a'); a.href = url; a.download = nom; document.body.appendChild(a); a.click(); a.remove();
         }
       };
-      ov.appendChild(dl);
+      lecture.appendChild(dl);
+      var fiche = (M.liste || []).find(function (x) { return x.id === src && x.corr === corr; });
+      if (fiche) lecture.insertAdjacentHTML('beforeend', blocHtml(fiche, esc));
+      fermerTranscription = blocTranscription(lecture, vd, transfert);
     }
     function actualiserTransfert(t) {
       if (!vivant) return;
