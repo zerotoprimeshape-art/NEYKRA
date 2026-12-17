@@ -88,6 +88,7 @@
     '@keyframes mdFac{0%{transform:translateX(0)}42%{transform:translateX(160px)}58%{transform:translateX(160px)}100%{transform:translateX(0)}}@keyframes mdBob{0%,100%{transform:translateY(0)}50%{transform:translateY(-2px)}}' +
     '@keyframes mdLet{0%,42%{opacity:1;transform:none}56%{opacity:1;transform:translate(34px,-30px) scale(.3)}57%,99%{opacity:0;transform:none}100%{opacity:1;transform:none}}' +
     '.md-fac{animation:mdFac 4s ease-in-out infinite}.md-bob{animation:mdBob .5s ease-in-out infinite}.md-let{transform-box:fill-box;transform-origin:center;animation:mdLet 4s ease-in-out infinite}' +
+    '.md-sc.md-arret .md-fac,.md-sc.md-arret .md-bob,.md-sc.md-arret .md-let{animation-play-state:paused}' +
     '.md-vit{display:flex;gap:8px;align-items:center;justify-content:center;padding:10px 14px;color:var(--mut);font-size:13px}.md-vit button{min-height:40px;min-width:58px;padding:0 10px;font:700 14px var(--font);border-radius:10px;border:1px solid var(--line);background:var(--card2);color:#fff}.md-vit button.on{background:#0770F9;border-color:#0770F9}';
   document.head.appendChild(stC);
   function sceneSvg(w) {
@@ -96,6 +97,32 @@
       '<g class="md-fac"><g class="md-bob"><circle cx="66" cy="62" r="7" fill="#f1c9a5"/><path d="M58 60a8 8 0 0 1 16 0z" fill="#0770F9"/><rect x="58" y="59" width="18" height="2.5" fill="#0a4fb0"/><rect x="59" y="70" width="14" height="22" rx="4" fill="#0770F9"/><rect x="61" y="92" width="4" height="16" fill="#1d2228"/><rect x="67" y="92" width="4" height="16" fill="#1d2228"/><rect x="52" y="74" width="9" height="12" rx="2" fill="#2a2f35"/></g>' +
       '<rect class="md-let" x="72" y="76" width="14" height="10" rx="1.5" fill="#fff"/><path class="md-let" d="M72 76l7 5 7-5" stroke="#0770F9" fill="none" stroke-width="1.2"/></g></svg>';
   }
+  /* Les repères suivent les keyframes de la marche (4 s) et de la lettre (56 %). */
+  function ambianceFacteur(scene) {
+    var facteur = scene.querySelector('.md-fac');
+    var animation = facteur.getAnimations && facteur.getAnimations().find(function (a) { return a.animationName === 'mdFac'; });
+    var reperes = [[500, 'facteurPas'], [1000, 'facteurPas'], [1500, 'facteurPas'], [2240, 'facteurLettre'],
+      [2500, 'facteurPas'], [3000, 'facteurPas'], [3500, 'facteurPas']];
+    var debut = null, precedent = 0, image = requestAnimationFrame(avancer);
+    function avancer(instant) {
+      if (debut === null) debut = instant;
+      var temps = animation && typeof animation.currentTime === 'number' ? animation.currentTime : instant - debut;
+      var debutTour = Math.floor(temps / 4000) * 4000;
+      var son = window.NK_SON;
+      if (son && son.jouerSiActif && temps - precedent <= 120) {
+        reperes.forEach(function (repere) {
+          var moment = debutTour + repere[0];
+          if (precedent < moment && moment <= temps) son.jouerSiActif(repere[1]);
+        });
+      }
+      precedent = temps;
+      image = requestAnimationFrame(avancer);
+    }
+    return function () {
+      cancelAnimationFrame(image);
+      scene.classList.add('md-arret');
+    };
+  }
   function compte() { var n = (M.liste || []).filter(function (x) { return x.corr && !x.vue; }).length; window.NK_CORR_N = n; try { window.dispatchEvent(new CustomEvent('nk-corr', { detail: { n: n } })); } catch (e) {} return n; }
   /* Lecteur de correction : la vidéo arrive par morceaux via l'API (jeton du client), jamais par un lien partageable. */
   function lire(corr, src, v, esc, api) {
@@ -103,8 +130,9 @@
     ov.className = 'md-lec';
     ov.innerHTML = '<div class="md-haut"><b>Correction de ton coach</b><button class="s" id="md-fermer">Fermer</button></div><div class="md-sc" id="md-sc">' + sceneSvg(300) + '<div class="md-pb"><i id="md-pi"></i></div><div class="md-etat" id="md-etat">Ta correction arrive…</div></div>';
     document.body.appendChild(ov);
-    var vivant = true, etat = ov.querySelector('#md-etat');
-    ov.querySelector('#md-fermer').onclick = function () { vivant = false; var vd = ov.querySelector('video'); if (vd) vd.pause(); ov.remove(); };
+    var vivant = true, etat = ov.querySelector('#md-etat'), arreterFacteur;
+    function stopperFacteur() { if (arreterFacteur) { arreterFacteur(); arreterFacteur = null; } }
+    ov.querySelector('#md-fermer').onclick = function () { vivant = false; stopperFacteur(); var vd = ov.querySelector('video'); if (vd) vd.pause(); ov.remove(); };
     function montrer(url) {
       if (!vivant) return;
       var sc0 = ov.querySelector('#md-sc'); if (sc0) sc0.remove();
@@ -137,15 +165,20 @@
       ov.appendChild(dl);
     }
     if (M.cache[corr]) return montrer(M.cache[corr]);
+    arreterFacteur = ambianceFacteur(ov.querySelector('#md-sc'));
     var parts = [], mime = 'video/mp4';
     (function suite(o) {
       if (!vivant) return;
       api({ a: 'correction_morceau', id: corr, o: o }).then(function (r) {
+        if (!vivant) return;
         parts.push(octets(r.d)); mime = r.mime || mime;
         var fait = o + r.n;
         if (fait < r.total) { var pc = Math.round(fait * 100 / r.total); etat.textContent = 'Ta correction arrive… ' + pc + ' %'; var pi = ov.querySelector('#md-pi'); if (pi) pi.style.width = pc + '%'; suite(fait); }
-        else { M.cache[corr] = URL.createObjectURL(new Blob(parts, { type: mime })); var pi2 = ov.querySelector('#md-pi'); if (pi2) pi2.style.width = '100%'; etat.textContent = 'Ta correction est arrivée ✓'; try { if (window.NK_SON) window.NK_SON.jouer('envoye'); } catch (x) {} setTimeout(function () { montrer(M.cache[corr]); }, 700); }
-      }).catch(function () { if (vivant) etat.textContent = 'Impossible de charger la correction pour le moment. Ferme et réessaie.'; });
+        else { M.cache[corr] = URL.createObjectURL(new Blob(parts, { type: mime })); var pi2 = ov.querySelector('#md-pi'); if (pi2) pi2.style.width = '100%'; etat.textContent = 'Ta correction est arrivée ✓'; stopperFacteur(); if (window.NK_SON && window.NK_SON.jouerSiActif) window.NK_SON.jouerSiActif('facteurArrivee'); setTimeout(function () { montrer(M.cache[corr]); }, 700); }
+      }).catch(function () {
+        stopperFacteur();
+        if (vivant) etat.textContent = 'Impossible de charger la correction pour le moment. Ferme et réessaie.';
+      });
     })(0);
   }
 
