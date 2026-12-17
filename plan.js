@@ -44,7 +44,7 @@
   }
   function jourHtml(esc, j, reperes) {
     var nutrition = window.NK_NUTRITION;
-    var h = '<h2>Apports du jour</h2>' + nutrition.macros(esc, j.totaux, j.objectifs, reperes);
+    var h = nutrition.macros(esc, j.totaux, j.objectifs, reperes);
     function carte(m) {
       return '<div class="mc-fr" style="--fc:' + couleurPlan(m) + '"><h1>' + esc(m.label) + '</h1><div class="lib">' + esc(m.titre || '') + '</div>' +
         nutrition.macros(esc, m.macros || m) + '<table>' +
@@ -53,7 +53,7 @@
         }).join('') + '</table></div>';
     }
     var tous = j.repas.filter(function (m) { return m.items.length; });
-    h += '<h2>☀️ Journée</h2>' + (tous.length ? tous.map(carte).join('') : '<div class="vide">Aucun repas renseigné pour ce jour.</div>');
+    h += (tous.length ? tous.map(carte).join('') : '<div class="vide">Aucun repas renseigné pour ce jour.</div>');
     return h + nutrition.details(esc,j.nutriments,'Apports détaillés du jour','',j.micro || reperes);
   }
 
@@ -125,15 +125,24 @@
     var d = P.data;
     if (!d || !d.jours || !d.jours.length) { v.innerHTML = '<h1>Plan alimentaire</h1>' + modesHtml() + '<div class="vide">' + (P.charge ? 'Chargement…' : 'Plan indisponible.') + '</div>'; lier(v, esc, api); return; }
     if (P.jour == null || P.jour >= d.jours.length) P.jour = jourAujourdhui(d.jours);
-    var h = '<h1>Plan alimentaire</h1><div class="lib">Lecture seule · modifie ton plan dans le classeur</div>';
+    var h = P.mode === 'jour' ? '' : '<h1>Plan alimentaire</h1>';
     h += modesHtml();
     if (P.mode === 'jour') {
       h += '<div style="display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-bottom:8px">' + d.jours.map(function (j, i) {
         return '<button data-j="' + i + '" class="s" style="min-height:44px;padding:0;font-size:13px;' + (i === P.jour ? 'background:var(--btn);color:#fff' : '') + '">' + esc(maj(j.nom).slice(0, 3)) + '</button>';
-      }).join('') + '</div><h1>' + esc(maj(d.jours[P.jour].nom)) + '</h1>' + jourHtml(esc, d.jours[P.jour], d.micro);
+      }).join('') + '</div><div class="pl-t"><h1>Plan alimentaire · ' + esc(maj(d.jours[P.jour].nom)) + '</h1><span class="pl-sub">Apports du jour</span><span class="pl-z"><button type="button" data-pz="-1" aria-label="Réduire le texte">A−</button><button type="button" data-pz="1" aria-label="Agrandir le texte">A+</button></span></div>' + jourHtml(esc, d.jours[P.jour], d.micro);
     } else h += semaineHtml(esc, d);
     v.innerHTML = h;
     lier(v, esc, api);
+    var pz = 1; try { pz = parseFloat(localStorage.getItem('nk_plan_zoom')) || 1; } catch (e) {}
+    v.style.setProperty('--pz', pz);
+    v.querySelectorAll('[data-pz]').forEach(function (b) {
+      b.onclick = function () {
+        pz = Math.max(0.8, Math.min(1.6, Math.round((pz + (+b.dataset.pz) * 0.1) * 10) / 10));
+        try { localStorage.setItem('nk_plan_zoom', String(pz)); } catch (e) {}
+        v.style.setProperty('--pz', pz);
+      };
+    });
   }
 
   var suiviPlan = null;
