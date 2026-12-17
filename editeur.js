@@ -775,13 +775,15 @@
       E.occupe = true;
       $('#ed-envoi').disabled = true; $('#ed-refaire').disabled = true; $('#ed-dl').disabled = true;
       var barre = $('#ed-barre'); barre.hidden = false;
+      var recu;
       msg('Envoi en cours… garde l’écran allumé.');
       Promise.resolve().then(function () {
-        return cfg.envoyer(E.blob, (E.blob.type || 'video/mp4').split(';')[0], function (p) { var i = $('#ed-bi'); if (i) i.style.width = p + '%'; }, $('#ed-bas'));
-      }).then(function () {
+        return cfg.envoyer(E.blob, (E.blob.type || 'video/mp4').split(';')[0], function (p) { var i = $('#ed-bi'); if (i) i.style.width = p + '%'; }, $('#ed-bas'), msg);
+      }).then(function (rep) {
+        recu = rep;
         return sauvegarde.then(function () { if (cfg.id) return stockage.supprimer(cfg.id); }).catch(function () {});
       }).then(function () { try { if (window.NK_SON) window.NK_SON.jouer('envoye'); } catch (e) {}
-        fermer(true); if (cfg.fin) cfg.fin(); })
+        fermer(true); if (cfg.fin) cfg.fin(recu); })
         .catch(function (err) { E.occupe = false; var e1 = $('#ed-envoi'), e2 = $('#ed-refaire'), e3 = $('#ed-dl'); if (e1) e1.disabled = false; if (e2) e2.disabled = false; if (e3) e3.disabled = false; msg(err && err.annule ? 'Envoi annulé : ta correction est conservée.' : (err && err.etape ? err.etape + ' : ' : '') + 'envoi impossible. Vérifie la connexion et réessaie : ta correction est conservée.', !(err && err.annule)); });
     }
 

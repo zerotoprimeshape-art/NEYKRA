@@ -12,7 +12,7 @@
     '.md-x{flex:none;width:44px;height:44px;background:none;border:0;border-radius:12px;color:var(--mut);font:700 20px var(--font)}' +
     '.md-barre{height:10px;margin:12px 0 4px;background:var(--card2);border-radius:6px;overflow:hidden}.md-barre i{display:block;height:100%;width:0;background:var(--acc);transition:width .2s}' +
     '.md-champ{width:100%;box-sizing:border-box;padding:10px 12px;min-height:48px;margin:6px 0 10px}' +
-    '.md-ligne{flex-wrap:wrap}.md-bas{flex:0 0 100%;display:flex;align-items:center;gap:10px}.md-attente{color:var(--mut);font-size:13px}.md-corr{width:100%;min-height:52px;border:0;border-radius:12px;color:#fff;font:700 16px var(--font);background:#E8731A}.md-corr.vue{background:#2E9E5B}.md-lec{position:fixed;inset:0;z-index:20;background:#000;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top)}.md-lecture{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;padding-bottom:calc(16px + env(safe-area-inset-bottom))}.md-lec video{display:block;width:100%;height:min(56dvh,620px);background:#000}.md-lec .md-haut{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 14px;color:#fff}.md-lec .md-etat{padding:18px;color:var(--mut);text-align:center}' +
+    '.md-ligne{flex-wrap:wrap}.md-bas{flex:0 0 100%;display:flex;align-items:center;gap:10px}.md-attente{color:var(--mut);font-size:13px}.md-corr{width:100%;min-height:52px;border:0;border-radius:12px;color:#fff;font:700 16px var(--font);background:#E8731A}.md-corr.vue{background:#2E9E5B}.md-lec{position:fixed;inset:0;z-index:20;background:#000;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top)}.md-lecture{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;padding-bottom:calc(16px + env(safe-area-inset-bottom))}.md-lec video{display:block;width:100%;height:min(56dvh,620px);background:#000}.md-lec video::cue{color:#f8fbff;background-color:rgba(15,23,36,.88);font-family:system-ui,sans-serif;font-weight:600;text-shadow:0 1px 3px #000}.md-lec .md-haut{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 14px;color:#fff}.md-lec .md-etat{padding:18px;color:var(--mut);text-align:center}' +
     '.md-act{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}.md-ko{color:#ff6b6b}' +
     '.md-pts{flex:0 0 100%;box-sizing:border-box;margin:8px 0;padding:10px 12px;border-radius:12px;background:var(--card2);font-size:14px;line-height:1.45;white-space:pre-line}.md-pts ol{list-style:none;padding:0;margin:8px 0 0;white-space:normal;display:grid;gap:6px}.md-pts li{display:flex;align-items:flex-start;gap:9px;padding:7px 9px;border:1px solid var(--line);border-radius:11px;background:var(--card)}.md-pts li span:first-child{flex:none}.md-pts b{color:var(--acc2)}' +
     '.md-lecture>.md-pts,.md-transcription{margin:10px 14px}.md-transcription h2{margin:0 0 10px}.md-transcription-lignes{list-style:none;margin:0;padding:0}.md-transcription-lignes li{display:grid;grid-template-columns:max-content minmax(0,1fr);align-items:start;gap:10px;padding:8px 0;border-bottom:1px solid var(--line);font-size:14px}.md-transcription-lignes button{min-height:32px;font-variant-numeric:tabular-nums}' +
@@ -116,36 +116,30 @@
     squatHaut: [145,42,144,61,144,84,151,64,173,64,142,66,164,66,138,96,143,105,150,96,153,105],
     tractionBas: [150,52,150,65,150,85,136,49,133,33,164,49,167,33,143,95,147,101,156,95,153,103],
     tractionHaut: [150,25,150,41,151,63,131,48,133,33,169,48,167,33,145,76,150,84,156,76,153,86],
-    dipsHaut: [151,32,151,49,151,71,140,58,136,70,162,58,166,70,145,85,150,94,156,85,153,94],
-    dipsBas: [157,48,153,63,149,83,133,60,136,70,166,59,166,70,143,93,150,102,153,94,153,103],
     ecouter: [116,42,114,61,114,84,104,72,102,84,124,72,126,84,108,96,106,105,119,96,122,105],
     parler: [117,42,114,61,114,84,105,73,102,84,130,71,144,60,108,96,106,105,119,96,122,105],
     chatDebout: [114,42,113,61,113,84,102,72,101,84,125,72,129,84,107,96,106,105,118,96,122,105],
     chatAccroupi: [135,66,129,80,113,93,122,87,135,90,144,86,158,89,126,91,133,105,107,99,112,105],
     chatCaresse: [137,65,130,79,113,93,122,87,135,90,148,82,169,90,126,91,133,105,107,99,112,105]
   };
-  // Chaque scène occupe huit secondes. Pour les pompes et les sauts, une série de quatre secondes se joue deux fois.
-  var dureeSceneFacteur = 8000;
+  // Les scènes se terminent peu après le dernier geste. Pompes et sauts gardent deux séries.
   var scenesFacteur = [
-    { periode: 4000, sons: [[500,'Pas'],[1000,'Pas'],[1500,'Pas'],[2240,'Lettre'],[2500,'Pas'],[3000,'Pas'],[3500,'Pas']] },
-    { duree: 4000, poses: [[0,'squatHaut'],[850,'squatBas'],[1650,'squatHaut']],
+    { duree: 4000, periode: 4000, sons: [[500,'Pas'],[1000,'Pas'],[1500,'Pas'],[2240,'Lettre'],[2500,'Pas'],[3000,'Pas'],[3500,'Pas']] },
+    { duree: 2050, poses: [[0,'squatHaut'],[850,'squatBas'],[1650,'squatHaut']],
       sons: [[320,'Flexion'],[1480,'Souffle']] },
-    { decor: 'tractions', poses: [[0,'tractionBas'],[850,'tractionHaut'],[1850,'tractionBas'],[2800,'tractionHaut'],[3850,'tractionBas'],[4850,'tractionHaut'],[5900,'tractionBas']],
+    { decor: 'tractions', duree: 6200, poses: [[0,'tractionBas'],[850,'tractionHaut'],[1850,'tractionBas'],[2800,'tractionHaut'],[3850,'tractionBas'],[4850,'tractionHaut'],[5900,'tractionBas']],
       sons: [[110,'Structure'],[705,'Souffle'],[1820,'Structure'],[2660,'Souffle'],[3810,'Structure'],[4720,'Souffle'],[5880,'Structure']] },
-    { decor: 'dips', duree: 4000, poses: [[0,'dipsHaut'],[950,'dipsBas'],[1750,'dipsHaut']],
-      sons: [[200,'Structure'],[930,'Flexion'],[1590,'Souffle']] },
-    { decor: 'banc', periode: 4000, poses: [[0,'pompeHaute'],[850,'pompeBasse'],[1500,'pompeHaute'],[2350,'pompeBasse'],[3000,'pompeHaute']],
+    { decor: 'banc', duree: 6400, periode: 3200, poses: [[0,'pompeHaute'],[850,'pompeBasse'],[1500,'pompeHaute'],[2350,'pompeBasse'],[3000,'pompeHaute']],
       sons: [[200,'Banc'],[850,'Flexion'],[1470,'Souffle'],[2350,'Flexion'],[2970,'Souffle']] },
-    { periode: 4000, poses: [[0,'sautFerme'],[360,'sautMonte'],[720,'sautOuvert'],[1080,'sautMonte'],[1440,'sautFerme'],[1800,'sautMonte'],[2160,'sautOuvert'],[2520,'sautMonte'],[2880,'sautFerme']],
+    { duree: 6200, periode: 3100, poses: [[0,'sautFerme'],[360,'sautMonte'],[720,'sautOuvert'],[1080,'sautMonte'],[1440,'sautFerme'],[1800,'sautMonte'],[2160,'sautOuvert'],[2520,'sautMonte'],[2880,'sautFerme']],
       sons: [[340,'Envol'],[720,'Reception'],[1060,'Envol'],[1440,'Reception'],[1780,'Envol'],[2160,'Reception'],[2500,'Envol'],[2880,'Reception']] },
-    { decor: 'salle', duree: 4000, poses: [[0,'ecouter'],[520,'parler'],[1400,'ecouter']],
+    { decor: 'salle', duree: 3150, poses: [[0,'ecouter'],[520,'parler'],[1400,'ecouter']],
       sons: [[540,'Parole'],[1920,'Reponse']] },
-    { decor: 'chat', duree: 4500, poses: [[0,'chatDebout'],[950,'chatAccroupi'],[1400,'chatCaresse'],[2200,'chatAccroupi'],[3400,'chatDebout']],
-      sons: [[500,'Miaou'],[1200,'Ronron'],[3360,'Pas']] }
+    { decor: 'chat', duree: 3650, poses: [[0,'chatDebout'],[950,'chatAccroupi'],[1400,'chatCaresse'],[2200,'chatAccroupi'],[3400,'chatDebout']],
+      sons: [[420,'Miaou'],[1270,'Caresse'],[1440,'Ronron'],[2450,'MiaouDoux'],[3360,'Pas']] }
   ];
   var dureeFacteur = scenesFacteur.reduce(function (debut, scene) {
     scene.debut = debut;
-    scene.duree = scene.duree || dureeSceneFacteur;
     return debut + scene.duree;
   }, 0);
 
@@ -153,7 +147,6 @@
   var decorsFacteur = {
     banc: '<g transform="translate(167 84)" stroke-linecap="round"><path d="M6 2v20m34-20v20" stroke="#4b5563" stroke-width="5"/><path d="M0 0h46" stroke="#798797" stroke-width="5"/></g>',
     tractions: parcFacteur + '<g stroke-linecap="round" fill="none"><path d="M114 105V32h73v73" stroke="#405666" stroke-width="5"/><path d="M114 33h73" stroke="#a9bbcc" stroke-width="4"/><path d="M106 106h16m57 0h16" stroke="#657a8b" stroke-width="4"/></g>',
-    dips: parcFacteur + '<g fill="none" stroke="#415666" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path d="M124 106V37h55v69M124 51h55"/><path d="M124 63l12 7m43-7-13 7" stroke="#b6c8d7"/></g><rect x="139" y="46" width="25" height="24" rx="4" fill="#263e4d"/>',
     salle: '<g fill="none" stroke="#32424c" stroke-width="3"><path d="M50 106V32h200v74M50 41h200M70 52h160"/><path d="M54 86h46m-37-4v8m5-9v10m19-9v8m5-10v12M225 85h21m-17-5v10m13-10v10"/></g>' +
       '<g fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M189 84l-4 12-1 9m7-21 7 11 1 10" stroke="#627086" stroke-width="7"/><path d="M190 61v23" stroke="#a46fe4" stroke-width="15"/><path d="M197 62l7 12-2 10" stroke="#c99373" stroke-width="5"/><path class="md-bras-dialogue" d="M184 62l-8 10-2 12" stroke="#e1ae8d" stroke-width="5"/><path d="M180 106h9m6 0h9" stroke="#c3d6e8" stroke-width="4"/></g>' +
       '<circle cx="190" cy="42" r="8" fill="#e1ae8d"/><path d="M181 40a9 9 0 0 1 18 2v12l-6-4V39q-5 5-12 3z" fill="#59394a"/><circle cx="185" cy="43" r="1" fill="#51392d"/>' +
@@ -359,68 +352,20 @@
     return court ? horloge : horloge + '.' + String(ms % 1000).padStart(3, '0');
   }
 
-  function sousTitres(resultat, duree) {
-    var morceaux = resultat.chunks || [], dernier = 0;
-    return morceaux.reduce(function (segments, morceau, i) {
-      var t = morceau.timestamp || [], texte = String(morceau.text || '').trim();
-      if (!texte || !Number.isFinite(t[0])) return segments;
-      var debut = Math.max(dernier, t[0]);
-      var suivant = morceaux[i + 1], prochaine = suivant && (suivant.timestamp || [])[0];
-      var fin = Number.isFinite(t[1]) ? t[1] : Number.isFinite(prochaine) ? prochaine : debut + 4;
-      if (Number.isFinite(prochaine) && prochaine > debut) fin = Math.min(fin, prochaine);
-      fin = Math.min(duree, fin);
-      if (fin - debut >= 0.05) { segments.push({ debut: debut, fin: fin, texte: texte }); dernier = fin; }
-      return segments;
-    }, []);
-  }
-
-  function transcrireCorrection(blob, etat) {
-    var Audio = window.OfflineAudioContext || window.webkitOfflineAudioContext;
-    if (!Audio || !window.Worker) return Promise.reject(new Error('Audio indisponible'));
-    var audio = new Audio(1, 1, 16000);
-    return blob.arrayBuffer().then(function (octets) { return audio.decodeAudioData(octets); }).then(function (piste) {
-      var echantillons = new Float32Array(piste.length), canaux = piste.numberOfChannels;
-      for (var k = 0; k < canaux; k++) {
-        var valeurs = piste.getChannelData(k);
-        for (var i = 0; i < echantillons.length; i++) echantillons[i] += valeurs[i] / canaux;
-      }
-      etat('Préparation du modèle de transcription…');
-      return new Promise(function (resolve, reject) {
-        var worker = new Worker(new URL('transcription-correction.js?v=1', document.baseURI), { type: 'module' });
-        function terminer(callback, valeur) { clearTimeout(delai); worker.terminate(); callback(valeur); }
-        var dureeMax = Math.max(240000, Math.min(1200000, Math.ceil(piste.duration * 3000)));
-        var delai = setTimeout(function () { terminer(reject, new Error('Délai dépassé')); }, dureeMax);
-        worker.onerror = function () { terminer(reject, new Error('Modèle indisponible')); };
-        worker.onmessage = function (ev) {
-          if (ev.data.type === 'analyse') etat('Transcription de la correction…');
-          if (ev.data.type === 'erreur') terminer(reject, new Error('Analyse indisponible'));
-          if (ev.data.type === 'resultat') {
-            var r = ev.data.resultat;
-            terminer(resolve, { texte: String(r.text || '').trim(), segments: sousTitres(r, piste.duration) });
-          }
-        };
-        try { worker.postMessage(echantillons, [echantillons.buffer]); }
-        catch (e) { terminer(reject, e); }
-      });
-    });
-  }
-
-  function blocTranscription(parent, video, transfert) {
+  function blocTranscription(parent, video, transfert, api) {
     var bloc = document.createElement('section');
     bloc.className = 'card md-transcription';
-    bloc.innerHTML = '<h2>Transcription</h2><button class="s" type="button">Générer la transcription</button>' +
-      '<p class="lib" role="status">La transcription automatique se fait sur ton appareil.</p>';
+    bloc.innerHTML = '<h2>Transcription</h2>' +
+      '<p class="lib" role="status">Chargement des sous-titres…</p>';
     parent.appendChild(bloc);
-    var bouton = bloc.querySelector('button'), etat = bloc.querySelector('[role="status"]');
+    var etat = bloc.querySelector('[role="status"]');
     var adresseSousTitres = '';
     function afficher(resultat) {
       if (!bloc.isConnected) return;
       if (!resultat.texte && !resultat.segments.length) {
         etat.textContent = 'Aucune parole n’a été reconnue dans cette correction.';
-        bouton.disabled = false;
         return;
       }
-      bouton.remove();
       etat.textContent = 'Transcription automatique';
       if (resultat.segments.length) {
         var lignes = document.createElement('ol');
@@ -434,7 +379,7 @@
           var texte = document.createElement('span'); texte.textContent = segment.texte;
           ligne.append(aller, texte); lignes.appendChild(ligne);
           var cue = segment.texte.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\s*\n\s*/g, ' ');
-          vtt += tempsSousTitre(segment.debut) + ' --> ' + tempsSousTitre(segment.fin) + '\n' + cue + '\n\n';
+          vtt += tempsSousTitre(segment.debut) + ' --> ' + tempsSousTitre(segment.fin) + ' line:83% size:86% align:center\n' + cue + '\n\n';
         });
         bloc.appendChild(lignes);
         var piste = document.createElement('track');
@@ -447,33 +392,19 @@
         var texte = document.createElement('p'); texte.textContent = resultat.texte; bloc.appendChild(texte);
       }
     }
-    function attendre() {
-      bouton.disabled = true;
-      etat.textContent = transfert.etatTranscription;
-      transfert.ecoutesTranscription.add(mettreAJour);
-      transfert.transcription.then(afficher).catch(function () {
-        if (!bloc.isConnected) return;
-        bouton.disabled = false;
-        etat.textContent = 'Transcription indisponible sur cet appareil pour le moment. Tu peux réessayer.';
-      }).finally(function () { transfert.ecoutesTranscription.delete(mettreAJour); });
+    if (!transfert.transcriptionServeur) {
+      transfert.transcriptionServeur = api({ a: 'correction_transcription', id: transfert.corr })
+        .then(function (r) { return r.transcription || null; })
+        .catch(function () { transfert.transcriptionServeur = null; throw new Error('Sous-titres indisponibles'); });
     }
-    function mettreAJour(message) { etat.textContent = message; }
-    bouton.onclick = function () {
-      if (!transfert.transcription) {
-        transfert.etatTranscription = 'Lecture de l’audio…';
-        transfert.ecoutesTranscription = new Set();
-        transfert.transcription = Promise.resolve().then(function () {
-          return transcrireCorrection(transfert.blob, function (message) {
-            transfert.etatTranscription = message;
-            transfert.ecoutesTranscription.forEach(function (ecoute) { ecoute(message); });
-          });
-        }).catch(function (e) { transfert.transcription = null; throw e; });
-      }
-      attendre();
-    };
-    if (transfert.transcription) attendre();
+    transfert.transcriptionServeur.then(function (resultat) {
+      if (!bloc.isConnected) return;
+      if (resultat) afficher(resultat);
+      else etat.textContent = 'Cette correction n’a pas de transcription.';
+    }).catch(function () {
+      if (bloc.isConnected) etat.textContent = 'Les sous-titres n’ont pas pu être chargés.';
+    });
     return function () {
-      if (transfert.ecoutesTranscription) transfert.ecoutesTranscription.delete(mettreAJour);
       if (adresseSousTitres) URL.revokeObjectURL(adresseSousTitres);
     };
   }
@@ -529,7 +460,7 @@
       lecture.appendChild(dl);
       var fiche = (M.liste || []).find(function (x) { return x.id === src && x.corr === corr; });
       if (fiche) lecture.insertAdjacentHTML('beforeend', blocHtml(fiche, esc));
-      fermerTranscription = blocTranscription(lecture, vd, transfert);
+      fermerTranscription = blocTranscription(lecture, vd, transfert, api);
     }
     function actualiserTransfert(t) {
       if (!vivant) return;

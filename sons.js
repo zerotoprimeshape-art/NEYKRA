@@ -127,7 +127,15 @@
     facteurStructure: function () { ton(340, 0, 0.13, 'triangle', 0.10, 295); bruit(0.018, 0.075, 1150, 0.13); },
     facteurParole: function () { ton(255, 0, 0.08, 'triangle', 0.10, 328); ton(315, 0.105, 0.13, 'triangle', 0.10, 210); },
     facteurReponse: function () { ton(410, 0, 0.09, 'triangle', 0.10, 460); ton(505, 0.11, 0.12, 'triangle', 0.09, 390); },
-    facteurMiaou: function () { ton(660, 0, 0.13, 'triangle', 0.10, 900); ton(900, 0.10, 0.25, 'triangle', 0.11, 420); },
+    facteurMiaou: function () {
+      ton(520, 0, 0.16, 'triangle', 0.18, 840); ton(840, 0.11, 0.36, 'triangle', 0.17, 430);
+      ton(1570, 0.045, 0.27, 'sine', 0.041, 920); balayage(0.055, 0.30, 1250, 640, 0.038);
+    },
+    facteurMiaouDoux: function () {
+      ton(610, 0, 0.13, 'triangle', 0.11, 790); ton(790, 0.09, 0.23, 'triangle', 0.10, 480);
+      bruit(0.04, 0.19, 1050, 0.04);
+    },
+    facteurCaresse: function () { balayage(0, 0.24, 1550, 610, 0.085); bruit(0.11, 0.17, 720, 0.047); },
     facteurRonron: function () {
       for (var pulsation = 0; pulsation < 6; pulsation++) bruit(pulsation * 0.063, 0.062, 190, 0.12);
       ton(118, 0, 0.26, 'sine', 0.07, 96);

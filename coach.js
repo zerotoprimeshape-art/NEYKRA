@@ -145,6 +145,9 @@
       if (T.pct[x.id] != null) h += '<div class="md-barre"><i style="width:' + T.pct[x.id] + '%"></i></div><div class="lib">Envoi : ' + T.pct[x.id] + ' %</div>';
       if (T.msg[x.id]) h += '<div class="lib ' + (T.msg[x.id].ko ? 'ko' : '') + '" style="margin-top:8px">' + esc(T.msg[x.id].t) + '</div>';
     } else h += (precDe(x) ? '<div class="lib" style="margin-top:8px">↺ Déjà corrigé sur cet exercice le ' + esc(jourCourt(precDe(x).date)) + '</div>' : '') + '<div class="cv-act" style="grid-template-columns:1fr"><button class="p" data-voir="' + esc(x.id) + '">Effectuer la correction</button></div>';
+    if (!o && T.msg[x.id]) h += '<div class="lib" role="status">' + esc(T.msg[x.id].t) + '</div>';
+    h += '<button type="button" class="s" style="margin-top:8px;min-height:40px" data-video-corbeille="' + esc(x.id) + '"' +
+      (T.occupe[x.id] ? ' disabled' : '') + '>Mettre à la corbeille</button>';
     return h + '</div>';
   }
 
@@ -729,16 +732,38 @@
           window.ouvrirEditeur({
             id: id, url: L.url, tutosP: tp, info: xi.desc || '', taille: xi.taille || 0, prise: prise,
             points: function () { return blocPoints(xi, true); },
-            envoyer: function (blob, type, prog, zone) {
+            envoyer: function (blob, type, prog, zone, etat) {
               var P = ptsDe(id);
               zone.querySelectorAll('[data-pt]').forEach(function (champ) { P.p[+champ.dataset.pt] = champ.value; });
               P.r = zone.querySelector('[data-pr]').value;
               if (!validerPoints(id)) return Promise.reject({ annule: true });
-              return envoyerCorrection(id, blob, type, prog);
+              return envoyerCorrection(id, blob, type, prog, etat);
             },
-            fin: function () { T.msg[id] = { t: 'Correction envoyée.', ko: false }; charger(); }
+            fin: function (recu) { T.msg[id] = messageEnvoi(recu); charger(); }
           });
         });
+      };
+    });
+    vue.querySelectorAll('[data-video-corbeille]').forEach(function (b) {
+      b.onclick = async function () {
+        var id = b.dataset.videoCorbeille, x = (T.liste || []).find(function (f) { return f.id === id; });
+        if (!x || T.occupe[id] || !confirm(x.corr
+          ? 'Mettre cette vidéo et sa correction à la corbeille ? Elles seront retirées des espaces Coach et client.'
+          : 'Mettre cette vidéo à la corbeille ? Elle sera retirée des espaces Coach et client.')) return;
+        T.occupe[id] = true; b.disabled = true;
+        try {
+          await api({ a: 'coach_media_suppr', id: id });
+          var lecture = T.lecture[id], joint = T.joints[id];
+          if (lecture && lecture.url) URL.revokeObjectURL(lecture.url);
+          if (joint && joint.url) URL.revokeObjectURL(joint.url);
+          delete T.lecture[id]; delete T.joints[id]; delete T.envoyes[id]; delete T.msg[id]; delete T.pts[id];
+          if (T.ouvert === id) T.ouvert = null;
+          T.liste = (T.liste || []).filter(function (f) { return f.id !== id; });
+          if (window.neykraVideoCoach) window.neykraVideoCoach.supprimer(id).catch(function () {});
+          if (window.caches) caches.open(CACHE).then(function (c) { return c.delete(cleC(id, x.taille)); }).catch(function () {});
+        } catch (e) {
+          T.msg[id] = { t: 'Mise à la corbeille impossible. Réessaie.', ko: true };
+        } finally { delete T.occupe[id]; dessiner(); }
       };
     });
     vue.querySelectorAll('[data-dl]').forEach(function (e) {
@@ -842,26 +867,38 @@
     }).catch(function () { mort = true; T.lecture[id] = { txt: 'Impossible de charger la vidéo. Ferme et réessaie.' }; if (T.ouvert === id) dessiner(); });
   }
 
-  async function envoyerCorrection(src, blob, type, prog) {
+  function messageEnvoi(recu) {
+    return { t: recu && recu.transcrit ? 'Correction et sous-titres envoyés.' : 'Correction envoyée. La transcription automatique est indisponible.', ko: false };
+  }
+
+  async function envoyerCorrection(src, blob, type, prog, etat) {
     var ext = /webm/.test(type) ? 'webm' : /quicktime/.test(type) ? 'mov' : 'mp4';
     var memo = T.envoyes[src];
     if (!memo || memo.blob !== blob) {
+      memo = T.envoyes[src] = { blob: blob, corr: null };
+      memo.transcription = Promise.resolve().then(function () {
+        return window.NK_TRANSCRIRE_CORRECTION(blob, etat || function () {});
+      }).then(function (r) { return r && r.segments && r.segments.length ? r : null; })
+        .catch(function () { return null; });
+    }
+    if (!memo.corr) {
       try {
         var demande = { a: 'coach_corr_init', src: src, type: type, taille: blob.size, ext: ext };
-        var r = await api(demande), corr;
-        try { corr = await window.neykraVideoCoach.transferer(r.url, blob, type, prog); }
+        var r = await api(demande);
+        try { memo.corr = await window.neykraVideoCoach.transferer(r.url, blob, type, prog); }
         catch (e) {
           if (!e.modeSimple) throw e;
           r = await api(demande);
-          corr = await window.neykraVideoCoach.transfererSimple(r.url, blob, type, prog);
+          memo.corr = await window.neykraVideoCoach.transfererSimple(r.url, blob, type, prog);
         }
-        memo = T.envoyes[src] = { blob: blob, corr: corr };
       } catch (e) { throw { etape: 'Transfert' }; }
     }
-    var P = ptsPropres(src);
+    if (etat) etat('Vidéo transférée. Préparation des sous-titres…');
+    var P = ptsPropres(src), transcription = await memo.transcription;
     try {
-      await api({ a: 'coach_corr_fin', src: src, corr: memo.corr, pts: P.p, rem: P.r });
+      var recu = await api({ a: 'coach_corr_fin', src: src, corr: memo.corr, pts: P.p, rem: P.r, transcription: transcription });
       delete T.envoyes[src];
+      return recu;
     } catch (e) { throw { etape: 'Validation de la correction' }; }
   }
 
@@ -881,12 +918,15 @@
     T.occupe[src] = true; T.pct[src] = 0; T.msg[src] = null; dessiner();
     var fichier = joint.fichier;
     try {
-      await envoyerCorrection(src, fichier, fichier.type || 'video/mp4', function (p) {
+      var recu = await envoyerCorrection(src, fichier, fichier.type || 'video/mp4', function (p) {
         T.pct[src] = p;
         if (T.ouvert === src) { var i = vue.querySelector('.md-barre i'); if (i) i.style.width = p + '%'; }
+      }, function (t) {
+        T.msg[src] = { t: t, ko: false };
+        if (T.ouvert === src) dessiner();
       });
       URL.revokeObjectURL(joint.url); delete T.joints[src];
-      T.msg[src] = { t: 'Correction envoyée.', ko: false }; charger();
+      T.msg[src] = messageEnvoi(recu); charger();
     } catch (e) {
       T.msg[src] = { t: (e.etape || 'Envoi') + ' : réessaie. Le fichier est conservé dans cette page.', ko: true };
     } finally { T.occupe[src] = false; T.pct[src] = null; dessiner(); }
