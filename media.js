@@ -104,10 +104,6 @@
   // Chaque pose décrit la tête, les épaules, les hanches, puis les articulations des bras et des jambes.
   var posesFacteur = {
     debout: [145,42,144,61,144,84,133,72,132,84,154,72,156,84,138,96,136,105,149,96,152,105],
-    lacets: [159,62,149,74,130,89,153,86,163,99,141,86,158,99,146,91,165,105,124,99,132,105],
-    noeud: [161,63,149,74,130,89,156,86,171,96,144,86,156,96,146,91,165,105,124,99,132,105],
-    assis: [143,42,140,61,134,83,151,72,159,79,141,73,150,82,158,87,164,105,150,89,151,105],
-    boire: [145,41,141,61,134,83,155,66,156,48,141,73,150,82,158,87,164,105,150,89,151,105],
     serviette: [145,42,144,61,144,84,158,63,152,46,136,70,133,83,138,96,136,105,149,96,152,105],
     front: [145,42,144,61,144,84,161,53,146,37,136,70,133,83,138,96,136,105,149,96,152,105],
     pompeHaute: [186,42,173,57,131,75,180,69,186,83,170,70,176,83,103,88,77,105,108,90,84,105],
@@ -115,25 +111,56 @@
     sautMonte: [145,34,144,53,144,76,125,48,116,32,163,48,172,32,128,87,120,98,160,87,168,98],
     sautOuvert: [145,41,144,60,144,82,132,44,138,27,157,44,152,27,124,94,113,105,163,94,175,105],
     sautFerme: [145,42,144,61,144,84,134,72,132,84,154,72,156,84,139,96,135,105,149,96,153,105],
-    montre: [148,46,144,61,144,84,145,73,158,65,155,69,163,63,138,96,136,105,149,96,152,105]
+    squatBas: [156,60,150,76,130,91,157,76,174,71,146,77,165,73,150,91,143,105,143,92,153,105],
+    squatHaut: [145,42,144,61,144,84,151,64,173,64,142,66,164,66,138,96,143,105,150,96,153,105],
+    curlBas: [145,42,144,61,144,84,151,76,158,88,142,76,150,88,138,96,136,105,149,96,152,105],
+    curlHaut: [145,42,144,61,144,84,151,76,159,54,142,76,151,54,138,96,136,105,149,96,152,105],
+    tractionBas: [150,52,150,65,150,85,136,49,133,33,164,49,167,33,143,95,147,101,156,95,153,103],
+    tractionHaut: [150,25,150,41,151,63,131,48,133,33,169,48,167,33,145,76,150,84,156,76,153,86],
+    dipsHaut: [151,32,151,49,151,71,140,58,136,70,162,58,166,70,145,85,150,94,156,85,153,94],
+    dipsBas: [157,48,153,63,149,83,133,60,136,70,166,59,166,70,143,93,150,102,153,94,153,103],
+    ecouter: [116,42,114,61,114,84,104,72,102,84,124,72,126,84,108,96,106,105,119,96,122,105],
+    parler: [117,42,114,61,114,84,105,73,102,84,130,71,144,60,108,96,106,105,119,96,122,105],
+    chatDebout: [114,42,113,61,113,84,102,72,101,84,125,72,129,84,107,96,106,105,118,96,122,105],
+    chatAccroupi: [135,66,129,80,113,93,122,87,135,90,144,86,158,89,126,91,133,105,107,99,112,105],
+    chatCaresse: [137,65,130,79,113,93,122,87,135,90,148,82,169,90,126,91,133,105,107,99,112,105]
   };
-  // Les temps des gestes et de leurs sons sont relatifs au début de la scène.
+  // Chaque scène occupe huit secondes. Pour les pompes et les sauts, une série de quatre secondes se joue deux fois.
+  var dureeSceneFacteur = 8000;
   var scenesFacteur = [
-    { debut: 0, periode: 4000, sons: [[500,'Pas'],[1000,'Pas'],[1500,'Pas'],[2240,'Lettre'],[2500,'Pas'],[3000,'Pas'],[3500,'Pas']] },
-    { debut: 15000, periode: 6000, accessoire: 'lacets', poses: [[0,'debout'],[600,'lacets'],[1000,'noeud'],[1450,'lacets'],[1800,'noeud'],[2200,'lacets'],[3250,'lacets'],[4000,'debout']],
-      sons: [[500,'Flexion'],[1000,'Lacet'],[1800,'Lacet'],[2200,'Noeud'],[3950,'Pas']] },
-    { debut: 27000, periode: 7200, banc: true, accessoire: 'gourde', poses: [[0,'debout'],[650,'assis'],[1800,'assis'],[2400,'boire'],[4000,'boire'],[4550,'assis'],[6350,'assis'],[7100,'debout']],
-      sons: [[650,'Banc'],[1300,'Bouchon'],[2520,'Gorgee'],[3260,'Gorgee'],[4140,'Souffle'],[4780,'Bouchon'],[7050,'Pas']] },
-    { debut: 42000, periode: 6000, accessoire: 'serviette', poses: [[0,'debout'],[650,'serviette'],[1150,'front'],[1700,'serviette'],[2200,'front'],[2800,'serviette'],[3300,'debout']],
-      sons: [[500,'Tissu'],[1130,'Front'],[2150,'Front'],[3120,'Souffle']] },
-    { debut: 57000, periode: 5700, banc: true, poses: [[0,'pompeHaute'],[850,'pompeBasse'],[1500,'pompeHaute'],[2350,'pompeBasse'],[3000,'pompeHaute'],[3850,'pompeBasse'],[4500,'pompeHaute']],
-      sons: [[200,'Banc'],[850,'Flexion'],[1470,'Souffle'],[2350,'Flexion'],[2970,'Souffle'],[3850,'Flexion'],[4470,'Souffle']] },
-    { debut: 72000, periode: 4400, poses: [[0,'sautFerme'],[360,'sautMonte'],[720,'sautOuvert'],[1080,'sautMonte'],[1440,'sautFerme'],[1800,'sautMonte'],[2160,'sautOuvert'],[2520,'sautMonte'],[2880,'sautFerme']],
+    { periode: 4000, sons: [[500,'Pas'],[1000,'Pas'],[1500,'Pas'],[2240,'Lettre'],[2500,'Pas'],[3000,'Pas'],[3500,'Pas']] },
+    { poses: [[0,'squatHaut'],[850,'squatBas'],[1650,'squatHaut'],[2550,'squatBas'],[3350,'squatHaut'],[4350,'squatBas'],[5150,'squatHaut']],
+      sons: [[320,'Flexion'],[1480,'Souffle'],[2110,'Flexion'],[3180,'Souffle'],[3900,'Flexion'],[4980,'Souffle']] },
+    { accessoire: 'barre', poses: [[0,'curlBas'],[850,'curlHaut'],[1700,'curlBas'],[2600,'curlHaut'],[3450,'curlBas'],[4550,'curlHaut'],[5500,'curlBas']],
+      sons: [[250,'Poids'],[740,'Souffle'],[1670,'Poids'],[2470,'Souffle'],[3400,'Poids'],[4380,'Souffle'],[5450,'Poids']] },
+    { decor: 'tractions', poses: [[0,'tractionBas'],[850,'tractionHaut'],[1850,'tractionBas'],[2800,'tractionHaut'],[3850,'tractionBas'],[4850,'tractionHaut'],[5900,'tractionBas']],
+      sons: [[110,'Structure'],[705,'Souffle'],[1820,'Structure'],[2660,'Souffle'],[3810,'Structure'],[4720,'Souffle'],[5880,'Structure']] },
+    { decor: 'dips', poses: [[0,'dipsHaut'],[950,'dipsBas'],[1750,'dipsHaut'],[2700,'dipsBas'],[3500,'dipsHaut'],[4500,'dipsBas'],[5300,'dipsHaut']],
+      sons: [[200,'Structure'],[930,'Flexion'],[1590,'Souffle'],[2670,'Flexion'],[3340,'Souffle'],[4480,'Flexion'],[5140,'Souffle']] },
+    { decor: 'banc', periode: 4000, poses: [[0,'pompeHaute'],[850,'pompeBasse'],[1500,'pompeHaute'],[2350,'pompeBasse'],[3000,'pompeHaute']],
+      sons: [[200,'Banc'],[850,'Flexion'],[1470,'Souffle'],[2350,'Flexion'],[2970,'Souffle']] },
+    { periode: 4000, poses: [[0,'sautFerme'],[360,'sautMonte'],[720,'sautOuvert'],[1080,'sautMonte'],[1440,'sautFerme'],[1800,'sautMonte'],[2160,'sautOuvert'],[2520,'sautMonte'],[2880,'sautFerme']],
       sons: [[340,'Envol'],[720,'Reception'],[1060,'Envol'],[1440,'Reception'],[1780,'Envol'],[2160,'Reception'],[2500,'Envol'],[2880,'Reception']] },
-    { debut: 83500, periode: 3500, accessoire: 'montre', poses: [[0,'debout'],[550,'montre'],[2250,'montre'],[3200,'debout']],
-      sons: [[510,'Tissu'],[900,'Montre'],[1870,'Montre'],[3150,'Pas']] }
+    { accessoire: 'serviette', poses: [[0,'debout'],[650,'serviette'],[1150,'front'],[1700,'serviette'],[2200,'front'],[2800,'serviette'],[3300,'debout']],
+      sons: [[500,'Tissu'],[1130,'Front'],[2150,'Front'],[3120,'Souffle']] },
+    { decor: 'salle', poses: [[0,'ecouter'],[520,'parler'],[1400,'ecouter'],[3400,'parler'],[4500,'ecouter'],[6100,'parler'],[7050,'ecouter']],
+      sons: [[540,'Parole'],[1920,'Reponse'],[3450,'Parole'],[4700,'Reponse'],[6190,'Parole']] },
+    { decor: 'chat', poses: [[0,'chatDebout'],[950,'chatAccroupi'],[1400,'chatCaresse'],[2200,'chatAccroupi'],[2650,'chatCaresse'],[3450,'chatAccroupi'],[3900,'chatCaresse'],[4700,'chatAccroupi'],[5650,'chatAccroupi'],[6700,'chatDebout']],
+      sons: [[500,'Miaou'],[1200,'Ronron'],[2560,'Ronron'],[3830,'Ronron'],[5400,'Miaou'],[6660,'Pas']] }
   ];
-  var dureeFacteur = 87000;
+  var dureeFacteur = scenesFacteur.length * dureeSceneFacteur;
+
+  var parcFacteur = '<g fill="#203932"><path d="M37 108v-15m8 15v-22m-4 22v-11m215 11V94m-7 14V88m-9 20v-9" stroke="#38594a" stroke-width="2"/><circle cx="48" cy="68" r="13"/><circle cx="35" cy="77" r="10"/><path d="M45 77h4v30h-4z"/></g>';
+  var decorsFacteur = {
+    banc: '<g transform="translate(167 84)" stroke-linecap="round"><path d="M6 2v20m34-20v20" stroke="#4b5563" stroke-width="5"/><path d="M0 0h46" stroke="#798797" stroke-width="5"/></g>',
+    tractions: parcFacteur + '<g stroke-linecap="round" fill="none"><path d="M114 105V32h73v73" stroke="#405666" stroke-width="5"/><path d="M114 33h73" stroke="#a9bbcc" stroke-width="4"/><path d="M106 106h16m57 0h16" stroke="#657a8b" stroke-width="4"/></g>',
+    dips: parcFacteur + '<g fill="none" stroke="#415666" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path d="M124 106V37h55v69M124 51h55"/><path d="M124 63l12 7m43-7-13 7" stroke="#b6c8d7"/></g><rect x="139" y="46" width="25" height="24" rx="4" fill="#263e4d"/>',
+    salle: '<g fill="none" stroke="#32424c" stroke-width="3"><path d="M50 106V32h200v74M50 41h200M70 52h160"/><path d="M54 86h46m-37-4v8m5-9v10m19-9v8m5-10v12M225 85h21m-17-5v10m13-10v10"/></g>' +
+      '<g fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M189 84l-4 12-1 9m7-21 7 11 1 10" stroke="#627086" stroke-width="7"/><path d="M190 61v23" stroke="#a46fe4" stroke-width="15"/><path d="M197 62l7 12-2 10" stroke="#c99373" stroke-width="5"/><path class="md-bras-dialogue" d="M184 62l-8 10-2 12" stroke="#e1ae8d" stroke-width="5"/><path d="M180 106h9m6 0h9" stroke="#c3d6e8" stroke-width="4"/></g>' +
+      '<circle cx="190" cy="42" r="8" fill="#e1ae8d"/><path d="M181 40a9 9 0 0 1 18 2v12l-6-4V39q-5 5-12 3z" fill="#59394a"/><circle cx="185" cy="43" r="1" fill="#51392d"/>' +
+      '<g class="md-bulle-dialogue" fill="#d8e6f4"><rect width="29" height="14" rx="7"/><path d="M8 11l-2 7 9-6z"/><path d="M8 7h1m5 0h1m5 0h1" stroke="#546577" stroke-width="2" stroke-linecap="round"/></g>',
+    chat: parcFacteur + '<g fill="#db9756"><path class="md-queue-chat" d="M182 99q15-1 15-15" fill="none" stroke="#db9756" stroke-width="4" stroke-linecap="round"/><ellipse cx="176" cy="99" rx="14" ry="7"/><path d="M155 96v-9l5 4 5-4v9z"/><circle cx="160" cy="97" r="7"/><path d="M162 101h5v6h-5zm17 0h5v6h-5z"/></g><path d="M157 97h1m4 0h1" stroke="#372822" stroke-linecap="round"/>'
+  };
 
   function dessinerFacteur(scene, phase) {
     var svg = scene.querySelector('svg');
@@ -141,19 +168,18 @@
       svg.outerHTML = sceneSvg(300);
       return null;
     }
-    var bancX = phase.debut === 57000 ? 167 : 105;
     svg.innerHTML = '<path d="M0 108h300" stroke="#2a2f35" stroke-width="2"/>' +
-      (phase.banc ? '<g transform="translate(' + bancX + ' 84)" stroke-linecap="round"><path d="M6 2v20m34-20v20" stroke="#4b5563" stroke-width="5"/><path d="M0 0h46" stroke="#798797" stroke-width="5"/></g>' : '') +
-      '<g fill="none" stroke-linecap="round" stroke-linejoin="round"><path stroke="#354250" stroke-width="7"/><path stroke="#d7a984" stroke-width="5"/><path stroke="#536478" stroke-width="7"/><path stroke="#0770F9" stroke-width="15"/><path stroke="#f1c9a5" stroke-width="5"/><path stroke="#c3d6e8" stroke-width="4"/></g>' +
+      (decorsFacteur[phase.decor] || '') +
+      '<g class="md-corps" fill="none" stroke-linecap="round" stroke-linejoin="round"><path stroke="#354250" stroke-width="7"/><path stroke="#d7a984" stroke-width="5"/><path stroke="#536478" stroke-width="7"/><path stroke="#0770F9" stroke-width="15"/><path stroke="#f1c9a5" stroke-width="5"/><path stroke="#c3d6e8" stroke-width="4"/></g>' +
       '<g class="md-tete"><circle r="8" fill="#f1c9a5"/><path d="M-9-2a9 9 0 0 1 18 0h3v2H-9z" fill="#0770F9"/><circle cx="4" cy="2" r="1" fill="#51392d"/></g>' +
       '<g class="md-accessoire">' + ({
-        lacets: '<path d="M-2 2q-8-13 3-7q7-8 9-3M1-5l-3 9m3-9 5 8" fill="none" stroke="#f8fafc" stroke-width="1.5"/>',
-        gourde: '<rect x="-4" y="-10" width="8" height="15" rx="3" fill="#55c9ef"/><path d="M-3-10v-4h6v4" fill="#e1f8ff"/><path d="M-2-2h4" stroke="#effbff"/>',
+        barre: '<path d="M-22 0h44" stroke="#a9bbcc" stroke-width="3"/><path d="M-19-7V7m4-9v4m30-9V7m4-9v4" stroke="#667b8b" stroke-width="4" stroke-linecap="round"/>',
         serviette: '<path d="M-8-6q8-2 15 0v12q-7-2-15 0z" fill="#e6effc"/><path d="M-5-5v10" stroke="#70a9d8"/>',
-        montre: '<rect x="-5" y="-5" width="10" height="10" rx="3" fill="#202c39" stroke="#7edaff"/><path d="M0-3v3h3" stroke="#fff"/>'
       }[phase.accessoire] || '') + '</g>';
-    var traits = svg.querySelectorAll('g[fill="none"] path');
+    var traits = svg.querySelectorAll('.md-corps path');
     var tete = svg.querySelector('.md-tete'), objet = svg.querySelector('.md-accessoire');
+    var bulle = svg.querySelector('.md-bulle-dialogue'), brasDialogue = svg.querySelector('.md-bras-dialogue');
+    var queueChat = svg.querySelector('.md-queue-chat');
     function ligne(p, points) {
       return points.map(function (i, rang) { return (rang ? 'L' : 'M') + p[i] + ' ' + p[i + 1]; }).join('');
     }
@@ -171,8 +197,17 @@
       });
       traits[5].setAttribute('d', 'M' + (p[16] - 3) + ' ' + p[17] + 'h9M' + (p[20] - 3) + ' ' + p[21] + 'h9');
       tete.setAttribute('transform', 'translate(' + p[0] + ' ' + p[1] + ')');
-      objet.setAttribute('transform', 'translate(' + p[8] + ' ' + p[9] + ')' +
-        (phase.accessoire === 'gourde' && p[9] < 62 ? ' rotate(-65)' : ''));
+      var objetX = phase.accessoire === 'barre' ? (p[8] + p[12]) / 2 : p[8];
+      objet.setAttribute('transform', 'translate(' + objetX + ' ' + p[9] + ')');
+      if (bulle) {
+        var ilParle = temps >= 520 && temps < 1400 || temps >= 3400 && temps < 4500 || temps >= 6100 && temps < 7050;
+        var elleParle = temps >= 1900 && temps < 2950 || temps >= 4670 && temps < 5650;
+        bulle.setAttribute('opacity', ilParle || elleParle ? '1' : '0');
+        bulle.setAttribute('transform', 'translate(' + (ilParle ? 129 : 152) + ' 22)');
+        var mainY = elleParle ? 60 + Math.sin(temps / 140) * 3 : 84;
+        brasDialogue.setAttribute('d', 'M184 62l-8 10L ' + (elleParle ? 166 : 174) + ' ' + mainY);
+      }
+      if (queueChat) queueChat.setAttribute('d', 'M182 99q15-1 ' + (15 + Math.sin(temps / 330) * 5) + '-15');
     };
   }
 
@@ -182,10 +217,8 @@
     function avancer(instant) {
       if (debut === null) debut = instant;
       var temps = instant - debut, cycle = Math.floor(temps / dureeFacteur), position = temps % dureeFacteur;
-      var suivante = scenesFacteur.find(function (_, i) {
-        return !scenesFacteur[i + 1] || position < scenesFacteur[i + 1].debut;
-      });
-      var local = position - suivante.debut;
+      var suivante = scenesFacteur[Math.floor(position / dureeSceneFacteur)];
+      var local = position % dureeSceneFacteur;
       if (suivante !== phase || cycle !== tour) {
         phase = suivante;
         tour = cycle;
@@ -195,7 +228,7 @@
           element.style.animationDelay = '-' + local + 'ms';
         });
       }
-      var geste = local % phase.periode;
+      var geste = local % (phase.periode || dureeSceneFacteur);
       if (dessin && temps - trace >= 32) { dessin(geste); trace = temps; }
       var debutGeste = temps - geste, son = window.NK_SON;
       if (son && son.jouerSiActif && temps - precedent <= 120) {
