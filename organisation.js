@@ -25,9 +25,9 @@
   const LAB0 = {ins:Object.assign({},rubriques.inscriptions), nc:Object.assign({},rubriques.notes_competition), cIns:court.inscriptions};
   function appliquerEspace(e) {
     if (e === 'deplacements') {
-      Object.assign(rubriques.inscriptions,{nom:'Réservations',ajout:'Ajouter une réservation',vide:'Aucune réservation.',champ:'Transport ou hébergement',statut:['À faire','Réservé']});
+      Object.assign(rubriques.inscriptions,{nom:'Réservation',ajout:'Ajouter une réservation',vide:'Aucune réservation.',champ:'Transport ou hébergement',statut:['À faire','Réservé']});
       Object.assign(rubriques.notes_competition,{ajout:'Ajouter une note de déplacement',vide:'Aucune note de déplacement.'});
-      court.inscriptions = 'Réservations';
+      court.inscriptions = 'Réservation';
     } else {
       Object.assign(rubriques.inscriptions, LAB0.ins); Object.assign(rubriques.notes_competition, LAB0.nc); court.inscriptions = LAB0.cIns;
     }
