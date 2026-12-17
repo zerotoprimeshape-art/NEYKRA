@@ -38,6 +38,37 @@ form[data-g-form] button{min-height:44px}
 .nk-bilan-fiche form{display:grid;gap:10px;margin-top:12px}
 .nk-bilan-fiche label{display:grid;gap:4px}
 .nk-bilan-fiche textarea{width:100%;box-sizing:border-box}
+.ad-pr-jour{margin:0 0 8px;text-transform:capitalize}
+.ad-pr-aide{margin:0 0 6px}
+.ad-pr-apercu{margin-bottom:16px}
+.ad-pr-apercu [data-pr-statut]{margin:4px 0}
+.ad-pr-apercu [data-pr-statut]:empty{display:none}
+.ad-pr-ligne{display:grid;grid-template-columns: minmax(0,1.3fr) minmax(0,1fr) minmax(0,1fr);align-items:end;gap:12px;padding:8px;margin:6px 0}
+.ad-pr-identite{min-width:0;align-self:center}
+.ad-pr-identite button{border:0;background:none;text-align:left;padding:4px 0;min-height:44px;overflow-wrap:anywhere}
+.ad-pr-solde{display:flex;gap:6px;flex-wrap:wrap;font-size:13px}
+.ad-pr-solde span,.ad-pr-controle label{color:var(--mut);font-size:12px}
+.ad-pr-controle{display:grid;grid-template-columns:minmax(0,1fr) 44px;align-items:end;gap:5px}
+.ad-pr-controle input,.ad-pr-controle button{box-sizing:border-box;width:100%;height:44px;min-width:0}
+.ad-pr-controle input{display:block;color-scheme:dark;font:600 16px var(--font);padding:4px;margin-top:3px}
+.ad-pr-controle button{font-size:20px;padding:0}
+@media(max-width:540px){
+  .ad-pr-ligne{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:4px 8px}
+  .ad-pr-identite{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;gap:8px}
+  .ad-pr-solde{justify-content:flex-end;flex:none}
+}
+.cl-anniv{font-size:clamp(10px,3.05vw,13px);white-space:nowrap;margin:2px 0 10px}
+.cl-anniv-liste{margin:0 0 10px}
+.cl-select-entete{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:6px 0}
+.cl-select-entete button{min-height:44px;font-size:clamp(12px,3.3vw,14px);padding:4px 10px}
+.cl-choix select{width:100%;margin-bottom:6px}
+#cl-tuiles>details.card{padding:0 12px;margin:6px 0}
+#cl-tuiles>details.card>summary{box-sizing:border-box;min-height:44px;padding:11px 0;font-size:15px;line-height:1.35;cursor:pointer}
+#cl-tuiles>details.card[open]{padding-bottom:10px}
+#cl-tuiles>details.card[data-achats-coach]>summary{white-space:nowrap;font-size:clamp(12px,3.7vw,15px)}
+#cl-tuiles>details>.cv{margin:0;padding:8px}
+#ad-nouveau{color:var(--txt)}
+#tabs .cl-nav-badge{display:inline-block;vertical-align:top;margin-inline-start:4px;padding:1px 5px;background:#d9384b;color:#fff;border-radius:999px;font:800 11px/15px var(--font);min-width:15px;box-sizing:border-box}
 .g-ligne{margin-top:12px;padding-top:10px;border-top:1px solid var(--line);display:grid;gap:5px}
 </style>
 <style>
@@ -61,12 +92,13 @@ body .ed button.on {color:#fff}
 <script src="sons.js?v=son11"></script>
 <script src="editeur.js?v=e20"></script>
 <script src="photos.js?v=photos14"></script>
-<script src="gestion-coach.js?v=2027-1"></script>
-<script src="admin-coach.js?v=2027-1"></script>
+<script src="gestion-coach.js?v=clients-compacts1"></script>
+<script src="admin-coach.js?v=clients-compacts1"></script>
 <script src="recettes-partage.js?v=1"></script>
-<script src="organisation.js?v=comp10"></script>
+<script src="organisation.js?v=clients-compacts1"></script>
 <script src="bilans-coach.js?v=2027-1"></script>
-<script src="coach.js?v=corbeille1"></script>
+<script src="coach.js?v=clients-compacts1"></script>
 </body>
 </html>
+
 

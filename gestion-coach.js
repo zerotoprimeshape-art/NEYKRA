@@ -261,13 +261,13 @@
 
   function questionnaire(client, esc) {
     if (!client) return '';
-    return '<details class="card"><summary>Envoyer un questionnaire</summary><form data-g-form="questionnaire" data-client="' + esc(client.ref) + '" data-nom="' + esc(client.nom) + '">' +
+    return '<details class="card" data-cl-tuile="questionnaire"><summary>Envoyer un questionnaire</summary><form data-g-form="questionnaire" data-client="' + esc(client.ref) + '" data-nom="' + esc(client.nom) + '">' +
       '<label>Questionnaire<select name="type">' + options(Object.keys(formulaires).map(function (k) { return [k, formulaires[k].nom]; }), '', esc) + '</select></label><button class="p">Préparer le message</button><div data-g-message></div></form></details>';
   }
 
   function messages(esc) {
     var a = rappels(dateLocale());
-    return titre('Messages et rappels') + '<div data-g-erreur class="lib" role="status">' + esc(erreur) + '</div><h2>Questionnaires à envoyer</h2>' +
+    return titre('Formulaires') + '<div data-g-erreur class="lib" role="status">' + esc(erreur) + '</div><h2>Questionnaires à envoyer</h2>' +
       (a.length ? a.map(function (r) {
         return '<form class="card" data-g-form="questionnaire" data-client="' + esc(cleClient(r.d)) + '" data-nom="' + esc(nom(r.d)) + '" data-cle="' + esc(r.cle) + '"><b>' + esc(nom(r.d)) + '</b><p>' + formulaires[r.type].nom + ' · ' + dateFr(r.date) + '</p><input type="hidden" name="type" value="' + r.type + '"><button class="p">Préparer le message</button><div data-g-message></div></form>';
       }).join('') : '<p class="lib">Aucun rappel à traiter.</p>') +
@@ -418,4 +418,5 @@
   function encaisseHistorique(){return etat.dossiers.reduce((a,d)=>a+Object.values(d.paye||{}).reduce((n,p)=>n+(Number(p.montant)||0),0),0); }
   window.neykraGestionCoach = { presentiel:presentielV2, modifierPresentiel:modifierPresentiel, encaisseHistorique:encaisseHistorique, connecter: connecter, entrainement: entrainement, paiements: paiements, messages: messages, questionnaire: questionnaire, lier: lier, nbRappels: function () { return rappels(dateLocale()).length; } };
 }());
+
 

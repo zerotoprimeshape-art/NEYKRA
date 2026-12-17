@@ -149,14 +149,14 @@
   }
 
   function jourTxt(x) { return x.jours === 0 ? 'aujourd’hui' : (x.jours === 1 ? 'demain' : 'dans ' + x.jours + ' jours'); }
-  function selClient() {
+  function selClient(action) {
     var C = T.cl;
     if (!C || !(C.clients || []).length) return '<div class="lib">Aucun client trouvé.</div>';
     if (!T.sel || !C.clients.some(function (x) { return x.ref === T.sel; })) {
       var m = ''; try { m = localStorage.getItem('nk_coach_sel') || ''; } catch (e) {}
       T.sel = C.clients.some(function (x) { return x.ref === m; }) ? m : C.clients[0].ref;
     }
-    return '<label class="log-choix"><span>Client</span><select id="cl-sel">' + C.clients.map(function (x) { return '<option value="' + esc(x.ref) + '"' + (x.ref === T.sel ? ' selected' : '') + '>' + esc(x.nom) + '</option>'; }).join('') + '</select></label>';
+    return (action ? '<div class="cl-choix"><div class="cl-select-entete"><label for="cl-sel">Client</label>' + action + '</div>' : '<label class="log-choix"><span>Client</span>') + '<select id="cl-sel">' + C.clients.map(function (x) { return '<option value="' + esc(x.ref) + '"' + (x.ref === T.sel ? ' selected' : '') + '>' + esc(x.nom) + '</option>'; }).join('') + '</select>' + (action ? '</div>' : '</label>');
   }
   function blocPhotos() {
     if (!T.cl) return '<h1>📸 Photos</h1><div class="vide">Chargement…</div>';
@@ -165,22 +165,23 @@
   function blocClients() {
     var C = T.cl;
     if (!C) return '<h1>👤 Clients</h1><div class="vide">Chargement…</div>';
-    var h = '<h1>👤 Clients</h1><h2>Anniversaires</h2><div class="card">';
+    var h = '<h1>👤 Clients</h1>';
     var n = (C.aujourdhui || []).length + (C.semaine || []).length;
-    if (!n) h += '<div class="lib">Aucun anniversaire aujourd’hui ni dans les 7 prochains jours.</div>';
-    (C.aujourdhui || []).forEach(function (x) { h += '<div class="an"><span>🎂 <b>' + esc(x.nom) + '</b> fête ses ' + x.age + ' ans</span><b>Aujourd’hui</b></div>'; });
-    (C.semaine || []).forEach(function (x) { h += '<div class="an"><span>🎂 ' + esc(x.nom) + ' (' + x.age + ' ans)</span><span>' + jourTxt(x) + '</span></div>'; });
-    var sans = (C.clients || []).filter(function (x) { return !x.naissance; }).length;
-    if (sans) h += '<div class="lib" style="margin-top:8px">' + sans + ' client(s) sans date de naissance dans PROFIL.</div>';
-    h += '</div><h2 style="margin-top:22px">Fiche client</h2><div id="ad-nouveau">' + window.NK_ADMIN_COACH.nouveau() + '</div>' + selClient();
-    var x = (C.clients || []).filter(function (y) { return y.ref === T.sel; })[0];
+    if (!n) h += '<p class="lib cl-anniv">Aucun anniversaire aujourd’hui ni dans les 7 prochains jours.</p>';
+    else {
+      h += '<div class="cl-anniv-liste">';
+      (C.aujourdhui || []).forEach(function (x) { h += '<div class="an"><span>🎂 <b>' + esc(x.nom) + '</b> fête ses ' + x.age + ' ans</span><b>Aujourd’hui</b></div>'; });
+      (C.semaine || []).forEach(function (x) { h += '<div class="an"><span>🎂 ' + esc(x.nom) + ' (' + x.age + ' ans)</span><span>' + jourTxt(x) + '</span></div>'; });
+      h += '</div>';
+    }
+    var nouveau = '<button class="s" type="button" id="cl-nouveau" aria-haspopup="dialog">Créer ou rattacher un suivi client</button>';
+    h += (C.clients?.length ? selClient(nouveau) : '<div class="cl-select-entete"><span>Client</span>' + nouveau + '</div>' + selClient()) +
+      '<dialog id="ad-nouveau" class="ad-dialogue" aria-labelledby="cl-nouveau-titre"><header><h2 id="cl-nouveau-titre">Créer ou rattacher un suivi client</h2><button class="s" type="button" id="cl-nouveau-fermer">Fermer</button></header>' + window.NK_ADMIN_COACH.nouveau() + '</dialog>';
+    var x = (C.clients || []).find(function (y) { return y.ref === T.sel; });
     if (x) {
-      h += '<details class="card ad" data-admin-seances="'+esc(x.ref)+'"><summary>Séances en présentiel</summary></details>' +
-        '<details class="card ad" data-admin-acces="'+esc(x.ref)+'"><summary>Classeur et accès client</summary><p role="status" class="lib">Chargement…</p></details>' +
-        '<details class="card ad" data-obj-coach="'+esc(x.ref)+'"><summary>🎯 Objectifs et points</summary><p role="status" class="lib">Chargement…</p></details>';
-      h += window.neykraGestionCoach.questionnaire(x, esc) + window.neykraGestionCoach.entrainement(x, esc) +
-        '<div class="card org-coach" data-compet-client="' + esc(x.ref) + '"></div>' +
-        '<details class="card ad" data-achats-coach="' + esc(x.ref) + '"></details>';
+      h += '<div id="cl-tuiles" data-ref="' + esc(x.ref) + '">' +
+        '<details class="card ad" data-cl-tuile="acces" data-admin-acces="'+esc(x.ref)+'"><summary>Classeur et accès client</summary><p role="status" class="lib">Chargement…</p></details>' +
+        '<details class="card" data-cl-tuile="profil"><summary>Profil</summary>';
       var F = (T.fiche && T.fiche.ref === x.ref) ? T.fiche : { txt: 'Chargement…' };
       h += '<div class="cv">';
       if (F.txt) h += '<div class="lib">' + esc(F.txt) + '</div>';
@@ -202,9 +203,27 @@
         }
         if (F.msg) h += '<div class="lib" style="margin-top:8px">' + esc(F.msg) + '</div>';
       }
-      h += '</div>';
+      h += '<button type="button" class="s" id="cl-ouvrir-bilans" style="margin-top:8px">Bilans à réaliser</button></div></details>' +
+        '<details class="card ad" data-cl-tuile="objectifs" data-obj-coach="'+esc(x.ref)+'"><summary>Objectifs et points</summary><p role="status" class="lib">Chargement…</p></details>' +
+        '<details class="card" data-cl-tuile="competition"><summary>Espace compétition</summary><div class="org-coach" data-compet-client="' + esc(x.ref) + '"></div></details>' +
+        '<details class="card ad" data-cl-tuile="achats" data-achats-coach="' + esc(x.ref) + '"></details>' +
+        window.neykraGestionCoach.questionnaire(x, esc) + '</div>';
     }
     return h;
+  }
+  function blocPresentiel() {
+    var h = '<h1>Présentiel</h1>';
+    if (!T.cl) return h + '<div class="vide">Chargement…</div>';
+    var choix = selClient();
+    var x = (T.cl.clients || []).find(function (client) { return client.ref === T.sel; });
+    if (!x) return h + choix;
+    var jour = new Intl.DateTimeFormat('fr-FR', { timeZone:'Europe/Paris', dateStyle:'full' }).format(new Date());
+    return '<h1>Présentiel</h1><p class="lib ad-pr-jour">' + esc(jour) + '</p>' +
+      '<section class="ad-pr-apercu"><p class="lib ad-pr-aide">+ Prix ajoute un crédit. + Horaire enregistre la séance du jour et déduit son prix.</p>' +
+      '<p class="lib" data-pr-statut role="status">' + esc(T.prMessage || '') + '</p><div data-admin-presentiel-rapide></div></section>' +
+      '<h2>Suivi de séance</h2>' + choix +
+      window.neykraGestionCoach.entrainement(x, esc) +
+      '<details class="card ad" data-admin-seances="' + esc(x.ref) + '"><summary>Historique des séances et crédits</summary></details>';
   }
   function chargerFiche(ref) {
     T.fiche = { ref: ref, txt: 'Chargement…' }; dessiner();
@@ -216,7 +235,18 @@
     var o = T.onglet || 'corr';
     var position = n.scrollLeft;
     var rappels = window.neykraGestionCoach.nbRappels();
-    n.innerHTML = [['photos', '📸', 'Photos'], ['corr', '🎥', 'Corrections'], ['clients', '👤', 'Clients'], ['savoir', '📚', 'Savoir'], ['messages', '💬', 'Messages' + (rappels ? ' (' + rappels + ')' : '')], ['paiements', '💶', 'Paiements'], ['bilans', '📋', 'Bilans'], ['recettes', '🍽️', 'Recettes']].map(function (t) { return '<button data-t="' + t[0] + '"' + (o === t[0] ? ' class="on"' : '') + '><span class="ic">' + t[1] + '</span>' + t[2] + '</button>'; }).join('');
+    var onglets = [['paiements', '💶', 'Paiements'], ['clients', '👤', 'Clients'], ['corr', '🎥', 'Corrections'],
+      ['photos', '📸', 'Photos'], ['messages', '💬', 'Formulaires'], ['presentiel', '🏋️', 'Présentiel'],
+      ['recettes', '🍽️', 'Recettes'], ['savoir', '📚', 'Savoir']];
+    n.innerHTML = onglets.map(function (t) {
+      var nombre = t[0] === 'messages' ? rappels : 0;
+      var actif = o === t[0] || (o === 'bilans' && t[0] === 'clients');
+      return '<button data-t="' + t[0] + '"' + (actif ? ' class="on"' : '') +
+        (nombre ? ' aria-label="Formulaires · ' + nombre + ' rappels"' : '') +
+        '><span class="ic"><span>' + t[1] + '</span>' +
+        (nombre ? '<span class="cl-nav-badge" aria-hidden="true">' + nombre + '</span>' : '') +
+        '</span>' + t[2] + '</button>';
+    }).join('');
     n.scrollLeft = position;
     var actif = n.querySelector('button.on');
     if (actif) {
@@ -575,11 +605,12 @@
   }
   function dessiner() {
     var l = T.liste;
-    var o = T.onglet || (T.onglet = (function () { try { var actif = localStorage.getItem('nk_coach_ong'); return actif && actif !== 'conseils' ? actif : 'corr'; } catch (e) { return 'corr'; } })()), h = '';
+    var o = T.onglet || (T.onglet = (function () { try { var actif = localStorage.getItem('nk_coach_ong'); if (actif === 'bilans') return 'clients'; return actif && actif !== 'conseils' ? actif : 'corr'; } catch (e) { return 'corr'; } })()), h = '';
     if (o === 'photos') h = blocPhotos(); else if (o === 'clients') h = blocClients(); else if (o === 'savoir') h = blocSavoir();
     else if (o === 'recettes') h = '<h1>Recettes de la communauté</h1><div id="nk-rc-coach"></div>';
+    else if (o === 'presentiel') h = blocPresentiel();
     else if (o === 'messages') h = window.neykraGestionCoach.messages(esc);
-    else if (o === 'bilans') h = '<h1>Bilans à réaliser</h1><div id="nk-bilans-coach"></div>';
+    else if (o === 'bilans') h = '<div class="bar"><h1>Bilans à réaliser</h1><button class="s" type="button" id="cl-retour">Retour aux clients</button></div><div id="nk-bilans-coach"></div>';
     else if (o === 'paiements') h = window.neykraGestionCoach.paiements((T.cl && T.cl.clients) || [], esc);
     else h += '<div class="bar"><h1>🎥 Corrections vidéo</h1>' + (T.ouvert ? '<button class="s" data-fermer="1" style="min-height:44px">← Retour</button>' : '') + '<button class="s" id="rafr" style="min-height:44px">Actualiser</button></div>';
     if (o !== 'corr') { /* autre onglet */ } else if (l == null) h += '<div class="vide">' + (T.charge ? 'Chargement…' : 'Liste indisponible.') + '</div>';
@@ -588,11 +619,23 @@
       h += '<h2>À corriger (' + a.length + ')</h2>' + (a.length ? a.map(carte).join('') : '<div class="lib">Rien à corriger pour le moment.</div>');
       if (b.length) h += '<h2 style="margin-top:22px">Déjà corrigées (' + b.length + ')</h2>' + b.map(carte).join('');
     }
+    var anciennesTuiles = $('#cl-tuiles');
+    var ouvertes = anciennesTuiles && anciennesTuiles.dataset.ref === T.sel
+      ? Array.from(anciennesTuiles.querySelectorAll(':scope > details[data-cl-tuile][open]'), function (d) { return d.dataset.clTuile; })
+      : [];
     vue.innerHTML = h;
+    vue.querySelectorAll('#cl-tuiles > details[data-cl-tuile]').forEach(function (d) {
+      if (ouvertes.includes(d.dataset.clTuile)) d.open = true;
+    });
     nav();
-    if (o === 'bilans') window.NK_BILANS_COACH.lier($('#nk-bilans-coach'),T.cl?.clients,api,esc);
+    if (o === 'bilans') {
+      $('#cl-retour').onclick = function () { T.onglet='clients'; dessiner(); window.scrollTo(0,0); };
+      window.NK_BILANS_COACH.lier($('#nk-bilans-coach'),T.cl?.clients,api,esc);
+    }
+    var ouvrirBilans = $('#cl-ouvrir-bilans');
+    if (ouvrirBilans) ouvrirBilans.onclick = function () { T.onglet='bilans'; dessiner(); window.scrollTo(0,0); };
     if (o === 'recettes') window.NK_RCP_PARTAGE.moderation($('#nk-rc-coach'),api);
-    if (o === 'clients' || o === 'messages' || o === 'paiements') {
+    if (o === 'clients' || o === 'presentiel' || o === 'messages' || o === 'paiements') {
       window.neykraGestionCoach.connecter(api, dessiner);
       window.neykraGestionCoach.lier(vue, (T.cl && T.cl.clients) || [], dessiner, esc);
     }
@@ -600,6 +643,20 @@
     var cs = $('#cl-sel'); if (cs) cs.onchange = function () { T.sel = this.value; try { localStorage.setItem('nk_coach_sel', T.sel); } catch (e) {} dessiner(); };
     if (o === 'savoir' && $('#kn-f')) $('#kn-f').onchange = function () { T.knf = this.value; dessiner(); }; if (o === 'photos' && T.sel && $('#phc')) window.photosCoach(T.sel, $('#phc'), api, esc);
     var clientsAdmin = (T.cl && T.cl.clients) || [];
+    var presentielRapide = vue.querySelector('[data-admin-presentiel-rapide]');
+    if (presentielRapide) {
+      T.prSaisie = T.prSaisie || new Map();
+      window.NK_ADMIN_COACH.lierPresentielRapide(presentielRapide,clientsAdmin,esc,T.prSaisie,function(ref,ouvrir,message){
+        if (T.onglet !== 'presentiel') return;
+        T.sel=ref; T.prMessage=message||'';
+        try { localStorage.setItem('nk_coach_sel',ref); } catch (_) {}
+        dessiner();
+        if (ouvrir) {
+          var saisie=vue.querySelector('[data-g-training]');
+          if (saisie) { saisie.open=true; saisie.scrollIntoView({block:'start'}); }
+        }
+      });
+    }
     vue.querySelectorAll("[data-admin-seances], [data-admin-finance]").forEach(function(bloc){
       window.NK_ADMIN_COACH.lierPresentiel(bloc,clientsAdmin,esc,o==='paiements'?function(ouvrir){
         if(T.onglet!=='paiements')return;
@@ -612,12 +669,36 @@
     var objCoach = vue.querySelector("[data-obj-coach]");
     if (objCoach && window.NK_OBJ_COACH) window.NK_OBJ_COACH.lier(objCoach,api,esc);
     var nouveauAdmin = $("#ad-nouveau");
-    if(nouveauAdmin)window.NK_ADMIN_COACH.lierNouveau(nouveauAdmin,api,function(ref){T.sel=ref;try{localStorage.setItem("nk_coach_sel",ref);}catch(e){}chargerClients();});
+    if(nouveauAdmin) {
+      $('#cl-nouveau').onclick = function () { nouveauAdmin.showModal(); };
+      $('#cl-nouveau-fermer').onclick = function () { nouveauAdmin.close(); };
+      window.NK_ADMIN_COACH.lierNouveau(nouveauAdmin,api,function(ref){
+        nouveauAdmin.close();T.sel=ref;
+        try{localStorage.setItem("nk_coach_sel",ref);}catch(e){}
+        chargerClients();
+      });
+    }
     var org = vue.querySelector("[data-compet-client]");
-    if (org) window.NK_ORGANISATION.lierCoach(org, org.dataset.competClient, api);
+    if (org) {
+      var competition = org.closest('details'), competitionChargee = false;
+      function ouvrirCompetition() {
+        if (!competition.open || competitionChargee) return;
+        competitionChargee = true;
+        window.NK_ORGANISATION.lierCoach(org, org.dataset.competClient, api, {sansTitre:true});
+      }
+      competition.addEventListener('toggle', ouvrirCompetition);
+      ouvrirCompetition();
+    }
     var achC = vue.querySelector("[data-achats-coach]");
     if (achC && window.NK_ORGANISATION && window.NK_ORGANISATION.lierCoachAchats) window.NK_ORGANISATION.lierCoachAchats(achC, achC.dataset.achatsCoach, api, esc);
-    if (o === 'clients' && T.sel && T.cl && (!T.fiche || T.fiche.ref !== T.sel)) chargerFiche(T.sel);
+    var profil = vue.querySelector('[data-cl-tuile="profil"]');
+    if (profil) {
+      function ouvrirProfil() {
+        if (profil.open && T.sel && (!T.fiche || T.fiche.ref !== T.sel)) chargerFiche(T.sel);
+      }
+      profil.addEventListener('toggle', ouvrirProfil);
+      ouvrirProfil();
+    }
     vue.querySelectorAll('[data-voir]').forEach(function (e) { e.onclick = function () { voir(e.dataset.voir); }; });
     vue.querySelectorAll('[data-fermer]').forEach(function (e) { e.onclick = function () { T.ouvert = null; dessiner(); }; });
     vue.querySelectorAll('[data-pt]').forEach(function (e) { e.oninput = function () { ptsDe(e.dataset.id).p[+e.dataset.pt] = e.value; }; });
@@ -1177,4 +1258,5 @@
     }
   };
 })();
+
 
