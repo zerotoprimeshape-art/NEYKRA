@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   var CLE = 'nk_repas', CLE_J = 'nk_repas_jour';
-  var R = { data: null, jour: null, charge: false, edit: null, occupe: false, recettes: [], conf: null };
+  var R = { data: null, jour: null, charge: false, edit: null, occupe: false, recettes: [], conf: null, envoi: null, brouillon: null, version: 0 };
   try { R.recettes = JSON.parse(localStorage.getItem('nk_recettes') || '[]') || []; } catch (e) {}
   try { R.data = JSON.parse(localStorage.getItem(CLE) || 'null'); } catch (e) {}
 
@@ -50,16 +50,18 @@
     return '#90AED6';
   }
   function carte(esc, s, lecture) {
+    var envoi = !lecture && R.envoi && R.envoi.edit.j === R.jour && R.envoi.edit.m === s.m ? R.envoi : null;
+    var bloque = R.occupe ? ' disabled' : '';
     var vide = !s.items.length && !s.recette;
     var h = '<div class="card"' + (lecture ? '' : ' style="border:2px solid ' + couleurRepas(s) + '"') + '><div class="rp-tete"><div><h1>' + esc(s.label || 'Repas') + '</h1>';
     if (s.recette || (!s.macros && s.total)) h += '<div class="lib">' + esc(s.recette || fk(s.total || '')) + '</div>';
-    h += '</div>' + (!lecture && !vide ? '<button class="rp-x" data-vider="' + s.m + '" aria-label="Effacer ce repas" title="Effacer ce repas">✕</button>' : '') + '</div>';
+    h += '</div>' + (!lecture && !vide ? '<button class="rp-x" data-vider="' + s.m + '" aria-label="Effacer ce repas" title="Effacer ce repas"' + bloque + '>✕</button>' : '') + '</div>';
     if (!lecture && R.conf && R.conf.m === s.m) {
       h += '<div class="rp-conf">' + (R.conf.k === 'vider' ? 'Effacer tous les aliments de ce repas ?' : 'Remplacer les aliments de ce repas par « ' + esc(R.conf.nom) + ' » ?') +
         '<div class="rp-act"><button class="s" data-conf="non">Annuler</button><button class="p" data-conf="oui"' + (R.occupe ? ' disabled' : '') + '>' + (R.conf.k === 'vider' ? 'Effacer' : 'Remplacer') + '</button></div></div>';
     }
     if (!lecture && R.recettes.length) {
-      h += '<label class="log-choix" style="margin:8px 0"><span>Recette</span><select data-rec="' + s.m + '"><option value="">Insérer une recette…</option>' +
+      h += '<label class="log-choix" style="margin:8px 0"><span>Recette</span><select data-rec="' + s.m + '"' + bloque + '><option value="">Insérer une recette…</option>' +
         R.recettes.map(function (n) { return '<option value="' + esc(n) + '">' + esc(n) + '</option>'; }).join('') + '</select></label>';
     }
     if (window.NK_NUTRITION) h += window.NK_NUTRITION.macros(esc, s.macros);
@@ -67,9 +69,15 @@
       var unite = '';
       var corps = '<span>' + esc(it.a) + (it.note ? '<br><span class="lib">' + esc(it.note) + '</span>' : '') + '</span>' +
         '<span style="text-align:right;max-width:52%">' + esc(it.qa || it.q) + unite + window.NK_NUTRITION.aliment(esc,it) + '</span>';
-      return lecture ? '<div class="rp-ligne">' + corps + '</div>' : '<button class="rp-ligne" data-m="' + s.m + '" data-n="' + it.n + '">' + corps + '</button>';
+      return lecture ? '<div class="rp-ligne">' + corps + '</div>' : '<button class="rp-ligne" data-m="' + s.m + '" data-n="' + it.n + '"' + bloque + '>' + corps + '</button>';
     }).join('');
-    if (!lecture && s.libre >= 0) h += '<button class="rp-ajout" data-m="' + s.m + '" data-n="' + s.libre + '">+ Ajouter un aliment</button>';
+
+    if (envoi) h += '<div class="rp-ligne" role="status"><span>' + esc(envoi.edit.aliment) +
+      '<br><span class="lib">Enregistrement…</span></span><span>' + esc(envoi.edit.q) + '</span></div>';
+    if (!lecture && R.brouillon && R.brouillon.sem === R.data.semaine && R.brouillon.j === R.jour && R.brouillon.m === s.m) {
+      h += '<button class="s" data-reprendre' + bloque + '>Reprendre la saisie</button>';
+    }
+    if (!lecture && s.libre >= 0) h += '<button class="rp-ajout" data-m="' + s.m + '" data-n="' + s.libre + '"' + bloque + '>+ Ajouter un aliment</button>';
     return h + '</div>';
   }
 
@@ -106,7 +114,7 @@
     var pause = !d.semaine;
     var h = '<div class="rp-tete"><h1>Mes repas</h1><button class="s" id="rp-maj" style="min-height:40px;padding:0 14px" aria-label="Actualiser">↻</button></div>';
     h += '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0"><button class="s" id="rp-rec" style="min-height:44px">📖 Mes recettes</button><button class="s" id="rp-cour" style="min-height:44px">🛒 Ma liste de courses</button></div>';
-    if (!pause) h += '<button class="s" id="rp-ph" style="width:100%;min-height:44px;margin-bottom:8px">📷 Photo du plat</button><input type="file" id="rp-phf" accept="image/*" hidden>';
+    if (!pause) h += '<button class="s" id="rp-ph" style="width:100%;min-height:44px;margin-bottom:8px"' + (R.occupe ? ' disabled' : '') + '>📷 Photo du plat</button><input type="file" id="rp-phf" accept="image/*" hidden>';
     if (pause) h += '<div class="pause">Semaine clôturée. Ton coach prépare la suivante.</div>';
     h += '<div class="rp-jours" aria-label="Jours et moyenne">' + d.jours.map(function (j, i) {
       var actif = !R.moyenne && i === R.jour, auj = i === aujourdhui(d.jours);
@@ -129,7 +137,7 @@
     });
     h += nutrition.details(esc,j.nutriments,'Apports détaillés du jour','',j.micro || reperes);
     if (!pause && Array.isArray(d.validations)) h += '<div class="card rp-validation"><label><input id="rp-validation" type="checkbox"' +
-      (d.validations[R.jour] ? ' checked' : '') + (R.validation ? ' disabled' : '') + '> Valider mes repas</label></div>';
+      (d.validations[R.jour] ? ' checked' : '') + (R.validation || R.occupe ? ' disabled' : '') + '> Valider mes repas</label></div>';
     v.innerHTML = h + (R.edit ? feuilleHtml(esc) : '');
     lier(v, esc, api);
   }
@@ -137,6 +145,26 @@
   function relire(v, esc, api) { if (actif()) dessiner(document.querySelector('#vue'), esc, api); }
 
   function lier(v, esc, api) {
+    var reprendre = v.querySelector('[data-reprendre]');
+    if (reprendre) reprendre.onclick = function () {
+      var draft = R.brouillon;
+      if (!draft || draft.sem !== R.data.semaine || R.occupe) return;
+      var sec = R.data.jours[draft.j].sections[draft.m];
+      var cellule = sec.items.find(function (it) { return it.n === draft.n; });
+      if (cellule && cellule.a === draft.aliment && Number(cellule.q) === Number(draft.q)) {
+        R.brouillon = null;
+        toast('Aliment déjà présent.');
+        dessiner(v, esc, api);
+        return;
+      }
+      if (cellule) {
+        if (sec.libre < 0) { toast('Plus de place dans ce repas.'); return; }
+        draft.n = sec.libre;
+      }
+      R.edit = draft;
+      R.brouillon = null;
+      dessiner(v, esc, api);
+    };
     var validation = v.querySelector('#rp-validation');
     if (validation) validation.onchange = function () {
       var j = R.jour, sem = R.data.semaine;
@@ -190,8 +218,9 @@
     });
     if (!R.edit) return;
     v.querySelector('#rp-q').onclick = function () {
-      window.NK_ALIMENTS.ouvrir({ api: api, choisir: function (nom) {
+      window.NK_ALIMENTS.ouvrir({ api: api, historiqueApresSaisie: true, choisir: function (nom, terme) {
         R.edit.aliment = nom;
+        R.edit.recherche = terme;
         R.edit.q = v.querySelector('#rp-qte').value;
         R.edit.note = v.querySelector('#rp-note').value;
         dessiner(v, esc, api);
@@ -227,23 +256,54 @@
 
   function envoyer(v, esc, api, aliment, qte, note, suite) {
     var e = R.edit;
-    R.occupe = true; dessiner(v, esc, api);
-    api({ a: 'repas_ecrire', sem: R.data.semaine, j: e.j, m: e.m, n: e.n, aliment: aliment, q: qte, note: note }).then(function (r) {
-      R.data.jours[e.j] = r.jour; sauve(); R.occupe = false; R.edit = null;
+    if (!e || R.occupe) return;
+    var ajout = !e.existe && !!aliment, sem = R.data.semaine;
+    var draft = Object.assign({}, e, { aliment: aliment, q: String(qte), note: note, sem: sem });
+    R.version++;
+    R.occupe = true;
+    if (ajout) {
+      R.envoi = { edit: draft };
+      R.edit = null;
+    }
+    relire(v, esc, api);
+    api({ a: 'repas_ecrire', sem: sem, j: e.j, m: e.m, n: e.n, aliment: aliment, q: qte, note: note }).then(function (r) {
+      R.version++;
+      R.occupe = false;
+      R.envoi = null;
+      if (R.data.semaine !== sem) { relire(v, esc, api); return; }
+      R.data.jours[e.j] = r.jour;
+      sauve();
+      if (aliment && draft.recherche) {
+        api({ a: 'aliments_perso', operation: 'recherche', q: draft.recherche }).catch(function () {});
+      }
+      R.edit = null;
       var sec = r.jour.sections[e.m];
-      if (suite && sec.libre >= 0) {
-        R.edit = { j: e.j, m: e.m, n: sec.libre, label: e.label, existe: false, aliment: '', q: '', note: '' }; 
+      if (suite && sec && sec.libre >= 0 && actif() && R.jour === e.j && !R.moyenne) {
+        R.edit = { j: e.j, m: e.m, n: sec.libre, label: e.label, existe: false, aliment: '', q: '', note: '' };
         toast('Aliment enregistré · ajoute le suivant');
       } else toast(aliment ? 'Aliment enregistré' : 'Aliment supprimé');
       relire(v, esc, api);
     }).catch(function (er) {
+      R.version++;
       R.occupe = false;
-      toast(ERREURS[er && er.err] || 'Enregistrement impossible. Vérifie ta connexion et réessaie.');
-      if (er && (er.err === 'SEMAINE' || er.err === 'PAUSE')) { R.edit = null; charger(esc, api, true); } else relire(v, esc, api);
+      R.envoi = null;
+      var code = er && er.err;
+      toast(ERREURS[code] || 'Enregistrement à vérifier. Ta saisie a été conservée.');
+      if (code === 'SEMAINE' || code === 'PAUSE') {
+        R.edit = null;
+        charger(esc, api, true);
+      } else {
+        if (ajout && R.data.semaine === sem) {
+          if (actif() && R.jour === e.j && !R.moyenne) R.edit = draft;
+          else R.brouillon = draft;
+        }
+        relire(v, esc, api);
+      }
     });
   }
 
   function appliquer(v, esc, api, action, m, nom) {
+    if (R.occupe) return;
     var j = R.jour;
     R.occupe = true; dessiner(v, esc, api);
     api({ a: action, sem: R.data.semaine, j: j, m: m, recette: nom }).then(function (r) {
@@ -257,11 +317,14 @@
   }
 
   function charger(esc, api, force) {
+    if (R.occupe) return;
+    var version = R.version;
     R.charge = true;
     api({ a: 'repas' }).then(function (j) {
       R.charge = false;
-      if (R.edit && !force) return;
+      if (R.occupe || version !== R.version || (R.edit && !force)) return;
       var avant = JSON.stringify(R.data);
+      if (R.data && R.data.semaine !== j.semaine) R.brouillon = null;
       R.data = j; sauve();
       if (JSON.stringify(j) !== avant) relire(null, esc, api);
     }).catch(function () { R.charge = false; if (!R.data && actif()) relire(null, esc, api); });
@@ -388,6 +451,7 @@
     var ok = o.querySelector('#ph-ok'); if (ok) ok.onclick = phAjoute;
   }
   function phAjoute() {
+    if (R.occupe) { toast('Un enregistrement est en cours.'); return; }
     var esc = PH.esc, api = PH.api, j = PH.j, m = PH.m, v = document.querySelector('#vue');
     var liste = PH.items.filter(function (it) { return it.cands.length && it.cands[it.sel] && it.g > 0 && it.g <= 5000 && (!phHuile(it) || it.inclureHuile); });
     if (!liste.length) { toast('Choisis un aliment et une quantité pour au moins une ligne.'); return; }
