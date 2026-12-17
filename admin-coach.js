@@ -48,6 +48,79 @@
   }
   const store = ()=>window.neykraGestionCoach;
 
+  function lierPresentielRapide(zone,clients,esc,saisie,actualiser) {
+    const etat = store().presentiel();
+    if (!etat) {
+      zone.textContent = 'Chargement des crédits et des séances…';
+      return;
+    }
+    const ordre = clients.slice().sort((a,b)=>a.nom.localeCompare(b.nom,'fr'));
+    const prixRepere = 5000;
+    zone.innerHTML = ordre.length ? ordre.map(c=>{
+      const avances = etat.avances.filter(a=>a.ref===c.ref);
+      const seances = etat.seances.filter(s=>s.ref===c.ref);
+      const bilanClient = solde({avances,seances});
+      const dernierTarif = avances.map(a=>({date:a.date,prix:a.tarif}))
+        .concat(seances.map(s=>({date:s.date,prix:s.prix})))
+        .filter(l=>l.prix>0).reverse().sort((a,b)=>b.date.localeCompare(a.date))[0]?.prix;
+      const brouillon = saisie.get(c.ref)||{};
+      return '<article class="card ad-pr-ligne" data-pr-client="'+esc(c.ref)+'">'+
+        '<div class="ad-pr-identite"><button type="button" class="s" data-pr-action="selection">'+esc(c.nom)+'</button>'+
+        '<div class="ad-pr-solde"><span>Crédit</span> <strong>'+euros(bilanClient.disponible)+'</strong></div></div>'+
+        '<div class="ad-pr-controle"><label>Prix / séance (€)<input data-pr-prix inputmode="decimal" value="'+esc(brouillon.prix??((dernierTarif??prixRepere)/100))+'"></label>'+
+        '<button type="button" class="s" data-pr-action="credit" aria-label="Ajouter un crédit pour '+esc(c.nom)+'">+</button></div>'+
+        '<div class="ad-pr-controle"><label>Horaire<input data-pr-heure type="time" value="'+esc(brouillon.heure||'')+'"></label>'+
+        '<button type="button" class="p" data-pr-action="seance" aria-label="Enregistrer la séance du jour pour '+esc(c.nom)+'">+</button></div></article>';
+    }).join(''):'<p class="lib">Aucun client.</p>';
+
+    zone.querySelectorAll('[data-pr-client]').forEach(ligne=>{
+      const ref = ligne.dataset.prClient;
+      const prix = ligne.querySelector('[data-pr-prix]'), heure = ligne.querySelector('[data-pr-heure]');
+      const garder = ()=>saisie.set(ref,{prix:prix.value,heure:heure.value});
+      prix.oninput = heure.oninput = garder;
+      ligne.querySelectorAll('[data-pr-action]').forEach(b=>b.onclick=async()=>{
+        if (zone.dataset.occupe) return;
+        const action=b.dataset.prAction, credit=action==='credit';
+        if (action==='selection') { actualiser(ref,true); return; }
+        let tarif;
+        const statut=zone.parentElement.querySelector('[data-pr-statut]');
+        try {
+          tarif=montant(prix.value);
+          if (!tarif) throw Error('Indique un prix de séance supérieur à zéro.');
+        } catch(e) { statut.textContent=msg(e); prix.focus(); return; }
+        const id=crypto.randomUUID(), date=aujourd();
+        const horaire=heure.value||new Intl.DateTimeFormat('fr-FR',{timeZone:'Europe/Paris',hour:'2-digit',minute:'2-digit'}).format(new Date());
+        zone.dataset.occupe='1';
+        zone.querySelectorAll('button').forEach(el=>{el.disabled=true;});
+        statut.textContent='Enregistrement…';
+        try {
+          await store().modifierPresentiel(suivi=>{
+            if(credit){
+              if(!suivi.avances.some(a=>a.id===id))suivi.avances.push({id,ref,date,montant:tarif,tarif});
+              return;
+            }
+            if(suivi.seances.some(s=>s.id===id))return;
+            const prevue=suivi.seances.find(s=>s.ref===ref&&s.date===date&&s.heure===horaire);
+            if(prevue?.realisee)throw Error('Une séance est déjà enregistrée à cet horaire.');
+            if(prevue&&(prevue.paiement||prevue.prix!==tarif))throw Error('Vérifie le tarif ou le règlement de cette séance dans l’historique.');
+            const seance=prevue||{id,ref,date,heure:horaire,prix:tarif,auto:true,paiement:''};
+            if(!affecter(suivi,seance))throw Error('Aucun crédit disponible à '+euros(tarif)+' pour ce client.');
+            seance.realisee=true;
+            if(!prevue)suivi.seances.push(seance);
+          });
+          if(!credit)heure.value='';
+          garder();
+          actualiser(ref,false,credit?'Crédit ajouté · + '+euros(tarif):'Séance enregistrée à '+horaire+' · − '+euros(tarif)+' de crédit.');
+        } catch(e) {
+          statut.textContent=msg(e);
+        } finally {
+          delete zone.dataset.occupe;
+          zone.querySelectorAll('button').forEach(el=>{el.disabled=false;});
+        }
+      });
+    });
+  }
+
   function lierPresentiel(zone,clients,esc,actualiser) {
     let filtre=zone.dataset.adminSeances||'', message='', occupe=false, sessionOuverte='';
     const vuePaiements=zone.hasAttribute('data-admin-finance');
@@ -297,14 +370,14 @@
   }
 
   function nouveau(){
-    return '<details class="card ad"><summary>Créer ou rattacher un suivi client</summary><form class="ad-form"><label>Nom du client<input name="nom" required maxlength="120"></label>'+
+    return '<form class="ad-form"><label>Nom du client<input name="nom" required maxlength="120"></label>'+
       '<label>Classeur<select name="mode"><option value="rattacher">Rattacher un fichier de suivi existant</option><option value="creer">Créer à partir du modèle Homme 6 mois</option></select></label>'+
-      '<label data-fichier>URL Google Sheets ou identifiant<input name="fichier" required></label><p class="lib" role="status"></p><button class="p">Enregistrer le suivi et l’accès</button></form></details>';
+      '<label data-fichier>URL Google Sheets ou identifiant<input name="fichier" required></label><p class="lib" role="status"></p><button class="p">Enregistrer le suivi et l’accès</button></form>';
   }
   const style=document.createElement('style');style.textContent=
     '.ad button,.ad-dialogue button,.ad-lien{min-height:44px}.ad-interieur,.ad-form{padding-top:10px}.ad select,.ad-form input,.ad-form select,[data-secret] input{display:block;width:100%;box-sizing:border-box;min-height:44px;color-scheme:dark;font-size:16px;margin:4px 0 10px}.ad-check{min-height:42px;display:flex;align-items:center;gap:8px}.ad-check input,.ad-form .ad-check input{width:20px;min-height:0;margin:0;flex:none}.ad-actions{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}.ad-ligne{border-top:1px solid var(--line);padding:10px 0}.ad-ligne summary{cursor:pointer}.ad-ligne summary span{display:block;margin-left:10px}.ad-chiffres{display:grid;grid-template-columns:repeat(auto-fit,minmax(98px,1fr));gap:10px}.ad-chiffres div{background:var(--card2);border-radius:8px;padding:8px}.ad-chiffres dt{color:var(--mut);font-size:12px}.ad-chiffres dd{margin:4px 0 0;font-weight:800;overflow-wrap:anywhere}.ad-lien{display:inline-flex;align-items:center}.ad-dialogue{width:min(100%,520px);box-sizing:border-box;max-width:100%;max-height:90dvh;margin:auto auto 0;background:var(--card);color:var(--txt);border:1px solid var(--line);border-radius:18px 18px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom))}.ad-dialogue::backdrop{background:#000a}.ad-dialogue header{display:flex;justify-content:space-between;align-items:center;gap:10px}.ad-total{display:flex;justify-content:space-between;gap:8px}';
   document.head.append(style);
-  window.NK_ADMIN_COACH={lierPresentiel,lierAcces,lierNouveau,nouveau};
+  window.NK_ADMIN_COACH={lierPresentielRapide,lierPresentiel,lierAcces,lierNouveau,nouveau};
 })();
 
 ;(function(){
@@ -365,4 +438,5 @@
   }
   window.NK_OBJ_COACH={lier:lier};
 })();
+
 

@@ -492,8 +492,8 @@ const TO={}, TS={}, IDA={}, nid=()=>Math.random().toString(36).slice(2,10);
     charger();
   }
 
-  function lierCoach(zone,ref,api) {
-    zone.innerHTML='<h3>Espace Compétition</h3><label class="org-case"><input type="checkbox" disabled> Activer pour ce client</label><p class="lib" role="status">Chargement…</p><button class="s" type="button" hidden>Réessayer</button>';
+  function lierCoach(zone,ref,api,options) {
+    zone.innerHTML=(options?.sansTitre?'':'<h3>Espace Compétition</h3>')+'<label class="org-case"><input type="checkbox" disabled> Activer pour ce client</label><p class="lib" role="status">Chargement…</p><button class="s" type="button" hidden>Réessayer</button>';
     const c=zone.querySelector('input'), msg=zone.querySelector('[role=status]'), b=zone.querySelector('button');
     async function lire(){
       c.disabled=true;b.hidden=true;msg.textContent='Chargement…';
@@ -519,7 +519,7 @@ const TO={}, TS={}, IDA={}, nid=()=>Math.random().toString(36).slice(2,10);
     const kid=s=>{let h=5381;for(let i=0;i<s.length;i++)h=((h*33)^s.charCodeAt(i))>>>0;return 'k'+h.toString(36);};
     const e=esc||(s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])));
     let portee='tous', cat={}, supp=[], acc=[], charge=false;
-    zone.innerHTML='<summary>🛒 Achats : liens, intitulés, affichage client</summary><div class="ac-corps"><p class="lib">Chargement…</p></div>';
+    zone.innerHTML='<summary>Achats · Liens, intitulés et affichage client</summary><div class="ac-corps"><p class="lib">Chargement…</p></div>';
     const corps=zone.querySelector('.ac-corps');
     async function lire() {
       corps.innerHTML='<p class="lib">Chargement…</p>';
@@ -586,3 +586,4 @@ const TO={}, TS={}, IDA={}, nid=()=>Math.random().toString(36).slice(2,10);
   document.head.append(style);
   window.NK_ORGANISATION={ouvrir,lierCoach,lierCoachAchats};
 })();
+
