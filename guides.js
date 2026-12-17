@@ -13,10 +13,11 @@
       'Ta tuile Score montre ton rang : la lettre A de NEYKRA prend la couleur de ton grade.',
       'Les défis lancés par ton coach apparaissent ici.'] },
     logbook: { i: '🏋️', t: 'Ton logbook', p: [
-      'Choisis ta séance, puis note la charge et les répétitions de chaque série.',
-      'Tu peux écrire une note sur un exercice : ton coach la verra.',
-      'Choisis un échauffement dans la liste avant de commencer.',
-      'Un doute sur ta technique ? Filme-toi et envoie la vidéo à ton coach.'] },
+      'Choisis ta séance. La loupe à droite affiche tous ses exercices et permet d’en ouvrir un directement.',
+      'Les boutons Haut du corps et Bas du corps ouvrent chacun un aperçu. La vidéo y apparaît dès que le coach l’a ajoutée.',
+      'Sous la photo, ouvre la vidéo d’exécution si elle est disponible. Note tes repères dans « Réglages et consignes » ou dans « Tes remarques sur cet exercice ».',
+      'Ouvre une série, saisis tes répétitions et ta charge, puis touche « Série terminée ». Le chrono se lance entre les séries si un repos est prévu. Le bouton ⏱ à droite permet aussi de choisir une durée.',
+      'Tu peux envoyer une vidéo à ton coach depuis une série. Retrouve sa réponse dans Corrections et tes performances par exercice dans Évolution.'] },
     evolution: { i: '📈', t: 'Ton évolution', p: [
       'Suis l’évolution de tes charges et de tes performances dans le temps.',
       'Compare tes séances pour voir où tu progresses.'] },
