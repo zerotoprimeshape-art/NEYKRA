@@ -443,7 +443,7 @@
         illustrationsExercice.delete(cle);
         return null;
       });
-      if (illustrationsExercice.size >= 8) illustrationsExercice.delete(illustrationsExercice.keys().next().value);
+      if (illustrationsExercice.size >= 16) illustrationsExercice.delete(illustrationsExercice.keys().next().value);
       illustrationsExercice.set(cle, chargement);
     }
     chargement.then(function (reponse) {
@@ -536,6 +536,50 @@
     });
     new MutationObserver(function () { var t = document.getElementById('exo-notes'); if (t && !t.dataset.ok) { t.dataset.ok = '1'; auto(t); } }).observe(document.body, { childList: true, subtree: true });
   })();
+  var CMUS = ['#0770F9', '#38bdf8', '#34d399', '#facc15', '#fb923c'];
+  function musHtml(ex) {
+    var l = [];
+    if (ex.muscle) l.push([1, ex.muscle]);
+    (ex.ind || []).forEach(function (m, k) { if (m) l.push([k + 2, m]); });
+    var h = l.map(function (p) { return '<span class="mus" style="--mc:' + CMUS[p[0] - 1] + '"><i>' + p[0] + '</i>' + esc(p[1]) + '</span>'; }).join('');
+    if (ex.variante) h += '<span class="mus var">' + esc(ex.variante) + '</span>';
+    if (l.length > 1) h += '<small class="mus-leg">1 = muscle principal · 2 à 5 = muscles sollicités ensuite</small>';
+    return h;
+  }
+  function illustrationPour(ex) {
+    var cle = [S.data.semaine, S.s, ex.e, ex.nom].join('|');
+    var ch = illustrationsExercice.get(cle);
+    if (!ch) {
+      ch = api({ a: 'illustration_exercice', s: S.s, e: ex.e }).catch(function () { illustrationsExercice.delete(cle); return null; });
+      if (illustrationsExercice.size >= 16) illustrationsExercice.delete(illustrationsExercice.keys().next().value);
+      illustrationsExercice.set(cle, ch);
+    }
+    return ch;
+  }
+  function ouvrirVueSeance() {
+    var D = S.data; if (!D || !D.exos || !D.exos.length) return;
+    var vieux = document.getElementById('nk-vs'); if (vieux) vieux.remove();
+    var r = document.createElement('div'); r.id = 'nk-vs';
+    var h = '<div class="vs-b"></div><div class="vs-x"><div class="vs-h"><b>' + esc(D.titre || 'Séance') + '</b><button type="button" class="vs-f">Fermer</button></div><div class="vs-l">';
+    D.exos.forEach(function (ex, i) {
+      var vus = [];
+      ex.series.forEach(function (x) { if (x.cible && vus.indexOf(x.cible) < 0) vus.push(x.cible); });
+      h += '<button type="button" class="vs-e' + (i === S.e ? ' cur' : '') + '" data-vi="' + i + '"><span class="vs-im"><img hidden alt=""></span><span class="vs-t"><b>' + (i + 1) + '. ' + esc(ex.nom) + '</b><em>' + ex.series.length + ' × ' + esc(vus.length ? vus.join(' / ') : '—') + '</em></span></button>';
+    });
+    r.innerHTML = h + '</div></div>';
+    document.body.appendChild(r);
+    function fermer() { if (r.parentNode) r.parentNode.removeChild(r); }
+    r.querySelector('.vs-b').onclick = fermer; r.querySelector('.vs-f').onclick = fermer;
+    [].forEach.call(r.querySelectorAll('.vs-e'), function (bt) {
+      var i = +bt.dataset.vi, ex = D.exos[i], im = bt.querySelector('img');
+      bt.onclick = function () { fermer(); if (i === S.e) return; S.e = i; LS.s('nk_e', S.e); S.vid = -1; rendre(); scrollTo(0, 0); };
+      illustrationPour(ex).then(function (rep) {
+        if (!im.isConnected || !rep || !/^data:image\/(?:png|jpeg|webp|gif);base64,[A-Za-z0-9+\/=]+$/.test(rep.image)) return;
+        im.onload = function () { im.hidden = false; }; im.src = rep.image;
+      });
+    });
+  }
+  document.addEventListener('click', function (e) { var b = e.target && e.target.closest ? e.target.closest('#vue-seance') : null; if (b) ouvrirVueSeance(); });
   function rendreExo(v) {
     var D = S.data, ex = D.exos[S.e]; if (!ex) { S.e = 0; ex = D.exos[0]; }
     if (!ex) return rendreChoix(v);
@@ -543,25 +587,23 @@
       S.etat.seances.map(function (seance) {
         return '<option value="' + seance.i + '"' + (+seance.i === S.s ? ' selected' : '') + '>' + NUM(+seance.i) + ' ' +
           esc(seance.titre || 'Séance ' + (+seance.i + 1)) + '</option>';
-      }).join('') + '</select></label></div>';
+      }).join('') + '</select></label><button type="button" id="vue-seance" class="vue-b" aria-label="Voir toute la séance">🔍</button></div>';
     h += echauffementHtml();
     h += '<label class="log-choix"><span>Exercice prévu</span><select id="log-exercice" style="' + styleSel(S.e) + '">' +
       D.exos.map(function (item, i) {
-        return '<option value="' + i + '"' + (i === S.e ? ' selected' : '') + '>' + PT[i % PT.length] + ' ' +
-          (i + 1) + '. ' + esc(item.nom) + '</option>';
+        return '<option value="' + i + '"' + (i === S.e ? ' selected' : '') + '>' + (i + 1) + '. ' + esc(item.nom) + '</option>';
       }).join('') + '</select></label>';
     h += '<div class="prog" aria-label="Progression des séries"><i style="width:' + progressionSeance(D) + '%"></i></div>';
     if (enPause()) h += '<div class="pause">Semaine clôturée. Ton coach prépare la suivante : la saisie reprendra dès son ouverture.</div>';
     h += '<h1>' + esc(ex.nom) + '</h1>';
     var zn = LS.g('nk_zoom_n2', 11) || 11;
-    h += '<div class="exo-ligne" style="margin:0 0 10px"><div class="exo-im" style="width:44%;max-width:44%"><img hidden id="illustration-exercice" alt="Illustration de ' + esc(ex.nom) + '" style="width:100%;max-height:130px;object-fit:contain;border-radius:12px;background:#fff"></div>' +
-      '<details class="exo-nt card" id="exo-det"' + (window.__nkRegl ? ' open' : '') + ' style="margin:10px 0 0;padding:12px"><summary style="cursor:pointer;list-style:none;display:flex;align-items:center;justify-content:space-between;gap:6px;font-weight:700;font-size:14px;min-height:34px"><b style="font-size:14px">Réglages et consignes</b><span class="exo-chv">▾</span></summary><div style="display:flex;align-items:center;justify-content:flex-end;gap:6px;margin:6px 0"><span style="display:flex;gap:4px"><button class="s" type="button" data-nx hidden aria-label="Effacer tout le texte" style="min-height:34px;padding:0 12px;font-size:16px">✕</button><button class="s" type="button" data-zn="-1" style="min-height:34px;padding:0 10px">A-</button><button class="s" type="button" data-zn="1" style="min-height:34px;padding:0 10px">A+</button></span></div><textarea class="notes" id="exo-notes" maxlength="900" rows="4" placeholder="Touche ici pour noter tes réglages (hauteur de poulie, siège, position…)" aria-label="Réglages et consignes" style="display:block;width:100%;box-sizing:border-box;font-size:' + zn + 'px;line-height:1.45;background:transparent;color:inherit;border:0;outline:0;resize:none;padding:0;margin:0;overflow:hidden;font-family:inherit">' + esc(ex.notes || '') + '</textarea><small id="exo-nst" style="display:block;min-height:14px;margin-top:4px;color:#9fb0c2;font-size:11.5px"></small></details></div>';
-    h += '<div class="tags">' + (ex.muscle ? '<span class="tag">' + esc(ex.muscle) + '</span>' : '') + (ex.variante ? '<span class="tag">' + esc(ex.variante) + '</span>' : '') + '</div>';
     var yid = ytId(ex.video);
     if (ex.video) {
       h += '<details id="vid"' + (S.vid === ex.e ? ' open' : '') + '><summary>▶ Vidéo d’exécution</summary><div id="vid-b">' +
         (S.vid === ex.e ? videoHtml(ex.video, yid) : '') + '</div></details>';
     }
+    h += '<details class="exo-nt card" id="exo-det"' + (window.__nkRegl ? ' open' : '') + ' style="margin:10px 0 0;padding:12px"><summary style="cursor:pointer;list-style:none;display:flex;align-items:center;justify-content:space-between;gap:6px;font-weight:700;font-size:14px;min-height:34px"><b style="font-size:14px">Réglages et consignes</b><span class="exo-chv">▾</span></summary><div style="display:flex;align-items:center;justify-content:flex-end;gap:6px;margin:6px 0"><span style="display:flex;gap:4px"><button class="s" type="button" data-nx hidden aria-label="Effacer tout le texte" style="min-height:34px;padding:0 12px;font-size:16px">✕</button><button class="s" type="button" data-zn="-1" style="min-height:34px;padding:0 10px">A-</button><button class="s" type="button" data-zn="1" style="min-height:34px;padding:0 10px">A+</button></span></div><textarea class="notes" id="exo-notes" maxlength="900" rows="4" placeholder="Touche ici pour noter tes réglages (hauteur de poulie, siège, position…)" aria-label="Réglages et consignes" style="display:block;width:100%;box-sizing:border-box;font-size:' + zn + 'px;line-height:1.45;background:transparent;color:inherit;border:0;outline:0;resize:none;padding:0;margin:0;overflow:hidden;font-family:inherit">' + esc(ex.notes || '') + '</textarea><small id="exo-nst" style="display:block;min-height:14px;margin-top:4px;color:#9fb0c2;font-size:11.5px"></small></details>';
+    h += '<div class="exo-ligne" style="margin:0 0 10px"><div class="exo-im" style="width:44%;max-width:44%"><img hidden id="illustration-exercice" alt="Illustration de ' + esc(ex.nom) + '" style="width:100%;max-height:130px;object-fit:contain;border-radius:12px;background:#fff"></div>' + '<div class="exo-mus">' + musHtml(ex) + '</div></div>';
     h += '<div id="corr-ex"></div>';
     if (ex.historique) h += '<div class="lib">Semaine précédente : ' + esc(ex.historique) + '</div>';
     h += '<details class="card" id="cr-menu" style="padding:10px 12px"' + (S.crOpen ? ' open' : '') + '><summary style="font-weight:700;cursor:pointer;min-height:24px">⏱ Chrono de repos</summary><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px">' +
@@ -570,7 +612,7 @@
       h += '<details class="card sr" data-sr="' + n + '"' + (fait(x) ? '' : ' open') + '><summary style="font-weight:700;cursor:pointer;min-height:24px;margin-bottom:8px">Série ' + x.n + (fait(x) ? ' ✓ · ' + x.reps + ' × ' + (x.kg == null ? '—' : x.kg + ' kg') : '') + '</summary><div class="serie' + (fait(x) ? ' ok' : '') + '"><div class="n">' + x.n + '</div>' +
         '<label class="f"><span>Reps</span><input inputmode="numeric" type="number" min="0" max="200" data-n="' + n + '" data-c="reps" value="' + (x.reps == null ? '' : x.reps) + '"></label>' +
         '<label class="f"><span>Poids (kg)</span><input inputmode="decimal" type="number" step="0.25" min="0" data-n="' + n + '" data-c="kg" value="' + (x.kg == null ? '' : x.kg) + '"></label>' +
-        '<div class="info">Objectif <b>' + esc(x.cible || '—') + '</b> · ' + esc(x.rir || '') + ' · repos ' + esc(x.repos || '—') + (x.indic ? '<br>' + esc(x.indic) : '') + '<div class="lib" data-hs="' + n + '"></div></div></div>' +
+        '<div class="info">Objectif <b>' + esc(x.cible || '—') + '</b> · <b class="rir">' + esc(x.rir || '') + '</b> · repos ' + esc(x.repos || '—') + (x.indic ? '<br>' + esc(x.indic) : '') + '<div class="lib" data-hs="' + n + '"></div></div></div>' +
         '<button class="p" style="width:100%" data-ok="' + n + '">' + (fait(x) ? 'Série enregistrée · relancer le repos' : 'Série terminée') + '</button><button class="s" style="width:100%;margin-top:8px" data-film="' + n + '">Envoyer une vidéo à mon coach</button></details>';
     });
     h += '<details id="hx"><summary>Historique de cet exercice</summary><div id="hx-b" style="padding:4px 0"></div></details>';
