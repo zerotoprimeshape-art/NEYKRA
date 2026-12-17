@@ -300,6 +300,7 @@ function nkBm(on) { return '<svg viewBox="0 0 24 24" width="20" height="20" fill
   }
 
   window.NK_RCP = {
+    favoris: function () { return S.fav.slice(); },
     ouvrir: function (o) {
       photos.clear();
       S.o = o; S.q = ''; S.fiche = null; S.form = null;
