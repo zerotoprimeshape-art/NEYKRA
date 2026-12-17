@@ -119,7 +119,7 @@
         (chargee ? '<div class="org-categories" aria-label="Rubriques">'+categories+'</div>'+
         (type==='depenses'&&liste.length?budget(liste):'')+
         (type==='achats'?achatHtml():'')+(espace==='general'&&type==='todos'?todoPage():'')+(espace==='general'&&type==='notes'?notePage():'')+(((espace==='general'&&(type==='todos'||type==='notes'))||(type==='achats'&&sousAchat!=='autres'))?'':'<button class="p org-ajouter" type="button" data-ajout'+(attente||occupation?' disabled':'')+'>＋ '+r.ajout+'</button>'+
-        (liste.length ? '<div class="org-liste">'+liste.map(type==='todos'?todoCarte:carte).join('')+'</div>' : '<p class="lib">'+r.vide+'</p>')) : '');
+        (liste.length ? '<div class="org-liste">'+liste.map(type==='todos'?todoCarte:carte).join('')+'</div>' : '<p class="nk-etat-vide">'+r.vide+'</p>')) : '');
       racine.querySelectorAll('[data-espace]').forEach(b=>b.onclick=()=>{
         if(occupation||b.dataset.espace===espace)return;
         espace=b.dataset.espace;appliquerEspace(espace);type=sections[espace][0];items=[];chargee=false;charger();
@@ -160,7 +160,7 @@ const TO={}, TS={}, IDA={}, nid=()=>Math.random().toString(36).slice(2,10);
       return '<details class="card td" data-tdd="'+id+'"'+(TO[x.id]!==false?' open':'')+' style="--c:#60a5fa"><summary><b>'+esc(x.titre)+'</b><span class="td-p">'+fin+'/'+n+'</span><button class="s" type="button" data-tdmod="'+id+'">Modifier</button></summary>'+
         '<div class="td-bar"><i style="width:'+pct+'%"></i></div>'+
         '<form class="td-add" data-tdadd="'+id+'"><input type="text" maxlength="200" placeholder="Nouvelle tâche…" enterkeyhint="done" autocomplete="off" aria-label="Nouvelle tâche"><button class="p" type="submit" aria-label="Ajouter">＋</button></form>'+
-        (rows||'<p class="lib">Aucune tâche. Écris-en une ci-dessus.</p>')+'</details>';
+        (rows||'<p class="nk-etat-vide">Aucune tâche. Écris-en une ci-dessus.</p>')+'</details>';
     }
     function todoMaj(id,fn,refocus,norender) {
       const x=items.find(a=>a.id===id);if(!x)return;

@@ -39,7 +39,7 @@
 
   function exo(esc, ex, i) {
     var h = '<div class="ev-box" data-e="' + ex.e + '"><img hidden class="ev-img" alt="Illustration de ' + esc(ex.nom) + '"><div class="ev-nom">' + esc(ex.nom) + '</div>';
-    if (!ex.sem.length) return h + '<div class="lib">Pas encore de données pour cet exercice.</div></div>';
+    if (!ex.sem.length) return h + '<div class="nk-etat-vide">Pas encore de données pour cet exercice.</div></div>';
     h += ex.best
       ? '<div class="ev-best"><span>🏆 ' + fmt(ex.best.r) + ' reps × ' + fmt(ex.best.k) + ' kg</span><small>semaine ' + ex.best.w + '</small></div>'
       : '<div class="ev-best"><span>🏆 —</span><small>aucune série de 5 à 15 reps</small></div>';
@@ -58,7 +58,7 @@
 
   function total(esc, sc) {
     var t = sc.tot || [];
-    if (!t.length) return '<div class="ev-box"><h2>📈 Tonnage total · 2 dernières semaines</h2><div class="lib">Pas encore de tonnage enregistré pour cette séance.</div></div>';
+    if (!t.length) return '<div class="ev-box"><h2>📈 Tonnage total · 2 dernières semaines</h2><div class="nk-etat-vide">Pas encore de tonnage enregistré pour cette séance.</div></div>';
     var d = t.slice(-2), h = '<div class="ev-box"><h2>📈 Tonnage total · 2 dernières semaines</h2>';
     d.forEach(function (x) { h += '<div class="ev-tot"><span>Semaine ' + x[0] + '</span><b>' + milliers(x[1]) + ' kg</b></div>'; });
     if (d.length === 2 && d[0][1] > 0) { var p = (d[1][1] / d[0][1] - 1) * 100; h += '<div class="ev-tot"><span>Écart</span><b>' + signe(Math.round(p * 10) / 10) + ' %</b></div>'; }
@@ -134,7 +134,7 @@
     }
     var sc = S.filter(function (x) { return x.i === E.s; })[0];
     var h = '<h1>Évolution</h1><div class="lib" style="margin:-4px 0 6px">Choisis une séance pour voir l’évolution de tes charges, répétitions et tonnage.</div>' +
-      '<select class="ev-sel" id="ev-s">' + S.map(function (x) {
+      '<select class="ev-sel" id="ev-s" aria-label="Séance">' + S.map(function (x) {
         var titre = titresLogbook.get(String(x.i)) || x.titre || ('Séance ' + (Number(x.i) + 1));
         return '<option value="' + x.i + '"' + (x.i === E.s ? ' selected' : '') + '>' + esc(titre) + '</option>';
       }).join('') + '</select>';

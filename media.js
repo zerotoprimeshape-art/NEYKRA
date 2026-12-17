@@ -53,7 +53,7 @@
 
     h += '<h2>🎥 Mes vidéos envoyées</h2><div class="card">';
     if (M.liste == null) h += '<div class="lib">' + (M.charge ? 'Chargement…' : 'Liste indisponible hors ligne.') + '</div>';
-    else if (!M.liste.length) h += '<div class="lib">Aucune vidéo envoyée pour le moment.</div>';
+    else if (!M.liste.length) h += '<div class="nk-etat-vide">Aucune vidéo envoyée pour le moment.</div>';
     else h += M.liste.map(function (x) {
       var conf = M.conf === x.id;
       var bas = x.corr ? '<div class="md-bas"><button class="md-corr' + (x.vue ? ' vue' : '') + '" data-corr="' + esc(x.corr) + '" data-src="' + esc(x.id) + '">' + (x.vue ? '✓ ' : '') + 'Consulter la correction</button></div>'
