@@ -190,9 +190,13 @@
     var secondaires = new Set(Array.from(paires.values(), function (paire) { return paire.x.c; }));
     d.champs.forEach(function (c, i) {
       if (secondaires.has(c.c) || !champVisible(c, j, d)) return;
-      var g = c.g || 'Autres';
+      var g = c.hygiene === 'matin' ? 'Hygiène · Matin' : c.hygiene === 'soir' ? 'Hygiène · Soir' : c.g || 'Autres';
       if (index[g] == null) { index[g] = groupes.length; groupes.push({ g: g, items: [] }); }
       groupes[index[g]].items.push({ c: c, i: i });
+    });
+    groupes.sort(function (a, b) {
+      function ordre(g) { return g === 'Hygiène · Matin' ? -1 : g === 'Hygiène · Soir' ? 1 : 0; }
+      return ordre(a.g) - ordre(b.g);
     });
     groupes.forEach(function (G, n) {
       h += '<details class="card ph-g" style="--ph-accent:' + COULEURS[n % COULEURS.length] + '" open><summary>' + esc(maj(G.g)) + '</summary>' +
