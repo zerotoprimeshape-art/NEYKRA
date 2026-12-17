@@ -13,7 +13,7 @@
     '.tk-jours{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin:12px 0}' +
     '.tk-jours button{background:var(--card);border:1px solid var(--line);border-radius:12px;color:var(--txt);font:700 13px var(--font);min-height:54px;padding:4px 0;line-height:1.25}' +
     '.tk-jours button small{display:block;color:var(--mut);font-weight:600;font-size:12px}' +
-    '.tk-jours button.on{border-color:var(--acc);color:var(--acc2)}.tk-jours button{position:relative}.tk-jours button.sel small{color:#dbe8ff}.tk-vf{position:absolute;top:2px;right:4px;font-size:12px;font-weight:800;line-height:1;color:#8fbdff}.tk-jours button.sel .tk-vf{color:#fff}' +
+    '.tk-jours button.on{border-color:var(--acc);color:var(--acc2)}.tk-jours button.sel small{color:#dbe8ff}' +
     '#vue[data-tab="tracking"] .tk-g.card{border-left:0;position:relative;}' +
     '#vue[data-tab="tracking"] .tk-validation.card{border-left:1px solid var(--line)}' +
     '#vue[data-tab="tracking"] .tk-validation.card::before{content:none}' +
@@ -81,7 +81,7 @@
       var jr = String(x.date || '').split('/')[0];
       var sel = i === j, auj = i === aujourd, fini = !!(d.validations && d.validations[i]);
       var stj = (sel ? 'background:var(--btn);color:#fff;' : '') + (auj ? 'border:2px solid #0770F9;box-shadow:0 0 0 2px rgba(7,112,249,.28),0 0 14px rgba(7,112,249,.45);font-weight:800;' + (sel ? '' : 'color:#4d9bff;background:rgba(7,112,249,.14);') : '');
-      return '<button data-j="' + i + '" class="' + (i === j ? 'on sel' : '') + '"' + ' aria-pressed="' + sel + '"' + (auj ? ' aria-current="date"' : '') + (stj ? ' style="' + stj + '"' : '') + '>' + esc(maj(x.nom).slice(0, 3)) + '<small>' + esc(jr) + '</small>' + (fini ? '<span class="tk-vf" aria-label="Journée terminée">✓</span>' : '') + '</button>';
+      return '<button data-j="' + i + '" class="' + (i === j ? 'on sel' : '') + '"' + ' aria-pressed="' + sel + '"' + (auj ? ' aria-current="date"' : '') + (stj ? ' style="' + stj + '"' : '') + '>' + esc(maj(x.nom).slice(0, 3)) + '<small>' + esc(jr) + '</small>' + (fini ? '<span class="nk-jour-valide" aria-label="Journée validée">✓</span>' : '') + '</button>';
     }).join('') + '</div>';
   }
   window.nkJoursSuivi = joursSuivi;
