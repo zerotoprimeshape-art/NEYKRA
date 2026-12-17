@@ -5,7 +5,7 @@
   try { var __gd = document.createElement('style'); __gd.textContent = '#vue[data-tab="tracking"] .tk-g.card::before{content:"";position:absolute;left:0;top:0;bottom:0;width:6px;border-radius:12px 0 0 12px;pointer-events:none;background:linear-gradient(180deg,var(--tk-accent,#91add0),color-mix(in srgb,var(--tk-accent,#91add0) 15%,transparent))}.tk-consigne::before{content:"";position:absolute;left:0;top:0;bottom:0;width:6px;border-radius:12px 0 0 12px;pointer-events:none;background:linear-gradient(180deg,var(--tk-accent,#91add0),color-mix(in srgb,var(--tk-accent,#91add0) 15%,transparent))}'; document.head.appendChild(__gd); } catch (e) {}
   var CLE = 'nk_trk';
   var T = { data: null, j: null, pend: {}, chaine: Promise.resolve(), charge: false, vu: 0 };
-  try { T.data = JSON.parse(localStorage.getItem(CLE) || 'null'); } catch (e) {}
+
 
   var st = document.createElement('style');
   st.textContent =
@@ -35,7 +35,39 @@
   document.head.appendChild(st);
 
   function maj(s) { s = String(s || '').trim(); return s.charAt(0).toUpperCase() + s.slice(1).toLowerCase(); }
-  function sauve() { try { localStorage.setItem(CLE, JSON.stringify(T.data)); } catch (e) {} }
+  function numeroSemaine(s) { return Number(String(s || '').match(/\d+/)?.[0] || 0); }
+  function cleSaisies() { return T.scope && T.semaine ? CLE + ':envois:' + T.scope + ':' + T.semaine : ''; }
+  function garderSaisies() {
+    var cle = cleSaisies();
+    if (!cle) return;
+    try {
+      if (Object.keys(T.pend).length) localStorage.setItem(cle, JSON.stringify(T.pend));
+      else localStorage.removeItem(cle);
+    } catch (e) { toast('Stockage local indisponible. Attends la confirmation avant de fermer l’application.'); }
+  }
+  function restaurerJour(j) {
+    if (!T.data?.v?.[j] || numeroSemaine(T.data.sem) !== T.semaine) return;
+    Object.values(T.pend).forEach(function (p) {
+      if (p.j === j && p.sem === T.data.sem) {
+        var i = indice(p.c);
+        if (i >= 0) T.data.v[j][i] = p.brute;
+      }
+    });
+  }
+  function etatTracking() {
+    var zone = document.querySelector('#tk-pend');
+    if (!actif() || !zone) return;
+    var enAttente = Object.values(T.pend);
+    var echec = enAttente.some(function (p) { return p.echec; });
+    var message = zone.querySelector('span'), bouton = zone.querySelector('button');
+    message.textContent = echec ? 'Saisies en attente de synchronisation.' :
+      enAttente.length ? 'Enregistrement des saisies…' : (T.validation ? 'Validation en cours…' : T.confirmation || '');
+    message.dataset.etat = echec ? 'attente' : '';
+    bouton.hidden = !echec;
+    zone.hidden = !message.textContent;
+  }
+  window.addEventListener('online', function () { if (T.api) reessayer(T.esc, T.api); });
+  function sauve() { if (T.scope) try { localStorage.setItem(CLE + ':' + T.scope, JSON.stringify(T.data)); } catch (e) {} }
   function toast(t) { var el = document.querySelector('#toast'); if (!el) return; el.textContent = t; el.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(function () { el.hidden = true; }, 3500); }
   function actif() { var b = document.querySelector('#tabs button.on'); return b && b.dataset.t === 'tracking'; }
   function aujourdhui(jours) {
@@ -151,7 +183,7 @@
     var titre = duree ? 'Minutes' : c.c === 'Q' ? 'Tapis (marche inclinée)' : c.c === 'P' ? 'Pas' : nettoyer(c.t);
     var u = c.u && !duree && c.c !== 'P' && c.c !== 'AH' ? '<span class="tk-u">' + esc(c.u) + '</span>' : '';
     if (c.l || c.c === 'AI') return '<div class="tk-l ro"><div class="tk-n">' + esc(titre) + '</div><div class="tk-val" data-ro="' + c.c + '"></div></div>';
-    var ko = T.pend[j + '|' + c.c] != null ? ' ko' : '';
+    var ko = T.pend[j + '|' + c.c]?.echec ? ' ko' : '';
     var aide = AIDES[c.c], descriptions = [];
     var titreRepas = String(c.t || '').toLowerCase();
     if ((/\blibre\b/.test(titreRepas) && (/repas/.test(titreRepas) || /repas|aliment/i.test(c.g || ''))) ||
@@ -205,8 +237,6 @@
     if (T.j == null || T.j >= d.jours.length) T.j = aujourdhui(d.jours);
     var j = T.j;
     var h = (window.nkBandeau ? window.nkBandeau(d.sem) : '');
-    /* Pas de bandeau d'erreur : les saisies en attente sont renvoyées automatiquement. */
-    if (Object.keys(T.pend).length) { clearTimeout(T.tRe); T.tRe = setTimeout(function () { if (actif() && Object.keys(T.pend).length) reessayer(esc, api); }, 6000); }
     h += '<div class="tk-jours">' + d.jours.map(function (x, i) {
       var jr = String(x.date || '').split('/')[0];
       var sel = i === j, auj = i === aujourdhui(d.jours), fini = !!(d.validations && d.validations[i]);
@@ -237,7 +267,9 @@
     });
     if (!groupes.length) h += '<div class="vide">Aucun suivi actif pour le moment. Ton coach les ajoutera ici.</div>';
     if (Array.isArray(d.validations)) h += '<div class="card tk-validation"><label style="display:flex;gap:12px;align-items:center;min-height:44px;font-weight:600;cursor:pointer"><input id="tk-validation" type="checkbox" style="width:24px;height:24px;flex:none"' + (d.validations[j] ? ' checked' : '') + (T.validation ? ' disabled' : '') + '> J’ai fini mon tracking</label></div>';
+    h += '<div id="tk-pend" class="nk-etat-saisie" role="status" hidden><span></span><button id="tk-retry" class="s" type="button" hidden>Réessayer</button></div>';
     v.innerHTML = h;
+    etatTracking();
     mettreAJourCalcules(v, d, j);
     liaison(v, esc, api);
   }
@@ -252,19 +284,32 @@
   function liaison(v, esc, api) {
     var rt = v.querySelector('#tk-retry'); if (rt) rt.onclick = function () { reessayer(esc, api); };
     var val = v.querySelector('#tk-validation');
-    if (val) val.onchange = function () {
-      var j = T.j, sem = T.data.sem, ok = val.checked;
-      T.validation = true; val.disabled = true;
-      api({ a: 'suivi_validation', type: 'tracking', sem: sem, j: j, valide: ok }).then(function (rep) {
-        if (T.data && T.data.sem === sem) {
+    if (val) val.onchange = async function () {
+      var j = T.j, sem = T.data.sem, ok = val.checked, debut = performance.now();
+      T.validation = true; T.confirmation = ''; val.disabled = true; etatTracking();
+      window.NK_MESURE?.('tracking-validation-interface', debut);
+      try {
+        await T.chaine;
+        if (Object.values(T.pend).some(function (p) { return p.j === j; })) {
+          throw { err: 'ATTENTE' };
+        }
+        var envoi = performance.now();
+        var rep = await api({ a: 'suivi_validation', type: 'tracking', sem: sem, j: j, valide: ok }, 18000);
+        window.NK_MESURE?.('tracking-validation-serveur', envoi);
+        if (T.data?.sem === sem) {
           if (!Array.isArray(T.data.validations)) T.data.validations = [false, false, false, false, false, false, false];
           T.data.validations[j] = rep.valide === true; sauve();
+          T.confirmation = rep.valide === true ? 'Tracking validé.' : 'Tracking rouvert.';
           try { window.dispatchEvent(new CustomEvent('nk-valid', { detail: { id: 'tracking', j: j, valide: rep.valide === true } })); } catch (e) {}
         }
-      }).catch(function (e) {
-        toast('La validation n’a pas été enregistrée. Réessaie.');
-        if (e && (e.err === 'SEMAINE' || e.err === 'PAUSE')) charger(esc, api, true);
-      }).finally(function () { T.validation = false; if (actif()) dessiner(null, esc, api); });
+      } catch (e) {
+        T.confirmation = e?.err === 'ATTENTE' ? '' : 'Validation en attente. Coche la case pour réessayer.';
+        if (e?.err === 'ATTENTE') toast('Synchronise d’abord tes saisies, puis valide la journée.');
+        if (e?.err === 'SEMAINE' || e?.err === 'PAUSE') charger(esc, api, true);
+      } finally {
+        T.validation = false;
+        if (actif()) dessiner(null, esc, api);
+      }
     };
     v.querySelectorAll('[data-j]').forEach(function (b) { b.onclick = function () { T.j = +b.dataset.j; dessiner(v, esc, api); scrollTo(0, 0); }; });
     v.querySelectorAll('[data-c]').forEach(function (el) {
@@ -306,6 +351,7 @@
     if (!T.data || !r) return;
     var flAv = flammeOk(j);
     if (r.v) T.data.v[j] = r.v;
+    restaurerJour(j);
     if (r.a) T.data.a[j] = r.a;
     if (r.kc) { if (!T.data.kc) T.data.kc = []; T.data.kc[j] = r.kc.map(nombreKc); if (!flAv && flammeOk(j) && actif()) setTimeout(function () { feteNk('flamme'); }, 500); }
     if (r.pasActivites) {
@@ -321,7 +367,7 @@
 
   function envoyer(c, val, esc, api) {
     var d = T.data, j = T.j, i = indice(c);
-    if (!d || i < 0) return;
+    if (!d || i < 0 || numeroSemaine(d.sem) !== T.semaine) return;
     if (c === 'Q' && val !== '' && !tapisIncline(val)) return;
     if (c === 'R' && val !== '' && !tapisIncline(document.getElementById('tk-Q')?.value ?? brut(d,j,'Q'))) return;
     var cle = j + '|' + c;
@@ -330,53 +376,67 @@
     if (ch.y === 'time' && typeof val === 'string' && val !== '') valeurBrute = minutes(val) / 1440;
     var eauAv = ch.y === 'bool' && /hydrat/i.test(ch.g || '') ? eauOk(j) : true;
     d.v[j][i] = (ch.y === 'num' && val !== '' && !isNaN(parseFloat(val))) ? parseFloat(val) : (ch.y === 'list' && ch.n && val !== '' ? parseFloat(val) : valeurBrute);
-    T.pend[cle] = val; sauve();
+    var p = { j: j, c: c, sem: d.sem, val: val, brute: d.v[j][i] };
+    T.pend[cle] = p; T.confirmation = '';
+    garderSaisies(); sauve(); etatTracking();
     if (!eauAv && eauOk(j)) setTimeout(function () { feteNk('eau'); }, 1100);
-    T.chaine = T.chaine.then(function () {
-      return api({ a: 'tracking_ecrire', sem: d.sem, j: j, c: c, v: val }).then(function (r) {
-        delete T.pend[cle];
-        var ligne = document.querySelector('[data-ligne="' + c + '"]'); if (ligne) ligne.classList.remove('ko');
-        appliquerJour(j, r.jour);
-        if (c === 'AK' || c === 'AL') setTimeout(function () { if (!Object.keys(T.pend).length && actif()) charger(esc, api, true); }, 2500);
+    return envoyerSaisie(p, esc, api);
+  }
+
+  function envoyerSaisie(p, esc, api) {
+    var cle = p.j + '|' + p.c;
+    if (p.envoi) return T.chaine;
+    p.envoi = true;
+    T.chaine = T.chaine.then(async function () {
+      if (T.pend[cle] !== p || T.data?.sem !== p.sem) return false;
+      p.echec = false; etatTracking();
+      try {
+        if (navigator.onLine === false) throw { err: 'RESEAU' };
+        var r = await api({ a: 'tracking_ecrire', sem: p.sem, j: p.j, c: p.c, v: p.val }, 18000);
+        if (T.data?.sem !== p.sem) return false;
+        if (T.pend[cle] === p) delete T.pend[cle];
+        garderSaisies();
+        appliquerJour(p.j, r.jour);
+        if (p.c === 'AK' || p.c === 'AL') setTimeout(function () { if (!Object.keys(T.pend).length && actif()) charger(esc, api, true); }, 2500);
         return true;
-      }).catch(function (er) {
-        var code = er && er.err;
-        if (ERREURS[code]) {
-          delete T.pend[cle];
-          toast(ERREURS[code]);
-          if (code === 'SEMAINE' || code === 'PAUSE' || code === 'MASQUE' || code === 'VALEUR' || code === 'MARCHE_PLATE') charger(esc, api, true);
-        } else {
-          var ligne = document.querySelector('[data-ligne="' + c + '"]'); if (ligne) ligne.classList.add('ko');
-          /* silencieux : la saisie est renvoyée automatiquement */
-          var b = document.querySelector('#tk-pend'); if (!b) dessiner(null, esc, api);
+      } catch (er) {
+        if (T.pend[cle] === p && T.data?.sem === p.sem) {
+          var code = er?.err;
+          if (ERREURS[code]) {
+            delete T.pend[cle];
+            toast(ERREURS[code]);
+            charger(esc, api, true);
+          } else p.echec = true;
+          garderSaisies();
         }
-      });
+        return false;
+      } finally {
+        p.envoi = false;
+        etatTracking();
+      }
     });
     return T.chaine;
   }
 
   function reessayer(esc, api) {
-    var cles = Object.keys(T.pend);
-    if (!cles.length) return;
-    cles.forEach(function (cle) {
-      var p = cle.split('|'), j = +p[0], c = p[1], val = T.pend[cle], d = T.data;
-      T.chaine = T.chaine.then(function () {
-        return api({ a: 'tracking_ecrire', sem: d.sem, j: j, c: c, v: val }).then(function (r) { delete T.pend[cle]; appliquerJour(j, r.jour); })
-          .catch(function (er) { if (er && ERREURS[er.err]) delete T.pend[cle]; });
-      });
-    });
-    T.chaine = T.chaine.then(function () { if (!Object.keys(T.pend).length) charger(esc, api, true); else dessiner(null, esc, api); });
+    if (navigator.onLine === false) return;
+    Object.values(T.pend).forEach(function (p) { envoyerSaisie(p, esc, api); });
   }
 
   function charger(esc, api, force) {
-    if (T.charge && !force) return;
+    if (T.charge) return;
     T.charge = true;
     api({ a: 'tracking' }).then(function (j) {
       T.charge = false; T.vu = Date.now();
       var ae = document.activeElement, saisie = ae && /INPUT|SELECT|TEXTAREA/.test(ae.tagName) && ae.closest && ae.closest('#vue');
       var avant = JSON.stringify(T.data);
-      if (Object.keys(T.pend).length) return; // saisies en attente : on ne remplace pas l'écran avant leur envoi
-      T.data = j; sauve();
+      if (!force && Object.keys(T.pend).length && T.data?.sem === j.sem) return;
+      T.data = j;
+      if (T.semaine === numeroSemaine(j.sem)) {
+        j.jours.forEach(function (_, index) { restaurerJour(index); });
+        reessayer(esc, api);
+      }
+      sauve();
       if (JSON.stringify(j) !== avant && (!saisie || force)) dessiner(null, esc, api);
     }).catch(function () { T.charge = false; if (!T.data) dessiner(null, esc, api); });
   }
@@ -389,13 +449,26 @@
   }, 30000);
 
   window.etatJourTracking = etatJourTracking;
-  window.rendreTracking = function (v, api, esc, entree) {
+  window.rendreTracking = function (v, api, esc, entree, scope, semaine) {
     window.__nkApi = api; T.esc = esc; T.api = api;
-    T.charge = false;
-    if (entree && !Object.keys(T.pend).length) T.data = entree.donnees;
+    semaine = numeroSemaine(semaine);
+    if (T.scope !== scope || T.semaine !== semaine) {
+      if (T.scope !== scope) {
+        try { T.data = JSON.parse(localStorage.getItem(CLE + ':' + scope) || 'null'); } catch (e) { T.data = null; }
+      }
+      T.scope = scope; T.semaine = semaine; T.confirmation = '';
+      if (T.data && numeroSemaine(T.data.sem) !== semaine) T.data = null;
+      var cle = cleSaisies();
+      try { T.pend = cle ? JSON.parse(localStorage.getItem(cle) || '{}') : {}; } catch (e) { T.pend = {}; }
+      if (!T.pend || typeof T.pend !== 'object' || Array.isArray(T.pend)) T.pend = {};
+      Object.values(T.pend).forEach(function (p) { p.envoi = false; p.echec = true; });
+    }
+    if (entree && (!Object.keys(T.pend).length || numeroSemaine(T.data?.sem) !== semaine)) T.data = entree.donnees;
+    if (numeroSemaine(T.data?.sem) === semaine) T.data.jours.forEach(function (_, index) { restaurerJour(index); });
+    reessayer(esc, api);
     if (entree) T.j = entree.j;
     else if (T.data && T.data.jours) T.j = aujourdhui(T.data.jours); else T.j = null;
+    charger(esc, api, false);
     dessiner(v, esc, api);
-    charger(esc, api, true);
   };
 })();

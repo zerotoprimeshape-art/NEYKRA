@@ -10,15 +10,29 @@
   /* ---------- Jeton (lien personnel …/#k=xxxx) ---------- */
   // Le jeton est lu dans l'adresse (?k= ou #k=), mémorisé sur le téléphone et conservé dans l'adresse
   // (sur iPhone, l'icône d'écran d'accueil ne partage pas toujours la mémoire de Safari).
+  var tokenPrecedent = LS.g('nk_token', '');
   var m = /[?#&]k=([A-Za-z0-9]{32,})/.exec(location.search + location.hash);
   if (m) { LS.s('nk_token', m[1]); try { history.replaceState(null, '', location.pathname + '#k=' + m[1]); } catch (e) {} }
   var TOKEN = LS.g('nk_token', '');
+  function cleFileLogbook() { return 'nk_pending:' + TOKEN; }
+  var pending = TOKEN ? LS.g(cleFileLogbook(), null) : null;
+  if (!pending && TOKEN && TOKEN === tokenPrecedent) {
+    pending = LS.g('nk_pending', []);
+    LS.s(cleFileLogbook(), pending);
+  }
 
-  var S = { vid: -1, tab: 'aujourdhui', etat: null, data: null, s: LS.g('nk_s', null), e: LS.g('nk_e', 0), histo: null, pending: LS.g('nk_pending', []) };
+  var S = { vid: -1, tab: 'aujourdhui', etat: null, data: null, s: LS.g('nk_s', null), e: LS.g('nk_e', 0), histo: null, pending: pending || [] };
 
   /* ---------- Réseau ---------- */
   var bilanLecture = null;
   window.nkApi = function (b, d) { return api(b, d); };
+  window.NK_MESURE = function (nom, debut) {
+    try {
+      var nomMesure = 'neykra:' + nom;
+      performance.clearMeasures(nomMesure);
+      performance.measure(nomMesure, { start: debut });
+    } catch (e) {}
+  };
   function api(body, delai) {
     if (body.a === 'bilan' && bilanLecture && bilanLecture.token === TOKEN) return bilanLecture.requete;
     if (!window.NEKRA_API) return Promise.reject({ err: 'CONFIG' });
@@ -65,8 +79,8 @@
   function toast(t) { var el = $('#toast'); el.textContent = t; el.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(function () { el.hidden = true; }, 3500); }
 
   /* ---------- Mémoire locale : affichage instantané, mise à jour en arrière-plan ---------- */
-  S.cache = LS.g('nk_cache', null);
-  function cacheSauve() { if (S.cache) LS.s('nk_cache', S.cache); }
+  S.cache = TOKEN ? LS.g('nk_cache:' + TOKEN, null) : null;
+  function cacheSauve() { if (TOKEN && S.cache) LS.s('nk_cache:' + TOKEN, S.cache); }
   function appliquerPending(c) {
     S.pending.forEach(function (p) {
       var D = c.donnees[p.s];
@@ -85,30 +99,73 @@
   function enPause() { return !(S.etat && S.etat.semaine); }
   function sauver(cells) {
     if (enPause()) { toast('Semaine clôturée : saisie en pause jusqu’à l’ouverture de la suivante.'); return; }
-    S.pending.push({ sem: S.data.semaine, s: S.s, cells: cells });
-    LS.s('nk_pending', S.pending);
+    var sem = S.data.semaine, seance = S.s;
+    var memeCellule = function (a, b) { return a.e === b.e && a.n === b.n && a.c === b.c; };
+    var envois = S.pending.filter(function (p) { return p.sem === sem && p.s === seance; });
+    var nouveaux = cells.filter(function (x) {
+      for (var i = envois.length - 1; i >= 0; i--) {
+        var precedent = envois[i].cells.find(function (p) { return memeCellule(p, x); });
+        if (precedent) return precedent.v !== x.v;
+      }
+      return true;
+    });
+    if (nouveaux.length) {
+      var dernier = S.pending[S.pending.length - 1];
+      if (dernier && dernier.sem === sem && dernier.s === seance && (!enCours || S.pending.length > 1)) {
+        dernier.cells = dernier.cells.filter(function (p) {
+          return !nouveaux.some(function (x) { return memeCellule(p, x); });
+        }).concat(nouveaux);
+      } else S.pending.push({ sem: sem, s: seance, cells: nouveaux });
+      LS.s(cleFileLogbook(), S.pending);
+    }
     cacheSauve();
     vider();
   }
-  var enCours = false;
+  var enCours = false, erreurLog = '', repriseLog, logEchecs = 0;
+  function etatLogbook() {
+    var zone = $('#log-sync');
+    if (!zone) return;
+    var texte = zone.querySelector('span'), bouton = zone.querySelector('button');
+    texte.textContent = erreurLog || (S.pending.length ? 'Enregistrement des séries…' : '');
+    texte.dataset.etat = erreurLog ? 'attente' : '';
+    bouton.hidden = !erreurLog || !S.pending.length || enCours;
+    zone.hidden = !texte.textContent;
+    bouton.onclick = function () { logEchecs = 0; vider(); };
+  }
   function vider() {
     if (enCours || !S.pending.length) return;
-    enCours = true; setSync('Envoi…');
-    var p = S.pending[0];
-    api({ a: 'ecrire', sem: p.sem, s: p.s, cells: p.cells }).then(function () {
-      S.pending.shift(); LS.s('nk_pending', S.pending); enCours = false;
-      if (S.pending.length) vider(); else setSync('Enregistré ✓');
+    clearTimeout(repriseLog);
+    if (navigator.onLine === false) {
+      erreurLog = 'Saisies en attente de connexion.';
+      etatLogbook();
+      return;
+    }
+    enCours = true; erreurLog = ''; etatLogbook(); setSync('Envoi…');
+    var p = S.pending[0], debut = performance.now();
+    api({ a: 'ecrire', sem: p.sem, s: p.s, cells: p.cells }, 18000).then(function () {
+      window.NK_MESURE('logbook-serie-serveur', debut);
+      S.pending.shift(); LS.s(cleFileLogbook(), S.pending); enCours = false; logEchecs = 0;
+      if (S.pending.length) vider(); else { setSync('Enregistré ✓'); etatLogbook(); }
     }).catch(function (e) {
       enCours = false;
       if (e && (e.err === 'SEMAINE' || e.err === 'PAUSE')) {
-        S.pending = []; LS.s('nk_pending', []);
-        toast('La semaine a changé : ta dernière saisie n’a pas été enregistrée. Rechargement…');
+        var archivage = cleFileLogbook() + ':cloture:' + p.sem;
+        var aConserver = S.pending.filter(function (x) { return x.sem === p.sem; });
+        LS.s(archivage, LS.g(archivage, []).concat(aConserver));
+        S.pending = S.pending.filter(function (x) { return x.sem !== p.sem; });
+        LS.s(cleFileLogbook(), S.pending);
+        erreurLog = 'La semaine a été clôturée avant l’enregistrement des séries.';
+        toast(erreurLog);
         setTimeout(function () { charger(true); }, 1500);
       } else if (e && (e.err === 'ACCES' || e.err === 'CONFIG')) {
         setSync('Lien invalide', true);
+        erreurLog = 'Envoi en attente. Vérifie ton accès.';
       } else {
-        setSync('Mise à jour…');
+        erreurLog = 'Envoi en attente. Tu peux réessayer.';
+        setSync('Envoi en attente');
+        if (navigator.onLine !== false && ++logEchecs <= 3) repriseLog = setTimeout(vider, 3000 * logEchecs);
       }
+      etatLogbook();
     });
   }
   window.addEventListener('online', vider);
@@ -162,7 +219,10 @@
       $('#codeok').onclick = function () {
         var c = $('#code').value.replace(/[^A-Za-z0-9]/g, '');
         if (c.length < 32) { toast('Code incomplet.'); return; }
-        LS.s('nk_token', c); TOKEN = c; charger(true);
+        LS.s('nk_token', c); TOKEN = c;
+        S.cache = LS.g('nk_cache:' + TOKEN, null);
+        S.pending = LS.g(cleFileLogbook(), []);
+        charger(!S.cache);
       };
       return;
     }
@@ -173,7 +233,10 @@
     }
     if (S.tab === 'aujourdhui') {
       S.accueilErreur = '';
-      if (!S.accueilVerifie) rendre();
+      if (!S.accueilVerifie) {
+        if (S.cache && !reset) montrerCache();
+        else rendre();
+      }
     } else if (S.cache && !reset) montrerCache();
     if (!reset && S.tab !== 'aujourdhui') signalerBilan();
     setSync('Mise à jour…');
@@ -237,7 +300,7 @@
   }
 
   function rendreAujourdhui(v) {
-    if (S.accueilErreur || !S.accueilVerifie) {
+    if (!S.etat || S.accueilErreur) {
       v.innerHTML = '<h1>Aujourd’hui</h1><p class="notes" role="status">' +
         esc(S.accueilErreur || 'Chargement de ton suivi…') + '</p>' +
         (S.accueilErreur ? '<button class="s" id="aj-reessayer" type="button">Actualiser</button>' : '');
@@ -250,6 +313,7 @@
     var exercice = donneesSeance?.exos[reprise?.e ?? (seance === S.s ? S.e : 0)] || donneesSeance?.exos[0];
     prechargerIllustration('aujourdhui', donneesSeance, seance, exercice, 1200);
     window.NK_AUJOURDHUI.ouvrir(v, function (req) { return api(req, 18000); }, esc, {
+      verifie: S.accueilVerifie,
       suivi: function () { var bs = etatSeances(); return { semaine: S.etat.semaine, seance: seanceAReprendre(), restantes: bs.total ? bs.restantes : null, total: bs.total }; },
       actualiser: function () { S.derniereMaj = 0; charger(false); },
       naviguer: function (action, jour, donnees) {
@@ -331,8 +395,8 @@
     if (S.tab === 'bilan') return rendreBilan(v);
     if (S.tab === 'medias') return window.rendreMedias ? window.rendreMedias(v, api, esc) : rendreAcademie(v);
     if (S.tab === 'plan') return window.rendrePlan ? window.rendrePlan(v, api, esc) : null;
-    if (S.tab === 'repas') return window.rendreRepas ? window.rendreRepas(v, api, esc, entree) : null;
-    if (S.tab === 'tracking') return window.rendreTracking ? window.rendreTracking(v, api, esc, entree) : null;
+    if (S.tab === 'repas') return window.rendreRepas ? window.rendreRepas(v, api, esc, entree, TOKEN, S.etat.semaine) : null;
+    if (S.tab === 'tracking') return window.rendreTracking ? window.rendreTracking(v, api, esc, entree, TOKEN, S.etat.semaine) : null;
     if (S.tab === 'physio') return window.rendrePhysio ? window.rendrePhysio(v, api, esc) : null;
     if (S.tab === 'protocole') return window.rendreProtocole ? window.rendreProtocole(v, api, esc) : null;
     if (S.tab === 'sante') return window.rendreSante ? window.rendreSante(v, api, esc) : null;
@@ -608,6 +672,7 @@
         return '<option value="' + seance.i + '"' + (+seance.i === S.s ? ' selected' : '') + '>' + NUM(+seance.i) + ' ' +
           esc(seance.titre || 'Séance ' + (+seance.i + 1)) + '</option>';
       }).join('') + '</select></label><button type="button" id="vue-seance" class="vue-b" aria-label="Voir toute la séance">🔍</button></div>';
+    h += '<div id="log-sync" class="nk-etat-saisie" role="status" hidden><span></span><button class="s" type="button" hidden>Réessayer</button></div>';
     h += echauffementHtml();
     h += '<label class="log-choix"><span>Exercice prévu</span><select id="log-exercice" style="' + styleSel(S.e) + '">' +
       D.exos.map(function (item, i) {
@@ -631,7 +696,7 @@
         '<label class="f"><span>Reps</span><input inputmode="numeric" type="number" min="0" max="200" data-n="' + n + '" data-c="reps" value="' + (x.reps == null ? '' : x.reps) + '"></label>' +
         '<label class="f"><span>Poids (kg)</span><input inputmode="decimal" type="number" step="0.25" min="0" data-n="' + n + '" data-c="kg" value="' + (x.kg == null ? '' : x.kg) + '"></label>' +
         '<div class="info">Objectif <b>' + esc(x.cible || '—') + '</b> · <b class="rir">' + esc(x.rir || '') + '</b> · repos ' + esc(x.repos || '—') + (x.indic ? '<br>' + esc(x.indic) : '') + '<div class="lib" data-hs="' + n + '"></div></div></div>' +
-        '<button class="p" style="width:100%" data-ok="' + n + '">' + (fait(x) ? 'Série enregistrée · relancer le repos' : 'Série terminée') + '</button><button class="s" style="width:100%;margin-top:8px" data-film="' + n + '">Envoyer une vidéo à mon coach</button></details>';
+        '<button class="p" style="width:100%" data-ok="' + n + '">' + (fait(x) ? 'Relancer le repos' : 'Série terminée') + '</button><button class="s" style="width:100%;margin-top:8px" data-film="' + n + '">Envoyer une vidéo à mon coach</button></details>';
     });
     h += '<details class="card sr" id="log-remarques"' + (remarques ? ' open' : '') + '><summary>Tes remarques sur cet exercice</summary>' +
       '<label class="f"><textarea id="rem" aria-label="Tes remarques sur cet exercice" placeholder="Ex. sensibilité, prise, réglage…">' +
@@ -640,6 +705,7 @@
     h += '<div class="nav"><button class="s" id="prec"' + (S.e === 0 ? ' disabled' : '') + '>← Précédent</button><button class="p" id="suiv">' + (S.e >= D.exos.length - 1 ? 'Terminer' : 'Suivant →') + '</button></div>';
     v.innerHTML = h;
 
+    etatLogbook();
     remplirHisto(v, ex);
     connecterEchauffement(v);
     v.querySelectorAll('[data-cr]').forEach(function (b) { b.onclick = function () { chrono(b.dataset.cr + 's'); }; });
@@ -667,7 +733,7 @@
     });
     v.querySelectorAll('[data-ok]').forEach(function (b) {
       b.onclick = function () {
-        var n = +b.dataset.ok, x = ex.series[n];
+        var debut = performance.now(), n = +b.dataset.ok, x = ex.series[n];
         var r = v.querySelector('[data-n="' + n + '"][data-c="reps"]').value, k = v.querySelector('[data-n="' + n + '"][data-c="kg"]').value;
         if (r === '') { toast('Renseigne les répétitions.'); return; }
         var toutAvant = D.exos.every(function (e2) { return e2.series.every(fait); });
@@ -676,7 +742,8 @@
         if (n < ex.series.length - 1) chrono(x.repos);
         // Mise à jour sur place (sans recharger l'écran, pour ne pas relancer la vidéo)
         b.parentNode.querySelector('.serie').classList.add('ok');
-        b.textContent = 'Série enregistrée · relancer le repos';
+        b.textContent = 'Relancer le repos';
+        window.NK_MESURE('logbook-serie-interface', debut);
         var dt = b.parentNode, sm = dt.querySelector('summary');
         if (sm) sm.textContent = 'Série ' + x.n + ' ✓ · ' + x.reps + ' × ' + (x.kg == null ? '—' : x.kg + ' kg');
         dt.open = false;

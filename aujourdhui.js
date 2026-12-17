@@ -138,14 +138,36 @@
         return titres.find(function (o) { return o.id === id; });
       }).filter(Boolean));
     var date = jour.date.charAt(0).toUpperCase() + jour.date.slice(1);
+    var premiersPas = '';
+    try {
+      if (localStorage.getItem('nk_tuto') !== '1') {
+        premiersPas = '<details class="card nk-premiers-pas" open><summary>Premiers pas</summary><ol>' +
+          '<li>Dans Training, ouvre une séance et note ta première série.</li>' +
+          '<li>Dans Repas, ajoute un aliment et sa quantité.</li>' +
+          '<li>Dans Tracking, renseigne ta journée puis coche « J’ai fini mon tracking ».</li>' +
+          '</ol><button class="s" type="button" data-premiers-pas>Compris</button></details>';
+      }
+    } catch (e) {}
     v.innerHTML = '<header class="aj-entete"><h1>' + esc(date) + (sem ? ' · S' + sem : '') +
       '</h1></header><div id="aj-serie"></div><nav id="aj-actions" aria-label="Accès aux rubriques">' +
       titres.map(function (o) {
         return '<button type="button" class="aj-action" data-aj="' + esc(o.id) + '"><span aria-hidden="true">' +
           esc(o.icone) + '</span><span><strong>' + esc(libelles[o.id] || o.nom) +
           '</strong><small hidden></small></span><span aria-hidden="true">›</span></button>';
-      }).join('') + '</nav>';
+      }).join('') + '</nav>' + premiersPas;
+    var aide = v.querySelector('.nk-premiers-pas');
+    if (aide) {
+      // La prise en main reste à portée immédiate et peut être réduite.
+      var score = v.querySelector('#aj-serie');
+      score.after(aide);
+      aide.querySelector('[data-premiers-pas]').onclick = function () {
+        try { localStorage.setItem('nk_tuto', '1'); } catch (e) {}
+        aide.remove();
+        v.querySelector('[data-aj=logbook]')?.focus({ preventScroll: true });
+      };
+    }
     var liste = v.querySelector('#aj-actions');
+    if (!performance.getEntriesByName('neykra:accueil-interactif').length) window.NK_MESURE?.('accueil-interactif', 0);
     bandeauCorr();
     function donnees(a) { return lectures[a]?.donnees; }
     function action(id) {
@@ -245,25 +267,13 @@
       bulleAccueil();
     }
     mettreAJour();
-    var cachesAj = [v.querySelector('#aj-serie'), liste];
-    function reveler() { window.NK_ACC = true; cachesAj.forEach(function (e) { if (e) e.style.opacity = ''; }); }
-    var attSucces = Promise.resolve();
-    if (lire && contexte.verifie !== false) {
-      if (toutEnCache) window.NK_ACC = true;
-      else {
-        window.NK_ACC = false;
-        cachesAj.forEach(function (e) { if (e) { e.style.opacity = '0'; e.style.transition = 'opacity .25s'; } });
-        setTimeout(reveler, 4500);
-      }
-      if (window.NK_SUCCES && window.NK_SUCCES.charger) attSucces = Promise.resolve(window.NK_SUCCES.charger(false)).catch(function () {});
-    }
+    window.NK_ACC = true;
     if (!lire || contexte.verifie === false) return;
-    if (frais) { reveler(); if (contexte.notifier) contexte.notifier(suivi, lectures, jour); return; }
+    if (frais) { if (contexte.notifier) contexte.notifier(suivi, lectures, jour); return; }
     Promise.all(sources.map(function (a) {
       return lire({ a: a }).then(function (d) { lectures[a] = { donnees: d }; LC[a] = { l: lectures[a], t: Date.now() }; })
         .catch(function (e) { if (!(lectures[a] && lectures[a].donnees)) lectures[a] = { erreur: e?.err || 'RESEAU' }; }).finally(mettreAJour);
-    })).then(function () { return attSucces; }).then(function () {
-      if (rendu === montage && liste.isConnected) { majSerie(); reveler(); }
+    })).then(function () {
       if (rendu === montage && liste.isConnected && contexte.notifier) contexte.notifier(suivi, lectures, jour);
     });
   }
