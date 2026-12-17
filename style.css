@@ -116,3 +116,19 @@ body:has(.signature-client) main{flex:1;padding-bottom:20px}
 #vue[data-tab="roadmap"] .card::before{content:"";position:absolute;left:0;top:0;bottom:0;width:6px;border-radius:14px 0 0 14px;pointer-events:none;background:linear-gradient(180deg,#22c55e,color-mix(in srgb,#22c55e 15%,transparent))}
 #vue[data-tab="bilan"] .card::before{content:"";position:absolute;left:0;top:0;bottom:0;width:6px;border-radius:14px 0 0 14px;pointer-events:none;background:linear-gradient(180deg,#eab308,color-mix(in srgb,#eab308 15%,transparent))}
 #vue[data-tab="medias"] .card::before{content:"";position:absolute;left:0;top:0;bottom:0;width:6px;border-radius:14px 0 0 14px;pointer-events:none;background:linear-gradient(180deg,#06b6d4,color-mix(in srgb,#06b6d4 15%,transparent))}
+
+/* Training — Logbook */
+.log-seance-ligne{align-items:center;margin-bottom:10px}
+.log-seance-ligne .log-choix{margin:0}
+.log-seance-ligne #vue-seance{width:44px;height:44px;display:grid;place-items:center;align-self:center}
+.log-echauffements{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:10px}
+.log-echauffements button.s{min-height:44px;padding:5px 8px;line-height:1.2;font-size:clamp(12px,3.8vw,15px)}
+.log-echauffements button span{display:block}
+#vue[data-tab="logbook"] .sr[open]>summary,.log-remarques[open]>summary{margin-bottom:8px}
+.log-remarques summary{font-weight:700;cursor:pointer;min-height:24px}
+.log-video-dialogue{box-sizing:border-box;width:min(88vw,720px);max-width:100%;max-height:75vh;max-height:75dvh;padding:14px;overflow:auto;background:var(--card);color:var(--txt);border:1px solid var(--line);border-radius:16px}
+.log-video-dialogue::backdrop{background:rgba(0,0,0,.72)}
+.log-video-entete{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
+.log-video-entete h2{margin:0;font-size:1.05rem}
+.log-video-entete button{flex:none}
+.log-video-vide{display:grid;place-items:center;min-height:110px;text-align:center;background:var(--card2);border-radius:12px;color:var(--mut)}
