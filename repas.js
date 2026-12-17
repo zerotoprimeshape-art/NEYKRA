@@ -161,7 +161,7 @@
     h += nutrition.details(esc,j.nutriments,'Apports détaillés du jour','',j.micro || reperes);
     if (!pause && Array.isArray(d.validations)) h += '<div class="card rp-validation"><label><input id="rp-validation" type="checkbox"' +
       (d.validations[R.jour] ? ' checked' : '') + (R.validation || R.occupe ? ' disabled' : '') + '> Valider mes repas</label></div>';
-    v.innerHTML = h + (R.edit ? feuilleHtml(esc) : '');
+    v.innerHTML = h + (R.edit && !R.edit.dialogue ? feuilleHtml(esc) : '');
     lier(v, esc, api);
   }
 
@@ -208,8 +208,11 @@
         var j = R.data.jours[R.jour], s = j.sections[+b.dataset.m], n = +b.dataset.n, it = null;
         s.items.forEach(function (x) { if (x.n === n) it = x; });
         R.edit = { j: R.jour, m: s.m, n: n, label: s.label + ' — ' + maj(String(j.nom).split(' ')[0]), existe: !!it, aliment: it ? it.a : '', q: it ? String(it.q == null ? '' : it.q) : '', note: it ? it.note || '' : '' };
-        dessiner(v, esc, api);
-        if (b.dataset.raccourci) ouvrirAliments(v, esc, api, b.dataset.raccourci);
+        if (it) dessiner(v, esc, api);
+        else {
+          R.edit.dialogue = true;
+          ouvrirSaisieRepas(v, esc, api, b.dataset.raccourci || 'tous');
+        }
       };
     });
     v.querySelectorAll('[data-c]').forEach(function (b) {
@@ -237,7 +240,7 @@
         appliquer(v, esc, api, c.k === 'vider' ? 'repas_vider' : 'repas_recette', c.m, c.nom);
       };
     });
-    if (!R.edit) return;
+    if (!R.edit || R.edit.dialogue) return;
     v.querySelector('#rp-q').onclick = function () { ouvrirAliments(v, esc, api, 'recents'); };
     v.querySelector('#rp-annuler').onclick = function () { R.edit = null; dessiner(v, esc, api); };
     v.querySelector('[data-fond]').onclick = function (ev) { if (ev.target === ev.currentTarget) { R.edit = null; dessiner(v, esc, api); } };
@@ -265,6 +268,24 @@
   }
 
   var ERREURS = { SEMAINE: 'La semaine a changé : recharge de l’écran.', PAUSE: 'Semaine clôturée : saisie impossible.', PROTEGE: 'Ce repas contient une cellule protégée.', QUANTITE: 'Quantité invalide.', ALIMENT: 'Aliment introuvable : choisis-le dans la liste.', RECETTE: 'Recette introuvable.', VIDE: 'Cette recette ne contient aucun aliment.' };
+
+  function ouvrirSaisieRepas(v, esc, api, accueil) {
+    var edit = R.edit;
+    if (!edit || !window.NK_ALIMENTS) return;
+    window.NK_ALIMENTS.ouvrir({ api: api, accueil: accueil, historiqueApresSaisie: true, saisieRepas: {
+      label: edit.label,
+      annuler: function () {
+        if (R.edit !== edit) return;
+        R.edit = null;
+        relire(v, esc, api);
+      },
+      enregistrer: function (nom, quantite, note, suite, terme) {
+        if (R.edit !== edit) return;
+        edit.recherche = terme;
+        envoyer(v, esc, api, nom, quantite, note, suite);
+      }
+    } });
+  }
 
   function ouvrirAliments(v, esc, api, accueil) {
     var edit = R.edit;
@@ -348,9 +369,9 @@
       var draft = Object.assign({}, e, { aliment: aliment, q: String(qte), note: note });
       R.file.push({ edit: draft, sem: sem, etat: 'attente' });
       R.occupe = true;
-      R.edit = suite ? { j: e.j, m: e.m, n: e.n, label: e.label, existe: false, aliment: '', q: '', note: '' } : null;
+      R.edit = suite ? { j: e.j, m: e.m, n: e.n, label: e.label, dialogue: true, existe: false, aliment: '', q: '', note: '' } : null;
       relire(v, esc, api);
-      if (suite && actif()) ouvrirAliments(v, esc, api, 'recents');
+      if (suite && actif()) ouvrirSaisieRepas(v, esc, api, 'tous');
       viderFile(v, esc, api);
       return;
     }
