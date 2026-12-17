@@ -6,14 +6,14 @@ if (env.backends.onnx.wasm) env.backends.onnx.wasm.numThreads = 1;
 
 self.onmessage = async function (event) {
   try {
-    const transcrire = await pipeline('automatic-speech-recognition', 'Xenova/whisper-tiny', {
+    const transcrire = await pipeline('automatic-speech-recognition', 'Xenova/whisper-small', {
       device: 'wasm',
       dtype: 'q8',
-      revision: '5332fcc35e32a33b86612b9a57a89be7906102b1'
+      revision: '2d67713f236afa48a18992566e7647f6ca848e13'
     });
     self.postMessage({ type: 'analyse' });
     const resultat = await transcrire(event.data, {
-      task: 'transcribe', language: 'french', chunk_length_s: 25, stride_length_s: 4, return_timestamps: true
+      task: 'transcribe', language: 'french', chunk_length_s: 25, stride_length_s: 4, return_timestamps: 'word', no_repeat_ngram_size: 5, max_new_tokens: 200
     });
     self.postMessage({ type: 'resultat', resultat });
   } catch (e) {

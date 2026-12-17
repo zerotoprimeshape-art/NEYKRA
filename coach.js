@@ -146,6 +146,8 @@
       if (T.msg[x.id]) h += '<div class="lib ' + (T.msg[x.id].ko ? 'ko' : '') + '" style="margin-top:8px">' + esc(T.msg[x.id].t) + '</div>';
     } else h += (precDe(x) ? '<div class="lib" style="margin-top:8px">↺ Déjà corrigé sur cet exercice le ' + esc(jourCourt(precDe(x).date)) + '</div>' : '') + '<div class="cv-act" style="grid-template-columns:1fr"><button class="p" data-voir="' + esc(x.id) + '">Effectuer la correction</button></div>';
     if (!o && T.msg[x.id]) h += '<div class="lib" role="status">' + esc(T.msg[x.id].t) + '</div>';
+    if (x.corr) h += '<button type="button" class="s" style="margin-top:8px;min-height:40px" data-retranscrire="' + esc(x.id) + '"' +
+      (T.retranscrit || T.occupe[x.id] ? ' disabled' : '') + '>Refaire les sous-titres</button> ';
     h += '<button type="button" class="s" style="margin-top:8px;min-height:40px" data-video-corbeille="' + esc(x.id) + '"' +
       (T.occupe[x.id] ? ' disabled' : '') + '>Mettre à la corbeille</button>';
     return h + '</div>';
@@ -754,6 +756,12 @@
         });
       };
     });
+    vue.querySelectorAll('[data-retranscrire]').forEach(function (b) {
+      b.onclick = function () {
+        var video = (T.liste || []).find(function (x) { return x.id === b.dataset.retranscrire; });
+        if (video && video.corr) refaireSousTitres(video);
+      };
+    });
     vue.querySelectorAll('[data-video-corbeille]').forEach(function (b) {
       b.onclick = async function () {
         var id = b.dataset.videoCorbeille, x = (T.liste || []).find(function (f) { return f.id === id; });
@@ -848,33 +856,75 @@
   }
 
   /* Téléchargement par morceaux, 3 requêtes en parallèle, 2 nouvelles tentatives par morceau. */
+  async function chargerBlobCoach(id, mime, progression) {
+    var premier = await api({ a: 'coach_morceau', id: id, o: 0 });
+    var entete = octets(premier.d), total = Number(premier.total), pas = entete.length;
+    if (!pas || !Number.isSafeInteger(total) || total < pas || total > MAX) throw { err: 'TAILLE' };
+    var nb = Math.ceil(total / pas), parts = [entete], fait = pas, suivant = 1, mort = false;
+    progression(Math.round(fait * 100 / total));
+    async function morceau(k, essai) {
+      try {
+        var r = await api({ a: 'coach_morceau', id: id, o: k * pas }), u = octets(r.d);
+        if (u.length !== Math.min(pas, total - k * pas)) throw { err: 'TAILLE' };
+        return u;
+      } catch (e) {
+        if (essai >= 2 || mort || (e && e.err === 'ACCES')) throw e;
+        return morceau(k, essai + 1);
+      }
+    }
+    async function ouvrier() {
+      while (!mort && suivant < nb) {
+        var k = suivant++, u = await morceau(k, 0);
+        if (mort) return;
+        parts[k] = u;
+        fait += u.length;
+        progression(Math.round(fait * 100 / total));
+      }
+    }
+    try { await Promise.all([ouvrier(), ouvrier(), ouvrier()]); }
+    catch (e) { mort = true; throw e; }
+    var blob = new Blob(parts, { type: premier.mime || mime || 'video/mp4' });
+    if (blob.size !== total) throw { err: 'TAILLE' };
+    return blob;
+  }
+
   function telecharger(id, x) {
-    var mime = x.mime || 'video/mp4', parts = [], total = 0, pas = 0, nb = 0, fait = 0, suivant = 1, mort = false;
-    function etat() { T.lecture[id] = { txt: 'Chargement… ' + Math.round(fait * 100 / Math.max(1, total)) + ' %' }; if (T.ouvert === id) dessiner(); }
-    function morceau(k, essai) {
-      return api({ a: 'coach_morceau', id: id, o: k * pas }).then(function (r) {
-        var u = octets(r.d);
-        if (k < nb - 1 && u.length !== pas) throw { err: 'TAILLE' };
-        parts[k] = u; fait += u.length; mime = r.mime || mime;
-      }).catch(function (e) { if (essai < 2 && !(e && e.err === 'ACCES')) return morceau(k, essai + 1); throw e; });
+    function etat(p) {
+      T.lecture[id] = { txt: 'Chargement…' + (p == null ? '' : ' ' + p + ' %') };
+      if (T.ouvert === id) dessiner();
     }
-    function ouvrier() {
-      if (mort || suivant >= nb) return Promise.resolve();
-      var k = suivant++;
-      return morceau(k, 0).then(function () { etat(); return ouvrier(); });
-    }
-    T.lecture[id] = { txt: 'Chargement…' }; if (T.ouvert === id) dessiner();
-    api({ a: 'coach_morceau', id: id, o: 0 }).then(function (r) {
-      var u = octets(r.d); total = r.total; pas = u.length; mime = r.mime || mime; parts[0] = u; fait = u.length;
-      nb = pas >= total ? 1 : Math.ceil(total / pas);
-      etat();
-      return Promise.all([ouvrier(), ouvrier(), ouvrier()]);
-    }).then(function () {
-      var b = new Blob(parts, { type: mime });
-      if (b.size !== total) throw { err: 'TAILLE' };
+    etat();
+    chargerBlobCoach(id, x.mime, etat).then(function (b) {
       T.lecture[id] = { url: URL.createObjectURL(b) }; if (T.ouvert === id) dessiner();
       ecrireCache(id, x.taille, b);
-    }).catch(function () { mort = true; T.lecture[id] = { txt: 'Impossible de charger la vidéo. Ferme et réessaie.' }; if (T.ouvert === id) dessiner(); });
+    }).catch(function () { T.lecture[id] = { txt: 'Impossible de charger la vidéo. Ferme et réessaie.' }; if (T.ouvert === id) dessiner(); });
+  }
+
+  async function refaireSousTitres(video) {
+    if (T.retranscrit || T.occupe[video.id]) return;
+    T.retranscrit = video.id;
+    T.occupe[video.id] = true;
+    function afficher(t, ko) {
+      T.msg[video.id] = { t:t, ko:Boolean(ko) };
+      if (T.onglet === 'corr') dessiner();
+    }
+    var message, erreur = false;
+    try {
+      afficher('Récupération de la correction…');
+      var blob = await chargerBlobCoach(video.corr, '', function (p) { afficher('Récupération de la correction… ' + p + ' %'); });
+      var resultat = await window.NK_TRANSCRIRE_CORRECTION(blob, afficher);
+      if (!resultat.segments.length) throw Error('Aucun sous-titre fiable reconnu.');
+      afficher('Enregistrement des nouveaux sous-titres…');
+      await api({a:'coach_corr_fin',src:video.id,corr:video.corr,transcriptionSeule:true,transcription:resultat});
+      message = resultat.partielle ? 'Sous-titres mis à jour. Certains passages restent incertains.' : 'Sous-titres mis à jour côté client.';
+    } catch (e) {
+      message = 'Impossible de refaire les sous-titres. Réessaie dans un instant.';
+      erreur = true;
+    } finally {
+      T.retranscrit = '';
+      T.occupe[video.id] = false;
+      afficher(message, erreur);
+    }
   }
 
   function messageEnvoi(recu) {

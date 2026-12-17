@@ -16,6 +16,7 @@
     '.md-act{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}.md-ko{color:#ff6b6b}' +
     '.md-pts{flex:0 0 100%;box-sizing:border-box;margin:8px 0;padding:10px 12px;border-radius:12px;background:var(--card2);font-size:14px;line-height:1.45;white-space:pre-line}.md-pts ol{list-style:none;padding:0;margin:8px 0 0;white-space:normal;display:grid;gap:6px}.md-pts li{display:flex;align-items:flex-start;gap:9px;padding:7px 9px;border:1px solid var(--line);border-radius:11px;background:var(--card)}.md-pts li span:first-child{flex:none}.md-pts b{color:var(--acc2)}' +
     '.md-lecture>.md-pts,.md-transcription{margin:10px 14px}.md-transcription h2{margin:0 0 10px}.md-transcription-lignes{list-style:none;margin:0;padding:0}.md-transcription-lignes li{display:grid;grid-template-columns:max-content minmax(0,1fr);align-items:start;gap:10px;padding:8px 0;border-bottom:1px solid var(--line);font-size:14px}.md-transcription-lignes button{min-height:32px;font-variant-numeric:tabular-nums}' +
+    '.md-image-correction{position:relative;overflow:hidden}.md-sous-titre{position:absolute;inset:auto 7% 48px;text-align:center;pointer-events:none;overflow:hidden}.md-sous-titre[hidden],.md-transcription header button[hidden]{display:none}.md-sous-titre span{display:-webkit-inline-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;max-width:100%;max-height:2.6em;overflow:hidden;overflow-wrap:anywhere;box-sizing:content-box;padding:0 10px;border-radius:8px;color:#f8fbff;background:rgba(15,23,36,.9);font:600 clamp(14px,3.8vw,20px)/1.3 system-ui,sans-serif}.md-transcription header{display:flex;align-items:center;justify-content:space-between;gap:12px}.md-transcription header h2{margin:0}.md-transcription header button[aria-pressed="true"]{border-color:var(--acc2)}.md-transcription-lignes span{overflow-wrap:anywhere}' +
     '.corr-new{background:#E8731A;color:#fff;border-radius:99px;padding:1px 8px;font-size:11px;font-weight:700;margin-left:6px}';
   document.head.appendChild(st);
 
@@ -355,49 +356,85 @@
   function blocTranscription(parent, video, transfert, api) {
     var bloc = document.createElement('section');
     bloc.className = 'card md-transcription';
-    bloc.innerHTML = '<h2>Transcription</h2>' +
+    bloc.innerHTML = '<header><h2>Transcription</h2><button class="s" type="button" aria-pressed="true" hidden>Sous-titres</button></header>' +
       '<p class="lib" role="status">Chargement des sous-titres…</p>';
     parent.appendChild(bloc);
-    var etat = bloc.querySelector('[role="status"]');
-    var adresseSousTitres = '';
+    var etat = bloc.querySelector('[role="status"]'), bouton = bloc.querySelector('button');
+    var adresseSousTitres = '', retirerEcoutes;
     function afficher(resultat) {
       if (!bloc.isConnected) return;
-      if (!resultat.texte && !resultat.segments.length) {
-        etat.textContent = 'Aucune parole n’a été reconnue dans cette correction.';
+      var filtre = window.NK_SOUS_TITRES.filtrer(resultat.segments), segments = filtre.segments;
+      if (!segments.length) {
+        etat.textContent = 'Aucun sous-titre fiable disponible pour cette correction.';
         return;
       }
-      etat.textContent = 'Transcription automatique';
-      if (resultat.segments.length) {
-        var lignes = document.createElement('ol');
-        lignes.className = 'md-transcription-lignes';
-        var vtt = 'WEBVTT\n\n';
-        resultat.segments.forEach(function (segment) {
-          var ligne = document.createElement('li'), aller = document.createElement('button');
-          aller.type = 'button'; aller.className = 's'; aller.textContent = tempsSousTitre(segment.debut, true);
-          aller.setAttribute('aria-label', 'Aller à ' + aller.textContent);
-          aller.onclick = function () { video.currentTime = segment.debut; };
-          var texte = document.createElement('span'); texte.textContent = segment.texte;
-          ligne.append(aller, texte); lignes.appendChild(ligne);
-          var cue = segment.texte.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\s*\n\s*/g, ' ');
-          vtt += tempsSousTitre(segment.debut) + ' --> ' + tempsSousTitre(segment.fin) + ' line:83% size:86% align:center\n' + cue + '\n\n';
-        });
-        bloc.appendChild(lignes);
-        var piste = document.createElement('track');
-        piste.kind = 'subtitles'; piste.srclang = 'fr'; piste.label = 'Français · automatique'; piste.default = true;
-        adresseSousTitres = URL.createObjectURL(new Blob([vtt], { type: 'text/vtt;charset=utf-8' }));
-        piste.src = adresseSousTitres;
-        video.appendChild(piste);
-        piste.track.mode = 'showing';
-      } else {
-        var texte = document.createElement('p'); texte.textContent = resultat.texte; bloc.appendChild(texte);
+      etat.textContent = filtre.partielle || resultat.partielle ? 'Transcription partielle · passages incertains masqués' : 'Transcription automatique';
+      var lignes = document.createElement('ol');
+      lignes.className = 'md-transcription-lignes';
+      var vtt = 'WEBVTT\n\n';
+      segments.forEach(function (segment) {
+        var ligne = document.createElement('li'), aller = document.createElement('button');
+        aller.type = 'button'; aller.className = 's'; aller.textContent = tempsSousTitre(segment.debut, true);
+        aller.setAttribute('aria-label', 'Aller à ' + aller.textContent);
+        aller.onclick = function () { video.currentTime = segment.debut; };
+        var texte = document.createElement('span'); texte.textContent = segment.texte;
+        ligne.append(aller, texte); lignes.appendChild(ligne);
+        var cue = segment.texte.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        vtt += tempsSousTitre(segment.debut) + ' --> ' + tempsSousTitre(segment.fin) + ' line:83% size:86% align:center\n' + cue + '\n\n';
+      });
+      bloc.appendChild(lignes);
+      var incrustation = document.createElement('div'), texteActif = document.createElement('span');
+      incrustation.className = 'md-sous-titre';
+      incrustation.setAttribute('aria-hidden', 'true');
+      incrustation.hidden = true;
+      incrustation.appendChild(texteActif);
+      video.parentElement.appendChild(incrustation);
+
+      // La piste native prend le relais quand le système ouvre la vidéo hors du lecteur.
+      var piste = document.createElement('track');
+      piste.kind = 'subtitles'; piste.srclang = 'fr'; piste.label = 'Français';
+      adresseSousTitres = URL.createObjectURL(new Blob([vtt], { type: 'text/vtt;charset=utf-8' }));
+      piste.src = adresseSousTitres;
+      video.appendChild(piste);
+      var actif = true, externe = false;
+      function actualiser() {
+        var t = video.currentTime, bas = 0, haut = segments.length;
+        while (bas < haut) {
+          var milieu = (bas + haut) >>> 1;
+          if (segments[milieu].fin <= t) bas = milieu + 1;
+          else haut = milieu;
+        }
+        var visible = actif && !externe && bas < segments.length && t >= segments[bas].debut;
+        incrustation.hidden = !visible;
+        texteActif.textContent = visible ? segments[bas].texte : '';
       }
+      function modeExterne(change) {
+        externe = change;
+        piste.track.mode = actif && externe ? 'showing' : 'disabled';
+        actualiser();
+      }
+      function ouvrirExterne() { modeExterne(true); }
+      function fermerExterne() { modeExterne(false); }
+      function pleinEcran() { modeExterne(document.fullscreenElement === video || video.webkitDisplayingFullscreen === true); }
+      bouton.hidden = false;
+      bouton.onclick = function () {
+        actif = !actif;
+        bouton.setAttribute('aria-pressed', String(actif));
+        modeExterne(externe);
+      };
+      var ecoutes = {timeupdate:actualiser, seeking:actualiser, ended:actualiser,
+        webkitbeginfullscreen:ouvrirExterne, webkitendfullscreen:fermerExterne,
+        enterpictureinpicture:ouvrirExterne, leavepictureinpicture:fermerExterne};
+      Object.keys(ecoutes).forEach(function (nom) { video.addEventListener(nom, ecoutes[nom]); });
+      document.addEventListener('fullscreenchange', pleinEcran);
+      retirerEcoutes = function () {
+        Object.keys(ecoutes).forEach(function (nom) { video.removeEventListener(nom, ecoutes[nom]); });
+        document.removeEventListener('fullscreenchange', pleinEcran);
+      };
+      actualiser();
     }
-    if (!transfert.transcriptionServeur) {
-      transfert.transcriptionServeur = api({ a: 'correction_transcription', id: transfert.corr })
-        .then(function (r) { return r.transcription || null; })
-        .catch(function () { transfert.transcriptionServeur = null; throw new Error('Sous-titres indisponibles'); });
-    }
-    transfert.transcriptionServeur.then(function (resultat) {
+    api({ a: 'correction_transcription', id: transfert.corr }).then(function (r) {
+      var resultat = r.transcription;
       if (!bloc.isConnected) return;
       if (resultat) afficher(resultat);
       else etat.textContent = 'Cette correction n’a pas de transcription.';
@@ -405,6 +442,7 @@
       if (bloc.isConnected) etat.textContent = 'Les sous-titres n’ont pas pu être chargés.';
     });
     return function () {
+      if (retirerEcoutes) retirerEcoutes();
       if (adresseSousTitres) URL.revokeObjectURL(adresseSousTitres);
     };
   }
@@ -433,7 +471,10 @@
       });
       var lecture = document.createElement('div'); lecture.className = 'md-lecture';
       ov.appendChild(lecture);
-      lecture.appendChild(vd);
+      var image = document.createElement('div');
+      image.className = 'md-image-correction';
+      image.appendChild(vd);
+      lecture.appendChild(image);
       var vit = 1; try { vit = Number(localStorage.getItem('nk_corr_vit')) || 1; } catch (x) {}
       var barV = document.createElement('div'); barV.className = 'md-vit';
       barV.innerHTML = '<span>Vitesse</span>' + [0.75, 1, 1.25, 1.5].map(function (q) { return '<button type="button" data-vit="' + q + '">' + String(q).replace('.', ',') + '×</button>'; }).join('');
