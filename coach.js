@@ -304,13 +304,14 @@
     window.nkTri = function (id, st, el) {
       if (T.knSErr) { msg('⚠️ Le serveur ne répond pas : recharge la page.'); return; }
       T.knTri = T.knTri || {};
-      if (T.knTri[id]) return;
+      if (T.knVidage || T.knTri[id]) return;
       var e = T.knS[id] = T.knS[id] || {};
       var avant = e.st || '', apres = avant === st ? '' : st;
       var d = el.closest('details');
       if (T.knTm) clearTimeout(T.knTm[id]);
       e.st = apres;
       T.knTri[id] = true;
+      majCorbeille();
       var buttons = d ? d.querySelectorAll('button[data-s]') : [];
       Array.prototype.forEach.call(buttons, function (b) { b.disabled = true; });
       return sauver(id).then(function (ok) {
@@ -318,38 +319,30 @@
         Array.prototype.forEach.call(buttons, function (b) { b.disabled = false; });
         if (!ok) {
           (T.knS[id] || (T.knS[id] = e)).st = avant;
+          majCorbeille();
           return;
         }
         if (d && d.isConnected) {
           if (!dansFiltre(apres, T.kns || '')) d.remove();
           else majBoutons(d, apres);
           majCompteur();
+          majCorbeille();
         } else if (document.getElementById('kn-f')) dessiner();
-        if (apres === 's') msg(avant === 'g' ? '✔ Fiche retirée de Savoir côté client. Tu peux la restaurer dans Supprimées.' : '✔ Fiche déplacée dans Supprimées.');
+        if (apres === 's') msg(avant === 'g' ? '✔ Fiche retirée de Savoir côté client. Tu peux la restaurer dans la corbeille.' : '✔ Fiche déplacée dans la corbeille.');
       });
     };
     function supprimerFiche(bouton) {
       var id = bouton.dataset.knDef;
-      if (T.knSErr || Sx(id).st !== 's' || T.knTri?.[id]) return;
+      if (T.knSErr || T.knVidage || Sx(id).st !== 's' || T.knTri?.[id]) return;
       var fiche = T.kn.find(function (x) { return x.id === id; });
       if (!fiche || !window.confirm('Supprimer définitivement « ' + eff(fiche).t + ' » ? La fiche et ses modifications ne pourront plus être restaurées depuis NEYKRA Coach.')) return;
       T.knTri = T.knTri || {};
       T.knTri[id] = true;
       var champs = Array.from(bouton.closest('details').querySelectorAll('button,textarea,input')).filter(function (x) { return !x.disabled; });
       champs.forEach(function (x) { x.disabled = true; });
-      var aSauver = T.knTm && T.knTm[id];
-      if (aSauver) {
-        clearTimeout(aSauver);
-        delete T.knTm[id];
-        sauver(id);
-      }
       msg('Suppression en cours…');
-      return Promise.resolve(T.knWrites?.[id]).then(function () {
-        return api({ a: 'coach_kn_set', id: id, e: { st: 'd' } });
-      }).then(function () {
+      return supprimerEnregistre(id).then(function () {
         delete T.knTri[id];
-        T.knS[id] = { st: 'd' };
-        T.kn = T.kn.filter(function (x) { return x.id !== id; });
         if (document.getElementById('kn-f')) dessiner();
         msg('Fiche supprimée définitivement.');
       }).catch(function (e) {
@@ -359,8 +352,64 @@
         else msg('La suppression n’a pas été confirmée. Réessaie.');
       });
     }
+    function supprimerEnregistre(id) {
+      var aSauver = T.knTm && T.knTm[id];
+      if (aSauver) {
+        clearTimeout(aSauver);
+        delete T.knTm[id];
+        sauver(id);
+      }
+      return Promise.resolve(T.knWrites?.[id]).then(function () {
+        return api({ a: 'coach_kn_set', id: id, e: { st: 'd' } });
+      }).then(function () {
+        T.knS[id] = { st: 'd' };
+        T.kn = T.kn.filter(function (x) { return x.id !== id; });
+      });
+    }
+    function majCorbeille() {
+      var nombre = T.kn.filter(function (fiche) { return Sx(fiche.id).st === 's'; }).length;
+      var acces = document.querySelector('[data-kn-corbeille]');
+      if (acces) acces.textContent = '🗑️ Corbeille (' + nombre + ')';
+      var vider = document.querySelector('[data-kn-vider]');
+      if (vider) vider.disabled = T.knSErr || T.knVidage || !nombre || Object.keys(T.knTri || {}).length > 0;
+    }
+    async function viderCorbeille() {
+      if (T.knSErr || T.knVidage || Object.keys(T.knTri || {}).length) return;
+      T.knVidage = true;
+      majCorbeille();
+      var resultat = '';
+      try {
+        var serveur = await api({ a: 'coach_kn_get' });
+        var ids = Object.keys(serveur.d || {}).filter(function (id) { return serveur.d[id]?.st === 's'; });
+        if (!ids.length) {
+          T.knS = serveur.d || {};
+          resultat = 'La corbeille est vide.';
+          return;
+        }
+        if (!document.querySelector('[data-kn-vider]') || !window.confirm('Vider la corbeille et supprimer définitivement ses ' + ids.length + ' fiche(s), toutes rubriques confondues ?')) return;
+        var supprimees = 0;
+        for (var id of ids) {
+          msg('Suppression en cours… ' + supprimees + ' / ' + ids.length);
+          try { await supprimerEnregistre(id); supprimees++; }
+          catch (e) { /* Une fiche non confirmée pourra être reprise. */ }
+        }
+        var nonConfirmees = ids.length - supprimees;
+        resultat = nonConfirmees
+          ? supprimees + ' fiche(s) supprimée(s). Suppression non confirmée pour ' + nonConfirmees + ' fiche(s). Actualise avant de réessayer.'
+          : 'Corbeille vidée · ' + supprimees + ' fiche(s) supprimée(s).';
+      } catch (e) {
+        resultat = 'Impossible de vérifier le contenu de la corbeille. Réessaie.';
+      } finally {
+        T.knVidage = false;
+        if (resultat && document.getElementById('kn-f')) {
+          T.kn = T.kn.filter(function (fiche) { return Sx(fiche.id).st !== 'd'; });
+          dessiner();
+          msg(resultat);
+        } else if (document.getElementById('kn-f')) majCorbeille();
+      }
+    }
     window.nkNote = function (id, v) {
-      if (T.knSErr) return;
+      if (T.knSErr || T.knVidage || T.knTri?.[id]) return;
       var e = T.knS[id] = T.knS[id] || {};
       e.n = v;
       T.knTm = T.knTm || {};
@@ -478,7 +527,10 @@
       '<p class="lib">' + T.kn.length + ' contenus, dont ' + nv + ' validé(s) (✅ Garder) et envoyé(s) aux clients. Tout le reste n’est envoyé à personne. Ton tri et tes modifications sont enregistrés sur le serveur : tu les retrouves sur tous tes appareils.</p>' +
       '<p class="lib" id="kn-cpt" style="font-weight:700"></p>' +
       '<select id="kn-f" class="ph-sel" style="margin:6px 0">' + '<option value="">Toutes les rubriques (' + T.kn.length + ')</option>' + Object.keys(rub).sort().map(function (r) { return '<option value="' + esc(r) + '"' + (f === r ? ' selected' : '') + '>' + esc(r) + ' (' + rub[r] + ')</option>'; }).join('') + '</select>' +
-      '<select class="ph-sel" style="margin:6px 0" onchange="window.nkFiltre(this.value)">' + [['', 'Fiches actives'], ['-', 'Pas encore triés'], ['g', 'À garder'], ['m', 'À modifier / modifiés'], ['s', 'Supprimées']].map(function (o) { return '<option value="' + o[0] + '"' + (fs === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select>' +
+      '<select class="ph-sel" style="margin:6px 0" onchange="window.nkFiltre(this.value)">' + [['', 'Fiches actives'], ['-', 'Pas encore triés'], ['g', 'À garder'], ['m', 'À modifier / modifiés'], ['s', 'Corbeille']].map(function (o) { return '<option value="' + o[0] + '"' + (fs === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select>' +
+      '<div style="display:flex;flex-wrap:wrap;gap:8px;margin:6px 0">' +
+      '<button type="button" class="s" data-kn-corbeille aria-pressed="' + (fs === 's') + '" style="min-height:44px">🗑️ Corbeille</button>' +
+      (fs === 's' ? '<button type="button" class="s" data-kn-vider style="min-height:44px;border-color:#e5484d">Vider la corbeille</button>' : '') + '</div>' +
       '<button class="p" style="width:100%;margin:6px 0 4px" onclick="window.nkCopier()">📋 Copier mon tri</button><p class="lib" id="kn-m" style="margin:0 0 10px"></p>';
     T.kn.filter(function (x) { var s = Sx(x.id).st || ''; return (!f || x.r === f) && dansFiltre(s, fs); }).forEach(function (b) {
       var x = eff(b), q = Sx(b.id), ouvert = T.knO === b.id, edition = T.knE === b.id, corps;
@@ -511,6 +563,11 @@
     });
     setTimeout(function () {
       majCompteur();
+      majCorbeille();
+      var acces = document.querySelector('[data-kn-corbeille]');
+      var vider = document.querySelector('[data-kn-vider]');
+      if (acces) acces.onclick = function () { T.knf = ''; window.nkFiltre('s'); };
+      if (vider) vider.onclick = viderCorbeille;
       document.querySelectorAll('[data-kn-def]').forEach(function (b) { b.onclick = function () { supprimerFiche(b); }; });
     }, 0);
     setTimeout(function () { Array.prototype.forEach.call(document.querySelectorAll('details[data-kid][open]'), function (d) { window.nkImgShow(d.dataset.kid, d); }); }, 0);
