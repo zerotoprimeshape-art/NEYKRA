@@ -17,7 +17,6 @@
     '.rp-sync-valide{display:inline-block;margin-left:6px;color:var(--acc2);animation:rp-sync-apparition .18s ease-out}' +
     '@keyframes rp-sync-pulse{50%{opacity:.42;transform:scale(.7)}}@keyframes rp-sync-apparition{from{opacity:0;transform:translateY(3px)}}' +
     '@media(prefers-reduced-motion:reduce){.rp-sync-point,.rp-sync-valide{animation:none}}' +
-    '.rp-raccourcis{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}.rp-raccourcis button{min-height:44px}' +
     '.rp-attente-actions{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}' +
     '.rp-ajout{display:block;width:100%;min-height:48px;margin-top:8px;background:none;border:1px dashed var(--line);border-radius:12px;color:var(--acc2);font:700 15px var(--font)}' +
     '.rp-fond{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:20;display:flex;align-items:flex-end}' +
@@ -96,9 +95,7 @@
     if (!lecture && s.libre >= 0) {
       var ajoutBloque = R.occupe && !R.file.length ? ' disabled' : '';
       var cible = ' data-m="' + s.m + '" data-n="' + s.libre + '"';
-      h += '<button class="rp-ajout"' + cible + ajoutBloque + '>+ Ajouter un aliment</button>' +
-        '<div class="rp-raccourcis"><button class="s" data-raccourci="recents"' + cible + ajoutBloque + '>Récents</button>' +
-        '<button class="s" data-raccourci="favoris"' + cible + ajoutBloque + '>🔖 Favoris</button></div>';
+      h += '<button class="rp-ajout"' + cible + ajoutBloque + '>+ Ajouter un aliment</button>';
     }
     return h + '</div>';
   }
@@ -211,7 +208,7 @@
         if (it) dessiner(v, esc, api);
         else {
           R.edit.dialogue = true;
-          ouvrirSaisieRepas(v, esc, api, b.dataset.raccourci || 'tous');
+          ouvrirSaisieRepas(v, esc, api);
         }
       };
     });
@@ -269,11 +266,11 @@
 
   var ERREURS = { SEMAINE: 'La semaine a changé : recharge de l’écran.', PAUSE: 'Semaine clôturée : saisie impossible.', PROTEGE: 'Ce repas contient une cellule protégée.', QUANTITE: 'Quantité invalide.', ALIMENT: 'Aliment introuvable : choisis-le dans la liste.', RECETTE: 'Recette introuvable.', VIDE: 'Cette recette ne contient aucun aliment.' };
 
-  function ouvrirSaisieRepas(v, esc, api, accueil) {
+  function ouvrirSaisieRepas(v, esc, api) {
     var edit = R.edit;
     if (!edit || !window.NK_ALIMENTS) return;
-    window.NK_ALIMENTS.ouvrir({ api: api, accueil: accueil, historiqueApresSaisie: true, saisieRepas: {
-      label: edit.label,
+    window.NK_ALIMENTS.ouvrir({ api: api, historiqueApresSaisie: true, saisieRepas: {
+      label: edit.label.replace(/^Ptit déj(?= —)/i, 'Petit-déj'),
       annuler: function () {
         if (R.edit !== edit) return;
         R.edit = null;
@@ -290,7 +287,13 @@
   function ouvrirAliments(v, esc, api, accueil) {
     var edit = R.edit;
     if (!edit || !window.NK_ALIMENTS) return;
-    window.NK_ALIMENTS.ouvrir({ api: api, accueil: accueil, historiqueApresSaisie: true, choisir: function (nom, terme) {
+    var fond = v.querySelector('[data-fond]');
+    fond.style.display = 'none';
+    window.NK_ALIMENTS.ouvrir({ api: api, accueil: accueil, historiqueApresSaisie: true, annuler: function () {
+      if (R.edit !== edit) return;
+      R.edit = null;
+      relire(v, esc, api);
+    }, choisir: function (nom, terme) {
       if (R.edit !== edit) return;
       edit.aliment = nom;
       edit.recherche = terme;
@@ -371,7 +374,7 @@
       R.occupe = true;
       R.edit = suite ? { j: e.j, m: e.m, n: e.n, label: e.label, dialogue: true, existe: false, aliment: '', q: '', note: '' } : null;
       relire(v, esc, api);
-      if (suite && actif()) ouvrirSaisieRepas(v, esc, api, 'tous');
+      if (suite && actif()) ouvrirSaisieRepas(v, esc, api);
       viderFile(v, esc, api);
       return;
     }
