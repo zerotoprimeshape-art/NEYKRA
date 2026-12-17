@@ -100,7 +100,15 @@
     return groupeHormonal(c) || /peptides?|injection|st[ée]ro[ïi]des?/i.test(c.g || '');
   }
 
+  function groupeTraitements(c) {
+    return /^traitements?\s+d[ée]clar[ée]s?$/i.test(String(c.g || '').trim());
+  }
+
   function champVisible(c, j, d) {
+    if (c.y === 'bool' && groupeTraitements(c)) {
+      var traitement = titre(c);
+      return !!traitement && !/^(?:m[ée]dicament\s*\d*|[—–-]+)$/i.test(traitement);
+    }
     if (c.y === 'time' && groupeHormonal(c)) {
       var horaires = d.champs.filter(function (x) { return x.g === c.g && x.y === 'time'; });
       var prises = d.champs.filter(function (x) {
@@ -144,7 +152,9 @@
           esc(nom + ' · ' + nomPrise) + '"' + (d.v[j][o.k] === true ? ' checked' : '') + '>' + nomPrise + '</label>';
       }).join('') + '</div>';
     } else if (c.y === 'bool') {
-      var suite = groupeMolecules(c) ? [] : d.champs.map(function (x, k) { return { x: x, k: k }; }).filter(function (o) { return o.x.s === c.c; });
+      var suite = groupeMolecules(c) || groupeTraitements(c) ? [] : d.champs.map(function (x, k) {
+        return { x: x, k: k };
+      }).filter(function (o) { return o.x.s === c.c; });
       h += '<input type="checkbox"' + attr + (raw === true ? ' checked' : '') + '>';
       if (suite.length) h += '<div style="grid-column:1/-1;display:flex;flex-wrap:wrap;gap:10px">' + suite.map(function (o) {
         return '<input type="checkbox" style="width:30px;height:30px" aria-label="' + esc(nom) + '" data-c="' + o.x.c + '"' + (d.v[j][o.k] === true ? ' checked' : '') + '>';
