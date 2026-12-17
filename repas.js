@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   var CLE = 'nk_repas', CLE_J = 'nk_repas_jour';
-  var R = { data: null, jour: null, charge: false, edit: null, occupe: false, recettes: [], conf: null, envoi: null, brouillon: null, version: 0 };
+  var R = { data: null, jour: null, charge: false, edit: null, occupe: false, recettes: [], conf: null, file: [], recherches: new Set(), confirme: null, version: 0 };
   try { R.recettes = JSON.parse(localStorage.getItem('nk_recettes') || '[]') || []; } catch (e) {}
   try { R.data = JSON.parse(localStorage.getItem(CLE) || 'null'); } catch (e) {}
 
@@ -13,6 +13,12 @@
     '.rp-conf{margin:10px 0;padding:12px;background:var(--card2);border:1px solid var(--acc);border-radius:12px;line-height:1.4}' +
     '.rp-jours{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:4px;margin:12px 0}.rp-jours button.s{min-height:44px;min-width:0;padding:0 1px;overflow:hidden;white-space:nowrap;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;font-size:clamp(9px,2.7vw,12px)!important;font-weight:700;letter-spacing:0}' +
     '.rp-ligne{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;box-sizing:border-box;min-height:52px;padding:10px 0;background:none;border:0;border-bottom:1px solid var(--line);color:var(--txt);text-align:left;font:600 16px var(--font)}' +
+    '.rp-sync-ligne{display:inline-flex;align-items:center;gap:7px}.rp-sync-point{width:7px;height:7px;border-radius:50%;background:var(--acc2);animation:rp-sync-pulse .58s ease-in-out 2}' +
+    '.rp-sync-valide{display:inline-block;margin-left:6px;color:var(--acc2);animation:rp-sync-apparition .18s ease-out}' +
+    '@keyframes rp-sync-pulse{50%{opacity:.42;transform:scale(.7)}}@keyframes rp-sync-apparition{from{opacity:0;transform:translateY(3px)}}' +
+    '@media(prefers-reduced-motion:reduce){.rp-sync-point,.rp-sync-valide{animation:none}}' +
+    '.rp-raccourcis{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}.rp-raccourcis button{min-height:44px}' +
+    '.rp-attente-actions{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}' +
     '.rp-ajout{display:block;width:100%;min-height:48px;margin-top:8px;background:none;border:1px dashed var(--line);border-radius:12px;color:var(--acc2);font:700 15px var(--font)}' +
     '.rp-fond{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:20;display:flex;align-items:flex-end}' +
     '.rp-feuille{box-sizing:border-box;width:100%;max-height:90vh;overflow:auto;background:var(--card);border-radius:18px 18px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom))}' +
@@ -50,7 +56,7 @@
     return '#90AED6';
   }
   function carte(esc, s, lecture) {
-    var envoi = !lecture && R.envoi && R.envoi.edit.j === R.jour && R.envoi.edit.m === s.m ? R.envoi : null;
+    var envois = lecture ? [] : R.file.filter(function (p) { return p.edit.j === R.jour && p.edit.m === s.m; });
     var bloque = R.occupe ? ' disabled' : '';
     var vide = !s.items.length && !s.recette;
     var h = '<div class="card"' + (lecture ? '' : ' style="border:2px solid ' + couleurRepas(s) + '"') + '><div class="rp-tete"><div><h1>' + esc(s.label || 'Repas') + '</h1>';
@@ -61,23 +67,39 @@
         '<div class="rp-act"><button class="s" data-conf="non">Annuler</button><button class="p" data-conf="oui"' + (R.occupe ? ' disabled' : '') + '>' + (R.conf.k === 'vider' ? 'Effacer' : 'Remplacer') + '</button></div></div>';
     }
     if (!lecture && R.recettes.length) {
+      var favoris = new Set(window.NK_RCP?.favoris?.() || []);
+      var favorisRepas = R.recettes.filter(function (n) { return favoris.has(n); });
+      var autres = R.recettes.filter(function (n) { return !favoris.has(n); });
+      function options(noms, favori) { return noms.map(function (n) { return '<option value="' + esc(n) + '">' + (favori ? '🔖 ' : '') + esc(n) + '</option>'; }).join(''); }
       h += '<label class="log-choix" style="margin:8px 0"><span>Recette</span><select data-rec="' + s.m + '"' + bloque + '><option value="">Insérer une recette…</option>' +
-        R.recettes.map(function (n) { return '<option value="' + esc(n) + '">' + esc(n) + '</option>'; }).join('') + '</select></label>';
+        (favorisRepas.length ? '<optgroup label="Favoris">' + options(favorisRepas, true) + '</optgroup>' : '') +
+        (autres.length && favorisRepas.length ? '<optgroup label="Autres recettes">' + options(autres) + '</optgroup>' : options(autres)) + '</select></label>';
     }
     if (window.NK_NUTRITION) h += window.NK_NUTRITION.macros(esc, s.macros);
     h += s.items.map(function (it) {
       var unite = '';
-      var corps = '<span>' + esc(it.a) + (it.note ? '<br><span class="lib">' + esc(it.note) + '</span>' : '') + '</span>' +
+      var confirme = R.confirme;
+      var coche = !lecture && confirme && confirme.sem === R.data.semaine && confirme.j === R.jour &&
+        confirme.m === s.m && confirme.n === it.n ? '<span id="rp-sync-valide" class="rp-sync-valide" role="img" aria-label="Enregistré">✓</span>' : '';
+      var corps = '<span>' + esc(it.a) + coche + (it.note ? '<br><span class="lib">' + esc(it.note) + '</span>' : '') + '</span>' +
         '<span style="text-align:right;max-width:52%">' + esc(it.qa || it.q) + unite + window.NK_NUTRITION.aliment(esc,it) + '</span>';
       return lecture ? '<div class="rp-ligne">' + corps + '</div>' : '<button class="rp-ligne" data-m="' + s.m + '" data-n="' + it.n + '"' + bloque + '>' + corps + '</button>';
     }).join('');
 
-    if (envoi) h += '<div class="rp-ligne" role="status"><span>' + esc(envoi.edit.aliment) +
-      '<br><span class="lib">Enregistrement…</span></span><span>' + esc(envoi.edit.q) + '</span></div>';
-    if (!lecture && R.brouillon && R.brouillon.sem === R.data.semaine && R.brouillon.j === R.jour && R.brouillon.m === s.m) {
-      h += '<button class="s" data-reprendre' + bloque + '>Reprendre la saisie</button>';
+    envois.forEach(function (envoi) {
+      var statut = envoi.etat === 'erreur' ? envoi.message : envoi.etat === 'envoi' ? 'Enregistrement…' : 'En attente d’envoi';
+      h += '<div class="rp-ligne"><span>' + esc(envoi.edit.aliment) + '<br><span class="lib rp-sync-ligne" role="status">' +
+        (envoi.etat === 'envoi' ? '<span class="rp-sync-point" aria-hidden="true"></span>' : '') + esc(statut) + '</span>' +
+        (envoi.etat === 'erreur' ? '<span class="rp-attente-actions"><button class="s" data-file="reessayer">Réessayer</button>' +
+          '<button class="s" data-file="retirer">Retirer de la file</button></span>' : '') + '</span><span>' + esc(envoi.edit.q) + '</span></div>';
+    });
+    if (!lecture && s.libre >= 0) {
+      var ajoutBloque = R.occupe && !R.file.length ? ' disabled' : '';
+      var cible = ' data-m="' + s.m + '" data-n="' + s.libre + '"';
+      h += '<button class="rp-ajout"' + cible + ajoutBloque + '>+ Ajouter un aliment</button>' +
+        '<div class="rp-raccourcis"><button class="s" data-raccourci="recents"' + cible + ajoutBloque + '>Récents</button>' +
+        '<button class="s" data-raccourci="favoris"' + cible + ajoutBloque + '>🔖 Favoris</button></div>';
     }
-    if (!lecture && s.libre >= 0) h += '<button class="rp-ajout" data-m="' + s.m + '" data-n="' + s.libre + '"' + bloque + '>+ Ajouter un aliment</button>';
     return h + '</div>';
   }
 
@@ -100,8 +122,9 @@
 
     h += '<div class="lib">Quantité (g / ml)</div><input id="rp-qte" type="number" inputmode="decimal" min="1" step="any" placeholder="Ex. 150" value="' + esc(e.q) + '">';
     h += '<div class="lib">Note</div><input id="rp-note" type="text" maxlength="80" placeholder="Ex. cuit, marque…" value="' + esc(e.note) + '">';
-    h += '<div class="rp-act"><button class="s" id="rp-annuler">Annuler</button><button class="p" id="rp-ok"' + (R.occupe ? ' disabled' : '') + '>Enregistrer</button></div>';
-    if (!e.existe) h += '<button class="s" id="rp-suite" style="width:100%;margin-top:8px"' + (R.occupe ? ' disabled' : '') + '>Enregistrer et ajouter un autre</button>';
+    var bloque = R.occupe && (e.existe || !R.file.length) ? ' disabled' : '';
+    h += '<div class="rp-act"><button class="s" id="rp-annuler">Annuler</button><button class="p" id="rp-ok"' + bloque + '>Enregistrer</button></div>';
+    if (!e.existe) h += '<button class="s" id="rp-suite" style="width:100%;margin-top:8px"' + bloque + '>Enregistrer et ajouter un autre</button>';
     if (e.existe && e.aliment) h += '<button class="s" id="rp-subst" style="width:100%;margin-top:8px">Substituer par un équivalent</button>';
     if (e.existe) h += '<button class="s" id="rp-suppr" style="width:100%;margin-top:8px"' + (R.occupe ? ' disabled' : '') + '>Supprimer cet aliment</button>';
     return h + '</div></div>';
@@ -145,26 +168,23 @@
   function relire(v, esc, api) { if (actif()) dessiner(document.querySelector('#vue'), esc, api); }
 
   function lier(v, esc, api) {
-    var reprendre = v.querySelector('[data-reprendre]');
-    if (reprendre) reprendre.onclick = function () {
-      var draft = R.brouillon;
-      if (!draft || draft.sem !== R.data.semaine || R.occupe) return;
-      var sec = R.data.jours[draft.j].sections[draft.m];
-      var cellule = sec.items.find(function (it) { return it.n === draft.n; });
-      if (cellule && cellule.a === draft.aliment && Number(cellule.q) === Number(draft.q)) {
-        R.brouillon = null;
-        toast('Aliment déjà présent.');
-        dessiner(v, esc, api);
-        return;
-      }
-      if (cellule) {
-        if (sec.libre < 0) { toast('Plus de place dans ce repas.'); return; }
-        draft.n = sec.libre;
-      }
-      R.edit = draft;
-      R.brouillon = null;
-      dessiner(v, esc, api);
-    };
+    v.querySelectorAll('[data-file]').forEach(function (b) {
+      b.onclick = function () {
+        var p = R.file[0];
+        if (!p || p.etat !== 'erreur') return;
+        if (b.dataset.file === 'retirer') {
+          R.file.shift();
+          R.occupe = !!R.file.length;
+          if (R.file.length) R.file[0].verifier = true;
+          else charger(esc, api, true);
+        } else {
+          p.etat = 'attente';
+          p.verifier = true;
+        }
+        viderFile(v, esc, api);
+        if (!R.edit) relire(v, esc, api);
+      };
+    });
     var validation = v.querySelector('#rp-validation');
     if (validation) validation.onchange = function () {
       var j = R.jour, sem = R.data.semaine;
@@ -189,6 +209,7 @@
         s.items.forEach(function (x) { if (x.n === n) it = x; });
         R.edit = { j: R.jour, m: s.m, n: n, label: s.label + ' — ' + maj(String(j.nom).split(' ')[0]), existe: !!it, aliment: it ? it.a : '', q: it ? String(it.q == null ? '' : it.q) : '', note: it ? it.note || '' : '' };
         dessiner(v, esc, api);
+        if (b.dataset.raccourci) ouvrirAliments(v, esc, api, b.dataset.raccourci);
       };
     });
     v.querySelectorAll('[data-c]').forEach(function (b) {
@@ -197,7 +218,7 @@
           .catch(function (e) { toast(e && e.err === 'PAUSE' ? 'Semaine clôturée : choix impossible.' : e && e.err === 'ARCHIVE' ? 'Semaine déjà clôturée.' : 'Enregistrement impossible. Vérifie ta connexion.'); charger(esc, api, true); });
       };
     });
-    var btnRc = v.querySelector('#rp-rec'); if (btnRc) btnRc.onclick = function () { if (window.NK_RCP) window.NK_RCP.ouvrir({ api: api, toast: toast, maj: function () { chargerRecettes(api, esc); } }); };
+    var btnRc = v.querySelector('#rp-rec'); if (btnRc) btnRc.onclick = function () { if (window.NK_RCP) window.NK_RCP.ouvrir({ api: api, toast: toast, maj: function () { relire(v, esc, api); chargerRecettes(api, esc); } }); };
     var btnCo = v.querySelector('#rp-cour'); if (btnCo) btnCo.onclick = function () { if (window.NK_EQ) window.NK_EQ.courses(api); };
     var bph = v.querySelector('#rp-ph'), fph = v.querySelector('#rp-phf');
     if (bph && fph) { bph.onclick = function () { fph.value = ''; fph.click(); }; fph.onchange = function () { var f = fph.files && fph.files[0]; if (f) phOuvre(f, esc, api); }; }
@@ -217,16 +238,7 @@
       };
     });
     if (!R.edit) return;
-    v.querySelector('#rp-q').onclick = function () {
-      window.NK_ALIMENTS.ouvrir({ api: api, historiqueApresSaisie: true, choisir: function (nom, terme) {
-        R.edit.aliment = nom;
-        R.edit.recherche = terme;
-        R.edit.q = v.querySelector('#rp-qte').value;
-        R.edit.note = v.querySelector('#rp-note').value;
-        dessiner(v, esc, api);
-        v.querySelector('#rp-qte').focus();
-      } });
-    };
+    v.querySelector('#rp-q').onclick = function () { ouvrirAliments(v, esc, api, 'recents'); };
     v.querySelector('#rp-annuler').onclick = function () { R.edit = null; dessiner(v, esc, api); };
     v.querySelector('[data-fond]').onclick = function (ev) { if (ev.target === ev.currentTarget) { R.edit = null; dessiner(v, esc, api); } };
     v.querySelector('#rp-ok').onclick = function () {
@@ -254,51 +266,118 @@
 
   var ERREURS = { SEMAINE: 'La semaine a changé : recharge de l’écran.', PAUSE: 'Semaine clôturée : saisie impossible.', PROTEGE: 'Ce repas contient une cellule protégée.', QUANTITE: 'Quantité invalide.', ALIMENT: 'Aliment introuvable : choisis-le dans la liste.', RECETTE: 'Recette introuvable.', VIDE: 'Cette recette ne contient aucun aliment.' };
 
+  function ouvrirAliments(v, esc, api, accueil) {
+    var edit = R.edit;
+    if (!edit || !window.NK_ALIMENTS) return;
+    window.NK_ALIMENTS.ouvrir({ api: api, accueil: accueil, historiqueApresSaisie: true, choisir: function (nom, terme) {
+      if (R.edit !== edit) return;
+      edit.aliment = nom;
+      edit.recherche = terme;
+      edit.q = v.querySelector('#rp-qte').value;
+      edit.note = v.querySelector('#rp-note').value;
+      dessiner(v, esc, api);
+      v.querySelector('#rp-qte').focus();
+    } });
+  }
+
+  function afficherConfirmation(e, sem) {
+    var confirmation = { sem: sem, j: e.j, m: e.m, n: e.n };
+    R.confirme = confirmation;
+    setTimeout(function () {
+      if (R.confirme !== confirmation) return;
+      R.confirme = null;
+      var coche = document.getElementById('rp-sync-valide');
+      if (coche) coche.remove();
+    }, 1400);
+  }
+
+  function viderFile(v, esc, api) {
+    var p = R.file[0];
+    if (!p) {
+      R.recherches.forEach(function (q) { api({ a: 'aliments_perso', operation: 'recherche', q: q }).catch(function () {}); });
+      R.recherches.clear();
+      return;
+    }
+    if (p.etat !== 'attente') return;
+    var e = p.edit;
+    p.etat = 'envoi';
+    R.occupe = true;
+    R.version++;
+    if (!R.edit) relire(v, esc, api);
+
+    function confirmer(jour) {
+      R.version++;
+      R.data.jours[e.j] = jour;
+      sauve();
+      window.NK_ALIMENTS?.memoriserUtilise?.(api, e.aliment, e.recherche);
+      if (e.recherche) R.recherches.add(e.recherche);
+      R.file.shift();
+      R.occupe = !!R.file.length;
+      afficherConfirmation(e, p.sem);
+      viderFile(v, esc, api);
+      if (!R.edit) relire(v, esc, api);
+    }
+
+    (p.verifier ? api({ a: 'repas' }) : Promise.resolve(R.data)).then(function (donnees) {
+      if (donnees.semaine !== p.sem || R.data.semaine !== p.sem) throw { err: 'SEMAINE' };
+      var jour = donnees.jours[e.j], sec = jour && jour.sections[e.m];
+      if (!sec) throw { err: 'SEMAINE' };
+      var present = p.verifier && p.n != null && sec.items.find(function (it) {
+        return it.n === p.n && it.a === e.aliment && Number(it.q) === Number(e.q) && String(it.note || '') === e.note;
+      });
+      if (present) { e.n = present.n; confirmer(jour); return; }
+      if (sec.libre < 0) throw { err: 'PLEIN' };
+      p.n = e.n = sec.libre;
+      return api({ a: 'repas_ecrire', sem: p.sem, j: e.j, m: e.m, n: e.n, aliment: e.aliment, q: Number(e.q), note: e.note })
+        .then(function (r) { confirmer(r.jour); });
+    }).catch(function (er) {
+      R.version++;
+      p.etat = 'erreur';
+      p.message = er?.err === 'PLEIN' ? 'Repas plein' : (ERREURS[er?.err] || 'Envoi à vérifier');
+      toast(p.message);
+      if (!R.edit) relire(v, esc, api);
+    });
+  }
+
   function envoyer(v, esc, api, aliment, qte, note, suite) {
     var e = R.edit;
-    if (!e || R.occupe) return;
-    var ajout = !e.existe && !!aliment, sem = R.data.semaine;
-    var draft = Object.assign({}, e, { aliment: aliment, q: String(qte), note: note, sem: sem });
+    if (!e) return;
+    var sem = R.data.semaine;
+    if (!e.existe && aliment) {
+      if (R.occupe && !R.file.length) return;
+      var draft = Object.assign({}, e, { aliment: aliment, q: String(qte), note: note });
+      R.file.push({ edit: draft, sem: sem, etat: 'attente' });
+      R.occupe = true;
+      R.edit = suite ? { j: e.j, m: e.m, n: e.n, label: e.label, existe: false, aliment: '', q: '', note: '' } : null;
+      relire(v, esc, api);
+      if (suite && actif()) ouvrirAliments(v, esc, api, 'recents');
+      viderFile(v, esc, api);
+      return;
+    }
+
+    if (R.occupe) return;
     R.version++;
     R.occupe = true;
-    if (ajout) {
-      R.envoi = { edit: draft };
-      R.edit = null;
-    }
+    e.aliment = aliment || e.aliment;
+    if (aliment) { e.q = String(qte); e.note = note; }
     relire(v, esc, api);
     api({ a: 'repas_ecrire', sem: sem, j: e.j, m: e.m, n: e.n, aliment: aliment, q: qte, note: note }).then(function (r) {
       R.version++;
       R.occupe = false;
-      R.envoi = null;
       if (R.data.semaine !== sem) { relire(v, esc, api); return; }
       R.data.jours[e.j] = r.jour;
       sauve();
-      if (aliment && draft.recherche) {
-        api({ a: 'aliments_perso', operation: 'recherche', q: draft.recherche }).catch(function () {});
-      }
-      R.edit = null;
-      var sec = r.jour.sections[e.m];
-      if (suite && sec && sec.libre >= 0 && actif() && R.jour === e.j && !R.moyenne) {
-        R.edit = { j: e.j, m: e.m, n: sec.libre, label: e.label, existe: false, aliment: '', q: '', note: '' };
-        toast('Aliment enregistré · ajoute le suivant');
-      } else toast(aliment ? 'Aliment enregistré' : 'Aliment supprimé');
+      if (aliment && e.recherche) api({ a: 'aliments_perso', operation: 'recherche', q: e.recherche }).catch(function () {});
+      if (R.edit === e) R.edit = null;
+      toast(aliment ? 'Aliment enregistré' : 'Aliment supprimé');
       relire(v, esc, api);
     }).catch(function (er) {
       R.version++;
       R.occupe = false;
-      R.envoi = null;
       var code = er && er.err;
-      toast(ERREURS[code] || 'Enregistrement à vérifier. Ta saisie a été conservée.');
-      if (code === 'SEMAINE' || code === 'PAUSE') {
-        R.edit = null;
-        charger(esc, api, true);
-      } else {
-        if (ajout && R.data.semaine === sem) {
-          if (actif() && R.jour === e.j && !R.moyenne) R.edit = draft;
-          else R.brouillon = draft;
-        }
-        relire(v, esc, api);
-      }
+      toast(ERREURS[code] || 'Enregistrement impossible. Réessaie.');
+      if (code === 'SEMAINE' || code === 'PAUSE') { R.edit = null; charger(esc, api, true); }
+      else relire(v, esc, api);
     });
   }
 
@@ -324,7 +403,6 @@
       R.charge = false;
       if (R.occupe || version !== R.version || (R.edit && !force)) return;
       var avant = JSON.stringify(R.data);
-      if (R.data && R.data.semaine !== j.semaine) R.brouillon = null;
       R.data = j; sauve();
       if (JSON.stringify(j) !== avant) relire(null, esc, api);
     }).catch(function () { R.charge = false; if (!R.data && actif()) relire(null, esc, api); });
@@ -502,7 +580,7 @@
     R.charge = true; R.conf = null;
     if (entree) {
       R.moyenne = false;
-      R.data = entree.donnees;
+      if (!R.file.length) R.data = entree.donnees;
       R.jour = entree.j;
     }
     dessiner(v, esc, api);
