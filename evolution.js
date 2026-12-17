@@ -118,12 +118,15 @@
     (d.seances || []).forEach(function (sc) { (sc.exos || []).forEach(function (ex) { obtenir(api, sc.i, ex.e, ex.nom); }); });
   }
 
-  function dessiner(v, api, esc) {
+  function dessiner(v, api, esc, lireSeancesLogbook) {
     var d = E.data;
     if (!d) { v.innerHTML = '<h1>Évolution</h1><div class="vide">Chargement…</div>'; return; }
     if (!d.ok) { v.innerHTML = '<h1>Évolution</h1><div class="vide">Évolution indisponible pour le moment.</div>'; return; }
     var S = d.seances || [];
     if (!S.length) { v.innerHTML = '<h1>Évolution</h1><div class="vide">Aucune séance dans ton programme.</div>'; return; }
+    var titresLogbook = new Map((lireSeancesLogbook?.() || []).map(function (seance) {
+      return [String(seance.i), String(seance.titre || '').trim()];
+    }));
     var ids = S.map(function (x) { return x.i; });
     if (ids.indexOf(E.s) < 0) {
       var ls = null; try { ls = JSON.parse(localStorage.getItem('nk_s')); } catch (e) {}
@@ -131,28 +134,31 @@
     }
     var sc = S.filter(function (x) { return x.i === E.s; })[0];
     var h = '<h1>Évolution</h1><div class="lib" style="margin:-4px 0 6px">Choisis une séance pour voir l’évolution de tes charges, répétitions et tonnage.</div>' +
-      '<select class="ev-sel" id="ev-s">' + S.map(function (x) { return '<option value="' + x.i + '"' + (x.i === E.s ? ' selected' : '') + '>' + esc(x.titre || ('Séance ' + (x.i + 1))) + '</option>'; }).join('') + '</select>';
+      '<select class="ev-sel" id="ev-s">' + S.map(function (x) {
+        var titre = titresLogbook.get(String(x.i)) || x.titre || ('Séance ' + (Number(x.i) + 1));
+        return '<option value="' + x.i + '"' + (x.i === E.s ? ' selected' : '') + '>' + esc(titre) + '</option>';
+      }).join('') + '</select>';
     h += total(esc, sc) + sc.exos.map(function (ex, i) { return exo(esc, ex, i); }).join('');
     v.innerHTML = h;
     v.querySelector('#ev-s').onchange = function () {
       E.s = +this.value; try { localStorage.setItem(CLE_S, JSON.stringify(E.s)); } catch (e) {}
-      dessiner(v, api, esc);
+      dessiner(v, api, esc, lireSeancesLogbook);
     };
     chargerImages(v, api, E.s, sc);
     setTimeout(function () { precharger(api, d); }, 1500);
   }
 
-  window.rendreEvolution = function (v, api, esc) {
-    dessiner(v, api, esc);
+  window.rendreEvolution = function (v, api, esc, lireSeancesLogbook) {
+    dessiner(v, api, esc, lireSeancesLogbook);
     api({ a: 'evolution' }).then(function (j) {
       var avant = JSON.stringify(E.data);
       E.data = j;
       try { localStorage.setItem(CLE, JSON.stringify(j)); } catch (e) {}
       var b = document.querySelector('#tabs button.on');
-      if (JSON.stringify(j) !== avant && b && b.dataset.t === 'evolution') dessiner(document.querySelector('#vue'), api, esc);
+      if (JSON.stringify(j) !== avant && b && b.dataset.t === 'evolution') dessiner(document.querySelector('#vue'), api, esc, lireSeancesLogbook);
     }).catch(function () {
       var b = document.querySelector('#tabs button.on');
-      if (!E.data && b && b.dataset.t === 'evolution') { E.data = { ok: false }; dessiner(document.querySelector('#vue'), api, esc); }
+      if (!E.data && b && b.dataset.t === 'evolution') { E.data = { ok: false }; dessiner(document.querySelector('#vue'), api, esc, lireSeancesLogbook); }
     });
   };
 })();
