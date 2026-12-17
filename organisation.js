@@ -16,11 +16,22 @@
   };
   const sections = {
     general:['notes','todos','achats'],
-    competition:['prepa','sac','inscriptions','depenses','echeances','notes_competition']
+    competition:['prepa','sac','inscriptions','depenses','echeances','notes_competition'],
+    deplacements:['prepa','sac','inscriptions','depenses','echeances','notes_competition']
   };
   const emojis = {todos:'✅',taches:'✅',notes:'📝',achats:'🛒',prepa:'🎯',sac:'🎒',inscriptions:'📋',depenses:'💶',echeances:'⏰',notes_competition:'🗒️'};
   const couleurs = {todos:'#4ade80',taches:'#4ade80',notes:'#facc15',achats:'#fb923c',prepa:'#38bdf8',sac:'#a78bfa',inscriptions:'#f472b6',depenses:'#2dd4bf',echeances:'#f87171',notes_competition:'#e879f9'};
   const court = {notes:'Notes',todos:'To-do list',achats:'Achats',prepa:'Préparation',sac:'À emporter',inscriptions:'Inscriptions',depenses:'Dépenses',echeances:'Échéances',notes_competition:'Notes'};
+  const LAB0 = {ins:Object.assign({},rubriques.inscriptions), nc:Object.assign({},rubriques.notes_competition), cIns:court.inscriptions};
+  function appliquerEspace(e) {
+    if (e === 'deplacements') {
+      Object.assign(rubriques.inscriptions,{nom:'Réservations',ajout:'Ajouter une réservation',vide:'Aucune réservation.',champ:'Transport ou hébergement',statut:['À faire','Réservé']});
+      Object.assign(rubriques.notes_competition,{ajout:'Ajouter une note de déplacement',vide:'Aucune note de déplacement.'});
+      court.inscriptions = 'Réservations';
+    } else {
+      Object.assign(rubriques.inscriptions, LAB0.ins); Object.assign(rubriques.notes_competition, LAB0.nc); court.inscriptions = LAB0.cIns;
+    }
+  }
   try { var __st = document.createElement('style'); __st.textContent = String.raw`
 .org-categories{display:grid!important;grid-template-columns:repeat(3,1fr);gap:8px;margin:6px 0 14px}
 .org-categories button{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:60px;padding:8px 4px;border-radius:18px;border:1.5px solid color-mix(in srgb,var(--c) 55%,transparent);background:color-mix(in srgb,var(--c) 8%,#0b0c0d);color:#fff;font-size:13px;font-weight:700;line-height:1.15;text-align:center}
@@ -46,14 +57,32 @@
 .td2-r{padding:4px 8px!important;gap:8px!important;border-radius:10px!important}
 .td2-c{width:20px!important;height:20px!important;min-width:20px!important;min-height:20px!important;border-radius:6px!important;border-width:1.5px!important}
 .td2-c:checked::after{font-size:13px!important}
-.td2-t{font-size:11px!important;line-height:1.25!important;padding:2px 0!important}
+.td2-t{font-size:12.5px!important;line-height:1.25!important;padding:2px 0!important}
 .td2-s{font-size:10px!important;padding:4px 8px!important;min-width:70px!important}
+.org-vues{display:grid!important;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:8px!important;margin:6px 0 10px!important}
+.org-vues button{width:auto!important;flex:none!important;min-width:0;min-height:40px!important;padding:4px 6px!important;border-radius:14px!important;font-size:12.5px!important;line-height:1.1;text-align:center!important;white-space:normal;display:flex;align-items:center;justify-content:center;color:#fff;border:1.5px solid color-mix(in srgb,var(--c) 55%,transparent);background:color-mix(in srgb,var(--c) 8%,#0b0c0d)}
+.org-vues button::before{content:none!important}
+.org-vues [data-espace=general]{--c:#0770F9}.org-vues [data-espace=competition]{--c:#f59e0b}.org-vues [data-espace=deplacements]{--c:#38bdf8}
+.org-vues button[aria-pressed=true]{background:color-mix(in srgb,var(--c) 26%,#0b0c0d);border-color:var(--c);box-shadow:0 0 12px color-mix(in srgb,var(--c) 40%,transparent)}
+.org-categories{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+.org-categories button{font-size:12.5px!important;gap:4px!important;padding:0 3px!important;min-width:0;overflow:hidden}
+.org-categories button b{overflow:hidden;text-overflow:ellipsis}
+.org-categories button span{font-size:14px!important}
 .nt2{padding:12px}.nt2 textarea{display:block;width:100%;box-sizing:border-box;min-height:50vh;background:transparent;border:0;outline:0;resize:none;color:#fff;font:inherit;font-size:16px;line-height:1.5}
 `; document.head.appendChild(__st); } catch (e) {}
   const argent = new Intl.NumberFormat('fr-FR',{style:'currency',currency:'EUR'});
   const euros = n => argent.format(n/100);
   const dateFr = s => new Intl.DateTimeFormat('fr-FR',{dateStyle:'long',timeZone:'UTC'}).format(new Date(s+'T12:00:00Z'));
-  const apiOrg = (api,espace,op,args) => api(Object.assign({a:'organisation',espace,op},args));
+  const DEPT = {prepa:'dep_prepa',sac:'dep_sac',inscriptions:'dep_reservations',depenses:'dep_depenses',echeances:'dep_echeances',notes_competition:'dep_notes'};
+  const DEPR = Object.fromEntries(Object.entries(DEPT).map(([a,b])=>[b,a]));
+  const apiOrg = async (api,espace,op,args) => {
+    if (espace !== 'deplacements') return api(Object.assign({a:'organisation',espace,op},args));
+    const a = Object.assign({}, args); if (a.type) a.type = DEPT[a.type] || a.type;
+    const r = await api(Object.assign({a:'organisation',espace,op},a));
+    if (r && Array.isArray(r.items)) r.items = r.items.map(x=>Object.assign({},x,{type:DEPR[x.type]||x.type}));
+    if (r && r.item) r.item = Object.assign({}, r.item, {type:DEPR[r.item.type]||r.item.type});
+    return r;
+  };
   const messages = {
     CONFLIT:'Cet élément a changé sur un autre appareil. Tes modifications sont toujours dans le formulaire. Ferme-le et actualise la liste pour voir la dernière version.',
     COMPETITION_INACTIVE:'Le coach a désactivé l’espace Compétition.',
@@ -81,9 +110,9 @@
     function dessiner() {
       if(!racine.isConnected)return;
       const r=rubriques[type], liste=filtre();
-      const vues=active ?
+      const vues=true ?
         '<div class="org-vues"><button class="s" type="button" data-espace="general" aria-pressed="'+(espace==='general')+'">🗂️ Mon organisation</button>'+
-        '<button class="s" type="button" data-espace="competition" aria-pressed="'+(espace==='competition')+'">🏆 Compétition</button></div>' : '';
+        (active?'<button class="s" type="button" data-espace="competition" aria-pressed="'+(espace==='competition')+'">🏆 Compétition</button>':'')+'<button class="s" type="button" data-espace="deplacements" aria-pressed="'+(espace==='deplacements')+'">🧳 Mes déplacements</button></div>' : '';
       const categories=sections[espace].map(k=>'<button class="s" type="button" data-categorie="'+k+'" style="--c:'+couleurs[k]+'" aria-pressed="'+(type===k)+'"><span>'+emojis[k]+'</span><b>'+court[k]+'</b></button>').join('');
       racine.innerHTML=vues+'<p class="lib" role="status">'+esc(message || (attente?'Chargement…':''))+'</p>'+
         (chargee ? '<div class="org-categories" aria-label="Rubriques">'+categories+'</div>'+
@@ -92,7 +121,7 @@
         (liste.length ? '<div class="org-liste">'+liste.map(type==='todos'?todoCarte:carte).join('')+'</div>' : '<p class="lib">'+r.vide+'</p>')) : '');
       racine.querySelectorAll('[data-espace]').forEach(b=>b.onclick=()=>{
         if(occupation||b.dataset.espace===espace)return;
-        espace=b.dataset.espace;type=sections[espace][0];items=[];chargee=false;charger();
+        espace=b.dataset.espace;appliquerEspace(espace);type=sections[espace][0];items=[];chargee=false;charger();
       });
       racine.querySelectorAll('[data-categorie]').forEach(b=>b.onclick=()=>{
         if(occupation)return;
@@ -365,7 +394,7 @@ const TO={}, TS={}, IDA={}, nid=()=>Math.random().toString(36).slice(2,10);
       active=resp.active;
     }
     function revenir() {
-      active=false;espace='general';type='todos';items=[];chargee=false;
+      active=false;espace='general';appliquerEspace('general');type='todos';items=[];chargee=false;
       charger(messages.COMPETITION_INACTIVE);
     }
     async function charger(retour) {
