@@ -92,9 +92,21 @@
     return paires;
   }
 
-  function champVisible(c, i, j, d) {
-    if (c.y !== 'bool' || !/peptides?/i.test(c.g || '') || d.v[j][i] === true) return true;
-    if (!/(^|[^0-9])2\s*(?:[x×]|fois(?:\s+par)?)\s*(?:\/\s*)?sem(?:aine)?\b/i.test(titre(c))) return true;
+  function groupeMolecules(c) {
+    return /peptides?|injection|st[ée]ro[ïi]des?/i.test(c.g || '');
+  }
+
+  function champVisible(c, j, d) {
+    if (c.y !== 'bool' || !groupeMolecules(c)) return !c.s;
+    var nom = titre(c);
+    if (!nom || /^(?:(?:st[ée]ro[ïi]de|peptide|prise)\s*\d*|[—–-]+)$/i.test(nom)) return false;
+    if (c.s) {
+      var parent = d.champs.find(function (x) { return x.c === c.s; });
+      var titreParent = parent ? titre(parent).toLowerCase() : '';
+      var titreEnfant = nom.toLowerCase();
+      if (!titreParent || titreEnfant === titreParent || titreEnfant.indexOf(titreParent + ' · prise ') === 0) return false;
+    }
+    if (!/peptides?/i.test(c.g || '') || !/(^|[^0-9])2\s*(?:[x×]|fois(?:\s+par)?)\s*(?:\/\s*)?sem(?:aine)?\b/i.test(nom)) return true;
     return /^(dim|mer)/i.test(String(d.jours[j].nom || '').trim());
   }
 
@@ -114,7 +126,7 @@
           esc(nom + ' · ' + nomPrise) + '"' + (d.v[j][o.k] === true ? ' checked' : '') + '>' + nomPrise + '</label>';
       }).join('') + '</div>';
     } else if (c.y === 'bool') {
-      var suite = d.champs.map(function (x, k) { return { x: x, k: k }; }).filter(function (o) { return o.x.s === c.c; });
+      var suite = groupeMolecules(c) ? [] : d.champs.map(function (x, k) { return { x: x, k: k }; }).filter(function (o) { return o.x.s === c.c; });
       h += '<input type="checkbox"' + attr + (raw === true ? ' checked' : '') + '>';
       if (suite.length) h += '<div style="grid-column:1/-1;display:flex;flex-wrap:wrap;gap:10px">' + suite.map(function (o) {
         return '<input type="checkbox" style="width:30px;height:30px" aria-label="' + esc(nom) + '" data-c="' + o.x.c + '"' + (d.v[j][o.k] === true ? ' checked' : '') + '>';
@@ -156,7 +168,7 @@
     var groupes = [], index = {}, paires = champsPeptides(d.champs);
     var secondaires = new Set(Array.from(paires.values(), function (paire) { return paire.x.c; }));
     d.champs.forEach(function (c, i) {
-      if (c.s || secondaires.has(c.c) || !champVisible(c, i, j, d)) return;
+      if (secondaires.has(c.c) || !champVisible(c, j, d)) return;
       var g = c.g || 'Autres';
       if (index[g] == null) { index[g] = groupes.length; groupes.push({ g: g, items: [] }); }
       groupes[index[g]].items.push({ c: c, i: i });
