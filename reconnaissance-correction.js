@@ -12,13 +12,13 @@
       }
       etat('Préparation du modèle de transcription…');
       return new Promise(function (resolve, reject) {
-        var worker = new Worker(new URL('transcription-correction.js?v=fr2', document.baseURI), { type: 'module' });
+        var worker = new Worker(new URL('transcription-correction.js?v=fr3', document.baseURI), { type: 'module' });
         function terminer(callback, valeur) { clearTimeout(delai); worker.terminate(); callback(valeur); }
         var dureeMax = Math.max(240000, Math.min(1200000, Math.ceil(piste.duration * 3000)));
         var delai = setTimeout(function () { terminer(reject, new Error('Délai dépassé')); }, dureeMax);
         worker.onerror = function () { terminer(reject, new Error('Modèle indisponible')); };
         worker.onmessage = function (ev) {
-          if (ev.data.type === 'analyse') etat('Transcription de la correction…');
+          if (ev.data.type === 'analyse') etat('Transcription de la correction… ' + ev.data.pourcentage + ' %');
           if (ev.data.type === 'erreur') terminer(reject, new Error('Analyse indisponible'));
           if (ev.data.type === 'resultat') {
             var r = ev.data.resultat;
