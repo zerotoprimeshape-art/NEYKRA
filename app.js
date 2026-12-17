@@ -396,40 +396,49 @@
     });
   }
 
-  function videoHtml(url, id) {
+  function videoHtml(url, id, titre) {
     var h = '';
-    if (id) h += '<iframe src="https://www.youtube-nocookie.com/embed/' + id + '?rel=0&playsinline=1" title="Vidéo d’exécution" allow="encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin" style="width:100%;aspect-ratio:16/9;border:0;border-radius:12px;background:#000"></iframe>';
+    if (id) h += '<iframe src="https://www.youtube-nocookie.com/embed/' + id + '?rel=0&playsinline=1" title="' + esc(titre || 'Vidéo d’exécution') + '" allow="encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin" style="width:100%;aspect-ratio:16/9;border:0;border-radius:12px;background:#000"></iframe>';
     h += '<p><a href="' + esc(url) + '" target="_blank" rel="noopener" style="color:var(--acc)">Ouvrir la vidéo dans YouTube</a></p>';
     return h;
   }
 
-  // Une routine par entrée : titre, video (lien YouTube) et consigne facultative. Les liens se règlent dans echauffement.js.
-  var echauffements = window.NEYKRA_ECHAUFFEMENTS || [
-    { titre: 'Haut du corps', video: '', consigne: '' },
-    { titre: 'Bas du corps', video: '', consigne: '' },
-    { titre: 'Montée en gamme', video: '', consigne: '' }
-  ];
+  var titresEchauffement = ['Haut du corps', 'Bas du corps'];
 
   function echauffementHtml() {
-    return '<label class="log-choix"><span>Échauffement</span><select id="log-echauffement"><option value="">Choisir un échauffement…</option>' +
-      echauffements.map(function (routine, i) { return '<option value="' + i + '">' + esc(routine.titre) + '</option>'; }).join('') +
-      '</select></label><div id="echauffement-video"></div>';
+    return '<div class="log-echauffements" aria-label="Échauffements">' + titresEchauffement.map(function (titre, i) {
+      return '<button type="button" class="s" data-log-echauffement="' + i + '">Échauffement <span>' + esc(titre.toLowerCase()) + '</span></button>';
+    }).join('') + '</div>';
   }
 
   function connecterEchauffement(v) {
-    var choix = v.querySelector('#log-echauffement'), zone = v.querySelector('#echauffement-video');
-    choix.onchange = function () {
-      var routine = choix.value === '' ? null : echauffements[+choix.value];
-      if (!routine) { zone.innerHTML = ''; return; }
-      var id = ytId(routine.video);
-      zone.innerHTML = (routine.consigne ? '<p class="notes">' + esc(routine.consigne) + '</p>' : '') +
-        (id ? videoHtml(routine.video, id) : '<p class="notes">Vidéo à venir.</p>');
-    };
-  }
-
-  function progressionSeance(seance) {
-    var series = seance.exos.flatMap(function (exercice) { return exercice.series; });
-    return series.length ? Math.round(series.filter(fait).length / series.length * 100) : 0;
+    v.querySelectorAll('[data-log-echauffement]').forEach(function (b) {
+      b.onclick = function () {
+        var zone = titresEchauffement[Number(b.dataset.logEchauffement)];
+        var titre = 'Échauffement ' + zone.toLowerCase();
+        var routine = (window.NEYKRA_ECHAUFFEMENTS || []).find(function (x) { return x.titre === zone; });
+        var id = ytId(routine && routine.video);
+        var panneau = document.createElement('dialog');
+        panneau.className = 'log-video-dialogue';
+        panneau.setAttribute('aria-label', titre);
+        panneau.innerHTML = '<div class="log-video-entete"><h2>' + esc(titre) +
+          '</h2><button class="s" type="button" autofocus>Fermer</button></div>' +
+          (routine && routine.consigne ? '<p class="notes">' + esc(routine.consigne) + '</p>' : '') +
+          (id ? videoHtml(routine.video, id, titre) : '<div class="log-video-vide">Vidéo à venir.</div>');
+        document.body.appendChild(panneau);
+        panneau.querySelector('button').onclick = function () { panneau.close(); };
+        panneau.addEventListener('click', function (e) {
+          if (e.target !== panneau) return;
+          var cadre = panneau.getBoundingClientRect();
+          if (e.clientX < cadre.left || e.clientX > cadre.right || e.clientY < cadre.top || e.clientY > cadre.bottom) panneau.close();
+        });
+        panneau.addEventListener('close', function () {
+          panneau.remove();
+          if (b.isConnected) b.focus();
+        }, { once: true });
+        panneau.showModal();
+      };
+    });
   }
 
   var illustrationsExercice = new Map();
@@ -583,7 +592,12 @@
   function rendreExo(v) {
     var D = S.data, ex = D.exos[S.e]; if (!ex) { S.e = 0; ex = D.exos[0]; }
     if (!ex) return rendreChoix(v);
-    var h = '<div class="row"><label class="log-choix grow"><span>Séance</span><select id="log-seance" style="' + styleSel(S.s) + '">' +
+    var cleFiche = [D.semaine, S.s, ex.e].join('|');
+    var memeFiche = v.dataset.logFiche === cleFiche;
+    var ouvertes = new Set(memeFiche ? Array.from(v.querySelectorAll('details.sr[open]'), function (serie) { return serie.dataset.sr; }) : []);
+    var remarques = memeFiche && !!v.querySelector('#log-remarques[open]');
+    v.dataset.logFiche = cleFiche;
+    var h = '<div class="row log-seance-ligne"><label class="log-choix grow"><select id="log-seance" aria-label="Séance" style="' + styleSel(S.s) + '">' +
       S.etat.seances.map(function (seance) {
         return '<option value="' + seance.i + '"' + (+seance.i === S.s ? ' selected' : '') + '>' + NUM(+seance.i) + ' ' +
           esc(seance.titre || 'Séance ' + (+seance.i + 1)) + '</option>';
@@ -593,30 +607,30 @@
       D.exos.map(function (item, i) {
         return '<option value="' + i + '"' + (i === S.e ? ' selected' : '') + '>' + (i + 1) + '. ' + esc(item.nom) + '</option>';
       }).join('') + '</select></label>';
-    h += '<div class="prog" aria-label="Progression des séries"><i style="width:' + progressionSeance(D) + '%"></i></div>';
     if (enPause()) h += '<div class="pause">Semaine clôturée. Ton coach prépare la suivante : la saisie reprendra dès son ouverture.</div>';
-    h += '<h1>' + esc(ex.nom) + '</h1>';
     var zn = LS.g('nk_zoom_n2', 11) || 11;
+    h += '<div class="exo-ligne" style="margin:0 0 10px"><div class="exo-im" style="width:44%;max-width:44%"><img hidden id="illustration-exercice" alt="Illustration de ' + esc(ex.nom) + '" style="width:100%;max-height:130px;object-fit:contain;border-radius:12px;background:#fff"></div>' + '<div class="exo-mus">' + musHtml(ex) + '</div></div>';
     var yid = ytId(ex.video);
     if (ex.video) {
       h += '<details id="vid"' + (S.vid === ex.e ? ' open' : '') + '><summary>▶ Vidéo d’exécution</summary><div id="vid-b">' +
         (S.vid === ex.e ? videoHtml(ex.video, yid) : '') + '</div></details>';
     }
     h += '<details class="exo-nt card" id="exo-det"' + (window.__nkRegl ? ' open' : '') + ' style="margin:10px 0 0;padding:12px"><summary style="cursor:pointer;list-style:none;display:flex;align-items:center;justify-content:space-between;gap:6px;font-weight:700;font-size:14px;min-height:34px"><b style="font-size:14px">Réglages et consignes</b><span class="exo-chv">▾</span></summary><div style="display:flex;align-items:center;justify-content:flex-end;gap:6px;margin:6px 0"><span style="display:flex;gap:4px"><button class="s" type="button" data-nx hidden aria-label="Effacer tout le texte" style="min-height:34px;padding:0 12px;font-size:16px">✕</button><button class="s" type="button" data-zn="-1" style="min-height:34px;padding:0 10px">A-</button><button class="s" type="button" data-zn="1" style="min-height:34px;padding:0 10px">A+</button></span></div><textarea class="notes" id="exo-notes" maxlength="900" rows="4" placeholder="Touche ici pour noter tes réglages (hauteur de poulie, siège, position…)" aria-label="Réglages et consignes" style="display:block;width:100%;box-sizing:border-box;font-size:' + zn + 'px;line-height:1.45;background:transparent;color:inherit;border:0;outline:0;resize:none;padding:0;margin:0;overflow:hidden;font-family:inherit">' + esc(ex.notes || '') + '</textarea><small id="exo-nst" style="display:block;min-height:14px;margin-top:4px;color:#9fb0c2;font-size:11.5px"></small></details>';
-    h += '<div class="exo-ligne" style="margin:0 0 10px"><div class="exo-im" style="width:44%;max-width:44%"><img hidden id="illustration-exercice" alt="Illustration de ' + esc(ex.nom) + '" style="width:100%;max-height:130px;object-fit:contain;border-radius:12px;background:#fff"></div>' + '<div class="exo-mus">' + musHtml(ex) + '</div></div>';
     h += '<div id="corr-ex"></div>';
     if (ex.historique) h += '<div class="lib">Semaine précédente : ' + esc(ex.historique) + '</div>';
     h += '<details class="card" id="cr-menu" style="padding:10px 12px"' + (S.crOpen ? ' open' : '') + '><summary style="font-weight:700;cursor:pointer;min-height:24px">⏱ Chrono de repos</summary><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px">' +
       [[30, '30 s'], [60, '1 min'], [90, '1 min 30'], [150, '2 min 30'], [180, '3 min'], [300, '5 min']].map(function (c) { return '<button class="s" style="min-height:44px" data-cr="' + c[0] + '">' + c[1] + '</button>'; }).join('') + '</div></details>';
     ex.series.forEach(function (x, n) {
-      h += '<details class="card sr" data-sr="' + n + '"' + (fait(x) ? '' : ' open') + '><summary style="font-weight:700;cursor:pointer;min-height:24px;margin-bottom:8px">Série ' + x.n + (fait(x) ? ' ✓ · ' + x.reps + ' × ' + (x.kg == null ? '—' : x.kg + ' kg') : '') + '</summary><div class="serie' + (fait(x) ? ' ok' : '') + '"><div class="n">' + x.n + '</div>' +
+      h += '<details class="card sr" data-sr="' + n + '"' + (ouvertes.has(String(n)) ? ' open' : '') + '><summary style="font-weight:700;cursor:pointer;min-height:24px">Série ' + x.n + (fait(x) ? ' ✓ · ' + x.reps + ' × ' + (x.kg == null ? '—' : x.kg + ' kg') : '') + '</summary><div class="serie' + (fait(x) ? ' ok' : '') + '"><div class="n">' + x.n + '</div>' +
         '<label class="f"><span>Reps</span><input inputmode="numeric" type="number" min="0" max="200" data-n="' + n + '" data-c="reps" value="' + (x.reps == null ? '' : x.reps) + '"></label>' +
         '<label class="f"><span>Poids (kg)</span><input inputmode="decimal" type="number" step="0.25" min="0" data-n="' + n + '" data-c="kg" value="' + (x.kg == null ? '' : x.kg) + '"></label>' +
         '<div class="info">Objectif <b>' + esc(x.cible || '—') + '</b> · <b class="rir">' + esc(x.rir || '') + '</b> · repos ' + esc(x.repos || '—') + (x.indic ? '<br>' + esc(x.indic) : '') + '<div class="lib" data-hs="' + n + '"></div></div></div>' +
         '<button class="p" style="width:100%" data-ok="' + n + '">' + (fait(x) ? 'Série enregistrée · relancer le repos' : 'Série terminée') + '</button><button class="s" style="width:100%;margin-top:8px" data-film="' + n + '">Envoyer une vidéo à mon coach</button></details>';
     });
     h += '<details id="hx"><summary>Historique de cet exercice</summary><div id="hx-b" style="padding:4px 0"></div></details>';
-    h += '<label class="f"><textarea id="rem" placeholder="Tes remarques sur cet exercice">' + esc(ex.remarque) + '</textarea></label>';
+    h += '<details class="card log-remarques" id="log-remarques"' + (remarques ? ' open' : '') + '><summary>Tes remarques sur cet exercice</summary>' +
+      '<label class="f"><textarea id="rem" aria-label="Tes remarques sur cet exercice" placeholder="Ex. sensibilité, prise, réglage…">' +
+      esc(ex.remarque) + '</textarea></label></details>';
     h += '<div class="nav"><button class="s" id="prec"' + (S.e === 0 ? ' disabled' : '') + '>← Précédent</button><button class="p" id="suiv">' + (S.e >= D.exos.length - 1 ? 'Terminer' : 'Suivant →') + '</button></div>';
     v.innerHTML = h;
 
@@ -662,12 +676,10 @@
         for (var q = n + 1; q < ex.series.length; q++) {
           if (!fait(ex.series[q])) {
             var nx = v.querySelector('details.sr[data-sr="' + q + '"]');
-            if (nx) { nx.open = true; try { nx.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (e) {} }
+            if (nx) { try { nx.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (e) {} }
             break;
           }
         }
-        var pg = document.querySelector('.prog i');
-        if (pg) pg.style.width = progressionSeance(D) + '%';
         if (!toutAvant && D.exos.every(function (e2) { return e2.series.every(fait); })) setTimeout(function () { try { window.dispatchEvent(new CustomEvent('nk-fete', { detail: { type: 'seance' } })); } catch (e3) {} }, 700);
       };
     });
