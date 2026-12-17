@@ -28,6 +28,8 @@
     '.ph-l select{width:100%;min-height:46px;padding:8px 10px;color:var(--txt);background:var(--card2);border:1px solid var(--line);border-radius:12px;font:600 15px var(--font);color-scheme:dark}' +
     '.ph-l input[type=checkbox]{width:30px;height:30px;min-height:0;padding:0;justify-self:end;accent-color:#1B5EAC}' +
     '.ph-aide,.ph-note{color:var(--mut);font-size:13px;line-height:1.45;margin:6px 0 0}' +
+    '.ph-paire{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;grid-column:1/-1}' +
+    '.ph-paire label{display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;cursor:pointer}' +
     '.ph-l .ph-aide{grid-column:1/-1;margin:0 0 4px}' +
     '.ph-doc select{width:100%;min-height:46px;margin:6px 0;padding:8px 10px;color:var(--txt);background:var(--card2);border:1px solid var(--line);border-radius:12px;font:600 15px var(--font);color-scheme:dark}' +
     '.ph-zoom{display:flex;gap:8px;align-items:center;margin:8px 0}.ph-zoom button{min-width:52px;min-height:44px}' +
@@ -76,7 +78,27 @@
     return bits.join(' · ');
   }
 
-  function champ(c, i, j, d, esc) {
+  function champsPeptides(champs) {
+    var secondaires = new Map(), paires = new Map();
+    champs.forEach(function (c, i) {
+      var m = c.y === 'bool' && /^(.*?)\s*·\s*Prise 2$/i.exec(titre(c));
+      if (m) secondaires.set(m[1], { x: c, k: i });
+    });
+    champs.forEach(function (c) {
+      if (c.y !== 'bool' || c.s) return;
+      var suite = secondaires.get(titre(c));
+      if (suite) paires.set(c.c, suite);
+    });
+    return paires;
+  }
+
+  function champVisible(c, i, j, d) {
+    if (c.y !== 'bool' || !/peptides?/i.test(c.g || '') || d.v[j][i] === true) return true;
+    if (!/(^|[^0-9])2\s*(?:[x×]|fois(?:\s+par)?)\s*(?:\/\s*)?sem(?:aine)?\b/i.test(titre(c))) return true;
+    return /^(dim|mer)/i.test(String(d.jours[j].nom || '').trim());
+  }
+
+  function champ(c, i, j, d, esc, paire) {
     var raw = d.v[j][i], id = 'ph-' + c.c, nom = titre(c);
     var u = c.u ? '<span class="ph-u">' + esc(c.u) + '</span>' : '';
     if (c.l) return '<div class="ph-l ro"><div class="ph-n">' + esc(nom) + '</div><div class="ph-val">' + esc(d.a[j][i] || '—') + '</div></div>';
@@ -84,7 +106,14 @@
     var ko = P.pend[j + '|' + c.c] != null ? ' ko' : '';
     var attr = ' id="' + id + '" data-c="' + c.c + '"';
     var h = '<div class="ph-l' + ko + '" data-ligne="' + c.c + '"><label class="ph-n" for="' + id + '">' + esc(nom) + u + '</label>';
-    if (c.y === 'bool') {
+    if (c.y === 'bool' && paire) {
+      h = '<div class="ph-l' + ko + '" data-ligne="' + c.c + '"><span class="ph-n">' + esc(nom) + u + '</span>';
+      h += '<div class="ph-paire">' + [{ x: c, k: i }, paire].map(function (o, n) {
+        var nomPrise = 'Prise ' + (n + 1);
+        return '<label data-ligne="' + o.x.c + '"><input type="checkbox" data-c="' + o.x.c + '" aria-label="' +
+          esc(nom + ' · ' + nomPrise) + '"' + (d.v[j][o.k] === true ? ' checked' : '') + '>' + nomPrise + '</label>';
+      }).join('') + '</div>';
+    } else if (c.y === 'bool') {
       var suite = d.champs.map(function (x, k) { return { x: x, k: k }; }).filter(function (o) { return o.x.s === c.c; });
       h += '<input type="checkbox"' + attr + (raw === true ? ' checked' : '') + '>';
       if (suite.length) h += '<div style="grid-column:1/-1;display:flex;flex-wrap:wrap;gap:10px">' + suite.map(function (o) {
@@ -124,16 +153,17 @@
       var jr = String(x.date || '').split('/')[0];
       return '<button data-j="' + i + '" class="' + (i === j ? 'on' : '') + '">' + esc(maj(x.nom).slice(0, 3)) + '<small>' + esc(jr) + '</small></button>';
     }).join('') + '</div>';
-    var groupes = [], index = {};
+    var groupes = [], index = {}, paires = champsPeptides(d.champs);
+    var secondaires = new Set(Array.from(paires.values(), function (paire) { return paire.x.c; }));
     d.champs.forEach(function (c, i) {
-      if (c.s) return;
+      if (c.s || secondaires.has(c.c) || !champVisible(c, i, j, d)) return;
       var g = c.g || 'Autres';
       if (index[g] == null) { index[g] = groupes.length; groupes.push({ g: g, items: [] }); }
       groupes[index[g]].items.push({ c: c, i: i });
     });
     groupes.forEach(function (G, n) {
       h += '<details class="card ph-g" style="--ph-accent:' + COULEURS[n % COULEURS.length] + '" open><summary>' + esc(maj(G.g)) + '</summary>' +
-        G.items.map(function (x) { return champ(x.c, x.i, j, d, esc); }).join('') + '</details>';
+        G.items.map(function (x) { return champ(x.c, x.i, j, d, esc, paires.get(x.c.c)); }).join('') + '</details>';
     });
     if (!groupes.length) h += '<div class="vide">Aucun suivi actif pour le moment. Ton coach les ajoutera ici.</div>';
     if (Array.isArray(d.validations)) h += '<div class="card"><label style="display:flex;gap:12px;align-items:center;min-height:44px;font-weight:600;cursor:pointer"><input id="ph-validation" type="checkbox" style="width:24px;height:24px;flex:none"' + (d.validations[j] ? ' checked' : '') + (P.validation ? ' disabled' : '') + '> J’ai fini ma physio</label></div>';
