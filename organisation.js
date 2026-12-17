@@ -37,6 +37,17 @@
 .td2-t{flex:1;min-width:0;min-height:0!important;margin:0!important;box-shadow:none!important;border-radius:0!important;background:transparent!important;border:0!important;outline:0;resize:none;overflow:hidden;color:#fff;font:inherit;font-weight:700;font-size:16px;line-height:1.3;padding:4px 0!important}
 .td2-r[data-s="3"] .td2-t{text-decoration:line-through;opacity:.75}
 .td2-s{flex:none;min-height:0!important;margin:0!important;-webkit-appearance:none;appearance:none;border:0;border-radius:999px;background:var(--c);color:#0b0c0d;font:inherit;font-weight:800;font-size:13px;padding:7px 12px;min-width:96px;text-align:center}
+.org-categories{gap:8px!important;margin:6px 0 10px!important}
+.org-categories button{flex-direction:row!important;min-height:40px!important;height:40px;padding:0 6px!important;gap:6px!important;border-radius:14px!important;font-size:14px!important;white-space:nowrap;line-height:1}
+.org-categories button span{font-size:16px!important}
+.ach-st{gap:6px!important}.ach-st button{font-size:11.5px!important;padding:6px 1px!important;letter-spacing:-.2px;text-overflow:clip!important}
+.td2{padding:10px!important}.td2-h b{font-size:22px!important}.td2-h span{font-size:12px!important}
+.td2-l{gap:5px!important;margin-top:8px!important}
+.td2-r{padding:4px 8px!important;gap:8px!important;border-radius:10px!important}
+.td2-c{width:20px!important;height:20px!important;min-width:20px!important;min-height:20px!important;border-radius:6px!important;border-width:1.5px!important}
+.td2-c:checked::after{font-size:13px!important}
+.td2-t{font-size:11px!important;line-height:1.25!important;padding:2px 0!important}
+.td2-s{font-size:10px!important;padding:4px 8px!important;min-width:70px!important}
 .nt2{padding:12px}.nt2 textarea{display:block;width:100%;box-sizing:border-box;min-height:50vh;background:transparent;border:0;outline:0;resize:none;color:#fff;font:inherit;font-size:16px;line-height:1.5}
 `; document.head.appendChild(__st); } catch (e) {}
   const argent = new Intl.NumberFormat('fr-FR',{style:'currency',currency:'EUR'});
