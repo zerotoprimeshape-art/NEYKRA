@@ -57,8 +57,9 @@
 .td2-r{padding:4px 8px!important;gap:8px!important;border-radius:10px!important}
 .td2-c{width:20px!important;height:20px!important;min-width:20px!important;min-height:20px!important;border-radius:6px!important;border-width:1.5px!important}
 .td2-c:checked::after{font-size:13px!important}
-.td2-t{font-size:12.5px!important;line-height:1.25!important;padding:2px 0!important}
+.td2-t{font-size:var(--tdf,12.5px)!important;line-height:1.25!important;padding:2px 0!important}
 .td2-s{font-size:10px!important;padding:4px 8px!important;min-width:70px!important}
+.td2-h{align-items:center!important}.td2-h .td2-z{margin-left:auto;margin-right:4px;display:flex;gap:6px}.td2-z button{min-height:30px!important;min-width:36px;padding:0 8px!important;border-radius:9px;border:1px solid #2a2f36;background:#1b1e22;color:#fff;font-weight:800;font-size:12px;font-family:inherit}
 .org-vues{display:grid!important;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:8px!important;margin:6px 0 10px!important}
 .org-vues button{width:auto!important;flex:none!important;min-width:0;min-height:40px!important;padding:4px 6px!important;border-radius:14px!important;font-size:12.5px!important;line-height:1.1;text-align:center!important;white-space:normal;display:flex;align-items:center;justify-content:center;color:#fff;border:1.5px solid color-mix(in srgb,var(--c) 55%,transparent);background:color-mix(in srgb,var(--c) 8%,#0b0c0d)}
 .org-vues button::before{content:none!important}
@@ -203,14 +204,23 @@ const TO={}, TS={}, IDA={}, nid=()=>Math.random().toString(36).slice(2,10);
         '<textarea class="td2-t" rows="1" maxlength="200" enterkeyhint="done" aria-label="Tâche">'+esc(t.t)+'</textarea>'+
         '<select class="td2-s" aria-label="Statut">'+ST.map((a,i)=>'<option value="'+i+'"'+(i===t.s?' selected':'')+'>'+a[0]+'</option>').join('')+'</select></div>';}
     const todoNv='<div class="td2-r nv" style="--c:#475569"><span class="td2-c"></span><textarea class="td2-t" rows="1" maxlength="200" enterkeyhint="done" placeholder="Écrire une tâche…" aria-label="Nouvelle tâche"></textarea></div>';
-    function todoEntete(T){const n=T.length,f=T.filter(t=>t.s===3).length;return '<div class="td2-h"><b>'+f+'/'+n+'</b><span>Tâches terminées</span></div><div class="td-bar"><i style="width:'+(n?Math.round(f*100/n):0)+'%"></i></div>';}
-    function todoPage(){const x=todoItem(),T=x?parseT(x):[];return '<div id="td2" class="card td2"><div class="td2-e">'+todoEntete(T)+'</div><div class="td2-l">'+todoLignes(T).map(todoRow).join('')+todoNv+'</div><p class="lib">Efface le texte d’une ligne pour la supprimer.</p></div>';}
+    function tdF(){const x=todoItem(),m=x&&/\|(\d+(?:\.\d+)?)$/.exec(x.titre||'');const f=m?Number(m[1]):12.5;return Math.min(20,Math.max(9,f));}
+    function todoEntete(T){const n=T.length,f=T.filter(t=>t.s===3).length;return '<div class="td2-h"><b>'+f+'/'+n+'</b><span>Tâches terminées</span><span class="td2-z"><button type="button" data-tz="-1" aria-label="Réduire la police">A−</button><button type="button" data-tz="1" aria-label="Agrandir la police">A+</button></span></div><div class="td-bar"><i style="width:'+(n?Math.round(f*100/n):0)+'%"></i></div>';}
+    function todoPage(){const x=todoItem(),T=x?parseT(x):[];return '<div id="td2" class="card td2" style="--tdf:'+tdF()+'px"><div class="td2-e">'+todoEntete(T)+'</div><div class="td2-l">'+todoLignes(T).map(todoRow).join('')+todoNv+'</div><p class="lib">Efface le texte d’une ligne pour la supprimer.</p></div>';}
     function todoSauve(T){
       let x=todoItem();if(!x){x={id:crypto.randomUUID(),type:'todos',version:0,titre:'To-do list',texte:'[]'};items.push(x);}
       x.texte=JSON.stringify(T);const s=TS[x.id]||(TS[x.id]={});clearTimeout(s.t);s.t=setTimeout(()=>todoEnvoi(x.id),450);
     }
     function tdAuto(z){z.querySelectorAll('.td2-t').forEach(t=>{t.style.height='auto';t.style.height=t.scrollHeight+'px';});}
     function todoRerender(){const z=racine.querySelector('#td2');if(!z)return;const x=todoItem(),T=x?parseT(x):[];z.querySelector('.td2-e').innerHTML=todoEntete(T);z.querySelector('.td2-l').innerHTML=todoLignes(T).map(todoRow).join('')+todoNv;tdAuto(z);}
+    racine.addEventListener('click',e=>{
+      const b=e.target.closest?e.target.closest('[data-tz]'):null;if(!b)return;
+      if(!todoItem())todoSauve([]);
+      const x=todoItem();let f=tdF()+Number(b.dataset.tz);f=Math.min(20,Math.max(9,f));
+      x.titre='To-do list|'+f;
+      const s=TS[x.id]||(TS[x.id]={});clearTimeout(s.t);s.t=setTimeout(()=>todoEnvoi(x.id),450);
+      const z=racine.querySelector('#td2');if(z){z.style.setProperty('--tdf',f+'px');tdAuto(z);}
+    });
     racine.addEventListener('change',e=>{
       const r=e.target.closest?e.target.closest('#td2 .td2-r'):null;if(!r)return;
       const x=todoItem(),T=x?parseT(x):[],id=r.dataset.i,cl=e.target.classList,nv=r.classList.contains('nv');
