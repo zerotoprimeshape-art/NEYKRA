@@ -75,6 +75,17 @@
     for (var i = 0; i < jours.length; i++) if (String(jours[i].nom).toLowerCase().indexOf(n) === 0) return i;
     return 0;
   }
+  function joursSuivi(d, j, esc) {
+    var aujourd = aujourdhui(d.jours);
+    return '<div class="tk-jours">' + d.jours.map(function (x, i) {
+      var jr = String(x.date || '').split('/')[0];
+      var sel = i === j, auj = i === aujourd, fini = !!(d.validations && d.validations[i]);
+      var stj = (sel ? 'background:var(--btn);color:#fff;' : '') + (auj ? 'border:2px solid #0770F9;box-shadow:0 0 0 2px rgba(7,112,249,.28),0 0 14px rgba(7,112,249,.45);font-weight:800;' + (sel ? '' : 'color:#4d9bff;background:rgba(7,112,249,.14);') : '');
+      return '<button data-j="' + i + '" class="' + (i === j ? 'on sel' : '') + '"' + ' aria-pressed="' + sel + '"' + (auj ? ' aria-current="date"' : '') + (stj ? ' style="' + stj + '"' : '') + '>' + esc(maj(x.nom).slice(0, 3)) + '<small>' + esc(jr) + '</small>' + (fini ? '<span class="tk-vf" aria-label="Journée terminée">✓</span>' : '') + '</button>';
+    }).join('') + '</div>';
+  }
+  window.nkJoursSuivi = joursSuivi;
+
   function hhmm(frac) {
     if (typeof frac !== 'number') return '';
     var m = Math.round(frac * 1440) % 1440;
@@ -237,12 +248,7 @@
     if (T.j == null || T.j >= d.jours.length) T.j = aujourdhui(d.jours);
     var j = T.j;
     var h = (window.nkBandeau ? window.nkBandeau(d.sem) : '');
-    h += '<div class="tk-jours">' + d.jours.map(function (x, i) {
-      var jr = String(x.date || '').split('/')[0];
-      var sel = i === j, auj = i === aujourdhui(d.jours), fini = !!(d.validations && d.validations[i]);
-      var stj = (sel ? 'background:var(--btn);color:#fff;' : '') + (auj ? 'border:2px solid #0770F9;box-shadow:0 0 0 2px rgba(7,112,249,.28),0 0 14px rgba(7,112,249,.45);font-weight:800;' + (sel ? '' : 'color:#4d9bff;background:rgba(7,112,249,.14);') : '');
-      return '<button data-j="' + i + '" class="' + (i === j ? 'on sel' : '') + '"' + (auj ? ' aria-current="date"' : '') + (stj ? ' style="' + stj + '"' : '') + '>' + esc(maj(x.nom).slice(0, 3)) + '<small>' + esc(jr) + '</small>' + (fini ? '<span class="tk-vf" aria-label="Journée terminée">✓</span>' : '') + '</button>';
-    }).join('') + '</div>';
+    h += joursSuivi(d, j, esc);
     var groupes = [], index = {}, alimentVisible = d.champs.some(function (c) { return c.c === 'CH'; });
     d.champs.forEach(function (c, i) {
       if (c.s || (c.c === 'CI' && alimentVisible)) return;
