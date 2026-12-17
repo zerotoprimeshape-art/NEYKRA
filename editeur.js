@@ -662,9 +662,12 @@
       essai.then(function (s) {
         if (!vivant) { if (s) s.getTracks().forEach(function (t) { t.stop(); }); return; }
         camStream = s;
+        // Réduire la vidéo à la source pour accélérer l’envoi et la lecture côté client.
+        tailleCanvas(modeFluide ? 960 : 1280);
         peindre();
         var flux = c.captureStream(30), micOk = false;
-        var debit = modeFluide ? 2200000 : 3500000;
+        var plafond = modeFluide ? 1050000 : 1650000;
+        var debit = Math.min(plafond, Math.max(650000, Math.round(c.width * c.height * 2.1 / 50000) * 50000));
         if (s) {
           s.getAudioTracks().forEach(function (t) { flux.addTrack(t); micOk = true; });
           if (s.getVideoTracks().length) { camVid = document.createElement('video'); camVid.muted = true; camVid.playsInline = true; camVid.setAttribute('playsinline', ''); camVid.srcObject = new MediaStream(s.getVideoTracks()); camVid.play().catch(function () {}); }
@@ -672,7 +675,7 @@
         if (!micOk) msg('Micro non autorisé : la correction sera enregistrée sans voix. Autorise le micro dans les réglages du navigateur pour parler.', true);
         else msg('Enregistrement en cours. Joue la vidéo, dessine, explique à voix haute.');
         chunks = [];
-        try { recorder = new MediaRecorder(flux, mime ? { mimeType: mime, videoBitsPerSecond: debit, audioBitsPerSecond: 96000 } : { videoBitsPerSecond: debit, audioBitsPerSecond: 96000 }); }
+        try { recorder = new MediaRecorder(flux, mime ? { mimeType: mime, videoBitsPerSecond: debit, audioBitsPerSecond: 80000 } : { videoBitsPerSecond: debit, audioBitsPerSecond: 80000 }); }
         catch (e) { try { recorder = new MediaRecorder(flux); } catch (e2) { arreterCamera(); rb.disabled = false; msg('Enregistrement impossible sur cet appareil.', true); return; } }
         finVoulue = false; erreurCapture = ''; disqueOk = true;
         var type0 = recorder.mimeType || mime || 'video/mp4';
