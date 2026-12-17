@@ -101,22 +101,107 @@
       '<g class="md-fac"><g class="md-bob"><circle cx="66" cy="62" r="7" fill="#f1c9a5"/><path d="M58 60a8 8 0 0 1 16 0z" fill="#0770F9"/><rect x="58" y="59" width="18" height="2.5" fill="#0a4fb0"/><rect x="59" y="70" width="14" height="22" rx="4" fill="#0770F9"/><rect x="61" y="92" width="4" height="16" fill="#1d2228"/><rect x="67" y="92" width="4" height="16" fill="#1d2228"/><rect x="52" y="74" width="9" height="12" rx="2" fill="#2a2f35"/></g>' +
       '<rect class="md-let" x="72" y="76" width="14" height="10" rx="1.5" fill="#fff"/><path class="md-let" d="M72 76l7 5 7-5" stroke="#0770F9" fill="none" stroke-width="1.2"/></g></svg>';
   }
-  /* Les repères suivent les keyframes de la marche (4 s) et de la lettre (56 %). */
+  // Chaque pose décrit la tête, les épaules, les hanches, puis les articulations des bras et des jambes.
+  var posesFacteur = {
+    debout: [145,42,144,61,144,84,133,72,132,84,154,72,156,84,138,96,136,105,149,96,152,105],
+    lacets: [159,62,149,74,130,89,153,86,163,99,141,86,158,99,146,91,165,105,124,99,132,105],
+    noeud: [161,63,149,74,130,89,156,86,171,96,144,86,156,96,146,91,165,105,124,99,132,105],
+    assis: [143,42,140,61,134,83,151,72,159,79,141,73,150,82,158,87,164,105,150,89,151,105],
+    boire: [145,41,141,61,134,83,155,66,156,48,141,73,150,82,158,87,164,105,150,89,151,105],
+    serviette: [145,42,144,61,144,84,158,63,152,46,136,70,133,83,138,96,136,105,149,96,152,105],
+    front: [145,42,144,61,144,84,161,53,146,37,136,70,133,83,138,96,136,105,149,96,152,105],
+    pompeHaute: [186,42,173,57,131,75,180,69,186,83,170,70,176,83,103,88,77,105,108,90,84,105],
+    pompeBasse: [194,62,179,73,135,84,166,78,186,83,164,75,176,83,105,91,77,105,110,93,84,105],
+    sautMonte: [145,34,144,53,144,76,125,48,116,32,163,48,172,32,128,87,120,98,160,87,168,98],
+    sautOuvert: [145,41,144,60,144,82,132,44,138,27,157,44,152,27,124,94,113,105,163,94,175,105],
+    sautFerme: [145,42,144,61,144,84,134,72,132,84,154,72,156,84,139,96,135,105,149,96,153,105],
+    montre: [148,46,144,61,144,84,145,73,158,65,155,69,163,63,138,96,136,105,149,96,152,105]
+  };
+  // Les temps des gestes et de leurs sons sont relatifs au début de la scène.
+  var scenesFacteur = [
+    { debut: 0, periode: 4000, sons: [[500,'Pas'],[1000,'Pas'],[1500,'Pas'],[2240,'Lettre'],[2500,'Pas'],[3000,'Pas'],[3500,'Pas']] },
+    { debut: 15000, periode: 6000, accessoire: 'lacets', poses: [[0,'debout'],[600,'lacets'],[1000,'noeud'],[1450,'lacets'],[1800,'noeud'],[2200,'lacets'],[3250,'lacets'],[4000,'debout']],
+      sons: [[500,'Flexion'],[1000,'Lacet'],[1800,'Lacet'],[2200,'Noeud'],[3950,'Pas']] },
+    { debut: 27000, periode: 7200, banc: true, accessoire: 'gourde', poses: [[0,'debout'],[650,'assis'],[1800,'assis'],[2400,'boire'],[4000,'boire'],[4550,'assis'],[6350,'assis'],[7100,'debout']],
+      sons: [[650,'Banc'],[1300,'Bouchon'],[2520,'Gorgee'],[3260,'Gorgee'],[4140,'Souffle'],[4780,'Bouchon'],[7050,'Pas']] },
+    { debut: 42000, periode: 6000, accessoire: 'serviette', poses: [[0,'debout'],[650,'serviette'],[1150,'front'],[1700,'serviette'],[2200,'front'],[2800,'serviette'],[3300,'debout']],
+      sons: [[500,'Tissu'],[1130,'Front'],[2150,'Front'],[3120,'Souffle']] },
+    { debut: 57000, periode: 5700, banc: true, poses: [[0,'pompeHaute'],[850,'pompeBasse'],[1500,'pompeHaute'],[2350,'pompeBasse'],[3000,'pompeHaute'],[3850,'pompeBasse'],[4500,'pompeHaute']],
+      sons: [[200,'Banc'],[850,'Flexion'],[1470,'Souffle'],[2350,'Flexion'],[2970,'Souffle'],[3850,'Flexion'],[4470,'Souffle']] },
+    { debut: 72000, periode: 4400, poses: [[0,'sautFerme'],[360,'sautMonte'],[720,'sautOuvert'],[1080,'sautMonte'],[1440,'sautFerme'],[1800,'sautMonte'],[2160,'sautOuvert'],[2520,'sautMonte'],[2880,'sautFerme']],
+      sons: [[340,'Envol'],[720,'Reception'],[1060,'Envol'],[1440,'Reception'],[1780,'Envol'],[2160,'Reception'],[2500,'Envol'],[2880,'Reception']] },
+    { debut: 83500, periode: 3500, accessoire: 'montre', poses: [[0,'debout'],[550,'montre'],[2250,'montre'],[3200,'debout']],
+      sons: [[510,'Tissu'],[900,'Montre'],[1870,'Montre'],[3150,'Pas']] }
+  ];
+  var dureeFacteur = 87000;
+
+  function dessinerFacteur(scene, phase) {
+    var svg = scene.querySelector('svg');
+    if (!phase.poses) {
+      svg.outerHTML = sceneSvg(300);
+      return null;
+    }
+    var bancX = phase.debut === 57000 ? 167 : 105;
+    svg.innerHTML = '<path d="M0 108h300" stroke="#2a2f35" stroke-width="2"/>' +
+      (phase.banc ? '<g transform="translate(' + bancX + ' 84)" stroke-linecap="round"><path d="M6 2v20m34-20v20" stroke="#4b5563" stroke-width="5"/><path d="M0 0h46" stroke="#798797" stroke-width="5"/></g>' : '') +
+      '<g fill="none" stroke-linecap="round" stroke-linejoin="round"><path stroke="#354250" stroke-width="7"/><path stroke="#d7a984" stroke-width="5"/><path stroke="#536478" stroke-width="7"/><path stroke="#0770F9" stroke-width="15"/><path stroke="#f1c9a5" stroke-width="5"/><path stroke="#c3d6e8" stroke-width="4"/></g>' +
+      '<g class="md-tete"><circle r="8" fill="#f1c9a5"/><path d="M-9-2a9 9 0 0 1 18 0h3v2H-9z" fill="#0770F9"/><circle cx="4" cy="2" r="1" fill="#51392d"/></g>' +
+      '<g class="md-accessoire">' + ({
+        lacets: '<path d="M-2 2q-8-13 3-7q7-8 9-3M1-5l-3 9m3-9 5 8" fill="none" stroke="#f8fafc" stroke-width="1.5"/>',
+        gourde: '<rect x="-4" y="-10" width="8" height="15" rx="3" fill="#55c9ef"/><path d="M-3-10v-4h6v4" fill="#e1f8ff"/><path d="M-2-2h4" stroke="#effbff"/>',
+        serviette: '<path d="M-8-6q8-2 15 0v12q-7-2-15 0z" fill="#e6effc"/><path d="M-5-5v10" stroke="#70a9d8"/>',
+        montre: '<rect x="-5" y="-5" width="10" height="10" rx="3" fill="#202c39" stroke="#7edaff"/><path d="M0-3v3h3" stroke="#fff"/>'
+      }[phase.accessoire] || '') + '</g>';
+    var traits = svg.querySelectorAll('g[fill="none"] path');
+    var tete = svg.querySelector('.md-tete'), objet = svg.querySelector('.md-accessoire');
+    function ligne(p, points) {
+      return points.map(function (i, rang) { return (rang ? 'L' : 'M') + p[i] + ' ' + p[i + 1]; }).join('');
+    }
+    return function (temps) {
+      var index = phase.poses.findIndex(function (pose) { return pose[0] > temps; });
+      var fin = index < 0 ? phase.poses[phase.poses.length - 1] : phase.poses[index];
+      var debut = index < 0 ? fin : phase.poses[index - 1];
+      var part = debut === fin ? 0 : (temps - debut[0]) / (fin[0] - debut[0]);
+      part = part * part * (3 - 2 * part);
+      var p = posesFacteur[debut[1]].map(function (valeur, i) {
+        return Math.round((valeur + (posesFacteur[fin[1]][i] - valeur) * part) * 10) / 10;
+      });
+      [[4,18,20],[2,10,12],[4,14,16],[2,4],[2,6,8]].forEach(function (points, i) {
+        traits[i].setAttribute('d', ligne(p, points));
+      });
+      traits[5].setAttribute('d', 'M' + (p[16] - 3) + ' ' + p[17] + 'h9M' + (p[20] - 3) + ' ' + p[21] + 'h9');
+      tete.setAttribute('transform', 'translate(' + p[0] + ' ' + p[1] + ')');
+      objet.setAttribute('transform', 'translate(' + p[8] + ' ' + p[9] + ')' +
+        (phase.accessoire === 'gourde' && p[9] < 62 ? ' rotate(-65)' : ''));
+    };
+  }
+
   function ambianceFacteur(scene) {
-    var facteur = scene.querySelector('.md-fac');
-    var animation = facteur.getAnimations && facteur.getAnimations().find(function (a) { return a.animationName === 'mdFac'; });
-    var reperes = [[500, 'facteurPas'], [1000, 'facteurPas'], [1500, 'facteurPas'], [2240, 'facteurLettre'],
-      [2500, 'facteurPas'], [3000, 'facteurPas'], [3500, 'facteurPas']];
-    var debut = null, precedent = 0, image = requestAnimationFrame(avancer);
+    var debut = null, precedent = -1, phase, tour, dessin, trace = -Infinity;
+    var image = requestAnimationFrame(avancer);
     function avancer(instant) {
       if (debut === null) debut = instant;
-      var temps = animation && typeof animation.currentTime === 'number' ? animation.currentTime : instant - debut;
-      var debutTour = Math.floor(temps / 4000) * 4000;
-      var son = window.NK_SON;
+      var temps = instant - debut, cycle = Math.floor(temps / dureeFacteur), position = temps % dureeFacteur;
+      var suivante = scenesFacteur.find(function (_, i) {
+        return !scenesFacteur[i + 1] || position < scenesFacteur[i + 1].debut;
+      });
+      var local = position - suivante.debut;
+      if (suivante !== phase || cycle !== tour) {
+        phase = suivante;
+        tour = cycle;
+        dessin = dessinerFacteur(scene, phase);
+        trace = -Infinity;
+        if (!dessin && local > 0) scene.querySelectorAll('.md-fac,.md-bob,.md-let').forEach(function (element) {
+          element.style.animationDelay = '-' + local + 'ms';
+        });
+      }
+      var geste = local % phase.periode;
+      if (dessin && temps - trace >= 32) { dessin(geste); trace = temps; }
+      var debutGeste = temps - geste, son = window.NK_SON;
       if (son && son.jouerSiActif && temps - precedent <= 120) {
-        reperes.forEach(function (repere) {
-          var moment = debutTour + repere[0];
-          if (precedent < moment && moment <= temps) son.jouerSiActif(repere[1]);
+        phase.sons.forEach(function (repere) {
+          var moment = debutGeste + repere[0];
+          if (precedent < moment && moment <= temps) son.jouerSiActif('facteur' + repere[1]);
         });
       }
       precedent = temps;
@@ -178,7 +263,7 @@
         parts.push(octets(r.d)); mime = r.mime || mime;
         var fait = o + r.n;
         if (fait < r.total) { var pc = Math.round(fait * 100 / r.total); etat.textContent = 'Ta correction arrive… ' + pc + ' %'; var pi = ov.querySelector('#md-pi'); if (pi) pi.style.width = pc + '%'; suite(fait); }
-        else { M.cache[corr] = URL.createObjectURL(new Blob(parts, { type: mime })); var pi2 = ov.querySelector('#md-pi'); if (pi2) pi2.style.width = '100%'; etat.textContent = 'Ta correction est arrivée ✓'; stopperFacteur(); if (window.NK_SON && window.NK_SON.jouerSiActif) window.NK_SON.jouerSiActif('facteurArrivee'); setTimeout(function () { montrer(M.cache[corr]); }, 700); }
+        else { M.cache[corr] = URL.createObjectURL(new Blob(parts, { type: mime })); var pi2 = ov.querySelector('#md-pi'); if (pi2) pi2.style.width = '100%'; etat.textContent = 'Ta correction est arrivée ✓'; stopperFacteur(); if (window.NK_SON && window.NK_SON.jouerSiActif) window.NK_SON.jouerSiActif('facteurArrivee'); montrer(M.cache[corr]); }
       }).catch(function () {
         stopperFacteur();
         if (vivant) etat.textContent = 'Impossible de charger la correction pour le moment. Ferme et réessaie.';
