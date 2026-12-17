@@ -3,7 +3,7 @@
   'use strict';
   var st = document.createElement('style');
   st.textContent = "#nk-tuto{position:fixed;top:0;left:0;right:0;bottom:0;z-index:99998;background:rgba(8,9,10,.94);display:flex;align-items:center;justify-content:center;padding:20px;opacity:0;transition:opacity .3s}#nk-tuto.in{opacity:1}#nk-tuto .nk-c{width:100%;max-width:420px;background:#17191b;border:1px solid #2a2f35;border-radius:20px;padding:28px 22px 20px;text-align:center;color:#fff;font-family:Manrope,system-ui,sans-serif;box-shadow:0 0 0 1px rgba(7,112,249,.15),0 20px 60px rgba(0,0,0,.6)}#nk-tuto .nk-i{font-size:46px;line-height:1;margin-bottom:14px}#nk-tuto h2{margin:0 0 10px;font-size:21px;font-weight:800}#nk-tuto .nk-x{margin:0;color:#c3cbd6;font-size:15.5px;line-height:1.55;min-height:96px}#nk-tuto .nk-p{display:flex;gap:7px;justify-content:center;margin:18px 0 16px}#nk-tuto .nk-p i{width:8px;height:8px;border-radius:50%;background:#3a4048}#nk-tuto .nk-p i.on{background:#0770F9;width:22px;border-radius:4px}#nk-tuto .nk-b{display:flex;gap:10px}#nk-tuto button{flex:1;min-height:46px;border-radius:12px;border:0;font:700 15px Manrope,system-ui,sans-serif;cursor:pointer}#nk-tuto .nk-s{background:#23272c;color:#aeb7c2}#nk-tuto .nk-n{background:#0770F9;color:#fff;flex:2}.nk-sq{padding:4px 0}.nk-sq i{display:block;height:58px;border-radius:12px;margin:0 0 10px;background:linear-gradient(90deg,#1d2228 25%,#2e353d 50%,#1d2228 75%);background-size:200% 100%;animation:nkSh 1.4s linear infinite}.nk-sq i.t{height:26px;width:55%;margin-bottom:16px}.nk-guide{display:block;margin:6px auto 0;background:none;border:0;color:#7f8a97;font:600 12px Manrope,system-ui,sans-serif;text-decoration:underline;padding:6px}@media(prefers-reduced-motion:reduce){.nk-sq i{animation:none}}@keyframes nkSh{to{background-position:-200% 0}}.nk-perime{opacity:.55}";
-  st.textContent += "#nk-splash{position:fixed;top:0;left:0;right:0;bottom:0;z-index:99999;background:#0b0c0d;display:flex;flex-direction:column;align-items:center;justify-content:center;transition:opacity .45s ease .22s}#nk-splash.out{opacity:0;pointer-events:none}#nk-splash.out>*{opacity:0!important;transition:opacity .22s}#nk-splash img{mix-blend-mode:lighten;width:min(64vw,300px);height:auto;margin-bottom:-30px;opacity:0;transform:scale(.92);animation:nkLogo 1s .15s cubic-bezier(.2,.8,.2,1) forwards}#nk-splash .nk-ligne{height:2px;width:0;margin:0 0 14px;background:linear-gradient(90deg,transparent,#0770F9,transparent);box-shadow:0 0 14px #0770F9;animation:nkLigne .8s .8s ease-out forwards}#nk-splash p{margin:0;padding:0 28px;text-align:center;color:#e8eefb;font:700 17px/1.4 Manrope,system-ui,sans-serif;letter-spacing:.04em;opacity:0;transform:translateY(8px);animation:nkTxt .7s 1.15s ease-out forwards}@keyframes nkLogo{to{opacity:1;transform:none}}@keyframes nkLigne{to{width:min(70vw,320px)}}@keyframes nkTxt{to{opacity:1;transform:none}}@media (prefers-reduced-motion:reduce){#nk-splash img,#nk-splash p,#nk-splash .nk-ligne{animation-duration:.01s;animation-delay:0s}}#nk-splash .nk-sync{margin-top:12px;font:600 13px Manrope,system-ui,sans-serif;color:#8b95a5;opacity:0;transition:opacity .4s}#nk-splash.att .nk-sync,#nk-splash.sy .nk-sync{opacity:1}#nk-splash.ok .nk-sync{color:#2fbf6b}#nk-splash.att .nk-ligne{width:min(70vw,320px);animation:nkPulse 1.3s ease-in-out infinite}@keyframes nkPulse{50%{opacity:.3}}#nk-splash:not(.go) .nk-mot,#nk-splash:not(.go) img,#nk-splash:not(.go) .nk-ligne,#nk-splash:not(.go) p,#nk-splash:not(.go) .nk-sync{display:none}.nk-snd0{width:84px;height:84px;border-radius:50%;border:1.5px solid #0770F9;background:rgba(7,112,249,.12);color:#e8eefb;display:flex;align-items:center;justify-content:center;padding:0;animation:nkS0 1.3s ease-in-out infinite}#nk-splash.go .nk-snd0{display:none}@keyframes nkS0{0%,100%{transform:scale(1);box-shadow:0 0 0 0 rgba(7,112,249,.55)}50%{transform:scale(1.12);box-shadow:0 0 0 18px rgba(7,112,249,0)}}.nk-gear{width:16px;height:16px;margin-right:8px;vertical-align:-3px;animation:nkG 1.6s linear infinite}@keyframes nkG{to{transform:rotate(360deg)}}.nk-mot{--u:calc(min(76vw,340px)/486);position:relative;width:calc(var(--u)*486);height:calc(var(--u)*50);margin:calc(var(--u)*110) 0 calc(var(--u)*34)}.nk-mot i{position:absolute;top:0;height:calc(var(--u)*50);left:calc(var(--u)*var(--x));width:calc(var(--u)*var(--w));background:#000 url(images/logo-neykra.png) no-repeat;background-size:calc(var(--u)*486) calc(var(--u)*162);background-position:calc(var(--u)*var(--x)*-1) calc(var(--u)*-48);mix-blend-mode:lighten;opacity:0;animation:nkLi 2s calc(.3s + var(--i)*1.1s) ease-in-out forwards}.nk-mot i.a{animation:nkAi 2.2s 5.8s ease-in-out forwards}@keyframes nkLi{0%{opacity:0;filter:blur(22px);transform:translateX(calc(var(--u)*var(--dx)*-1)) scale(3)}30%{opacity:1;filter:blur(0px);transform:translateX(calc(var(--u)*var(--dx)*-1)) scale(3)}40%{opacity:1;filter:blur(0px);transform:translateX(calc(var(--u)*var(--dx)*-1)) scale(3);animation-timing-function:cubic-bezier(.55,0,.25,1)}100%{opacity:1;filter:blur(0px);transform:none}}@keyframes nkAi{0%{opacity:0;filter:blur(22px);transform:translate(calc(var(--u)*var(--dx)*-1),calc(var(--u)*-95)) scale(3)}30%{opacity:1;filter:blur(0px);transform:translate(calc(var(--u)*var(--dx)*-1),calc(var(--u)*-95)) scale(3)}40%{opacity:1;filter:blur(0px);transform:translate(calc(var(--u)*var(--dx)*-1),calc(var(--u)*-95)) scale(3);animation-timing-function:cubic-bezier(.55,0,.25,1)}100%{opacity:1;filter:blur(0px);transform:none}}.nk-bar{width:min(70vw,320px);height:3px;border-radius:2px;background:#1a2230;margin:0 0 14px;overflow:hidden;opacity:0;animation:nkBr .6s .6s forwards}.nk-bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#0770F9,#5aa2ff);box-shadow:0 0 12px #0770F9;transition:width .25s linear}#nk-splash.att .nk-bar i{animation:nkPulse 1.3s ease-in-out infinite}@keyframes nkBr{to{opacity:1}}#nk-splash:not(.go) .nk-bar,#nk-splash:not(.go) .nk-mot{display:none}.nk-t0{margin-top:16px;color:#8b95a5;font:600 13px Manrope,system-ui,sans-serif}#nk-splash.go .nk-t0{display:none}body.nk-sp #nk-snd,body.nk-nosnd #nk-snd{display:none!important}#nk-splash p{animation-delay:8.2s}#nk-splash .nk-passer{position:absolute;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));min-height:44px;padding:4px 12px;color:#c5d5e8;background:transparent;border:1px solid #61748a;border-radius:10px;font:inherit;cursor:pointer}#nk-splash.out{transition:opacity .32s ease}";
+  st.textContent += "#nk-splash{position:fixed;top:0;left:0;right:0;bottom:0;z-index:99999;background:#0b0c0d;display:flex;flex-direction:column;align-items:center;justify-content:center;transition:opacity .45s ease .22s}#nk-splash.out{opacity:0;pointer-events:none}#nk-splash.out>*{opacity:0!important;transition:opacity .22s}#nk-splash img{mix-blend-mode:lighten;width:min(64vw,300px);height:auto;margin-bottom:-30px;opacity:0;transform:scale(.92);animation:nkLogo 1s .15s cubic-bezier(.2,.8,.2,1) forwards}#nk-splash .nk-ligne{height:2px;width:0;margin:0 0 14px;background:linear-gradient(90deg,transparent,#0770F9,transparent);box-shadow:0 0 14px #0770F9;animation:nkLigne .8s .8s ease-out forwards}#nk-splash p{margin:0;padding:0 28px;text-align:center;color:#e8eefb;font:700 17px/1.4 Manrope,system-ui,sans-serif;letter-spacing:.04em;opacity:0;transform:translateY(8px);animation:nkTxt .7s 1.15s ease-out forwards}@keyframes nkLogo{to{opacity:1;transform:none}}@keyframes nkLigne{to{width:min(70vw,320px)}}@keyframes nkTxt{to{opacity:1;transform:none}}@media (prefers-reduced-motion:reduce){#nk-splash img,#nk-splash p,#nk-splash .nk-ligne{animation-duration:.01s;animation-delay:0s}}#nk-splash .nk-sync{margin-top:12px;font:600 13px Manrope,system-ui,sans-serif;color:#8b95a5;opacity:0;transition:opacity .4s}#nk-splash.att .nk-sync,#nk-splash.sy .nk-sync{opacity:1}#nk-splash.ok .nk-sync{color:#2fbf6b}#nk-splash.att .nk-ligne{width:min(70vw,320px);animation:nkPulse 1.3s ease-in-out infinite}@keyframes nkPulse{50%{opacity:.3}}#nk-splash:not(.go) .nk-mot,#nk-splash:not(.go) img,#nk-splash:not(.go) .nk-ligne,#nk-splash:not(.go) p,#nk-splash:not(.go) .nk-sync{display:none}.nk-snd0{width:84px;height:84px;border-radius:50%;border:1.5px solid #0770F9;background:rgba(7,112,249,.12);color:#e8eefb;display:flex;align-items:center;justify-content:center;padding:0;animation:nkS0 1.3s ease-in-out infinite}#nk-splash.go .nk-snd0{display:none}@keyframes nkS0{0%,100%{transform:scale(1);box-shadow:0 0 0 0 rgba(7,112,249,.55)}50%{transform:scale(1.12);box-shadow:0 0 0 18px rgba(7,112,249,0)}}.nk-gear{width:16px;height:16px;margin-right:8px;vertical-align:-3px;animation:nkG 1.6s linear infinite}@keyframes nkG{to{transform:rotate(360deg)}}.nk-mot{--u:calc(min(76vw,340px)/486);position:relative;width:calc(var(--u)*486);height:calc(var(--u)*50);margin:calc(var(--u)*110) 0 calc(var(--u)*34)}.nk-mot i{position:absolute;top:0;height:calc(var(--u)*50);left:calc(var(--u)*var(--x));width:calc(var(--u)*var(--w));background:#000 url(images/logo-neykra.png) no-repeat;background-size:calc(var(--u)*486) calc(var(--u)*162);background-position:calc(var(--u)*var(--x)*-1) calc(var(--u)*-48);mix-blend-mode:lighten;opacity:0;animation:nkLi 2s calc(.3s + var(--i)*1.1s) ease-in-out forwards}.nk-mot i.a{animation:nkAi 2.2s 5.8s ease-in-out forwards}@keyframes nkLi{0%{opacity:0;filter:blur(22px);transform:translateX(calc(var(--u)*var(--dx)*-1)) scale(3)}30%{opacity:1;filter:blur(0px);transform:translateX(calc(var(--u)*var(--dx)*-1)) scale(3)}40%{opacity:1;filter:blur(0px);transform:translateX(calc(var(--u)*var(--dx)*-1)) scale(3);animation-timing-function:cubic-bezier(.55,0,.25,1)}100%{opacity:1;filter:blur(0px);transform:none}}@keyframes nkAi{0%{opacity:0;filter:blur(22px);transform:translate(calc(var(--u)*var(--dx)*-1),calc(var(--u)*-95)) scale(3)}30%{opacity:1;filter:blur(0px);transform:translate(calc(var(--u)*var(--dx)*-1),calc(var(--u)*-95)) scale(3)}40%{opacity:1;filter:blur(0px);transform:translate(calc(var(--u)*var(--dx)*-1),calc(var(--u)*-95)) scale(3);animation-timing-function:cubic-bezier(.55,0,.25,1)}100%{opacity:1;filter:blur(0px);transform:none}}.nk-bar{width:min(70vw,320px);height:3px;border-radius:2px;background:#1a2230;margin:0 0 14px;overflow:hidden;opacity:0;animation:nkBr .6s .6s forwards}.nk-bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#0770F9,#5aa2ff);box-shadow:0 0 12px #0770F9;transition:width .25s linear}#nk-splash.att .nk-bar i{animation:nkPulse 1.3s ease-in-out infinite}@keyframes nkBr{to{opacity:1}}#nk-splash:not(.go) .nk-bar,#nk-splash:not(.go) .nk-mot{display:none}.nk-t0{margin-top:16px;color:#8b95a5;font:600 13px Manrope,system-ui,sans-serif}#nk-splash.go .nk-t0{display:none}body.nk-sp #nk-snd,body.nk-nosnd #nk-snd{display:none!important}#nk-splash p{animation-delay:8.2s}";
   document.head.appendChild(st);
 
   function ecrire(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
@@ -26,53 +26,50 @@
     sessionStorage.setItem('nk_splash', '1');
   } catch (e) {}
   if (!dejaVu && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    var splash = document.createElement('div'), ferme = false, attente, delaiSon;
+    var splash = document.createElement('div'), arreterSon;
     splash.id = 'nk-splash';
     splash.innerHTML = '<button class="nk-snd0" type="button" aria-label="Activer le son"><svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg></button><small class="nk-t0">Touche pour activer le son</small><div class="nk-mot" role="img" aria-label="NEYKRA"><i style="--x:51;--w:50;--dx:-167;--i:0"></i><i style="--x:118;--w:47;--dx:-101.5;--i:1"></i><i style="--x:180;--w:54;--dx:-36;--i:2"></i><i style="--x:250;--w:49;--dx:31.5;--i:3"></i><i style="--x:315;--w:52;--dx:98;--i:4"></i><i class="a" style="--x:378;--w:56;--dx:163"></i></div><div class="nk-bar"><i></i></div><p>La précision au service de ta transformation.</p><div class="nk-sync"><span>Synchronisation de ton suivi…</span></div>';
-    var passer = document.createElement('button');
-    passer.type = 'button'; passer.className = 'nk-passer'; passer.textContent = 'Passer l’animation';
-    splash.appendChild(passer);
     document.body.appendChild(splash);
     document.body.classList.add('nk-sp');
     var statut = splash.querySelector('.nk-sync span'), barre = splash.querySelector('.nk-bar i');
-    statut.textContent = 'Chargement de ton suivi…';
+    var dureeBarre = 11000, pauseFinale = 2000, dureeConfirmation = 1100;
     function fermer() {
-      if (ferme) return;
-      ferme = true;
-      clearTimeout(attente);
-      clearTimeout(delaiSon);
-      clearTimeout(lancement);
+      if (arreterSon) arreterSon();
       document.body.classList.remove('nk-sp');
       splash.classList.add('out'); splash.setAttribute('aria-hidden', 'true');
-      setTimeout(function () { splash.remove(); }, 350);
+      setTimeout(function () { splash.remove(); }, 900);
     }
-    passer.onclick = fermer;
     splash.querySelector('.nk-snd0').onclick = function () {
       window.NK_SON?.activer?.();
       this.style.animation = 'none';
     };
-    var lancement = setTimeout(function () {
+    setTimeout(function () {
       splash.classList.add('go');
       window.NK_SON?.go?.();
-      delaiSon = setTimeout(function () { splash.classList.add('sy'); }, 1500);
+      setTimeout(function () {
+        splash.classList.add('sy');
+        arreterSon = window.NK_SON?.sync?.();
+      }, 1500);
       var debut = Date.now();
       function actualiser() {
-        var etat = window.NK_DEMARRAGE || {};
         var age = Date.now() - debut;
-        var prets = ['training', 'repas', 'tracking'].filter(function (id) { return etat[id] === 'pret'; }).length;
-        barre.style.width = prets / 3 * 100 + '%';
-        var terminer = !etat.avecCode || prets === 3 || navigator.onLine === false ||
-          ['training', 'repas', 'tracking'].every(function (id) { return etat[id] === 'pret' || etat[id] === 'erreur'; });
-        if (prets === 3) {
-          statut.textContent = 'Training, Repas et Tracking sont prêts.';
-          splash.classList.add('ok');
-        } else if (navigator.onLine === false) statut.textContent = 'Connexion indisponible.';
-        else if (!etat.avecCode) statut.textContent = 'Bienvenue sur NEYKRA.';
-        else if (terminer) statut.textContent = 'Certains onglets pourront se charger à l’ouverture.';
-        if ((age >= 11000 && terminer) || age >= 14000) {
-          if (prets === 3) window.NK_SON?.jouer?.('syncOk');
-          fermer();
-        } else attente = setTimeout(actualiser, 200);
+        var progression = Math.floor(Math.min(1, age / dureeBarre) * 100);
+        barre.style.width = progression + '%';
+        if (age >= dureeBarre + pauseFinale) {
+          var etat = window.NK_DEMARRAGE || {};
+          var pret = ['training', 'repas', 'tracking'].every(function (id) { return etat[id] === 'pret'; });
+          if (pret) {
+            splash.classList.add('ok');
+            statut.textContent = 'Suivi à jour ✓';
+            window.NK_SON?.jouer?.('syncOk');
+          } else if (navigator.onLine === false) statut.textContent = 'Connexion indisponible.';
+          else if (!etat.avecCode) statut.textContent = 'Bienvenue sur NEYKRA.';
+          else statut.textContent = 'Le chargement continue en arrière-plan.';
+          setTimeout(fermer, dureeConfirmation);
+          return;
+        }
+        statut.textContent = 'Synchronisation de ton suivi… ' + progression + ' %';
+        setTimeout(actualiser, 200);
       }
       actualiser();
     }, 2800);
