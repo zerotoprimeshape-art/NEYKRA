@@ -110,7 +110,7 @@ function nkBm(on) { return '<svg viewBox="0 0 24 24" width="20" height="20" fill
         (f.photo ? photoPersonnelle(f) : f.img ? photo(f.img, 400) : '<div class="rc-emo">' + esc(emo(f.n)) + '</div>') + '<div class="rc-tit">' + esc(titre(f.n)) + '</div>' +
         '<div class="rc-bad"><span>' + typeTxt(f.t) + '</span>' + (f.tt > 0 ? '<span>⏱ ' + duree(f.tt) + '</span>' : '') + (f.pe ? '<span>Perso</span>' : '') + '</div>' +
         '<div class="lib">' + (f.k > 0 ? f.k + ' kcal · ' + f1(f.p) + ' g prot.' : 'Valeurs non disponibles') + '</div></div>';
-    }).join('') + '</div>' : '<div class="vide" style="margin-top:14px">Aucune recette pour ce filtre.</div>';
+    }).join('') + '</div>' : '<div class="nk-etat-vide">Aucune recette pour ce filtre.</div>';
     e.innerHTML = h;
     e.querySelector('#rc-x').onclick = ferme;
     lierPhotos(e);

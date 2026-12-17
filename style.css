@@ -142,7 +142,8 @@ body:has(.signature-client) main{flex:1;padding-bottom:20px}
 .nk-etat-saisie:empty{display:none}
 .nk-etat-saisie [data-etat="attente"]{color:#f2c14e}
 .nk-etat-saisie button{min-height:44px}
-#vue>.vide{padding:14px;background:var(--card);border:1px solid var(--line);border-radius:12px;color:var(--mut)}
+#vue .vide,.nk-etat-vide{margin:8px 0;padding:12px 14px;background:var(--card);border:1px solid var(--line);border-inline-start:3px solid var(--nk-etat-accent,var(--acc));border-radius:12px;color:var(--mut);text-align:left;overflow-wrap:anywhere}
+#vue select{color-scheme:dark;border-radius:12px}
 #vue :is(button,input,select,textarea,summary):focus-visible{outline:2px solid var(--acc2);outline-offset:2px}
 
 /* Coche de validation des jours dans Repas, Tracking et Physio. */

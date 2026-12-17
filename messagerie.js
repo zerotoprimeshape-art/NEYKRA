@@ -310,7 +310,7 @@
   window.rendreMessagerie = function (v, api, esc, navigation) {
     ESC = esc; if (api && !API) { API = api; chargerKn(api); }
     var ms = messages(), h = '<h1>💬 Messages</h1>';
-    h += ms.length ? '<h2>Aujourd’hui</h2>' + ms.map(function (x) { if (x.kn) return knJour(x.kn, esc); return '<div class="card" style="margin-bottom:10px"><b>' + esc(x.t) + '</b><p class="notes" style="margin:6px 0 0">' + esc(x.x) + '</p>' + (x.bilan ? boutonOnglet('bilan','Accéder à mon bilan') : '') + '</div>'; }).join('') : '<p class="notes">Aucun nouveau message.</p>';
+    h += ms.length ? '<h2>Aujourd’hui</h2>' + ms.map(function (x) { if (x.kn) return knJour(x.kn, esc); return '<div class="card" style="margin-bottom:10px"><b>' + esc(x.t) + '</b><p class="notes" style="margin:6px 0 0">' + esc(x.x) + '</p>' + (x.bilan ? boutonOnglet('bilan','Accéder à mon bilan') : '') + '</div>'; }).join('') : '<p class="nk-etat-vide">Aucun nouveau message.</p>';
     h += '<button type="button" class="s" id="kn-bib-btn" style="width:100%;min-height:48px;margin:6px 0 4px;text-align:left">📚 Bibliothèque des fiches de savoir (' + bibItems().length + ')</button><div id="kn-bib" style="display:none"></div>';
     h += '<h2 style="margin-top:18px">Rappels essentiels</h2>';
     var video = navigation && /^[A-Za-z0-9_-]{11}$/.test(navigation.videoBilan || '') ? navigation.videoBilan : '';

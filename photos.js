@@ -764,7 +764,7 @@
       var q = g.jalon != null ? g.jalon : (semLib(g) === 'Semaine 0' ? 0 : null);
       return q != null && mesPour[q] === g.date ? mesCompact(esc, P.mes, q) : '';
     };
-    if (!d.length) h += '<p class="notes">Aucune photo pour l’instant : ajoute tes 4 photos ci-dessus.</p>';
+    if (!d.length) h += '<p class="nk-etat-vide">Aucune photo pour l’instant. Ajoute tes quatre photos ci-dessus.</p>';
     d.forEach(function (g) {
       h += '<div class="ph-g"><div class="ph-gt"><b>' + esc((d.length > 1 || g.jalon != null ? semLib(g) + ' · ' : '') + dateCourte(g.date)) + '</b><span>' + (g.poids != null ? esc(kg(g.poids)) + ' kg' : '') + '</span></div><div class="ph-grid">';
       POSES.forEach(function (p) {

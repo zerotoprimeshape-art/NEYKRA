@@ -136,7 +136,7 @@
       }
       const resultats=annuaire.membres;
       zone.innerHTML=(resultats.length?'<div class="commun-liste">'+resultats.map(carte).join('')+'</div>':
-        '<div class="commun-vide" role="status"><span aria-hidden="true">👥</span><p>'+(filtre.ville||filtre.salle?'Aucun membre ne correspond à ces filtres.':'Aucun autre membre participant pour le moment.')+'</p></div>')+
+        '<div class="commun-vide nk-etat-vide" role="status"><span aria-hidden="true">👥</span><p>'+(filtre.ville||filtre.salle?'Aucun membre ne correspond à ces filtres.':'Aucun autre membre participant pour le moment.')+'</p></div>')+
         (page>0||annuaire.plus?'<div class="commun-actions">'+(page>0?'<button class="s" type="button" data-prev>Précédent</button>':'')+
           (annuaire.plus?'<button class="s" type="button" data-next>Suivant</button>':'')+'</div>':'');
       hydrater(zone);
@@ -328,7 +328,7 @@
     '.commun-membre .commun-ph{margin-bottom:12px}.commun-membre .commun-sc small{color:var(--commun-or);font-weight:700}.commun-membre dl:empty{display:none}.commun-membre dl div{border-top:1px solid #90aed630;padding:7px 0}.commun-membre dt{color:var(--commun-bleu)}'+
     '.commun-profil [data-creer].s{border-color:#90aed680;background:#90aed61a;color:var(--commun-bleu)}.commun-profil [data-retirer]{color:var(--mut)}'+
     '.commun-recherche{scroll-margin-top:calc(76px + env(safe-area-inset-top))}.commun .commun-filtres{border-top-color:var(--commun-vert);background:linear-gradient(150deg,#4cc38a16,transparent 66%),var(--card)}.commun-filtres h2{color:#bce8d1}'+
-    '.commun-filtres .p{background:#286447;border:1px solid #4cc38a99;color:#fff}.commun-vide{display:flex;align-items:center;gap:10px;padding:12px;margin:8px 0;border:1px dashed #4cc38a66;border-radius:12px;background:#4cc38a13;color:#bce8d1}.commun-vide p{margin:0}'+
+    '.commun-filtres .p{background:#286447;border:1px solid #4cc38a99;color:#fff}.commun-vide{--nk-etat-accent:var(--commun-vert);display:flex;align-items:center;gap:10px}.commun-vide p{margin:0}'+
     '.commun-slots{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:8px 0}.commun-slot{position:relative;aspect-ratio:1;border:1px dashed var(--line);border-radius:10px;overflow:hidden;background:var(--card2)}.commun-slot img{width:100%;height:100%;object-fit:cover;display:block}.commun-slot label{position:absolute;inset:0;margin:0;display:flex;align-items:center;justify-content:center;font-size:28px;cursor:pointer}.commun-slot input[type=file]{display:none}.commun-slot button{position:absolute;top:4px;right:4px;z-index:2;min-height:30px;width:30px;padding:0;border-radius:50%}'+
     '.commun-dialogue{width:min(100%,540px);max-width:100%;max-height:90dvh;box-sizing:border-box;margin:auto auto 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom));background:var(--card);color:var(--txt);border:1px solid var(--line);border-radius:18px 18px 0 0}.commun-dialogue::backdrop{background:#000a}.commun-dialogue header{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}.commun-dialogue fieldset{margin:12px 0;padding:4px 10px;border:1px solid var(--line);border-radius:10px}.commun-dialogue legend{padding:0 4px}.commun .commun-check{display:flex;align-items:flex-start;gap:10px;min-height:40px}.commun-check input{flex:none;width:20px;height:20px;margin-top:2px;accent-color:var(--acc)}.commun-consent{background:var(--card2);border-radius:10px;padding:10px}.commun-nom{display:block;color:var(--mut);font-size:13px}';
   document.head.append(style);
