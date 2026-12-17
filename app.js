@@ -24,7 +24,54 @@
   var S = { vid: -1, tab: 'aujourdhui', etat: null, data: null, s: LS.g('nk_s', null), e: LS.g('nk_e', 0), histo: null, pending: pending || [] };
 
   /* ---------- Réseau ---------- */
-  var bilanLecture = null;
+  var bilanLecture = null, lecturesSuivi = new Map(), compteDemarrage = '';
+  var delaiSuivi = 45000;
+  var demarrage = window.NK_DEMARRAGE = { avecCode: !!TOKEN, training: 'attente', repas: 'attente', tracking: 'attente' };
+
+  function entreePrechargee(id) {
+    var lecture = lecturesSuivi.get(id);
+    return lecture?.token === TOKEN && Date.now() - lecture.date < delaiSuivi ? lecture : null;
+  }
+
+  function lireSuivi(id) {
+    var lecture = entreePrechargee(id);
+    if (lecture) return lecture.promesse;
+    lecture = { token: TOKEN, date: Date.now() };
+    lecture.promesse = api({ a: id }, 18000).then(function (donnees) {
+      if (lecturesSuivi.get(id) !== lecture && lecture.token === TOKEN) return lireSuivi(id);
+      lecture.donnees = donnees;
+      lecture.date = Date.now();
+      return donnees;
+    }).catch(function (erreur) {
+      if (lecturesSuivi.get(id) === lecture) lecturesSuivi.delete(id);
+      throw erreur;
+    });
+    lecturesSuivi.set(id, lecture);
+    return lecture.promesse;
+  }
+
+  function prechargerSuivi() {
+    if (!TOKEN || compteDemarrage === TOKEN) return;
+    compteDemarrage = TOKEN;
+    var compte = TOKEN;
+    demarrage.avecCode = true;
+    ['repas', 'tracking'].forEach(function (id) {
+      demarrage[id] = 'attente';
+      lireSuivi(id).then(function () {
+        if (TOKEN === compte) demarrage[id] = 'pret';
+      }, function () {
+        if (TOKEN === compte) demarrage[id] = 'erreur';
+      });
+    });
+  }
+
+  function entreeSuivi(id, entree) {
+    var donnees = entreePrechargee(id)?.donnees;
+    if (donnees && numSem(donnees.semaine ?? donnees.sem) === numSem(S.etat.semaine)) {
+      return { donnees: donnees, j: entree?.j };
+    }
+    return entree ? { j: entree.j } : null;
+  }
   window.nkApi = function (b, d) { return api(b, d); };
   window.NK_MESURE = function (nom, debut) {
     try {
@@ -37,6 +84,11 @@
     if (body.a === 'bilan' && bilanLecture && bilanLecture.token === TOKEN) return bilanLecture.requete;
     if (!window.NEKRA_API) return Promise.reject({ err: 'CONFIG' });
     body.k = TOKEN;
+    var action = String(body.a || '');
+    var modifie = /^repas_(?:ecrire|validation|vider|recette|choix)/.test(action) ? 'repas' :
+      /^(?:tracking_ecrire|tracking_pas_confirmer)$/.test(action) ||
+      (action === 'suivi_validation' && body.type === 'tracking') ? 'tracking' : '';
+    if (modifie) lecturesSuivi.delete(modifie);
     var suiviBilan = body.a === 'bilan' || body.a === 'bilan_ecrire';
     var controle = (suiviBilan || delai) && typeof AbortController !== 'undefined' ? new AbortController() : null;
     var expiration = controle ? setTimeout(function () { controle.abort(); }, delai || 25000) : 0;
@@ -45,6 +97,7 @@
       .then(function (j) { if (!j.ok) throw j; return j; })
       .finally(function () {
         if (expiration) clearTimeout(expiration);
+        if (modifie) lecturesSuivi.delete(modifie);
         if (bilanLecture && bilanLecture.requete === requete) bilanLecture = null;
       });
     if (body.a === 'bilan') bilanLecture = { token: TOKEN, requete: requete };
@@ -222,7 +275,9 @@
         LS.s('nk_token', c); TOKEN = c;
         S.cache = LS.g('nk_cache:' + TOKEN, null);
         S.pending = LS.g(cleFileLogbook(), []);
+        demarrage.training = 'attente';
         charger(!S.cache);
+        prechargerSuivi();
       };
       return;
     }
@@ -231,6 +286,8 @@
       if (S.tab === 'aujourdhui') rendre();
       majCorr(); return;
     }
+    if (S.chargementTout === TOKEN) return;
+    S.chargementTout = TOKEN;
     if (S.tab === 'aujourdhui') {
       S.accueilErreur = '';
       if (!S.accueilVerifie) {
@@ -244,7 +301,9 @@
     var lecture = S.lectureTout = (S.lectureTout || 0) + 1;
     api({ a: 'tout' }, S.tab === 'aujourdhui' ? 20000 : 0).then(function (j) {
       if (lecture !== S.lectureTout) return;
+      S.chargementTout = null;
       S.accueilVerifie = true; S.derniereMaj = Date.now();
+      demarrage.training = 'pret';
       S.essaisTout = 0;
       S.accueilErreur = '';
       var c = { semaine: j.semaine, seances: j.seances, donnees: j.donnees };
@@ -266,10 +325,12 @@
       if (S.tab === 'aujourdhui' || reset || !avant || (JSON.stringify(c) !== avant && !saisie)) rendre();
     }).catch(function (e) {
       if (lecture !== S.lectureTout) return;
+      S.chargementTout = null;
       S.derniereMaj = 0;
       var acces = e && e.err === 'ACCES';
-      if (acces) window.NK_PRET = true;
+      if (acces) { window.NK_PRET = true; lecturesSuivi.clear(); }
       var reessai = !acces && navigator.onLine !== false && (S.essaisTout || 0) < 3;
+      if (!reessai) demarrage.training = 'erreur';
       if (reessai) { S.essaisTout = (S.essaisTout || 0) + 1; setSync('Mise à jour…'); clearTimeout(S.retTout); S.retTout = setTimeout(function () { charger(false); }, 4000); }
       else setSync(acces ? 'Lien invalide' : 'Mise à jour…', !!acces);
       if (e && e.err === 'ACCES') $('#vue').innerHTML = '<div class="vide">Ce lien n’est plus valide. Demande un nouveau lien à ton coach.</div>';
@@ -312,7 +373,9 @@
     var donneesSeance = S.cache.donnees[seance];
     var exercice = donneesSeance?.exos[reprise?.e ?? (seance === S.s ? S.e : 0)] || donneesSeance?.exos[0];
     prechargerIllustration('aujourdhui', donneesSeance, seance, exercice, 1200);
-    window.NK_AUJOURDHUI.ouvrir(v, function (req) { return api(req, 18000); }, esc, {
+    window.NK_AUJOURDHUI.ouvrir(v, function (req) {
+      return req.a === 'repas' || req.a === 'tracking' ? lireSuivi(req.a) : api(req, 18000);
+    }, esc, {
       verifie: S.accueilVerifie,
       suivi: function () { var bs = etatSeances(); return { semaine: S.etat.semaine, seance: seanceAReprendre(), restantes: bs.total ? bs.restantes : null, total: bs.total }; },
       actualiser: function () { S.derniereMaj = 0; charger(false); },
@@ -395,8 +458,8 @@
     if (S.tab === 'bilan') return rendreBilan(v);
     if (S.tab === 'medias') return window.rendreMedias ? window.rendreMedias(v, api, esc) : rendreAcademie(v);
     if (S.tab === 'plan') return window.rendrePlan ? window.rendrePlan(v, api, esc) : null;
-    if (S.tab === 'repas') return window.rendreRepas ? window.rendreRepas(v, api, esc, entree, TOKEN, S.etat.semaine) : null;
-    if (S.tab === 'tracking') return window.rendreTracking ? window.rendreTracking(v, api, esc, entree, TOKEN, S.etat.semaine) : null;
+    if (S.tab === 'repas') return window.rendreRepas ? window.rendreRepas(v, api, esc, entreeSuivi('repas', entree), TOKEN, S.etat.semaine, lireSuivi) : null;
+    if (S.tab === 'tracking') return window.rendreTracking ? window.rendreTracking(v, api, esc, entreeSuivi('tracking', entree), TOKEN, S.etat.semaine, lireSuivi) : null;
     if (S.tab === 'physio') return window.rendrePhysio ? window.rendrePhysio(v, api, esc) : null;
     if (S.tab === 'protocole') return window.rendreProtocole ? window.rendreProtocole(v, api, esc) : null;
     if (S.tab === 'sante') return window.rendreSante ? window.rendreSante(v, api, esc) : null;
@@ -1269,4 +1332,5 @@
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {});
   setTimeout(function () { if (window.nkMsgInit) window.nkMsgInit(api); }, 0);
   charger(false);
+  prechargerSuivi();
 })();

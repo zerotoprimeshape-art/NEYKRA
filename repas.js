@@ -455,11 +455,11 @@
     });
   }
 
-  function charger(esc, api, force) {
+  function charger(esc, api, force, lireSuivi) {
     if ((R.occupe && numeroSemaine(R.data?.semaine) === R.semaine) || R.charge) return;
     var version = R.version;
     R.charge = true;
-    api({ a: 'repas' }).then(function (j) {
+    (lireSuivi && !force ? lireSuivi('repas') : api({ a: 'repas' })).then(function (j) {
       R.charge = false;
       if (version !== R.version || (R.edit && !force)) return;
       var avant = JSON.stringify(R.data);
@@ -636,7 +636,7 @@
     }, { passive: true });
   })();
 
-  window.rendreRepas = function (v, api, esc, entree, scope, semaine) {
+  window.rendreRepas = function (v, api, esc, entree, scope, semaine, lireSuivi) {
     window.__nkApi = api;
     semaine = numeroSemaine(semaine);
     R.api = api; R.esc = esc; R.conf = null;
@@ -656,11 +656,11 @@
     }
     if (entree) {
       R.moyenne = false;
-      if (!R.file.length || numeroSemaine(R.data?.semaine) !== semaine) R.data = entree.donnees;
-      R.jour = entree.j;
+      if (entree.donnees && (!R.file.length || numeroSemaine(R.data?.semaine) !== semaine)) R.data = entree.donnees;
+      if (Number.isInteger(entree.j)) R.jour = entree.j;
     }
     reprendreFile(esc, api);
-    charger(esc, api, false);
+    charger(esc, api, false, lireSuivi);
     dessiner(v, esc, api);
     if (!R.reperes && !R.chargeReperes) {
       R.chargeReperes = true;
