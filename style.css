@@ -261,3 +261,27 @@ body:has(#chrono:not([hidden])) .signature-client{padding-bottom:calc(180px + en
 #vue[data-tab=logbook] details[data-sr]>summary{padding-block:8px}
 .rm-retro{margin-top:16px;padding:14px;border:1px solid var(--acc);border-radius:14px;background:var(--card2)}
 .rm-retro summary{min-height:44px;align-content:center}.rm-retro .p{width:100%}
+
+/* UX mobile : une illustration actuelle et la préparation de la suivante. */
+.exo-apercus{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:0 0 12px}
+.exo-apercu{min-width:0;display:flex;flex-direction:column;gap:5px}
+.exo-apercu-label{color:#e4e5e7;font-size:12px;font-weight:800}
+.exo-apercu-suivant .exo-apercu-label{color:#c4b5fd}
+.exo-photo-cadre{position:relative;display:grid;place-items:center;min-height:88px;aspect-ratio:3/2;background:var(--card);border-radius:12px;overflow:hidden}
+.exo-photo-cadre img{width:100%;height:100%;object-fit:contain;background:#fff}
+.exo-photo-cadre img:not([hidden])+.exo-photo-absente{display:none}
+.exo-photo-absente{padding:10px;font-size:11px;text-align:center;color:var(--mut)}
+.exo-apercu-nom{font-size:clamp(10px,3vw,13px);line-height:1.3;overflow-wrap:anywhere;color:var(--txt)}
+.exo-muscles-consignes{display:flex;flex-wrap:wrap;gap:5px;margin:6px 0}
+.exo-apercu-fin{justify-content:center;padding:8px}
+[data-rp-card]{scroll-margin-top:calc(120px + env(safe-area-inset-top))}
+#vue .aj-savoir [data-aj-fiche] .card{border-color:#a78bfa!important;background:#242132!important}
+#vue .aj-savoir [data-aj-fiche] summary{color:#f3efff!important}
+#vue .aj-savoir [data-aj-fiche] summary span{color:#c4b5fd!important}
+.nk-tuto-bilan a,.nk-tuto-bilan-contenu a{color:#fff!important}
+#tk-parcours:has(.tk-validation-haut:not([hidden])){background:linear-gradient(135deg,#183e6a,#090e17 82%)!important;border-color:#416b9a!important}
+#tk-parcours:has(.tk-validation-haut:not([hidden]))::before{content:none!important}
+.tk-validation-haut{color:#edf5ff;font-weight:700;min-height:44px}
+.tk-validation-haut input{accent-color:#579ff3;width:24px!important;height:24px!important}
+.tk-validation-haut:not([hidden]){display:flex;align-items:center;gap:12px;cursor:pointer}
+#tk-parcours [hidden],#vue [data-tk-bas][hidden]{display:none!important}

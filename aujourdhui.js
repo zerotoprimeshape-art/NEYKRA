@@ -160,7 +160,7 @@
         return '<button type="button" class="aj-action" data-aj="' + esc(o.id) + '"><span aria-hidden="true">' +
           esc(o.icone) + '</span><span><strong>' + esc(libelles[o.id] || o.nom) +
           '</strong><small hidden></small></span><span aria-hidden="true">›</span></button>';
-      }).join('') + '</nav><div class="aj-liens"><button class="s" data-aj-lien="messages">💬 Rappels</button><button class="s" data-aj-lien="communaute">👥 Communauté</button></div><div id="aj-aventure" hidden></div>' + premiersPas;
+      }).join('') + '</nav><div class="aj-liens"><button class="s" data-aj-lien="messages">🔔 Rappels</button><button class="s" data-aj-lien="communaute">👥 Communauté</button></div><div id="aj-aventure" hidden></div>' + premiersPas;
     v.querySelectorAll('[data-aj-lien]').forEach(function(b){b.onclick=function(){contexte.naviguer?.(b.dataset.ajLien,jour);};});
     var aide = v.querySelector('.nk-premiers-pas');
     if (aide) {
@@ -292,7 +292,7 @@
       });
       var focus = document.activeElement;
       boutons.forEach(function(b){ b.hidden = !aFaire.includes(b); b.classList.remove('aj-principale'); });
-      if(aFaire[0]) aFaire[0].classList.add('aj-principale');
+      // Les actions à faire gardent la même apparence ; leur ordre indique la priorité.
       rangerBoutons(priorites,aFaire.slice(0,4));
       rangerBoutons(liste,aFaire.slice(4).concat(boutons.filter(function(b){return !aFaire.includes(b);})));
       priorites.hidden = !aFaire.length;

@@ -122,10 +122,13 @@
     return i < 0 ? null : d.v[j][i];
   }
   function rempli(x) { return typeof x === 'number' ? Number.isFinite(x) : typeof x === 'string' ? x.trim() !== '' : x === true; }
+  function champRepasRedondant(c) {
+    return c.y === 'bool' && /repas|aliment/i.test(String(c.g||'')) && /^(?:(?:repas\s+)?(?:plan(?:\s+alimentaire)?|libre))$/i.test(String(c.t||'').trim());
+  }
   function etatJourTracking(d, j) {
     if (!d || !Array.isArray(d.champs) || !Array.isArray(d.v?.[j])) return null;
     var champs = d.champs.filter(function (c) {
-      return !c.l && !c.s && (c.obligatoire === true || (c.obligatoire !== false && SUIVI_QUOTIDIEN.includes(c.c)));
+      return !c.l && !c.s && !champRepasRedondant(c) && (c.obligatoire === true || (c.obligatoire !== false && SUIVI_QUOTIDIEN.includes(c.c)));
     });
     var manquants = champs.filter(function (c) {
       var x = brut(d,j,c.c);
@@ -250,11 +253,16 @@
     var h = (window.nkBandeau ? window.nkBandeau(d.sem) : '');
     h += joursSuivi(d, j, esc);
     var etat=etatJourTracking(d,j);
-    if(etat?.champs.length) h+='<div class="card" id="tk-parcours"><strong data-tk-compteur>'+ (etat.champs.length-etat.nombre)+'/'+etat.champs.length+' champs renseignés</strong><progress value="'+(etat.champs.length-etat.nombre)+'" max="'+etat.champs.length+'" style="display:block;width:100%;accent-color:#0770f9"></progress><button type="button" class="s" data-tk-next>Reprendre la saisie</button></div>';
+    if(etat?.champs.length) {
+      var haut = Array.isArray(d.validations) && (etat.nombre===0 || d.validations[j]);
+      h+='<div class="card" id="tk-parcours"><div data-tk-progress'+(haut?' hidden':'')+'><strong data-tk-compteur>'+ (etat.champs.length-etat.nombre)+'/'+etat.champs.length+' champs renseignés</strong><progress value="'+(etat.champs.length-etat.nombre)+'" max="'+etat.champs.length+'" style="display:block;width:100%;accent-color:#0770f9"></progress><button type="button" class="s" data-tk-next>Reprendre la saisie</button></div>';
+      if(Array.isArray(d.validations)) h+='<label class="tk-validation-haut"'+(haut?'':' hidden')+'><input data-tk-validation type="checkbox"'+(d.validations[j]?' checked':'')+(T.validation?' disabled':'')+'> J’ai fini mon tracking</label>';
+      h+='</div>';
+    }
 
     var groupes = [], index = {}, alimentVisible = d.champs.some(function (c) { return c.c === 'CH'; });
     d.champs.forEach(function (c, i) {
-      if (c.s || (c.c === 'CI' && alimentVisible)) return;
+      if (c.s || champRepasRedondant(c) || (c.c === 'CI' && alimentVisible)) return;
       var g = c.g || 'Autres';
       if (index[g] == null) { index[g] = groupes.length; groupes.push({ g: g, items: [] }); }
       groupes[index[g]].items.push({ c: c, i: i });
@@ -275,7 +283,7 @@
         }).join('') + '</details>';
     });
     if (!groupes.length) h += '<div class="vide">Aucun suivi actif pour le moment. Ton coach les ajoutera ici.</div>';
-    if (Array.isArray(d.validations)) h += '<div class="card tk-validation"><label style="display:flex;gap:12px;align-items:center;min-height:44px;font-weight:600;cursor:pointer"><input id="tk-validation" type="checkbox" style="width:24px;height:24px;flex:none"' + (d.validations[j] ? ' checked' : '') + (T.validation ? ' disabled' : '') + '> J’ai fini mon tracking</label></div>';
+    if (Array.isArray(d.validations)) h += '<div class="card tk-validation" data-tk-bas'+(etat?.champs.length && (etat.nombre===0 || d.validations[j])?' hidden':'')+'><label style="display:flex;gap:12px;align-items:center;min-height:44px;font-weight:600;cursor:pointer"><input id="tk-validation" data-tk-validation type="checkbox" style="width:24px;height:24px;flex:none"' + (d.validations[j] ? ' checked' : '') + (T.validation ? ' disabled' : '') + '> J’ai fini mon tracking</label></div>';
     h += '<div id="tk-pend" class="nk-etat-saisie" role="status" hidden><span></span><button id="tk-retry" class="s" type="button" hidden>Réessayer</button></div>';
     v.innerHTML = h;
     etatTracking();
@@ -297,6 +305,10 @@
       zone.querySelector('[data-tk-compteur]').textContent=(e.champs.length-e.nombre)+'/'+e.champs.length+' champs renseignés';
       zone.querySelector('progress').value=e.champs.length-e.nombre;
       prochain.hidden=!e.nombre;
+      var haut=zone.querySelector('.tk-validation-haut'), bas=v.querySelector('[data-tk-bas]'), afficher=!!haut&&(e.nombre===0||T.data.validations?.[T.j]);
+      zone.querySelector('[data-tk-progress]').hidden=afficher;
+      if(haut)haut.hidden=!afficher;
+      if(bas)bas.hidden=afficher;
       var champs=Array.from(v.querySelectorAll('[data-c]'));
       var manquants=new Set(e.manquants.map(function(c){return c.c;}));
       var suivants=champs.slice(depuis?champs.indexOf(depuis)+1:0).filter(function(c){return manquants.has(c.dataset.c)&&!c.disabled&&!c.readOnly&&!c.closest('[hidden]');});
@@ -308,10 +320,11 @@
     if(prochain){prochain.onclick=function(){actualiserParcours(true);};actualiserParcours(false);}
 
     var rt = v.querySelector('#tk-retry'); if (rt) rt.onclick = function () { reessayer(esc, api); };
-    var val = v.querySelector('#tk-validation');
-    if (val) val.onchange = async function () {
+    var validations=Array.from(v.querySelectorAll('[data-tk-validation]'));
+    validations.forEach(function(val){val.onchange = async function () {
+      if(T.validation)return;
       var j = T.j, sem = T.data.sem, ok = val.checked, debut = performance.now();
-      T.validation = true; T.confirmation = ''; val.disabled = true; etatTracking();
+      T.validation = true; T.confirmation = ''; validations.forEach(function(x){x.disabled=true;x.checked=ok;}); etatTracking();
       window.NK_MESURE?.('tracking-validation-interface', debut);
       try {
         await T.chaine;
@@ -335,7 +348,7 @@
         T.validation = false;
         if (actif()) dessiner(null, esc, api);
       }
-    };
+    };});
     v.querySelectorAll('[data-j]').forEach(function (b) { b.onclick = function () { T.j = +b.dataset.j; dessiner(v, esc, api); scrollTo(0, 0); }; });
     v.querySelectorAll('[data-c]').forEach(function (el) {
       el.onchange = async function () {

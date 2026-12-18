@@ -71,9 +71,7 @@
       if (!pendantAnimation()) return;
       var recettes = lireSuivi('recettes').catch(function () {});
       if (demarrage.training === 'pret') chargerHisto().catch(function () {});
-      return recettes.then(function () {
-        if (pendantAnimation()) return lireSuivi('plan').catch(function () {});
-      });
+      return recettes;
     });
   }
 
@@ -651,8 +649,9 @@
 
   function afficherIllustration(image, d, seance, ex) {
     illustrationPour(d, seance, ex).then(function (source) {
-      if (!image.isConnected || !source) return;
+      if (!image || !image.isConnected || !source) return;
       image.onload = function () { image.hidden = false; };
+      image.onerror = function () { image.hidden = true; };
       image.src = source;
       if (image.complete && image.naturalWidth) image.hidden = false;
     });
@@ -799,13 +798,15 @@
       }).join('') + '</select></label>';
     if (enPause()) h += '<div class="pause">Semaine clôturée. Ton coach prépare la suivante : la saisie reprendra dès son ouverture.</div>';
     var zn = LS.g('nk_zoom_n2', 11) || 11;
-    h += '<div class="exo-ligne" style="margin:0 0 10px"><div class="exo-im" style="width:44%;max-width:44%"><img hidden id="illustration-exercice" alt="Illustration de ' + esc(ex.nom) + '" style="width:100%;max-height:130px;object-fit:contain;border-radius:12px;background:#fff"></div>' + '<div class="exo-mus">' + musHtml(ex) + '</div></div>';
+    var prochainExo = D.exos[S.e + 1];
+    h += '<div class="exo-apercus"><div class="exo-apercu"><span class="exo-apercu-label">Exercice actuel · ' + (S.e+1) + '</span><div class="exo-photo-cadre"><img hidden id="illustration-exercice" alt="Illustration de ' + esc(ex.nom) + '"><span class="exo-photo-absente">Illustration indisponible</span></div></div>' +
+      (prochainExo ? '<div class="exo-apercu exo-apercu-suivant"><span class="exo-apercu-label">À suivre · ' + (S.e+2) + '</span><div class="exo-photo-cadre"><img hidden id="illustration-suivante" alt="Illustration de ' + esc(prochainExo.nom) + '"><span class="exo-photo-absente">Illustration indisponible</span></div><b class="exo-apercu-nom">' + esc(prochainExo.nom) + '</b></div>' : '<div class="exo-apercu exo-apercu-fin"><span class="exo-apercu-label">Dernier exercice</span><span class="notes">Fin de la séance après cet exercice.</span></div>') + '</div>';
     var yid = ytId(ex.video);
     if (ex.video) {
       h += '<details id="vid"' + (S.vid === ex.e ? ' open' : '') + '><summary>▶ Vidéo d’exécution</summary><div id="vid-b">' +
         (S.vid === ex.e ? videoHtml(ex.video, yid) : '') + '</div></details>';
     }
-    h += '<details class="exo-nt card" id="exo-det"' + (window.__nkRegl ? ' open' : '') + ' style="margin:10px 0 0;padding:12px"><summary style="cursor:pointer;list-style:none;display:flex;align-items:center;justify-content:space-between;gap:6px;font-weight:700;font-size:14px;min-height:34px"><b style="font-size:14px">Réglages et consignes</b><span class="exo-chv">▾</span></summary><div style="display:flex;align-items:center;justify-content:flex-end;gap:6px;margin:6px 0"><span style="display:flex;gap:4px"><button class="s" type="button" data-nx hidden aria-label="Effacer tout le texte" style="min-height:34px;padding:0 12px;font-size:16px">✕</button><button class="s" type="button" data-zn="-1" style="min-height:34px;padding:0 10px">A-</button><button class="s" type="button" data-zn="1" style="min-height:34px;padding:0 10px">A+</button></span></div><textarea class="notes" id="exo-notes" maxlength="900" rows="4" placeholder="Touche ici pour noter tes réglages (hauteur de poulie, siège, position…)" aria-label="Réglages et consignes" style="display:block;width:100%;box-sizing:border-box;font-size:' + zn + 'px;line-height:1.45;background:transparent;color:inherit;border:0;outline:0;resize:none;padding:0;margin:0;overflow:hidden;font-family:inherit">' + esc(ex.notes || '') + '</textarea><small id="exo-nst" style="display:block;min-height:14px;margin-top:4px;color:#9fb0c2;font-size:11.5px"></small></details>';
+    h += '<details class="exo-nt card" id="exo-det"' + (window.__nkRegl ? ' open' : '') + ' style="margin:10px 0 0;padding:12px"><summary style="cursor:pointer;list-style:none;display:flex;align-items:center;justify-content:space-between;gap:6px;font-weight:700;font-size:14px;min-height:34px"><b style="font-size:14px">Réglages et consignes</b><span class="exo-chv">▾</span></summary><div class="exo-muscles-consignes">' + musHtml(ex) + '</div><div style="display:flex;align-items:center;justify-content:flex-end;gap:6px;margin:6px 0"><span style="display:flex;gap:4px"><button class="s" type="button" data-nx hidden aria-label="Effacer tout le texte" style="min-height:34px;padding:0 12px;font-size:16px">✕</button><button class="s" type="button" data-zn="-1" style="min-height:34px;padding:0 10px">A-</button><button class="s" type="button" data-zn="1" style="min-height:34px;padding:0 10px">A+</button></span></div><textarea class="notes" id="exo-notes" maxlength="900" rows="4" placeholder="Touche ici pour noter tes réglages (hauteur de poulie, siège, position…)" aria-label="Réglages et consignes" style="display:block;width:100%;box-sizing:border-box;font-size:' + zn + 'px;line-height:1.45;background:transparent;color:inherit;border:0;outline:0;resize:none;padding:0;margin:0;overflow:hidden;font-family:inherit">' + esc(ex.notes || '') + '</textarea><small id="exo-nst" style="display:block;min-height:14px;margin-top:4px;color:#9fb0c2;font-size:11.5px"></small></details>';
     h += '<div id="corr-ex"></div>';
     if (ex.historique) h += '<div class="lib">Semaine précédente : ' + esc(ex.historique) + '</div>';
     h += '<details class="card" id="cr-menu" style="padding:10px 12px"' + (S.crOpen ? ' open' : '') + '><summary class="cr-resume">⏱ Chrono de repos <span id="cr-prevu-label" class="cr-prevu-label">' + esc(labelRepos(ex.series[crSerie])) + '</span></summary><div id="cr-choix" class="cr-choix">' + htmlRepos(ex.series[crSerie]) + '</div></details>';
@@ -844,7 +845,7 @@
       d.addEventListener('focusin', function (ev) { if (ev.target.tagName === 'INPUT' && crSerie !== +d.dataset.sr) ciblerRepos(+d.dataset.sr); });
     });
     afficherIllustration(v.querySelector('#illustration-exercice'), D, S.s, ex);
-    prechargerIllustration('logbook', D, S.s, D.exos[S.e + 1], 450);
+    if (prochainExo) afficherIllustration(v.querySelector('#illustration-suivante'), D, S.s, prochainExo);
     afficherCorrection(v, ex);
     $('#log-seance').onchange = function () { choisirSeance(+this.value); scrollTo(0, 0); };
     $('#log-exercice').onchange = function () {
