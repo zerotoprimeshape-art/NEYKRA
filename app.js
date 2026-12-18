@@ -1192,13 +1192,15 @@
       if (!S.bilanErreur) signalerBilan();
       v.innerHTML = '<h1>📝 Bilan hebdomadaire</h1><p class="notes" role="status">' +
         esc(S.bilanErreur || 'Chargement de ton bilan…') + '</p>' +
-        (S.bilanErreur ? '<button class="s" id="bilan-reessayer" type="button">Réessayer</button>' : '');
+        (S.bilanErreur ? '<button class="s" id="bilan-reessayer" type="button">Réessayer</button>' : '') +
+        (window.NK_TUTORIEL_BILAN ? window.NK_TUTORIEL_BILAN.carte() : '');
       var reessayer = v.querySelector('#bilan-reessayer');
       if (reessayer) reessayer.onclick = function () { signalerBilan(); };
       return;
     }
     var html = '<style>#bilan-form ::placeholder{color:#8a93a3;opacity:1}#bilan-form select.ph{color:#8a93a3}</style><h1>📝 Bilan hebdomadaire</h1><p class="pill bilan-etat" id="bilan-etat"></p><p class="notes" id="bilan-sync" role="status"></p>' +
       '<button class="s" id="bilan-sync-retry" type="button" hidden>Réessayer la synchronisation</button>';
+    if (window.NK_TUTORIEL_BILAN) html += window.NK_TUTORIEL_BILAN.carte();
     if (!b.valide && bilanLocal.dernier != null) html += '<button class="s" id="bilan-reprendre" type="button">Reprendre au dernier champ</button>';
     if (bilanLocal.conflit) html += '<div class="card"><p class="notes">Certaines réponses ont aussi été modifiées ailleurs. Choisis la version à garder pour ces réponses.</p>' +
       '<button class="s" id="bilan-serveur" type="button">Garder la version en ligne</button> <button class="s" id="bilan-local" type="button">Garder ma saisie</button></div>';
@@ -1226,7 +1228,11 @@
     });
     if (!b.valide) html += '<button class="p" id="bilan-envoyer" type="submit">J’ai fini mon bilan</button>';
     var mesuresOuvertes = !!v.querySelector('.bilan-mesures-detail[open]');
+    var tutorielConserve = v.querySelector('[data-nk-tuto-bilan]');
     v.innerHTML = html + '</form>' + (b.valide ? '</details>' : '');
+    var nouveauTutoriel = v.querySelector('[data-nk-tuto-bilan]');
+    if (tutorielConserve && nouveauTutoriel && tutorielConserve.tagName === 'DETAILS')
+      nouveauTutoriel.replaceWith(tutorielConserve);
     var semaineSuivi = numSem(S.etat && S.etat.semaine);
     if ([8, 16, 24].includes(Number(b.semaine)) && (!semaineSuivi || semaineSuivi === Number(b.semaine))) {
       rendreBilanPhysique(v, b, mesuresOuvertes);
@@ -1493,3 +1499,4 @@
   charger(false);
   prechargerSuivi();
 })();
+

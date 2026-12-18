@@ -38,7 +38,8 @@
     return '<button type="button" class="s" style="min-height:44px;margin-top:8px" data-msg-onglet="'+onglet+'">'+texte+'</button>';
   }
   function rappels(video) {
-    var bilan = '<h3>Vidéo tutorielle</h3>' + (video
+    var bilan = '<h3>Vidéo tutorielle</h3>' + (window.NK_TUTORIEL_BILAN
+      ? window.NK_TUTORIEL_BILAN.contenu() : video
       ? '<iframe style="width:100%;aspect-ratio:16/9;border:0;border-radius:10px" loading="lazy" src="https://www.youtube-nocookie.com/embed/'+video+'?playsinline=1" title="Tutoriel pour compléter ton bilan" allow="encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>'
       : '<p class="notes">La vidéo du coach sera disponible ici.</p>');
     return '<details class="card"><summary>📝 Ton bilan</summary>'+
@@ -357,3 +358,4 @@
   var API = null;
   window.nkMsgInit = function (api) { API = api; chargerKn(api); };
 })();
+
