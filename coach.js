@@ -26,6 +26,7 @@
 
   /* Cache local des vidéos ouvertes : 3 vidéos maximum, 7 jours maximum. */
   var CACHE = 'nk-coach-videos', GARDER = 3, DUREE = 7 * 86400000;
+  var transfertsSources = new Map(), preparees = new Set();
   function cleC(id, n) { return '/nk-video/' + encodeURIComponent(id) + '-' + (Number(n) || 0); }
   function lireCache(id, n) {
     if (!window.caches) return Promise.resolve(null);
@@ -42,16 +43,23 @@
     return c.keys().then(function (ks) {
       return Promise.all(ks.map(function (k) { return c.match(k).then(function (r) { return { k: k, d: Number(r && r.headers.get('X-NK-Date')) || 0 }; }); })).then(function (a) {
         a.sort(function (x, y) { return y.d - x.d; });
-        return Promise.all(a.map(function (e, i) { return (i >= GARDER || Date.now() - e.d > DUREE) ? c.delete(e.k) : null; }));
+        return Promise.all(a.map(function (e, i) {
+          if (i < GARDER && Date.now() - e.d <= DUREE) return null;
+          var chemin = new URL(e.k.url).pathname;
+          (T.liste || []).forEach(function (x) {
+            if (cleC(x.id, x.taille) === chemin) preparees.delete(x.id);
+          });
+          return c.delete(e.k);
+        }));
       });
     });
   }
-  function ecrireCache(id, n, blob) {
-    if (!TOKEN || !window.caches) return Promise.resolve();
+  function ecrireCache(id, n, blob, compte) {
+    if (!compte || compte !== TOKEN || !window.caches) return Promise.resolve(false);
     return caches.open(CACHE).then(function (c) {
-      if (!TOKEN) return;
-      return c.put(cleC(id, n), new Response(blob, { headers: { 'Content-Type': blob.type || 'video/mp4', 'X-NK-Date': String(Date.now()) } })).then(function () { return menage(c); });
-    }).catch(function () {});
+      if (TOKEN !== compte || !(T.liste || []).some(function (x) { return x.id === id; })) return false;
+      return c.put(cleC(id, n), new Response(blob, { headers: { 'Content-Type': blob.type || 'video/mp4', 'X-NK-Date': String(Date.now()) } })).then(function () { return menage(c); }).then(function () { return true; });
+    }).catch(function () { return false; });
   }
   try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); if (window.caches) caches.open(CACHE).then(menage).catch(function () {}); } catch (e) {}
 
@@ -155,7 +163,7 @@
     if (o) {
       var L = T.lecture[x.id];
       if (L && L.url) h += '<video controls playsinline src="' + L.url + '"></video>';
-      else h += '<div class="lib" style="margin-top:10px">' + esc((L && L.txt) || 'Chargement…') + '</div>';
+      else h += '<div class="lib" data-source-progression style="margin-top:10px">' + esc((L && L.txt) || 'Chargement…') + '</div>';
       var up = T.occupe[x.id];
       h += blocPrec(x);
       var ok = !!(L && L.url);
@@ -170,7 +178,7 @@
       } else if (x.corr) h += blocPoints(x, false);
       if (T.pct[x.id] != null) h += '<div class="md-barre"><i style="width:' + T.pct[x.id] + '%"></i></div><div class="lib">Envoi : ' + T.pct[x.id] + ' %</div>';
       if (T.msg[x.id]) h += '<div class="lib ' + (T.msg[x.id].ko ? 'ko' : '') + '" style="margin-top:8px">' + esc(T.msg[x.id].t) + '</div>';
-    } else h += (precDe(x) ? '<div class="lib" style="margin-top:8px">↺ Déjà corrigé sur cet exercice le ' + esc(jourCourt(precDe(x).date)) + '</div>' : '') + '<div class="cv-act" style="grid-template-columns:1fr"><button class="p" data-voir="' + esc(x.id) + '">Effectuer la correction</button></div>';
+    } else h += (precDe(x) ? '<div class="lib" style="margin-top:8px">↺ Déjà corrigé sur cet exercice le ' + esc(jourCourt(precDe(x).date)) + '</div>' : '') + '<div class="cv-act" style="grid-template-columns:1fr"><small class="lib" data-source-prete="' + esc(x.id) + '"' + (preparees.has(x.id) ? '' : ' hidden') + '>Prête sur cet appareil</small><button class="p" data-voir="' + esc(x.id) + '">Effectuer la correction</button></div>';
     if (!o && T.msg[x.id]) h += '<div class="lib" role="status">' + esc(T.msg[x.id].t) + '</div>';
     if (x.corr) h += '<button type="button" class="s" style="margin-top:8px;min-height:40px" data-scribe-pilote="' + esc(x.id) + '">Tester Scribe v3</button> ';
     if (x.corr) h += '<button type="button" class="s" style="margin-top:8px;min-height:40px" data-retranscrire="' + esc(x.id) + '"' +
@@ -747,7 +755,7 @@
       ouvrirProfil();
     }
     vue.querySelectorAll('[data-voir]').forEach(function (e) { e.onclick = function () { voir(e.dataset.voir); }; });
-    vue.querySelectorAll('[data-fermer]').forEach(function (e) { e.onclick = function () { T.ouvert = null; dessiner(); }; });
+    vue.querySelectorAll('[data-fermer]').forEach(function (e) { e.onclick = function () { T.ouvert = null; dessiner(); precharger(); }; });
     vue.querySelectorAll('[data-pt]').forEach(function (e) { e.oninput = function () { ptsDe(e.dataset.id).p[+e.dataset.pt] = e.value; }; });
     vue.querySelectorAll('[data-pr]').forEach(function (e) { e.oninput = function () { ptsDe(e.dataset.pr).r = e.value; }; });
     vue.querySelectorAll('[data-pts-sauver]').forEach(function (e) {
@@ -811,6 +819,7 @@
           var lecture = T.lecture[id], joint = T.joints[id];
           if (lecture && lecture.url) URL.revokeObjectURL(lecture.url);
           if (joint && joint.url) URL.revokeObjectURL(joint.url);
+          preparees.delete(id);
           delete T.lecture[id]; delete T.joints[id]; delete T.envoyes[id]; delete T.msg[id]; delete T.pts[id];
           if (T.ouvert === id) T.ouvert = null;
           T.liste = (T.liste || []).filter(function (f) { return f.id !== id; });
@@ -865,20 +874,30 @@
     });
   }
 
-  /* Préchargement : les vidéos « À corriger » (3 max, 120 Mo max chacune) sont téléchargées une par une dès que l'app est ouverte,
-     puis la liste est rafraîchie toutes les 5 minutes tant que l'app est affichée. iOS interdit tout téléchargement app fermée. */
-  function precharger() {
-    if (T.pre || !TOKEN || document.querySelector('.ed')) return;
-    var L = (T.liste || []).filter(function (x) { return !x.corr && !T.lecture[x.id] && Number(x.taille) > 0 && Number(x.taille) <= 120 * 1048576; });
-    if (!L.length || Object.keys(T.lecture).filter(function (k) { return T.lecture[k].url; }).length >= 2) return;
-    var x = L[0]; T.pre = true;
-    T.lecture[x.id] = { txt: 'Recherche sur cet appareil…' };
-    function fini() { var l = T.lecture[x.id]; return !l || l.url || !/^(Chargement|Recherche)/.test(l.txt || ''); }
-    function suite() { if (!fini()) return setTimeout(suite, 1500); T.pre = false; if (T.ouvert === x.id) dessiner(); precharger(); }
-    lireCache(x.id, x.taille).then(function (b) {
-      if (b && b.size === Number(x.taille)) { T.lecture[x.id] = { url: URL.createObjectURL(b) }; if (T.ouvert === x.id) dessiner(); T.pre = false; precharger(); }
-      else { telecharger(x.id, x); setTimeout(suite, 1500); }
-    }).catch(function () { T.pre = false; });
+  function signalerSource(id) {
+    preparees.add(id);
+    vue.querySelectorAll('[data-source-prete]').forEach(function (el) {
+      if (el.dataset.sourcePrete === id) el.hidden = false;
+    });
+  }
+
+  // Les vidéos restent sur l’appareil qui ouvre l’espace coach, sous le plafond du cache existant.
+  async function precharger() {
+    if (T.pre || !accesVerifie || !TOKEN || !window.caches || document.hidden || navigator.onLine === false ||
+        navigator.connection?.saveData || document.querySelector('.ed')) return;
+    var compte = TOKEN;
+    var videos = (T.liste || []).filter(function (x) { return !x.corr && x.taille > 0 && x.taille <= 120 * 1048576; })
+      .sort(function (a,b) { return new Date(a.date) - new Date(b.date); }).slice(0, GARDER);
+    T.pre = true;
+    try {
+      for (var x of videos) {
+        if (compte !== TOKEN || document.hidden || T.ouvert || document.querySelector('.ed')) break;
+        try {
+          var source = await sourceCoach(x, false);
+          if (await source.enCache && compte === TOKEN && !T.occupe[x.id]) signalerSource(x.id);
+        } catch (e) { /* La lecture manuelle peut relancer cette vidéo. */ }
+      }
+    } finally { T.pre = false; }
   }
   function rafraichir() {
     if (!TOKEN || T.ouvert || document.visibilityState !== 'visible') return;
@@ -890,30 +909,76 @@
   setInterval(rafraichir, 300000);
   document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') rafraichir(); });
 
-  function voir(id) {
+  function visibleSource(id) { return T.onglet === 'corr' && T.ouvert === id; }
+
+  async function voir(id) {
     Object.keys(T.lecture).forEach(function (autre) {
       if (autre !== id && T.lecture[autre].url) { URL.revokeObjectURL(T.lecture[autre].url); delete T.lecture[autre]; }
     });
-    T.ouvert = id; dessiner();
+    T.ouvert = id;
     var L = T.lecture[id];
-    if (L && L.url) return;
-    if (L && L.txt && /^(Chargement|Recherche)/.test(L.txt)) return;
-    var x = (T.liste || []).filter(function (y) { return y.id === id; })[0] || {};
-    T.lecture[id] = { txt: 'Recherche sur cet appareil…' };
-    lireCache(id, x.taille).then(function (b) {
-      if (b && (!x.taille || b.size === Number(x.taille))) { T.lecture[id] = { url: URL.createObjectURL(b) }; if (T.ouvert === id) dessiner(); }
-      else telecharger(id, x);
-    });
+    if (L?.url || L?.chargement) return dessiner();
+    var x = (T.liste || []).find(function (y) { return y.id === id; });
+    if (!x || T.occupe[id]) return dessiner();
+    var compte = TOKEN;
+    preparees.delete(id);
+    L = T.lecture[id] = { chargement:true, txt:'Recherche sur cet appareil…' };
+    dessiner();
+    try {
+      var source = await sourceCoach(x, true, function (p) {
+        L.txt = 'Chargement… ' + p + ' %';
+        if (visibleSource(id)) {
+          var texte = vue.querySelector('[data-source-progression]');
+          if (texte) texte.textContent = L.txt;
+        }
+      });
+      if (compte !== TOKEN || T.lecture[id] !== L || !(T.liste || []).some(function (v) { return v.id === id; })) return;
+      if (visibleSource(id)) L.url = URL.createObjectURL(source.blob);
+      else delete T.lecture[id];
+      source.enCache.then(function (pret) {
+        if (pret && compte === TOKEN && !T.occupe[id]) signalerSource(id);
+      });
+    } catch (e) {
+      L.txt = 'Impossible de charger la vidéo. Ferme et réessaie.';
+    } finally {
+      L.chargement = false;
+      if (visibleSource(id)) dessiner();
+      else precharger();
+    }
   }
 
-  /* Téléchargement par morceaux, 3 requêtes en parallèle, 2 nouvelles tentatives par morceau. */
-  async function chargerBlobCoach(id, mime, progression) {
+  function sourceCoach(x, premierPlan, progression) {
+    var cle = cleC(x.id, x.taille), t = transfertsSources.get(cle), compte = TOKEN;
+    if (t && t.compte === compte) {
+      if (progression) t.progression = progression;
+      return t.resultat;
+    }
+    t = { progression:progression, compte:compte };
+    transfertsSources.set(cle, t);
+    t.resultat = (async function () {
+      var blob = await lireCache(x.id, x.taille);
+      if (compte !== TOKEN) throw {err:'ACCES'};
+      if (blob?.size && (!x.taille || blob.size === Number(x.taille))) return {blob:blob,enCache:Promise.resolve(true)};
+      blob = await chargerBlobCoach(x.id, x.mime, function (p) { t.progression?.(p); }, premierPlan ? 4 : 2);
+      if (compte !== TOKEN) throw {err:'ACCES'};
+      return { blob:blob, enCache:ecrireCache(x.id, x.taille, blob, compte) };
+    })();
+    function oublier() { if (transfertsSources.get(cle) === t) transfertsSources.delete(cle); }
+    t.resultat.then(function (source) { return source.enCache; }).then(oublier, oublier);
+    return t.resultat;
+  }
+
+  /* Téléchargement par morceaux, avec une concurrence plus faible en préchargement. */
+  async function chargerBlobCoach(id, mime, progression, concurrence) {
+    var compte = TOKEN;
+    if (!compte) throw {err:'ACCES'};
     var premier = await api({ a: 'coach_morceau', id: id, o: 0 });
     var entete = octets(premier.d), total = Number(premier.total), pas = entete.length;
     if (!pas || !Number.isSafeInteger(total) || total < pas || total > MAX) throw { err: 'TAILLE' };
     var nb = Math.ceil(total / pas), parts = [entete], fait = pas, suivant = 1, mort = false;
     progression(Math.round(fait * 100 / total));
     async function morceau(k, essai) {
+      if (compte !== TOKEN) throw {err:'ACCES'};
       try {
         var r = await api({ a: 'coach_morceau', id: id, o: k * pas }), u = octets(r.d);
         if (u.length !== Math.min(pas, total - k * pas)) throw { err: 'TAILLE' };
@@ -932,23 +997,11 @@
         progression(Math.round(fait * 100 / total));
       }
     }
-    try { await Promise.all([ouvrier(), ouvrier(), ouvrier()]); }
+    try { await Promise.all(Array.from({length:Math.min(concurrence || 3, nb - 1)}, ouvrier)); }
     catch (e) { mort = true; throw e; }
     var blob = new Blob(parts, { type: premier.mime || mime || 'video/mp4' });
     if (blob.size !== total) throw { err: 'TAILLE' };
     return blob;
-  }
-
-  function telecharger(id, x) {
-    function etat(p) {
-      T.lecture[id] = { txt: 'Chargement…' + (p == null ? '' : ' ' + p + ' %') };
-      if (T.ouvert === id) dessiner();
-    }
-    etat();
-    chargerBlobCoach(id, x.mime, etat).then(function (b) {
-      T.lecture[id] = { url: URL.createObjectURL(b) }; if (T.ouvert === id) dessiner();
-      ecrireCache(id, x.taille, b);
-    }).catch(function () { T.lecture[id] = { txt: 'Impossible de charger la vidéo. Ferme et réessaie.' }; if (T.ouvert === id) dessiner(); });
   }
 
   async function refaireSousTitres(video) {
@@ -979,6 +1032,7 @@
   }
 
   function messageEnvoi(recu) {
+    if (recu?.diagnosticTranscription) return { t:'Correction envoyée. ' + recu.diagnosticTranscription, ko:false };
     return { t: recu && recu.transcrit ? 'Correction et sous-titres envoyés.' : 'Correction envoyée. La transcription automatique est indisponible.', ko: false };
   }
 
@@ -1003,14 +1057,16 @@
     }
     if (!memo.transcription) {
       memo.transcription = window.NK_SCRIBE_PILOTE.transcrire({id:src,corr:memo.corr}, blob, api, etat || function () {})
-        .then(function (r) { return r.segments.length ? r : null; }).catch(function () { return null; });
+        .then(function (r) { return r.segments.length ? r : null; }).catch(function (e) {
+          memo.diagnosticTranscription = window.NK_SCRIBE_PILOTE.erreur(e); return null;
+        });
     }
     if (etat) etat('Vidéo transférée. Préparation des sous-titres…');
     var P = ptsPropres(src), transcription = await memo.transcription;
     try {
       var recu = await api({ a: 'coach_corr_fin', src: src, corr: memo.corr, pts: P.p, rem: P.r, transcription: transcription });
       delete T.envoyes[src];
-      return recu;
+      return Object.assign(recu, {diagnosticTranscription:memo.diagnosticTranscription});
     } catch (e) { throw { etape: 'Validation de la correction' }; }
   }
 

@@ -7,6 +7,8 @@
     SCRIBE_QUOTA: 'Vérifie le crédit ou les limites du compte ElevenLabs.',
     SCRIBE_MODELE: 'Scribe v3 n’a pas rendu de transcription. Vérifie que le modèle est accessible sur ton compte.',
     SCRIBE_RESEAU: 'Le serveur n’a pas pu joindre ElevenLabs. Vérifie l’historique avant de relancer.',
+    SCRIBE_AUDIO: 'Impossible d’extraire une piste audio lisible de cette correction. Aucun audio n’a été envoyé à ElevenLabs.',
+    SCRIBE_SILENCE: 'Le son de la correction est absent ou presque inaudible. Aucun audio n’a été envoyé à ElevenLabs.',
     EXTRAIT: 'Choisis un début qui laisse au moins une seconde avant la fin de la vidéo.'
   };
   function creerWav(piste, debut, secondes) {
@@ -30,9 +32,11 @@
   }
   async function decoder(blob) {
     var Audio = window.OfflineAudioContext || window.webkitOfflineAudioContext;
-    if (!Audio) throw Error('Décodage audio indisponible.');
-    var contexte = new Audio(1, 1, TAUX);
-    return contexte.decodeAudioData(await blob.arrayBuffer());
+    try {
+      if (!Audio) throw Error('Décodage audio indisponible.');
+      var contexte = new Audio(1, 1, TAUX);
+      return await contexte.decodeAudioData(await blob.arrayBuffer());
+    } catch (e) { throw {err:'SCRIBE_AUDIO'}; }
   }
   function encoder(extrait) {
     return new Promise(function (ok, ko) {
@@ -42,10 +46,18 @@
       lecteur.readAsDataURL(extrait);
     });
   }
+  function sonore(piste) {
+    for (var c = 0; c < piste.numberOfChannels; c++) {
+      var canal = piste.getChannelData(c);
+      for (var i = 0; i < canal.length; i++) if (Math.abs(canal[i]) >= 0.001) return true;
+    }
+    return false;
+  }
   async function transcrire(video, blob, api, progression) {
     var secondes = 90, mots = [];
     progression('Préparation de l’audio…');
     var piste = await decoder(blob), duree = piste.length / TAUX;
+    if (!sonore(piste)) throw {err:'SCRIBE_SILENCE'};
     var total = Math.ceil(duree / secondes);
     for (var i = 0; i < total; i++) {
       var debut = i * secondes;
@@ -87,7 +99,9 @@
         await api({a:'coach_scribe_pilote',verifier:true});
         if (!blob) blob = await charger(video.corr, '', function (p) { etat.textContent = 'Récupération de la correction… ' + p + ' %'; });
         etat.textContent = 'Extraction de l’audio…';
-        var audio = await encoder(creerWav(await decoder(blob), debut));
+        var piste = await decoder(blob);
+        if (!sonore(piste)) throw {err:'SCRIBE_SILENCE'};
+        var audio = await encoder(creerWav(piste, debut));
         etat.textContent = 'Transcription avec Scribe v3…';
         var r = await api({a:'coach_scribe_pilote',src:video.id,corr:video.corr,audio:audio});
         etat.textContent = r.texte ? 'Résultat du test' : 'Aucune parole reconnue dans cet extrait.';
