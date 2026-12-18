@@ -285,3 +285,23 @@ body:has(#chrono:not([hidden])) .signature-client{padding-bottom:calc(180px + en
 .tk-validation-haut input{accent-color:#579ff3;width:24px!important;height:24px!important}
 .tk-validation-haut:not([hidden]){display:flex;align-items:center;gap:12px;cursor:pointer}
 #tk-parcours [hidden],#vue [data-tk-bas][hidden]{display:none!important}
+
+/* Confort mobile : cadrage sans rognage, saisie et validation aux deux extrémités. */
+.exo-photo-cadre img{position:absolute;inset:0;width:100%;height:100%;max-width:100%;max-height:100%;object-fit:contain;object-position:center;background:#fff}
+#vue[data-tab=logbook] #exo-det{padding-inline:13px!important}
+#exo-notes{padding:4px 5px!important;overflow-wrap:anywhere;line-height:1.5!important}
+#tk-parcours:has(.tk-validation-haut:not([hidden])){padding:9px 13px!important}
+#tk-parcours [data-tk-compteur]{font-size:13px}
+#tk-parcours progress{height:8px;margin:4px 0}
+#tk-parcours .tk-validation-haut:not([hidden]){margin-top:5px;border-top:1px solid #416b9a;padding-top:5px;min-height:44px}
+html.nk-nuit-actif{filter:url(#nk-nuit-filtre)}
+#nk-nuit{position:fixed;right:12px;bottom:196px;width:38px;height:38px;min-height:0;border-radius:50%;border:1px solid #55585f;background:rgba(20,22,24,.92);color:#e8eefb;font-size:19px;z-index:9990;padding:0;display:grid;place-items:center;cursor:pointer}
+#nk-nuit[aria-pressed=true]{border-color:#f5a6a6;background:#572a2a}
+#nk-nuit-reglages{position:fixed;z-index:100010;width:min(245px,calc(100vw - 76px));right:62px;bottom:196px;background:#232426;color:#fff;border:1px solid #888;border-radius:14px;padding:13px;box-shadow:0 6px 25px #0009}
+.nk-nuit-titre{display:flex;align-items:center;justify-content:space-between}
+#nk-nuit-reglages button{font:700 13px var(--font);color:#fff;background:#34373b;border:1px solid #777;border-radius:9px;min-height:40px;padding:6px;cursor:pointer}
+#nk-nuit-reglages [data-nuit-fermer]{width:40px;font-size:20px}
+#nk-nuit-reglages label,.nk-nuit-bornes{display:flex;justify-content:space-between;font-size:12px;margin:8px 0 0}
+#nk-nuit-force{display:block;width:100%;height:34px;min-height:34px;padding:0;accent-color:#f1a2a2}
+#nk-nuit-reglages [data-nuit-toggle]{width:100%;margin-top:10px}
+#nk-nuit-reglages small{display:block;font-size:11px;color:#ddd;margin-top:8px}

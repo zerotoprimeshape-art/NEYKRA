@@ -42,7 +42,7 @@
       ? window.NK_TUTORIEL_BILAN.contenu() : video
       ? '<iframe style="width:100%;aspect-ratio:16/9;border:0;border-radius:10px" loading="lazy" src="https://www.youtube-nocookie.com/embed/'+video+'?playsinline=1" title="Tutoriel pour compléter ton bilan" allow="encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>'
       : '<p class="notes">La vidéo du coach sera disponible ici.</p>');
-    return '<details class="card"><summary>📝 Ton bilan</summary>'+
+    return '<details class="card" data-nk-tuto-bilan><summary>📝 Ton bilan</summary>'+
       '<p class="notes">Le questionnaire est à compléter chaque samedi.</p><ol>'+
       '<li><b>Repas</b> · Renseigne tes repas chaque jour.</li>'+
       '<li><b>Tracking</b> · Renseigne tes données quotidiennes, par exemple ton poids, tes pas et ton sommeil.</li>'+

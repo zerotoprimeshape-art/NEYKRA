@@ -255,7 +255,7 @@
     var etat=etatJourTracking(d,j);
     if(etat?.champs.length) {
       var haut = Array.isArray(d.validations) && (etat.nombre===0 || d.validations[j]);
-      h+='<div class="card" id="tk-parcours"><div data-tk-progress'+(haut?' hidden':'')+'><strong data-tk-compteur>'+ (etat.champs.length-etat.nombre)+'/'+etat.champs.length+' champs renseignés</strong><progress value="'+(etat.champs.length-etat.nombre)+'" max="'+etat.champs.length+'" style="display:block;width:100%;accent-color:#0770f9"></progress><button type="button" class="s" data-tk-next>Reprendre la saisie</button></div>';
+      h+='<div class="card" id="tk-parcours"><div data-tk-progress><strong data-tk-compteur>'+ (etat.champs.length-etat.nombre)+'/'+etat.champs.length+' champs renseignés</strong><progress value="'+(etat.champs.length-etat.nombre)+'" max="'+etat.champs.length+'" style="display:block;width:100%;accent-color:#0770f9"></progress><button type="button" class="s" data-tk-next>Reprendre la saisie</button></div>';
       if(Array.isArray(d.validations)) h+='<label class="tk-validation-haut"'+(haut?'':' hidden')+'><input data-tk-validation type="checkbox"'+(d.validations[j]?' checked':'')+(T.validation?' disabled':'')+'> J’ai fini mon tracking</label>';
       h+='</div>';
     }
@@ -283,7 +283,7 @@
         }).join('') + '</details>';
     });
     if (!groupes.length) h += '<div class="vide">Aucun suivi actif pour le moment. Ton coach les ajoutera ici.</div>';
-    if (Array.isArray(d.validations)) h += '<div class="card tk-validation" data-tk-bas'+(etat?.champs.length && (etat.nombre===0 || d.validations[j])?' hidden':'')+'><label style="display:flex;gap:12px;align-items:center;min-height:44px;font-weight:600;cursor:pointer"><input id="tk-validation" data-tk-validation type="checkbox" style="width:24px;height:24px;flex:none"' + (d.validations[j] ? ' checked' : '') + (T.validation ? ' disabled' : '') + '> J’ai fini mon tracking</label></div>';
+    if (Array.isArray(d.validations)) h += '<div class="card tk-validation" data-tk-bas><label style="display:flex;gap:12px;align-items:center;min-height:44px;font-weight:600;cursor:pointer"><input id="tk-validation" data-tk-validation type="checkbox" style="width:24px;height:24px;flex:none"' + (d.validations[j] ? ' checked' : '') + (T.validation ? ' disabled' : '') + '> J’ai fini mon tracking</label></div>';
     h += '<div id="tk-pend" class="nk-etat-saisie" role="status" hidden><span></span><button id="tk-retry" class="s" type="button" hidden>Réessayer</button></div>';
     v.innerHTML = h;
     etatTracking();
@@ -306,18 +306,18 @@
       zone.querySelector('progress').value=e.champs.length-e.nombre;
       prochain.hidden=!e.nombre;
       var haut=zone.querySelector('.tk-validation-haut'), bas=v.querySelector('[data-tk-bas]'), afficher=!!haut&&(e.nombre===0||T.data.validations?.[T.j]);
-      zone.querySelector('[data-tk-progress]').hidden=afficher;
       if(haut)haut.hidden=!afficher;
-      if(bas)bas.hidden=afficher;
+      if(bas)bas.hidden=false;
       var champs=Array.from(v.querySelectorAll('[data-c]'));
       var manquants=new Set(e.manquants.map(function(c){return c.c;}));
-      var suivants=champs.slice(depuis?champs.indexOf(depuis)+1:0).filter(function(c){return manquants.has(c.dataset.c)&&!c.disabled&&!c.readOnly&&!c.closest('[hidden]');});
+      var ordre=depuis?champs.slice(champs.indexOf(depuis)+1).concat(champs.slice(0,champs.indexOf(depuis))):champs;
+      var suivants=ordre.filter(function(c){return manquants.has(c.dataset.c)&&!c.disabled&&!c.readOnly&&!c.closest('[hidden]');});
       v.querySelectorAll('.tk-prochain').forEach(function(c){c.classList.remove('tk-prochain');});
       var suivant=suivants[0]; if(!suivant)return;
       suivant.closest('.tk-l')?.classList.add('tk-prochain');
-      if(guider){var details=suivant.closest('details');if(details)details.open=true;suivant.scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});}
+      if(guider){var details=suivant.closest('details');if(details)details.open=true;window.NK_CIBLER_SAISIE?.(suivant);}
     }
-    if(prochain){prochain.onclick=function(){actualiserParcours(true);};actualiserParcours(false);}
+    if(prochain){prochain.onclick=function(){actualiserParcours(true);};actualiserParcours(!!T.guideOuverture);T.guideOuverture=false;}
 
     var rt = v.querySelector('#tk-retry'); if (rt) rt.onclick = function () { reessayer(esc, api); };
     var validations=Array.from(v.querySelectorAll('[data-tk-validation]'));
@@ -373,8 +373,9 @@
           }
           if (duree) duree.hidden = !tapisIncline(val);
         }
+        var prioritaire=etatJourTracking(T.data,T.j)?.manquants.some(function(c){return c.c===el.dataset.c;});
         envoyer(el.dataset.c, val, esc, api);
-        if(v.contains(el))actualiserParcours(el.tagName==='SELECT' && !!val,el);
+        if(v.contains(el))actualiserParcours(!!prioritaire && rempli(val),el);
       };
     });
   }
@@ -479,7 +480,7 @@
         reessayer(esc, api);
       }
       sauve();
-      if (JSON.stringify(j) !== avant && (!saisie || force)) dessiner(null, esc, api);
+      if (JSON.stringify(j) !== avant && (!saisie || force && !T.guideOuverture && !document.activeElement?.matches('[data-c]'))) dessiner(null, esc, api);
     }).catch(function () { T.charge = false; if (!T.data) dessiner(null, esc, api); });
   }
 
@@ -490,6 +491,7 @@
     if (T.esc && T.api) charger(T.esc, T.api, false);
   }, 30000);
 
+  window.NK_GUIDER_TRACKING=function(){T.guideOuverture=true;};
   window.etatJourTracking = etatJourTracking;
   window.rendreTracking = function (v, api, esc, entree, scope, semaine, lireSuivi) {
     window.__nkApi = api; T.esc = esc; T.api = api;
