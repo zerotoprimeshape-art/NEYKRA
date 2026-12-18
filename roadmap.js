@@ -1,7 +1,7 @@
 /* Onglet « Roadmap » : feuille ROADMAP en lecture seule (action API « roadmap »). */
 (function () {
   'use strict';
-  var CLE = 'nk_roadmap_v2', R = { data: null };
+  var CLE = 'nk_roadmap_v3', R = { data: null, scope: null, lecture:0 };
   var st = document.createElement('style');
   st.textContent =
     '.rm-box{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin:10px 0}.rm-box h2{margin:0 0 8px;font-size:15px}' +
@@ -20,7 +20,7 @@
     '.rm-box[data-rm=strategie],.rm-box[data-rm=activite],.rm-box[data-rm=pas],.rm-box[data-rm=poids],.rm-box[data-rm=mensurations]{border-left:3px solid var(--rm-accent);background:color-mix(in srgb,var(--rm-accent) 6%,var(--card))}' +
     '.rm-box[data-rm=mensurations]{border-color:color-mix(in srgb,#1b5ead 72%,var(--line));border-left-color:#1b5ead;background:color-mix(in srgb,#1b5ead 13%,var(--card))}.rm-box[data-rm=mensurations]>h2{color:#a7cdff}';
   document.head.appendChild(st);
-  try { R.data = JSON.parse(localStorage.getItem(CLE) || 'null'); } catch (e) {}
+  // Pas de cache non cloisonné entre les comptes.
 
   function vide(x) { return x == null || x === '' || /^[-–—\s]*$/.test(String(x)); }
   var decimal = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 2 });
@@ -164,7 +164,9 @@
       h+='<section class="rm-box"><h2>Mon aventure NEYKRA</h2><p class="lib">'+terminees+' / '+programme.length+' semaines terminées</p><progress aria-label="Progression du programme" value="'+terminees+'" max="'+programme.length+'" style="width:100%;accent-color:#0770f9"></progress>';
       var jalons=[8,16,24].filter(function(j){return programme.some(function(w){return numero(w.s)===j;});});
       if(jalons.length) h+='<div style="display:flex;justify-content:space-between;gap:8px;margin-top:12px">'+jalons.map(function(j){var f=programme.some(function(w){return numero(w.s)===j&&/TERMIN/i.test(w.st);});return '<span>'+ (f?'✓ ':'')+'S'+j+'</span>';}).join('')+'</div>';
-      if(terminees===programme.length) h+='<p><strong>Ton programme renseigné est terminé. Bravo pour ton investissement !</strong></p><button class="s" type="button" data-rm-final>Revoir mes photos et mes progrès</button>';
+      if(terminees===programme.length) {
+        h+='<div class="rm-retro"><h2>Bravo pour ton parcours !</h2><p>'+terminees+' semaines renseignées et terminées.</p><details><summary>Revoir les étapes de mon programme</summary><ol>'+programme.map(function(w){return '<li>S'+numero(w.s)+' · '+esc(phaseDe(w)||'Semaine terminée')+'</li>';}).join('')+'</ol></details><button class="p" type="button" data-rm-final>Revoir mes photos et mes progrès</button></div>';
+      }
       h+='</section>';
     }
     var strategie = (d.strat || []).filter(function (l) {
@@ -179,18 +181,18 @@
     v.querySelector('[data-rm-final]')?.addEventListener('click',function(){window.NK_OUVRIR?.('photos');});
   }
 
-  window.rendreRoadmap = function (v, api, esc) {
-    dessiner(v, esc);
-    api({ a: 'roadmap' }).then(function (j) {
-      var avant = JSON.stringify(R.data);
-      R.data = j;
-      try { localStorage.setItem(CLE, JSON.stringify(j)); } catch (e) {}
-      var b = document.querySelector('#tabs button.on');
-      if (JSON.stringify(j) !== avant && b && b.dataset.t === 'roadmap') dessiner(document.querySelector('#vue'), esc);
-    }).catch(function () {
-      var b = document.querySelector('#tabs button.on');
-      if (!R.data && b && b.dataset.t === 'roadmap') { R.data = { ok: false }; dessiner(document.querySelector('#vue'), esc); }
+  window.rendreRoadmap = function (v, api, esc, scope) {
+    if(R.scope!==scope){ R.scope=scope;R.data=null;if(scope)try{R.data=JSON.parse(localStorage.getItem(CLE+':'+scope)||'null');}catch(e){} }
+    var lecture=++R.lecture;
+    dessiner(v,esc);
+    api({a:'roadmap'}).then(function(j){
+      if(lecture!==R.lecture||R.scope!==scope)return;
+      R.data=j;
+      if(scope)try{localStorage.setItem(CLE+':'+scope,JSON.stringify(j));}catch(e){}
+      if(v.isConnected&&v.dataset.tab==='roadmap')dessiner(v,esc);
+    }).catch(function(){
+      if(lecture!==R.lecture||R.scope!==scope)return;
+      if(!R.data&&v.isConnected&&v.dataset.tab==='roadmap'){R.data={ok:false};dessiner(v,esc);}
     });
   };
 })();
-

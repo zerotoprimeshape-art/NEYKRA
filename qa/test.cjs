@@ -1,0 +1,30 @@
+const assert=require('node:assert/strict'),vm=require('node:vm'),fs=require('node:fs'),path=require('node:path');
+const src=f=>fs.readFileSync(path.resolve(__dirname,f),'utf8');
+(async()=>{
+ const box={location:{pathname:'/qa/client.html',search:'?a'},document:{addEventListener(){}},navigator:{},structuredClone,Date,Map,Response,setTimeout};box.window=box;vm.createContext(box);vm.runInContext(src('mock.js'),box);
+ const Q=box.NK_QA,[a,b]=Object.keys(Q.accounts),c='TESTCOACHFAKE000000000000000000000';
+ const req=(k,action,extra={})=>Q.handle({k,a:action,...extra});
+ let passed=0;function test(label,fn){fn();passed++;console.log('PASS '+label)}
+ test('client A et B distincts',()=>assert.notEqual(req(a,'tout').donnees[0].titre,req(b,'tout').donnees[0].titre));
+ test('clients refusés par toutes les opérations coach simulées',()=>{for(const t of [a,b])for(const x of ['coach_liste','coach_clients','coach_bilans','coach_profil','coach_gestion_lire','coach_admin_acces'])assert.equal(req(t,x).err,'ACCES')});
+ test('coach non admis au parcours client',()=>assert.equal(req(c,'tout').err,'ACCES'));
+ test('jeton inconnu refusé',()=>assert.equal(req('invalid','tout').err,'ACCES'));
+ test('logbook A : sauvegarde isolée',()=>{assert(req(a,'ecrire',{s:0,cells:[{e:0,n:0,c:'reps',v:12},{e:0,n:0,c:'kg',v:10}]}).ok);assert.equal(req(a,'tout').donnees[0].exos[0].series[0].reps,12);assert.equal(req(b,'tout').donnees[0].exos[0].series[0].reps,null)});
+ test('tracking A : sauvegarde et validation isolées',()=>{assert(req(a,'tracking_ecrire',{j:0,c:'I',v:75}).ok);assert(req(a,'suivi_validation',{j:0,valide:true}).ok);assert.equal(req(a,'tracking').v[0][0],75);assert.equal(req(b,'tracking').v[0][0],'');assert.equal(req(b,'tracking').validations[0],false)});
+ test('repas B : ajout et validation isolés',()=>{assert(req(b,'repas_ecrire',{j:0,m:1,n:0,aliment:'Riz cuit (test)',q:150}).ok);assert(req(b,'repas_validation',{j:0,valide:true}).ok);assert.equal(req(b,'repas').jours[0].sections[1].items[0].q,150);assert.equal(req(a,'repas').jours[0].sections[1].items.length,0);assert.equal(req(a,'repas').validations[0],false)});
+ test('bilan A : mensurations et réponses isolées',()=>{assert(req(a,'bilan_ecrire',{mesures:[80,''],reponses:['Test','','',''],valider:true}).ok);assert.equal(req(a,'bilan').physique.champs[0].valeur,80);assert.equal(req(b,'bilan').physique.champs[0].valeur,'');assert.equal(req(b,'bilan').valide,false)});
+ test('coach : deux clients fictifs',()=>assert.equal(req(c,'coach_clients').clients.length,2));
+ test('coach : statut, note et conflit de révision',()=>{let x=req(c,'coach_bilans',{ref:'fake-alpha',op:'enregistrer',revision:1,statut:'termine',note:'Fictif'});assert.equal(x.bilan.statut,'termine');assert.equal(req(c,'coach_bilans',{ref:'fake-bravo'}).bilans[0].statut,'en-cours');assert.equal(req(c,'coach_bilans',{ref:'fake-alpha',op:'enregistrer',revision:1}).err,'CONFLIT')});
+ test('coach : référence inconnue refusée',()=>assert.equal(req(c,'coach_bilans',{ref:'inconnu'}).err,'ACCES'));
+ await assert.rejects(box.fetch('https://example.com',{body:'{}'}));passed++;console.log('PASS réseau externe bloqué');
+ Q.setDelay(0);Q.setOffline(true);await assert.rejects(box.fetch(box.NEKRA_API,{body:JSON.stringify({a:'tout',k:a})}));Q.setOffline(false);assert((await(await box.fetch(box.NEKRA_API,{body:JSON.stringify({a:'tout',k:a})})).json()).ok);passed++;console.log('PASS perte et retour de connexion simulés');
+ const v={dataset:{tab:'roadmap'},isConnected:true,innerHTML:'',querySelector:()=>null},store=new Map(),win={};
+ const R={window:win,Intl,document:{createElement:()=>({}),head:{appendChild(){}}},localStorage:{getItem:k=>store.get(k),setItem:(k,x)=>store.set(k,x)}};
+ vm.createContext(R);vm.runInContext(src('../roadmap.js'),R);
+ const esc=s=>String(s??'');let resolveA;
+ const A={ok:true,semaines:[{s:1,st:'TERMINÉ',ch:[['Phase','Alpha']]}],cartes:[],strat:[],macros:{}};
+ const B={ok:true,semaines:[{s:1,st:'EN COURS',ch:[['Phase','Bravo']]}],cartes:[],strat:[],macros:{}};
+ win.rendreRoadmap(v,()=>new Promise(r=>resolveA=r),esc,'A');win.rendreRoadmap(v,()=>Promise.resolve(B),esc,'B');await Promise.resolve();resolveA(A);await Promise.resolve();assert(v.innerHTML.includes('Bravo'));assert(!v.innerHTML.includes('Alpha'));assert(!store.has('nk_roadmap_v3:A'));assert(store.has('nk_roadmap_v3:B'));passed++;console.log('PASS Roadmap : réponse tardive ancien compte ignorée');
+ win.rendreRoadmap(v,()=>Promise.resolve(A),esc,'A');await Promise.resolve();assert(v.innerHTML.includes('Bravo pour ton parcours'));assert(v.innerHTML.includes('1 / 1 semaines terminées'));passed++;console.log('PASS Roadmap : rétrospective en fin de parcours');
+ console.log(passed+' scénarios réussis');
+})().catch(e=>{console.error(e);process.exit(1)});

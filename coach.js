@@ -680,7 +680,7 @@
     return '<h1>À traiter</h1><p class="lib">Les actions qui nécessitent ton attention.</p><div class="nk-coach-dashboard">'+cases.map(function(x){return '<button class="card nk-coach-action" data-coach-dest="'+x[0]+'"><span>'+x[1]+'</span><strong'+(x[0]==='bilans'?' id="nk-coach-nb-bilans"':'')+'>'+(x[2]??'—')+'</strong><small>'+x[3]+'</small></button>';}).join('')+'</div><h2>Accès rapide aux clients</h2><label>Rechercher un client<input type="search" id="nk-coach-recherche" placeholder="Nom du client"></label><div id="nk-coach-liste">'+(clients?clients.map(function(c){return '<button class="s" data-coach-client="'+esc(c.ref)+'" style="width:100%;margin:4px 0;min-height:44px;text-align:left">'+esc(c.nom)+'</button>';}).join(''):'<p class="lib">Chargement…</p>')+'</div>';
   }
   function dessiner() {
-    if (!TOKEN) return;
+    if (!TOKEN || !accesVerifie) return;
     var l = T.liste;
     var o = T.onglet || (T.onglet = 'tableau'), h = '';
     if (o === 'tableau') h=blocTableau(); else if (o === 'photos') h = blocPhotos(); else if (o === 'clients') h = blocClients(); else if (o === 'savoir') h = blocSavoir();
@@ -701,6 +701,7 @@
     var ouvertes = anciennesTuiles && anciennesTuiles.dataset.ref === T.sel
       ? Array.from(anciennesTuiles.querySelectorAll(':scope > details[data-cl-tuile][open]'), function (d) { return d.dataset.clTuile; })
       : [];
+    var rechercheAvant=vue.querySelector('#nk-coach-recherche')?.value || '';
     vue.innerHTML = h;
     vue.querySelectorAll('#cl-tuiles > details[data-cl-tuile]').forEach(function (d) {
       if (ouvertes.includes(d.dataset.clTuile)) d.open = true;
@@ -712,6 +713,7 @@
       vue.querySelectorAll('[data-coach-client]').forEach(function(b){b.onclick=function(){T.sel=b.dataset.coachClient;T.onglet='clients';dessiner();chargerFiche(T.sel);scrollTo(0,0);};});
       var recherche=$('#nk-coach-recherche');
       recherche.oninput=function(){var q=this.value.toLocaleLowerCase('fr');vue.querySelectorAll('[data-coach-client]').forEach(function(b){b.hidden=!b.textContent.toLocaleLowerCase('fr').includes(q);});};
+      recherche.value=rechercheAvant;recherche.oninput();
       var nb=$('#nk-coach-nb-bilans'), liste=T.cl?.clients;
       if(liste && accesVerifie) {
         if(!T.bilanResume || Date.now()-T.bilanResume.t>60000){
@@ -911,14 +913,14 @@
 
   function charger() {
     T.charge = true;
-    if (T.liste == null) dessiner();
-    chargerClients();
+    if (!accesVerifie) { $('#tabs').replaceChildren(); vue.innerHTML='<h1>Espace coach</h1><p role="status">Vérification de ton accès…</p>'; }
+    else if (T.liste == null) dessiner();
     var code = TOKEN;
     api({ a: 'coach_liste' }).then(function (r) {
       if (code !== TOKEN) return;
       accesVerifie = true;
       try { localStorage.setItem(CLE, code); } catch (e) {}
-      T.charge = false; T.liste = r.videos || []; dessiner(); precharger();
+      T.charge = false; T.liste = r.videos || []; dessiner(); chargerClients(); precharger();
     }).catch(function (e) {
       if (code !== TOKEN) return;
       T.charge = false;
@@ -926,7 +928,7 @@
         try { if (localStorage.getItem(CLE) === code) localStorage.removeItem(CLE); } catch (x) {}
         TOKEN = ''; acces();
       } else {
-        dessiner(); toast('Liste indisponible. Vérifie ta connexion.');
+        if (!accesVerifie) { vue.innerHTML='<h1>Espace coach</h1><p role="status">Vérification indisponible.</p><button class="s" id="coach-retry">Réessayer</button>'; $('#coach-retry').onclick=charger; } else dessiner(); toast('Liste indisponible. Vérifie ta connexion.');
       }
     });
   }

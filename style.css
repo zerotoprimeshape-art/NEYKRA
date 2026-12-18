@@ -252,3 +252,12 @@ body:has(#chrono:not([hidden])) .signature-client{padding-bottom:calc(180px + en
 .tk-prochain{outline:1px solid #509bff;outline-offset:3px;border-radius:8px}
 #tk-parcours button{min-height:44px;margin-top:8px}
 #vue[data-tab=repas] .rp-jours button.s{font-size:clamp(10px,2.8vw,14px)}
+
+/* Zones interactives utilisées lors d'une saisie rapide. */
+#vue[data-tab=repas] .rp-ajout button,#vue[data-tab=repas] button.rp-ajout,
+#vue[data-tab=repas] #rp-rec,#vue[data-tab=repas] #rp-cour,#vue[data-tab=repas] #rp-ph{min-height:44px!important;height:auto!important}
+#vue[data-tab=tracking] .tk-g>summary{min-height:44px!important}
+#vue[data-tab=tracking] .tk-l select,#vue[data-tab=tracking] .tk-l input:not([type=checkbox]){min-height:44px!important;height:auto!important;font-size:16px!important}
+#vue[data-tab=logbook] details[data-sr]>summary{padding-block:8px}
+.rm-retro{margin-top:16px;padding:14px;border:1px solid var(--acc);border-radius:14px;background:var(--card2)}
+.rm-retro summary{min-height:44px;align-content:center}.rm-retro .p{width:100%}
