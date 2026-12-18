@@ -472,7 +472,7 @@
     var entree = S.accueilEntree && S.accueilEntree.onglet === S.tab ? S.accueilEntree : null;
     S.accueilEntree = null;
     if (!S.etat && S.tab !== 'bilan') { if (TOKEN) v.innerHTML = '<div class="vide">Chargement…</div>'; return; }
-    if (S.tab === 'communaute') return window.NK_COMMUNAUTE.ouvrir(v, api, esc, statsProfilEntrainement);
+    if (S.tab === 'communaute') return window.NK_COMMUNAUTE.ouvrir(v, api, esc);
     if (S.tab === 'organisation') return window.NK_ORGANISATION.ouvrir(v, api, esc);
     if (S.tab === 'bilan') return rendreBilan(v);
     if (S.tab === 'medias') return window.rendreMedias ? window.rendreMedias(v, api, esc) : rendreAcademie(v);

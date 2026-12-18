@@ -136,7 +136,7 @@
   };
   // Les scènes se terminent peu après le dernier geste. Pompes et sauts gardent deux séries.
   var scenesFacteur = [
-    { duree: 4000, periode: 4000, sons: [[500,'Pas'],[1000,'Pas'],[1500,'Pas'],[2240,'Lettre'],[2500,'Pas'],[3000,'Pas'],[3500,'Pas']] },
+    { duree: 4000, periode: 4000, sons: [[100,'Pas'],[500,'Pas'],[1000,'Pas'],[1500,'Pas'],[2240,'Lettre'],[2500,'Pas'],[3000,'Pas'],[3500,'Pas']] },
     { duree: 2050, poses: [[0,'squatHaut'],[850,'squatBas'],[1650,'squatHaut']],
       sons: [[320,'Flexion'],[1480,'Souffle']] },
     { decor: 'tractions', duree: 6200, poses: [[0,'tractionBas'],[850,'tractionHaut'],[1850,'tractionBas'],[2800,'tractionHaut'],[3850,'tractionBas'],[4850,'tractionHaut'],[5900,'tractionBas']],
@@ -229,10 +229,10 @@
       var geste = local % (phase.periode || phase.duree);
       if (dessin && temps - trace >= 32) { dessin(geste); trace = temps; }
       var debutGeste = temps - geste, son = window.NK_SON;
-      if (son && son.jouerSiActif && temps - precedent <= 120) {
+      if (son && son.jouerSiActif) {
         phase.sons.forEach(function (repere) {
           var moment = debutGeste + repere[0];
-          if (precedent < moment && moment <= temps) son.jouerSiActif('facteur' + repere[1]);
+          if (precedent < moment && moment <= temps && temps - moment <= 160) son.jouerSiActif('facteur' + repere[1]);
         });
       }
       precedent = temps;
@@ -386,6 +386,8 @@
         }
       }
       if (navigator.onLine === false) { t.etat = 'pause'; return; }
+      t.reseau = true;
+      signalerTransfert(t);
       if (!t.total) {
         var premier = await prendreMorceau(t, 0);
         t.total = premier.total;
@@ -407,6 +409,7 @@
       t.etat = e?.err === 'EXPIREE' ? 'expiree' : navigator.onLine === false ? 'pause' : 'erreur';
     } finally {
       t.enCours = false;
+      t.reseau = false;
       signalerTransfert(t);
     }
   }
@@ -530,6 +533,7 @@
 
   /* Lecteur de correction : la vidéo arrive par morceaux via l'API (jeton du client), jamais par un lien partageable. */
   function lire(corr, src, v, esc, api) {
+    window.NK_SON?.preparer?.();
     var ov = document.createElement('div');
     ov.className = 'md-lec';
     ov.innerHTML = '<div class="md-haut"><b>Correction de ton coach</b><button class="s" id="md-fermer">Fermer</button></div><div class="md-sc" id="md-sc">' + sceneSvg(300) + '<div class="md-pb"><i id="md-pi"></i></div><div class="md-etat" id="md-etat">Ta correction arrive…</div></div>';
@@ -614,7 +618,7 @@
       if (t.etat === 'chargement') {
         if (relance) relance.remove();
         etat.textContent = 'Ta correction arrive…' + (t.total ? ' ' + pc + ' %' : '');
-        if (!arreterFacteur) {
+        if (t.reseau && !arreterFacteur) {
           ov.querySelector('#md-sc').classList.remove('md-arret');
           arreterFacteur = ambianceFacteur(ov.querySelector('#md-sc'));
         }
@@ -632,7 +636,7 @@
         relance = document.createElement('button');
         relance.id = 'md-reessayer'; relance.type = 'button'; relance.className = 's';
         relance.textContent = 'Reprendre le téléchargement';
-        relance.onclick = function () { chargerCorrection(t); };
+        relance.onclick = function () { window.NK_SON?.preparer?.(); chargerCorrection(t); };
         etat.after(relance);
       }
     }

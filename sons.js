@@ -393,7 +393,7 @@ var CSSX = '.nf-rise{animation:nfRs 1.5s ease-in-out both}@keyframes nfRs{from{t
     }
   }
   bouton();
-  window.NK_SON = { jouer: function (n) { jouer(n, true); }, jouerSiActif: function (n) {
+  window.NK_SON = { preparer: debloquer, jouer: function (n) { jouer(n, true); }, jouerSiActif: function (n) {
     if (!document.hidden && on() && AC && AC.state === 'running') lancer(n);
   }, boucle: boucle, activer: function () { try { localStorage.setItem('nk_son', '1'); } catch (e) {} debloquer(); var b = document.getElementById('nk-snd'); if (b) b.classList.remove('nkp'); }, go: function () { window.NK_GO = true; if (ouvert && !ouvPlay) { ouvPlay = true; jouer('ouverture', true); } },
     /* Synchronisation : cliquetis d'engrenage + pulsation grave au rythme de la barre bleue. Retourne la fonction d'arrêt. */
