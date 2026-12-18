@@ -1293,7 +1293,21 @@
       e.preventDefault();
       var bouton = form.querySelector('#bilan-envoyer');
       if (!bouton || bouton.disabled) return;
-      if (window.confirm('Envoyer ton bilan de la semaine ' + b.semaine + ' à ton coach ?')) sauverBilan(true);
+      var panneau = document.createElement('dialog');
+      if (typeof panneau.showModal !== 'function') {
+        if (window.confirm('Envoyer ton bilan de la semaine ' + b.semaine + ' à ton coach ?')) sauverBilan(true);
+        return;
+      }
+      clearTimeout(bilanLocal.delai);
+      panneau.className='log-video-dialogue';
+      panneau.setAttribute('aria-labelledby','bilan-confirm-titre');
+      panneau.innerHTML='<h2 id="bilan-confirm-titre">Envoyer mon bilan S'+esc(b.semaine)+' ?</h2><p>Ton coach recevra tes réponses. Tu ne pourras plus modifier le questionnaire après l’envoi.</p><div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="s" data-bilan-annuler style="min-height:44px;flex:1">Annuler</button><button type="button" class="p" data-bilan-confirmer style="min-height:44px;flex:1">Envoyer le bilan</button></div>';
+      var confirme=false;
+      panneau.addEventListener('close',function(){panneau.remove();if(!confirme&&aSynchroniserBilan())programmerBrouillon();});
+      panneau.querySelector('[data-bilan-annuler]').onclick=function(){panneau.close();};
+      panneau.querySelector('[data-bilan-confirmer]').onclick=function(){confirme=true;panneau.close();sauverBilan(true);};
+      document.body.appendChild(panneau);
+      panneau.showModal();
     };
     v.querySelector('#bilan-sync-retry').onclick = function () { signalerBilan(true); };
     var reprise = v.querySelector('#bilan-reprendre');
