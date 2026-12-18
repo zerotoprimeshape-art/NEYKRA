@@ -792,7 +792,6 @@
         return '<option value="' + seance.i + '"' + (+seance.i === S.s ? ' selected' : '') + '>' + NUM(+seance.i) + ' ' +
           esc(seance.titre || 'Séance ' + (+seance.i + 1)) + '</option>';
       }).join('') + '</select></label><button type="button" id="vue-seance" class="vue-b" aria-label="Voir toute la séance">🔍</button></div>';
-    h += '<div id="log-sync" class="nk-etat-saisie" role="status" hidden><span></span><button class="s" type="button" hidden>Réessayer</button></div>';
     h += echauffementHtml();
     h += '<label class="log-choix"><span>Exercice prévu</span><select id="log-exercice" style="' + styleSel(S.e) + '">' +
       D.exos.map(function (item, i) {
@@ -817,6 +816,7 @@
         '<div class="info">Objectif <b>' + esc(x.cible || '—') + '</b> · <b class="rir">' + esc(x.rir || '') + '</b> · repos ' + esc(x.repos || '—') + (x.indic ? '<br>' + esc(x.indic) : '') + '<div class="lib" data-hs="' + n + '"></div></div></div>' +
         '<button class="p" style="width:100%" data-ok="' + n + '">' + (fait(x) ? 'Relancer le repos' : 'Série terminée') + '</button><button class="s" style="width:100%;margin-top:8px" data-film="' + n + '">Envoyer une vidéo à mon coach</button></details>';
     });
+    h += '<div id="log-sync" class="nk-etat-saisie" role="status" hidden><span></span><button class="s" type="button" hidden>Réessayer</button></div>';
     h += '<details class="card sr" id="log-remarques"' + (remarques ? ' open' : '') + '><summary>Tes remarques sur cet exercice</summary>' +
       '<label class="f"><textarea id="rem" aria-label="Tes remarques sur cet exercice" placeholder="Ex. sensibilité, prise, réglage…">' +
       esc(ex.remarque) + '</textarea></label></details>';
