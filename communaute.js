@@ -48,7 +48,7 @@
     });
   }
 
-  function ouvrir(v,api,esc,statsEntrainement) {
+  function ouvrir(v,api,esc) {
     if(detacher)detacher();
     const racine=document.createElement('section');
     racine.className='commun';
@@ -167,7 +167,7 @@
         '<section class="card commun-profil"><h2>Mon profil</h2><p class="lib">L’annuaire est réservé aux clients NEYKRA qui choisissent d’y participer. Seules les informations que tu coches y apparaissent.</p>'+
         '<p class="lib" role="status">'+esc(messageProfil||retour)+'</p>'+
         (profil?.actif&&!retrait?'<h3 class="commun-apercu-titre">Ton profil tel qu’il apparaît aux membres</h3><div data-apercu>'+carte(Object.assign({},profil.moi||{},profil.profil,{mid:profil.mid,ph:profil.ph||0}))+'</div>'+
-          '<div class="commun-actions"><button class="s" type="button" data-creer>Modifier mon partage</button><button class="s" type="button" data-editer-playlist>Ma playlist</button><button class="p" type="button" data-partager-profil>Partager mon profil</button><button class="s" type="button" data-retirer>Retirer mon profil</button></div>':
+          '<div class="commun-actions commun-actions-profil"><button class="s" type="button" data-creer>Modifier</button><button class="s" type="button" data-retirer>Retirer mon profil</button></div>':
           profil&&!retrait?'<button class="p" type="button" data-creer>Choisir ce que je partage</button>':
           !profil&&messageProfil!=='Chargement…'?'<button class="s" type="button" data-charger>Réessayer</button>':'')+'</section>'+
         (profil?.actif&&!retrait?'<section class="commun-recherche"><form class="card commun-filtres"><h2 tabindex="-1">Les membres</h2><label>Ville<input name="ville" maxlength="80" placeholder="Ex. Toulon" value="'+esc(filtre.ville)+'"></label>'+
@@ -182,26 +182,7 @@
       };
       hydrater(racine);
       const c=racine.querySelector('[data-creer]'), a=racine.querySelector('[data-retirer]'), b=racine.querySelector('[data-charger]');
-      if(c)c.onclick=()=>editeur(false);
-      const pl=racine.querySelector('[data-editer-playlist]');
-      if(pl)pl.onclick=()=>editeur(true);
-      const partage=racine.querySelector('[data-partager-profil]');
-      if(partage)partage.onclick=async()=>{
-        partage.disabled=true;
-        const p=profil, succes=window.NK_SUCCES;
-        try {
-          const [image]=await Promise.all([p.ph&&p.mid?photo(p.mid,0):'',succes?.charger(false)]);
-          if(!encore()||p!==profil)return;
-          const score=succes?.profilScore();
-          const playlist=p.profil?.playlist;
-          await window.NK_PROFIL_PARTAGE.ouvrir({
-            pseudo:score?.pseudo||p.moi?.sp||p.profil?.pseudo||'Membre NEYKRA',
-            score:score,
-            entrainement:statsEntrainement?.(),
-            playlist:playlist?.titre&&lienPlaylist(playlist.lien)?playlist:null
-          },image);
-        } finally { partage.disabled=false; }
-      };
+      if(c)c.onclick=editeur;
       if(a)a.onclick=retirer;
       if(b)b.onclick=chargerProfil;
       const f=racine.querySelector('form');
@@ -228,7 +209,7 @@
       finally{if(encore()){retrait=false;dessiner();}}
     }
 
-    function editeur(allerPlaylist) {
+    function editeur() {
       if(formulaire||retrait)return;
       const d=document.createElement('dialog');
       const avant=profil;
@@ -350,10 +331,6 @@
         finally{occupe=false;bouton.disabled=false;if(encore()&&!d.open&&profil?.actif)chargerAnnuaire();}
       };
       d.showModal();
-      if(allerPlaylist){
-        pPlaylist.focus({preventScroll:true});
-        f.querySelector('[data-playlist]').scrollIntoView({block:'center'});
-      }
     }
 
     function actualiser() {
@@ -384,6 +361,7 @@
     '.commun-profil,.commun-filtres{border-top:2px solid var(--commun-bleu)}.commun-profil>h2,.commun-apercu-titre{color:var(--commun-bleu)}'+
     '.commun .commun-apercu-titre{font-size:14px;margin:12px 0 8px}.commun-profil [role=status]:empty{display:none}.commun-membre.card{margin:0;padding:12px;border-color:#90aed64d;background:linear-gradient(145deg,#90aed619,transparent 56%),var(--card2)}'+
     '.commun-membre .commun-ph{margin-bottom:12px}.commun-membre .commun-sc small{color:var(--commun-or);font-weight:700}.commun-membre dl:empty{display:none}.commun-membre dl div{border-top:1px solid #90aed630;padding:7px 0}.commun-membre dt{color:var(--commun-bleu)}'+
+    '.commun-actions-profil{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr)}.commun-actions-profil button.s{padding:6px 8px;font-size:clamp(13px,3.8vw,16px)}'+
     '.commun-profil [data-creer].s{border-color:#90aed680;background:#90aed61a;color:var(--commun-bleu)}.commun-profil [data-retirer]{color:var(--mut)}'+
     '.commun-recherche{scroll-margin-top:calc(76px + env(safe-area-inset-top))}.commun .commun-filtres{border-top-color:var(--commun-vert);background:linear-gradient(150deg,#4cc38a16,transparent 66%),var(--card)}.commun-filtres h2{color:#bce8d1}'+
     '.commun-filtres .p{background:#286447;border:1px solid #4cc38a99;color:#fff}.commun-vide{--nk-etat-accent:var(--commun-vert);display:flex;align-items:center;gap:10px}.commun-vide p{margin:0}'+
