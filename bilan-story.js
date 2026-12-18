@@ -36,6 +36,7 @@
   function logo() {
     if (!logoPromise) logoPromise = new Promise((resolve, reject) => {
       const im = new Image();
+      im.crossOrigin = 'anonymous';
       im.onload = () => resolve(im);
       im.onerror = () => { logoPromise = null; reject(new Error('Logo')); };
       im.src = 'images/logo-neykra.png';

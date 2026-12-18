@@ -42,6 +42,7 @@ function handle(q){
  case 'succes':out={pseudo:d.pseudo,score:105,succes:[],besoinPseudo:false};break;
  case 'physio':out={absent:true};break;
  case 'roadmap':out={semaines:Array.from({length:24},(_,i)=>({s:i+1,st:i<7?'TERMINÉ':i===7?'EN COURS':'À VENIR',ch:[['Phase','PRIMING']]})),cartes:[],strat:[],macros:{}};break;
+ case 'evolution':out={seances:[{i:0,nom:'Séance test '+d.pseudo,tot:[[7,400],[8,525]],exos:[]}]};break;
  case 'historique':out={lignes:[]};break;
  case 'aliments':out={res:['Riz cuit (test)','Poulet (test)','Pomme (test)'].filter(n=>n.toLowerCase().includes(String(q.q||'').toLowerCase()))};break;
  case 'aliments_perso': {
