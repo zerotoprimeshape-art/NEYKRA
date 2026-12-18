@@ -2,6 +2,11 @@
 (function () {
   'use strict';
   var AC = null, VOL = 0.9, PF = 0.8, ouvert = false, der = {}, ouvPlay = false, retourApp = false, masque = false, derMol = 0, molOk = 0, derErr = 0;
+  var busOuverture = null, ouvertureAnnulee = false;
+  function arreterOuverture() {
+    ouvertureAnnulee = true;
+    if (busOuverture) { try { busOuverture.disconnect(); } catch (e) {} busOuverture = null; }
+  }
   function on() { try { if (document.body && document.body.classList.contains('nk-nosnd')) return false; return localStorage.getItem('nk_son') !== '0'; } catch (e) { return true; } }
   function ctx() {
     if (!AC) { try { AC = new (window.AudioContext || window.webkitAudioContext)(); try { var d0 = AC.destination, cp = AC.createDynamicsCompressor(); cp.threshold.value = -10; cp.knee.value = 12; cp.ratio.value = 8; cp.attack.value = 0.003; cp.release.value = 0.25; cp.connect(d0); Object.defineProperty(AC, 'destination', { get: function () { return cp; } }); } catch (e2) {} } catch (e) { AC = null; } }
@@ -154,7 +159,7 @@
     ouverture: function () {
       var a = AC, T0 = a.currentTime + 0.05, i, c, d, LT = [0.9, 2.0, 3.1, 4.2, 5.3];
       function nf(m) { return 440 * Math.pow(2, (m - 69) / 12); }
-      var mg = a.createGain(); mg.gain.value = 2.0; mg.connect(a.destination);
+      var mg = a.createGain(); mg.gain.value = 2.0; mg.connect(a.destination); busOuverture = mg;
       var rv = a.createConvolver(), nn = Math.floor(a.sampleRate * 3.2), bf = a.createBuffer(2, nn, a.sampleRate);
       for (c = 0; c < 2; c++) { d = bf.getChannelData(c); for (i = 0; i < nn; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / nn, 2.4); }
       rv.buffer = bf; var rg = a.createGain(); rg.gain.value = 0.5; rv.connect(rg); rg.connect(mg);
@@ -193,6 +198,7 @@
     lancer(n);
   }
   function lancer(n) {
+    if (n === 'ouverture' && (ouvertureAnnulee || !document.querySelector('#nk-splash:not(.out)'))) return;
     var m = Date.now(); if (der[n] && m - der[n] < 45) return; der[n] = m;
     var vs = VOL; if (n === 'ouverture' || n === 'syncOk') VOL = vs * 4; else if (n === 'menu') VOL = vs * 9;
     try { S[n](); } catch (e) {}
@@ -395,7 +401,7 @@ var CSSX = '.nf-rise{animation:nfRs 1.5s ease-in-out both}@keyframes nfRs{from{t
   bouton();
   window.NK_SON = { preparer: debloquer, jouer: function (n) { jouer(n, true); }, jouerSiActif: function (n) {
     if (!document.hidden && on() && AC && AC.state === 'running') lancer(n);
-  }, boucle: boucle, activer: function () { try { localStorage.setItem('nk_son', '1'); } catch (e) {} debloquer(); var b = document.getElementById('nk-snd'); if (b) b.classList.remove('nkp'); }, go: function () { window.NK_GO = true; if (ouvert && !ouvPlay) { ouvPlay = true; jouer('ouverture', true); } },
+  }, boucle: boucle, activer: function () { try { localStorage.setItem('nk_son', '1'); } catch (e) {} debloquer(); var b = document.getElementById('nk-snd'); if (b) b.classList.remove('nkp'); }, go: function () { window.NK_GO = true; ouvertureAnnulee = false; if (ouvert && !ouvPlay) { ouvPlay = true; jouer('ouverture', true); } }, arreterOuverture: arreterOuverture,
     /* Synchronisation : cliquetis d'engrenage + pulsation grave au rythme de la barre bleue. Retourne la fonction d'arrêt. */
     sync: function () {
       var stop = false;
