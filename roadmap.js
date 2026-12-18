@@ -7,14 +7,18 @@
     '.rm-box{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin:10px 0}.rm-box h2{margin:0 0 8px;font-size:15px}' +
     '.rm-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:8px 0}' +
     '.rm-c,.rm-macro{background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:10px}.rm-c b,.rm-macro b{display:block;font-size:12px;color:var(--mut);font-weight:700}.rm-c span{display:block;margin-top:3px;font-size:16px;font-weight:800;overflow-wrap:anywhere}' +
-    '.rm-macro{display:grid;align-content:center;min-height:78px;padding:8px;border-color:var(--line);background:var(--card2);text-align:center;min-width:0}.rm-macro b{color:var(--mut)}' +
-    '.rm-paire{display:block;margin-top:4px;font-size:20px;font-variant-numeric:tabular-nums;font-weight:800;color:#fff}.rm-macro .rm-paire{font-size:clamp(15px,4.6vw,23px)}.rm-ok{color:#8adca8}.rm-proche{color:#ffc479}.rm-loin{color:#ff9790}.rm-macro .rm-paire span{color:var(--txt)}' +
-    '.rm-poids{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}.rm-poids .rm-c{padding:9px 5px;text-align:center}' +
+    '.rm-macro{display:grid;align-content:center;min-height:84px;padding:8px;text-align:center;min-width:0;border-color:color-mix(in srgb,var(--rm-macro-accent) 75%,var(--line));background:color-mix(in srgb,var(--rm-macro-accent) 12%,var(--card2))}' +
+    '.rm-macro b,.rm-macro .rm-paire span{color:var(--rm-macro-accent)}.rm-macro[data-rm=kcal]{--rm-macro-accent:#ffe9a9}.rm-macro[data-rm=p]{--rm-macro-accent:#fac9c9}.rm-macro[data-rm=g]{--rm-macro-accent:#b6e2d3}.rm-macro[data-rm=l]{--rm-macro-accent:#d8c9f1}' +
+    '.rm-paire{display:block;margin-top:4px;font-size:20px;font-variant-numeric:tabular-nums;font-weight:800;color:#fff}.rm-macro .rm-paire{font-size:clamp(15px,4.6vw,23px)}' +
+    '.rm-macro-etat{display:block;margin-top:4px;font-size:11px;font-weight:650;color:var(--mut)}.rm-macro-etat.rm-ok{color:#8adca8}.rm-macro-etat.rm-proche{color:#ffd49f}' +
+    '.rm-poids{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}.rm-poids .rm-c{padding:9px 5px;text-align:center}.rm-poids-groupe+.rm-poids-groupe{border-top:1px solid var(--line);margin-top:12px;padding-top:12px}.rm-poids-groupe h3{margin:0 0 7px;font-size:13px;color:var(--mut)}.rm-poids-groupe .rm-grid{margin-bottom:0}' +
     '.rm-pas{border-top:1px solid var(--line);margin-top:12px;padding-top:8px}.rm-pas summary,.rm-strat summary{cursor:pointer;min-height:44px;align-content:center}.rm-pas .rm-paire{font-size:16px}' +
     '.rm-t{font-size:13px;line-height:1.5;white-space:pre-line}.rm-ph{display:inline-block;font:800 13px var(--font);padding:5px 12px;border-radius:10px;letter-spacing:.3px;background:var(--card2)}';
   st.textContent += '.rm-box>h2{color:var(--txt)}.rm-box .rm-c span{color:var(--txt)}' +
     '.rm-nut-entete{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;margin-bottom:4px}.rm-nut-entete>h2{color:var(--txt)}.rm-nut-entete>.lib{font-size:13px}' +
-    '[data-rm=strategie]{border-left:3px solid #827795}[data-rm=activite]{border-left:3px solid #99846d}[data-rm=pas]{border-left:3px solid #6f8b86}[data-rm=poids]{border-left:3px solid #8392a5}';
+    '[data-rm=strategie]{--rm-accent:#a78bfa}[data-rm=activite]{--rm-accent:#e9a874}[data-rm=pas]{--rm-accent:#6fcbbc}[data-rm=poids]{--rm-accent:#84adf0}[data-rm=mensurations]{--rm-accent:#1b5ead}' +
+    '.rm-box[data-rm=strategie],.rm-box[data-rm=activite],.rm-box[data-rm=pas],.rm-box[data-rm=poids],.rm-box[data-rm=mensurations]{border-left:3px solid var(--rm-accent);background:color-mix(in srgb,var(--rm-accent) 6%,var(--card))}' +
+    '.rm-box[data-rm=mensurations]{border-color:color-mix(in srgb,#1b5ead 72%,var(--line));border-left-color:#1b5ead;background:color-mix(in srgb,#1b5ead 13%,var(--card))}.rm-box[data-rm=mensurations]>h2{color:#a7cdff}';
   document.head.appendChild(st);
   try { R.data = JSON.parse(localStorage.getItem(CLE) || 'null'); } catch (e) {}
 
@@ -42,18 +46,22 @@
     return '<div class="rm-c"><b>' + esc(titre) + '</b><span>' + esc(vide(valeur) ? '—' : valeur) + '</span></div>';
   }
   function cartes(esc, titre, champs) {
-    return '<section class="rm-box"><h2>' + esc(titre) + '</h2><div class="rm-grid">' + champs.map(function (c) {
+    var attribut = /mensuration|tour de taille|nombril/i.test(titre) ? ' data-rm="mensurations"' : '';
+    return '<section class="rm-box"' + attribut + '><h2>' + esc(titre) + '</h2><div class="rm-grid">' + champs.map(function (c) {
       return cellule(esc, c[0], c[1]);
     }).join('') + '</div></section>';
   }
-  function paire(total, cible, coloration) {
-    var classe = '';
-    if (coloration && total != null && cible > 0) {
-      var ecart = Math.abs(total - cible) * 100;
-      classe = ecart <= cible * 15 ? 'rm-ok' : ecart <= cible * 25 ? 'rm-proche' : 'rm-loin';
-    }
-    return '<strong class="rm-paire"><span class="' + classe + '">' + (total == null ? '—' : entier.format(total)) + '</span>' +
+  function paire(total, cible) {
+    return '<strong class="rm-paire"><span>' + (total == null ? '—' : entier.format(total)) + '</span>' +
       ' / ' + (cible == null ? '—' : entier.format(cible)) + '</strong>';
+  }
+  function etatMacro(total, cible) {
+    if (total == null || !(cible > 0)) return '';
+    var ecart = (total - cible) / cible;
+    var proche = Math.abs(ecart);
+    var classe = proche <= .15 ? ' rm-ok' : proche <= .25 ? ' rm-proche' : '';
+    var texte = proche <= .15 ? 'Dans la cible' : proche <= .25 ? 'Proche de la cible' : ecart < 0 ? 'Sous la cible' : 'Au-dessus de la cible';
+    return '<small class="rm-macro-etat' + classe + '">' + texte + '</small>';
   }
   function nutrition(objectifs, m) {
     var jours = Math.max(0, Math.min(7, Number(m.jours) || 0));
@@ -63,7 +71,7 @@
         var total = jours ? nombre(valeurs?.[0]) : null;
         var cible = nombre(valeurs?.[1]) ?? nombre(objectifs?.[def[2]]);
         return '<div class="rm-macro" data-rm="' + def[1] + '"><b>' + def[0] + '</b>' +
-          paire(total, cible, false) + '</div>';
+          paire(total, cible) + etatMacro(total, cible) + '</div>';
       }).join('') + '</div></section>';
   }
   function activite(w) {
@@ -83,8 +91,8 @@
     var calories = feuille ? nombre(feuille[1]) : estimees;
     var cible = feuille ? nombre(feuille[2]) : (nombre(m.energie?.[1]) ?? nombre(valeur(/^objectif kcal d[ée]pens[ée]es$/i)));
     return '<section class="rm-box" data-rm="activite"><h2>Activité hebdomadaire</h2>' +
-      '<div data-rm="global"><span class="lib">Calories brûlées · kcal</span>' + paire(calories, cible, false) + '</div>' +
-      '</section><section class="rm-box" data-rm="pas"><h2>Pas</h2>' + paire(pas, ciblePas, false) + '</section>';
+      '<div data-rm="global"><span class="lib">Calories brûlées · kcal</span>' + paire(calories, cible) + '</div>' +
+      '</section><section class="rm-box" data-rm="pas"><h2>Pas</h2>' + paire(pas, ciblePas) + '</section>';
   }
   function numero(s) {
     var m = /^(?:S(?:emaine)?\s*)?(\d+)$/i.exec(String(s || '').trim());
@@ -112,13 +120,13 @@
     var ecart = precedent != null && actuel != null ? actuel - precedent : null;
     var variation = initial != null && dernier != null ? dernier - initial : null;
     var pourcentage = variation != null ? variation / initial * 100 : null;
-    return '<section class="rm-box" data-rm="poids"><h2>Poids de la semaine</h2><div class="rm-poids">' +
+    return '<section class="rm-box" data-rm="poids"><h2>Poids</h2><div class="rm-poids-groupe"><h3>Cette semaine</h3><div class="rm-poids">' +
       cellule(esc, 'Poids S−1', format(precedent,'kg')) + cellule(esc, 'Poids actuel', format(actuel,'kg')) +
-      cellule(esc, 'Résultat', format(ecart,'kg',true)) + '</div></section>' +
-      cartes(esc, 'Poids depuis le début', [
-        ['Poids initial', format(initial,'kg')], ['Dernier poids', format(dernier,'kg')],
-        ['Variation totale', format(variation,'kg',true)], ['Variation en %', format(pourcentage,'%',true)]
-      ]);
+      cellule(esc, 'Écart', format(ecart,'kg',true)) + '</div></div>' +
+      '<div class="rm-poids-groupe"><h3>Depuis le début</h3><div class="rm-grid">' +
+      cellule(esc, 'Poids initial', format(initial,'kg')) + cellule(esc, 'Dernier poids', format(dernier,'kg')) +
+      cellule(esc, 'Variation totale', format(variation,'kg',true)) + cellule(esc, 'Variation en %', format(pourcentage,'%',true)) +
+      '</div></div></section>';
   }
 
   var PH = { PRIMING: ['#FCE3A6', '#7A4A00'], DEFICIT: ['#F9CFCB', '#8A2A22'], SURPLUS: ['#CDEBCB', '#1F5E2B'], MAINTENANCE: ['#C3E8E6', '#11615C'], DELOAD: ['#E2D4F5', '#5B2A8C'] };
