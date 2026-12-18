@@ -300,7 +300,7 @@
     var o = T.onglet || 'corr';
     var position = n.scrollLeft;
     var rappels = window.neykraGestionCoach.nbRappels();
-    var onglets = [['paiements', '💶', 'Paiements'], ['clients', '👤', 'Clients'], ['corr', '🎥', 'Corrections'],
+    var onglets = [['tableau','🏠','À traiter'], ['paiements', '💶', 'Paiements'], ['clients', '👤', 'Clients'], ['corr', '🎥', 'Corrections'],
       ['photos', '📸', 'Photos'], ['messages', '💬', 'Formulaires'], ['presentiel', '🏋️', 'Présentiel'],
       ['recettes', '🍽️', 'Recettes'], ['savoir', '📚', 'Savoir'], ['securite', '🔒', 'Sécurité']];
     n.innerHTML = onglets.map(function (t) {
@@ -668,11 +668,22 @@
     setTimeout(function () { Array.prototype.forEach.call(document.querySelectorAll('details[data-kid][open]'), function (d) { window.nkImgShow(d.dataset.kid, d); }); }, 0);
     return h;
   }
+  function blocTableau() {
+    var r=window.neykraGestionCoach.resume(), corrections=T.liste?.filter(function(x){return !x.corr;}), clients=T.cl?.clients;
+    var cases=[
+      ['corr','🎥 Corrections vidéo',corrections?.length,'À corriger'],
+      ['bilans','📝 Bilans',null,'Ouvrir les bilans'],
+      ['paiements','💶 À encaisser',r?.paiements,'En retard ou dans les 7 jours'],
+      ['messages','💬 Formulaires',r?.rappels,'Rappels à traiter'],
+      ['clients','👤 Clients',clients?.length,'Fiches disponibles']
+    ];
+    return '<h1>À traiter</h1><p class="lib">Les actions qui nécessitent ton attention.</p><div class="nk-coach-dashboard">'+cases.map(function(x){return '<button class="card nk-coach-action" data-coach-dest="'+x[0]+'"><span>'+x[1]+'</span><strong'+(x[0]==='bilans'?' id="nk-coach-nb-bilans"':'')+'>'+(x[2]??'—')+'</strong><small>'+x[3]+'</small></button>';}).join('')+'</div><h2>Accès rapide aux clients</h2><label>Rechercher un client<input type="search" id="nk-coach-recherche" placeholder="Nom du client"></label><div id="nk-coach-liste">'+(clients?clients.map(function(c){return '<button class="s" data-coach-client="'+esc(c.ref)+'" style="width:100%;margin:4px 0;min-height:44px;text-align:left">'+esc(c.nom)+'</button>';}).join(''):'<p class="lib">Chargement…</p>')+'</div>';
+  }
   function dessiner() {
     if (!TOKEN) return;
     var l = T.liste;
-    var o = T.onglet || (T.onglet = (function () { try { var actif = localStorage.getItem('nk_coach_ong'); if (actif === 'bilans') return 'clients'; return actif && actif !== 'conseils' ? actif : 'corr'; } catch (e) { return 'corr'; } })()), h = '';
-    if (o === 'photos') h = blocPhotos(); else if (o === 'clients') h = blocClients(); else if (o === 'savoir') h = blocSavoir();
+    var o = T.onglet || (T.onglet = 'tableau'), h = '';
+    if (o === 'tableau') h=blocTableau(); else if (o === 'photos') h = blocPhotos(); else if (o === 'clients') h = blocClients(); else if (o === 'savoir') h = blocSavoir();
     else if (o === 'recettes') h = '<h1>Recettes de la communauté</h1><div id="nk-rc-coach"></div>';
     else if (o === 'presentiel') h = blocPresentiel();
     else if (o === 'securite') h = window.NK_SECURITE_COACH.afficher(accesVerifie);
@@ -695,6 +706,30 @@
       if (ouvertes.includes(d.dataset.clTuile)) d.open = true;
     });
     nav();
+    if(o==='tableau'){
+      window.neykraGestionCoach.connecter(api,dessiner);
+      vue.querySelectorAll('[data-coach-dest]').forEach(function(b){b.onclick=function(){T.onglet=b.dataset.coachDest;dessiner();scrollTo(0,0);};});
+      vue.querySelectorAll('[data-coach-client]').forEach(function(b){b.onclick=function(){T.sel=b.dataset.coachClient;T.onglet='clients';dessiner();chargerFiche(T.sel);scrollTo(0,0);};});
+      var recherche=$('#nk-coach-recherche');
+      recherche.oninput=function(){var q=this.value.toLocaleLowerCase('fr');vue.querySelectorAll('[data-coach-client]').forEach(function(b){b.hidden=!b.textContent.toLocaleLowerCase('fr').includes(q);});};
+      var nb=$('#nk-coach-nb-bilans'), liste=T.cl?.clients;
+      if(liste && accesVerifie) {
+        if(!T.bilanResume || Date.now()-T.bilanResume.t>60000){
+          if(!T.bilanResumeReq) {
+            var compte=TOKEN;
+            var rs=[], index=0;
+            async function lireBilans(){while(index<liste.length&&compte===TOKEN){var c=liste[index++];try{rs.push({status:'fulfilled',value:await api({a:'coach_bilans',op:'lire',ref:c.ref})});}catch(e){rs.push({status:'rejected'});}}}
+            T.bilanResumeReq=Promise.all(Array.from({length:Math.min(3,liste.length)},lireBilans)).then(function(){
+              if(compte!==TOKEN)return;
+              var complets=rs.every(function(r){return r.status==='fulfilled'&&Array.isArray(r.value.bilans);});
+              var n=rs.reduce(function(n,r){return n+(r.status==='fulfilled'?(r.value.bilans||[]).filter(function(b){return b.statut!=='termine';}).length:0);},0);
+              T.bilanResume={t:Date.now(),txt:complets?String(n):n+'+'};
+              if(T.onglet==='tableau'&&$('#nk-coach-nb-bilans'))$('#nk-coach-nb-bilans').textContent=T.bilanResume.txt;
+            }).finally(function(){T.bilanResumeReq=null;});
+          }
+        } else nb.textContent=T.bilanResume.txt;
+      }
+    }
     if (o === 'bilans') {
       $('#cl-retour').onclick = function () { T.onglet='clients'; dessiner(); window.scrollTo(0,0); };
       window.NK_BILANS_COACH.lier($('#nk-bilans-coach'),T.cl?.clients,api,esc);
@@ -1498,6 +1533,7 @@
     }
   };
 })();
+
 
 
 
