@@ -102,6 +102,7 @@
     try {
       if (window.caches) await caches.delete(CACHE);
       localStorage.removeItem(CLE);
+      localStorage.removeItem(CLE_DIAGNOSTICS);
     } catch (e) {
       TOKEN = code;
       bouton.disabled = false;
@@ -156,6 +157,24 @@
     return h + '</div>';
   }
 
+  var CLE_DIAGNOSTICS = 'nk_coach_diagnostics_scribe';
+  function diagnosticStocke(id) {
+    try {
+      var entree = JSON.parse(localStorage.getItem(CLE_DIAGNOSTICS) || '{}')[id];
+      return entree?.fin > Date.now() ? window.NK_SCRIBE_PILOTE.erreur({err:entree.code}) : '';
+    } catch (e) { return ''; }
+  }
+  function retenirDiagnostic(id, code) {
+    if (!id) return;
+    try {
+      var diagnostics = JSON.parse(localStorage.getItem(CLE_DIAGNOSTICS) || '{}'), maintenant = Date.now();
+      Object.keys(diagnostics).forEach(function (cle) { if (diagnostics[cle].fin <= maintenant) delete diagnostics[cle]; });
+      if (code) diagnostics[id] = {code:code,fin:maintenant+DUREE};
+      else delete diagnostics[id];
+      localStorage.setItem(CLE_DIAGNOSTICS, JSON.stringify(diagnostics));
+    } catch (e) {}
+  }
+
   function carte(x) {
     var o = T.ouvert === x.id, h = '<div class="cv"><div class="cv-t"><div class="cv-nom"><span class="cv-cl">' + esc(x.client) + '</span><br><span class="lib">' + esc(x.nom) + '<br>' + esc(quand(x.date)) + ' · ' + taille(x.taille) + '</span>' + (x.desc ? '<div class="cv-desc">' + esc(x.desc) + '</div>' : '') + '</div>';
     h += x.corr ? '<span class="bad ' + (x.vue ? 'v' : 'o') + '">' + (x.vue ? 'Correction vue' : 'Envoyée, pas vue') + '</span>' : '<span class="bad g">À corriger</span>';
@@ -179,6 +198,8 @@
       if (T.pct[x.id] != null) h += '<div class="md-barre"><i style="width:' + T.pct[x.id] + '%"></i></div><div class="lib">Envoi : ' + T.pct[x.id] + ' %</div>';
       if (T.msg[x.id]) h += '<div class="lib ' + (T.msg[x.id].ko ? 'ko' : '') + '" style="margin-top:8px">' + esc(T.msg[x.id].t) + '</div>';
     } else h += (precDe(x) ? '<div class="lib" style="margin-top:8px">↺ Déjà corrigé sur cet exercice le ' + esc(jourCourt(precDe(x).date)) + '</div>' : '') + '<div class="cv-act" style="grid-template-columns:1fr"><small class="lib" data-source-prete="' + esc(x.id) + '"' + (preparees.has(x.id) ? '' : ' hidden') + '>Prête sur cet appareil</small><button class="p" data-voir="' + esc(x.id) + '">Effectuer la correction</button></div>';
+    var diagnostic = x.corr && diagnosticStocke(x.corr);
+    if (!T.msg[x.id] && diagnostic) h += '<p class="lib" role="status">' + esc(diagnostic) + '</p>';
     if (!o && T.msg[x.id]) h += '<div class="lib" role="status">' + esc(T.msg[x.id].t) + '</div>';
     if (x.corr) h += '<button type="button" class="s" style="margin-top:8px;min-height:40px" data-scribe-pilote="' + esc(x.id) + '">Tester Scribe v3</button> ';
     if (x.corr) h += '<button type="button" class="s" style="margin-top:8px;min-height:40px" data-retranscrire="' + esc(x.id) + '"' +
@@ -816,6 +837,7 @@
         T.occupe[id] = true; b.disabled = true;
         try {
           await api({ a: 'coach_media_suppr', id: id });
+          retenirDiagnostic(x.corr);
           var lecture = T.lecture[id], joint = T.joints[id];
           if (lecture && lecture.url) URL.revokeObjectURL(lecture.url);
           if (joint && joint.url) URL.revokeObjectURL(joint.url);
@@ -1017,12 +1039,18 @@
       afficher('Récupération de la correction…');
       var blob = await chargerBlobCoach(video.corr, '', function (p) { afficher('Récupération de la correction… ' + p + ' %'); });
       var resultat = await window.NK_SCRIBE_PILOTE.transcrire(video, blob, api, afficher);
-      if (!resultat.segments.length) throw Error('Aucun sous-titre fiable reconnu.');
       afficher('Enregistrement des nouveaux sous-titres…');
-      await api({a:'coach_corr_fin',src:video.id,corr:video.corr,transcriptionSeule:true,transcription:resultat});
-      message = resultat.partielle ? 'Scribe v3 publié. Certains passages restent incertains.' : 'Sous-titres ElevenLabs · Scribe v3 publiés côté client.';
+      var interruption = resultat.interruption;
+      delete resultat.interruption;
+      var publie = await api({a:'coach_corr_fin',src:video.id,corr:video.corr,transcriptionSeule:true,transcription:resultat});
+      if (!publie.transcrit) throw {err:'SCRIBE_PUBLICATION'};
+      retenirDiagnostic(video.corr, interruption);
+      var cause = interruption && window.NK_SCRIBE_PILOTE.erreur({err:interruption});
+      message = resultat.partielle ? 'Sous-titres partiels publiés. ' + (cause || 'Passages incertains masqués.') : 'Sous-titres ElevenLabs · Scribe v3 publiés côté client.';
     } catch (e) {
-      message = window.NK_SCRIBE_PILOTE.erreur(e) || 'Sous-titres indisponibles. Vérifie l’historique ElevenLabs avant de relancer.';
+      var code = window.NK_SCRIBE_PILOTE.erreur(e) ? e.err : 'SCRIBE_TRANSPORT';
+      retenirDiagnostic(video.corr, code);
+      message = window.NK_SCRIBE_PILOTE.erreur({err:code});
       erreur = true;
     } finally {
       T.retranscrit = '';
@@ -1032,8 +1060,9 @@
   }
 
   function messageEnvoi(recu) {
-    if (recu?.diagnosticTranscription) return { t:'Correction envoyée. ' + recu.diagnosticTranscription, ko:false };
-    return { t: recu && recu.transcrit ? 'Correction et sous-titres envoyés.' : 'Correction envoyée. La transcription automatique est indisponible.', ko: false };
+    var base = recu?.transcrit ? (recu.partielle ? 'Correction et sous-titres partiels envoyés.' : 'Correction et sous-titres envoyés.') :
+      'Correction envoyée sans sous-titres.';
+    return { t:base + (recu?.diagnosticTranscription ? ' ' + recu.diagnosticTranscription : ''), ko:false };
   }
 
   async function envoyerCorrection(src, blob, type, prog, etat) {
@@ -1057,16 +1086,18 @@
     }
     if (!memo.transcription) {
       memo.transcription = window.NK_SCRIBE_PILOTE.transcrire({id:src,corr:memo.corr}, blob, api, etat || function () {})
-        .then(function (r) { return r.segments.length ? r : null; }).catch(function (e) {
-          memo.diagnosticTranscription = window.NK_SCRIBE_PILOTE.erreur(e); return null;
-        });
+        .then(function (r) { memo.codeTranscription = r.interruption; delete r.interruption; return r; })
+        .catch(function (e) { memo.codeTranscription = window.NK_SCRIBE_PILOTE.erreur(e) ? e.err : 'SCRIBE_TRANSPORT'; return null; });
     }
     if (etat) etat('Vidéo transférée. Préparation des sous-titres…');
     var P = ptsPropres(src), transcription = await memo.transcription;
     try {
       var recu = await api({ a: 'coach_corr_fin', src: src, corr: memo.corr, pts: P.p, rem: P.r, transcription: transcription });
       delete T.envoyes[src];
-      return Object.assign(recu, {diagnosticTranscription:memo.diagnosticTranscription});
+      var code = transcription && !recu.transcrit ? 'SCRIBE_PUBLICATION' : memo.codeTranscription;
+      retenirDiagnostic(memo.corr, code);
+      return Object.assign(recu, {partielle:!!transcription?.partielle,
+        diagnosticTranscription:window.NK_SCRIBE_PILOTE.erreur({err:code})});
     } catch (e) { throw { etape: 'Validation de la correction' }; }
   }
 
