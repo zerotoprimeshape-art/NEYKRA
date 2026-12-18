@@ -178,8 +178,8 @@
     }).join('') + '<p class="notes" style="margin:2px 0 0">NEYKRA ne touche aucune commission sur ces liens : ils sont là pour t’aider à bien choisir.</p></div>';
   }
   function carteKn(it, esc) {
-    var ent = '<span style="font-size:12px;font-weight:700;letter-spacing:.04em;color:#6db0ff;text-transform:uppercase">' + (RUB[it.r] || '💡') + ' ' + esc(it.r) + (it.type === 'quiz' ? ' · mini-quiz' : it.type === 'citation' ? ' · mindset' : it.type === 'astuce' ? ' · astuce' : it.type === 'produit' ? (it.r === 'Nutrition' ? ' · complément' : ' · accessoire') : '') + '</span>';
-    var st = 'margin-bottom:10px;border-color:#0770f9';
+    var ent = '<span style="font-size:12px;font-weight:700;letter-spacing:.04em;color:#c4b5fd;text-transform:uppercase">' + (RUB[it.r] || '💡') + ' ' + esc(it.r) + (it.type === 'quiz' ? ' · mini-quiz' : it.type === 'citation' ? ' · mindset' : it.type === 'astuce' ? ' · astuce' : it.type === 'produit' ? (it.r === 'Nutrition' ? ' · complément' : ' · accessoire') : '') + '</span>';
+    var st = 'margin-bottom:10px;border-color:#a78bfa;background:#242132';
     if (it.type === 'citation') return '<div class="card" style="' + st + '">' + ent + '<p style="margin:10px 0 0;font-size:20px;line-height:1.35;font-weight:700">' + (it.a ? '« ' : '') + esc(it.p[0]) + (it.a ? ' »' : '') + '</p>' + (it.a ? '<p style="margin:8px 0 0;font-weight:700">— ' + esc(it.a) + '</p>' : '') + (it.vo ? '<p class="notes" style="margin:4px 0 0;font-style:italic">' + esc(it.vo) + '</p>' : '') + (it.c ? '<p class="notes" style="margin:10px 0 0">' + esc(it.c) + '</p>' : '') + btnLu(it) + '</div>';
     if (it.type === 'quiz') {
       var rep = lsj('nk_kn_rep', {})[it.id];
@@ -262,7 +262,7 @@
   function itemParId(id) { for (var i = 0; i < ITEMS.length; i++) if (ITEMS[i].id === id) return ITEMS[i]; return null; }
   function knJour(it, esc) {
     if (!estLu(it)) return carteKn(it, esc);
-    return '<div data-wrap="' + esc(it.id) + '"><div class="card" style="margin-bottom:10px;border-color:#0770f9"><p class="notes" style="margin:0 0 8px">✅ Fiche du jour lue : elle est rangée dans la bibliothèque.</p>' +
+    return '<div data-wrap="' + esc(it.id) + '"><div class="card" style="margin-bottom:10px;border-color:#a78bfa;background:#242132"><p class="notes" style="margin:0 0 8px">✅ Fiche du jour lue : elle est rangée dans la bibliothèque.</p>' +
       '<button type="button" class="s" data-relire="' + esc(it.id) + '" style="min-height:44px">📖 Relire la fiche savoir d’aujourd’hui</button></div></div>';
   }
   /* Fiches déjà montrées au client (hors fiche du jour pas encore lue), triées par rubrique puis par titre. */

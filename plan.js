@@ -14,7 +14,7 @@
   try { P.data = JSON.parse(localStorage.getItem(CLE) || 'null'); } catch (e) {}
   try { P.mode = JSON.parse(localStorage.getItem(CLE_M) || '"jour"'); } catch (e) {}
   try { SP.data = JSON.parse(localStorage.getItem(CLE_S) || 'null'); } catch (e) {}
-  if (P.mode !== 'jour' && P.mode !== 'semaine' && P.mode !== 'supp') P.mode = 'jour';
+  if (P.mode !== 'jour' && P.mode !== 'supp') P.mode = 'jour';
 
   function maj(s) { s = String(s || ''); return s.charAt(0).toUpperCase() + s.slice(1).toLowerCase(); }
   function jourAujourdhui(jours) {
@@ -54,18 +54,12 @@
     }
     var tous = j.repas.filter(function (m) { return m.items.length; });
     h += (tous.length ? tous.map(carte).join('') : '<div class="vide">Aucun repas renseigné pour ce jour.</div>');
-    return h + nutrition.details(esc,j.nutriments,'Apports détaillés du jour','',j.micro || reperes);
-  }
-
-  function semaineHtml(esc, d) {
-    var s = d.semaine || {};
-    return '<h2>Moyenne par jour</h2>' + window.NK_NUTRITION.macros(esc,s.moyenne,s.objectifs,d.micro) +
-      window.NK_NUTRITION.recap(esc,d.jours,d.micro,true);
+    return h;
   }
 
   function modesHtml() {
-    var m = [['jour', 'Jour'], ['semaine', 'Moyenne'], ['supp', 'Compléments']];
-    return '<div class="seances" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0">' + m.map(function (x) {
+    var m = [['jour', 'Jour'], ['supp', 'Compléments']];
+    return '<div class="seances" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0">' + m.map(function (x) {
       var col = { jour: '#5b9cff', semaine: '#a78bfa', supp: '#f5a623' }[x[0]], on = P.mode === x[0];
       return '<button data-mode="' + x[0] + '" class="' + (on ? 'on' : '') + '" style="min-height:40px;padding:6px;font-size:14px;text-align:center;font-weight:700;color:' + col + ';border:1.5px solid ' + col + (on ? '' : '66') + ';background:' + (on ? col + '30' : 'var(--card)') + '">' + x[1] + '</button>';
     }).join('') + '</div>';
@@ -131,7 +125,7 @@
       h += '<div style="display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-bottom:8px">' + d.jours.map(function (j, i) {
         return '<button data-j="' + i + '" class="s" style="min-height:44px;padding:0;font-size:13px;' + (i === P.jour ? 'background:var(--btn);color:#fff' : '') + '">' + esc(maj(j.nom).slice(0, 3)) + '</button>';
       }).join('') + '</div><div class="pl-t"><h1>Plan alimentaire · ' + esc(maj(d.jours[P.jour].nom)) + '</h1><span class="pl-sub">Apports du jour</span><span class="pl-z"><button type="button" data-pz="-1" aria-label="Réduire le texte">A−</button><button type="button" data-pz="1" aria-label="Agrandir le texte">A+</button></span></div>' + jourHtml(esc, d.jours[P.jour], d.micro);
-    } else h += semaineHtml(esc, d);
+    }
     v.innerHTML = h;
     lier(v, esc, api);
     var pz = 1; try { pz = parseFloat(localStorage.getItem('nk_plan_zoom')) || 1; } catch (e) {}
@@ -176,3 +170,4 @@
   document.addEventListener('visibilitychange', actualiserPlanVisible);
   setInterval(actualiserPlanVisible, 45000);
 })();
+
