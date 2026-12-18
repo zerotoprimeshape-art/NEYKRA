@@ -55,7 +55,7 @@
       '<select id="msg-telephone"><option value="">Choisir un téléphone</option>'+
       Object.keys(TELEPHONES).map(function(k){return '<option value="'+k+'">'+TELEPHONES[k].nom+'</option>';}).join('')+
       '</select><div id="msg-camera" aria-live="polite"></div>'+
-      '<p>Dans Corrections, touche « Envoyer une vidéo à mon coach » et sélectionne ta vidéo.</p>'+boutonOnglet('medias','Ouvrir Corrections')+'</details>'+
+      '<p>Dans Corrections, touche « Envoyer une vidéo à mon coach » et sélectionne ta vidéo.</p><p class="notes">Les corrections restent disponibles pendant 7 jours. Enregistre une copie dans tes fichiers si tu veux la garder.</p>'+boutonOnglet('medias','Ouvrir Corrections')+'</details>'+
       '<details class="card"><summary>📸 Photos et mensurations — Semaines 8, 16 et 24 — Environ 1 min</summary><ol>'+
       '<li>Fais-les le vendredi matin, à jeun et après être passé aux toilettes. Si tu oublies, le samedi est le dernier délai.</li>'+
       '<li>Garde le même lieu, la même lumière et la même distance. Place le téléphone à hauteur du nombril et cadre tout ton corps.</li>'+

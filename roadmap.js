@@ -7,16 +7,14 @@
     '.rm-box{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin:10px 0}.rm-box h2{margin:0 0 8px;font-size:15px}' +
     '.rm-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:8px 0}' +
     '.rm-c,.rm-macro{background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:10px}.rm-c b,.rm-macro b{display:block;font-size:12px;color:var(--mut);font-weight:700}.rm-c span{display:block;margin-top:3px;font-size:16px;font-weight:800;overflow-wrap:anywhere}' +
-    '.rm-macro{display:grid;align-content:center;min-height:78px;padding:8px;border-color:var(--nt-accent,var(--line));background:color-mix(in srgb,var(--nt-accent,var(--card2)) 10%,var(--card2));text-align:center;min-width:0}.rm-macro b{color:var(--nt-accent,var(--txt))}' +
-    '.rm-paire{display:block;margin-top:4px;font-size:20px;font-variant-numeric:tabular-nums;font-weight:800;color:#fff}.rm-macro .rm-paire{font-size:clamp(15px,4.6vw,23px)}.rm-ok{color:#8adca8}.rm-proche{color:#ffc479}.rm-loin{color:#ff9790}.rm-macro .rm-paire span{color:var(--nt-accent,#fff)!important}' +
+    '.rm-macro{display:grid;align-content:center;min-height:78px;padding:8px;border-color:var(--line);background:var(--card2);text-align:center;min-width:0}.rm-macro b{color:var(--mut)}' +
+    '.rm-paire{display:block;margin-top:4px;font-size:20px;font-variant-numeric:tabular-nums;font-weight:800;color:#fff}.rm-macro .rm-paire{font-size:clamp(15px,4.6vw,23px)}.rm-ok{color:#8adca8}.rm-proche{color:#ffc479}.rm-loin{color:#ff9790}.rm-macro .rm-paire span{color:var(--txt)}' +
     '.rm-poids{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}.rm-poids .rm-c{padding:9px 5px;text-align:center}' +
     '.rm-pas{border-top:1px solid var(--line);margin-top:12px;padding-top:8px}.rm-pas summary,.rm-strat summary{cursor:pointer;min-height:44px;align-content:center}.rm-pas .rm-paire{font-size:16px}' +
     '.rm-t{font-size:13px;line-height:1.5;white-space:pre-line}.rm-ph{display:inline-block;font:800 13px var(--font);padding:5px 12px;border-radius:10px;letter-spacing:.3px;background:var(--card2)}';
-  st.textContent += '.rm-box{--rc:#94a3b8;border:1px solid color-mix(in srgb,var(--rc) 45%,var(--line));padding-left:20px;background:linear-gradient(180deg,var(--rc),color-mix(in srgb,var(--rc) 15%,transparent)) left/6px 100% no-repeat,linear-gradient(135deg,color-mix(in srgb,var(--rc) 18%,var(--card)),var(--card))}' +
-    '.rm-box>h2{color:var(--rc)}.rm-box .rm-c{background:color-mix(in srgb,var(--rc) 12%,var(--card2));border-color:color-mix(in srgb,var(--rc) 35%,var(--line))}.rm-box .rm-c b{color:var(--rc)}.rm-box .rm-c span{color:#fff}' +
-    '[data-rm=nutrition]{--rc:#0770F9;border-color:#0770F9;background:linear-gradient(180deg,#0770F9,rgba(7,112,249,.15)) left/6px 100% no-repeat,linear-gradient(135deg,rgba(7,112,249,.22),#0b0c0d)}.rm-nut-entete{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;margin-bottom:4px}.rm-nut-entete>h2{color:var(--rc)}.rm-nut-entete>.lib{font-size:13px}[data-rm=strategie]{--rc:#a78bfa}[data-rm=activite]{--rc:#fb923c}[data-rm=pas]{--rc:#2dd4bf}[data-rm=poids]{--rc:#5b9cff}';
-  var PCART = ['#f472b6', '#facc15', '#38bdf8', '#5b9cff', '#fb7185'];
-  function couleurCarte(t) { if (/poids/i.test(t)) return '#5b9cff'; var h = 0, i; for (i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) >>> 0; return PCART[h % PCART.length]; }
+  st.textContent += '.rm-box>h2{color:var(--txt)}.rm-box .rm-c span{color:var(--txt)}' +
+    '.rm-nut-entete{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;margin-bottom:4px}.rm-nut-entete>h2{color:var(--txt)}.rm-nut-entete>.lib{font-size:13px}' +
+    '[data-rm=strategie]{border-left:3px solid #827795}[data-rm=activite]{border-left:3px solid #99846d}[data-rm=pas]{border-left:3px solid #6f8b86}[data-rm=poids]{border-left:3px solid #8392a5}';
   document.head.appendChild(st);
   try { R.data = JSON.parse(localStorage.getItem(CLE) || 'null'); } catch (e) {}
 
@@ -44,7 +42,7 @@
     return '<div class="rm-c"><b>' + esc(titre) + '</b><span>' + esc(vide(valeur) ? '—' : valeur) + '</span></div>';
   }
   function cartes(esc, titre, champs) {
-    return '<section class="rm-box" style="--rc:' + couleurCarte(String(titre)) + '"><h2>' + esc(titre) + '</h2><div class="rm-grid">' + champs.map(function (c) {
+    return '<section class="rm-box"><h2>' + esc(titre) + '</h2><div class="rm-grid">' + champs.map(function (c) {
       return cellule(esc, c[0], c[1]);
     }).join('') + '</div></section>';
   }
@@ -64,8 +62,8 @@
         var valeurs = m.nut?.[i];
         var total = jours ? nombre(valeurs?.[0]) : null;
         var cible = nombre(valeurs?.[1]) ?? nombre(objectifs?.[def[2]]);
-        return '<div class="rm-macro nt-' + def[1] + '" data-rm="' + def[1] + '"><b>' + def[0] + '</b>' +
-          paire(total, cible, true) + '</div>';
+        return '<div class="rm-macro" data-rm="' + def[1] + '"><b>' + def[0] + '</b>' +
+          paire(total, cible, false) + '</div>';
       }).join('') + '</div></section>';
   }
   function activite(w) {

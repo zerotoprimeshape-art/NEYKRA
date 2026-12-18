@@ -56,13 +56,13 @@
       '<div class="lib">Pour envoyer une série à ton coach, utilise le bouton « Envoyer une vidéo à mon coach » dans ton logbook. Tes vidéos envoyées et les corrections de ton coach apparaissent ici.</div>' +
       '<div class="lib" style="margin-top:8px"><b>Format vidéo.</b> Filme-toi en 1080p à 30 i/s (pas en 4K ni en 60 i/s). Sur iPhone : Réglages › Caméra › Enregistrer une vidéo, puis choisis « 1080p HD à 30 i/s ».</div>' +
       '<div class="lib" style="margin-top:8px"><b>Placement du téléphone.</b> Dans la mesure du possible, place ton téléphone à hauteur de ton nombril (pas posé au sol) et garde-le fixe.</div>' +
-      '<div class="lib" style="margin-top:8px">Les vidéos et leurs corrections sont supprimées automatiquement 14 jours après la correction. Télécharge la tienne avant si tu veux la garder.</div></details>';
+      '<div class="lib" style="margin-top:8px">Les vidéos corrigées restent consultables pendant 7 jours après la correction. Enregistre une copie dans tes fichiers si tu veux la garder.</div></details>';
     if (M.msg) h += '<div class="' + (M.ko ? 'md-ko ' : '') + 'lib" style="margin-top:6px">' + esc(M.msg) + '</div>';
 
     h += '<h2>🎥 Mes vidéos envoyées</h2><div class="card">';
     if (M.liste == null) h += '<div class="lib">' + (M.charge ? 'Chargement…' : 'Liste indisponible hors ligne.') + '</div>';
     else if (!M.liste.length) h += '<div class="nk-etat-vide">Aucune vidéo envoyée pour le moment.</div>';
-    else h += M.liste.map(function (x) {
+    else h += M.liste.filter(function (x) { return !x.exp || x.exp > Date.now(); }).map(function (x) {
       var conf = M.conf === x.id;
       var bas = x.corr ? '<div class="md-bas"><button class="md-corr' + (x.vue ? ' vue' : '') + '" data-corr="' + esc(x.corr) + '" data-src="' + esc(x.id) + '">' + (x.vue ? '✓ ' : '') + 'Consulter la correction</button></div>'
         : '<div class="md-bas md-attente">En attente de la correction de ton coach</div>';
@@ -79,7 +79,18 @@
     v.querySelectorAll('[data-oui]').forEach(function (b) {
       b.onclick = function () {
         var id = b.dataset.oui; M.conf = null;
-        api({ a: 'media_suppr', id: id }).then(function () { M.liste = (M.liste || []).filter(function (x) { return x.id !== id; }); dessiner(v, esc, api); })
+        api({ a: 'media_suppr', id: id }).then(function () {
+          var fiche = (M.liste || []).find(function (x) { return x.id === id; });
+          if (fiche?.corr) {
+            var cle = cleCorrection(fiche.corr), t = transfertsCorrections.get(cle);
+            if (t) t.retire = true;
+            if (t?.url) URL.revokeObjectURL(t.url);
+            transfertsCorrections.delete(cle);
+            cacheCorrection({cle:cle,corr:fiche.corr}, null, true);
+          }
+          M.liste = (M.liste || []).filter(function (x) { return x.id !== id; });
+          dessiner(v, esc, api);
+        })
           .catch(function () { M.msg = 'Impossible de retirer cette vidéo pour le moment.'; M.ko = true; dessiner(v, esc, api); });
       };
     });
@@ -232,9 +243,56 @@
       scene.classList.add('md-arret');
     };
   }
-  function compte() { var n = (M.liste || []).filter(function (x) { return x.corr && !x.vue; }).length; window.NK_CORR_N = n; try { window.dispatchEvent(new CustomEvent('nk-corr', { detail: { n: n } })); } catch (e) {} return n; }
+  function compte() { var n = (M.liste || []).filter(function (x) { return x.corr && !x.vue && (!x.exp || x.exp > Date.now()); }).length; window.NK_CORR_N = n; try { window.dispatchEvent(new CustomEvent('nk-corr', { detail: { n: n } })); } catch (e) {} return n; }
   // Le transfert appartient à l'application, même quand son lecteur est fermé.
-  var transfertsCorrections = new Map();
+  var transfertsCorrections = new Map(), ouvertureCache;
+  function baseCorrections() {
+    if (!ouvertureCache) ouvertureCache = new Promise(function (ok, ko) {
+      var req = indexedDB.open('neykra-corrections', 1);
+      req.onupgradeneeded = function () {
+        req.result.createObjectStore('videos').createIndex('expiration', 'exp');
+      };
+      req.onsuccess = function () { ok(req.result); };
+      req.onerror = req.onblocked = function () { ko(); };
+    }).catch(function () { ouvertureCache = null; return null; });
+    return ouvertureCache;
+  }
+
+  async function cacheCorrection(t, blob, retirer) {
+    try {
+      if (!window.indexedDB || !window.crypto?.subtle) return null;
+      var empreinte = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t.cle));
+      var cle = Array.from(new Uint8Array(empreinte), function (b) { return b.toString(16).padStart(2, '0'); }).join('');
+      var db = await baseCorrections();
+      if (!db || cleCorrection(t.corr) !== t.cle) return null;
+      return await new Promise(function (ok) {
+        var transaction = db.transaction('videos', 'readwrite'), store = transaction.objectStore('videos');
+        var valeur = null, ancien = store.index('expiration').openCursor(IDBKeyRange.upperBound(Date.now()));
+        ancien.onsuccess = function () {
+          var curseur = ancien.result;
+          if (curseur) { curseur.delete(); curseur.continue(); }
+        };
+        if (retirer) { store.delete(cle); }
+        else if (blob && t.exp > Date.now()) {
+          store.put({ blob:blob, exp:t.exp }, cle);
+          valeur = true;
+        } else if (!blob) {
+          var lecture = store.get(cle);
+          lecture.onsuccess = function () {
+            if (lecture.result?.exp > Date.now()) valeur = lecture.result;
+          };
+        }
+        transaction.oncomplete = function () { ok(valeur); };
+        transaction.onabort = transaction.onerror = function () { ok(null); };
+      });
+    } catch (e) { return null; }
+  }
+
+  function correctionPrete(t, blob) {
+    t.blob = blob;
+    t.url = URL.createObjectURL(blob);
+    t.etat = 'pret';
+  }
 
   function cleCorrection(corr) {
     var compte = '';
@@ -244,6 +302,11 @@
 
   function suivreCorrection(corr, api) {
     var cle = cleCorrection(corr), transfert = transfertsCorrections.get(cle);
+    if (transfert?.exp && transfert.exp <= Date.now()) {
+      if (transfert.url) URL.revokeObjectURL(transfert.url);
+      transfertsCorrections.delete(cle);
+      transfert = null;
+    }
     if (!transfert) {
       transfert = { cle: cle, corr: corr, api: api, ecoutes: new Set(), parties: [], suivants: new Map(),
         fait: 0, total: 0, bloc: 0, mime: 'video/mp4', parallele: true, etat: 'chargement', enCours: false };
@@ -258,15 +321,15 @@
 
   async function prendreMorceau(t, o) {
     for (var essai = 0; ; essai++) {
-      if (cleCorrection(t.corr) !== t.cle) throw new Error('Compte modifié');
+      if (t.retire || cleCorrection(t.corr) !== t.cle) throw new Error('Correction indisponible');
       try {
         var r = await t.api({ a: 'correction_morceau', id: t.corr, o: o }, 35000);
         var taille = Number(r.n), total = Number(r.total), bytes = octets(r.d);
         if (!Number.isSafeInteger(taille) || !Number.isSafeInteger(total) || taille <= 0 ||
             o + taille > total || bytes.length !== taille || (t.total && t.total !== total)) throw new Error('Morceau invalide');
-        return { bytes: bytes, total: total, mime: r.mime };
+        return { bytes: bytes, total: total, mime: r.mime, exp: Number(r.exp) || 0 };
       } catch (e) {
-        if (essai >= 2 || navigator.onLine === false || (e && /^(ACCES|CONFIG|INTROUVABLE)$/.test(e.err))) throw e;
+        if (essai >= 2 || navigator.onLine === false || (e && /^(ACCES|CONFIG|INTROUVABLE|EXPIREE)$/.test(e.err))) throw e;
         await new Promise(function (ok) { setTimeout(ok, (essai + 1) * 650); });
       }
     }
@@ -307,28 +370,41 @@
   }
 
   async function chargerCorrection(t) {
-    if (t.enCours || t.etat === 'pret' || cleCorrection(t.corr) !== t.cle) return;
-    if (navigator.onLine === false) { t.etat = 'pause'; signalerTransfert(t); return; }
+    if (t.retire || t.enCours || t.etat === 'pret' || cleCorrection(t.corr) !== t.cle) return;
     t.enCours = true;
     t.etat = 'chargement';
     signalerTransfert(t);
     try {
+      if (t.fait === 0) {
+        var local = await cacheCorrection(t);
+        if (cleCorrection(t.corr) !== t.cle) return;
+        if (local) {
+          t.exp = local.exp;
+          t.relecture = true;
+          correctionPrete(t, local.blob);
+          return;
+        }
+      }
+      if (navigator.onLine === false) { t.etat = 'pause'; return; }
       if (!t.total) {
         var premier = await prendreMorceau(t, 0);
         t.total = premier.total;
         t.bloc = premier.bytes.length;
         t.mime = premier.mime || t.mime;
+        t.exp = premier.exp || t.exp;
         ajouterMorceau(t, premier);
       }
       if (t.parallele && t.fait < t.total) await chargerMorceauxEnContinu(t);
       while (!t.parallele && t.fait < t.total) ajouterMorceau(t, await prendreMorceau(t, t.fait));
-      if (cleCorrection(t.corr) !== t.cle) { transfertsCorrections.delete(t.cle); return; }
-      t.blob = new Blob(t.parties, { type: t.mime });
+      if (t.retire || cleCorrection(t.corr) !== t.cle) return;
+      var blob = new Blob(t.parties, { type: t.mime });
       t.parties = [];
-      t.url = URL.createObjectURL(t.blob);
-      t.etat = 'pret';
+      if (t.exp && t.exp <= Date.now()) { t.etat = 'expiree'; return; }
+      if (t.exp) await cacheCorrection(t, blob);
+      if (cleCorrection(t.corr) !== t.cle) return;
+      correctionPrete(t, blob);
     } catch (e) {
-      t.etat = navigator.onLine === false ? 'pause' : 'erreur';
+      t.etat = e?.err === 'EXPIREE' ? 'expiree' : navigator.onLine === false ? 'pause' : 'erreur';
     } finally {
       t.enCours = false;
       signalerTransfert(t);
@@ -337,7 +413,11 @@
 
   function reprendreCorrections() {
     transfertsCorrections.forEach(function (t) {
-      if (t.etat === 'pause' || t.etat === 'erreur') chargerCorrection(t);
+      if (t.exp && t.exp <= Date.now()) {
+        if (t.url) URL.revokeObjectURL(t.url);
+        transfertsCorrections.delete(t.cle);
+        cacheCorrection(t);
+      } else if (t.etat === 'pause' || t.etat === 'erreur') chargerCorrection(t);
     });
   }
   window.addEventListener('online', reprendreCorrections);
@@ -368,7 +448,8 @@
         etat.textContent = 'Aucun sous-titre fiable disponible pour cette correction.';
         return;
       }
-      etat.textContent = filtre.partielle || resultat.partielle ? 'Transcription partielle · passages incertains masqués' : 'Transcription automatique';
+      etat.textContent = (resultat.modele === 'scribe_v3' ? 'ElevenLabs · Scribe v3' : 'Source de la transcription non identifiée') +
+        (filtre.partielle || resultat.partielle ? ' · passages incertains masqués' : '');
       var lignes = document.createElement('ol');
       lignes.className = 'md-transcription-lignes';
       var vtt = 'WEBVTT\n\n';
@@ -454,9 +535,11 @@
     ov.innerHTML = '<div class="md-haut"><b>Correction de ton coach</b><button class="s" id="md-fermer">Fermer</button></div><div class="md-sc" id="md-sc">' + sceneSvg(300) + '<div class="md-pb"><i id="md-pi"></i></div><div class="md-etat" id="md-etat">Ta correction arrive…</div></div>';
     document.body.appendChild(ov);
     var vivant = true, etat = ov.querySelector('#md-etat'), arreterFacteur;
-    var transfert = suivreCorrection(corr, api), fermerTranscription;
+    var transfert = suivreCorrection(corr, api), fermerTranscription, minuteurExpiration;
+    var ficheCourante = (M.liste || []).find(function (x) { return x.id === src && x.corr === corr; });
+    if (ficheCourante?.exp) transfert.exp = ficheCourante.exp;
     function stopperFacteur() { if (arreterFacteur) { arreterFacteur(); arreterFacteur = null; } }
-    ov.querySelector('#md-fermer').onclick = function () { vivant = false; transfert.ecoutes.delete(actualiserTransfert); stopperFacteur(); if (fermerTranscription) fermerTranscription(); var vd = ov.querySelector('video'); if (vd) vd.pause(); ov.remove(); };
+    ov.querySelector('#md-fermer').onclick = function () { vivant = false; clearTimeout(minuteurExpiration); transfert.ecoutes.delete(actualiserTransfert); stopperFacteur(); if (fermerTranscription) fermerTranscription(); var vd = ov.querySelector('video'); if (vd) vd.pause(); ov.remove(); };
     function montrer(url, blob) {
       if (!vivant) return;
       var sc0 = ov.querySelector('#md-sc'); if (sc0) sc0.remove();
@@ -483,7 +566,7 @@
       ['loadedmetadata', 'play'].forEach(function (n) { vd.addEventListener(n, function () { if (vd.playbackRate !== vit) vd.playbackRate = vit; }); });
       setV(vit);
       lecture.appendChild(barV);
-      var dl = document.createElement('button'); dl.className = 's'; dl.textContent = 'Télécharger la correction'; dl.style.cssText = 'margin:10px 14px';
+      var dl = document.createElement('button'); dl.className = 's'; dl.textContent = 'Enregistrer une copie'; dl.style.cssText = 'margin:10px 14px';
       dl.onclick = function () {
         var ext = /webm/i.test(blob.type) ? 'webm' : /quicktime/i.test(blob.type) ? 'mov' : 'mp4';
         var nom = 'NEYKRA - Correction.' + ext;
@@ -502,6 +585,19 @@
       var fiche = (M.liste || []).find(function (x) { return x.id === src && x.corr === corr; });
       if (fiche) lecture.insertAdjacentHTML('beforeend', blocHtml(fiche, esc));
       fermerTranscription = blocTranscription(lecture, vd, transfert, api);
+      if (transfert.exp) minuteurExpiration = setTimeout(function () {
+        vd.pause();
+        fermerTranscription();
+        fermerTranscription = null;
+        lecture.remove();
+        URL.revokeObjectURL(url);
+        transfertsCorrections.delete(transfert.cle);
+        cacheCorrection(transfert, null, true);
+        var avertissement = document.createElement('p');
+        avertissement.className = 'lib';
+        avertissement.textContent = 'Cette correction a expiré après 7 jours.';
+        ov.appendChild(avertissement);
+      }, Math.max(0, transfert.exp - Date.now()));
     }
     function actualiserTransfert(t) {
       if (!vivant) return;
@@ -511,7 +607,7 @@
       if (t.etat === 'pret') {
         transfert.ecoutes.delete(actualiserTransfert);
         stopperFacteur();
-        if (window.NK_SON && window.NK_SON.jouerSiActif) window.NK_SON.jouerSiActif('facteurArrivee');
+        if (!t.relecture && window.NK_SON && window.NK_SON.jouerSiActif) window.NK_SON.jouerSiActif('facteurArrivee');
         montrer(t.url, t.blob);
         return;
       }
@@ -525,6 +621,11 @@
         return;
       }
       stopperFacteur();
+      if (t.etat === 'expiree') {
+        if (relance) relance.remove();
+        etat.textContent = 'Cette correction a expiré après 7 jours.';
+        return;
+      }
       etat.textContent = (t.etat === 'pause' ? 'En attente de connexion.' : 'Chargement interrompu.') +
         (pc > 0 ? ' Progression conservée (' + pc + ' %).' : '');
       if (!relance) {
@@ -535,9 +636,12 @@
         etat.after(relance);
       }
     }
-    if (transfert.etat === 'pret') return montrer(transfert.url, transfert.blob);
+    if (transfert.etat === 'pret' && (!transfert.exp || transfert.exp > Date.now())) return montrer(transfert.url, transfert.blob);
     transfert.ecoutes.add(actualiserTransfert);
-    if (transfert.enCours) actualiserTransfert(transfert);
+    if (transfert.exp && transfert.exp <= Date.now()) {
+      transfert.etat = 'expiree';
+      actualiserTransfert(transfert);
+    } else if (transfert.enCours) actualiserTransfert(transfert);
     else chargerCorrection(transfert);
   }
 
@@ -558,6 +662,7 @@
 
   window.rendreMedias = function (v, api, esc) {
     M.conf = null;
+    cacheCorrection({ cle:cleCorrection(''), corr:'' });
     dessiner(v, esc, api);
     if (!M.occupe) charger(v, esc, api);
   };

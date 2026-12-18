@@ -57,7 +57,9 @@
         mots.push({ text:m.text, timestamp:m.timestamp.map(function (t) { return t + debut; }) });
       });
     }
-    return window.NK_SOUS_TITRES.grouper({chunks:mots}, duree);
+    var resultat = window.NK_SOUS_TITRES.grouper({chunks:mots}, duree);
+    resultat.modele = 'scribe_v3';
+    return resultat;
   }
   function ouvrir(video, api, charger) {
     if (document.querySelector('[data-scribe-dialogue]')) return;
