@@ -221,11 +221,11 @@ body:has(.signature-client) main{flex:1;padding-bottom:20px}
 
 
 /* Navigation fixe client et écran Aujourd’hui : l’ordre ne dépend plus du défilement. */
-nav.nk-client-tabs{display:flex!important;overflow:visible!important;min-height:64px}
-nav.nk-client-tabs button:not(.sub):not([hidden]){flex:1 1 0;min-width:0;padding:10px 1px;font-size:clamp(9px,2.9vw,13px);min-height:58px;overflow:hidden;text-overflow:ellipsis}
-nav.nk-client-tabs button .ic{font-size:20px;margin-bottom:4px}
+nav#tabs.nk-client-tabs{display:flex!important;overflow:visible!important;min-height:64px}
+nav#tabs.nk-client-tabs button:not(.sub):not([hidden]){flex:1 1 0;min-width:0;padding:10px 1px;font-size:clamp(9px,2.9vw,13px);min-height:58px;overflow:hidden;text-overflow:ellipsis}
+nav#tabs.nk-client-tabs button .ic{font-size:20px;margin-bottom:4px}
 body:not(.nk-chimie-personnelle) nav.nk-client-tabs [data-t=chimie]{display:none!important}
-nav.nk-client-tabs [hidden],#vue [hidden]{display:none!important}
+nav#tabs.nk-client-tabs [hidden],#vue [hidden]{display:none!important}
 #vue[data-tab=aujourdhui]{max-width:680px;margin-inline:auto}
 .aj-entete h1{overflow-wrap:anywhere;margin:0;font-size:clamp(22px,6vw,32px)}
 .aj-entete p{margin:4px 0}
