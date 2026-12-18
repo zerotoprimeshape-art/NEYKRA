@@ -149,3 +149,31 @@ body:has(.signature-client) main{flex:1;padding-bottom:20px}
 /* Coche de validation des jours dans Repas, Tracking et Physio. */
 :is(.rp-jours,.tk-jours) button[data-j]{position:relative}
 .nk-jour-valide{position:absolute;inset-block-start:2px;inset-inline-end:4px;color:#8fbdff;font-size:12px;font-weight:800;line-height:1}
+
+/* Récapitulatif de bilan au format Story. */
+.nk-bilan-story{box-sizing:border-box;width:min(100% - 24px,520px);max-width:none;max-height:calc(100dvh - 20px);padding:16px;border:1px solid #375072;border-radius:20px;background:#0e1725;color:#f2f5fc;text-align:center;overflow:auto;overscroll-behavior:contain}
+.nk-bilan-story::backdrop{background:#04070deb}
+.nk-bilan-story header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px;text-align:left}
+.nk-bilan-story h2{margin:0;color:#f2f5fc}
+.nk-bilan-story header button{min-width:auto}
+.nk-bilan-story [hidden]{display:none}
+.nk-bilan-story-attente{padding:14px 6px}
+.nk-bilan-story-attente [data-status]{font-weight:750}
+.nk-bilan-story-resultat img{display:block;width:auto;height:75dvh;max-width:100%;margin-inline:auto;object-fit:contain;animation:nk-story-apparait .32s ease-out both}
+.nk-bilan-story-actions{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:12px}
+.nk-bilan-story-actions :is(a,button){min-height:44px}
+.nk-bilan-story-actions a{display:inline-grid;place-items:center;text-decoration:none}
+.nk-bilan-story-resultat .notes{margin-block:10px 0}
+.nk-bilan-rappel p{margin-block:6px 10px}
+.nk-bilan-eruption{position:relative;display:grid;place-items:center;height:145px;isolation:isolate}
+.nk-bilan-eruption span{width:80px;height:68px;background:linear-gradient(180deg,#ffbd89,#6a4bea 58%,#1d284a);clip-path:polygon(0 100%,37% 27%,46% 34%,53% 0,65% 34%,100% 100%)}
+.nk-bilan-eruption i{position:absolute;width:58px;height:33px;left:calc(50% - 29px);top:55px;border:2px solid #ffbb8880;border-radius:50%;opacity:0}
+.nk-bilan-story-attente.attente .nk-bilan-eruption span{animation:nk-story-secousse .64s ease-out,nk-story-braise 1s .64s alternate infinite}
+.nk-bilan-story-attente.attente .nk-bilan-eruption i{animation:nk-story-onde 1.65s ease-out infinite}
+.nk-bilan-eruption i:nth-child(2){animation-delay:.26s!important}
+.nk-bilan-eruption i:nth-child(3){animation-delay:.53s!important}
+@keyframes nk-story-secousse{0%,100%{transform:none}18%{transform:translate(-5px,2px)}35%{transform:translate(5px,-2px)}58%{transform:translate(-3px,1px)}}
+@keyframes nk-story-braise{from{filter:brightness(.91)}to{filter:brightness(1.19)}}
+@keyframes nk-story-onde{0%{opacity:.63;transform:scale(.5)}95%,100%{opacity:0;transform:translateY(-28px) scale(2.7)}}
+@keyframes nk-story-apparait{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){.nk-bilan-story *{animation:none!important}}
