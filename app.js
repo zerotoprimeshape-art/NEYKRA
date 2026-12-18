@@ -761,7 +761,11 @@
     var memeFiche = v.dataset.logFiche === cleFiche;
     var ouvertes = new Set(memeFiche ? Array.from(v.querySelectorAll('details[data-sr][open]'), function (serie) { return serie.dataset.sr; }) : []);
     var remarques = memeFiche && !!v.querySelector('#log-remarques[open]');
-    v.dataset.logFiche = cleFiche;
+    // La série ouverte est prioritaire ; sinon la première série non renseignée.
+    var crSerie = memeFiche && v.dataset.crSerie !== undefined ? Number(v.dataset.crSerie) : -1;
+    if (!ex.series[crSerie]) crSerie = ex.series.findIndex(function (x) { return !fait(x); });
+    if (crSerie < 0 && ex.series.length) crSerie = ex.series.length - 1;
+    v.dataset.logFiche = cleFiche; v.dataset.crSerie = crSerie;
     var h = '<div class="row log-seance-ligne"><label class="log-choix grow"><select id="log-seance" aria-label="Séance" style="' + styleSel(S.s) + '">' +
       S.etat.seances.map(function (seance) {
         return '<option value="' + seance.i + '"' + (+seance.i === S.s ? ' selected' : '') + '>' + NUM(+seance.i) + ' ' +
@@ -784,8 +788,7 @@
     h += '<details class="exo-nt card" id="exo-det"' + (window.__nkRegl ? ' open' : '') + ' style="margin:10px 0 0;padding:12px"><summary style="cursor:pointer;list-style:none;display:flex;align-items:center;justify-content:space-between;gap:6px;font-weight:700;font-size:14px;min-height:34px"><b style="font-size:14px">Réglages et consignes</b><span class="exo-chv">▾</span></summary><div style="display:flex;align-items:center;justify-content:flex-end;gap:6px;margin:6px 0"><span style="display:flex;gap:4px"><button class="s" type="button" data-nx hidden aria-label="Effacer tout le texte" style="min-height:34px;padding:0 12px;font-size:16px">✕</button><button class="s" type="button" data-zn="-1" style="min-height:34px;padding:0 10px">A-</button><button class="s" type="button" data-zn="1" style="min-height:34px;padding:0 10px">A+</button></span></div><textarea class="notes" id="exo-notes" maxlength="900" rows="4" placeholder="Touche ici pour noter tes réglages (hauteur de poulie, siège, position…)" aria-label="Réglages et consignes" style="display:block;width:100%;box-sizing:border-box;font-size:' + zn + 'px;line-height:1.45;background:transparent;color:inherit;border:0;outline:0;resize:none;padding:0;margin:0;overflow:hidden;font-family:inherit">' + esc(ex.notes || '') + '</textarea><small id="exo-nst" style="display:block;min-height:14px;margin-top:4px;color:#9fb0c2;font-size:11.5px"></small></details>';
     h += '<div id="corr-ex"></div>';
     if (ex.historique) h += '<div class="lib">Semaine précédente : ' + esc(ex.historique) + '</div>';
-    h += '<details class="card" id="cr-menu" style="padding:10px 12px"' + (S.crOpen ? ' open' : '') + '><summary style="font-weight:700;cursor:pointer;min-height:24px">⏱ Chrono de repos</summary><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px">' +
-      [[30, '30 s'], [60, '1 min'], [90, '1 min 30'], [150, '2 min 30'], [180, '3 min'], [300, '5 min']].map(function (c) { return '<button class="s" style="min-height:44px" data-cr="' + c[0] + '">' + c[1] + '</button>'; }).join('') + '</div></details>';
+    h += '<details class="card" id="cr-menu" style="padding:10px 12px"' + (S.crOpen ? ' open' : '') + '><summary class="cr-resume">⏱ Chrono de repos <span id="cr-prevu-label" class="cr-prevu-label">' + esc(labelRepos(ex.series[crSerie])) + '</span></summary><div id="cr-choix" class="cr-choix">' + htmlRepos(ex.series[crSerie]) + '</div></details>';
     ex.series.forEach(function (x, n) {
       h += '<details class="card sr" data-sr="' + n + '"' + (ouvertes.has(String(n)) ? ' open' : '') + '><summary style="font-weight:700;cursor:pointer;min-height:24px">Série ' + x.n + (fait(x) ? ' ✓ · ' + x.reps + ' × ' + (x.kg == null ? '—' : x.kg + ' kg') : '') + '</summary><div class="serie' + (fait(x) ? ' ok' : '') + '"><div class="n">' + x.n + '</div>' +
         '<label class="f"><span>Reps</span><input inputmode="numeric" type="number" min="0" max="200" data-n="' + n + '" data-c="reps" value="' + (x.reps == null ? '' : x.reps) + '"></label>' +
@@ -803,7 +806,22 @@
     etatLogbook();
     remplirHisto(v, ex);
     connecterEchauffement(v);
-    v.querySelectorAll('[data-cr]').forEach(function (b) { b.onclick = function () { chrono(b.dataset.cr + 's'); }; });
+    var crChoix = v.querySelector('#cr-choix');
+    function ciblerRepos(n) {
+      if (!ex.series[n]) return;
+      crSerie = n; v.dataset.crSerie = n;
+      v.querySelector('#cr-prevu-label').textContent = labelRepos(ex.series[n]);
+      crChoix.innerHTML = htmlRepos(ex.series[n]);
+    }
+    crChoix.onclick = function (ev) {
+      var b = ev.target.closest('[data-cr]'); if (!b) return;
+      var x = ex.series[crSerie];
+      chrono(b.hasAttribute('data-cr-prevu') && x ? x.repos : b.dataset.cr + 's');
+    };
+    v.querySelectorAll('details[data-sr]').forEach(function (d) {
+      d.querySelector('summary').addEventListener('click', function () { if (!d.open) ciblerRepos(+d.dataset.sr); });
+      d.addEventListener('focusin', function (ev) { if (ev.target.tagName === 'INPUT' && crSerie !== +d.dataset.sr) ciblerRepos(+d.dataset.sr); });
+    });
     afficherIllustration(v.querySelector('#illustration-exercice'), D, S.s, ex);
     prechargerIllustration('logbook', D, S.s, D.exos[S.e + 1], 450);
     afficherCorrection(v, ex);
@@ -834,7 +852,9 @@
         var toutAvant = D.exos.every(function (e2) { return e2.series.every(fait); });
         x.reps = parseFloat(r); x.kg = k === '' ? null : parseFloat(k); marquerTemps();
         sauver([{ e: ex.e, n: n, c: 'reps', v: x.reps }, { e: ex.e, n: n, c: 'kg', v: k === '' ? '' : x.kg }]);
-        if (n < ex.series.length - 1) chrono(x.repos);
+        // Le repos de la série validée est toujours celui du carnet, y compris entre deux exercices.
+        chrono(x.repos);
+        ciblerRepos(n);
         // Mise à jour sur place (sans recharger l'écran, pour ne pas relancer la vidéo)
         b.parentNode.querySelector('.serie').classList.add('ok');
         b.textContent = 'Relancer le repos';
@@ -845,7 +865,7 @@
         for (var q = n + 1; q < ex.series.length; q++) {
           if (!fait(ex.series[q])) {
             var nx = v.querySelector('details.sr[data-sr="' + q + '"]');
-            if (nx) { try { nx.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (e) {} }
+            if (nx) { ciblerRepos(q); try { nx.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (e) {} }
             break;
           }
         }
@@ -1330,14 +1350,49 @@
 
   /* ---------- Chrono (fin réelle horodatée) ---------- */
   var CR = { fin: 0, iv: null, actif: false, arretSon: null };
+  function formatRepos(s) {
+    var m = Math.floor(s / 60), r = s % 60;
+    return m ? m + ' min' + (r ? ' ' + ('0' + r).slice(-2) : '') : s + ' s';
+  }
   function parseRepos(t) {
-    t = String(t || '').toLowerCase().replace(/\s/g, '');
-    var r;
-    if ((r = /^(\d+)-(\d+)$/.exec(t))) return { s: +r[2], aff: t + ' s' };
-    if (t.indexOf('>') === 0 && (r = /(\d+)min/.exec(t))) return { s: +r[1] * 60, plus: true, aff: t };
-    if ((r = /^(\d+)min(\d+)?$/.exec(t))) return { s: +r[1] * 60 + (+r[2] || 0), aff: t };
-    if ((r = /^(\d+)s$/.exec(t))) return { s: +r[1], aff: t };
-    return null;
+    var brut = String(t == null ? '' : t).trim();
+    if (!brut) return null;
+    var v = brut.toLowerCase().replace(/\s/g, '').replace(/[–—−]/g, '-')
+      .replace(/minutes?/g, 'min').replace(/secondes?|seconds?|secs?/g, 's')
+      .replace(/[′’']{2}|[″"]/g, 's').replace(/[′’']/g, 'min')
+      .replace(/,/g, '.');
+    var plus = /^[>≥]/.test(v) || /\+$/.test(v);
+    v = v.replace(/^[>≥]=?/, '').replace(/\+$/, '');
+    var range = v.split('-');
+    if (range.length > 2 || range.some(function (part) { return !part; })) return null;
+    function secondes(val) {
+      var r;
+      if ((r = /^(\d+):([0-5]\d):([0-5]\d)$/.exec(val))) return +r[1] * 3600 + +r[2] * 60 + +r[3];
+      if ((r = /^(\d+):([0-5]?\d)$/.exec(val))) return +r[1] * 60 + +r[2];
+      if ((r = /^(\d+(?:\.\d+)?)(?:min|m)(?:(\d{1,2})s?)?$/.exec(val))) return +r[1] * 60 + (+r[2] || 0);
+      if ((r = /^(\d+)s?$/.exec(val))) return +r[1];
+      return NaN;
+    }
+    var s = Math.round(secondes(range[range.length - 1]));
+    if (!Number.isSafeInteger(s) || s <= 0 || s > 86400) return null;
+    // Pour une plage de repos, conserver la borne haute comme auparavant.
+    if (range.length === 2 && !Number.isFinite(secondes(range[0]))) return null;
+    return { s: s, plus: plus, aff: (plus ? '≥ ' : '') + formatRepos(s) };
+  }
+  function labelRepos(serie) {
+    var p = serie && parseRepos(serie.repos);
+    return p ? 'Série ' + serie.n + ' · ' + p.aff : '';
+  }
+  function htmlRepos(serie) {
+    var p = serie && parseRepos(serie.repos), choix = [30, 60, 90, 150, 180, 300];
+    if (p && choix.indexOf(p.s) < 0) choix.push(p.s);
+    choix.sort(function (a, b) { return a - b; });
+    return choix.map(function (s) {
+      var prevu = p && s === p.s;
+      return '<button type="button" class="s' + (prevu ? ' cr-recommande' : '') + '" data-cr="' + s + '"' +
+        (prevu ? ' data-cr-prevu aria-label="Repos prévu, ' + esc(labelRepos(serie)) + '"' : '') + '>' +
+        (prevu ? esc(p.aff) : formatRepos(s)) + '</button>';
+    }).join('');
   }
   function chrono(txt) {
     var p = parseRepos(txt); if (!p) return;
