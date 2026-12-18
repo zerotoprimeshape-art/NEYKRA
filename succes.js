@@ -130,7 +130,7 @@
         synchroniserOuvertures();
         if (rangVu() === null) setRangVu(gradeDe(scoreAff()));
       }
-      majTuiles();
+      majTuiles(); appliquerChimie();
       return j;
     }).catch(function () { return null; }).finally(function () {
       if (enCours === requete) enCours = null;
@@ -417,6 +417,7 @@
   /* Code secret : 3 appuis rapides sur le pseudo = masque / affiche toute la partie Chimie (pour montrer l'appli). */
   var cptSecret = 0, tmSecret = null;
   function appliquerChimie() {
+    if(document.body) document.body.classList.toggle('nk-chimie-personnelle', D?.pseudo?.toLowerCase() === 'zerotoprimeshape');
     var off = false; try { off = localStorage.getItem('nk_cacher_chimie') === '1'; } catch (e) {}
     if (!document.getElementById('nk-chimie-css')) {
       var cs = document.createElement('style'); cs.id = 'nk-chimie-css';
@@ -433,7 +434,7 @@
     try { if (navigator.vibrate) navigator.vibrate(off ? 30 : [30, 60, 30]); } catch (e) {}
   }
   function toucheTuile(e) {
-    if (e && e.target && e.target.closest && e.target.closest('b')) {
+    if (D?.pseudo?.toLowerCase() === 'zerotoprimeshape' && e && e.target && e.target.closest && e.target.closest('b')) {
       clearTimeout(tmSecret); cptSecret++;
       if (cptSecret >= 3) { cptSecret = 0; basculerChimie(); return; }
       tmSecret = setTimeout(function () { cptSecret = 0; ouvrirEcran(); }, 450);
@@ -524,3 +525,4 @@
   setTimeout(function () { if (tok()) charger(false); }, 1500);
   window.NK_SUCCES = { pret: function () { return !!D; }, profilScore:profilScore, tuile: tuile, charger: charger, ouvrir: ouvrirEcran, boite: ouvrirBoite, rangup: passageRang, badge: badgeA, chev: chev, gradeDe: gradeDe, tier: rangDe, savoirLu: function () { if (D && !D.besoinPseudo) appel('savoir_lu').catch(function () {}); } };
 })();
+
