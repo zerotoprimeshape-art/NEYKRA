@@ -125,6 +125,92 @@
     'Applique ton plan avec rigueur, organise-toi chaque semaine et investis dans ta transformation. Partage tes micro-victoires avec moi, ou sur Instagram en me taguant.',
     'Désormais, tu commences l’aventure NEYKRA. Merci pour ta confiance. C’est parti !'
   ];
+  // Finale de la première aventure : fusées sifflantes, bouquets de lumière et accueil personnalisé.
+  function spectacleFeu(f, sortir) {
+    var css = document.getElementById('nk-feu-st');
+    if (!css) {
+      css = document.createElement('style'); css.id = 'nk-feu-st';
+      css.textContent = '#nk-tuto .nk-feu{position:absolute;inset:0;z-index:5;overflow:hidden;background:radial-gradient(ellipse at 50% 20%,#07162b 0%,#03060c 42%,#000 85%);pointer-events:none;animation:nkFeuIn .35s ease both}#nk-tuto .nk-feu canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}#nk-tuto .nk-feu-bienvenue{position:absolute;left:8%;right:8%;top:51%;transform:translateY(-50%) scale(.97);padding:22px 4px;text-align:center;color:#fff;opacity:0;transition:opacity .65s ease,transform .65s ease;filter:drop-shadow(0 0 18px #0770f980);background:radial-gradient(ellipse,rgba(0,0,0,.76) 0%,rgba(0,0,0,.38) 46%,transparent 75%)}#nk-tuto .nk-feu-bienvenue.on{opacity:1;transform:translateY(-50%) scale(1)}#nk-tuto .nk-feu-bienvenue b{display:block;font-size:clamp(23px,6.5vw,36px);font-weight:800;letter-spacing:.025em}#nk-tuto .nk-feu-nom{display:block;color:#a8d1ff;font-size:clamp(22px,6.8vw,40px);font-weight:850;overflow-wrap:anywhere;line-height:1.2;margin-top:8px;text-shadow:0 0 24px #0770F9}#nk-tuto .nk-feu-bienvenue small{display:block;font-size:13px;font-weight:600;letter-spacing:.05em;margin-top:16px;color:#d4e5fc}#nk-tuto .nk-feu-passer{position:absolute;right:calc(env(safe-area-inset-right,0px) + 18px);bottom:calc(env(safe-area-inset-bottom,0px) + 24px);z-index:6;min-height:44px;padding:8px 18px;border:1px solid #485569;border-radius:12px;background:#171d25;color:#e8eefb;font:700 14px Manrope,system-ui,sans-serif;pointer-events:auto;cursor:pointer}@keyframes nkFeuIn{from{opacity:0}to{opacity:1}}@media(prefers-reduced-motion:reduce){#nk-tuto .nk-feu,#nk-tuto .nk-feu-bienvenue{animation:none;transition:none}}';
+      document.head.appendChild(css);
+    }
+    var scene = document.createElement('div'); scene.className = 'nk-feu';
+    scene.innerHTML = '<canvas aria-hidden="true"></canvas><div class="nk-feu-bienvenue" role="status"><b>Bienvenue</b><span class="nk-feu-nom"></span><small>Ton aventure NEYKRA commence.</small></div><button type="button" class="nk-feu-passer">Passer</button>';
+    f.appendChild(scene);
+    var bienvenue = scene.querySelector('.nk-feu-bienvenue'), nom = scene.querySelector('.nk-feu-nom');
+    function personnaliser() {
+      var p = window.NK_SUCCES && window.NK_SUCCES.profilScore(), pseudo = p && String(p.pseudo || '').trim();
+      nom.textContent = pseudo ? pseudo + ' !' : 'dans l’aventure !';
+    }
+    personnaliser();
+    scene.querySelector('.nk-feu-passer').onclick = function (ev) { ev.stopPropagation(); sortir(); };
+    var reduit = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var canvas = scene.querySelector('canvas'), ctx = canvas.getContext('2d'), w = 0, h = 0, particules = [], raf = null, finTimer = null, stop = false, arretSon = null;
+    // Un départ ascendant, une explosion et une couleur pour chaque bouquet.
+    var tirs = [
+      {depart:.12, fin:1.07, sx:.38, x:.22, y:.29, col:['#8bcaff','#0770F9','#f7fbff']},
+      {depart:.43, fin:1.50, sx:.62, x:.77, y:.34, col:['#e8c879','#fff3bf','#f7fbff']},
+      {depart:.90, fin:1.95, sx:.50, x:.50, y:.18, col:['#f7fbff','#6eaaff','#9ed8ff']},
+      {depart:1.55, fin:2.60, sx:.23, x:.19, y:.47, col:['#5b9cff','#b4d7ff','#f7fbff']},
+      {depart:1.68, fin:2.80, sx:.79, x:.82, y:.45, col:['#e8c879','#f7fbff','#8bcaff']},
+      {depart:2.13, fin:3.26, sx:.43, x:.39, y:.24, col:['#ffffff','#8bcaff','#0770F9']},
+      {depart:2.24, fin:3.40, sx:.57, x:.62, y:.25, col:['#ffffff','#ffe5a0','#8bcaff']}
+    ];
+    function dimensions() {
+      var rect = scene.getBoundingClientRect(), dpr = Math.min(2, window.devicePixelRatio || 1);
+      w = rect.width || innerWidth; h = rect.height || innerHeight;
+      canvas.width = Math.max(1, Math.round(w * dpr)); canvas.height = Math.max(1, Math.round(h * dpr));
+      if (ctx) ctx.setTransform(dpr,0,0,dpr,0,0);
+    }
+    function bouquet(tir) {
+      var facteur = Math.min(w,h)/390, n = 64;
+      for (var k=0;k<n;k++) {
+        var a = k/n*Math.PI*2 + (Math.random()-.5)*.11, v=(65+Math.random()*110)*facteur;
+        var col=tir.col[k%tir.col.length], vie=1.05+Math.random()*.95;
+        particules.push({x:tir.x*w,y:tir.y*h,vx:Math.cos(a)*v,vy:Math.sin(a)*v,age:0,vie:vie,col:col,r:.65+Math.random()*1.25});
+      }
+    }
+    function tracer(ts) {
+      if (stop || !scene.isConnected) return;
+      var age=(ts-debut)/1000, dt=Math.min(.05,Math.max(0,(ts-dernier)/1000)); dernier=ts;
+      ctx.clearRect(0,0,w,h);
+      tirs.forEach(function (t) {
+        if (age >= t.fin && !t.vu) { t.vu=true; bouquet(t); }
+        if (age<t.depart || age>=t.fin) return;
+        var p=(age-t.depart)/(t.fin-t.depart), e=1-Math.pow(1-p,1.3), x=(t.sx+(t.x-t.sx)*e)*w, y=(.98+(t.y-.98)*e)*h;
+        var y2=y+Math.min(65,22+60*(1-p)), x2=x-(t.x-t.sx)*w*.075;
+        var g=ctx.createLinearGradient(x,y,x2,y2); g.addColorStop(0,'#ffffff');g.addColorStop(.24,'#81baff');g.addColorStop(1,'rgba(7,112,249,0)');
+        ctx.strokeStyle=g;ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x2,y2);ctx.stroke();
+        ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(x,y,2,0,Math.PI*2);ctx.fill();
+      });
+      // Traînées de points, sans flash blanc plein écran.
+      particules=particules.filter(function (p) {
+        p.age+=dt;if(p.age>=p.vie)return false;
+        var x0=p.x,y0=p.y; p.vx*=Math.pow(.985,dt*60);p.vy+=62*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;
+        var alpha=Math.pow(1-p.age/p.vie,1.4);
+        ctx.globalAlpha=alpha;ctx.strokeStyle=p.col;ctx.lineWidth=p.r;ctx.beginPath();ctx.moveTo(x0-p.vx*.028,y0-p.vy*.028);ctx.lineTo(p.x,p.y);ctx.stroke();
+        ctx.fillStyle=p.col;ctx.globalAlpha=Math.min(1,alpha*1.25);ctx.fillRect(p.x,p.y,p.r,p.r);
+        return true;
+      });
+      ctx.globalAlpha=1;
+      if(age>=3.55 && !bienvenue.classList.contains('on')) { personnaliser(); bienvenue.classList.add('on'); }
+      if(age>=5.9) { sortir(); return; }
+      raf=requestAnimationFrame(tracer);
+    }
+    var debut=performance.now(), dernier=debut;
+    if (reduit || !ctx) {
+      bienvenue.classList.add('on'); finTimer=setTimeout(sortir,2200);
+    } else {
+      dimensions(); window.addEventListener('resize',dimensions);
+      try { if (window.NK_SON && window.NK_SON.feuArtifice) arretSon=window.NK_SON.feuArtifice(tirs); } catch(e) {}
+      raf=requestAnimationFrame(tracer);
+      // En cas d’onglet masqué, ne pas bloquer l’accès à l’application.
+      finTimer=setTimeout(sortir,6100);
+    }
+    return function () {
+      if(stop)return;stop=true; if(raf!=null)cancelAnimationFrame(raf); clearTimeout(finTimer);
+      window.removeEventListener('resize',dimensions); if(arretSon)arretSon();
+    };
+  }
   function finale(o, fin) {
     if (!document.getElementById('nk-fin-st')) {
       var sf = document.createElement('style'); sf.id = 'nk-fin-st';
@@ -135,63 +221,19 @@
     var img = o.querySelector('.nk-fl'), box = o.querySelector('.nk-ft'), fb = o.querySelector('.nk-fb'), go = o.querySelector('.nk-fgo'), pi = 0, ci = 0, p = null, vite = false;
     var lance = false, fini = false, deco = null;
     function T(fn, ms) { setTimeout(function () { if (o.parentNode && !fini) fn(); }, ms); }
-    function sortir() { if (fini) return; fini = true; fin(); }
+    function sortir() { if (fini) return; fini = true; if (deco) deco(); fin(); }
     function lancer() {
       if (lance) return; lance = true; vite = true;
       var f = o.querySelector('.nk-f');
       [img, o.querySelector('.nk-fli'), box, fb].forEach(function (e) {
         try { e.animate([{ opacity: parseFloat(getComputedStyle(e).opacity) || 0 }, { opacity: 0 }], { duration: 900, fill: 'forwards' }); } catch (x) { e.style.opacity = 0; }
       });
-      var etl = document.createElement('div'); etl.className = 'nk-etl';
-      var pts = ''; for (var k = 0; k < 46; k++) pts += '<i style="left:' + (Math.random() * 100).toFixed(1) + '%;top:' + (Math.random() * 92).toFixed(1) + '%;opacity:' + (0.25 + Math.random() * 0.7).toFixed(2) + ';transform:scale(' + (0.6 + Math.random() * 1.1).toFixed(2) + ')"></i>';
-      etl.innerHTML = pts;
-      var pad = document.createElement('div'); pad.className = 'nk-pad';
-      var rk = document.createElement('div'); rk.className = 'nk-rk';
-      rk.innerHTML = '<div class="nk-rs"><svg viewBox="0 0 60 112" aria-hidden="true"><path d="M17 68 L2 104 L19 97 Z M43 68 L58 104 L41 97 Z" fill="#0770F9"/><path d="M30 0 C45 20 47 52 44 92 L16 92 C13 52 15 20 30 0 Z" fill="#f2f6ff"/><path d="M30 0 C37 9 41 18 43 28 L17 28 C19 18 23 9 30 0 Z" fill="#0770F9"/><circle cx="30" cy="52" r="8.5" fill="#0b0c0d" stroke="#0770F9" stroke-width="2.5"/><rect x="22" y="92" width="16" height="8" rx="2" fill="#5b6470"/></svg><div class="nk-flm"></div></div>';
-      f.appendChild(etl); f.appendChild(pad); f.appendChild(rk);
-      var fl = rk.querySelector('.nk-flm'), rs = rk.querySelector('.nk-rs'), fa = null, sh = null;
-      function flick(base) { if (fa) fa.cancel(); fa = fl.animate([{ transform: 'scaleY(' + (base * 0.88) + ') scaleX(0.95)', opacity: 0.88 }, { transform: 'scaleY(' + (base * 1.12) + ') scaleX(1.06)', opacity: 1 }], { duration: 90, direction: 'alternate', iterations: Infinity }); }
-      function secouer(a) { if (sh) sh.cancel(); sh = rs.animate([{ transform: 'translate(' + (-a) + 'px,0)' }, { transform: 'translate(' + a + 'px,' + (a * 0.6) + 'px)' }], { duration: 55, direction: 'alternate', iterations: Infinity }); }
-      rk.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 700, fill: 'forwards' });
-      /* 1 — rampe : la fusée est posée, sans flamme */
-      /* 2 — allumage des moteurs (à 1,0 s) */
-      T(function () {
-        snd('fuseeAllume'); secouer(1.2);
-        pad.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 1300, fill: 'forwards' });
-        fl.style.opacity = 1;
-        var g = fl.animate([{ transform: 'scaleY(0)', opacity: 0 }, { transform: 'scaleY(0.85)', opacity: 1 }], { duration: 1100, fill: 'forwards' });
-        g.onfinish = function () { if (o.parentNode && !fini) { g.cancel(); flick(0.85); } };
-        etl.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 4500, delay: 800, fill: 'forwards' });
-      }, 1000);
-      /* 3 — décollage (à 3,0 s) */
-      T(function () {
-        snd('fuseeDecolle'); secouer(2.4);
-        if (fa) fa.cancel();
-        var g2 = fl.animate([{ transform: 'scaleY(0.85)' }, { transform: 'scaleY(1.9)' }], { duration: 1000, fill: 'forwards' });
-        g2.onfinish = function () { if (o.parentNode && !fini) { g2.cancel(); flick(1.9); } };
-        pad.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 1800, delay: 600, fill: 'forwards' });
-        rk.animate([
-          { transform: 'translate(0,0) scale(1)', opacity: 1, offset: 0, easing: 'ease-in' },
-          { transform: 'translate(0,-9vh) scale(0.97)', opacity: 1, offset: 0.2, easing: 'ease-in' },
-          { transform: 'translate(0,-36vh) scale(0.5)', opacity: 1, offset: 0.52, easing: 'ease-out' },
-          { transform: 'translate(0,-62vh) scale(0.1)', opacity: 1, offset: 0.78, easing: 'ease-out' },
-          { transform: 'translate(0,-70vh) scale(0.03)', opacity: 1, offset: 0.9 },
-          { transform: 'translate(0,-70vh) scale(0.03)', opacity: 0.35, offset: 0.94 },
-          { transform: 'translate(0,-70vh) scale(0.03)', opacity: 0.9, offset: 0.96 },
-          { transform: 'translate(0,-70vh) scale(0.03)', opacity: 0, offset: 1 }
-        ], { duration: 5200, fill: 'forwards' });
-        T(function () { if (sh) sh.cancel(); }, 2200);
-        T(function () { fl.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 700, fill: 'forwards' }); }, 2900);
-        T(function () { snd('fuseeEtoile'); }, 3900);
-        etl.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 1200, delay: 4200, fill: 'forwards' });
-      }, 3000);
-      /* fin : le guide se ferme quand l'étoile s'est éteinte */
-      T(sortir, 8500);
+      deco = spectacleFeu(f, sortir);
     }
     go.onclick = lancer;
     o.querySelector('.nk-f').onclick = function (e) { if (e.target === go) return; if (lance) { sortir(); return; } vite = true; };
     function tape() {
-      if (!o.parentNode) return;
+      if (!o.parentNode || lance || fini) return;
       if (pi >= TXT_FIN.length) { fb.classList.add('on'); return; }
       if (!p) { p = document.createElement('p'); box.appendChild(p); ci = 0; }
       var txt = TXT_FIN[pi];
