@@ -418,7 +418,14 @@
     if(!ok)throw Error(erreur);
   }
   function encaisseHistorique(){return etat.dossiers.reduce((a,d)=>a+Object.values(d.paye||{}).reduce((n,p)=>n+(Number(p.montant)||0),0),0); }
-  window.neykraGestionCoach = { presentiel:presentielV2, clientsPresentiel:clientsPresentiel, erreurSuivi:function(){return erreur;}, modifierPresentiel:modifierPresentiel, encaisseHistorique:encaisseHistorique, connecter: connecter, entrainement: entrainement, paiements: paiements, messages: messages, questionnaire: questionnaire, lier: lier, nbRappels: function () { return rappels(dateLocale()).length; } };
+  window.neykraGestionCoach = { resume:function(){
+    if(revision===undefined)return null;
+    var jour=dateLocale(), fin=new Date(jour+'T12:00:00');fin.setDate(fin.getDate()+6);
+    var limite=fin.getFullYear()+'-'+String(fin.getMonth()+1).padStart(2,'0')+'-'+String(fin.getDate()).padStart(2,'0');
+    var actions=etat.dossiers.flatMap(function(d){return echeances(d,limite).filter(function(date){return date<=limite&&!d.paye[date];}).map(function(date){return {nom:nom(d),date:date,montant:d.montant};});});
+    return {paiements:actions.length,rappels:rappels(jour).length};
+  }, presentiel:presentielV2, clientsPresentiel:clientsPresentiel, erreurSuivi:function(){return erreur;}, modifierPresentiel:modifierPresentiel, encaisseHistorique:encaisseHistorique, connecter: connecter, entrainement: entrainement, paiements: paiements, messages: messages, questionnaire: questionnaire, lier: lier, nbRappels: function () { return rappels(dateLocale()).length; } };
 }());
+
 
 

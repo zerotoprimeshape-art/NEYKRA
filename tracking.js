@@ -249,6 +249,9 @@
     var j = T.j;
     var h = (window.nkBandeau ? window.nkBandeau(d.sem) : '');
     h += joursSuivi(d, j, esc);
+    var etat=etatJourTracking(d,j);
+    if(etat?.champs.length) h+='<div class="card" id="tk-parcours"><strong data-tk-compteur>'+ (etat.champs.length-etat.nombre)+'/'+etat.champs.length+' champs renseignés</strong><progress value="'+(etat.champs.length-etat.nombre)+'" max="'+etat.champs.length+'" style="display:block;width:100%;accent-color:#0770f9"></progress><button type="button" class="s" data-tk-next>Reprendre la saisie</button></div>';
+
     var groupes = [], index = {}, alimentVisible = d.champs.some(function (c) { return c.c === 'CH'; });
     d.champs.forEach(function (c, i) {
       if (c.s || (c.c === 'CI' && alimentVisible)) return;
@@ -288,6 +291,22 @@
   }
 
   function liaison(v, esc, api) {
+    var prochain=v.querySelector('[data-tk-next]');
+    function actualiserParcours(guider, depuis){
+      var e=etatJourTracking(T.data,T.j), zone=v.querySelector('#tk-parcours');if(!e||!zone)return;
+      zone.querySelector('[data-tk-compteur]').textContent=(e.champs.length-e.nombre)+'/'+e.champs.length+' champs renseignés';
+      zone.querySelector('progress').value=e.champs.length-e.nombre;
+      prochain.hidden=!e.nombre;
+      var champs=Array.from(v.querySelectorAll('[data-c]'));
+      var manquants=new Set(e.manquants.map(function(c){return c.c;}));
+      var suivants=champs.slice(depuis?champs.indexOf(depuis)+1:0).filter(function(c){return manquants.has(c.dataset.c)&&!c.disabled&&!c.readOnly&&!c.closest('[hidden]');});
+      v.querySelectorAll('.tk-prochain').forEach(function(c){c.classList.remove('tk-prochain');});
+      var suivant=suivants[0]; if(!suivant)return;
+      suivant.closest('.tk-l')?.classList.add('tk-prochain');
+      if(guider){var details=suivant.closest('details');if(details)details.open=true;suivant.scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});}
+    }
+    if(prochain){prochain.onclick=function(){actualiserParcours(true);};actualiserParcours(false);}
+
     var rt = v.querySelector('#tk-retry'); if (rt) rt.onclick = function () { reessayer(esc, api); };
     var val = v.querySelector('#tk-validation');
     if (val) val.onchange = async function () {
@@ -342,6 +361,7 @@
           if (duree) duree.hidden = !tapisIncline(val);
         }
         envoyer(el.dataset.c, val, esc, api);
+        if(v.contains(el))actualiserParcours(el.tagName==='SELECT' && !!val,el);
       };
     });
   }
@@ -478,3 +498,4 @@
     dessiner(v, esc, api);
   };
 })();
+

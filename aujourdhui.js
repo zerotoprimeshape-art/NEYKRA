@@ -55,7 +55,7 @@
   function etatJalon(b, photos, sem) {
     var physique = b && semaine(b.semaine) === sem && b.physique;
     var mesures = physique && Array.isArray(physique.champs) && physique.champs.length
-      ? physique.champs.filter(function (c) { return !(Number(c.valeur) > 0); }).length : null;
+      ? physique.champs.filter(function (c) { return !/mollet/i.test(c.titre || '') && !(Number(c.valeur) > 0); }).length : null;
     var modules = window.visuelsPhotos;
     var poses = photos && Array.isArray(photos.photos) && modules
       ? 4 - Object.keys(modules.photosJalon(photos.photos, sem)).length : null;
@@ -68,7 +68,7 @@
   var libelles = {
     logbook: 'Ouvrir mon Logbook', photos: 'Voir mes photos', plan: 'Consulter mon plan alimentaire',
     repas: 'Renseigner mes repas', tracking: 'Renseigner mon Tracking', physio: 'Renseigner ma Physio', protocole: 'Voir mon Protocole', sante: 'Voir ma Santé', outils: 'Ouvrir mes Outils', roadmap: 'Voir ma Roadmap',
-    bilan: 'Ouvrir mon bilan', espace: 'Ouvrir mon espace', medias: 'Voir mes corrections',
+    mesures:'Renseigner mes mensurations', bilan: 'Ouvrir mon bilan', espace: 'Ouvrir mon espace', medias: 'Voir mes corrections',
     evolution: 'Voir mon évolution', organisation: 'Gérer mon organisation', communaute: 'Ouvrir ma communauté'
   };
 
@@ -108,7 +108,7 @@
     window.NK_ST[d.id] = d.valide ? 'fait' : 'afaire'; bulleAccueil(); LC = {};
   });
   function bandeauCorr() {
-    var nav = document.getElementById('aj-actions'); if (!nav) return;
+    var nav = document.getElementById('aj-priorites'); if (!nav) return;
     var b = document.getElementById('aj-corr'), n = window.NK_CORR_N || 0;
     if (!n) { if (b) b.remove(); return; }
     if (!b) {
@@ -132,20 +132,17 @@
   function ouvrir(v, lire, esc, contexte) {
     var rendu = ++montage, jour = calendrier(new Date()), lectures = {}, suivi = typeof contexte.suivi === 'function' ? contexte.suivi() : contexte.suivi, sem = semaine(suivi.semaine);
     var sources = ['bilan'];
-    if (sem) sources.push('repas', 'tracking', 'physio');
+    if (sem) sources.push('repas', 'tracking');
     if (JALONS.includes(sem)) sources.push('photo_liste');
     var toutEnCache = sources.every(function (a) { return LC[a]; }), frais = toutEnCache && sources.every(function (a) { return Date.now() - LC[a].t < 60000; });
     sources.forEach(function (a) { if (LC[a]) lectures[a] = LC[a].l; });
     var onglets = boutonsOnglets();
-    var titres = contexte.onglets || onglets.map(function (b) {
-      return { id:b.dataset.t, icone:b.querySelector('.ic').textContent.trim() || ({ messages:'💬', aujourdhui:'🏠' })[b.dataset.t] || '•', nom:b.lastChild.textContent.trim() };
-    });
-    var progression = ['roadmap', 'bilan', 'plan', 'communaute'];
-    var chimie = ['physio', 'protocole', 'sante', 'outils'];
-    titres = titres.filter(function (o) { return !progression.includes(o.id) && !chimie.includes(o.id); })
-      .concat(progression.concat(chimie).map(function (id) {
-        return titres.find(function (o) { return o.id === id; });
-      }).filter(Boolean));
+    var titres = [
+      {id:'logbook',icone:'🏋️'}, {id:'repas',icone:'🍽️'}, {id:'tracking',icone:'📊'},
+      {id:'bilan',icone:'📝'}, {id:'mesures',icone:'📏'}, {id:'photos',icone:'📸'}
+    ];
+    if (contexte.onglets) titres = titres.filter(function(o){return contexte.onglets.some(function(t){return t.id===o.id;}) || o.id==='mesures';});
+    // Chimie est un espace personnel distinct, jamais une tâche pour les autres comptes.
     var date = jour.date.charAt(0).toUpperCase() + jour.date.slice(1);
     var premiersPas = '';
     try {
@@ -157,13 +154,14 @@
           '</ol><button class="s" type="button" data-premiers-pas>Compris</button></details>';
       }
     } catch (e) {}
-    v.innerHTML = '<header class="aj-entete"><h1>' + esc(date) + (sem ? ' · S' + sem : '') +
-      '</h1></header><div id="aj-serie"></div><div id="aj-aventure" class="aj-infos" hidden></div><div id="aj-bilan-demo" hidden></div><div id="aj-bilan-story" hidden></div><nav id="aj-priorites" aria-label="À faire" hidden></nav><div id="aj-infos"></div><nav id="aj-actions" aria-label="Accès aux rubriques">' +
+    v.innerHTML = '<header class="aj-entete"><h1 id="aj-bonjour">Bonjour !</h1><p class="lib">' + esc(date) + (sem ? ' · S' + sem : '') +
+      '</p><div id="aj-serie"></div></header><section class="aj-journee"><div class="aj-journee-titre"><h2>Ta journée</h2><strong id="aj-compteur" role="status">Actualisation…</strong></div><progress id="aj-avancement" value="0" max="1" hidden aria-label="Actions terminées"></progress><p id="aj-etat" class="lib" role="status"></p></section><nav id="aj-priorites" aria-label="À faire" hidden></nav><div id="aj-bilan-story" hidden></div><div id="aj-infos"></div><nav id="aj-actions" aria-label="Autres actions à faire">' +
       titres.map(function (o) {
         return '<button type="button" class="aj-action" data-aj="' + esc(o.id) + '"><span aria-hidden="true">' +
           esc(o.icone) + '</span><span><strong>' + esc(libelles[o.id] || o.nom) +
           '</strong><small hidden></small></span><span aria-hidden="true">›</span></button>';
-      }).join('') + '</nav>' + premiersPas;
+      }).join('') + '</nav><div class="aj-liens"><button class="s" data-aj-lien="messages">💬 Rappels</button><button class="s" data-aj-lien="communaute">👥 Communauté</button></div><div id="aj-aventure" hidden></div>' + premiersPas;
+    v.querySelectorAll('[data-aj-lien]').forEach(function(b){b.onclick=function(){contexte.naviguer?.(b.dataset.ajLien,jour);};});
     var aide = v.querySelector('.nk-premiers-pas');
     if (aide) {
       // La prise en main reste à portée immédiate et peut être réduite.
@@ -183,6 +181,7 @@
     bandeauCorr();
     function donnees(a) { return lectures[a]?.donnees; }
     function action(id) {
+      if (id === 'logbook' && suivi.pause) return ['Entraînement en pause'];
       if (id === 'logbook' && suivi.seance) return ['Reprendre ma séance', suivi.seance.titre, 'seance'];
       if (id === 'logbook' && typeof suivi.restantes === 'number' && suivi.total) {
         return [libelles.logbook, suivi.restantes === 0 ? 'Toutes les séances de la semaine sont faites' : suivi.restantes + ' séance' + (suivi.restantes > 1 ? 's' : '') + ' restante' + (suivi.restantes > 1 ? 's' : '') + ' cette semaine'];
@@ -195,12 +194,14 @@
           return [brouillon ? 'Reprendre mon bilan' : 'Faire mon bilan'];
         }
       }
+      if (id === 'mesures' && JALONS.includes(sem)) return ['Renseigner mes mensurations','Semaine '+sem];
       if (id === 'photos' && JALONS.includes(sem) && etatJalon(null, donnees('photo_liste'), sem).poses > 0) {
         return ['Ajouter mes photos', 'Semaine ' + sem];
       }
       return [libelles[id]];
     }
     function statut(id) {
+      if (id === 'logbook' && suivi.pause) return null;
       if (id === 'logbook' && suivi.seance) return { t:'En cours', c:'encours' };
       if (id === 'logbook' && typeof suivi.restantes === 'number' && suivi.total) {
         return suivi.restantes === 0 ? { t:'Terminé', c:'fait' } : { t:'À faire', c:'afaire' };
@@ -234,6 +235,10 @@
         if (br) return { t:'En cours', c:'encours' };
         return jour.nom === 'samedi' ? { t:'À faire', c:'afaire' } : null;
       }
+      if (id === 'mesures' && JALONS.includes(sem)) {
+        var manquantes=etatJalon(donnees('bilan'),null,sem).mesures;
+        return manquantes == null ? null : manquantes ? {t:'À faire',c:'afaire'} : {t:'Terminé',c:'fait'};
+      }
       if (id === 'photos' && JALONS.includes(sem)) {
         var j = etatJalon(null, donnees('photo_liste'), sem);
         return j.poses > 0 ? { t:'À faire', c:'afaire' } : j.poses === 0 ? { t:'Terminé', c:'fait' } : null;
@@ -242,23 +247,14 @@
     }
     function majSerie() {
       var el = v.querySelector('#aj-serie'); if (!el) return;
-      if (window.NK_SUCCES && window.NK_SUCCES.pret && window.NK_SUCCES.pret()) {
-        window.NK_SUCCES.tuile(el);
+      var p = window.NK_SUCCES?.profilScore();
+      v.querySelector('#aj-bonjour').textContent = p?.pseudo ? 'Bonjour, ' + p.pseudo + ' !' : 'Bonjour !';
+      if (window.NK_SUCCES?.pret()) {
         window.NK_AVENTURE?.monter(v.querySelector('#aj-aventure'));
-        window.NK_BILAN_STORY?.monterDemo(v.querySelector('#aj-bilan-demo'));
+        if (!el._scTuile) { el._scTuile = true; window.NK_SUCCES.tuile(el); }
         return;
       }
-      if (window.NK_SUCCES && !el._scDemande) { el._scDemande = true; window.NK_SUCCES.charger(false).then(function () { if (window.NK_SUCCES.pret()) majSerie(); }); }
-      el.innerHTML = ''; return; /* la carte série (flamme) n’est plus affichée */
-      var r = serieJours(donnees('tracking'), jour);
-      if (!r) { el.innerHTML = ''; return; }
-      var t, d;
-      if (r.cur === 0) { t = 'Lance ta série'; d = 'Valide ta journée dès aujourd’hui.'; }
-      else {
-        t = r.cur + ' jour' + (r.cur > 1 ? 's' : '') + ' d’affilée';
-        d = r.fait ? (r.cur >= 7 ? 'Série en feu. Record : ' + r.record + ' jours.' : 'Bien joué. Record : ' + r.record + ' jour' + (r.record > 1 ? 's' : '') + '.') : 'Valide ta journée pour garder ta série.';
-      }
-      el.innerHTML = '<div class="aj-serie ' + (r.cur === 0 ? 'zero' : '') + ' ' + (r.fait ? 'fait' : '') + '"><span class="aj-flamme" aria-hidden="true">🔥</span><div><b>' + t + '</b><small>' + d + '</small></div></div>';
+      if (window.NK_SUCCES && !el._scDemande) { el._scDemande = true; window.NK_SUCCES.charger(false).then(function(){if(el.isConnected) majSerie();}); }
     }
     function mettreAJour() {
       if (rendu !== montage || !liste.isConnected) return;
@@ -273,7 +269,7 @@
         story.querySelector('button').onclick = function () { contexte.story(b); };
       }
       story.hidden = !rappel;
-      var sourcesParOnglet = { photos:'photo_liste', bilan:'bilan', repas:'repas', tracking:'tracking', physio:'physio' };
+      var sourcesParOnglet = { photos:'photo_liste', bilan:'bilan', mesures:'bilan', repas:'repas', tracking:'tracking' };
       boutons.forEach(function (b) {
         var id = b.dataset.aj, a = action(id), detail = b.querySelector('small');
         var erreur = lectures[sourcesParOnglet[id]]?.erreur;
@@ -289,17 +285,31 @@
           else onglets.find(function (onglet) { return onglet.dataset.t === id; })?.click();
         };
       });
-      var aFaire = boutons.filter(function (b) { return b.dataset.st === 'afaire'; });
-      var bilan = aFaire.find(function (b) { return b.dataset.aj === 'bilan'; });
-      if (bilan) aFaire = [bilan].concat(aFaire.filter(function (b) { return b !== bilan; }));
+      var aFaire = boutons.filter(function(b){return ['afaire','encours'].includes(b.dataset.st);});
+      aFaire.sort(function(a,b){
+        function rang(x){return x.dataset.aj==='logbook'&&x.dataset.st==='encours' ? -2 : x.dataset.aj==='bilan' ? -1 : 0;}
+        return rang(a)-rang(b);
+      });
       var focus = document.activeElement;
-      rangerBoutons(priorites, aFaire);
-      rangerBoutons(liste, boutons.filter(function (b) { return b.dataset.st !== 'afaire'; }));
+      boutons.forEach(function(b){ b.hidden = !aFaire.includes(b); b.classList.remove('aj-principale'); });
+      if(aFaire[0]) aFaire[0].classList.add('aj-principale');
+      rangerBoutons(priorites,aFaire.slice(0,4));
+      rangerBoutons(liste,aFaire.slice(4).concat(boutons.filter(function(b){return !aFaire.includes(b);})));
       priorites.hidden = !aFaire.length;
-      if (boutons.includes(focus) && document.activeElement !== focus) focus.focus({preventScroll:true});
+      liste.hidden = aFaire.length<=4;
+      var connus=boutons.filter(function(b){return ['afaire','encours','fait'].includes(b.dataset.st);});
+      var faits=connus.filter(function(b){return b.dataset.st==='fait';}).length;
+      var compteur=v.querySelector('#aj-compteur'), barre=v.querySelector('#aj-avancement'), etat=v.querySelector('#aj-etat');
+      var incomplet=sources.some(function(a){return !lectures[a]?.donnees;});
+      compteur.textContent=connus.length ? faits+'/'+connus.length+' actions terminées' : incomplet ? 'Actualisation…' : 'Aucune action identifiée';
+      barre.hidden=!connus.length; barre.max=Math.max(1,connus.length); barre.value=faits;
+      etat.textContent=incomplet ? (lectures && sources.some(function(a){return lectures[a]?.erreur;}) ? 'Certaines données sont indisponibles. Actualise pour vérifier.' : 'Vérification des actions…') : aFaire.length ? '' : connus.length ? 'Tout est à jour !' : 'Aucune action à faire pour le moment.';
+      if (boutons.includes(focus) && !focus.hidden && document.activeElement !== focus) focus.focus({preventScroll:true});
       window.NK_ST = {};
-      boutons.forEach(function (b) { if (b.dataset.st) window.NK_ST[b.dataset.aj] = b.dataset.st; });
+      boutons.forEach(function(b){if(b.dataset.st)window.NK_ST[b.dataset.aj]=b.dataset.st;});
       bulleAccueil();
+      var infos=v.querySelector('#aj-infos');
+      if(infos?._rafraichir && !infos.querySelector('details[open]')) infos._rafraichir();
     }
     mettreAJour();
     window.NK_ACC = true;
@@ -313,21 +323,7 @@
     });
   }
 
-  // L’application publiée affiche ce bloc pendant le chargement du compte ou en cas de panne.
-  // Le menu reste disponible pendant ces deux états, sans intervenir sur l’authentification.
-  var vue = document.querySelector('#vue');
-  if (vue) new MutationObserver(function () {
-    var titre = vue.firstElementChild;
-    if (vue.dataset.tab !== 'aujourdhui' || titre?.tagName !== 'H1' ||
-        titre.textContent !== 'Aujourd’hui' || !vue.querySelector('[role="status"]')) return;
-    var esc = function (texte) {
-      var element = document.createElement('span');
-      element.textContent = texte;
-      return element.innerHTML.replace(/"/g, '&quot;');
-    };
-    ouvrir(vue, null, esc, { suivi:{semaine:document.querySelector('#sem')?.textContent} });
-  }).observe(vue, { childList:true });
-
   window.NK_AUJOURDHUI = { ouvrir: ouvrir, calendrier: calendrier, semaine: semaine, indiceJour: indiceJour,
     etatRepas: etatRepas, etatTracking: etatTracking, etatJalon: etatJalon };
 })();
+
