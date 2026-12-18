@@ -420,6 +420,56 @@ var CSSX = '.nf-rise{animation:nfRs 1.5s ease-in-out both}@keyframes nfRs{from{t
     }
     return arreter;
   }
+  /* Feu d’artifice de bienvenue : sifflements ascendants et bouquets crépitants.
+     Volume modéré, bus indépendant et annulable (y compris lors du passage). */
+  function sonFeuArtifice(tirs) {
+    var a=ctx(), stop=false, bus=null, sources=[], debut=Date.now();
+    if(!a || !on())return function(){};
+    function arreter() {
+      if(stop)return;stop=true;
+      sources.forEach(function(s){try{s.stop();}catch(e){}try{s.disconnect();}catch(e){}});
+      sources=[];if(bus){try{bus.disconnect();}catch(e){}bus=null;}
+    }
+    function jouerScene() {
+      if(stop || bus || a.state!=='running' || !on())return;
+      var retard=(Date.now()-debut)/1000, base=a.currentTime-retard;
+      bus=a.createGain();bus.gain.value=.62;bus.connect(a.destination);
+      function route(g,pan) {
+        if(a.createStereoPanner){var p=a.createStereoPanner();p.pan.value=pan;g.connect(p);p.connect(bus);}
+        else g.connect(bus);
+      }
+      function bip(depart,d,f1,f2,vol,pan,type) {
+        if(depart<retard-.025)return;
+        var t=Math.max(a.currentTime+.005,base+depart), o=a.createOscillator(), g=a.createGain();
+        o.type=type||'sine';o.frequency.setValueAtTime(f1,t);o.frequency.exponentialRampToValueAtTime(f2,t+d*.92);
+        g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+Math.min(.075,d*.25));g.gain.exponentialRampToValueAtTime(.0001,t+d);
+        o.connect(g);route(g,pan);sources.push(o);o.start(t);o.stop(t+d+.03);
+      }
+      function souffle(depart,d,fc,vol,pan,crepite) {
+        if(depart<retard-.025)return;
+        var t=Math.max(a.currentTime+.005,base+depart), n=Math.max(1,Math.floor(a.sampleRate*d)), b=a.createBuffer(1,n,a.sampleRate), x=b.getChannelData(0);
+        for(var i=0;i<n;i++) {
+          var env=crepite ? (.13+.87*Math.pow(Math.sin(i/a.sampleRate*53)*.5+.5,5)) : 1;
+          x[i]=(Math.random()*2-1)*env;
+        }
+        var src=a.createBufferSource(), filtre=a.createBiquadFilter(), g=a.createGain();
+        src.buffer=b;filtre.type=crepite?'bandpass':'lowpass';filtre.frequency.value=fc;filtre.Q.value=crepite ? .8 : .6;
+        g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+.008);g.gain.exponentialRampToValueAtTime(.0001,t+d);
+        src.connect(filtre);filtre.connect(g);route(g,pan);sources.push(src);src.start(t);
+      }
+      tirs.forEach(function(q,i) {
+        var pan=Math.max(-.8,Math.min(.8,(q.x-.5)*1.6)), vol=i>=5 ? .115 : .105;
+        // Sifflement aigu progressif mais sans pointe de volume agressive au casque.
+        bip(q.depart,q.fin-q.depart-.025,660+i*40,2180+i*55,.067,pan,'sine');
+        bip(q.depart+.06,q.fin-q.depart-.09,990+i*30,2800+i*25,.014,pan,'triangle');
+        souffle(q.fin,.34,1100,vol,pan,false);
+        bip(q.fin,.36,105,47,.125,pan,'sine');
+        souffle(q.fin+.08,.78,3050,.075,pan,true);
+      });
+    }
+    try { if(a.state==='running')jouerScene();else a.resume().then(jouerScene).catch(function(){}); }catch(e){}
+    return arreter;
+  }
   /* Son de chargement : une pulsation douce dont la hauteur monte avec l'avancement (0 à 1) ; renvoie la fonction d'arrêt. */
   function boucle(getP) {
     var id = setInterval(function () {
@@ -456,7 +506,7 @@ var CSSX = '.nf-rise{animation:nfRs 1.5s ease-in-out both}@keyframes nfRs{from{t
     }
   }
   bouton();
-  window.NK_SON = { repos: sonRepos, preparer: debloquer, jouer: function (n) { jouer(n, true); }, jouerSiActif: function (n) {
+  window.NK_SON = { feuArtifice: sonFeuArtifice, repos: sonRepos, preparer: debloquer, jouer: function (n) { jouer(n, true); }, jouerSiActif: function (n) {
     if (!document.hidden && on() && AC && AC.state === 'running') lancer(n);
   }, boucle: boucle, activer: function () { try { localStorage.setItem('nk_son', '1'); } catch (e) {} debloquer(); var b = document.getElementById('nk-snd'); if (b) b.classList.remove('nkp'); }, go: function () { window.NK_GO = true; ouvertureAnnulee = false; if (ouvert && !ouvPlay) { ouvPlay = true; jouer('ouverture', true); } }, arreterOuverture: arreterOuverture,
     /* Synchronisation : cliquetis d'engrenage + pulsation grave au rythme de la barre bleue. Retourne la fonction d'arrêt. */
