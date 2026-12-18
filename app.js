@@ -450,7 +450,7 @@
   function majSousOnglets(v) {
     var bar = document.getElementById('st-bar');
     if (!bar) { bar = document.createElement('div'); bar.id = 'st-bar'; v.parentNode.insertBefore(bar, v); }
-    var gk = groupeDe(S.tab), liste = gk ? SO[gk].filter(function (x) { return gk !== 'chimie' || ongletDispo(x[0]); }) : [];
+    var gk = groupeDe(S.tab), liste = SO[gk] ? SO[gk].filter(function (x) { return gk !== 'chimie' || ongletDispo(x[0]); }) : [];
     var ok = liste.length > 1, solo = false;
     if (!gk && S.tab === 'tracking') { liste = [[S.tab, S.tab === 'tracking' ? 'Tracking' : 'Organisation']]; ok = true; solo = true; }
     if (S.tab === 'messages' || S.tab === 'communaute') {
@@ -763,7 +763,7 @@
     var D = S.data, ex = D.exos[S.e]; if (!ex) { S.e = 0; ex = D.exos[0]; }
     if (!ex) return rendreChoix(v);
     var cleFiche = [D.semaine, S.s, ex.e].join('|');
-    var memeFiche = v.dataset.logFiche === cleFiche;
+    var memeFiche = v.dataset.logFiche === cleFiche && !!v.querySelector('details[data-sr]');
     var ouvertes = new Set(memeFiche ? Array.from(v.querySelectorAll('details[data-sr][open]'), function (serie) { return serie.dataset.sr; }) : []);
     if (!memeFiche) {
       var premiere = ex.series.findIndex(function (x) { return !fait(x); });
