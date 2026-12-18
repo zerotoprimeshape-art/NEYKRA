@@ -41,26 +41,48 @@
 
   function rar(s) { return s.pts >= 100 ? 2 : s.pts >= 40 ? 1 : 0; }
   function rangDe(sc) { var r = -1; for (var i = 0; i < SEUILS.length; i++) if (sc >= SEUILS[i]) r = i; return r; }
-  var compteOuvertures = '', ouvertures = new Set();
+  var compteOuvertures = '', ouvertures = new Map(), synchronisations = new Set();
   function ouverturesDuCompte() {
-    var compte = tok();
+    var compte = D && D.pseudo ? 'nk_succes_ouverts:' + D.pseudo.toLowerCase() : '';
     if (compte !== compteOuvertures) {
       compteOuvertures = compte;
-      ouvertures = new Set();
+      ouvertures = new Map();
+      synchronisations = new Set();
+      try {
+        if (compte) ouvertures = new Map(JSON.parse(localStorage.getItem(compte) || '[]'));
+      } catch (ignore) {}
     }
     return ouvertures;
   }
+  function retenirOuvertures() {
+    if (!compteOuvertures) return;
+    try { localStorage.setItem(compteOuvertures, JSON.stringify(Array.from(ouvertures))); } catch (ignore) {}
+  }
   function estOuvert(s) { return s.ouvert || ouverturesDuCompte().has(s.id); }
-  function enregistrerOuverture(s) {
-    var enregistrements = ouverturesDuCompte();
-    enregistrements.add(s.id);
-    majTuiles();
-    appel('succes_ouvrir', { id: s.id }).catch(function () {
-      enregistrements.delete(s.id);
-      if (enregistrements !== ouverturesDuCompte()) return;
-      majTuiles();
-      if (ecran) dessinerEcran();
+  function synchroniserOuverture(id) {
+    var registre = ouverturesDuCompte(), requetes = synchronisations, compte = tok();
+    if (requetes.has(id) || registre.get(id) !== 'attente') return;
+    requetes.add(id);
+    appel('succes_ouvrir', { id: id }).then(function () {
+      if (tok() !== compte || registre !== ouverturesDuCompte()) return;
+      registre.set(id, 'synchro');
+      retenirOuvertures();
+    }).catch(function () {}).finally(function () { requetes.delete(id); });
+  }
+  function synchroniserOuvertures() {
+    var registre = ouverturesDuCompte();
+    (D.succes || []).forEach(function (s) {
+      if (s.ouvert && registre.get(s.id) === 'attente') {
+        registre.set(s.id, 'synchro');
+        retenirOuvertures();
+      } else if (s.gagne && !s.ouvert) synchroniserOuverture(s.id);
     });
+  }
+  function enregistrerOuverture(s) {
+    ouverturesDuCompte().set(s.id, 'attente');
+    retenirOuvertures();
+    majTuiles();
+    synchroniserOuverture(s.id);
   }
   function enAttente() { var p = 0; (D && D.succes ? D.succes : []).forEach(function (x) { if (x.gagne && !estOuvert(x)) p += x.pts; }); return p; }
   function scoreAff() { return D ? Math.max(0, (D.score || 0) - enAttente()) : 0; }
@@ -70,15 +92,38 @@
   function setRangVu(i) { try { localStorage.setItem('nk_grade_vu', String(i)); } catch (e) {} }
 
   /* ---------- Chargement ---------- */
+  var compteCharge = '';
   function charger(force) {
-    if (!tok()) return Promise.resolve(null);
-    var t = Date.now();
-    if (!force && enCours) return enCours;
-    if (!force && D && t - dernier < 20000) return Promise.resolve(D);
-    enCours = appel('succes').then(function (j) { D = j; dernier = Date.now(); enCours = null; if (j.besoinPseudo) { if (!pseudoReporte()) pseudoEcran(); } else if (rangVu() === null) setRangVu(gradeDe(scoreAff())); majTuiles(); return j; })
-      .catch(function (e) { enCours = null; return null; });
+    var compte = tok();
+    if (compte !== compteCharge) {
+      compteCharge = compte;
+      D = null;
+      enCours = null;
+      dernier = 0;
+      ouverturesDuCompte();
+    }
+    if (!compte) return Promise.resolve(null);
+    if (enCours) return enCours;
+    if (!force && D && Date.now() - dernier < 20000) return Promise.resolve(D);
+    var requete = appel('succes').then(function (j) {
+      if (tok() !== compte || enCours !== requete) return null;
+      D = j;
+      dernier = Date.now();
+      if (j.besoinPseudo) {
+        if (!pseudoReporte()) pseudoEcran();
+      } else {
+        synchroniserOuvertures();
+        if (rangVu() === null) setRangVu(gradeDe(scoreAff()));
+      }
+      majTuiles();
+      return j;
+    }).catch(function () { return null; }).finally(function () {
+      if (enCours === requete) enCours = null;
+    });
+    enCours = requete;
     return enCours;
   }
+  window.addEventListener('online', function () { charger(true); });
   function nbBoites() { return D && D.succes ? D.succes.filter(function (x) { return x.gagne && !estOuvert(x); }) : []; }
 
   /* ---------- Style ---------- */
@@ -391,6 +436,12 @@
   function tuile(el) { if (tuiles.indexOf(el) < 0) tuiles.push(el); majTuiles(); charger(false); }
 
   /* ---------- Écran « Mes récompenses » ---------- */
+  function profilScore() {
+    if (!D || D.besoinPseudo) return null;
+    var score = scoreAff(), rang = rangDe(score);
+    return { pseudo:D.pseudo, score:score, grade:['Bronze','Argent','Or','Platine','Diamant'][rang] || '', couleur:RCOL[rang] || '#88baff' };
+  }
+
   function ouvrirEcran() {
     if (D && D.besoinPseudo) { pseudoEcran(); return; }
     if (ecran) return;
@@ -416,7 +467,11 @@
     if (n) h += '<div class="sc-barr" style="margin:12px 0 4px"><div class="sc-bar" style="height:7px"><i style="width:' + Math.max(3, pct) + '%;background:' + RCOL[n.i] + '"></i></div><em>' + pct + ' %</em></div><p style="font-size:13px">Encore ' + nb(n.seuil - S) + ' points pour le prochain grade.</p>';
     else h += '<p style="font-size:13px">Tu as atteint le diamant.</p>';
     if (b.length) h += '<button class="sc-btn" data-o>Ouvrir un succès (' + b.length + ')</button><p style="font-size:13px;color:#F2C14E">Tes ' + nb(att) + ' points en attente s’ajoutent dès que tu ouvres tes succès.</p>';
-    var sr = D.compteurs && D.compteurs.trkSuite; if (sr) h += '<p style="font-size:13px">Ta plus longue série de journées validées : ' + sr + '.</p>';
+    var stats = window.NK_SUCCES.statsEntrainement?.();
+    if (stats) h += '<section class="sc-fiche"><h2 style="font-size:17px">Entraînement cette semaine</h2>' +
+      '<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px"><div><strong>' +
+      nb(stats.faites) + ' / ' + nb(stats.prevues) + '</strong><p>Séances réalisées</p></div><div><strong>' +
+      nb(stats.series) + '</strong><p>Séries enregistrées</p></div></div></section>';
     ORDRE.forEach(function (k) {
       var tous = D.succes.filter(function (x) { return x.cat === k; });
       if (k === 'coach' && !tous.length) return;
@@ -450,5 +505,5 @@
   }
 
   setTimeout(function () { if (tok()) charger(false); }, 1500);
-  window.NK_SUCCES = { pret: function () { return !!D; }, tuile: tuile, charger: charger, ouvrir: ouvrirEcran, boite: ouvrirBoite, rangup: passageRang, badge: badgeA, chev: chev, gradeDe: gradeDe, tier: rangDe, savoirLu: function () { if (D && !D.besoinPseudo) appel('savoir_lu').catch(function () {}); } };
+  window.NK_SUCCES = { pret: function () { return !!D; }, profilScore:profilScore, tuile: tuile, charger: charger, ouvrir: ouvrirEcran, boite: ouvrirBoite, rangup: passageRang, badge: badgeA, chev: chev, gradeDe: gradeDe, tier: rangDe, savoirLu: function () { if (D && !D.besoinPseudo) appel('savoir_lu').catch(function () {}); } };
 })();

@@ -469,7 +469,7 @@
     var entree = S.accueilEntree && S.accueilEntree.onglet === S.tab ? S.accueilEntree : null;
     S.accueilEntree = null;
     if (!S.etat && S.tab !== 'bilan') { if (TOKEN) v.innerHTML = '<div class="vide">Chargement…</div>'; return; }
-    if (S.tab === 'communaute') return window.NK_COMMUNAUTE.ouvrir(v, api, esc);
+    if (S.tab === 'communaute') return window.NK_COMMUNAUTE.ouvrir(v, api, esc, statsProfilEntrainement);
     if (S.tab === 'organisation') return window.NK_ORGANISATION.ouvrir(v, api, esc);
     if (S.tab === 'bilan') return rendreBilan(v);
     if (S.tab === 'medias') return window.rendreMedias ? window.rendreMedias(v, api, esc) : rendreAcademie(v);
@@ -520,6 +520,19 @@
     }
     return { par: par, html: html, restantes: restantes, total: total };
   }
+
+  function statsProfilEntrainement() {
+    var seances = S.etat?.seances || [];
+    if (!seances.length || !seances.every(function (s) { return S.cache?.donnees?.[s.i]?.semaine === S.etat.semaine; })) return null;
+    var etat = etatSeances();
+    var series = seances.reduce(function (total, s) {
+      var exercices = S.cache.donnees[s.i].exos || [];
+      return total + exercices.flatMap(function (ex) { return ex.series || []; }).filter(fait).length;
+    }, 0);
+    return { faites:etat.total-etat.restantes, prevues:etat.total, series:series };
+  }
+
+  if (window.NK_SUCCES) window.NK_SUCCES.statsEntrainement = statsProfilEntrainement;
 
   function ytId(u) {
     var r = /(?:youtu\.be\/|youtube\.com\/(?:watch\?(?:.*&)?v=|embed\/|shorts\/))([A-Za-z0-9_-]{11})/.exec(u || '');

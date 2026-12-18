@@ -48,7 +48,7 @@
     });
   }
 
-  function ouvrir(v,api,esc) {
+  function ouvrir(v,api,esc,statsEntrainement) {
     if(detacher)detacher();
     const racine=document.createElement('section');
     racine.className='commun';
@@ -167,7 +167,7 @@
         '<section class="card commun-profil"><h2>Mon profil</h2><p class="lib">L’annuaire est réservé aux clients NEYKRA qui choisissent d’y participer. Seules les informations que tu coches y apparaissent.</p>'+
         '<p class="lib" role="status">'+esc(messageProfil||retour)+'</p>'+
         (profil?.actif&&!retrait?'<h3 class="commun-apercu-titre">Ton profil tel qu’il apparaît aux membres</h3><div data-apercu>'+carte(Object.assign({},profil.moi||{},profil.profil,{mid:profil.mid,ph:profil.ph||0}))+'</div>'+
-          '<div class="commun-actions"><button class="s" type="button" data-creer>Modifier mon partage</button><button class="s" type="button" data-editer-playlist>Ma playlist</button><button class="s" type="button" data-retirer>Retirer mon profil</button></div>':
+          '<div class="commun-actions"><button class="s" type="button" data-creer>Modifier mon partage</button><button class="s" type="button" data-editer-playlist>Ma playlist</button><button class="p" type="button" data-partager-profil>Partager mon profil</button><button class="s" type="button" data-retirer>Retirer mon profil</button></div>':
           profil&&!retrait?'<button class="p" type="button" data-creer>Choisir ce que je partage</button>':
           !profil&&messageProfil!=='Chargement…'?'<button class="s" type="button" data-charger>Réessayer</button>':'')+'</section>'+
         (profil?.actif&&!retrait?'<section class="commun-recherche"><form class="card commun-filtres"><h2 tabindex="-1">Les membres</h2><label>Ville<input name="ville" maxlength="80" placeholder="Ex. Toulon" value="'+esc(filtre.ville)+'"></label>'+
@@ -185,6 +185,23 @@
       if(c)c.onclick=()=>editeur(false);
       const pl=racine.querySelector('[data-editer-playlist]');
       if(pl)pl.onclick=()=>editeur(true);
+      const partage=racine.querySelector('[data-partager-profil]');
+      if(partage)partage.onclick=async()=>{
+        partage.disabled=true;
+        const p=profil, succes=window.NK_SUCCES;
+        try {
+          const [image]=await Promise.all([p.ph&&p.mid?photo(p.mid,0):'',succes?.charger(false)]);
+          if(!encore()||p!==profil)return;
+          const score=succes?.profilScore();
+          const playlist=p.profil?.playlist;
+          await window.NK_PROFIL_PARTAGE.ouvrir({
+            pseudo:score?.pseudo||p.moi?.sp||p.profil?.pseudo||'Membre NEYKRA',
+            score:score,
+            entrainement:statsEntrainement?.(),
+            playlist:playlist?.titre&&lienPlaylist(playlist.lien)?playlist:null
+          },image);
+        } finally { partage.disabled=false; }
+      };
       if(a)a.onclick=retirer;
       if(b)b.onclick=chargerProfil;
       const f=racine.querySelector('form');
