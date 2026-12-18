@@ -41,7 +41,28 @@
 
   function rar(s) { return s.pts >= 100 ? 2 : s.pts >= 40 ? 1 : 0; }
   function rangDe(sc) { var r = -1; for (var i = 0; i < SEUILS.length; i++) if (sc >= SEUILS[i]) r = i; return r; }
-  function enAttente() { var p = 0; (D && D.succes ? D.succes : []).forEach(function (x) { if (x.gagne && !x.ouvert) p += x.pts; }); return p; }
+  var compteOuvertures = '', ouvertures = new Set();
+  function ouverturesDuCompte() {
+    var compte = tok();
+    if (compte !== compteOuvertures) {
+      compteOuvertures = compte;
+      ouvertures = new Set();
+    }
+    return ouvertures;
+  }
+  function estOuvert(s) { return s.ouvert || ouverturesDuCompte().has(s.id); }
+  function enregistrerOuverture(s) {
+    var enregistrements = ouverturesDuCompte();
+    enregistrements.add(s.id);
+    majTuiles();
+    appel('succes_ouvrir', { id: s.id }).catch(function () {
+      enregistrements.delete(s.id);
+      if (enregistrements !== ouverturesDuCompte()) return;
+      majTuiles();
+      if (ecran) dessinerEcran();
+    });
+  }
+  function enAttente() { var p = 0; (D && D.succes ? D.succes : []).forEach(function (x) { if (x.gagne && !estOuvert(x)) p += x.pts; }); return p; }
   function scoreAff() { return D ? Math.max(0, (D.score || 0) - enAttente()) : 0; }
   function rangAff() { return rangDe(scoreAff()); }
   function pctNiv(sc) { var n = suivant(sc); return n ? Math.min(99, Math.floor((sc - n.avant) / (n.seuil - n.avant) * 100)) : 100; }
@@ -58,7 +79,7 @@
       .catch(function (e) { enCours = null; return null; });
     return enCours;
   }
-  function nbBoites() { return D && D.succes ? D.succes.filter(function (x) { return x.gagne && !x.ouvert; }) : []; }
+  function nbBoites() { return D && D.succes ? D.succes.filter(function (x) { return x.gagne && !estOuvert(x); }) : []; }
 
   /* ---------- Style ---------- */
   var st = document.createElement('style');
@@ -251,13 +272,13 @@
     var lib = s.cat === 'coach' ? (ra === 2 ? 'Grand objectif atteint' : 'Objectif atteint') : ra === 2 ? 'Grand jalon' : ra === 1 ? 'Jalon' : 'Succès débloqué';
     var sc = document.createElement('div'); sc.className = 'sc-scene'; sc.style.setProperty('--cc', col);
     sc.innerHTML = '<div class="sc-flash"></div>' + scene(forme, col) + '<div style="margin-top:14px;color:#8B939B;font-size:14px" class="sc-aide">' + (replay ? 'Touche pour revoir' : 'Touche pour ouvrir') + '</div>' +
-      '<div class="sc-carte"><small class="k"' + (ra ? ' style="color:#F2C14E"' : '') + '>' + lib + '</small><b>' + esc(s.titre) + '</b><p>' + esc(s.desc) + '</p><div class="pt">+ ' + s.pts + ' points</div><div class="rg"><button class="sc-btn sec" data-p>Partager</button><button class="sc-btn" data-c>' + (replay ? 'Fermer' : suite ? 'Suivant' : 'Continuer') + '</button></div></div>';
+      '<div class="sc-carte"><small class="k"' + (ra ? ' style="color:#F2C14E"' : '') + '>' + lib + '</small><b>' + esc(s.titre) + '</b><p>' + esc(s.desc) + '</p><div class="pt">+ ' + s.pts + ' points</div><div class="rg"><button class="sc-btn" data-c>' + (replay ? 'Fermer' : suite ? 'Suivant' : 'Continuer') + '</button></div></div>';
     document.body.appendChild(sc);
     var svg = sc.querySelector('.sc-svg'), carte = sc.querySelector('.sc-carte'), fl = sc.querySelector('.sc-flash'), lance = false, tim = [], sk = null;
     function fin() { tim.forEach(clearTimeout); try { sc.remove(); } catch (e) {} }
     function go() {
       if (lance) return; lance = true; sc.querySelector('.sc-aide').remove(); ctx();
-      if (!s.ouvert && !replay) appel('succes_ouvrir', { id: s.id }).then(function () { s.ouvert = true; }).catch(function () {});
+      if (!replay && !estOuvert(s)) enregistrerOuverture(s);
       if (reduit) { svg.setAttribute('class', 'sc-svg sc-rev'); carte.classList.add('on'); return; }
       svg.style.setProperty('--pv', ra === 2 ? '.6s' : '.9s'); VF = 1; so.att();
       if (ra === 2) { sonAtt2(); if (svg.animate) sk = svg.animate([{ transform: 'translate(0,0)' }, { transform: 'translate(-3px,1px)' }, { transform: 'translate(3px,-1px)' }, { transform: 'translate(0,0)' }], { duration: 140, iterations: Infinity }); }
@@ -271,11 +292,7 @@
     }
     svg.parentNode.addEventListener('click', function (e) { if (e.target.closest('.sc-carte')) return; go(); });
     carte.querySelector('[data-c]').onclick = function () { fin(); if (replay) return; if (suite) suite(); else apres(); };
-    carte.querySelector('[data-p]').onclick = function () {
-      var txt = 'Succès débloqué sur NEYKRA : ' + s.titre;
-      if (navigator.share) navigator.share({ title: 'NEYKRA', text: txt }).then(function () { appel('succes_partage').catch(function () {}); }).catch(function () {});
-      else if (navigator.clipboard) navigator.clipboard.writeText(txt).then(function () { appel('succes_partage').catch(function () {}); });
-    };
+
   }
   function ouvrirSuivante() {
     var b = nbBoites(); if (!b.length) { apres(); return; }
@@ -406,7 +423,7 @@
       var g = tous.filter(function (x) { return x.gagne; }), col = CAT[k][1];
       h += '<div class="sc-cat"><i style="background:' + col + '"></i>' + CAT[k][0] + '<span>' + g.length + ' / ' + tous.length + '</span></div><div class="sc-grille">';
       tous.forEach(function (x) {
-        if (x.gagne && x.ouvert) h += '<button class="sc-tg" data-ouv="' + esc(x.id) + '">' + (rar(x) ? '<i class="j"></i>' : '') + mini(x.forme, col) + '<span>' + esc(x.titre) + '</span></button>';
+        if (x.gagne && estOuvert(x)) h += '<button class="sc-tg" data-ouv="' + esc(x.id) + '">' + (rar(x) ? '<i class="j"></i>' : '') + mini(x.forme, col) + '<span>' + esc(x.titre) + '</span></button>';
         else if (x.gagne) h += '<button class="sc-tg att" style="--cc:' + col + ';border-color:' + col + '" data-box="' + esc(x.id) + '">' + mini(x.forme, col) + '<span style="color:' + col + '">À ouvrir</span></button>';
         else if (k === 'coach') h += '<div class="sc-tg ver obj" title="' + esc(x.desc || '') + '">' + mini(x.forme, '#2f353b', true) + '<span>' + esc(x.titre) + ' · +' + x.pts + '</span></div>';
         else h += '<div class="sc-tg ver">' + mini(x.forme, '#2f353b', true) + '<span>À découvrir</span></div>';
