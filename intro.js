@@ -23,8 +23,8 @@
   /* Animation d’ouverture, une fois par session, pendant le préchargement. */
   var dejaVu = false;
   try {
-    dejaVu = sessionStorage.getItem('nk_splash') === '1';
-    sessionStorage.setItem('nk_splash', '1');
+    dejaVu = localStorage.getItem('nk_splash_v2') === '1';
+    localStorage.setItem('nk_splash_v2', '1');
   } catch (e) {}
   function ouverture(apres) {
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
@@ -328,3 +328,4 @@
     pied.appendChild(b);
   }
 })();
+
