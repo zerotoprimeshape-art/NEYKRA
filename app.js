@@ -1099,6 +1099,9 @@
     return window.NK_BILAN_STORY?.ouvrir(b, { api: api, logbook: S.cache, scope: bilanLocal.cle,
       actif: function () { return compte === TOKEN; } }, celebration);
   }
+  window.addEventListener('nk-aventure', function () {
+    if (S.tab === 'aujourdhui') rendreAujourdhui($('#vue'));
+  });
   window.addEventListener('nk-bilan-story', function () {
     if (S.tab === 'aujourdhui') rendreAujourdhui($('#vue'));
   });

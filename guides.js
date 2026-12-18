@@ -1,6 +1,6 @@
 /* NEYKRA — guides par onglet : un petit guide pour chaque écran, ouvert la première fois puis à la demande (bouton ?).
    L'état (guides déjà vus, option « ne plus afficher à l'ouverture ») est conservé côté serveur, par client : action guide_etat.
-   Rien n'est gardé sur le téléphone. */
+   Le parcours d’essai conserve ses propres guides sur l’appareil. */
 (function () {
   'use strict';
   if (window.NK_GUIDES) return;
@@ -94,7 +94,13 @@
     return b && b.dataset ? String(b.dataset.t || '') : '';
   }
 
-  function sauver() {
+  function etatActuel() { return window.NK_AVENTURE?.guides() || etat; }
+
+  function sauver(choix) {
+    if (choix !== etat) {
+      if (choix === window.NK_AVENTURE?.guides()) window.NK_AVENTURE.sauver();
+      return;
+    }
     clearTimeout(tSave);
     tSave = setTimeout(function () {
       if (!etat) return;
@@ -142,7 +148,9 @@
       feuille.addEventListener('click', function (e) { if (e.target === feuille) fermer(); });
       document.body.appendChild(feuille);
     }
-    var off = !!(etat && etat.off);
+    var choix = etatActuel();
+    if (!choix) choix = etat = { off:false, vus:{} };
+    var off = choix.off;
     feuille.innerHTML = '<div class="gf-c" role="dialog" aria-modal="true"><h2></h2><ul></ul>' +
       '<label><input type="checkbox" class="gf-off"> Ne plus afficher les guides à l’ouverture des écrans</label>' +
       '<button type="button" class="gf-ok">Compris</button></div>';
@@ -150,12 +158,11 @@
     var ul = feuille.querySelector('ul');
     g.p.forEach(function (x) { var li = document.createElement('li'); li.textContent = x; ul.appendChild(li); });
     var ck = feuille.querySelector('.gf-off'); ck.checked = off;
-    ck.addEventListener('change', function () { if (!etat) etat = { off: false, vus: {} }; etat.off = ck.checked; sauver(); });
+    ck.addEventListener('change', function () { choix.off = ck.checked; sauver(choix); });
     feuille.querySelector('.gf-ok').addEventListener('click', fermer);
     feuille.classList.add('on');
     if (btn) btn.classList.remove('on');
-    if (!etat) etat = { off: false, vus: {} };
-    if (etat.vus[cle] !== true) { etat.vus[cle] = true; sauver(); }
+    if (choix.vus[cle] !== true) { choix.vus[cle] = true; sauver(choix); }
     try { if (window.NK_SON && window.NK_SON.jouer) window.NK_SON.jouer('ouvreSel', true); } catch (e) {}
   }
 
@@ -168,11 +175,13 @@
 
   function autoOuvrir() {
     clearTimeout(timer);
-    if (!etat || etat.off || ouvert) return;
+    var choix = etatActuel();
+    if (!choix || choix.off || ouvert) return;
     var cle = cleActive;
-    if (!G[cle] || etat.vus[cle] === true) return;
+    if (!G[cle] || choix.vus[cle] === true) return;
     timer = setTimeout(function () {
-      if (cle !== cleCourante() || ouvert || !etat || etat.off || etat.vus[cle] === true) return;
+      var courant = etatActuel();
+      if (cle !== cleCourante() || ouvert || !courant || courant.off || courant.vus[cle] === true) return;
       if (document.getElementById('nk-splash') || document.getElementById('nk-tuto')) { autoOuvrir(); return; }
       ouvrir(cle, true);
     }, 900);
@@ -191,9 +200,10 @@
     new MutationObserver(changement).observe(nav, { attributes: true, subtree: true, attributeFilter: ['class'] });
     nav.addEventListener('click', function () { setTimeout(changement, 50); });
     window.addEventListener('resize', placerBouton);
+    window.addEventListener('nk-aventure', function () { fermerSansSon(); majBouton(); autoOuvrir(); });
     cleActive = cleCourante();
     majBouton(); charger();
-    setInterval(function () { if (!etat) charger(); majBouton(); if (etat) autoOuvrir(); }, 2500);
+    setInterval(function () { if (!etat) charger(); majBouton(); if (etatActuel()) autoOuvrir(); }, 2500);
   }
   window.nkGuideOuvrir = function () { ouvrir(cleCourante(), false); };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
