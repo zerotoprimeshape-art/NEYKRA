@@ -19,6 +19,7 @@
     '[data-rm=strategie]{--rm-accent:#a78bfa}[data-rm=activite]{--rm-accent:#e9a874}[data-rm=pas]{--rm-accent:#6fcbbc}[data-rm=poids]{--rm-accent:#84adf0}[data-rm=mensurations]{--rm-accent:#1b5ead}' +
     '.rm-box[data-rm=strategie],.rm-box[data-rm=activite],.rm-box[data-rm=pas],.rm-box[data-rm=poids],.rm-box[data-rm=mensurations]{border-left:3px solid var(--rm-accent);background:color-mix(in srgb,var(--rm-accent) 6%,var(--card))}' +
     '.rm-box[data-rm=mensurations]{border-color:color-mix(in srgb,#1b5ead 72%,var(--line));border-left-color:#1b5ead;background:color-mix(in srgb,#1b5ead 13%,var(--card))}.rm-box[data-rm=mensurations]>h2{color:#a7cdff}';
+  st.textContent += '.rm-act-open{display:block;width:100%;margin-top:12px;padding:12px;min-height:44px;background:linear-gradient(110deg,#3b3261,var(--card2));color:#fff;border:1px solid #ad96ff;border-radius:12px;font:inherit;font-weight:700;cursor:pointer}.rm-act-dialog{box-sizing:border-box;width:min(92vw,460px);max-height:76vh;max-height:76dvh;padding:16px;background:var(--card);color:var(--txt);border:1px solid #ad96ff;border-radius:18px;overflow:auto;margin:auto}.rm-act-dialog::backdrop{background:rgba(0,0,0,.7)}.rm-act-dialog header{display:flex;align-items:center;justify-content:space-between;gap:8px}.rm-act-dialog h2{font-size:19px;margin:0;color:#fff}.rm-act-close{width:44px;height:44px;border:1px solid var(--line);border-radius:11px;background:var(--card2);color:#fff;font-size:25px;flex-shrink:0}.rm-act-ref{font-size:13px;color:var(--mut);margin:4px 0}.rm-act-tabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:12px 0}.rm-act-tabs button{min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--card2);color:#fff;padding:6px;font:inherit;font-size:13px}.rm-act-tabs button[aria-pressed=true]{background:#403269;border-color:#ad96ff}.rm-act-dialog label{display:block;font-size:13px;font-weight:650;margin:10px 0;color:#fff}.rm-act-dialog label[hidden]{display:none}.rm-act-dialog input,.rm-act-dialog select{display:block;width:100%;box-sizing:border-box;margin-top:5px;min-height:44px;padding:10px;background:var(--card2);color:var(--txt);border:1px solid var(--line);border-radius:10px;font-size:16px}.rm-act-result{padding:13px;background:linear-gradient(115deg,#263a58,var(--card2));border:1px solid #8eadd6;border-radius:12px;text-align:center;color:#fff;font-size:14px}.rm-act-result strong{display:block;font-size:23px;margin:4px 0}.rm-act-result small{display:block;font-size:12px;color:#d5e0ef}.rm-act-note{font-size:11px;color:var(--mut);line-height:1.45;margin:10px 0 0}';
   document.head.appendChild(st);
   // Pas de cache non cloisonné entre les comptes.
 
@@ -98,6 +99,82 @@
     var m = /^(?:S(?:emaine)?\s*)?(\d+)$/i.exec(String(s || '').trim());
     return m ? Number(m[1]) : null;
   }
+  // Catalogue de référence NEYKRA : DATA!B:C, H:I, Q:R et CALCU!C25.
+  // Les valeurs sont des METs NETS (MET brut - 1), déjà corrigés du repos.
+  var activitesMET = {"Cardio":[["Escaliers léger (5.0)",4],["Escaliers modéré (7.0)",6],["Escaliers soutenu (9.0)",8],["Vélo d’appartement 10-15 km/h • Résistance légère (3.0)",2],["Vélo d’appartement 10-15 km/h • Résistance modérée (4.0)",3],["Vélo d’appartement 10-15 km/h • Résistance soutenue (5.0)",4],["Vélo d’appartement 15-20 km/h • Résistance légère (4.0)",3],["Vélo d’appartement 15-20 km/h • Résistance modérée (5.5)",4.5],["Vélo d’appartement 15-20 km/h • Résistance soutenue (7.0)",6],["Vélo d’appartement 20-25 km/h • Résistance légère (5.0)",4],["Vélo d’appartement 20-25 km/h • Résistance modérée (6.5)",5.5],["Vélo d’appartement 20-25 km/h • Résistance soutenue (8.0)",7],["Vélo d’appartement 25-30 km/h • Résistance légère (6.0)",5],["Vélo d’appartement 25-30 km/h • Résistance modérée (7.5)",6.5],["Vélo d’appartement 25-30 km/h • Résistance soutenue (9.0)",8],["Marche inclinée 3.5 km/h 3% (3.5)",2.5],["Marche inclinée 3.5 km/h 6% (4.3)",3.3],["Marche inclinée 3.5 km/h 9% (5.2)",4.2],["Marche inclinée 3.5 km/h 12% (6.2)",5.2],["Marche inclinée 4.0 km/h 3% (3.9)",2.9],["Marche inclinée 4.0 km/h 6% (4.9)",3.9],["Marche inclinée 4.0 km/h 9% (5.9)",4.9],["Marche inclinée 4.0 km/h 12% (6.9)",5.9],["Marche inclinée 4.5 km/h 3% (4.4)",3.4],["Marche inclinée 4.5 km/h 6% (5.5)",4.5],["Marche inclinée 4.5 km/h 9% (6.7)",5.7],["Marche inclinée 4.5 km/h 12% (7.9)",6.9],["Marche inclinée 5.0 km/h 3% (4.9)",3.9],["Marche inclinée 5.0 km/h 6% (6.1)",5.1],["Marche inclinée 5.0 km/h 9% (7.3)",6.3],["Marche inclinée 5.0 km/h 12% (8.6)",7.6],["Marche inclinée 5.5 km/h 3% (5.5)",4.5],["Marche inclinée 5.5 km/h 6% (6.8)",5.8],["Marche inclinée 5.5 km/h 9% (8.2)",7.2],["Marche inclinée 5.5 km/h 12% (9.5)",8.5],["Marche inclinée 6.0 km/h 3% (6.1)",5.1],["Marche inclinée 6.0 km/h 6% (7.5)",6.5],["Marche inclinée 6.0 km/h 9% (9.0)",8],["Marche inclinée 6.0 km/h 12% (10.5)",9.5],["Marche inclinée 4.0 km/h 15% (8.0)",7],["Marche inclinée 4.5 km/h 15% (8.9)",7.9],["Marche inclinée 5.0 km/h 15% (9.8)",8.8],["Marche inclinée 5.5 km/h 15% (10.7)",9.7],["Marche inclinée 4.0 km/h 18% (9.1)",8.1],["Marche inclinée 4.5 km/h 18% (10.1)",9.1],["Marche inclinée 5.0 km/h 18% (11.1)",10.1],["Marche inclinée 5.5 km/h 18% (12.1)",11.1]],"Autres activités":[["Pilates (3.0)",2],["Yoga (2.5)",1.5],["Stretching / Mobilité (2.3)",1.3],["Aquagym (4.0)",3],["Natation loisir (6.0)",5],["Natation soutenue (8.0)",7],["Danse loisir (5.0)",4],["Danse fitness / Zumba (6.0)",5],["Pole dance (6.0)",5],["Vélo elliptique léger (4.5)",3.5],["Vélo elliptique modéré (5.5)",4.5],["Vélo elliptique soutenu (7.0)",6],["Rameur léger (4.5)",3.5],["Rameur modéré (6.5)",5.5],["Rameur soutenu (8.5)",7.5],["Corde à sauter légère (8.8)",7.8],["Corde à sauter modérée (10.5)",9.5],["Corde à sauter intense (12.0)",11],["Tennis loisir (6.0)",5],["Tennis match (8.0)",7],["Padel détente (3.5)",2.5],["Padel loisir (4.5)",3.5],["Padel compétition (6.5)",5.5],["Badminton loisir (4.5)",3.5],["Badminton match (7.0)",6],["Squash (12.0)",11],["Football loisir (7.0)",6],["Football match (10.0)",9],["Basketball loisir (6.5)",5.5],["Basketball match (8.0)",7],["Volleyball loisir (4.0)",3],["Volleyball match (6.0)",5],["Rugby entraînement (8.0)",7],["Boxe loisir (7.0)",6],["Boxe anglaise intensive (10.0)",9],["Kick-boxing (9.5)",8.5],["Jiu-jitsu / Grappling (8.5)",7.5],["Judo (10.0)",9],["MMA (10.0)",9],["Équitation loisir (5.5)",4.5],["Ski alpin (6.5)",5.5],["Ski de fond (9.0)",8],["Snowboard (5.5)",4.5],["VTT loisir (5.5)",4.5],["VTT soutenu (8.5)",7.5],["Course 6 km/h (6.0)",5],["Course 8 km/h (8.3)",7.3],["Course 10 km/h (10.0)",9],["Course 12 km/h (11.8)",10.8],["Course 14 km/h (13.5)",12.5],["Course 16 km/h (15.0)",14]],"Marche à plat":[["Marche à plat 3.5 km/h (2.8)",1.8],["Marche à plat 4.0 km/h (3.0)",2],["Marche à plat 4.5 km/h (3.3)",2.3],["Marche à plat 5.0 km/h (3.8)",2.8],["Marche à plat 5.5 km/h (4.3)",3.3],["Marche à plat 6.0 km/h (5.0)",4],["Marche à plat 6.5 km/h (5.8)",4.8]],"Musculation":[["Musculation maison (3)",2],["Musculation salle débutant (3)",2],["Musculation salle (4)",3]]};
+  function strategieActivite(lignes) {
+    var str = (lignes || []).join(' ').replace(/[\u00a0\u202f]/g,' ');
+    var un = /(?:OPTION|STRAT[ÉE]GIE)\s*(?:N[°º]\s*)?1\b([\s\S]*?)(?=(?:OPTION|STRAT[ÉE]GIE)\s*(?:N[°º]\s*)?2\b|$)/i.exec(str);
+    var deux = /(?:OPTION|STRAT[ÉE]GIE)\s*(?:N[°º]\s*)?2\b([\s\S]*)/i.exec(str);
+    if (!un || !deux) return null;
+    var jour = /([\d][\d ]*)\s*pas\s*\/\s*j(?:our)?\b/i.exec(un[1]);
+    var sem = /([\d][\d ]*)\s*pas\s*\/\s*sem(?:aine)?\b/i.exec(un[1]);
+    var mix = /([\d][\d ]*)\s*pas\s*\/\s*j(?:our)?\b/i.exec(deux[1]);
+    var kcal = /([\d][\d ]*(?:[.,]\d+)?)\s*(?:kcal|calories)\b/i.exec(deux[1]);
+    var total = jour ? nombre(jour[1]) : sem ? nombre(sem[1]) / 7 : null;
+    var base = mix ? nombre(mix[1]) : null;
+    if (!(total > 0) || base == null || base < 0 || base > total) return null;
+    return {total:total,base:base,kcal:kcal?nombre(kcal[1]):null};
+  }
+  function calculActivite(plan, poids, pas, met, minutes) {
+    if (!plan || !(poids > 0) || !Number.isFinite(poids) || !Number.isFinite(pas) || pas < 0 ||
+        !(met > 0) || !Number.isFinite(met) || !Number.isFinite(minutes) || minutes < 0) return null;
+    var facteur = poids * .75 / 1000 * .5;
+    // Le repère en kcal du coach est prioritaire s'il est fourni. Le poids de
+    // la semaine sert au MET; le coefficient des pas suit le repère prescrit.
+    if(plan.total > plan.base && plan.kcal > 0) facteur = plan.kcal / (plan.total-plan.base);
+    var cible = plan.total * facteur, realisees = minutes * met * 3.5 * poids / 200;
+    var restant = Math.max(0,cible - pas * facteur - realisees);
+    if(restant < 1e-8) restant=0;
+    return {kcal:restant,minutes:restant/(met*3.5*poids/200),pas:restant/facteur,realisees:realisees};
+  }
+  var dlgActivite = null;
+  function fermerActivite() { if(dlgActivite){var d=dlgActivite;dlgActivite=null;d.close();d.remove();} }
+  function ouvrirActivite(plan, poids, sem, esc, origine) {
+    fermerActivite();
+    var d = document.createElement('dialog'); dlgActivite=d;
+    d.className='rm-act-dialog';d.setAttribute('aria-labelledby','rm-act-titre');
+    var fmt = function(x){return entier.format(Math.round(x));};
+    var options = Object.keys(activitesMET).map(function(g){
+      return '<optgroup label="'+esc(g)+'">'+activitesMET[g].map(function(a){
+        return '<option value="'+a[1]+'">'+esc(a[0].replace(/\s*\([\d.]+\)$/,''))+'</option>';
+      }).join('')+'</optgroup>';
+    }).join('');
+    d.innerHTML='<header><h2 id="rm-act-titre">Calculateur d’activité</h2><button type="button" class="rm-act-close" aria-label="Fermer">×</button></header>'+
+      '<p class="rm-act-ref">Repère coach : '+fmt(plan.total)+' pas/j · S'+esc(sem)+'</p>'+
+      (poids ? '<p class="rm-act-ref">Poids moyen : '+decimal.format(poids)+' kg</p>' : '<p class="rm-act-ref">Poids moyen indisponible : renseigne ton Tracking de cette semaine pour calculer la durée.</p>')+
+      '<div class="rm-act-tabs" role="group" aria-label="Mode de calcul"><button type="button" data-mode="plan" aria-pressed="true">Prévoir une activité</button><button type="button" data-mode="fait" aria-pressed="false">Activité réalisée</button></div>'+
+      '<label>Pas hors de cette activité<input data-steps type="number" inputmode="numeric" min="0" step="1" value="'+plan.base+'"></label>'+
+      '<label>Activité supplémentaire<select data-act><option value="">Choisir mon activité…</option>'+options+'</select></label>'+
+      '<label data-min-label hidden>Durée réalisée (min)<input data-min type="number" inputmode="decimal" min="0" max="1440" step="any" placeholder="0"></label>'+
+      '<div class="rm-act-result" aria-live="polite"></div>'+
+      '<p class="rm-act-note">Estimation, pas une mesure réelle. Ne compte pas deux fois les pas ou les activités déjà prévues dans ton programme. Un repère d’activité n’est pas une obligation de compenser.</p>';
+    document.body.appendChild(d);d.showModal();
+    var mode='plan',steps=d.querySelector('[data-steps]'),met=d.querySelector('[data-act]'),mins=d.querySelector('[data-min]'),result=d.querySelector('.rm-act-result');
+    function update(){
+      var pas=steps.value===''?NaN:Number(steps.value),m=met.value===''?NaN:Number(met.value),t=mode==='fait'?(mins.value===''?NaN:Number(mins.value)):0;
+      var val=calculActivite(plan,poids,pas,Number.isFinite(m)?m:1,Number.isFinite(t)?t:0);
+      if(!poids||!val||!Number.isInteger(pas)||pas>100000||t>1440){result.textContent='Renseigne des valeurs valides pour obtenir une estimation.';return;}
+      if(mode==='plan'){
+        if(val.kcal===0){result.innerHTML='<strong>Repère déjà atteint</strong><small>Aucune activité supplémentaire nécessaire selon cette estimation.</small>';return;}
+        result.innerHTML='<small>Équivalent restant</small><strong>'+fmt(val.kcal)+' kcal</strong>'+
+          (met.value?'<small>Durée estimée · '+fmt(Math.round(val.minutes))+' min</small>':'<small>Choisis une activité pour estimer sa durée.</small>');
+      }else if(!met.value||!Number.isFinite(t)){result.textContent='Choisis ton activité et renseigne sa durée.';}
+      else {result.innerHTML='<small>Dépense nette estimée · '+fmt(val.realisees)+' kcal</small>'+
+        '<strong>'+(val.pas===0?'Repère déjà atteint':'≈ '+fmt(val.pas)+' pas restants')+'</strong><small>Équivalence théorique, sans obligation de rattrapage.</small>';}
+    }
+    d.querySelectorAll('[data-mode]').forEach(function(b){b.addEventListener('click',function(){
+      if(mode===b.dataset.mode)return;mode=b.dataset.mode;
+      d.querySelectorAll('[data-mode]').forEach(function(x){x.setAttribute('aria-pressed',String(x.dataset.mode===mode));});
+      d.querySelector('[data-min-label]').hidden=mode!=='fait';steps.value=mode==='plan'?plan.base:'';mins.value='';update();
+    });});
+    d.addEventListener('input',update);d.addEventListener('change',update);
+    d.querySelector('.rm-act-close').onclick=fermerActivite;
+    d.addEventListener('click',function(e){if(e.target===d)fermerActivite();});
+    d.addEventListener('close',function(){if(dlgActivite===d){dlgActivite=null;d.remove();if(origine?.isConnected)origine.focus();}});
+    update();
+  }
+  window.NK_ROADMAP_ACTIVITE = {strategie:strategieActivite,calcul:calculActivite,activites:activitesMET,fermer:fermerActivite};
   function poidsSemaine(d, sem) {
     if (sem == null) return null;
     var p = (d.poids || []).find(function (x) { return numero(x.s) === sem; });
@@ -172,18 +249,20 @@
     var strategie = (d.strat || []).filter(function (l) {
       return l && !/^(?:perdre|prendre|gagner|maintenir)\b/i.test(l.trim()) && !/poids de r[ée]f[ée]rence/i.test(l);
     });
-    var blocStrat = strategie.length ? '<section class="rm-box rm-strat" data-rm="strategie"><h2>Stratégie</h2><div class="rm-t">' + esc(strategie.join('\n')) + '</div></section>' : '';
+    var planAct = courante ? strategieActivite(strategie) : null;
+    var blocStrat = strategie.length ? '<section class="rm-box rm-strat" data-rm="strategie"><h2>Stratégie</h2><div class="rm-t">' + esc(strategie.join('\n')) + '</div>' + (planAct ? '<button type="button" class="rm-act-open" data-rm-activite>🚴 Calculer mon activité</button>' : '') + '</section>' : '';
     h += nutrition(courante || !semaine ? d.macros : null, semaine?.mesures || {}) + blocStrat + activite(semaine) + poids(esc,d,semaine);
     (d.cartes || []).forEach(function (c) {
       if (!/^(?:poids|activit[ée]|nutrition)\b/i.test(c.t)) h += cartes(esc,c.t,c.champs || []);
     });
     v.innerHTML = h;
+    v.querySelector('[data-rm-activite]')?.addEventListener('click',function(e){if(R.scope===scope && v.dataset.tab==='roadmap')ouvrirActivite(planAct,poidsSemaine(d,numero(courante.s)),numero(courante.s),esc,e.currentTarget);});
     v.querySelector('[data-rm-story]')?.addEventListener('click',function(){if(R.scope===scope)window.NK_PARCOURS_STORY?.ouvrir({roadmap:d,api,isCurrent:()=>R.scope===scope&&v.isConnected&&v.dataset.tab==='roadmap'});});
     v.querySelector('[data-rm-final]')?.addEventListener('click',function(){window.NK_OUVRIR?.('photos');});
   }
 
   window.rendreRoadmap = function (v, api, esc, scope) {
-    if(R.scope!==scope){ window.NK_PARCOURS_STORY?.fermer(); R.scope=scope;R.data=null;if(scope)try{R.data=JSON.parse(localStorage.getItem(CLE+':'+scope)||'null');}catch(e){} }
+    if(R.scope!==scope){ fermerActivite(); window.NK_PARCOURS_STORY?.fermer(); R.scope=scope;R.data=null;if(scope)try{R.data=JSON.parse(localStorage.getItem(CLE+':'+scope)||'null');}catch(e){} }
     var lecture=++R.lecture;
     dessiner(v,esc,api,scope);
     api({a:'roadmap'}).then(function(j){
