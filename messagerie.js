@@ -231,7 +231,7 @@
   }
   function chargerKn(api) {
     if (!api) return;
-    lireSrv(function () { PRET = true; chargerItems(api); badge(); });
+    lireSrv(function () { PRET = true; chargerItems(api); rafraichirInfosAccueil(); });
   }
   function chargerItems(api) {
     if (!api) return;
@@ -250,7 +250,7 @@
         o.im = e.im ? 1 : 0;
         out.push(o);
       });
-      ITEMS = out; lss('nk_kn_cache', ITEMS); badge();
+      ITEMS = out; lss('nk_kn_cache', ITEMS); rafraichirInfosAccueil();
     }).catch(function () {});
   }
 
@@ -295,24 +295,52 @@
       else if (t.hasAttribute('data-relire')) { var it = itemParId(t.dataset.relire), w = t.closest('[data-wrap]'); if (it && w) { w.innerHTML = carteKn(it, ESC); brancherQuiz(w, it); } }
     });
   }
-  function badge() {
-    var bt = document.querySelector('#tabs [data-t="messages"]'); if (!bt) return;
-    var v = vus(), n = messages().filter(function (x) { return v.indexOf(x.id) < 0; }).length, b = bt.querySelector('.bulle');
-    if (!n) { if (b) b.parentNode.removeChild(b); return; }
-    if (!b) {
-      b = document.createElement('span'); b.className = 'bulle';
-      b.style.cssText = 'position:absolute;top:4px;right:4px;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:#e5484d;color:#fff;font:700 11px/18px sans-serif;text-align:center;box-sizing:border-box';
-      bt.style.position = 'relative'; bt.appendChild(b);
-    }
-    b.textContent = n;
+  window.nkInfosNonLues = function () {
+    var lus = vus();
+    return messages().filter(function (x) { return !lus.includes(x.id); }).length;
+  };
+
+  function noterLecture(id) {
+    var lus = vus();
+    if (!lus.includes(id)) lss(CLE, lus.concat(id).slice(-60));
+    window.dispatchEvent(new Event('nk-infos-accueil'));
   }
+
+  function rafraichirInfosAccueil() {
+    window.dispatchEvent(new Event('nk-infos-accueil'));
+    var v = document.querySelector('#aj-infos');
+    if (v && v._rafraichir && !v.querySelector('details[open]')) v._rafraichir();
+  }
+
+  window.rendreInfosAccueil = function (v, esc, ouvrirOnglet) {
+    ESC = esc;
+    brancherBib(v.closest('#vue') || v);
+    var ms = messages(), fiche = ms.find(function (x) { return x.kn; });
+    v._rafraichir = function () { window.rendreInfosAccueil(v, esc, ouvrirOnglet); };
+    v.innerHTML = ms.length ? '<section class="aj-infos" aria-label="Rappels et fiche du jour">' +
+      ms.filter(function (x) { return !x.kn; }).map(function (x) {
+        return '<article class="card" data-rappel="' + esc(x.id) + '"><strong>' + esc(x.t) + '</strong><p class="notes">' + esc(x.x) + '</p>' +
+          (x.bilan ? boutonOnglet('bilan','Accéder à mon bilan') : boutonOnglet('photos','Ouvrir mes photos')) + '</article>';
+      }).join('') + (fiche ? '<details class="card aj-savoir"><summary><strong>📚 Fiche Savoir du jour</strong><small>' +
+        esc(fiche.t) + '</small></summary><div data-aj-fiche></div></details>' : '') + '</section>' : '';
+    v.querySelectorAll('[data-msg-onglet]').forEach(function (b) {
+      b.onclick = function () { noterLecture(b.closest('[data-rappel]').dataset.rappel); ouvrirOnglet(b.dataset.msgOnglet); };
+    });
+    var details = v.querySelector('.aj-savoir');
+    if (details) details.addEventListener('toggle', function () {
+      var contenu = details.querySelector('[data-aj-fiche]');
+      if (!details.open || contenu.hasChildNodes()) return;
+      contenu.innerHTML = knJour(fiche.kn, esc);
+      brancherQuiz(contenu, fiche.kn);
+      noterLecture(fiche.id);
+      if (window.NK_SUCCES) window.NK_SUCCES.savoirLu();
+    });
+  };
 
   window.rendreMessagerie = function (v, api, esc, navigation) {
     ESC = esc; if (api && !API) { API = api; chargerKn(api); }
-    var ms = messages(), h = '<h1>💬 Messages</h1>';
-    h += ms.length ? '<h2>Aujourd’hui</h2>' + ms.map(function (x) { if (x.kn) return knJour(x.kn, esc); return '<div class="card" style="margin-bottom:10px"><b>' + esc(x.t) + '</b><p class="notes" style="margin:6px 0 0">' + esc(x.x) + '</p>' + (x.bilan ? boutonOnglet('bilan','Accéder à mon bilan') : '') + '</div>'; }).join('') : '<p class="nk-etat-vide">Aucun nouveau message.</p>';
+    var h = '<h1>Rappels essentiels</h1>';
     h += '<button type="button" class="s" id="kn-bib-btn" style="width:100%;min-height:48px;margin:6px 0 4px;text-align:left">📚 Bibliothèque des fiches de savoir (' + bibItems().length + ')</button><div id="kn-bib" style="display:none"></div>';
-    h += '<h2 style="margin-top:18px">Rappels essentiels</h2>';
     var video = navigation && /^[A-Za-z0-9_-]{11}$/.test(navigation.videoBilan || '') ? navigation.videoBilan : '';
     v.innerHTML = h + '<div class="msg-rappels">'+rappels(video)+'</div>';
     v.querySelectorAll('[data-msg-onglet]').forEach(function (b) {
@@ -323,16 +351,9 @@
       var t = TELEPHONES[select.value], c = v.querySelector('#msg-camera');
       c.innerHTML = t ? '<ol><li>'+esc(t.camera)+'</li><li>'+esc(t.coupe)+'</li></ol><p><a href="'+esc(t.lien)+'" rel="noopener noreferrer" target="_blank">Voir l’aide du fabricant</a></p>' : '';
     };
-    try { var u = vus(); ms.forEach(function (x) { if (u.indexOf(x.id) < 0) u.push(x.id); }); localStorage.setItem(CLE, JSON.stringify(u.slice(-60))); } catch (e) {}
-    brancherQuiz(v, (ms.filter(function (x) { return x.kn; })[0] || {}).kn);
-    try { if (window.NK_SUCCES && ms.some(function (x) { return x.kn; })) window.NK_SUCCES.savoirLu(); } catch (e) {}
     brancherBib(v);
-    badge();
   };
 
   var API = null;
   window.nkMsgInit = function (api) { API = api; chargerKn(api); };
-  setTimeout(badge, 1500);
-  setInterval(badge, 60000);
-  document.addEventListener('visibilitychange', function () { if (!document.hidden) badge(); });
 })();

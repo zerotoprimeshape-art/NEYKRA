@@ -412,19 +412,21 @@
         ouvrirOnglet(action);
       }
     });
+    var infos = v.querySelector('#aj-infos');
+    if (infos && window.rendreInfosAccueil) window.rendreInfosAccueil(infos, esc, ouvrirOnglet);
   }
   function choisirSeance(i, e) {
     S.s = i; LS.s('nk_s', i); S.data = S.cache.donnees[i]; S.e = e || 0; LS.s('nk_e', S.e); S.vid = -1; S.tab = 'logbook'; rendre();
   }
 
   /* ---------- Rendu ---------- */
-  var GR = { evolution: 'logbook', medias: 'logbook', physio: 'chimie', protocole: 'chimie', sante: 'chimie', outils: 'chimie', plan: 'repas', roadmap: 'progression', photos: 'progression', bilan: 'progression', communaute: 'messages' };
+  var GR = { evolution: 'logbook', medias: 'logbook', physio: 'chimie', protocole: 'chimie', sante: 'chimie', outils: 'chimie', plan: 'repas', roadmap: 'progression', photos: 'progression', bilan: 'progression', communaute: 'espace', organisation: 'espace', messages: 'espace' };
   var SO = {
     logbook: [['logbook', 'Logbook'], ['evolution', 'Évolution'], ['medias', 'Corrections']],
     chimie: [['physio', 'Physio'], ['protocole', 'Protocole'], ['outils', 'Outils']],
     repas: [['repas', 'Repas'], ['plan', 'Plan']],
     progression: [['roadmap', 'Roadmap'], ['photos', 'Photos'], ['bilan', 'Bilan']],
-    messages: [['messages', 'Messages'], ['communaute', 'Ma communauté']]
+    espace: [['communaute', 'Communauté'], ['organisation', 'Organisation'], ['messages', 'Rappels']]
   };
   var CL = { logbook: '#5b9cff', evolution: '#4cc38a', medias: '#f5a623', physio: '#2fd0c8', protocole: '#a78bfa', sante: '#ff6b8b', outils: '#f2c14e', repas: '#4cc38a', plan: '#5b9cff', roadmap: '#a78bfa', photos: '#ff6b8b', bilan: '#f2c14e', messages: '#5b9cff', communaute: '#4cc38a', tracking: '#ff8a4c', organisation: '#38bdf8' };
   var stg = document.createElement('style');

@@ -63,18 +63,18 @@
   }
 
   var stAj = document.createElement('style');
-  stAj.textContent = '.aj-st{display:inline-block;font-style:normal;font-size:12px;font-weight:800;padding:2px 10px;border-radius:999px;border:1px solid;margin-right:4px}.aj-st.fait{color:#4cc38a;background:#4cc38a26;border-color:#4cc38a}.aj-st.encours{color:#f2c14e;background:#f2c14e26;border-color:#f2c14e}.aj-st.afaire{color:#ff7a59;background:#ff7a5926;border-color:#ff7a59}.aj-action[data-aj]{border:1px solid var(--line)!important}.aj-action[data-st=encours]{background:#f2c14e26!important;border-color:#f2c14e99!important}.aj-action[data-st=afaire]{background:#ff7a5926!important;border-color:#ff7a5999!important}.aj-action[data-st=fait]{background:#4cc38a26!important;border-color:#4cc38a99!important}.aj-serie{display:flex;align-items:center;gap:12px;margin:0 0 12px;padding:12px 14px;border-radius:14px;background:#0770F91a;border:1px solid #0770F955}.aj-serie b{display:block;font-size:19px}.aj-serie small{display:block;color:#9fb0c2;font-size:12.5px;margin-top:2px}.aj-flamme{font-size:30px;line-height:1}.aj-serie.zero .aj-flamme{filter:grayscale(1);opacity:.55}.aj-serie.fait .aj-flamme{animation:ajFlamme 1.6s ease-in-out infinite}@keyframes ajFlamme{50%{transform:scale(1.12) rotate(-3deg)}}@media (prefers-reduced-motion:reduce){.aj-serie.fait .aj-flamme{animation:none}}.aj-action[data-aj]{border-left:4px solid transparent}.aj-action[data-aj=logbook]{border-left-color:#0770F9}.aj-action[data-aj=repas]{border-left-color:#2dd4bf}.aj-action[data-aj=tracking]{border-left-color:#a78bfa}.aj-action[data-aj=messages]{border-left-color:#5aa2ff}.aj-action[data-aj=organisation]{border-left-color:#94a3b8}.aj-action[data-aj=photos]{border-left-color:#f472b6}.aj-action[data-aj=plan]{border-left-color:#fbbf24}.aj-action[data-aj=physio]{border-left-color:#f87171}.aj-action[data-aj=protocole]{border-left-color:#84cc16}.aj-action[data-aj=sante]{border-left-color:#22c55e}.aj-action[data-aj=outils]{border-left-color:#f97316}.aj-action[data-aj=roadmap]{border-left-color:#38bdf8}.aj-action[data-aj=bilan]{border-left-color:#e879f9}.aj-action[data-aj=evolution]{border-left-color:#facc15}.aj-action[data-aj=medias]{border-left-color:#06b6d4}.aj-action[data-aj=communaute]{border-left-color:#fb7185}';
+  stAj.textContent = '.aj-st{display:inline-block;font-style:normal;font-size:12px;font-weight:800;padding:2px 10px;border-radius:999px;border:1px solid;margin-right:4px}.aj-st.fait{--aj-st:#4ade80}.aj-st.encours{--aj-st:#facc15}.aj-st.afaire{--aj-st:#60a5fa}.aj-st{color:var(--aj-st);background:color-mix(in srgb,var(--aj-st) 13%,transparent);border-color:color-mix(in srgb,var(--aj-st) 45%,transparent)}.aj-serie{display:flex;align-items:center;gap:12px;margin:0 0 12px;padding:12px 14px;border-radius:14px;background:#0770F91a;border:1px solid #0770F955}.aj-serie b{display:block;font-size:19px}.aj-serie small{display:block;color:#9fb0c2;font-size:12.5px;margin-top:2px}.aj-flamme{font-size:30px;line-height:1}.aj-serie.zero .aj-flamme{filter:grayscale(1);opacity:.55}.aj-serie.fait .aj-flamme{animation:ajFlamme 1.6s ease-in-out infinite}@keyframes ajFlamme{50%{transform:scale(1.12) rotate(-3deg)}}@media (prefers-reduced-motion:reduce){.aj-serie.fait .aj-flamme{animation:none}}.aj-action[data-aj]{border-left:4px solid var(--aj-accent,var(--line));background:linear-gradient(90deg,color-mix(in srgb,var(--aj-accent,var(--acc2)) 9%,var(--card)),var(--card) 75%)}.aj-action[data-aj=logbook]{--aj-accent:#0770F9}.aj-action[data-aj=repas]{--aj-accent:#2dd4bf}.aj-action[data-aj=tracking]{--aj-accent:#a78bfa}.aj-action[data-aj=messages]{--aj-accent:#5aa2ff}.aj-action[data-aj=organisation]{--aj-accent:#94a3b8}.aj-action[data-aj=photos]{--aj-accent:#f472b6}.aj-action[data-aj=plan]{--aj-accent:#fbbf24}.aj-action[data-aj=physio]{--aj-accent:#f87171}.aj-action[data-aj=protocole]{--aj-accent:#84cc16}.aj-action[data-aj=sante]{--aj-accent:#22c55e}.aj-action[data-aj=outils]{--aj-accent:#f97316}.aj-action[data-aj=roadmap]{--aj-accent:#38bdf8}.aj-action[data-aj=bilan]{--aj-accent:#e879f9}.aj-action[data-aj=evolution]{--aj-accent:#facc15}.aj-action[data-aj=medias]{--aj-accent:#06b6d4}.aj-action[data-aj=communaute],.aj-action[data-aj=espace]{--aj-accent:#4cc38a}.aj-action[data-aj]>span:first-child{background:color-mix(in srgb,var(--aj-accent,var(--acc2)) 18%,var(--card))}.aj-action[data-aj]>span:last-child{color:var(--aj-accent,var(--acc2))}.aj-infos{margin:0 0 14px}.aj-savoir{border-left:4px solid #a78bfa}.aj-savoir>summary{cursor:pointer;color:var(--txt);line-height:1.55}.aj-savoir>summary small{display:block;color:var(--mut);margin-top:3px}';
   document.head.appendChild(stAj);
   var libelles = {
     logbook: 'Ouvrir mon Logbook', photos: 'Voir mes photos', plan: 'Consulter mon plan alimentaire',
     repas: 'Renseigner mes repas', tracking: 'Renseigner mon Tracking', physio: 'Renseigner ma Physio', protocole: 'Voir mon Protocole', sante: 'Voir ma Santé', outils: 'Ouvrir mes Outils', roadmap: 'Voir ma Roadmap',
-    bilan: 'Ouvrir mon bilan', messages: 'Lire mes messages', medias: 'Voir mes corrections',
+    bilan: 'Ouvrir mon bilan', espace: 'Ouvrir mon espace', medias: 'Voir mes corrections',
     evolution: 'Voir mon évolution', organisation: 'Gérer mon organisation', communaute: 'Ouvrir ma communauté'
   };
 
   function boutonsOnglets() {
     return Array.from(document.querySelectorAll('#tabs button:not([hidden])')).filter(function (b) {
-      return b.dataset.t !== 'aujourdhui' && b.dataset.t !== 'chimie' && b.dataset.t !== 'progression';
+      return !['aujourdhui','chimie','progression','messages','organisation','communaute'].includes(b.dataset.t);
     });
   }
 
@@ -90,16 +90,18 @@
 
   function bulleAccueil() {
     var st = window.NK_ST || {}, n = Object.keys(st).filter(function (k) { return st[k] === 'afaire' || st[k] === 'encours'; }).length;
+    n += window.nkInfosNonLues ? window.nkInfosNonLues() : 0;
     var b = document.querySelector('#tabs [data-t="aujourdhui"]'); if (!b) return;
     var e = b.querySelector('.bulle');
     if (!n) { if (e) e.remove(); return; }
     if (!e) {
       e = document.createElement('span'); e.className = 'bulle';
-      e.style.cssText = 'position:absolute;top:4px;right:4px;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:#e5484d;color:#fff;font:700 11px/18px sans-serif;text-align:center;box-sizing:border-box';
+      e.style.cssText = 'position:absolute;top:4px;right:4px;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:#1d4ed8;color:#fff;font:700 11px/18px sans-serif;text-align:center;box-sizing:border-box';
       b.style.position = 'relative'; b.appendChild(e);
     }
     e.textContent = String(n);
   }
+  window.addEventListener('nk-infos-accueil', bulleAccueil);
   window.addEventListener('nk-valid', function (ev) {
     var d = ev.detail || {};
     if (d.j !== new Date().getDay() || !window.NK_ST || !(d.id in window.NK_ST)) return;
@@ -149,7 +151,7 @@
       }
     } catch (e) {}
     v.innerHTML = '<header class="aj-entete"><h1>' + esc(date) + (sem ? ' · S' + sem : '') +
-      '</h1></header><div id="aj-serie"></div><nav id="aj-actions" aria-label="Accès aux rubriques">' +
+      '</h1></header><div id="aj-serie"></div><div id="aj-infos"></div><nav id="aj-actions" aria-label="Accès aux rubriques">' +
       titres.map(function (o) {
         return '<button type="button" class="aj-action" data-aj="' + esc(o.id) + '"><span aria-hidden="true">' +
           esc(o.icone) + '</span><span><strong>' + esc(libelles[o.id] || o.nom) +
@@ -191,40 +193,40 @@
     function statut(id) {
       if (id === 'logbook' && suivi.seance) return { t:'En cours', c:'encours' };
       if (id === 'logbook' && typeof suivi.restantes === 'number' && suivi.total) {
-        return suivi.restantes === 0 ? { t:'Fait', c:'fait' } : { t:'À faire', c:'afaire' };
+        return suivi.restantes === 0 ? { t:'Terminé', c:'fait' } : { t:'À faire', c:'afaire' };
       }
       if (id === 'repas') {
         var e = etatRepas(donnees('repas'), jour, sem);
-        return e ? (e.valide ? { t:'Fait', c:'fait' } : { t:'À faire', c:'afaire' }) : null;
+        return e ? (e.valide ? { t:'Terminé', c:'fait' } : { t:'À faire', c:'afaire' }) : null;
       }
       if (id === 'tracking') {
         var dt = donnees('tracking'), valide = Array.isArray(dt?.validations);
         if (valide && !dt.pause && semaine(dt.sem) === sem) {
           var jt = indiceJour(dt.jours, jour);
-          if (jt >= 0 && dt.validations[jt]) return { t:'Fait', c:'fait' };
+          if (jt >= 0 && dt.validations[jt]) return { t:'Terminé', c:'fait' };
         }
         var t = etatTracking(dt, jour, sem);
         if (!t || !t.champs || !t.champs.length) return valide ? { t:'À faire', c:'afaire' } : null;
-        if (!valide) return t.nombre === 0 ? { t:'Fait', c:'fait' } : t.nombre < t.champs.length ? { t:'En cours', c:'encours' } : { t:'À faire', c:'afaire' };
+        if (!valide) return t.nombre === 0 ? { t:'Terminé', c:'fait' } : t.nombre < t.champs.length ? { t:'En cours', c:'encours' } : { t:'À faire', c:'afaire' };
         return t.nombre < t.champs.length ? { t:'En cours', c:'encours' } : { t:'À faire', c:'afaire' };
       }
       if (id === 'physio') {
         var dp = donnees('physio');
         if (!dp || dp.absent || dp.pause || !Array.isArray(dp.validations) || semaine(dp.sem) !== sem) return null;
         var jp = indiceJour(dp.jours, jour);
-        return jp < 0 ? null : dp.validations[jp] ? { t:'Fait', c:'fait' } : { t:'À faire', c:'afaire' };
+        return jp < 0 ? null : dp.validations[jp] ? { t:'Terminé', c:'fait' } : { t:'À faire', c:'afaire' };
       }
       if (id === 'bilan') {
         var b = donnees('bilan');
         if (!b || semaine(b.semaine) !== sem) return null;
-        if (b.valide === true) return { t:'Fait', c:'fait' };
+        if (b.valide === true) return { t:'Terminé', c:'fait' };
         var br = b.reponses && b.reponses.some(function (r) { return String(r ?? '').trim(); });
         if (br) return { t:'En cours', c:'encours' };
         return jour.nom === 'samedi' ? { t:'À faire', c:'afaire' } : null;
       }
       if (id === 'photos' && JALONS.includes(sem)) {
         var j = etatJalon(null, donnees('photo_liste'), sem);
-        return j.poses > 0 ? { t:'À faire', c:'afaire' } : j.poses === 0 ? { t:'Fait', c:'fait' } : null;
+        return j.poses > 0 ? { t:'À faire', c:'afaire' } : j.poses === 0 ? { t:'Terminé', c:'fait' } : null;
       }
       return null;
     }
