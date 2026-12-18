@@ -153,27 +153,41 @@ body:has(.signature-client) main{flex:1;padding-bottom:20px}
 /* Récapitulatif de bilan au format Story. */
 .nk-bilan-story{box-sizing:border-box;width:min(100% - 24px,520px);max-width:none;max-height:calc(100dvh - 20px);padding:16px;border:1px solid #375072;border-radius:20px;background:#0e1725;color:#f2f5fc;text-align:center;overflow:auto;overscroll-behavior:contain}
 .nk-bilan-story::backdrop{background:#04070deb}
-.nk-bilan-story header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px;text-align:left}
-.nk-bilan-story h2{margin:0;color:#f2f5fc}
+.nk-bilan-story header{position:static;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 0 12px;margin-bottom:12px;background:#0e1725;border-bottom:1px solid #223653;text-align:left;filter:none;backdrop-filter:none}
+.nk-bilan-story h2{margin:0;color:#f2f5fc;font-size:clamp(17px,4.7vw,22px);line-height:1.2}
 .nk-bilan-story header button{min-width:auto}
 .nk-bilan-story [hidden]{display:none}
 .nk-bilan-story-attente{padding:14px 6px}
 .nk-bilan-story-attente [data-status]{font-weight:750}
-.nk-bilan-story-resultat img{display:block;width:auto;height:75dvh;max-width:100%;margin-inline:auto;object-fit:contain;animation:nk-story-apparait .32s ease-out both}
+.nk-bilan-story-resultat img{display:block;width:auto;height:75dvh;max-width:100%;margin-inline:auto;object-fit:contain}
 .nk-bilan-story-actions{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:12px}
 .nk-bilan-story-actions :is(a,button){min-height:44px}
 .nk-bilan-story-actions a{display:inline-grid;place-items:center;text-decoration:none}
 .nk-bilan-story-resultat .notes{margin-block:10px 0}
 .nk-bilan-rappel p{margin-block:6px 10px}
-.nk-bilan-eruption{position:relative;display:grid;place-items:center;height:145px;isolation:isolate}
-.nk-bilan-eruption span{width:80px;height:68px;background:linear-gradient(180deg,#ffbd89,#6a4bea 58%,#1d284a);clip-path:polygon(0 100%,37% 27%,46% 34%,53% 0,65% 34%,100% 100%)}
-.nk-bilan-eruption i{position:absolute;width:58px;height:33px;left:calc(50% - 29px);top:55px;border:2px solid #ffbb8880;border-radius:50%;opacity:0}
-.nk-bilan-story-attente.attente .nk-bilan-eruption span{animation:nk-story-secousse .64s ease-out,nk-story-braise 1s .64s alternate infinite}
-.nk-bilan-story-attente.attente .nk-bilan-eruption i{animation:nk-story-onde 1.65s ease-out infinite}
-.nk-bilan-eruption i:nth-child(2){animation-delay:.26s!important}
-.nk-bilan-eruption i:nth-child(3){animation-delay:.53s!important}
-@keyframes nk-story-secousse{0%,100%{transform:none}18%{transform:translate(-5px,2px)}35%{transform:translate(5px,-2px)}58%{transform:translate(-3px,1px)}}
-@keyframes nk-story-braise{from{filter:brightness(.91)}to{filter:brightness(1.19)}}
-@keyframes nk-story-onde{0%{opacity:.63;transform:scale(.5)}95%,100%{opacity:0;transform:translateY(-28px) scale(2.7)}}
-@keyframes nk-story-apparait{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:none}}
+.nk-bilan-scene{position:relative;display:grid;place-items:center;min-height:184px;isolation:isolate}
+.nk-bilan-scene svg{width:min(230px,100%);height:184px;overflow:visible}
+.nk-bilan-onde{position:absolute;inset:auto;width:38px;height:38px;border:2px solid #7db8ff;border-radius:50%;opacity:0}
+.nk-bilan-coffre,.nk-bilan-but,.nk-bilan-stylo,.nk-bilan-coche{opacity:0}
+.nk-bilan-coffre,.nk-bilan-but,.nk-bilan-porte,.nk-bilan-stylo{transform-box:fill-box}
+.nk-bilan-porte{transform-origin:right center}
+.nk-bilan-story-attente[data-phase="ecriture"] .nk-bilan-encre{stroke-dasharray:100;--encre:100;animation:nk-bilan-encre 1.15s ease-out both}
+.nk-bilan-story-attente[data-phase="ecriture"] .nk-bilan-stylo{opacity:1;animation:nk-bilan-stylo 1.2s ease-out both}
+.nk-bilan-story-attente[data-phase="validation"].nk-bilan-scene{animation:nk-bilan-secousse 1s ease-out}
+.nk-bilan-story-attente[data-phase="validation"] .nk-bilan-onde{animation:nk-bilan-onde 1.25s ease-out both}
+.nk-bilan-story-attente[data-phase="validation"] .nk-bilan-case{fill:#2178e6;stroke:#9bcbff}
+.nk-bilan-story-attente[data-phase="validation"] .nk-bilan-coche{opacity:1;stroke-dasharray:20;--encre:20;animation:nk-bilan-encre .32s .1s ease-out both}
+.nk-bilan-story-attente:is([data-phase="coffre"],[data-phase="ouverture"]) .nk-bilan-feuille{opacity:0}
+.nk-bilan-story-attente:is([data-phase="coffre"],[data-phase="ouverture"]) .nk-bilan-coffre{opacity:1}
+.nk-bilan-story-attente[data-phase="coffre"] .nk-bilan-coffre{animation:nk-bilan-secousse .85s ease-out}
+.nk-bilan-story-attente[data-phase="ouverture"] .nk-bilan-porte{animation:nk-bilan-porte .56s ease-in-out both}
+.nk-bilan-story-attente[data-phase="ouverture"] .nk-bilan-but{opacity:1;animation:nk-bilan-feuille .54s .17s ease-out both}
+.nk-bilan-story-reveler .nk-bilan-story-resultat img{animation:nk-bilan-reveler .66s cubic-bezier(.16,.8,.36,1) both}
+@keyframes nk-bilan-encre{from{stroke-dashoffset:var(--encre)}to{stroke-dashoffset:0}}
+@keyframes nk-bilan-stylo{0%{transform:translate(-80px,-26px)}50%{transform:translate(-19px,-9px)}65%{transform:translate(-77px,0)}100%{transform:translate(-38px,13px)}}
+@keyframes nk-bilan-secousse{0%,100%{transform:none}8%{transform:translate(-14px,4px)}16%{transform:translate(12px,-4px)}26%{transform:translate(-10px,3px)}38%{transform:translate(8px,-2px)}52%{transform:translate(-5px,1px)}70%{transform:translate(3px,0)}}
+@keyframes nk-bilan-onde{0%{opacity:.9;transform:scale(.3)}100%{opacity:0;transform:scale(6)}}
+@keyframes nk-bilan-porte{to{transform:perspective(230px) rotateY(-100deg);opacity:.45}}
+@keyframes nk-bilan-feuille{from{opacity:0;transform:scale(.74)}to{opacity:1;transform:translateY(-28px) scale(1.34)}}
+@keyframes nk-bilan-reveler{from{opacity:.35;transform:translateY(25px) scale(.5)}to{opacity:1;transform:none}}
 @media(prefers-reduced-motion:reduce){.nk-bilan-story *{animation:none!important}}

@@ -1095,17 +1095,8 @@
   }
 
   function ouvrirStoryBilan(b, celebration) {
-    var compte = TOKEN, cache = S.cache, seances = cache?.seances;
-    var etat = numSem(cache?.semaine) === Number(b.semaine) && Array.isArray(seances)
-      && seances.every(function (s) { return numSem(cache.donnees?.[s.i]?.semaine) === Number(b.semaine); })
-      ? { seances: seances.map(function (s) {
-        var exos = cache.donnees[s.i].exos || [];
-        var series = exos.flatMap(function (ex) { return ex.series || []; });
-        return { titre: s.titre || 'Séance ' + (+s.i + 1), faite: series.length > 0 && series.every(fait),
-          exercices: exos.filter(function (ex) { return ex.series?.some(fait); }).map(function (ex) { return ex.nom; }).filter(Boolean) };
-      }) }
-      : null;
-    return window.NK_BILAN_STORY?.ouvrir(b, { api: api, etat: etat, scope: bilanLocal.cle,
+    var compte = TOKEN;
+    return window.NK_BILAN_STORY?.ouvrir(b, { api: api, logbook: S.cache, scope: bilanLocal.cle,
       actif: function () { return compte === TOKEN; } }, celebration);
   }
   window.addEventListener('nk-bilan-story', function () {

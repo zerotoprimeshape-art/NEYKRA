@@ -20,7 +20,7 @@
   const kilos = n => n == null ? '—' : fmtPoids.format(n) + ' kg';
   const signe = n => (n > 0 ? '+' : '') + fmt.format(n).replace('-', '−');
   const compteDemo = 'zerotoprimeshape';
-  const cleDemo = 'nk_story_demo_vue:' + compteDemo;
+  const cleDemo = 'nk_story_demo_vue_v2:' + compteDemo;
   let dialogue, logoPromise;
   const memoire = new Map();
 
@@ -54,25 +54,36 @@
     const dates = [-1, 0, 1].map(ecart => new Date(Date.UTC(an + ecart, +fr[2] - 1, +fr[1])));
     return dates.sort((a,b) => Math.abs(a - Date.now()) - Math.abs(b - Date.now())).find(d => d.getUTCDay() === i) || dates[0];
   }
-  function entrainement(etat, evolution, semaine) {
-    const histo = Array.isArray(evolution?.seances) ? evolution.seances : [];
-    const liste = etat?.seances || [];
-    const vol = n => {
-      const totaux = histo.map(s => brutNum(s.tot?.find(t => sem(t[0]) === n)?.[1])).filter(v => v != null);
-      return totaux.length ? totaux.reduce((a,b) => a+b, 0) : null;
-    };
-    return { prevues: etat ? liste.length : null, seances: liste.filter(s => s.faite),
-      tonnage: vol(semaine), tonnageAvant: vol(semaine - 1) };
+  function seancesDeLaSemaine(logbook, semaine) {
+    if (sem(logbook?.semaine) !== semaine || !Array.isArray(logbook.seances) ||
+        !logbook.seances.every(s => sem(logbook.donnees?.[s.i]?.semaine) === semaine &&
+          Array.isArray(logbook.donnees[s.i].exos))) return null;
+    const terminee = serie => serie.reps != null;
+    const seances = logbook.seances.filter(s => {
+      const series = logbook.donnees[s.i].exos.flatMap(ex => ex.series || []);
+      return series.length > 0 && series.every(terminee);
+    }).map(s => ({
+      titre: s.titre || 'Séance ' + (+s.i + 1),
+      exercices: logbook.donnees[s.i].exos.filter(ex => ex.series?.some(terminee)).map(ex => ex.nom).filter(Boolean)
+    }));
+    return { prevues: logbook.seances.length, seances };
   }
-  async function donnees(api, semaine, etat) {
-    const [roadmap, suivi, evolution] = await Promise.all([
+  function tonnage(evolution, semaine) {
+    const totaux = (evolution?.seances || []).map(s => brutNum(s.tot?.find(t => sem(t[0]) === semaine)?.[1]))
+      .filter(v => v != null);
+    return totaux.length ? totaux.reduce((a,b) => a+b, 0) : null;
+  }
+  async function donnees(api, semaine, cacheLogbook) {
+    const [roadmap, suivi, evolution, logbook] = await Promise.all([
       api({ a:'roadmap' }, 18000), api({ a:'tracking' }, 18000), api({ a:'evolution' }, 18000),
-      window.NK_SUCCES?.charger(true)
+      api({ a:'tout' }, 18000).catch(() => null), window.NK_SUCCES?.charger(true)
     ]);
     const mesures = roadmap.semaines?.find(w => sem(w.s) === semaine)?.mesures;
     const poidsSemaine = n => {
-      const p = brutNum(roadmap.poids?.find(w => sem(w.s) === n)?.p);
-      return p > 0 ? p : null;
+      const cellule = roadmap.semaines?.find(w => sem(w.s) === n)?.ch?.find(c => /^poids(?: moyen)?$/i.test(c[0]));
+      const serie = brutNum(roadmap.poids?.find(w => sem(w.s) === n)?.p);
+      const ligne = brutNum(String(cellule?.[1] ?? '').replace(/\s*kg\s*$/i, ''));
+      return serie > 0 ? serie : ligne > 0 ? ligne : null;
     };
     const suiviSemaine = sem(suivi.sem) === semaine ? suivi : null;
     const colonne = suiviSemaine?.champs?.findIndex(c => c.c === 'I') ?? -1;
@@ -84,7 +95,8 @@
     return { semaine, pesees, poids: moyenne(pesees.map(p => p.poids).filter(p => p != null)) ?? poidsSemaine(semaine),
       poidsAvant: poidsSemaine(semaine - 1), joursNutrition: Math.max(0, Math.min(7, Number(mesures?.jours) || 0)),
       nutrition: macros.map((_, i) => brutNum(mesures?.nut?.[i]?.[0])),
-      profil: window.NK_SUCCES?.profilScore(), ...entrainement(etat, evolution, semaine) };
+      profil: window.NK_SUCCES?.profilScore(), tonnage: tonnage(evolution,semaine), tonnageAvant: tonnage(evolution,semaine-1),
+      ...(seancesDeLaSemaine(logbook, semaine) ?? seancesDeLaSemaine(cacheLogbook, semaine) ?? { prevues:null, seances:[] }) };
   }
 
   function dessin(d, marque) {
@@ -207,16 +219,51 @@
     return new Promise((resolve,reject) => canvas.toBlob(b => b ? resolve(b) : reject(new Error('PNG')), 'image/png'));
   }
 
+  const sceneBilan = `<div class="nk-bilan-scene" aria-hidden="true">
+    <i class="nk-bilan-onde"></i>
+    <svg viewBox="0 0 280 210" focusable="false">
+      <g class="nk-bilan-feuille">
+        <path d="M75 26h87l24 24v133a10 10 0 0 1-10 10H75a10 10 0 0 1-10-10V36a10 10 0 0 1 10-10Z" fill="#132744" stroke="#84b4f7" stroke-width="2"/>
+        <path d="M162 26v24h24" fill="#233e64" stroke="#84b4f7" stroke-width="2"/>
+        <path d="M88 66h35" stroke="#c6e1ff" stroke-width="5" stroke-linecap="round"/>
+        <path class="nk-bilan-encre" d="M88 91h70m-70 18h61m-61 18h48" pathLength="100" fill="none" stroke="#82baff" stroke-width="3" stroke-linecap="round"/>
+        <rect class="nk-bilan-case" x="88" y="146" width="23" height="23" rx="5" fill="#15243d" stroke="#8ebfff" stroke-width="2"/>
+        <path class="nk-bilan-coche" d="m93 157 5 5 9-10" pathLength="20" fill="none" stroke="#eff7ff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+        <g class="nk-bilan-stylo"><path d="m209 91 8 8-29 29-11 3 3-11Z" fill="#a5ceff"/><path d="m177 131 3-11 8 8Z" fill="#3b8cff"/><path d="m209 91 5-5a3 3 0 0 1 4 0l4 4a3 3 0 0 1 0 4l-5 5Z" fill="#407ccd"/></g>
+      </g>
+      <g class="nk-bilan-coffre">
+        <rect x="61" y="37" width="158" height="143" rx="18" fill="#1e375c" stroke="#85b8fb" stroke-width="2"/>
+        <rect x="73" y="49" width="134" height="119" rx="12" fill="#080f21" stroke="#365d8e" stroke-width="2"/>
+        <g class="nk-bilan-but">
+          <rect x="111" y="67" width="64" height="84" rx="6" fill="#e1eeff" stroke="#83b9ff" stroke-width="2"/>
+          <path d="M123 85h38m-38 11h29m-29 11h34" stroke="#3b6ea9" stroke-width="3" stroke-linecap="round"/>
+          <path d="m124 126 7 6 13-13" fill="none" stroke="#2674dc" stroke-width="4" stroke-linecap="round"/>
+        </g>
+        <g class="nk-bilan-porte">
+          <rect x="73" y="49" width="134" height="119" rx="12" fill="#142b4d" stroke="#5b87bf" stroke-width="2"/>
+          <rect x="83" y="59" width="114" height="99" rx="8" fill="#183252" stroke="#325781"/>
+          <circle cx="142" cy="109" r="26" fill="#102038" stroke="#81b5ff" stroke-width="3"/>
+          <path d="M142 92v34m-17-17h34m-29-12 24 24m0-24-24 24" stroke="#a9cefb" stroke-width="3" stroke-linecap="round"/>
+          <circle cx="142" cy="109" r="7" fill="#6ba6f6" stroke="#c1dcfd" stroke-width="2"/>
+          <path d="M184 84h17m-17 49h17" stroke="#a9cefb" stroke-width="4" stroke-linecap="round"/>
+        </g>
+      </g>
+    </svg>
+  </div>`;
+  const attendre = ms => new Promise(resolve => setTimeout(resolve,ms));
+
   async function ouvrir(b, contexte, celebration) {
     if (!b?.valide || !contexte?.scope || dialogue?.open || !contexte.actif()) return;
-    const k=cle(contexte.scope,b.semaine);
+    const semaine = sem(b.semaine);
+    if (!semaine) return;
+    const k=cle(contexte.scope,semaine);
     const d=document.createElement('dialog');
     dialogue=d;
     d.className='nk-bilan-story';
     d.setAttribute('aria-labelledby','nk-bilan-story-titre');
     d.innerHTML='<header><h2 id="nk-bilan-story-titre"></h2><button class="s" type="button" data-fermer>Fermer</button></header>'+
-      '<div class="nk-bilan-story-attente" role="status"><div class="nk-bilan-eruption" aria-hidden="true"><i></i><i></i><i></i><span></span></div>'+
-      '<p data-status></p><p class="notes">Si tu as envie de partager tes progrès en Story, je serai ravi de les voir. Tu peux me taguer <strong>@neykra_coaching</strong>.</p></div>'+
+      '<div class="nk-bilan-story-attente">'+sceneBilan+
+      '<p data-status role="status"></p><p class="notes">Envie de partager tes progrès en Story ? Je serai ravi de les voir. Tu peux me taguer <strong>@neykra_coaching</strong>.</p></div>'+
       '<div class="nk-bilan-story-resultat" hidden><img alt="Récapitulatif de ta semaine NEYKRA">'+
       '<div class="nk-bilan-story-actions"><button class="p" type="button" data-share>Partager</button>'+
       '<a class="s" data-save>Télécharger l’image</a><button class="s" type="button" data-poste>J’ai partagé ma Story</button></div>'+
@@ -244,26 +291,50 @@
       enCours=true;
       get('[data-retry]').hidden=true;
       titre.textContent=celebration ? 'Bravo, ton bilan est terminé !' : 'Ton récapitulatif de la semaine';
-      attente.classList.add('attente');
       statut.textContent='On prépare le récapitulatif de ta semaine…';
-      if (celebration && !reduire.matches) { window.NK_SON?.jouerSiActif('bilanImpact'); navigator.vibrate?.([45,80,30,80,45]); }
+      const animer=celebration && !reduire.matches;
+      const actif=() => d.open && contexte.actif();
+      const phase=nom => { attente.dataset.phase=nom; };
+      async function preparerImage() {
+        const [stats, marque]=await Promise.all([demo || lire(k)?.stats || donnees(contexte.api,semaine,contexte.logbook),logo()]);
+        if (actif() && !demo) retenir(k, { ...lire(k), stats });
+        return dessin(stats,marque);
+      }
       try {
-        const pauseDemo = demo && !reduire.matches ? new Promise(resolve => setTimeout(resolve, 1600)) : null;
-        const [stats, marque]=await Promise.all([demo || lire(k)?.stats || donnees(contexte.api,b.semaine,contexte.etat),logo(),pauseDemo]);
-        if (!contexte.actif()) { d.close(); return; }
-        if (!demo) retenir(k, { ...lire(k), stats });
-        if (!d.open) return;
-        const png=await dessin(stats,marque);
-        if (!d.open || !contexte.actif()) return;
+        phase(animer ? 'ecriture' : 'coffre');
+        const imageEnCours=preparerImage().then(png=>({png}), error=>({error}));
+        if (animer) {
+          await attendre(1250);
+          if (!actif()) return;
+          phase('validation');
+          window.NK_SON?.jouerSiActif('carnet');
+          navigator.vibrate?.([45,80,30,80,45]);
+          await attendre(1650);
+          if (!actif()) return;
+          phase('coffre');
+          window.NK_SON?.jouerSiActif('bilanImpact');
+          await attendre(1200);
+          if (!actif()) return;
+        }
+        const {png,error}=await imageEnCours;
+        if (error) throw error;
+        if (!actif()) return;
         url=URL.createObjectURL(png);
         const image=get('img');
         image.src=url;
         await image.decode();
-        if (!d.open) return;
-        titre.textContent='Ta semaine '+b.semaine+' en un coup d’œil';
+        if (!actif()) return;
+        if (animer) {
+          phase('ouverture');
+          window.NK_SON?.jouerSiActif('bilanOk');
+          await attendre(700);
+          if (!actif()) return;
+          d.classList.add('nk-bilan-story-reveler');
+        }
+        titre.textContent='Ta semaine '+semaine+' en un coup d’œil';
         attente.hidden=true;
         get('.nk-bilan-story-resultat').hidden=false;
-        if (celebration) window.NK_SON?.jouerSiActif('bilanOk');
+        if (celebration && !animer) window.NK_SON?.jouerSiActif('bilanOk');
         if (demo) return;
         const nom='NEYKRA-semaine-'+b.semaine+'.png';
         const fichier=new File([png],nom,{type:'image/png'});
@@ -287,11 +358,14 @@
           window.dispatchEvent(new Event('nk-bilan-story'));
         };
       } catch (e) {
-        if (!d.open) return;
+        if (!actif()) return;
+        if (url) { URL.revokeObjectURL(url); url=null; }
+        phase('erreur');
         statut.textContent=demo ? 'L’aperçu n’a pas pu être préparé.' : 'Ton bilan est reçu. Le récapitulatif n’a pas pu être préparé.';
         get('[data-retry]').hidden=false;
       } finally {
-        attente.classList.remove('attente'); enCours=false;
+        enCours=false;
+        if (d.open && !contexte.actif()) d.close();
       }
     }
     get('[data-retry]').onclick=generer;
