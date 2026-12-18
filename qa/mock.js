@@ -35,7 +35,7 @@ function handle(q){
  case 'repas':out=d.repas;break;
  case 'bilan':out=d.bilan;break;
  case 'ecrire':for(const c of q.cells||[]){const e=d.training.donnees[q.s]?.exos.find(x=>x.e===c.e);if(!e)continue;if(c.c==='rem')e.remarque=c.v;else if(e.series[c.n])e.series[c.n][c.c]=c.v===''?null:c.v;}break;
- case 'tracking_ecrire':{let i=d.tracking.champs.findIndex(x=>x.c===q.c);if(i>=0)d.tracking.v[q.j][i]=q.v;out={v:d.tracking.v[q.j],a:d.tracking.a[q.j],kc:[0,0]};break;}
+ case 'tracking_ecrire':{let i=d.tracking.champs.findIndex(x=>x.c===q.c);if(i>=0){let ch=d.tracking.champs[i],v=q.v;if(ch.y==='num'&&v!=='')v=Number(v);if(ch.y==='time'&&typeof v==='string'&&v.includes(':')){let [h,m]=v.split(':').map(Number);v=(h*60+m)/1440;}d.tracking.v[q.j][i]=v;}out={jour:{v:d.tracking.v[q.j],a:d.tracking.a[q.j],kc:[0,0]}};break;}
  case 'suivi_validation':d.tracking.validations[q.j]=!!q.valide;out={valide:!!q.valide};break;
  case 'repas_validation':d.repas.validations[q.j]=!!q.valide;out={valide:!!q.valide};break;
  case 'repas_ecrire':{let s=d.repas.jours[q.j]?.sections[q.m];if(s){s.items=[{n:q.n,a:q.aliment||q.aNom||'Aliment test',q:q.q||100}];s.libre=1;}out={jour:d.repas.jours[q.j]};break;}
