@@ -18,6 +18,7 @@ const iso=d=>[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.ge
 const jours=names.map((nom,i)=>{let d=new Date(start);d.setDate(start.getDate()+i);return {nom,date:iso(d)}}), j=date.getDay();
 function data(nom){return {pseudo:nom,training:{semaine:8,seances:[{i:0,titre:'Séance test '+nom,nbExo:2}],donnees:{0:{semaine:8,titre:'Séance test '+nom,exos:[{e:0,nom:'Élévations latérales',muscle:'Deltoïde',series:[{n:1,reps:null,kg:null,cible:'10-15',repos:'150s',rir:'2'},{n:2,reps:null,kg:null,cible:'10-15',repos:'150s',rir:'2'}]},{e:1,nom:'Tirage horizontal',muscle:'Dos',series:[{n:1,reps:null,kg:null,cible:'10-15',repos:'120s',rir:'2'}]}]}}},tracking:{sem:8,jours,validations:names.map(()=>false),champs:[{c:'I',t:'Poids',g:'MESURES',y:'num',obligatoire:true},{c:'P',t:'Pas',g:'ACTIVITÉ',y:'num',obligatoire:true}],v:names.map(()=>['','']),a:names.map(()=>['','']),kc:names.map(()=>[0,0]),cibles:{}},repas:{semaine:8,validations:names.map(()=>false),jours:jours.map(d=>({...d,sections:[{m:0,label:'Compléments',items:[],libre:-1},{m:1,label:'Petit-déjeuner',items:[],libre:0},{m:2,label:'Déjeuner',items:[],libre:0}],totaux:{},objectifs:{}}))},bilan:{semaine:8,valide:false,revision:1,questions:['Comment s’est passée ta semaine ?','Note de la semaine','Remarques','Nombre de séances'],reponses:['','','',''],notes:['⭐','⭐⭐','⭐⭐⭐','⭐⭐⭐⭐','⭐⭐⭐⭐⭐'],physique:{revision:1,champs:[{titre:'Tour de taille',valeur:''},{titre:'Mollet',valeur:''}],photos:'DISPONIBLES'}},photos:[]}}
 const accounts={[tokenA]:data('Alpha'),[tokenB]:data('Bravo')};
+if(parcoursFini){const d=accounts[tokenA];d.training.semaine=d.training.donnees[0].semaine=d.tracking.sem=d.repas.semaine=d.bilan.semaine=24;d.bilan.valide=true;}
 const clients=[{ref:'fake-alpha',nom:'Alpha Test'},{ref:'fake-bravo',nom:'Bravo Test'}];
 const coachBilans={ 'fake-alpha':[{semaine:8,statut:'a-faire',note:'',version:1,revision:1}], 'fake-bravo':[{semaine:8,statut:'en-cours',note:'',version:1,revision:1}]};
 let delay=100,offline=false, journal=[];
@@ -43,7 +44,7 @@ function handle(q){
  case 'succes':out={pseudo:d.pseudo,score:105,succes:[],besoinPseudo:false};break;
  case 'physio':out={absent:true};break;
  case 'roadmap':{const fin=parcoursFini&&q.k===tokenA;out={semaines:Array.from({length:24},(_,i)=>({s:i+1,st:fin||i<7?'TERMINÉ':i===7?'EN COURS':'À VENIR',ch:[['Phase',fin?(i<4?'PRIMING':i<16?'PERTE DE GRAS':'MAINTIEN'):'PRIMING']]})),cartes:[],strat:[],macros:{}};break;}
- case 'evolution':out={seances:[{i:0,nom:'Séance test '+d.pseudo,tot:[[7,400],[8,525]],exos:[]}]};break;
+ case 'evolution':out={seances:[{i:0,nom:'Séance test '+d.pseudo,tot:parcoursFini&&q.k===tokenA?Array.from({length:24},(_,i)=>[i+1,4000+i*125]):[[7,400],[8,525]],exos:[]}]};break;
  case 'historique':out={lignes:[]};break;
  case 'aliments':out={res:['Riz cuit (test)','Poulet (test)','Pomme (test)'].filter(n=>n.toLowerCase().includes(String(q.q||'').toLowerCase()))};break;
  case 'aliments_perso': {

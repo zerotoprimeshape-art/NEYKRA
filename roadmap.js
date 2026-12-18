@@ -145,7 +145,7 @@
     return { ph: ph, pos: cur - a + 1, tot: b - a + 1 };
   }
 
-  function dessiner(v, esc) {
+  function dessiner(v, esc, api, scope) {
     var d = R.data;
     if (!d) { v.innerHTML = '<h1>Roadmap</h1><div class="vide">Chargement…</div>'; return; }
     if (!d.ok) { v.innerHTML = '<h1>Roadmap</h1><div class="vide">Roadmap indisponible pour le moment.</div>'; return; }
@@ -165,7 +165,7 @@
       var jalons=[8,16,24].filter(function(j){return programme.some(function(w){return numero(w.s)===j;});});
       if(jalons.length) h+='<div style="display:flex;justify-content:space-between;gap:8px;margin-top:12px">'+jalons.map(function(j){var f=programme.some(function(w){return numero(w.s)===j&&/TERMIN/i.test(w.st);});return '<span>'+ (f?'✓ ':'')+'S'+j+'</span>';}).join('')+'</div>';
       if(terminees===programme.length) {
-        h+='<div class="rm-retro"><h2>Bravo pour ton parcours !</h2><p>'+terminees+' semaines renseignées et terminées.</p><details><summary>Revoir les étapes de mon programme</summary><ol>'+programme.map(function(w){return '<li>S'+numero(w.s)+' · '+esc(phaseDe(w)||'Semaine terminée')+'</li>';}).join('')+'</ol></details><button class="p" type="button" data-rm-final>Revoir mes photos et mes progrès</button></div>';
+        h+='<div class="rm-retro"><h2>Bravo pour ton parcours !</h2><p>'+terminees+' semaines renseignées et terminées.</p><details><summary>Revoir les étapes de mon programme</summary><ol>'+programme.map(function(w){return '<li>S'+numero(w.s)+' · '+esc(phaseDe(w)||'Semaine terminée')+'</li>';}).join('')+'</ol></details><button class="p" type="button" data-rm-story style="margin:12px 0">Revivre mon aventure</button><button type="button" data-rm-final>Revoir mes photos et mes progrès</button></div>';
       }
       h+='</section>';
     }
@@ -178,21 +178,22 @@
       if (!/^(?:poids|activit[ée]|nutrition)\b/i.test(c.t)) h += cartes(esc,c.t,c.champs || []);
     });
     v.innerHTML = h;
+    v.querySelector('[data-rm-story]')?.addEventListener('click',function(){if(R.scope===scope)window.NK_PARCOURS_STORY?.ouvrir({roadmap:d,api,isCurrent:()=>R.scope===scope&&v.isConnected&&v.dataset.tab==='roadmap'});});
     v.querySelector('[data-rm-final]')?.addEventListener('click',function(){window.NK_OUVRIR?.('photos');});
   }
 
   window.rendreRoadmap = function (v, api, esc, scope) {
-    if(R.scope!==scope){ R.scope=scope;R.data=null;if(scope)try{R.data=JSON.parse(localStorage.getItem(CLE+':'+scope)||'null');}catch(e){} }
+    if(R.scope!==scope){ window.NK_PARCOURS_STORY?.fermer(); R.scope=scope;R.data=null;if(scope)try{R.data=JSON.parse(localStorage.getItem(CLE+':'+scope)||'null');}catch(e){} }
     var lecture=++R.lecture;
-    dessiner(v,esc);
+    dessiner(v,esc,api,scope);
     api({a:'roadmap'}).then(function(j){
       if(lecture!==R.lecture||R.scope!==scope)return;
       R.data=j;
       if(scope)try{localStorage.setItem(CLE+':'+scope,JSON.stringify(j));}catch(e){}
-      if(v.isConnected&&v.dataset.tab==='roadmap')dessiner(v,esc);
+      if(v.isConnected&&v.dataset.tab==='roadmap')dessiner(v,esc,api,scope);
     }).catch(function(){
       if(lecture!==R.lecture||R.scope!==scope)return;
-      if(!R.data&&v.isConnected&&v.dataset.tab==='roadmap'){R.data={ok:false};dessiner(v,esc);}
+      if(!R.data&&v.isConnected&&v.dataset.tab==='roadmap'){R.data={ok:false};dessiner(v,esc,api,scope);}
     });
   };
 })();
