@@ -148,7 +148,7 @@
     if (!o && T.msg[x.id]) h += '<div class="lib" role="status">' + esc(T.msg[x.id].t) + '</div>';
     if (x.corr) h += '<button type="button" class="s" style="margin-top:8px;min-height:40px" data-scribe-pilote="' + esc(x.id) + '">Tester Scribe v3</button> ';
     if (x.corr) h += '<button type="button" class="s" style="margin-top:8px;min-height:40px" data-retranscrire="' + esc(x.id) + '"' +
-      (T.retranscrit || T.occupe[x.id] ? ' disabled' : '') + '>Refaire les sous-titres</button> ';
+      (T.retranscrit || T.occupe[x.id] ? ' disabled' : '') + '>Refaire les sous-titres · Scribe v3</button> ';
     h += '<button type="button" class="s" style="margin-top:8px;min-height:40px" data-video-corbeille="' + esc(x.id) + '"' +
       (T.occupe[x.id] ? ' disabled' : '') + '>Mettre à la corbeille</button>';
     return h + '</div>';
@@ -919,13 +919,13 @@
     try {
       afficher('Récupération de la correction…');
       var blob = await chargerBlobCoach(video.corr, '', function (p) { afficher('Récupération de la correction… ' + p + ' %'); });
-      var resultat = await window.NK_TRANSCRIRE_CORRECTION(blob, afficher);
+      var resultat = await window.NK_SCRIBE_PILOTE.transcrire(video, blob, api, afficher);
       if (!resultat.segments.length) throw Error('Aucun sous-titre fiable reconnu.');
       afficher('Enregistrement des nouveaux sous-titres…');
       await api({a:'coach_corr_fin',src:video.id,corr:video.corr,transcriptionSeule:true,transcription:resultat});
       message = resultat.partielle ? 'Sous-titres mis à jour. Certains passages restent incertains.' : 'Sous-titres mis à jour côté client.';
     } catch (e) {
-      message = 'Impossible de refaire les sous-titres. Réessaie dans un instant.';
+      message = window.NK_SCRIBE_PILOTE.erreur(e) || 'Sous-titres indisponibles. Vérifie l’historique ElevenLabs avant de relancer.';
       erreur = true;
     } finally {
       T.retranscrit = '';
@@ -943,10 +943,7 @@
     var memo = T.envoyes[src];
     if (!memo || memo.blob !== blob) {
       memo = T.envoyes[src] = { blob: blob, corr: null };
-      memo.transcription = Promise.resolve().then(function () {
-        return window.NK_TRANSCRIRE_CORRECTION(blob, etat || function () {});
-      }).then(function (r) { return r && r.segments && r.segments.length ? r : null; })
-        .catch(function () { return null; });
+
     }
     if (!memo.corr) {
       try {
@@ -959,6 +956,10 @@
           memo.corr = await window.neykraVideoCoach.transfererSimple(r.url, blob, type, prog);
         }
       } catch (e) { throw { etape: 'Transfert' }; }
+    }
+    if (!memo.transcription) {
+      memo.transcription = window.NK_SCRIBE_PILOTE.transcrire({id:src,corr:memo.corr}, blob, api, etat || function () {})
+        .then(function (r) { return r.segments.length ? r : null; }).catch(function () { return null; });
     }
     if (etat) etat('Vidéo transférée. Préparation des sous-titres…');
     var P = ptsPropres(src), transcription = await memo.transcription;

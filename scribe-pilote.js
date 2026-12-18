@@ -9,16 +9,16 @@
     SCRIBE_RESEAU: 'Le serveur n’a pas pu joindre ElevenLabs. Vérifie l’historique avant de relancer.',
     EXTRAIT: 'Choisis un début qui laisse au moins une seconde avant la fin de la vidéo.'
   };
-  function creerWav(piste, debut) {
-    var position = Math.round(debut * TAUX), longueur = Math.min(SECONDES * TAUX, piste.length - position);
-    if (longueur < TAUX) throw {err:'EXTRAIT'};
-    var buffer = new ArrayBuffer(44 + 2 * longueur), vue = new DataView(buffer);
+  function creerWav(piste, debut, secondes) {
+    var position = Math.round(debut * TAUX), longueur = Math.min((secondes || SECONDES) * TAUX, piste.length - position);
+    if (longueur <= 0 || (!secondes && longueur < TAUX)) throw {err:'EXTRAIT'};
+    var buffer = new ArrayBuffer(44 + 2 * Math.max(TAUX, longueur)), vue = new DataView(buffer);
     function texte(s, i) { for (var k = 0; k < s.length; k++) vue.setUint8(i+k, s.charCodeAt(k)); }
     texte('RIFF', 0); vue.setUint32(4, buffer.byteLength - 8, true);
     texte('WAVEfmt ', 8); vue.setUint32(16, 16, true); vue.setUint16(20, 1, true); vue.setUint16(22, 1, true);
     vue.setUint32(24, TAUX, true); vue.setUint32(28, TAUX * 2, true);
     vue.setUint16(32, 2, true); vue.setUint16(34, 16, true);
-    texte('data', 36); vue.setUint32(40, 2 * longueur, true);
+    texte('data', 36); vue.setUint32(40, buffer.byteLength - 44, true);
     var canaux = Array.from({length:piste.numberOfChannels}, function (_, k) { return piste.getChannelData(k); });
     for (var i = 0; i < longueur; i++) {
       var son = 0;
@@ -28,17 +28,36 @@
     }
     return new Blob([buffer], {type:'audio/wav'});
   }
-  async function extraire(blob, debut) {
+  async function decoder(blob) {
     var Audio = window.OfflineAudioContext || window.webkitOfflineAudioContext;
     if (!Audio) throw Error('Décodage audio indisponible.');
-    var contexte = new Audio(1, 1, TAUX), piste = await contexte.decodeAudioData(await blob.arrayBuffer());
-    var extrait = creerWav(piste, debut);
+    var contexte = new Audio(1, 1, TAUX);
+    return contexte.decodeAudioData(await blob.arrayBuffer());
+  }
+  function encoder(extrait) {
     return new Promise(function (ok, ko) {
       var lecteur = new FileReader();
       lecteur.onload = function () { ok(lecteur.result.split(',')[1]); };
       lecteur.onerror = ko;
       lecteur.readAsDataURL(extrait);
     });
+  }
+  async function transcrire(video, blob, api, progression) {
+    var secondes = 90, mots = [];
+    progression('Préparation de l’audio…');
+    var piste = await decoder(blob), duree = piste.length / TAUX;
+    var total = Math.ceil(duree / secondes);
+    for (var i = 0; i < total; i++) {
+      var debut = i * secondes;
+      progression('Sous-titres Scribe v3 · ' + (i + 1) + '/' + total);
+      var audio = await encoder(creerWav(piste, debut, secondes));
+      var r = await api({a:'coach_scribe_pilote',mode:'sous_titres',src:video.id,corr:video.corr,audio:audio});
+      if (!Array.isArray(r.mots)) throw Error('Le serveur ne fournit pas encore les sous-titres Scribe.');
+      r.mots.forEach(function (m) {
+        mots.push({ text:m.text, timestamp:m.timestamp.map(function (t) { return t + debut; }) });
+      });
+    }
+    return window.NK_SOUS_TITRES.grouper({chunks:mots}, duree);
   }
   function ouvrir(video, api, charger) {
     if (document.querySelector('[data-scribe-dialogue]')) return;
@@ -66,7 +85,7 @@
         await api({a:'coach_scribe_pilote',verifier:true});
         if (!blob) blob = await charger(video.corr, '', function (p) { etat.textContent = 'Récupération de la correction… ' + p + ' %'; });
         etat.textContent = 'Extraction de l’audio…';
-        var audio = await extraire(blob, debut);
+        var audio = await encoder(creerWav(await decoder(blob), debut));
         etat.textContent = 'Transcription avec Scribe v3…';
         var r = await api({a:'coach_scribe_pilote',src:video.id,corr:video.corr,audio:audio});
         etat.textContent = r.texte ? 'Résultat du test' : 'Aucune parole reconnue dans cet extrait.';
@@ -77,5 +96,5 @@
     document.body.appendChild(dlg);
     dlg.showModal();
   }
-  window.NK_SCRIBE_PILOTE = {ouvrir:ouvrir};
+  window.NK_SCRIBE_PILOTE = {ouvrir:ouvrir, transcrire:transcrire, erreur:function (x) { return erreurs[x && x.err]; }};
 })();

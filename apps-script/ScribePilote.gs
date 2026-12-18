@@ -1,19 +1,20 @@
-/** Essai explicite côté coach. L'extrait et la réponse ne sont pas enregistrés par NEYKRA. */
+/** Transcription de corrections côté coach. Les extraits audio ne sont pas stockés par NEYKRA. */
 function coachScribePilote_(client, req) {
   if (!client.coach) return {ok:false, err:'ACCES'};
   var cle = PropertiesService.getScriptProperties().getProperty('ELEVENLABS_API_KEY');
   if (!cle) return {ok:false, err:'SCRIBE_CONFIG'};
   if (req.verifier === true) return {ok:true};
   if (!idValide_(req.src) || !idValide_(req.corr)) return {ok:false, err:'REQUETE'};
+  var sousTitres = req.mode === 'sous_titres', maxSecondes = sousTitres ? 90 : 30;
   var src = mediaFichier_(req.src), corr = mediaFichier_(req.corr);
   var dossier = (src.parents || [])[0], sp = src.appProperties || {}, cp = corr.appProperties || {};
   if (src.trashed || corr.trashed || !mediaDossiers_()[dossier] || (corr.parents || [])[0] !== dossier ||
-      cp.role !== 'correction' || cp.src !== src.id || sp.corr !== corr.id) return {ok:false, err:'REQUETE'};
+      cp.role !== 'correction' || cp.src !== src.id || (!sousTitres && sp.corr !== corr.id)) return {ok:false, err:'REQUETE'};
   var code = req.audio;
-  if (typeof code !== 'string' || code.length > 1280060 || !/^[A-Za-z0-9+/]+={0,2}$/.test(code)) return {ok:false, err:'AUDIO'};
+  if (typeof code !== 'string' || code.length > 4 * Math.ceil((44 + 32000 * maxSecondes) / 3) || !/^[A-Za-z0-9+/]+={0,2}$/.test(code)) return {ok:false, err:'AUDIO'};
   var octets;
   try { octets = Utilities.base64Decode(code); } catch (e) { return {ok:false, err:'AUDIO'}; }
-  if (!scribeWavValide_(octets)) return {ok:false, err:'AUDIO'};
+  if (!scribeWavValide_(octets, maxSecondes)) return {ok:false, err:'AUDIO'};
   var bord = 'nk-scribe-' + Utilities.getUuid();
   var champs = [
     ['model_id', 'scribe_v3'], ['language_code', 'fra'], ['timestamps_granularity', 'word'], ['tag_audio_events', 'false'],
@@ -37,10 +38,16 @@ function coachScribePilote_(client, req) {
   if (statut < 200 || statut >= 300) return {ok:false, err:'SCRIBE_MODELE'};
   try {
     var resultat = JSON.parse(rep.getContentText());
-    return {ok:true, texte:String(resultat.text || '').slice(0,8000)};
+    if (!sousTitres) return {ok:true, texte:String(resultat.text || '').slice(0,8000)};
+    var duree = (octets.length - 44) / 32000;
+    var mots = (resultat.words || []).filter(function (m) {
+      return m.type === 'word' && typeof m.text === 'string' && m.text.length <= 120 &&
+        Number.isFinite(m.start) && Number.isFinite(m.end) && m.start >= 0 && m.start < duree && m.end > m.start;
+    }).map(function (m) { return {text:m.text, timestamp:[m.start, Math.min(m.end, duree)]}; });
+    return {ok:true, mots:mots};
   } catch (e) { return {ok:false, err:'SCRIBE_MODELE'}; }
 }
-function scribeWavValide_(octets) {
+function scribeWavValide_(octets, maxSecondes) {
   function texte(i, n) { return octets.slice(i, i + n).map(function (v) { return String.fromCharCode(v & 255); }).join(''); }
   function entier(i, n) {
     var v = 0;
@@ -48,7 +55,7 @@ function scribeWavValide_(octets) {
     return v;
   }
   var taille = octets.length - 44;
-  return taille >= 32000 && taille <= 960000 && taille % 2 === 0 &&
+  return taille >= 32000 && taille <= maxSecondes * 32000 && taille % 2 === 0 &&
     texte(0,4) === 'RIFF' && entier(4,4) === octets.length - 8 && texte(8,8) === 'WAVEfmt ' &&
     entier(16,4) === 16 && entier(20,2) === 1 && entier(22,2) === 1 && entier(24,4) === 16000 &&
     entier(28,4) === 32000 && entier(32,2) === 2 && entier(34,2) === 16 &&
