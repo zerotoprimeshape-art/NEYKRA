@@ -208,7 +208,13 @@
     function fermer() { clearInterval(D.boucle); try { vd.pause(); vd.removeAttribute('src'); vd.load(); } catch (e) {} URL.revokeObjectURL(url); ov.remove(); }
     $('#ev-x').onclick = function () { if (D.occupe) return; fermer(); };
 
+    function finaliserEnvoi(id) {
+      if (!id) throw { err:'CONFIRMATION' };
+      D.envoiId = id;
+      return o.api({ a:'media_fin', id:id }).catch(function () { throw { err:'CONFIRMATION' }; });
+    }
     function televerser(blob, type, ext, inf) {
+      if (D.envoiId) return finaliserEnvoi(D.envoiId);
       return o.api({ a: 'media_init', info: inf, type: type, taille: blob.size, ext: ext }).then(function (r) {
         return new Promise(function (ok, ko) {
           var x = new XMLHttpRequest();
@@ -219,8 +225,8 @@
           x.send(blob);
         });
       }).then(function (id) {
-        var p = id ? o.api({ a: 'media_fin', id: id }) : o.api({ a: 'media_liste' }).then(function (r) { return r.videos && r.videos[0] ? o.api({ a: 'media_fin', id: r.videos[0].id }) : null; });
-        return p.catch(function () {});
+        if (id) return finaliserEnvoi(id);
+        return o.api({ a:'media_liste' }).then(function (r) { return finaliserEnvoi(r.videos?.[0]?.id); });
       });
     }
 
@@ -247,7 +253,19 @@
       var w = document.createElement('div'); w.className = 'ev-sc';
       w.innerHTML = '<div class="zn"><svg viewBox="0 0 260 150" width="260" height="150" aria-hidden="true"><rect x="206" y="92" width="8" height="58" fill="#2a2f35"/><rect x="170" y="48" width="80" height="46" rx="22" fill="#1d2228" stroke="#0770F9" stroke-width="2.5"/><rect x="186" y="66" width="46" height="5" rx="2.5" fill="#0770F9"/><g class="fl"><rect x="234" y="40" width="4" height="24" fill="#0770F9"/><rect x="226" y="40" width="12" height="9" rx="2" fill="#0770F9"/></g></svg><svg class="env" viewBox="0 0 46 32" aria-hidden="true"><rect x="1.5" y="1.5" width="43" height="29" rx="4" fill="#f4f7fb" stroke="#0770F9" stroke-width="2"/><path d="M3 5 L23 20 L43 5" fill="none" stroke="#0770F9" stroke-width="2" stroke-linejoin="round"/></svg></div><h2>Ta vidéo part chez ton coach…</h2><p>Garde l’écran allumé jusqu’à la fin.</p>';
       bas.parentNode.insertBefore(s3, bas); bas.parentNode.insertBefore(w, bas);
-      return function () { s3.remove(); w.remove(); cache.forEach(function (x) { x[0].style.display = x[1]; }); };
+      var lettre = w.querySelector('.env'), minuteur;
+      function bruitage() {
+        window.NK_SON?.jouerSiActif?.('facteurEnvol');
+        minuteur = setTimeout(function () { window.NK_SON?.jouerSiActif?.('facteurLettre'); }, 1820);
+      }
+      lettre.addEventListener('animationstart', bruitage);
+      lettre.addEventListener('animationiteration', bruitage);
+      return function () {
+        clearTimeout(minuteur);
+        lettre.removeEventListener('animationstart', bruitage);
+        lettre.removeEventListener('animationiteration', bruitage);
+        s3.remove(); w.remove(); cache.forEach(function (x) { x[0].style.display = x[1]; });
+      };
     }
     function bloquer(oui) {
       ['#ev-envoi', '#ev-dl', '#ev-save', '#ev-x', '#ev-deb', '#ev-fin', '#ev-lire', '#ev-entier'].forEach(function (s) { var b = $(s); if (b) b.disabled = oui; });
@@ -305,10 +323,10 @@
 
     function envoyer() {
       if (D.occupe) return;
+      window.NK_SON?.preparer?.();
       D.occupe = true; arreterLecture();
       bloquer(true); $('#ev-entier').hidden = true; var fs = scene();
       var bar = $('#ev-barre'); bar.hidden = false; $('#ev-bi').style.width = '0%';
-      var stopSon = (window.NK_SON && window.NK_SON.boucle) ? window.NK_SON.boucle(function () { var b = $('#ev-bi'); return b ? parseFloat(b.style.width) / 100 : 0; }) : function () {};
       preparer(true).then(function (r) {
         if (r.blob.size > MAX) throw { err: 'TAILLE' };
         var inf = (o.info && o.info()) || {};
@@ -317,11 +335,13 @@
         $('#ev-bi').style.width = '0%'; msg('Envoi en cours…');
         return televerser(r.blob, r.type, r.ext, inf).then(function () { if (avecSerie && o.maj) o.maj(kg, reps); });
       }).then(function () {
-        stopSon(); reussite();
+        fs(); reussite();
       }).catch(function (er) {
-        stopSon(); D.occupe = false; fs();
+        D.occupe = false; fs();
         bloquer(false); $('#ev-barre').hidden = true;
-        if (er && er.err === 'ENC') {
+        if (er?.err === 'CONFIRMATION') {
+          msg(D.envoiId ? 'Vidéo transférée. Réessaie pour confirmer sa réception.' : 'Réception à vérifier dans Corrections avant de renvoyer la vidéo.', true);
+        } else if (er && er.err === 'ENC') {
           if (f.size > MAX) msg('La préparation a échoué. Sélectionne un extrait plus court ou compresse la vidéo sur ton téléphone avant de réessayer.', true);
           else { msg('Impossible de rogner sur cet appareil. Tu peux envoyer la vidéo entière : ton coach avancera lui-même au bon moment.', true); var be = $('#ev-entier'); be.hidden = false; be.disabled = false; }
         }
