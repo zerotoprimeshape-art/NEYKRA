@@ -7,6 +7,13 @@
     SCRIBE_QUOTA: 'Vérifie le crédit ou les limites du compte ElevenLabs.',
     SCRIBE_MODELE: 'Scribe v3 n’a pas rendu de transcription. Vérifie que le modèle est accessible sur ton compte.',
     SCRIBE_RESEAU: 'Le serveur n’a pas pu joindre ElevenLabs. Vérifie l’historique avant de relancer.',
+    ACTION: 'Le serveur NEYKRA ne reconnaît pas la demande de transcription Scribe v3.',
+    REQUETE: 'Le serveur NEYKRA n’a pas reconnu le lien entre cette vidéo et sa correction.',
+    AUDIO: 'Le serveur NEYKRA a rejeté le format de la piste audio.',
+    SCRIBE_FORMAT: 'Le serveur a répondu sans l’horodatage des mots. Vérifie sa version Scribe v3.',
+    SCRIBE_VIDE: 'Aucun passage exploitable n’a été reconnu dans la piste audio.',
+    SCRIBE_PUBLICATION: 'Le serveur a reçu les sous-titres mais n’a pas confirmé leur enregistrement.',
+    SCRIBE_TRANSPORT: 'La demande de transcription s’est interrompue. Vérifie l’historique ElevenLabs avant de relancer.',
     SCRIBE_AUDIO: 'Impossible d’extraire une piste audio lisible de cette correction. Aucun audio n’a été envoyé à ElevenLabs.',
     SCRIBE_SILENCE: 'Le son de la correction est absent ou presque inaudible. Aucun audio n’a été envoyé à ElevenLabs.',
     EXTRAIT: 'Choisis un début qui laisse au moins une seconde avant la fin de la vidéo.'
@@ -58,19 +65,32 @@
     progression('Préparation de l’audio…');
     var piste = await decoder(blob), duree = piste.length / TAUX;
     if (!sonore(piste)) throw {err:'SCRIBE_SILENCE'};
-    var total = Math.ceil(duree / secondes);
+    var total = Math.ceil(duree / secondes), interruption;
     for (var i = 0; i < total; i++) {
       var debut = i * secondes;
       progression('Sous-titres Scribe v3 · ' + (i + 1) + '/' + total);
-      var audio = await encoder(creerWav(piste, debut, secondes));
-      var r = await api({a:'coach_scribe_pilote',mode:'sous_titres',src:video.id,corr:video.corr,audio:audio});
-      if (!Array.isArray(r.mots)) throw Error('Le serveur ne fournit pas encore les sous-titres Scribe.');
-      r.mots.forEach(function (m) {
-        mots.push({ text:m.text, timestamp:m.timestamp.map(function (t) { return t + debut; }) });
-      });
+      try {
+        var audio = await encoder(creerWav(piste, debut, secondes));
+        var r = await api({a:'coach_scribe_pilote',mode:'sous_titres',src:video.id,corr:video.corr,audio:audio});
+        if (!Array.isArray(r.mots)) throw {err:'SCRIBE_FORMAT'};
+        var fin = Math.min(duree, debut + secondes);
+        r.mots.forEach(function (m) {
+          if (typeof m?.text !== 'string' || !Number.isFinite(m.timestamp?.[0]) || !Number.isFinite(m.timestamp?.[1])) return;
+          var t0 = m.timestamp[0] + debut, t1 = Math.min(fin, m.timestamp[1] + debut);
+          if (t0 >= debut && t1 > t0) mots.push({text:m.text,timestamp:[t0,t1]});
+        });
+      } catch (e) {
+        interruption = erreurs[e?.err] ? e.err : 'SCRIBE_TRANSPORT';
+        break;
+      }
     }
     var resultat = window.NK_SOUS_TITRES.grouper({chunks:mots}, duree);
+    if (!resultat.segments.length) throw {err:interruption || 'SCRIBE_VIDE'};
     resultat.modele = 'scribe_v3';
+    if (interruption) {
+      resultat.partielle = true;
+      resultat.interruption = interruption;
+    }
     return resultat;
   }
   function ouvrir(video, api, charger) {
