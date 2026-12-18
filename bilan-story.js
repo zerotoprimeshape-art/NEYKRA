@@ -19,6 +19,8 @@
   const valeur = (n, unite) => n == null ? '—' : fmt.format(n) + ' ' + unite;
   const kilos = n => n == null ? '—' : fmtPoids.format(n) + ' kg';
   const signe = n => (n > 0 ? '+' : '') + fmt.format(n).replace('-', '−');
+  const compteDemo = 'zerotoprimeshape';
+  const cleDemo = 'nk_story_demo_vue:' + compteDemo;
   let dialogue, logoPromise;
   const memoire = new Map();
 
@@ -231,6 +233,12 @@
     }, {once:true});
     get('[data-fermer]').onclick=() => d.close();
     document.body.appendChild(d); d.showModal();
+    const demo = contexte.demo;
+    if (demo) {
+      retenir(cleDemo, true);
+      get('.nk-bilan-story-actions').hidden=true;
+      get('[data-feedback]').textContent='Aperçu avec des données de démonstration.';
+    }
     async function generer() {
       if (enCours) return;
       enCours=true;
@@ -240,21 +248,25 @@
       statut.textContent='On prépare le récapitulatif de ta semaine…';
       if (celebration && !reduire.matches) { window.NK_SON?.jouerSiActif('bilanImpact'); navigator.vibrate?.([45,80,30,80,45]); }
       try {
-        const [stats, marque]=await Promise.all([lire(k)?.stats || donnees(contexte.api,b.semaine,contexte.etat),logo()]);
+        const pauseDemo = demo && !reduire.matches ? new Promise(resolve => setTimeout(resolve, 1600)) : null;
+        const [stats, marque]=await Promise.all([demo || lire(k)?.stats || donnees(contexte.api,b.semaine,contexte.etat),logo(),pauseDemo]);
         if (!contexte.actif()) { d.close(); return; }
-        retenir(k, { ...lire(k), stats });
+        if (!demo) retenir(k, { ...lire(k), stats });
         if (!d.open) return;
         const png=await dessin(stats,marque);
         if (!d.open || !contexte.actif()) return;
         url=URL.createObjectURL(png);
-        const nom='NEYKRA-semaine-'+b.semaine+'.png';
-        const fichier=new File([png],nom,{type:'image/png'});
         const image=get('img');
         image.src=url;
         await image.decode();
         if (!d.open) return;
         titre.textContent='Ta semaine '+b.semaine+' en un coup d’œil';
         attente.hidden=true;
+        get('.nk-bilan-story-resultat').hidden=false;
+        if (celebration) window.NK_SON?.jouerSiActif('bilanOk');
+        if (demo) return;
+        const nom='NEYKRA-semaine-'+b.semaine+'.png';
+        const fichier=new File([png],nom,{type:'image/png'});
         const lien=get('[data-save]');
         lien.href=url; lien.download=nom;
         const retour=get('[data-feedback]'), partage=get('[data-share]'), poste=get('[data-poste]');
@@ -274,11 +286,9 @@
           retour.textContent='Ton partage est confirmé. Merci !';
           window.dispatchEvent(new Event('nk-bilan-story'));
         };
-        get('.nk-bilan-story-resultat').hidden=false;
-        if (celebration) window.NK_SON?.jouerSiActif('bilanOk');
       } catch (e) {
         if (!d.open) return;
-        statut.textContent='Ton bilan est reçu. Le récapitulatif n’a pas pu être préparé.';
+        statut.textContent=demo ? 'L’aperçu n’a pas pu être préparé.' : 'Ton bilan est reçu. Le récapitulatif n’a pas pu être préparé.';
         get('[data-retry]').hidden=false;
       } finally {
         attente.classList.remove('attente'); enCours=false;
@@ -288,5 +298,26 @@
     return generer();
   }
 
-  window.NK_BILAN_STORY = { ouvrir, aPartager: (b,scope) => !!(b?.valide && scope && !lire(cle(scope,b.semaine))?.partage) };
+  function monterDemo(el) {
+    const profil = window.NK_SUCCES?.profilScore();
+    const autorise = () => window.NK_SUCCES?.profilScore()?.pseudo?.toLowerCase() === compteDemo;
+    const visible = autorise() && !lire(cleDemo);
+    el.hidden = !visible;
+    if (!visible || el.firstElementChild) return;
+    el.innerHTML = '<div class="card nk-bilan-rappel"><button class="s" type="button">Voir l’animation de fin de bilan</button></div>';
+    el.querySelector('button').onclick = () => {
+      if (!autorise() || lire(cleDemo) || dialogue?.open) return;
+      ouvrir({semaine:1,valide:true}, {
+        scope:cleDemo, actif:autorise,
+        demo:{semaine:1, profil, poids:80.4, poidsAvant:80.8, joursNutrition:7, nutrition:[2350,175,273,62],
+          pesees:[80.8,80.6,80.5,80.4,80.3,80.2,80].map(poids => ({poids})),
+          prevues:5, tonnage:18400, tonnageAvant:17100,
+          seances:[{titre:'Push',exercices:['Développé incliné','Écartés poulie']},
+            {titre:'Pull',exercices:['Tirage vertical','Rowing']}, {titre:'Jambes',exercices:['Hack squat','Presse']}]}
+      }, true);
+      el.hidden = !!lire(cleDemo);
+    };
+  }
+
+  window.NK_BILAN_STORY = { ouvrir, monterDemo, aPartager: (b,scope) => !!(b?.valide && scope && !lire(cle(scope,b.semaine))?.partage) };
 })();

@@ -158,7 +158,7 @@
       }
     } catch (e) {}
     v.innerHTML = '<header class="aj-entete"><h1>' + esc(date) + (sem ? ' · S' + sem : '') +
-      '</h1></header><div id="aj-serie"></div><div id="aj-bilan-story" hidden></div><nav id="aj-priorites" aria-label="À faire" hidden></nav><div id="aj-infos"></div><nav id="aj-actions" aria-label="Accès aux rubriques">' +
+      '</h1></header><div id="aj-serie"></div><div id="aj-bilan-demo" hidden></div><div id="aj-bilan-story" hidden></div><nav id="aj-priorites" aria-label="À faire" hidden></nav><div id="aj-infos"></div><nav id="aj-actions" aria-label="Accès aux rubriques">' +
       titres.map(function (o) {
         return '<button type="button" class="aj-action" data-aj="' + esc(o.id) + '"><span aria-hidden="true">' +
           esc(o.icone) + '</span><span><strong>' + esc(libelles[o.id] || o.nom) +
@@ -240,7 +240,11 @@
     }
     function majSerie() {
       var el = v.querySelector('#aj-serie'); if (!el) return;
-      if (window.NK_SUCCES && window.NK_SUCCES.pret && window.NK_SUCCES.pret()) { window.NK_SUCCES.tuile(el); return; }
+      if (window.NK_SUCCES && window.NK_SUCCES.pret && window.NK_SUCCES.pret()) {
+        window.NK_SUCCES.tuile(el);
+        window.NK_BILAN_STORY?.monterDemo(v.querySelector('#aj-bilan-demo'));
+        return;
+      }
       if (window.NK_SUCCES && !el._scDemande) { el._scDemande = true; window.NK_SUCCES.charger(false).then(function () { if (window.NK_SUCCES.pret()) majSerie(); }); }
       el.innerHTML = ''; return; /* la carte série (flamme) n’est plus affichée */
       var r = serieJours(donnees('tracking'), jour);
