@@ -44,5 +44,6 @@ const src=f=>fs.readFileSync(path.resolve(__dirname,f),'utf8');
  vm.createContext(trackingBox);vm.runInContext(src('../tracking.js'),trackingBox);
  test('tracking : Plan/libre invisibles et non requis, quatre champs utiles',()=>{const d=req(a,'tracking');d.v[0]=[75,5000,0.9,0.3,false,false];assert.equal(trackingBox.window.etatJourTracking(d,0).champs.length,4);assert.equal(trackingBox.window.etatJourTracking(d,0).nombre,0);d.v[0][1]='';assert.equal(trackingBox.window.etatJourTracking(d,0).nombre,1);});
  test('plan et repas : moyennes et détails micros retirés de la vue',()=>{assert(!src('../repas.js').includes('id="rp-moyenne"'));assert(!src('../repas.js').includes('nutrition.details('));assert(!src('../plan.js').includes('nutrition.details('));assert(!src('../plan.js').includes("['semaine', 'Moyenne']"));});
+ test('tracking : format numérique et horaire conservé après validation simulée',()=>{req(a,'tracking_ecrire',{j:1,c:'I',v:'75'});req(a,'tracking_ecrire',{j:1,c:'AK',v:'22:30'});req(a,'suivi_validation',{j:1,valide:true});const d=req(a,'tracking');assert.equal(d.v[1][0],75);assert.equal(d.v[1][2],22.5/24);assert.equal(d.validations[1],true);});
  console.log(passed+' scénarios réussis');
 })().catch(e=>{console.error(e);process.exit(1)});

@@ -4,7 +4,7 @@
   'use strict';
   try { var __gd = document.createElement('style'); __gd.textContent = '#vue[data-tab="tracking"] .tk-g.card::before{content:"";position:absolute;left:0;top:0;bottom:0;width:6px;border-radius:12px 0 0 12px;pointer-events:none;background:linear-gradient(180deg,var(--tk-accent,#91add0),color-mix(in srgb,var(--tk-accent,#91add0) 15%,transparent))}.tk-consigne::before{content:"";position:absolute;left:0;top:0;bottom:0;width:6px;border-radius:12px 0 0 12px;pointer-events:none;background:linear-gradient(180deg,var(--tk-accent,#91add0),color-mix(in srgb,var(--tk-accent,#91add0) 15%,transparent))}'; document.head.appendChild(__gd); } catch (e) {}
   var CLE = 'nk_trk';
-  var T = { data: null, j: null, pend: {}, chaine: Promise.resolve(), charge: false, vu: 0 };
+  var T = { data: null, j: null, pend: {}, chaine: Promise.resolve(), charge: false, vu: 0, version: 0 };
 
 
   var st = document.createElement('style');
@@ -324,7 +324,7 @@
     validations.forEach(function(val){val.onchange = async function () {
       if(T.validation)return;
       var j = T.j, sem = T.data.sem, ok = val.checked, debut = performance.now();
-      T.validation = true; T.confirmation = ''; validations.forEach(function(x){x.disabled=true;x.checked=ok;}); etatTracking();
+      T.version++; T.validation = true; T.confirmation = ''; validations.forEach(function(x){x.disabled=true;x.checked=ok;}); etatTracking();
       window.NK_MESURE?.('tracking-validation-interface', debut);
       try {
         await T.chaine;
@@ -345,7 +345,7 @@
         if (e?.err === 'ATTENTE') toast('Synchronise d’abord tes saisies, puis valide la journée.');
         if (e?.err === 'SEMAINE' || e?.err === 'PAUSE') charger(esc, api, true);
       } finally {
-        T.validation = false;
+        T.version++; T.validation = false;
         if (actif()) dessiner(null, esc, api);
       }
     };});
@@ -416,7 +416,7 @@
     var eauAv = ch.y === 'bool' && /hydrat/i.test(ch.g || '') ? eauOk(j) : true;
     d.v[j][i] = (ch.y === 'num' && val !== '' && !isNaN(parseFloat(val))) ? parseFloat(val) : (ch.y === 'list' && ch.n && val !== '' ? parseFloat(val) : valeurBrute);
     var p = { j: j, c: c, sem: d.sem, val: val, brute: d.v[j][i] };
-    T.pend[cle] = p; T.confirmation = '';
+    T.version++; T.pend[cle] = p; T.confirmation = '';
     garderSaisies(); sauve(); etatTracking();
     if (!eauAv && eauOk(j)) setTimeout(function () { feteNk('eau'); }, 1100);
     return envoyerSaisie(p, esc, api);
@@ -433,7 +433,7 @@
         if (navigator.onLine === false) throw { err: 'RESEAU' };
         var r = await api({ a: 'tracking_ecrire', sem: p.sem, j: p.j, c: p.c, v: p.val }, 18000);
         if (T.data?.sem !== p.sem) return false;
-        if (T.pend[cle] === p) delete T.pend[cle];
+        T.version++; if (T.pend[cle] === p) delete T.pend[cle];
         garderSaisies();
         appliquerJour(p.j, r.jour);
         if (p.c === 'AK' || p.c === 'AL') setTimeout(function () { if (!Object.keys(T.pend).length && actif()) charger(esc, api, true); }, 2500);
@@ -463,10 +463,13 @@
   }
 
   function charger(esc, api, force, lireSuivi) {
-    if (T.charge) return;
+    if (T.charge || T.validation) return;
+    var version=T.version, scope=T.scope;
     T.charge = true;
     (lireSuivi && !force ? lireSuivi('tracking') : api({ a: 'tracking' })).then(function (j) {
-      T.charge = false; T.vu = Date.now();
+      T.charge = false;
+      if(version!==T.version || scope!==T.scope || T.validation)return;
+      T.vu = Date.now();
       var ae = document.activeElement, saisie = ae && /INPUT|SELECT|TEXTAREA/.test(ae.tagName) && ae.closest && ae.closest('#vue');
       var avant = JSON.stringify(T.data);
       if (!force && Object.keys(T.pend).length && T.data?.sem === j.sem) return;
@@ -495,7 +498,7 @@
       if (T.scope !== scope) {
         try { T.data = JSON.parse(localStorage.getItem(CLE + ':' + scope) || 'null'); } catch (e) { T.data = null; }
       }
-      T.scope = scope; T.semaine = semaine; T.confirmation = '';
+      T.version++; T.scope = scope; T.semaine = semaine; T.confirmation = '';
       if (T.data && numeroSemaine(T.data.sem) !== semaine) T.data = null;
       var cle = cleSaisies();
       try { T.pend = cle ? JSON.parse(localStorage.getItem(cle) || '{}') : {}; } catch (e) { T.pend = {}; }
