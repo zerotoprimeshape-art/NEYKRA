@@ -16,15 +16,21 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&family=Barlow+Condensed:ital,wght@0,500;1,500;1,800&family=Anton&family=Montserrat:wght@500;700;800&family=Roboto+Condensed:ital,wght@1,600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=repos-carnet1">
+<link rel="stylesheet" href="style.css?v=chrono-ajustable1">
 </head>
 <body>
 <header id="top"><span class="logo-client"><img src="images/logo-neykra.png" alt="NEYKRA" width="486" height="162"></span><span id="sem" class="pill"></span><span id="sync" class="sync"></span></header>
 <main id="vue"></main>
 <footer class="signature-client">La précision au service de ta transformation.</footer>
 <div id="chrono" class="chrono" hidden>
-  <div><span class="lib">Repos</span><span id="cr-t" class="cr-t">0:00</span><span id="cr-cible" class="lib"></span></div>
-  <div class="cr-btn"><button id="cr-plus" hidden>+15 s</button><button id="cr-stop">Passer</button></div>
+  <div class="cr-main">
+    <div class="cr-info"><span class="lib">Repos</span><span id="cr-t" class="cr-t">0:00</span><span id="cr-cible" class="lib"></span></div>
+    <div class="cr-btn"><button type="button" id="cr-plus" aria-label="Ajouter 15 secondes">+15 s</button><button type="button" id="cr-modifier" aria-expanded="false" aria-controls="cr-options">Modifier</button><button type="button" id="cr-stop">Passer</button></div>
+  </div>
+  <div id="cr-options" hidden>
+    <div id="cr-options-choix" class="cr-choix"></div>
+    <form id="cr-personnalise-form"><input id="cr-personnalise" type="number" min="1" max="86400" step="1" inputmode="numeric" placeholder="Autre durée (s)" aria-label="Durée personnalisée en secondes" required><button type="submit" class="p">Appliquer</button></form>
+  </div>
 </div>
 <nav id="tabs">
   <button data-t="aujourdhui" class="on"><span class="ic">🏠</span>Accueil</button>
@@ -74,11 +80,11 @@
 <script src="succes.js?v=ouverture3"></script>
 <script src="aujourdhui.js?v=aventure1"></script>
 <script src="bilan-story.js?v=scene3"></script>
-<script src="app.js?v=repos-carnet1"></script>
+<script src="app.js?v=chrono-ajustable1"></script>
 <script src="intro.js?v=passerintro1"></script>
 <script src="sons.js?v=chrono-son1"></script>
 <script src="selecteur.js?v=seances1"></script>
-<script src="compact.js?v=validation2"></script>
+<script src="compact.js?v=chrono-ajustable1"></script>
     <script src="guides.js?v=aventure1"></script>
 </body>
 </html>

@@ -29,8 +29,9 @@
     '.sr .info{font-size:12px}',
     '.rir{color:#eaf2ff;font-weight:800}',
     '#nk-cr-b{position:fixed;width:38px;height:38px;border-radius:50%;z-index:9990;display:none;align-items:center;justify-content:center;font-size:18px;padding:0;cursor:pointer}',
-    '#nk-cr-p{position:fixed;z-index:9991;display:none;grid-template-columns:repeat(3,1fr);gap:6px;padding:8px;background:#15171a;border:1px solid #2c3036;border-radius:14px;box-shadow:0 12px 40px rgba(0,0,0,.6);width:min(78vw,260px)}',
-    '#nk-cr-p button{min-height:38px;border-radius:10px;border:1px solid #2c3036;background:#23262b;color:#fff;font:700 13px Manrope,system-ui,sans-serif}',
+    '#nk-cr-p{position:fixed;z-index:9991;display:none;grid-template-columns:repeat(3,minmax(0,1fr));align-items:center;gap:6px;padding:8px;background:#15171a;border:1px solid #2c3036;border-radius:14px;box-shadow:0 12px 40px rgba(0,0,0,.6);width:min(82vw,300px)}',
+    '#nk-cr-p button{min-height:40px;padding:4px 3px;border-radius:10px;border:1px solid #2c3036;background:#23262b;color:#fff;font:700 13px Manrope,system-ui,sans-serif;white-space:nowrap}',
+    '#nk-cr-p button.cr-recommande{min-height:47px;font-size:14px;font-weight:800;background:#0770F9;border-color:#509bff}',
     '#nk-vs{position:fixed;inset:0;z-index:99990;font-family:Manrope,system-ui,sans-serif}',
     '#nk-vs .vs-b{position:absolute;inset:0;background:rgba(0,0,0,.62)}',
     '#nk-vs .vs-x{position:absolute;left:8px;right:8px;top:calc(env(safe-area-inset-top,0px) + 8px);bottom:calc(env(safe-area-inset-bottom,0px) + 8px);background:#0b0c0d;border:1px solid #23262b;border-radius:18px;display:flex;flex-direction:column;overflow:hidden}',
@@ -48,28 +49,29 @@
   ].join('');
   var st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
 
-  var CR = [[30, '30 s'], [60, '1 min'], [90, '1 min 30'], [150, '2 min 30'], [180, '3 min'], [300, '5 min']];
   var b = document.createElement('button'); b.id = 'nk-cr-b'; b.type = 'button'; b.setAttribute('aria-label', 'Chronomètre de repos'); b.textContent = '⏱';
   var p = document.createElement('div'); p.id = 'nk-cr-p';
-  p.innerHTML = CR.map(function (c) { return '<button type="button" data-v="' + c[0] + '">' + c[1] + '</button>'; }).join('');
   document.body.appendChild(b); document.body.appendChild(p);
   function ferme() { p.style.display = 'none'; }
   b.addEventListener('click', function (e) {
     e.stopPropagation();
     if (p.style.display === 'grid') { ferme(); return; }
+    var source = document.querySelector('#vue[data-tab=logbook] #cr-choix'); if (!source) return;
+    p.innerHTML = source.innerHTML;
     var r = b.getBoundingClientRect();
     p.style.display = 'grid';
     p.style.right = Math.max(8, innerWidth - r.right) + 'px';
     p.style.top = Math.max(8, r.top - p.offsetHeight - 8) + 'px';
   });
   p.addEventListener('click', function (e) {
-    var x = e.target.closest ? e.target.closest('[data-v]') : null; if (!x) return;
-    var o = document.querySelector('[data-cr="' + x.dataset.v + '"]'); if (o) o.click();
+    var x = e.target.closest ? e.target.closest('[data-cr]') : null; if (!x) return;
+    var o = document.querySelector('#cr-choix [data-cr="' + x.dataset.cr + '"]'); if (o) o.click();
     ferme();
   });
   document.addEventListener('click', function (e) { if (p.style.display === 'grid' && !p.contains(e.target)) ferme(); });
   function placer() {
-    var visible = !!document.querySelector('#vue[data-tab=logbook] #cr-menu');
+    var timer = document.getElementById('chrono');
+    var visible = !!document.querySelector('#vue[data-tab=logbook] #cr-menu') && (!timer || timer.hidden);
     b.style.display = visible ? 'flex' : 'none';
     if (!visible) { ferme(); return; }
     var g = document.getElementById('nk-gb'), s = document.getElementById('nk-snd'), r = g ? g.getBoundingClientRect() : null;
@@ -77,6 +79,8 @@
     if (r && r.width) { b.style.left = r.left + 'px'; b.style.top = (r.top - 46) + 'px'; b.style.right = 'auto'; b.style.bottom = 'auto'; }
     else { b.style.right = '12px'; b.style.bottom = '184px'; b.style.left = 'auto'; b.style.top = 'auto'; }
   }
+  var timer = document.getElementById('chrono');
+  if (timer && window.MutationObserver) new MutationObserver(placer).observe(timer, { attributes: true, attributeFilter: ['hidden'] });
   setInterval(placer, 700); addEventListener('resize', placer); placer();
 })();
 

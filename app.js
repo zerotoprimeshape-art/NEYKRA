@@ -816,7 +816,7 @@
     crChoix.onclick = function (ev) {
       var b = ev.target.closest('[data-cr]'); if (!b) return;
       var x = ex.series[crSerie];
-      chrono(b.hasAttribute('data-cr-prevu') && x ? x.repos : b.dataset.cr + 's');
+      chrono(b.hasAttribute('data-cr-prevu') && x ? x.repos : b.dataset.cr + 's', x ? x.repos : '');
     };
     v.querySelectorAll('details[data-sr]').forEach(function (d) {
       d.querySelector('summary').addEventListener('click', function () { if (!d.open) ciblerRepos(+d.dataset.sr); });
@@ -853,7 +853,7 @@
         x.reps = parseFloat(r); x.kg = k === '' ? null : parseFloat(k); marquerTemps();
         sauver([{ e: ex.e, n: n, c: 'reps', v: x.reps }, { e: ex.e, n: n, c: 'kg', v: k === '' ? '' : x.kg }]);
         // Le repos de la série validée est toujours celui du carnet, y compris entre deux exercices.
-        chrono(x.repos);
+        chrono(x.repos, x.repos);
         ciblerRepos(n);
         // Mise à jour sur place (sans recharger l'écran, pour ne pas relancer la vidéo)
         b.parentNode.querySelector('.serie').classList.add('ok');
@@ -1349,7 +1349,7 @@
   }
 
   /* ---------- Chrono (fin réelle horodatée) ---------- */
-  var CR = { fin: 0, iv: null, actif: false, arretSon: null };
+  var CR = { fin: 0, debut: 0, duree: 0, reco: null, minimum: false, iv: null, actif: false, arretSon: null };
   function formatRepos(s) {
     var m = Math.floor(s / 60), r = s % 60;
     return m ? m + ' min' + (r ? ' ' + ('0' + r).slice(-2) : '') : s + ' s';
@@ -1383,22 +1383,51 @@
     var p = serie && parseRepos(serie.repos);
     return p ? 'Série ' + serie.n + ' · ' + p.aff : '';
   }
-  function htmlRepos(serie) {
-    var p = serie && parseRepos(serie.repos), choix = [30, 60, 90, 150, 180, 300];
+  function htmlChoixRepos(p, etiquette, actif) {
+    var choix = [30, 60, 90, 120, 150, 180, 240, 300];
     if (p && choix.indexOf(p.s) < 0) choix.push(p.s);
+    if (actif > 0 && choix.indexOf(actif) < 0) choix.push(actif);
     choix.sort(function (a, b) { return a - b; });
     return choix.map(function (s) {
-      var prevu = p && s === p.s;
-      return '<button type="button" class="s' + (prevu ? ' cr-recommande' : '') + '" data-cr="' + s + '"' +
-        (prevu ? ' data-cr-prevu aria-label="Repos prévu, ' + esc(labelRepos(serie)) + '"' : '') + '>' +
+      var prevu = p && s === p.s, courant = s === actif;
+      return '<button type="button" class="s' + (prevu ? ' cr-recommande' : '') + (courant ? ' cr-courant' : '') + '" data-cr="' + s + '"' +
+        (prevu ? ' data-cr-prevu aria-label="Repos prévu, ' + esc(etiquette) + '"' : '') +
+        (courant ? ' aria-current="true"' : '') + '>' +
         (prevu ? esc(p.aff) : formatRepos(s)) + '</button>';
     }).join('');
   }
-  function chrono(txt) {
+  function htmlRepos(serie) {
+    return htmlChoixRepos(serie && parseRepos(serie.repos), labelRepos(serie), 0);
+  }
+  function afficherOptionsRepos(ouvrir) {
+    var p = $('#cr-options'); p.hidden = !ouvrir;
+    $('#cr-modifier').setAttribute('aria-expanded', ouvrir ? 'true' : 'false');
+    if (ouvrir) {
+      $('#cr-options-choix').innerHTML = htmlChoixRepos(CR.reco, CR.reco ? CR.reco.aff : '', CR.duree);
+      $('#cr-personnalise').value = '';
+    }
+  }
+  function majCibleRepos() {
+    $('#cr-cible').textContent = (CR.minimum ? '≥ ' : '') + formatRepos(CR.duree);
+  }
+  function chrono(txt, txtPrevu) {
     var p = parseRepos(txt); if (!p) return;
+    CR.debut = Date.now(); CR.duree = p.s; CR.minimum = p.plus;
+    CR.reco = parseRepos(arguments.length > 1 ? txtPrevu : txt);
     $('#chrono').hidden = false; $('#chrono').classList.remove('fin');
-    $('#cr-plus').hidden = !p.plus; $('#cr-cible').textContent = p.aff;
-    lancerChrono(Date.now() + p.s * 1000);
+    afficherOptionsRepos(false); majCibleRepos();
+    lancerChrono(CR.debut + CR.duree * 1000);
+  }
+  function modifierRepos(p) {
+    if (!p || $('#chrono').hidden) return;
+    afficherOptionsRepos(false);
+    if (CR.actif && CR.duree === p.s && CR.minimum === p.plus) return;
+    var maintenant = Date.now();
+    // Corriger la durée totale, pas effacer les secondes de repos déjà écoulées.
+    if (!CR.actif) CR.debut = maintenant;
+    CR.duree = p.s; CR.minimum = p.plus;
+    $('#chrono').classList.remove('fin'); majCibleRepos();
+    lancerChrono(Math.max(maintenant, CR.debut + CR.duree * 1000));
   }
   function annulerSonRepos() {
     if (CR.arretSon) { CR.arretSon(); CR.arretSon = null; }
@@ -1418,8 +1447,27 @@
       try { navigator.vibrate && navigator.vibrate([300, 150, 300]); } catch (e) {}
     }
   }
-  $('#cr-stop').onclick = function () { CR.actif = false; clearInterval(CR.iv); annulerSonRepos(); $('#chrono').hidden = true; };
-  $('#cr-plus').onclick = function () { $('#chrono').classList.remove('fin'); lancerChrono(Math.max(CR.fin, Date.now()) + 15000); };
+  $('#cr-stop').onclick = function () {
+    CR.actif = false; clearInterval(CR.iv); annulerSonRepos(); afficherOptionsRepos(false); $('#chrono').hidden = true;
+  };
+  $('#cr-plus').onclick = function () {
+    if ($('#chrono').hidden) return;
+    var maintenant = Date.now(), actif = CR.actif && CR.fin > maintenant;
+    if (actif) CR.duree += 15;
+    else { CR.debut = maintenant; CR.duree = 15; CR.minimum = false; }
+    $('#chrono').classList.remove('fin'); afficherOptionsRepos(false); majCibleRepos();
+    lancerChrono(actif ? CR.fin + 15000 : maintenant + 15000);
+  };
+  $('#cr-modifier').onclick = function () { afficherOptionsRepos($('#cr-options').hidden); };
+  $('#cr-options-choix').onclick = function (ev) {
+    var b = ev.target.closest('[data-cr]'); if (!b) return;
+    modifierRepos(b.hasAttribute('data-cr-prevu') ? CR.reco : parseRepos(b.dataset.cr));
+  };
+  $('#cr-personnalise-form').onsubmit = function (ev) {
+    ev.preventDefault();
+    var p = parseRepos($('#cr-personnalise').value);
+    if (p) modifierRepos(p);
+  };
 
   /* ---------- Onglets ---------- */
   function ouvrirOnglet(onglet, ancre) {

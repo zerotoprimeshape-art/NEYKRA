@@ -198,3 +198,23 @@ body:has(.signature-client) main{flex:1;padding-bottom:20px}
 #cr-menu .cr-choix{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:center;gap:6px;margin-top:8px}
 #cr-menu .cr-choix button{min-height:44px;padding:4px 5px;font-size:clamp(12px,3.7vw,15px);line-height:1.15;white-space:nowrap;letter-spacing:-.15px}
 #cr-menu .cr-choix button.cr-recommande{background:#0770F9;color:#fff;border:1px solid #509bff;min-height:51px;font-weight:800;font-size:clamp(13px,4vw,16px);box-shadow:0 0 0 1px rgba(7,112,249,.25)}
+
+/* Chrono de repos : modification sans interrompre le suivi. */
+#chrono{display:block;z-index:9992;padding:10px 12px;max-height:calc(100dvh - 106px - env(safe-area-inset-bottom));overflow-y:auto}
+#chrono .cr-main{display:flex;flex-direction:row;align-items:center;justify-content:space-between;gap:8px}
+#chrono .cr-info{display:flex;flex-direction:column;min-width:0;flex:1}
+#chrono .cr-t{font-size:clamp(28px,8.5vw,36px);white-space:nowrap}
+#chrono #cr-cible{font-size:11.5px;line-height:1.15}
+#chrono .cr-btn{display:flex;gap:5px;flex-shrink:0;align-items:center}
+#chrono .cr-btn button{min-height:44px;padding:0 7px;font:800 clamp(11px,3.3vw,14px) var(--font);white-space:nowrap}
+#chrono #cr-plus{background:#0770F9;border-color:#509bff;color:#fff}
+#chrono #cr-modifier[aria-expanded=true]{border-color:#90bfff;color:#fff}
+#cr-options{margin-top:10px;border-top:1px solid rgba(255,255,255,.2);padding-top:10px}
+#cr-options .cr-choix{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:center;gap:6px}
+#cr-options .cr-choix button{min-height:40px;padding:4px 3px;white-space:nowrap;font-size:clamp(12px,3.5vw,15px)}
+#cr-options .cr-choix button.cr-recommande{min-height:48px;font-weight:800;font-size:clamp(13px,3.8vw,16px);color:#fff;background:#0770F9;border-color:#509bff}
+#cr-options .cr-choix button.cr-courant{outline:2px solid #d5e8ff;outline-offset:-2px}
+#cr-personnalise-form{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;margin-top:8px}
+#cr-personnalise{min-width:0;min-height:42px;width:100%;padding:5px 8px;font-size:16px}
+#cr-personnalise-form button{min-height:42px;padding:0 10px;font-size:13px}
+@media(max-width:350px){#chrono .cr-btn{gap:4px}#chrono .cr-btn button{padding:0 5px}#chrono .cr-main{gap:5px}}
