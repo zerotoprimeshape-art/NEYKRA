@@ -28,5 +28,8 @@ const src=f=>fs.readFileSync(path.resolve(__dirname,f),'utf8');
  const B={ok:true,semaines:[{s:1,st:'EN COURS',ch:[['Phase','Bravo']]}],cartes:[],strat:[],macros:{}};
  win.rendreRoadmap(v,()=>new Promise(r=>resolveA=r),esc,'A');win.rendreRoadmap(v,()=>Promise.resolve(B),esc,'B');await Promise.resolve();resolveA(A);await Promise.resolve();assert(v.innerHTML.includes('Bravo'));assert(!v.innerHTML.includes('Alpha'));assert(!store.has('nk_roadmap_v3:A'));assert(store.has('nk_roadmap_v3:B'));passed++;console.log('PASS Roadmap : réponse tardive ancien compte ignorée');
  win.rendreRoadmap(v,()=>Promise.resolve(A),esc,'A');await Promise.resolve();assert(v.innerHTML.includes('Bravo pour ton parcours'));assert(v.innerHTML.includes('1 / 1 semaines terminées'));passed++;console.log('PASS Roadmap : rétrospective en fin de parcours');
+ const finBox={location:{pathname:'/qa/client.html',search:'?parcours=termine'},document:{addEventListener(){}},navigator:{},structuredClone,Date,Map,Response,setTimeout};finBox.window=finBox;vm.createContext(finBox);vm.runInContext(src('mock.js'),finBox);
+ const fin=finBox.NK_QA.handle({k:a,a:'roadmap'});assert.equal(fin.semaines.length,24);assert(fin.semaines.every(x=>x.st==='TERMINÉ'));assert(finBox.NK_QA.handle({k:b,a:'roadmap'}).semaines.some(x=>x.st==='EN COURS'));
+ win.rendreRoadmap(v,()=>Promise.resolve(fin),esc,'FIN');await Promise.resolve();assert(v.innerHTML.includes('24 / 24 semaines terminées'));assert(v.innerHTML.includes('Revoir mes photos et mes progrès'));passed++;console.log('PASS scénario complet de 24 semaines dans la sandbox');
  console.log(passed+' scénarios réussis');
 })().catch(e=>{console.error(e);process.exit(1)});

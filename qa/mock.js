@@ -2,6 +2,7 @@
 (function(){
 'use strict';
 const role=location.pathname.endsWith('coach.html')?'coach':location.search.includes('client=b')?'b':'a';
+const parcoursFini=role==='a'&&location.search.includes('parcours=termine');
 const tokenA='TESTCLIENTAAAA00000000000000000000',tokenB='TESTCLIENTBBBB00000000000000000000',tokenCoach='TESTCOACHFAKE000000000000000000000';
 const storage=new Map([['nk_token',JSON.stringify(role==='b'?tokenB:tokenA)],['nk_splash_v2','1'],['nk_tuto','1'],['nk_son','0']]);
 if(role==='coach')storage.set('nk_coach_token',tokenCoach);
@@ -41,7 +42,7 @@ function handle(q){
  case 'photo_liste':out={photos:d.photos};break;
  case 'succes':out={pseudo:d.pseudo,score:105,succes:[],besoinPseudo:false};break;
  case 'physio':out={absent:true};break;
- case 'roadmap':out={semaines:Array.from({length:24},(_,i)=>({s:i+1,st:i<7?'TERMINÉ':i===7?'EN COURS':'À VENIR',ch:[['Phase','PRIMING']]})),cartes:[],strat:[],macros:{}};break;
+ case 'roadmap':{const fin=parcoursFini&&q.k===tokenA;out={semaines:Array.from({length:24},(_,i)=>({s:i+1,st:fin||i<7?'TERMINÉ':i===7?'EN COURS':'À VENIR',ch:[['Phase',fin?(i<4?'PRIMING':i<16?'PERTE DE GRAS':'MAINTIEN'):'PRIMING']]})),cartes:[],strat:[],macros:{}};break;}
  case 'evolution':out={seances:[{i:0,nom:'Séance test '+d.pseudo,tot:[[7,400],[8,525]],exos:[]}]};break;
  case 'historique':out={lignes:[]};break;
  case 'aliments':out={res:['Riz cuit (test)','Poulet (test)','Pomme (test)'].filter(n=>n.toLowerCase().includes(String(q.q||'').toLowerCase()))};break;
@@ -74,6 +75,7 @@ window.fetch=async function(url,init){
 window.NK_QA={handle,accounts,clients,coachBilans,journal,setDelay:v=>delay=v,setOffline:v=>offline=v};
 document.addEventListener('DOMContentLoaded',()=>{
  const bar=document.createElement('aside');bar.style.cssText='background:#453718;color:#fff4cd;text-align:center;padding:8px;font:700 12px system-ui';bar.textContent='SANDBOX — données fictives · '+role.toUpperCase();document.body.prepend(bar);
+ if(parcoursFini){bar.textContent='SANDBOX — parcours fictif de 24 semaines terminé';setTimeout(()=>window.NK_OUVRIR?.('roadmap'),400);}
  const b=document.createElement('button');b.textContent='Connexion simulée : active';b.style.cssText='display:block;margin:4px auto;padding:8px';b.onclick=()=>{offline=!offline;b.textContent='Connexion simulée : '+(offline?'coupée':'active');if(!offline)window.dispatchEvent(new Event('online'));};bar.appendChild(b);
  const status=document.createElement('p');status.style.margin='4px';status.textContent='Isolation des rôles : '+(handle({a:'coach_liste',k:tokenA}).err==='ACCES'&&handle({a:'tout',k:tokenCoach}).err==='ACCES'&&handle({a:'tout',k:tokenA}).donnees[0].titre!==handle({a:'tout',k:tokenB}).donnees[0].titre?'OK':'ÉCHEC');bar.appendChild(status);
 });
