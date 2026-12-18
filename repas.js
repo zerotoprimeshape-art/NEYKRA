@@ -168,6 +168,9 @@
     }
     var j = d.jours[R.jour];
     h += '<h1>' + esc(maj(j.nom)) + '</h1>' + nutrition.macros(esc,j.totaux,j.objectifs,reperes);
+    var prochain=j.sections.find(function(s){return s.m!==0 && s.libre>=0 && !s.items.length && !s.recette;});
+    if(!pause && !d.validations?.[R.jour] && prochain && !R.occupe) h+='<button type="button" class="p" id="rp-reprendre" data-rp-section="'+prochain.m+'" style="width:100%;margin:8px 0;min-height:44px">+ Renseigner '+esc(prochain.label||'un repas')+'</button>';
+
     j.sections.forEach(function (s) {
       if (s.m === 0) { if (s.items.length) h += '<details class="card"><summary>Compléments (lecture seule)</summary>' + carte(esc, s, true).replace('<div class="card">', '<div>') + '</details>'; }
       else h += carte(esc, s, pause);
@@ -215,6 +218,10 @@
         toast(ERREURS[e && e.err] || 'La validation n’a pas été enregistrée. Réessaie.');
         if (e && (e.err === 'SEMAINE' || e.err === 'PAUSE')) charger(esc,api,true);
       }).finally(function () { R.validation = false; relire(v,esc,api); });
+    };
+    var reprendre=v.querySelector('#rp-reprendre');if(reprendre)reprendre.onclick=function(){
+      var bouton=Array.from(v.querySelectorAll('button.rp-ajout[data-m]')).find(function(b){return b.dataset.m===reprendre.dataset.rpSection;});
+      if(bouton&&!bouton.disabled)bouton.click();
     };
     var moyenne = v.querySelector('#rp-moyenne');
     if (moyenne) moyenne.onclick = function () { R.moyenne = true; R.edit = null; dessiner(v,esc,api); };
@@ -675,3 +682,4 @@
     if (!R.recettes.length) chargerRecettes(api, esc, lireSuivi);
   };
 })();
+

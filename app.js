@@ -85,11 +85,15 @@
     return entree ? { j: entree.j } : null;
   }
   window.nkApi = function (b, d) { return api(b, d); };
+  var mesuresUX = [];
+  window.NK_UX_PERF = function () { return mesuresUX.map(function(m){return Object.assign({},m);}); };
   window.NK_MESURE = function (nom, debut) {
     try {
       var nomMesure = 'neykra:' + nom;
       performance.clearMeasures(nomMesure);
-      performance.measure(nomMesure, { start: debut });
+      var mesure=performance.measure(nomMesure, { start: debut });
+      mesuresUX.push({action:nom,duree:Math.round(mesure.duration)});
+      if(mesuresUX.length>120)mesuresUX.shift();
     } catch (e) {}
   };
   function api(body, delai) {
@@ -105,10 +109,12 @@
     var suiviBilan = body.a === 'bilan' || body.a === 'bilan_ecrire';
     var controle = (suiviBilan || delai) && typeof AbortController !== 'undefined' ? new AbortController() : null;
     var expiration = controle ? setTimeout(function () { controle.abort(); }, delai || 25000) : 0;
+    var debutAPI=performance.now();
     var requete = fetch(window.NEKRA_API, { signal: controle ? controle.signal : undefined, method: 'POST', body: JSON.stringify(body), cache: body.a === 'ma_communaute' ? 'no-store' : 'default', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, redirect: 'follow' })
       .then(function (r) { return r.json(); })
       .then(function (j) { if (!j.ok) throw j; return j; })
       .finally(function () {
+        window.NK_MESURE('api-' + action,debutAPI);
         if (expiration) clearTimeout(expiration);
         if (modifie) lecturesSuivi.delete(modifie);
         if (action === 'recette_perso' || action === 'recette_communaute') lecturesSuivi.delete('recettes');
@@ -288,7 +294,10 @@
       $('#codeok').onclick = function () {
         var c = $('#code').value.replace(/[^A-Za-z0-9]/g, '');
         if (c.length < 32) { toast('Code incomplet.'); return; }
-        LS.s('nk_token', c); TOKEN = c;
+        LS.s('nk_token', c);
+        // Nouveau compte : recharge complète, aucun brouillon ou cache mémoire de l'ancien compte.
+        if (TOKEN && TOKEN !== c) { location.replace(location.pathname + '#k=' + c); location.reload(); return; }
+        TOKEN = c;
         S.cache = LS.g('nk_cache:' + TOKEN, null);
         S.pending = LS.g(cleFileLogbook(), []);
         demarrage.training = 'attente';
@@ -349,7 +358,10 @@
       if (!reessai) demarrage.training = 'erreur';
       if (reessai) { S.essaisTout = (S.essaisTout || 0) + 1; setSync('Mise à jour…'); clearTimeout(S.retTout); S.retTout = setTimeout(function () { charger(false); }, 4000); }
       else setSync(acces ? 'Lien invalide' : 'Mise à jour…', !!acces);
-      if (e && e.err === 'ACCES') $('#vue').innerHTML = '<div class="vide">Ce lien n’est plus valide. Demande un nouveau lien à ton coach.</div>';
+      if (e && e.err === 'ACCES') {
+        S.etat=null;S.cache=null;S.data=null;S.bilan=null;S.accueilVerifie=false;S.histo=null;
+        $('#vue').innerHTML = '<div class="vide">Ce lien n’est plus valide. Demande un nouveau lien à ton coach.</div>';
+      }
       else if (reessai) { /* nouvel essai en cours */ }
       else if (S.tab === 'aujourdhui') {
         signalerBilan();
@@ -425,7 +437,7 @@
   }
 
   /* ---------- Rendu ---------- */
-  var GR = { evolution: 'logbook', medias: 'logbook', physio: 'chimie', protocole: 'chimie', sante: 'chimie', outils: 'chimie', plan: 'repas', roadmap: 'progression', photos: 'progression', bilan: 'progression', communaute: 'aujourdhui', messages: 'aujourdhui' };
+  var GR = { seance: 'logbook', evolution: 'logbook', medias: 'logbook', physio: 'chimie', protocole: 'chimie', sante: 'chimie', outils: 'chimie', plan: 'repas', roadmap: 'progression', photos: 'progression', bilan: 'progression', communaute: 'aujourdhui', messages: 'aujourdhui' };
   var SO = {
     logbook: [['logbook', 'Logbook'], ['evolution', 'Évolution'], ['medias', 'Corrections']],
     chimie: [['physio', 'Physio'], ['protocole', 'Protocole'], ['outils', 'Outils']],
@@ -489,7 +501,7 @@
     if (S.tab === 'sante') return window.rendreSante ? window.rendreSante(v, api, esc) : null;
     if (S.tab === 'outils') return window.rendreOutils ? window.rendreOutils(v, api, esc) : null;
     if (S.tab === 'messages') return window.rendreMessagerie ? window.rendreMessagerie(v, api, esc, { naviguer: ouvrirOnglet, videoBilan: ytId(window.NK_VIDEO_BILAN || '') }) : null;
-    if (S.tab === 'roadmap') return window.rendreRoadmap ? window.rendreRoadmap(v, api, esc) : null;
+    if (S.tab === 'roadmap') return window.rendreRoadmap ? window.rendreRoadmap(v, api, esc, TOKEN) : null;
     if (S.tab === 'evolution') return window.rendreEvolution?.(v, api, esc, function () { return S.etat.seances; });
     if (S.tab === 'photos') return window.rendrePhotos ? window.rendrePhotos(v, api, esc, { scope: bilanLocal.cle, semaine: numSem(S.etat && S.etat.semaine), ancre: S.photoAncre, ouvrirMesures: ouvrirMesuresBilan }) : null;
     if (S.s == null || !S.data) return rendreChoix(v);
@@ -647,7 +659,7 @@
   }
 
   /* Corrections du coach pour l'exercice affiché : vidéos envoyées depuis le logbook, rapprochées par nom d'exercice (donc visibles aussi la semaine suivante). */
-  var CORR = { t: 0, liste: LS.g('nk_corr', null), charge: null };
+  var CORR = { t: 0, liste: LS.g('nk_corr:' + TOKEN, null), charge: null };
   function normNom(x) { return String(x || '').replace(/\s+/g, ' ').trim().toLowerCase(); }
   function jourCourt(iso) { var d = new Date(iso); return isNaN(d) ? '' : d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }); }
   function afficherCorrection(v, ex) {
@@ -673,7 +685,7 @@
     if (Date.now() - CORR.t < 45000) return;
     CORR.charge = window.NK_CORR.liste(api).then(function (l) {
       CORR.liste = l; CORR.t = Date.now(); CORR.charge = null;
-      LS.s('nk_corr', l.filter(function (x) { return x.corr; }));
+      LS.s('nk_corr:' + TOKEN, l.filter(function (x) { return x.corr; }));
       dessiner();
     }).catch(function () { CORR.charge = null; });
   }
@@ -858,7 +870,6 @@
         var debut = performance.now(), n = +b.dataset.ok, x = ex.series[n], relance = b.textContent === 'Relancer le repos';
         var r = v.querySelector('[data-n="' + n + '"][data-c="reps"]').value, k = v.querySelector('[data-n="' + n + '"][data-c="kg"]').value;
         if (r === '') { toast('Renseigne les répétitions.'); return; }
-        var toutAvant = D.exos.every(function (e2) { return e2.series.every(fait); });
         x.reps = parseFloat(r); x.kg = k === '' ? null : parseFloat(k); marquerTemps();
         sauver([{ e: ex.e, n: n, c: 'reps', v: x.reps }, { e: ex.e, n: n, c: 'kg', v: k === '' ? '' : x.kg }]);
         // Le repos de la série validée est toujours celui du carnet, y compris entre deux exercices.
@@ -885,8 +896,9 @@
         if (prochaine < 0 && ex.series.every(fait)) {
           var suivant = D.exos.findIndex(function (e2, i) { return i > S.e && e2.series.some(function (s) { return !fait(s); }); });
           if (suivant >= 0) { S.e = suivant; LS.s('nk_e', S.e); S.vid = -1; rendre(); scrollTo(0, 0); }
+          else if (D.exos.every(function(e2){return e2.series.every(fait);})) { S.tab='seance'; rendre(); scrollTo(0,0); }
         }
-        if (!toutAvant && D.exos.every(function (e2) { return e2.series.every(fait); })) setTimeout(function () { try { window.dispatchEvent(new CustomEvent('nk-fete', { detail: { type: 'seance' } })); } catch (e3) {} }, 700);
+        if (D.exos.every(function (e2) { return e2.series.every(fait); })) setTimeout(function () { try { window.dispatchEvent(new CustomEvent('nk-fete', { detail: { type: 'seance' } })); } catch (e3) {} }, 700);
       };
     });
     v.querySelectorAll('[data-film]').forEach(function (b) {
@@ -955,11 +967,11 @@
 
   /* ---------- Historique des séries (intégré au logbook) ---------- */
   function chargerHisto() {
-    return lireSuivi('historique').then(function (j) { S.histo = j; LS.s('nk_histo', j); return j; });
+    return lireSuivi('historique').then(function (j) { S.histo = j; LS.s('nk_histo:' + TOKEN, j); return j; });
   }
   function numSem(t) { var m = /(\d+)/.exec(String(t)); return m ? +m[1] : 0; }
   function histoExo(ex) {
-    var H = S.histo || (S.histo = LS.g('nk_histo', null));
+    var H = S.histo || (S.histo = LS.g('nk_histo:' + TOKEN, null));
     if (!H || !H.lignes) return null;
     var nom = String(ex.nom).trim().toLowerCase(), cur = S.data && S.data.semaine;
     return H.lignes.map(function (l, i) { return { l: l, i: i }; })

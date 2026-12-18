@@ -1,0 +1,74 @@
+/* Sandbox d'interface. Aucun appel Google Sheets; aucune donnée ou clé réelle. */
+(function(){
+'use strict';
+const role=location.pathname.endsWith('coach.html')?'coach':location.search.includes('client=b')?'b':'a';
+const tokenA='TESTCLIENTAAAA00000000000000000000',tokenB='TESTCLIENTBBBB00000000000000000000',tokenCoach='TESTCOACHFAKE000000000000000000000';
+const storage=new Map([['nk_token',JSON.stringify(role==='b'?tokenB:tokenA)],['nk_splash_v2','1'],['nk_tuto','1'],['nk_son','0']]);
+if(role==='coach')storage.set('nk_coach_token',tokenCoach);
+const mem={getItem:k=>storage.has(k)?storage.get(k):null,setItem:(k,v)=>storage.set(String(k),String(v)),removeItem:k=>storage.delete(k),clear:()=>storage.clear(),key:i=>Array.from(storage.keys())[i]??null,get length(){return storage.size}};
+Object.defineProperty(window,'localStorage',{value:mem,configurable:true});
+Object.defineProperty(window,'sessionStorage',{value:mem,configurable:true});
+try{Object.defineProperty(window,'caches',{value:undefined});}catch(_){}
+try{Object.defineProperty(navigator,'serviceWorker',{value:{register:()=>Promise.resolve({})}});}catch(_){}
+window.NEKRA_API='https://sandbox.invalid/api';
+const names=['dimanche','lundi','mardi','mercredi','jeudi','vendredi','samedi'];
+let date=new Date(),start=new Date(date);start.setDate(date.getDate()-date.getDay());
+const iso=d=>[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');
+const jours=names.map((nom,i)=>{let d=new Date(start);d.setDate(start.getDate()+i);return {nom,date:iso(d)}}), j=date.getDay();
+function data(nom){return {pseudo:nom,training:{semaine:8,seances:[{i:0,titre:'Séance test '+nom,nbExo:2}],donnees:{0:{semaine:8,titre:'Séance test '+nom,exos:[{e:0,nom:'Élévations latérales',muscle:'Deltoïde',series:[{n:1,reps:null,kg:null,cible:'10-15',repos:'150s',rir:'2'},{n:2,reps:null,kg:null,cible:'10-15',repos:'150s',rir:'2'}]},{e:1,nom:'Tirage horizontal',muscle:'Dos',series:[{n:1,reps:null,kg:null,cible:'10-15',repos:'120s',rir:'2'}]}]}}},tracking:{sem:8,jours,validations:names.map(()=>false),champs:[{c:'I',t:'Poids',g:'MESURES',y:'num',obligatoire:true},{c:'P',t:'Pas',g:'ACTIVITÉ',y:'num',obligatoire:true}],v:names.map(()=>['','']),a:names.map(()=>['','']),kc:names.map(()=>[0,0]),cibles:{}},repas:{semaine:8,validations:names.map(()=>false),jours:jours.map(d=>({...d,sections:[{m:0,label:'Compléments',items:[],libre:-1},{m:1,label:'Petit-déjeuner',items:[],libre:0},{m:2,label:'Déjeuner',items:[],libre:0}],totaux:{},objectifs:{}}))},bilan:{semaine:8,valide:false,revision:1,questions:['Comment s’est passée ta semaine ?','Note de la semaine','Remarques','Nombre de séances'],reponses:['','','',''],notes:['⭐','⭐⭐','⭐⭐⭐','⭐⭐⭐⭐','⭐⭐⭐⭐⭐'],physique:{revision:1,champs:[{titre:'Tour de taille',valeur:''},{titre:'Mollet',valeur:''}],photos:'DISPONIBLES'}},photos:[]}}
+const accounts={[tokenA]:data('Alpha'),[tokenB]:data('Bravo')};
+const clients=[{ref:'fake-alpha',nom:'Alpha Test'},{ref:'fake-bravo',nom:'Bravo Test'}];
+const coachBilans={ 'fake-alpha':[{semaine:8,statut:'a-faire',note:'',version:1,revision:1}], 'fake-bravo':[{semaine:8,statut:'en-cours',note:'',version:1,revision:1}]};
+let delay=100,offline=false, journal=[];
+function handle(q){
+ let d=accounts[q.k],coach=q.k===tokenCoach,a=q.a;
+ if(a.startsWith('coach_')&&!coach)return {ok:false,err:'ACCES'};
+ if(!coach&&!d)return {ok:false,err:'ACCES'};
+ if(coach&&!a.startsWith('coach_'))return {ok:false,err:'ACCES'};
+ if(q.ref&&!clients.some(c=>c.ref===q.ref))return {ok:false,err:'ACCES'};
+ let out={};
+ switch(a){
+ case 'tout':out=d.training;break;
+ case 'tracking':out=d.tracking;break;
+ case 'repas':out=d.repas;break;
+ case 'bilan':out=d.bilan;break;
+ case 'ecrire':for(const c of q.cells||[]){const e=d.training.donnees[q.s]?.exos.find(x=>x.e===c.e);if(!e)continue;if(c.c==='rem')e.remarque=c.v;else if(e.series[c.n])e.series[c.n][c.c]=c.v===''?null:c.v;}break;
+ case 'tracking_ecrire':{let i=d.tracking.champs.findIndex(x=>x.c===q.c);if(i>=0)d.tracking.v[q.j][i]=q.v;out={v:d.tracking.v[q.j],a:d.tracking.a[q.j],kc:[0,0]};break;}
+ case 'suivi_validation':d.tracking.validations[q.j]=!!q.valide;out={valide:!!q.valide};break;
+ case 'repas_validation':d.repas.validations[q.j]=!!q.valide;out={valide:!!q.valide};break;
+ case 'repas_ecrire':{let s=d.repas.jours[q.j]?.sections[q.m];if(s){s.items=[{n:q.n,a:q.aliment||q.aNom||'Aliment test',q:q.q||100}];s.libre=1;}out={jour:d.repas.jours[q.j]};break;}
+ case 'bilan_ecrire':if(q.reponses)d.bilan.reponses=q.reponses;if(q.mesures)q.mesures.forEach((v,i)=>{if(d.bilan.physique.champs[i])d.bilan.physique.champs[i].valeur=v});d.bilan.valide=!!q.valider||d.bilan.valide;d.bilan.revision++;out=d.bilan;break;
+ case 'photo_liste':out={photos:d.photos};break;
+ case 'succes':out={pseudo:d.pseudo,score:105,succes:[],besoinPseudo:false};break;
+ case 'physio':out={absent:true};break;
+ case 'roadmap':out={semaines:Array.from({length:24},(_,i)=>({s:i+1,st:i<7?'TERMINÉ':i===7?'EN COURS':'À VENIR',ch:[['Phase','PRIMING']]})),cartes:[],strat:[],macros:{}};break;
+ case 'historique':out={lignes:[]};break;
+ case 'aliments':out={res:['Riz cuit (test)','Poulet (test)','Pomme (test)'].filter(n=>n.toLowerCase().includes(String(q.q||'').toLowerCase()))};break;
+ case 'aliments_perso':out={};break;
+ case 'recettes':out={recettes:[]};break;
+ case 'plan':out={micro:[]};break;
+ case 'coach_liste':out={videos:[]};break;
+ case 'coach_clients':out={clients,aujourdhui:[],semaine:[]};break;
+ case 'coach_gestion_lire':out={revision:1,etat:{dossiers:[],liens:{},envois:{}}};break;
+ case 'coach_formulaires':out={formulaires:{}};break;
+ case 'coach_bilans':if(!coachBilans[q.ref])return {ok:false,err:'ACCES'};if(q.op==='enregistrer'){let b=coachBilans[q.ref][0];if(q.revision!==b.revision)return {ok:false,err:'CONFLIT'};b.statut=q.statut;b.note=q.note;b.revision++;out={bilan:b}}else out={bilans:coachBilans[q.ref]};break;
+ case 'coach_profil':out={champs:[],maj:'',jour:''};break;
+ case 'coach_admin_acces':out={classeur:'',actif:false};break;
+ default: return {ok:false,err:'SANDBOX_NON_SIMULE'};
+ }
+ return Object.assign({ok:true},structuredClone(out));
+}
+window.fetch=async function(url,init){
+ if(String(url)!==window.NEKRA_API)return Promise.reject(new Error('Réseau externe bloqué dans la sandbox'));
+ let q;try{q=JSON.parse(init?.body||'{}')}catch(e){return new Response(JSON.stringify({ok:false,err:'FORMAT'}))}
+ journal.push({action:q.a,role:q.k===tokenCoach?'coach':q.k===tokenA?'alpha':q.k===tokenB?'bravo':'inconnu'});
+ await new Promise(r=>setTimeout(r,delay));if(offline)throw new TypeError('Simulation connexion perdue');
+ return new Response(JSON.stringify(handle(q)),{headers:{'Content-Type':'application/json'}});
+};
+window.NK_QA={handle,accounts,clients,coachBilans,journal,setDelay:v=>delay=v,setOffline:v=>offline=v};
+document.addEventListener('DOMContentLoaded',()=>{
+ const bar=document.createElement('aside');bar.style.cssText='background:#453718;color:#fff4cd;text-align:center;padding:8px;font:700 12px system-ui';bar.textContent='SANDBOX — données fictives · '+role.toUpperCase();document.body.prepend(bar);
+ const b=document.createElement('button');b.textContent='Connexion simulée : active';b.style.cssText='display:block;margin:4px auto;padding:8px';b.onclick=()=>{offline=!offline;b.textContent='Connexion simulée : '+(offline?'coupée':'active');if(!offline)window.dispatchEvent(new Event('online'));};bar.appendChild(b);
+ const status=document.createElement('p');status.style.margin='4px';status.textContent='Isolation des rôles : '+(handle({a:'coach_liste',k:tokenA}).err==='ACCES'&&handle({a:'tout',k:tokenCoach}).err==='ACCES'&&handle({a:'tout',k:tokenA}).donnees[0].titre!==handle({a:'tout',k:tokenB}).donnees[0].titre?'OK':'ÉCHEC');bar.appendChild(status);
+});
+})();
