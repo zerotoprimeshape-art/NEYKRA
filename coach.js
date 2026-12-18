@@ -6,18 +6,17 @@
   var $ = function (s) { return document.querySelector(s); };
   var vue = $('#vue');
   var T = { liste: null, charge: false, ouvert: null, lecture: {}, msg: {}, pct: {}, occupe: {}, pts: {}, joints: {}, envoyes: {} };
-  var TOKEN = '';
-
-  try {
-    var p = new URLSearchParams(location.search).get('k');
-    if (p) { localStorage.setItem(CLE, p); history.replaceState(null, '', location.pathname); }
-    TOKEN = localStorage.getItem(CLE) || '';
-  } catch (e) {}
+  var TOKEN = '', accesVerifie = false;
+  var codeDuLien = new URLSearchParams(location.search).get('k');
+  if (codeDuLien !== null) history.replaceState(null, '', location.pathname);
+  try { TOKEN = codeDuLien || localStorage.getItem(CLE) || ''; }
+  catch (e) { TOKEN = codeDuLien || ''; }
+  codeDuLien = '';
 
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function api(body) {
     body.k = TOKEN;
-    return fetch(window.NEKRA_API, { method: 'POST', body: JSON.stringify(body), headers: { 'Content-Type': 'text/plain;charset=utf-8' }, redirect: 'follow' })
+    return fetch(window.NEKRA_API, { method: 'POST', cache: 'no-store', credentials: 'omit', body: JSON.stringify(body), headers: { 'Content-Type': 'text/plain;charset=utf-8' }, redirect: 'follow' })
       .then(function (r) { return r.json(); })
       .then(function (j) { if (!j.ok) throw j; return j; });
   }
@@ -30,7 +29,14 @@
   function cleC(id, n) { return '/nk-video/' + encodeURIComponent(id) + '-' + (Number(n) || 0); }
   function lireCache(id, n) {
     if (!window.caches) return Promise.resolve(null);
-    return caches.open(CACHE).then(function (c) { return c.match(cleC(id, n)); }).then(function (r) { return r ? r.blob() : null; }).catch(function () { return null; });
+    return caches.open(CACHE).then(function (c) {
+      return c.match(cleC(id, n)).then(function (r) {
+        if (!r) return null;
+        var date = Number(r.headers.get('X-NK-Date'));
+        if (date && Date.now() - date <= DUREE) return r.blob();
+        return c.delete(cleC(id, n)).then(function () { return null; });
+      });
+    }).catch(function () { return null; });
   }
   function menage(c) {
     return c.keys().then(function (ks) {
@@ -41,8 +47,9 @@
     });
   }
   function ecrireCache(id, n, blob) {
-    if (!window.caches) return Promise.resolve();
+    if (!TOKEN || !window.caches) return Promise.resolve();
     return caches.open(CACHE).then(function (c) {
+      if (!TOKEN) return;
       return c.put(cleC(id, n), new Response(blob, { headers: { 'Content-Type': blob.type || 'video/mp4', 'X-NK-Date': String(Date.now()) } })).then(function () { return menage(c); });
     }).catch(function () {});
   }
@@ -66,6 +73,8 @@
   function toast(t) { var el = $('#toast'); el.textContent = t; el.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(function () { el.hidden = true; }, 3500); }
 
   function acces() {
+    accesVerifie = false;
+    $('#tabs').replaceChildren();
     vue.innerHTML = '<h1>Espace coach</h1><div class="card"><div class="lib" style="margin-bottom:10px">Colle ton code coach (il ne sera demandé qu’une fois sur cet appareil).</div>' +
       '<input id="cd" type="password" autocomplete="off" style="padding:12px" placeholder="Code coach"><button class="p" id="cd-ok" style="width:100%;margin-top:10px">Entrer</button></div>';
     $('#cd-ok').onclick = function () {
@@ -75,6 +84,23 @@
       api({ a: 'coach_liste' }).then(function () { try { localStorage.setItem(CLE, c); } catch (e) {} charger(); })
         .catch(function () { TOKEN = ''; toast('Code refusé.'); });
     };
+  }
+
+  async function deconnecter(event) {
+    var bouton = event.currentTarget;
+    bouton.disabled = true;
+    var code = TOKEN;
+    TOKEN = '';
+    try {
+      if (window.caches) await caches.delete(CACHE);
+      localStorage.removeItem(CLE);
+    } catch (e) {
+      TOKEN = code;
+      bouton.disabled = false;
+      toast('Déconnexion impossible sur ce navigateur.');
+      return;
+    }
+    location.reload();
   }
 
   /* Points clés (3 max) et remarque destinés au client : brouillon gardé par vidéo, modifiable après la capture et après l’envoi. */
@@ -247,7 +273,7 @@
     var rappels = window.neykraGestionCoach.nbRappels();
     var onglets = [['paiements', '💶', 'Paiements'], ['clients', '👤', 'Clients'], ['corr', '🎥', 'Corrections'],
       ['photos', '📸', 'Photos'], ['messages', '💬', 'Formulaires'], ['presentiel', '🏋️', 'Présentiel'],
-      ['recettes', '🍽️', 'Recettes'], ['savoir', '📚', 'Savoir']];
+      ['recettes', '🍽️', 'Recettes'], ['savoir', '📚', 'Savoir'], ['securite', '🔒', 'Sécurité']];
     n.innerHTML = onglets.map(function (t) {
       var nombre = t[0] === 'messages' ? rappels : 0;
       var actif = o === t[0] || (o === 'bilans' && t[0] === 'clients');
@@ -614,11 +640,13 @@
     return h;
   }
   function dessiner() {
+    if (!TOKEN) return;
     var l = T.liste;
     var o = T.onglet || (T.onglet = (function () { try { var actif = localStorage.getItem('nk_coach_ong'); if (actif === 'bilans') return 'clients'; return actif && actif !== 'conseils' ? actif : 'corr'; } catch (e) { return 'corr'; } })()), h = '';
     if (o === 'photos') h = blocPhotos(); else if (o === 'clients') h = blocClients(); else if (o === 'savoir') h = blocSavoir();
     else if (o === 'recettes') h = '<h1>Recettes de la communauté</h1><div id="nk-rc-coach"></div>';
     else if (o === 'presentiel') h = blocPresentiel();
+    else if (o === 'securite') h = window.NK_SECURITE_COACH.afficher(accesVerifie);
     else if (o === 'messages') h = window.neykraGestionCoach.messages(esc);
     else if (o === 'bilans') h = '<div class="bar"><h1>Bilans à réaliser</h1><button class="s" type="button" id="cl-retour">Retour aux clients</button></div><div id="nk-bilans-coach"></div>';
     else if (o === 'paiements') h = window.neykraGestionCoach.paiements((T.cl && T.cl.clients) || [], esc);
@@ -644,6 +672,7 @@
     }
     var ouvrirBilans = $('#cl-ouvrir-bilans');
     if (ouvrirBilans) ouvrirBilans.onclick = function () { T.onglet='bilans'; dessiner(); window.scrollTo(0,0); };
+    if (o === 'securite' && accesVerifie) window.NK_SECURITE_COACH.lier(vue, deconnecter);
     if (o === 'recettes') window.NK_RCP_PARTAGE.moderation($('#nk-rc-coach'),api);
     if (o === 'clients' || o === 'presentiel' || o === 'messages' || o === 'paiements') {
       window.neykraGestionCoach.connecter(api, dessiner);
@@ -818,8 +847,22 @@
     T.charge = true;
     if (T.liste == null) dessiner();
     chargerClients();
-    api({ a: 'coach_liste' }).then(function (r) { T.charge = false; T.liste = r.videos || []; dessiner(); precharger(); })
-      .catch(function (e) { T.charge = false; if (e && e.err === 'ACCES') { try { localStorage.removeItem(CLE); } catch (x) {} TOKEN = ''; acces(); } else { dessiner(); toast('Liste indisponible. Vérifie ta connexion.'); } });
+    var code = TOKEN;
+    api({ a: 'coach_liste' }).then(function (r) {
+      if (code !== TOKEN) return;
+      accesVerifie = true;
+      try { localStorage.setItem(CLE, code); } catch (e) {}
+      T.charge = false; T.liste = r.videos || []; dessiner(); precharger();
+    }).catch(function (e) {
+      if (code !== TOKEN) return;
+      T.charge = false;
+      if (e && e.err === 'ACCES') {
+        try { if (localStorage.getItem(CLE) === code) localStorage.removeItem(CLE); } catch (x) {}
+        TOKEN = ''; acces();
+      } else {
+        dessiner(); toast('Liste indisponible. Vérifie ta connexion.');
+      }
+    });
   }
 
   /* Préchargement : les vidéos « À corriger » (3 max, 120 Mo max chacune) sont téléchargées une par une dès que l'app est ouverte,
