@@ -16,6 +16,7 @@
     '#nk-sel .nk-sl::-webkit-scrollbar{display:none}' +
     '#nk-sel .nk-pd{height:' + (H * PV) + 'px;flex:none}#nk-sel.nk-pt .nk-it{font-size:12px;font-weight:700;line-height:1.2}' +
     '#nk-sel .nk-it{height:' + H + 'px;display:flex;align-items:center;justify-content:center;scroll-snap-align:start;color:#6b737c;font-size:18px;font-weight:600;padding:0 12px;text-align:center;box-sizing:border-box;overflow-wrap:anywhere;line-height:1.15}' +
+    '#nk-sel.nk-seance .nk-it{font-size:var(--nk-seance-fs,15px);white-space:nowrap;overflow-wrap:normal;-webkit-text-size-adjust:100%;text-size-adjust:100%}#nk-sel.nk-seance .nk-lib-seance{display:block;flex:none;min-width:0;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
     '#nk-sel .nk-it.c{color:#fff}#nk-sel .nk-it.d{opacity:.35}' +
     '#nk-sel .nk-sd{position:absolute;left:12px;right:12px;top:' + (H * PV) + 'px;height:' + H + 'px;border-top:1px solid #0770F9;border-bottom:1px solid #0770F9;background:rgba(7,112,249,.10);pointer-events:none;border-radius:10px}' +
     '#nk-sel .nk-sp{position:absolute;left:50%;top:' + (H * PV) + 'px;height:' + H + 'px;display:flex;align-items:center;transform:translateX(-50%);color:#fff;font-weight:800;font-size:20px;pointer-events:none;z-index:1}' +
@@ -61,16 +62,34 @@
     var nom = cfg.titre || 'Choisir une option';
     root.querySelector('#nk-sel-titre').textContent = nom;
     if (cfg.sep) root.querySelector('.nk-sp').textContent = cfg.sep;
-    var O = { root: root, cur: [], fermeture: false }, sls = Array.from(root.querySelectorAll('.nk-sl'));
+    var O = { root: root, cur: [], fermeture: false }, sls = Array.from(root.querySelectorAll('.nk-sl')), resizeSeance = null;
     ouvert = O;
     var validation = root.querySelector('.nk-ok');
     var listes = sls.map(function (sl, k) {
       sl.setAttribute('aria-label', cfg.cols[k].titre || nom);
       var its = Array.from(sl.querySelectorAll('.nk-it'));
-      its.forEach(function (el, i) { el.textContent = cfg.cols[k].items[i]; });
+      its.forEach(function (el, i) {
+        var texte = cfg.cols[k].items[i];
+        if (!cfg.seance) { el.textContent = texte; return; }
+        var span = document.createElement('span');
+        span.className = 'nk-lib-seance';
+        span.textContent = texte;
+        el.setAttribute('aria-label', texte);
+        el.title = texte;
+        el.appendChild(span);
+      });
       O.cur[k] = Math.max(0, Math.min(its.length - 1, cfg.cols[k].cur || 0));
       return its;
     });
+    // Une taille homogène pour toutes les séances, ajustée au libellé le plus long.
+    function ajusterSeances() {
+      if (!cfg.seance || O.fermeture) return;
+      var libelles = Array.from(root.querySelectorAll('.nk-lib-seance'));
+      for (var taille = 15; taille >= 10; taille -= .5) {
+        root.style.setProperty('--nk-seance-fs', taille + 'px');
+        if (libelles.every(function (el) { return el.scrollWidth <= el.clientWidth; })) break;
+      }
+    }
     function maj(k) {
       listes[k].forEach(function (el, i) {
         el.classList.toggle('c', i === O.cur[k]);
@@ -82,6 +101,7 @@
     function fermer() {
       if (O.fermeture) return;
       O.fermeture = true;
+      if (resizeSeance) resizeSeance.disconnect();
       root.classList.remove('on');
       setTimeout(function () {
         root.close();
@@ -136,7 +156,16 @@
     });
     document.body.appendChild(root);
     if (cfg.petit) root.classList.add('nk-pt');
+    if (cfg.seance) root.classList.add('nk-seance');
     root.showModal();
+    if (cfg.seance) {
+      ajusterSeances();
+      if (window.ResizeObserver) {
+        resizeSeance = new ResizeObserver(ajusterSeances);
+        resizeSeance.observe(sls[0]);
+      }
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(ajusterSeances);
+    }
     sls.forEach(function (sl, k) {
       var pds = sl.querySelectorAll('.nk-pd');
       pds[1].style.height = Math.max(0, sl.clientHeight - H * (PV + 1)) + 'px';
@@ -164,6 +193,7 @@
         if (i >= 0 && s.selectedIndex !== i) { s.selectedIndex = i; evt(s); }
       },
       petit: /exercice/i.test(titre(s)),
+      seance: s.id === 'log-seance',
       cols: [{ items: opts.map(function (o) { return o.text.replace(/^[\u{1F534}\u{1F535}\u{1F7E0}-\u{1F7EB}\u26AB\u26AA]\uFE0F?\s*/u, ''); }), dis: opts.map(function (o) { return o.disabled; }), cur: s.selectedIndex }],
       ok: function (c) {
         if (s.selectedIndex === c[0]) return false;
