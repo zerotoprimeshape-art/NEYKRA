@@ -1,0 +1,81 @@
+(function () {
+  'use strict';
+  var TAUX = 16000, SECONDES = 30;
+  var erreurs = {
+    SCRIBE_CONFIG: 'Clé ElevenLabs manquante dans les propriétés du serveur NEYKRA.',
+    SCRIBE_ACCES: 'ElevenLabs refuse la clé ou son accès à la transcription.',
+    SCRIBE_QUOTA: 'Vérifie le crédit ou les limites du compte ElevenLabs.',
+    SCRIBE_MODELE: 'Scribe v3 n’a pas rendu de transcription. Vérifie que le modèle est accessible sur ton compte.',
+    SCRIBE_RESEAU: 'Le serveur n’a pas pu joindre ElevenLabs. Vérifie l’historique avant de relancer.',
+    EXTRAIT: 'Choisis un début qui laisse au moins une seconde avant la fin de la vidéo.'
+  };
+  function creerWav(piste, debut) {
+    var position = Math.round(debut * TAUX), longueur = Math.min(SECONDES * TAUX, piste.length - position);
+    if (longueur < TAUX) throw {err:'EXTRAIT'};
+    var buffer = new ArrayBuffer(44 + 2 * longueur), vue = new DataView(buffer);
+    function texte(s, i) { for (var k = 0; k < s.length; k++) vue.setUint8(i+k, s.charCodeAt(k)); }
+    texte('RIFF', 0); vue.setUint32(4, buffer.byteLength - 8, true);
+    texte('WAVEfmt ', 8); vue.setUint32(16, 16, true); vue.setUint16(20, 1, true); vue.setUint16(22, 1, true);
+    vue.setUint32(24, TAUX, true); vue.setUint32(28, TAUX * 2, true);
+    vue.setUint16(32, 2, true); vue.setUint16(34, 16, true);
+    texte('data', 36); vue.setUint32(40, 2 * longueur, true);
+    var canaux = Array.from({length:piste.numberOfChannels}, function (_, k) { return piste.getChannelData(k); });
+    for (var i = 0; i < longueur; i++) {
+      var son = 0;
+      for (var c = 0; c < canaux.length; c++) son += canaux[c][position+i];
+      son = Math.min(1, Math.max(-1, son / canaux.length));
+      vue.setInt16(44 + i*2, Math.round(son < 0 ? 32768 * son : 32767 * son), true);
+    }
+    return new Blob([buffer], {type:'audio/wav'});
+  }
+  async function extraire(blob, debut) {
+    var Audio = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+    if (!Audio) throw Error('Décodage audio indisponible.');
+    var contexte = new Audio(1, 1, TAUX), piste = await contexte.decodeAudioData(await blob.arrayBuffer());
+    var extrait = creerWav(piste, debut);
+    return new Promise(function (ok, ko) {
+      var lecteur = new FileReader();
+      lecteur.onload = function () { ok(lecteur.result.split(',')[1]); };
+      lecteur.onerror = ko;
+      lecteur.readAsDataURL(extrait);
+    });
+  }
+  function ouvrir(video, api, charger) {
+    if (document.querySelector('[data-scribe-dialogue]')) return;
+    var dlg = document.createElement('dialog');
+    dlg.className = 'ad-dialogue';
+    dlg.setAttribute('data-scribe-dialogue','');
+    dlg.setAttribute('aria-labelledby','scribe-pilote-titre');
+    dlg.innerHTML = '<form class="ad-form"><header><h2 id="scribe-pilote-titre">Essai Scribe v3</h2><button class="s" type="button" data-fin>Fermer</button></header>' +
+      '<p class="lib">Jusqu’à 30 secondes d’audio seront envoyées à ElevenLabs. Le résultat s’affiche ici, côté coach.</p>' +
+      '<label>Début de l’extrait (secondes)<input type="number" min="0" max="14400" step="1" value="0" required name="debut"></label>' +
+      '<p role="status" class="lib"></p><p data-resultat style="white-space:pre-wrap;overflow-wrap:anywhere"></p><button class="p" type="submit">Lancer l’essai</button></form>';
+    var f = dlg.querySelector('form'), btn = f.querySelector('[type=submit]'), etat = f.querySelector('[role=status]'), sortie = f.querySelector('[data-resultat]');
+    var enCours = false, blob;
+    dlg.querySelector('[data-fin]').onclick = function () { if (!enCours) dlg.close(); };
+    dlg.addEventListener('cancel', function (e) { if (enCours) e.preventDefault(); });
+    dlg.addEventListener('close', function () { dlg.remove(); }, {once:true});
+    f.onsubmit = async function (e) {
+      e.preventDefault();
+      if (enCours) return;
+      var debut = Number(f.elements.debut.value);
+      enCours = btn.disabled = f.elements.debut.disabled = true;
+      sortie.textContent = '';
+      try {
+        etat.textContent = 'Vérification du pilote…';
+        await api({a:'coach_scribe_pilote',verifier:true});
+        if (!blob) blob = await charger(video.corr, '', function (p) { etat.textContent = 'Récupération de la correction… ' + p + ' %'; });
+        etat.textContent = 'Extraction de l’audio…';
+        var audio = await extraire(blob, debut);
+        etat.textContent = 'Transcription avec Scribe v3…';
+        var r = await api({a:'coach_scribe_pilote',src:video.id,corr:video.corr,audio:audio});
+        etat.textContent = r.texte ? 'Résultat du test' : 'Aucune parole reconnue dans cet extrait.';
+        sortie.textContent = r.texte || '';
+      } catch (x) { etat.textContent = erreurs[x && x.err] || 'Essai interrompu. Si la demande est partie, vérifie l’historique ElevenLabs avant de relancer.'; }
+      finally { enCours = btn.disabled = f.elements.debut.disabled = false; }
+    };
+    document.body.appendChild(dlg);
+    dlg.showModal();
+  }
+  window.NK_SCRIBE_PILOTE = {ouvrir:ouvrir};
+})();

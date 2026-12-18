@@ -146,6 +146,7 @@
       if (T.msg[x.id]) h += '<div class="lib ' + (T.msg[x.id].ko ? 'ko' : '') + '" style="margin-top:8px">' + esc(T.msg[x.id].t) + '</div>';
     } else h += (precDe(x) ? '<div class="lib" style="margin-top:8px">↺ Déjà corrigé sur cet exercice le ' + esc(jourCourt(precDe(x).date)) + '</div>' : '') + '<div class="cv-act" style="grid-template-columns:1fr"><button class="p" data-voir="' + esc(x.id) + '">Effectuer la correction</button></div>';
     if (!o && T.msg[x.id]) h += '<div class="lib" role="status">' + esc(T.msg[x.id].t) + '</div>';
+    if (x.corr) h += '<button type="button" class="s" style="margin-top:8px;min-height:40px" data-scribe-pilote="' + esc(x.id) + '">Tester Scribe v3</button> ';
     if (x.corr) h += '<button type="button" class="s" style="margin-top:8px;min-height:40px" data-retranscrire="' + esc(x.id) + '"' +
       (T.retranscrit || T.occupe[x.id] ? ' disabled' : '') + '>Refaire les sous-titres</button> ';
     h += '<button type="button" class="s" style="margin-top:8px;min-height:40px" data-video-corbeille="' + esc(x.id) + '"' +
@@ -754,6 +755,12 @@
             fin: function (recu) { T.msg[id] = messageEnvoi(recu); charger(); }
           });
         });
+      };
+    });
+    vue.querySelectorAll('[data-scribe-pilote]').forEach(function (b) {
+      b.onclick = function () {
+        var video = (T.liste || []).find(function (x) { return x.id === b.dataset.scribePilote; });
+        if (video && video.corr) window.NK_SCRIBE_PILOTE.ouvrir(video, api, chargerBlobCoach);
       };
     });
     vue.querySelectorAll('[data-retranscrire]').forEach(function (b) {
