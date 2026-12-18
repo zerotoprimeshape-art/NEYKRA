@@ -149,7 +149,7 @@
     var date = jour.date.charAt(0).toUpperCase() + jour.date.slice(1);
     var premiersPas = '';
     try {
-      if (localStorage.getItem('nk_tuto') !== '1') {
+      if (window.NK_AVENTURE?.guides() ? !window.NK_AVENTURE.guides().premiersPas : localStorage.getItem('nk_tuto') !== '1') {
         premiersPas = '<details class="card nk-premiers-pas" open><summary>Premiers pas</summary><ol>' +
           '<li>Dans Training, ouvre une séance et note ta première série.</li>' +
           '<li>Dans Repas, ajoute un aliment et sa quantité.</li>' +
@@ -158,7 +158,7 @@
       }
     } catch (e) {}
     v.innerHTML = '<header class="aj-entete"><h1>' + esc(date) + (sem ? ' · S' + sem : '') +
-      '</h1></header><div id="aj-serie"></div><div id="aj-bilan-demo" hidden></div><div id="aj-bilan-story" hidden></div><nav id="aj-priorites" aria-label="À faire" hidden></nav><div id="aj-infos"></div><nav id="aj-actions" aria-label="Accès aux rubriques">' +
+      '</h1></header><div id="aj-serie"></div><div id="aj-aventure" class="aj-infos" hidden></div><div id="aj-bilan-demo" hidden></div><div id="aj-bilan-story" hidden></div><nav id="aj-priorites" aria-label="À faire" hidden></nav><div id="aj-infos"></div><nav id="aj-actions" aria-label="Accès aux rubriques">' +
       titres.map(function (o) {
         return '<button type="button" class="aj-action" data-aj="' + esc(o.id) + '"><span aria-hidden="true">' +
           esc(o.icone) + '</span><span><strong>' + esc(libelles[o.id] || o.nom) +
@@ -170,7 +170,9 @@
       var score = v.querySelector('#aj-serie');
       score.after(aide);
       aide.querySelector('[data-premiers-pas]').onclick = function () {
-        try { localStorage.setItem('nk_tuto', '1'); } catch (e) {}
+        var essai = window.NK_AVENTURE?.guides();
+        if (essai) { essai.premiersPas = true; window.NK_AVENTURE.sauver(); }
+        else try { localStorage.setItem('nk_tuto', '1'); } catch (e) {}
         aide.remove();
         v.querySelector('[data-aj=logbook]')?.focus({ preventScroll: true });
       };
@@ -242,6 +244,7 @@
       var el = v.querySelector('#aj-serie'); if (!el) return;
       if (window.NK_SUCCES && window.NK_SUCCES.pret && window.NK_SUCCES.pret()) {
         window.NK_SUCCES.tuile(el);
+        window.NK_AVENTURE?.monter(v.querySelector('#aj-aventure'));
         window.NK_BILAN_STORY?.monterDemo(v.querySelector('#aj-bilan-demo'));
         return;
       }

@@ -25,7 +25,12 @@
     dejaVu = sessionStorage.getItem('nk_splash') === '1';
     sessionStorage.setItem('nk_splash', '1');
   } catch (e) {}
-  if (!dejaVu && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+  function ouverture(apres) {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      if (apres) apres();
+      return;
+    }
+    if (document.getElementById('nk-splash')) return;
     var splash = document.createElement('div'), arreterSon;
     splash.id = 'nk-splash';
     splash.innerHTML = '<button class="nk-snd0" type="button" aria-label="Activer le son"><svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg></button><small class="nk-t0">Touche pour activer le son</small><div class="nk-mot" role="img" aria-label="NEYKRA"><i style="--x:51;--w:50;--dx:-167;--i:0"></i><i style="--x:118;--w:47;--dx:-101.5;--i:1"></i><i style="--x:180;--w:54;--dx:-36;--i:2"></i><i style="--x:250;--w:49;--dx:31.5;--i:3"></i><i style="--x:315;--w:52;--dx:98;--i:4"></i><i class="a" style="--x:378;--w:56;--dx:163"></i></div><div class="nk-bar"><i></i></div><p>La précision au service de ta transformation.</p><div class="nk-sync"><span>Synchronisation de ton suivi…</span></div>';
@@ -37,7 +42,7 @@
       if (arreterSon) arreterSon();
       document.body.classList.remove('nk-sp');
       splash.classList.add('out'); splash.setAttribute('aria-hidden', 'true');
-      setTimeout(function () { splash.remove(); }, 900);
+      setTimeout(function () { splash.remove(); if (apres) apres(); }, 900);
     }
     splash.querySelector('.nk-snd0').onclick = function () {
       window.NK_SON?.activer?.();
@@ -75,6 +80,8 @@
     }, 2800);
   }
 
+  if (!dejaVu) ouverture();
+
   /* ---------- Guide de premier lancement ---------- */
   function standalone() {
     return window.navigator.standalone === true || (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches);
@@ -82,7 +89,7 @@
   function pages() {
     var p = [
       { i: '🚀', t: 'Bienvenue sur NEYKRA', x: 'La précision au service de ta transformation. Voici l’essentiel, en 30 secondes.' },
-      { i: '🏠', t: 'Ton Accueil', x: 'Chaque jour, tes tâches apparaissent ici : À faire, En cours ou Fait. Le chiffre rouge indique ce qu’il te reste à faire aujourd’hui. Ta tuile Score et ton rang y sont aussi.' },
+      { i: '🏠', t: 'Ton Accueil', x: 'Chaque jour, tes tâches apparaissent ici : À faire, En cours ou Fait. La pastille de l’onglet Accueil indique ce qu’il te reste à faire aujourd’hui. Ta tuile Score et ton rang y sont aussi.' },
       { i: '✅', t: 'Valider ta journée', x: 'Remplis tes repas et ton tracking, puis coche « J’ai fini ». Tu peux décocher à tout moment si tu veux corriger.' },
       { i: '🏋️', t: 'Tes séances', x: 'Tu choisis quand tu t’entraînes. L’application te montre simplement combien de séances il te reste avant la fin de la semaine.' },
       { i: '📅', t: 'Ta semaine', x: 'Une semaine va du dimanche au samedi. Le samedi, tu fais ton bilan : ton coach prépare ensuite la semaine suivante.' },
@@ -188,7 +195,7 @@
     setTimeout(function () { img.classList.add('up'); }, 2700);
     setTimeout(tape, 3900);
   }
-  function tuto() {
+  function tuto(reprise) {
     if (document.getElementById('nk-tuto')) return;
     var liste = pages(), n = 0;
     var o = document.createElement('div');
@@ -196,7 +203,7 @@
     o.setAttribute('role', 'dialog');
     o.setAttribute('aria-modal', 'true');
     function fin() {
-      ecrire('nk_tuto', '1');
+      if (reprise !== true) ecrire('nk_tuto', '1');
       o.classList.remove('in');
       setTimeout(function () { if (o.parentNode) o.parentNode.removeChild(o); }, 320);
     }
@@ -214,6 +221,37 @@
     setTimeout(function () { o.classList.add('in'); }, 20);
   }
   window.NK_TUTO = tuto;
+
+  // Parcours d’essai de Jérôme. Les préférences du véritable guide restent côté serveur.
+  var finEssai = Date.parse('2026-12-26T00:00:00+01:00');
+  var cleEssai = 'nk_aventure_noel_2026:zerotoprimeshape';
+  var aventure = null;
+  try { aventure = JSON.parse(localStorage.getItem(cleEssai)); } catch (e) {}
+  function compteEssai() {
+    return Date.now() < finEssai && window.NK_SUCCES?.profilScore()?.pseudo?.toLowerCase() === 'zerotoprimeshape';
+  }
+  function guidesEssai() { return compteEssai() ? aventure : null; }
+  window.NK_AVENTURE = {
+    guides: guidesEssai,
+    sauver: function () { if (guidesEssai()) ecrire(cleEssai, JSON.stringify(aventure)); },
+    monter: function (el) {
+      if (!el) return;
+      var proposer = compteEssai() && !aventure;
+      el.hidden = !proposer;
+      if (!proposer || el.firstElementChild) return;
+      var bt = document.createElement('button');
+      bt.className = 's'; bt.type = 'button'; bt.textContent = 'Relancer mon aventure';
+      bt.onclick = function () {
+        if (!compteEssai() || aventure || document.getElementById('nk-splash') || document.getElementById('nk-tuto')) return;
+        aventure = { off:false, vus:{}, premiersPas:false };
+        window.NK_AVENTURE.sauver();
+        el.hidden = true;
+        ouverture(function () { if (guidesEssai()) tuto(true); });
+        window.dispatchEvent(new Event('nk-aventure'));
+      };
+      el.appendChild(bt);
+    }
+  };
 
   /* Lien discret pour revoir le guide */
   var pied = document.querySelector('footer.signature-client');
