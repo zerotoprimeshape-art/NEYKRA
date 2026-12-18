@@ -153,8 +153,18 @@
       {depart:1.55, fin:2.60, sx:.23, x:.19, y:.47, col:['#5b9cff','#b4d7ff','#f7fbff']},
       {depart:1.68, fin:2.80, sx:.79, x:.82, y:.45, col:['#e8c879','#f7fbff','#8bcaff']},
       {depart:2.13, fin:3.26, sx:.43, x:.39, y:.24, col:['#ffffff','#8bcaff','#0770F9']},
-      {depart:2.24, fin:3.40, sx:.57, x:.62, y:.25, col:['#ffffff','#ffe5a0','#8bcaff']}
+      {depart:2.24, fin:3.40, sx:.57, x:.62, y:.25, col:['#ffffff','#ffe5a0','#8bcaff']},
+      {depart:2.96, fin:4.08, sx:.35, x:.30, y:.39, col:['#88c5ff','#b4d7ff','#f7fbff']},
+      {depart:3.55, fin:4.69, sx:.66, x:.70, y:.30, col:['#ffe5a0','#e8c879','#fff']},
+      // Bouquet final, en éventail : les explosions s'enchaînent et se superposent.
+      {depart:4.95, fin:6.06, sx:.43, x:.17, y:.32, final:true, col:['#ffffff','#8bcaff','#0770F9']},
+      {depart:5.06, fin:6.18, sx:.57, x:.83, y:.32, final:true, col:['#ffffff','#ffe5a0','#e8c879']},
+      {depart:5.24, fin:6.39, sx:.45, x:.32, y:.19, final:true, col:['#f7fbff','#6eaaff','#8bcaff']},
+      {depart:5.32, fin:6.50, sx:.55, x:.68, y:.19, final:true, col:['#fff3bf','#e8c879','#ffffff']},
+      {depart:5.53, fin:6.73, sx:.49, x:.47, y:.37, final:true, col:['#8bcaff','#ffffff','#ffe5a0']},
+      {depart:5.70, fin:6.92, sx:.51, x:.52, y:.22, final:true, grand:true, col:['#ffffff','#b4d7ff','#ffe5a0','#0770F9']}
     ];
+    var revealAt = 7.15, finAt = 10.1;
     function dimensions() {
       var rect = scene.getBoundingClientRect(), dpr = Math.min(2, window.devicePixelRatio || 1);
       w = rect.width || innerWidth; h = rect.height || innerHeight;
@@ -162,11 +172,13 @@
       if (ctx) ctx.setTransform(dpr,0,0,dpr,0,0);
     }
     function bouquet(tir) {
-      var facteur = Math.min(w,h)/390, n = 64;
+      var facteur = Math.min(w,h)/390, n = tir.grand ? 120 : tir.final ? 92 : 64;
       for (var k=0;k<n;k++) {
-        var a = k/n*Math.PI*2 + (Math.random()-.5)*.11, v=(65+Math.random()*110)*facteur;
-        var col=tir.col[k%tir.col.length], vie=1.05+Math.random()*.95;
-        particules.push({x:tir.x*w,y:tir.y*h,vx:Math.cos(a)*v,vy:Math.sin(a)*v,age:0,vie:vie,col:col,r:.65+Math.random()*1.25});
+        // Les bouquets finaux ont une couronne extérieure et un cœur plus scintillant.
+        var cercle=tir.final && k%4===0, a=k/n*Math.PI*2+(Math.random()-.5)*.12;
+        var v=(tir.final?(cercle?55+Math.random()*55:122+Math.random()*(tir.grand?125:88)):65+Math.random()*110)*facteur;
+        var col=tir.col[k%tir.col.length], vie=tir.final?1.55+Math.random()*1.15:1.05+Math.random()*.95;
+        particules.push({x:tir.x*w,y:tir.y*h,vx:Math.cos(a)*v,vy:Math.sin(a)*v,age:0,vie:vie,col:col,r:.65+Math.random()*(tir.final?1.55:1.25),final:!!tir.final,phase:Math.random()*Math.PI*2});
       }
     }
     function tracer(ts) {
@@ -187,13 +199,15 @@
         p.age+=dt;if(p.age>=p.vie)return false;
         var x0=p.x,y0=p.y; p.vx*=Math.pow(.985,dt*60);p.vy+=62*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;
         var alpha=Math.pow(1-p.age/p.vie,1.4);
-        ctx.globalAlpha=alpha;ctx.strokeStyle=p.col;ctx.lineWidth=p.r;ctx.beginPath();ctx.moveTo(x0-p.vx*.028,y0-p.vy*.028);ctx.lineTo(p.x,p.y);ctx.stroke();
+        if(p.final)alpha*=.8+.2*Math.sin(p.age*12+p.phase);
+        var trainee=p.final ? .055 : .028;
+        ctx.globalAlpha=alpha;ctx.strokeStyle=p.col;ctx.lineWidth=p.r;ctx.beginPath();ctx.moveTo(x0-p.vx*trainee,y0-p.vy*trainee);ctx.lineTo(p.x,p.y);ctx.stroke();
         ctx.fillStyle=p.col;ctx.globalAlpha=Math.min(1,alpha*1.25);ctx.fillRect(p.x,p.y,p.r,p.r);
         return true;
       });
       ctx.globalAlpha=1;
-      if(age>=3.55 && !bienvenue.classList.contains('on')) { personnaliser(); bienvenue.classList.add('on'); }
-      if(age>=5.9) { sortir(); return; }
+      if(age>=revealAt && !bienvenue.classList.contains('on')) { personnaliser(); bienvenue.classList.add('on'); }
+      if(age>=finAt) { sortir(); return; }
       raf=requestAnimationFrame(tracer);
     }
     var debut=performance.now(), dernier=debut;
@@ -204,7 +218,7 @@
       try { if (window.NK_SON && window.NK_SON.feuArtifice) arretSon=window.NK_SON.feuArtifice(tirs); } catch(e) {}
       raf=requestAnimationFrame(tracer);
       // En cas d’onglet masqué, ne pas bloquer l’accès à l’application.
-      finTimer=setTimeout(sortir,6100);
+      finTimer=setTimeout(sortir,Math.ceil(finAt*1000)+200);
     }
     return function () {
       if(stop)return;stop=true; if(raf!=null)cancelAnimationFrame(raf); clearTimeout(finTimer);
