@@ -1,12 +1,15 @@
 // Cache de l'enveloppe de l'application (jamais des données client).
-var V = 'neykra-bouquet-final1';
+var V = 'neykra-tuto-bilan1';
 var PORTEE = new URL(self.registration.scope).pathname;
-var FICHIERS = ['./', 'index.html', 'style.css?v=chrono-ajustable1', 'organisation.js?v=organisation-feu1', 'communaute.js?v=profil2', 'succes.js?v=ouverture3', 'aujourdhui.js?v=aventure1', 'bilan-story.js?v=scene3', 'app.js?v=chrono-ajustable1', 'intro.js?v=bouquet-final1', 'sons.js?v=bouquet-final1','selecteur.js?v=seances1', 'compact.js?v=chrono-ajustable1', 'guides.js?v=aventure1', 'evolution.js?v=coherence1', 'photos.js?v=coherence1', 'recap.js?v=transparent1', 'messagerie.js?v=rappels7j1', 'connaissances.json?v=k2', 'nutrition.js?v=nutrition7', 'plan.js?v=precharge1', 'equiv.js?v=courses5', 'aliments.js?v=aliment11', 'vendor/lecture-code-barres.js?v=1', 'repas.js?v=coches1', 'recettes-partage.js?v=1', 'recettes.js?v=coherence1', 'tracking.js?v=coches1', 'physio.js?v=hygiene1', 'roadmap.js?v=nuances1', 'echauffement.js?v=ech1', 'envoi.js?v=son14', 'sous-titres.js?v=fr4', 'media.js?v=facteurson2', 'config.js?v=cfg2', 'manifest.webmanifest', 'icon.svg', 'images/logo-neykra.png'];
+var FICHIERS = ['./', 'index.html', 'style.css?v=chrono-ajustable1', 'organisation.js?v=organisation-feu1', 'communaute.js?v=profil2', 'succes.js?v=ouverture3', 'aujourdhui.js?v=aventure1', 'bilan-story.js?v=scene3', 'app.js?v=tuto-bilan1', 'intro.js?v=bouquet-final1', 'sons.js?v=bouquet-final1','selecteur.js?v=seances1', 'compact.js?v=chrono-ajustable1', 'guides.js?v=aventure1', 'evolution.js?v=coherence1', 'photos.js?v=coherence1', 'recap.js?v=transparent1', 'tutoriel-bilan.js?v=1', 'messagerie.js?v=tuto-bilan1', 'connaissances.json?v=k2', 'nutrition.js?v=nutrition7', 'plan.js?v=precharge1', 'equiv.js?v=courses5', 'aliments.js?v=aliment11', 'vendor/lecture-code-barres.js?v=1', 'repas.js?v=coches1', 'recettes-partage.js?v=1', 'recettes.js?v=coherence1', 'tracking.js?v=coches1', 'physio.js?v=hygiene1', 'roadmap.js?v=nuances1', 'echauffement.js?v=ech1', 'envoi.js?v=son14', 'sous-titres.js?v=fr4', 'media.js?v=facteurson2', 'config.js?v=cfg2', 'manifest.webmanifest', 'icon.svg', 'images/logo-neykra.png'];
 self.addEventListener('install', function (e) { e.waitUntil(caches.open(V).then(function (c) { return c.addAll(FICHIERS.map(function (f) { return new Request(f, { cache: 'reload' }); })); })); self.skipWaiting(); });
 self.addEventListener('activate', function (e) { e.waitUntil(caches.keys().then(function (k) { return Promise.all(k.filter(function (x) { return x !== V && x.indexOf('neykra-') === 0; }).map(function (x) { return caches.delete(x); })); })); self.clients.claim(); });
 self.addEventListener('fetch', function (e) {
   var u = new URL(e.request.url);
   if (e.request.method !== 'GET' || u.origin !== location.origin || !u.pathname.startsWith(PORTEE)) return;
+  // Lecture en streaming : ne jamais mettre en cache une réponse partielle (Range/206)
+  // ni télécharger les médias lors de l'installation de la PWA.
+  if (e.request.destination === 'video' || e.request.headers.has('range') || /\/videos\//.test(u.pathname)) return;
   // Les URL portant un code d'accès ou une autre donnée de navigation restent hors du cache.
   if (u.search && !/^\?v=[a-z0-9._-]+$/i.test(u.search)) return;
   /* Fichiers versionnés (?v=…) : cache d'abord. Autres : réseau, mais 3 s maximum avant de servir le cache. */
@@ -20,3 +23,4 @@ self.addEventListener('fetch', function (e) {
     });
   }));
 });
+
