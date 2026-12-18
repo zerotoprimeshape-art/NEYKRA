@@ -41,49 +41,64 @@
 
   function rar(s) { return s.pts >= 100 ? 2 : s.pts >= 40 ? 1 : 0; }
   function rangDe(sc) { var r = -1; for (var i = 0; i < SEUILS.length; i++) if (sc >= SEUILS[i]) r = i; return r; }
-  var compteOuvertures = '', ouvertures = new Map(), synchronisations = new Set();
+  var compteOuvertures = '', ouvertures = new Set(), synchronisations = new Set(), prochainEssai = new Map();
+  function cleOuvertures() { return 'nk_succes_ouverts_v3:' + compteOuvertures; }
+  function retenirOuvertures() {
+    if (!compteOuvertures) return;
+    try {
+      var deja = JSON.parse(localStorage.getItem(cleOuvertures()) || '[]');
+      deja.forEach(function (id) { ouvertures.add(String(id)); });
+      localStorage.setItem(cleOuvertures(), JSON.stringify(Array.from(ouvertures)));
+    } catch (ignore) {}
+  }
   function ouverturesDuCompte() {
-    var compte = D && D.pseudo ? 'nk_succes_ouverts:' + D.pseudo.toLowerCase() : '';
+    var compte = tok();
     if (compte !== compteOuvertures) {
       compteOuvertures = compte;
-      ouvertures = new Map();
+      ouvertures = new Set();
       synchronisations = new Set();
+      prochainEssai = new Map();
       try {
-        if (compte) ouvertures = new Map(JSON.parse(localStorage.getItem(compte) || '[]'));
+        if (compte) ouvertures = new Set(JSON.parse(localStorage.getItem(cleOuvertures()) || '[]').map(String));
       } catch (ignore) {}
     }
     return ouvertures;
   }
-  function retenirOuvertures() {
-    if (!compteOuvertures) return;
-    try { localStorage.setItem(compteOuvertures, JSON.stringify(Array.from(ouvertures))); } catch (ignore) {}
-  }
-  function estOuvert(s) { return s.ouvert || ouverturesDuCompte().has(s.id); }
+  function estOuvert(s) { return s.ouvert || ouverturesDuCompte().has(String(s.id)); }
   function synchroniserOuverture(id) {
-    var registre = ouverturesDuCompte(), requetes = synchronisations, compte = tok();
-    if (requetes.has(id) || registre.get(id) !== 'attente') return;
-    requetes.add(id);
-    appel('succes_ouvrir', { id: id }).then(function () {
-      if (tok() !== compte || registre !== ouverturesDuCompte()) return;
-      registre.set(id, 'synchro');
-      retenirOuvertures();
-    }).catch(function () {}).finally(function () { requetes.delete(id); });
+    var requetes = synchronisations, attente = prochainEssai, cle = String(id);
+    if (requetes.has(cle) || (attente.get(cle) || 0) > Date.now()) return;
+    requetes.add(cle);
+    attente.set(cle, Date.now() + 30000);
+    // Seule la relecture du profil confirme l’état serveur. Un accusé OK peut précéder cette relecture.
+    appel('succes_ouvrir', { id: id }).catch(function () {}).finally(function () { requetes.delete(cle); });
   }
   function synchroniserOuvertures() {
     var registre = ouverturesDuCompte();
+    var ancien = D.pseudo && 'nk_succes_ouverts:' + D.pseudo.toLowerCase();
+    try {
+      if (ancien) {
+        JSON.parse(localStorage.getItem(ancien) || '[]').forEach(function (entree) { registre.add(String(entree[0])); });
+      }
+    } catch (ignore) {}
     (D.succes || []).forEach(function (s) {
-      if (s.ouvert && registre.get(s.id) === 'attente') {
-        registre.set(s.id, 'synchro');
-        retenirOuvertures();
-      } else if (s.gagne && !s.ouvert) synchroniserOuverture(s.id);
+      if (s.ouvert) registre.add(String(s.id));
+      else if (s.gagne && registre.has(String(s.id))) synchroniserOuverture(s.id);
     });
+    retenirOuvertures();
   }
   function enregistrerOuverture(s) {
-    ouverturesDuCompte().set(s.id, 'attente');
+    ouverturesDuCompte().add(String(s.id));
     retenirOuvertures();
     majTuiles();
     synchroniserOuverture(s.id);
   }
+  window.addEventListener('storage', function (e) {
+    if (!compteOuvertures || e.key !== cleOuvertures()) return;
+    try { JSON.parse(e.newValue || '[]').forEach(function (id) { ouvertures.add(String(id)); }); } catch (ignore) {}
+    majTuiles();
+    if (ecran) dessinerEcran();
+  });
   function enAttente() { var p = 0; (D && D.succes ? D.succes : []).forEach(function (x) { if (x.gagne && !estOuvert(x)) p += x.pts; }); return p; }
   function scoreAff() { return D ? Math.max(0, (D.score || 0) - enAttente()) : 0; }
   function rangAff() { return rangDe(scoreAff()); }
@@ -439,7 +454,9 @@
   function profilScore() {
     if (!D || D.besoinPseudo) return null;
     var score = scoreAff(), rang = rangDe(score);
-    return { pseudo:D.pseudo, score:score, grade:['Bronze','Argent','Or','Platine','Diamant'][rang] || '', couleur:RCOL[rang] || '#88baff' };
+    var grades = ['Bronze','Argent','Or','Platine','Diamant'];
+    return { pseudo:D.pseudo, score:score, grade:grades[rang] || '', couleur:RCOL[rang] || '#88baff',
+      prochainRang: grades[rang + 1] || '', seuilRang: SEUILS[rang + 1], couleurProchainRang: RCOL[rang + 1] };
   }
 
   function ouvrirEcran() {

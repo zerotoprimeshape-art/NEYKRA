@@ -78,6 +78,7 @@
     aiguille: function () { bruit(0, 0.02, 6200, 0.2); ton(2100, 0, 0.02, 'square', 0.03); balayage(0.08, 0.5, 280, 720, 0.07); ton(1180, 0.62, 0.06, 'sine', 0.08); },
     goutte: function () { ton(950, 0, 0.07, 'sine', 0.13, 420); ton(1550, 0.045, 0.04, 'sine', 0.04); },
     photoOk: function () { ton(784, 0, 0.1, 'triangle', 0.14); ton(988, 0.08, 0.1, 'triangle', 0.14); ton(1319, 0.16, 0.14, 'triangle', 0.14); cloche(2093, 0.26, 0.7, 0.07); bruit(0.26, 0.05, 6500, 0.12); },
+    bilanImpact: function () { gronde(0, 0.62); ton(94, 0.24, 0.22, 'triangle', 0.14, 43); bruit(0.35, 0.36, 600, 0.12); },
     bilanOk: function () { bruit(0, 0.05, 2400, 0.3); ton(90, 0, 0.18, 'sine', 0.36, 55); bruit(0.14, 0.12, 5200, 0.1); ton(523, 0.3, 0.14, 'triangle', 0.14); ton(659, 0.42, 0.14, 'triangle', 0.14); ton(784, 0.54, 0.14, 'triangle', 0.14); ton(1047, 0.66, 0.6, 'sine', 0.16); cloche(1568, 0.7, 0.9, 0.08); },
     seringue: function () {
       var k; gronde(0, 0.6); bruit(0.4, 0.03, 4200, 0.25); ton(900, 0.42, 0.04, 'sine', 0.1, 400);
@@ -309,14 +310,13 @@ var CSSX = '.nf-rise{animation:nfRs 1.5s ease-in-out both}@keyframes nfRs{from{t
     jouer(/^delete/.test(it) ? 'frappeRet' : /insertLineBreak|insertParagraph/.test(it) ? 'frappeEntree' : (ev.data === ' ' ? 'frappeEsp' : 'frappe'), true);
   }, true);
 
-  /* Réussites réseau : photo envoyée, bilan validé (son joué seulement si le serveur a bien accepté). */
+  /* Son de confirmation après l’envoi réussi d’une photo. */
   if (window.fetch && !window.fetch.nkSon) {
     var F0 = window.fetch;
     window.fetch = function (u, o) {
       var p = F0.apply(this, arguments), b = o && typeof o.body === 'string' ? o.body : '', son = '';
       try {
         if (b.indexOf('"a":"photo_ajout"') > 0) son = 'photoOk';
-        else if (b.indexOf('"a":"bilan_ecrire"') > 0 && b.indexOf('"valider":true') > 0) son = 'bilanOk';
         if (son) p.then(function (r) { return r.clone().json(); }).then(function (j) { if (j && j.ok !== false && !j.err) jouer(son, true); }).catch(function () {});
       } catch (e) {}
       return p;

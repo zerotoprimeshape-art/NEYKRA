@@ -158,7 +158,7 @@
       }
     } catch (e) {}
     v.innerHTML = '<header class="aj-entete"><h1>' + esc(date) + (sem ? ' · S' + sem : '') +
-      '</h1></header><div id="aj-serie"></div><nav id="aj-priorites" aria-label="À faire" hidden></nav><div id="aj-infos"></div><nav id="aj-actions" aria-label="Accès aux rubriques">' +
+      '</h1></header><div id="aj-serie"></div><div id="aj-bilan-story" hidden></div><nav id="aj-priorites" aria-label="À faire" hidden></nav><div id="aj-infos"></div><nav id="aj-actions" aria-label="Accès aux rubriques">' +
       titres.map(function (o) {
         return '<button type="button" class="aj-action" data-aj="' + esc(o.id) + '"><span aria-hidden="true">' +
           esc(o.icone) + '</span><span><strong>' + esc(libelles[o.id] || o.nom) +
@@ -256,6 +256,16 @@
     function mettreAJour() {
       if (rendu !== montage || !liste.isConnected) return;
       majSerie();
+      var story = v.querySelector('#aj-bilan-story');
+      var b = contexte.bilanValide?.() || donnees('bilan');
+      var rappel = b?.valide && semaine(b.semaine) === sem && contexte.storyAPartager?.(b);
+      if (rappel && !story.firstElementChild) {
+        story.innerHTML = '<div class="card nk-bilan-rappel"><strong>Bravo, ta semaine est validée !</strong>' +
+          '<p>Envie de garder une trace de tes progrès ? Ton récap est prêt à partager en Story. Tu peux me taguer @neykra_coaching.</p>' +
+          '<button class="s" type="button">Voir le récapitulatif</button></div>';
+        story.querySelector('button').onclick = function () { contexte.story(b); };
+      }
+      story.hidden = !rappel;
       var sourcesParOnglet = { photos:'photo_liste', bilan:'bilan', repas:'repas', tracking:'tracking', physio:'physio' };
       boutons.forEach(function (b) {
         var id = b.dataset.aj, a = action(id), detail = b.querySelector('small');

@@ -393,6 +393,9 @@
       verifie: S.accueilVerifie,
       suivi: function () { var bs = etatSeances(); return { semaine: S.etat.semaine, seance: seanceAReprendre(), restantes: bs.total ? bs.restantes : null, total: bs.total }; },
       actualiser: function () { S.derniereMaj = 0; charger(false); },
+      bilanValide: function () { return S.bilan?.valide ? S.bilan : null; },
+      story: function (b) { return ouvrirStoryBilan(b, false); },
+      storyAPartager: function (b) { return window.NK_BILAN_STORY?.aPartager(b, bilanLocal.cle); },
       naviguer: function (action, jour, donnees) {
         if (action === 'seance') {
           var reprise = seanceAReprendre();
@@ -1091,6 +1094,24 @@
     bilanLocal.delai = setTimeout(function () { sauverBilan(false); }, 900);
   }
 
+  function ouvrirStoryBilan(b, celebration) {
+    var compte = TOKEN, cache = S.cache, seances = cache?.seances;
+    var etat = numSem(cache?.semaine) === Number(b.semaine) && Array.isArray(seances)
+      && seances.every(function (s) { return numSem(cache.donnees?.[s.i]?.semaine) === Number(b.semaine); })
+      ? { seances: seances.map(function (s) {
+        var exos = cache.donnees[s.i].exos || [];
+        var series = exos.flatMap(function (ex) { return ex.series || []; });
+        return { titre: s.titre || 'Séance ' + (+s.i + 1), faite: series.length > 0 && series.every(fait),
+          exercices: exos.filter(function (ex) { return ex.series?.some(fait); }).map(function (ex) { return ex.nom; }).filter(Boolean) };
+      }) }
+      : null;
+    return window.NK_BILAN_STORY?.ouvrir(b, { api: api, etat: etat, scope: bilanLocal.cle,
+      actif: function () { return compte === TOKEN; } }, celebration);
+  }
+  window.addEventListener('nk-bilan-story', function () {
+    if (S.tab === 'aujourdhui') rendreAujourdhui($('#vue'));
+  });
+
   async function sauverBilan(valider) {
     var b = S.bilan;
     if (!b || b.valide || b.horsLigne || S.bilanErreur || S.bilanEnCours || bilanLocal.occupe || bilanLocal.conflit ||
@@ -1113,6 +1134,7 @@
       });
       Object.assign(b, j);
       enregistrerBilanLocal();
+      if (valider && j.valide && S.tab === 'bilan') ouvrirStoryBilan(b, true);
       repartir = true;
     } catch (e) {
       rafraichir = ['BILAN_MODIFIE', 'SEMAINE'].includes(e && e.err) || valider;
@@ -1169,6 +1191,7 @@
     var ancien = bilanLocal.incompatible;
     if (ancien) html += '<details class="card"><summary>Consulter mon brouillon de la semaine ' + esc(ancien.semaine) + '</summary>' +
       ancien.reponses.map(function (r, i) { return r ? '<p class="notes">' + esc(ancien.questions[i]) + '<br>' + esc(r) + '</p>' : ''; }).join('') + '</details>';
+    if (b.valide) html += '<button class="p" id="bilan-story-ouvrir" type="button">Voir mon récapitulatif</button>';
     html += (b.valide ? '<details><summary>Revoir mes réponses</summary>' : '') + '<form id="bilan-form">';
     var disabled = b.valide ? ' disabled' : '';
     b.questions.forEach(function (q, i) {
@@ -1187,7 +1210,7 @@
       }
       html += '</div>';
     });
-    if (!b.valide) html += '<button class="p" id="bilan-envoyer" type="submit">Envoyer mon bilan</button>';
+    if (!b.valide) html += '<button class="p" id="bilan-envoyer" type="submit">J’ai fini mon bilan</button>';
     var mesuresOuvertes = !!v.querySelector('.bilan-mesures-detail[open]');
     v.innerHTML = html + '</form>' + (b.valide ? '</details>' : '');
     var semaineSuivi = numSem(S.etat && S.etat.semaine);
@@ -1199,6 +1222,8 @@
       if (mesures) { mesures.focus({ preventScroll: true }); mesures.scrollIntoView({ block: 'center' }); S.bilanFocusMesures = null; }
     }
     afficherEtatBilan(v);
+    var story = v.querySelector('#bilan-story-ouvrir');
+    if (story) story.onclick = function () { ouvrirStoryBilan(b, false); };
     var form = v.querySelector('#bilan-form');
     form.oninput = function (e) {
       if (e.target.tagName === 'SELECT') e.target.className = e.target.value ? '' : 'ph';
