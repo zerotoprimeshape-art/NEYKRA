@@ -78,7 +78,7 @@
     aiguille: function () { bruit(0, 0.02, 6200, 0.2); ton(2100, 0, 0.02, 'square', 0.03); balayage(0.08, 0.5, 280, 720, 0.07); ton(1180, 0.62, 0.06, 'sine', 0.08); },
     goutte: function () { ton(950, 0, 0.07, 'sine', 0.13, 420); ton(1550, 0.045, 0.04, 'sine', 0.04); },
     photoOk: function () { ton(784, 0, 0.1, 'triangle', 0.14); ton(988, 0.08, 0.1, 'triangle', 0.14); ton(1319, 0.16, 0.14, 'triangle', 0.14); cloche(2093, 0.26, 0.7, 0.07); bruit(0.26, 0.05, 6500, 0.12); },
-    bilanImpact: function () { gronde(0, 0.62); ton(94, 0.24, 0.22, 'triangle', 0.14, 43); bruit(0.35, 0.36, 600, 0.12); },
+    bilanImpact: function () { gronde(0, 0.62); ton(94, 0.24, 0.22, 'triangle', 0.14, 43); bruit(0.35, 0.36, 600, 0.12); [220, 277, 330, 440].forEach(function (f, i) { cloche(f, 0.24 + i * 0.15, 0.55, 0.065); }); },
     bilanOk: function () { bruit(0, 0.05, 2400, 0.3); ton(90, 0, 0.18, 'sine', 0.36, 55); bruit(0.14, 0.12, 5200, 0.1); ton(523, 0.3, 0.14, 'triangle', 0.14); ton(659, 0.42, 0.14, 'triangle', 0.14); ton(784, 0.54, 0.14, 'triangle', 0.14); ton(1047, 0.66, 0.6, 'sine', 0.16); cloche(1568, 0.7, 0.9, 0.08); },
     seringue: function () {
       var k; gronde(0, 0.6); bruit(0.4, 0.03, 4200, 0.25); ton(900, 0.42, 0.04, 'sine', 0.1, 400);
