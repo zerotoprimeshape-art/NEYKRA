@@ -319,7 +319,7 @@
     var ms = messages(), fiche = ms.find(function (x) { return x.kn; });
     v._rafraichir = function () { window.rendreInfosAccueil(v, esc, ouvrirOnglet); };
     v.innerHTML = ms.length ? '<section class="aj-infos" aria-label="Rappels et fiche du jour">' +
-      ms.filter(function (x) { return !x.kn; }).map(function (x) {
+      ms.filter(function (x) { return !x.kn && !(x.bilan && window.NK_ST?.bilan==='fait') && !(!x.bilan && window.NK_ST?.photos==='fait' && window.NK_ST?.mesures==='fait'); }).map(function (x) {
         return '<article class="card" data-rappel="' + esc(x.id) + '"><strong>' + esc(x.t) + '</strong><p class="notes">' + esc(x.x) + '</p>' +
           (x.bilan ? boutonOnglet('bilan','Accéder à mon bilan') : boutonOnglet('photos','Ouvrir mes photos')) + '</article>';
       }).join('') + (fiche ? '<details class="card aj-savoir"><summary><strong>📚 Fiche Savoir du jour</strong><small>' +
@@ -358,4 +358,5 @@
   var API = null;
   window.nkMsgInit = function (api) { API = api; chargerKn(api); };
 })();
+
 
