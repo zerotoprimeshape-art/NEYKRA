@@ -44,7 +44,12 @@ function handle(q){
  case 'roadmap':out={semaines:Array.from({length:24},(_,i)=>({s:i+1,st:i<7?'TERMINÉ':i===7?'EN COURS':'À VENIR',ch:[['Phase','PRIMING']]})),cartes:[],strat:[],macros:{}};break;
  case 'historique':out={lignes:[]};break;
  case 'aliments':out={res:['Riz cuit (test)','Poulet (test)','Pomme (test)'].filter(n=>n.toLowerCase().includes(String(q.q||'').toLowerCase()))};break;
- case 'aliments_perso':out={};break;
+ case 'aliments_perso': {
+  const liste=['Riz cuit (test)','Poulet (test)','Pomme (test)'];
+  d.profilAliments ||= {favoris:[],utilises:[],recherches:[]};
+  if(q.operation==='chercher')out={res:liste.filter(n=>n.toLowerCase().includes(String(q.q||'').toLowerCase()))};
+  else if(q.operation==='favori'){d.profilAliments.favoris=d.profilAliments.favoris.filter(n=>n!==q.aliment);if(q.actif)d.profilAliments.favoris.push(q.aliment);out={profil:d.profilAliments};}
+  else out={profil:d.profilAliments};break;}
  case 'recettes':out={recettes:[]};break;
  case 'plan':out={micro:[]};break;
  case 'coach_liste':out={videos:[]};break;
