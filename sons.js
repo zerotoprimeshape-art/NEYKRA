@@ -363,6 +363,63 @@ var CSSX = '.nf-rise{animation:nfRs 1.5s ease-in-out both}@keyframes nfRs{from{t
       else if (/ko/.test(el.className) && m - derErr > 30000) { derErr = m; jouer('err', false); }
     }).observe(el, { childList: true, characterData: true, subtree: true, attributes: true });
   }
+  /* Alarme de repos indépendante des bruitages d’interface : 3, 2, 1, fin.
+     La planification utilise l’horloge audio et l’échéance réelle, pas setTimeout.
+     Le contexte est repris depuis le geste qui démarre le chrono (iOS). */
+  function sonRepos(fin) {
+    var a = ctx(), annule = false, sons = [], programme = false;
+    if (!a) return function () {};
+    function effacer() {
+      sons.forEach(function (n) {
+        n.o.onended = null;
+        try { n.o.stop(); } catch (e) {}
+        try { n.o.disconnect(); n.g.disconnect(); } catch (e) {}
+      });
+      sons = []; programme = false;
+    }
+    function arreter() {
+      if (annule) return;
+      annule = true; a.removeEventListener('statechange', changement); effacer();
+    }
+    function planifier() {
+      if (annule || programme || a.state !== 'running') return;
+      programme = true;
+      var maintenant = Date.now(), t0 = a.currentTime;
+      [3, 2, 1, 0].forEach(function (r) {
+        var dt = (fin - r * 1000 - maintenant) / 1000;
+        if (dt < -0.15) return; // ne jamais rejouer un décompte déjà passé
+        try {
+          var t = t0 + Math.max(0.005, dt), d = r ? 0.18 : 0.5;
+          var o = a.createOscillator(), g = a.createGain(), n = { o: o, g: g };
+          o.type = 'sine'; o.frequency.setValueAtTime(r ? 840 : 1120, t);
+          g.gain.setValueAtTime(0.0001, t);
+          g.gain.exponentialRampToValueAtTime(r ? 0.24 : 0.28, t + 0.012);
+          g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+          o.connect(g); g.connect(a.destination);
+          sons.push(n);
+          o.onended = function () {
+            try { o.disconnect(); g.disconnect(); } catch (e) {}
+            sons = sons.filter(function (x) { return x !== n; });
+            if (r === 0) arreter();
+          };
+          o.start(t); o.stop(t + d + 0.02);
+        } catch (e) {}
+      });
+      if (!sons.length) arreter();
+    }
+    function changement() {
+      if (annule) return;
+      if (a.state === 'running') planifier();
+      else if (a.state === 'closed') arreter();
+      else effacer(); // l’horloge audio peut se figer en arrière-plan sur iOS
+    }
+    a.addEventListener('statechange', changement);
+    if (a.state === 'running') planifier();
+    else {
+      try { a.resume().then(planifier).catch(function () {}); } catch (e) {}
+    }
+    return arreter;
+  }
   /* Son de chargement : une pulsation douce dont la hauteur monte avec l'avancement (0 à 1) ; renvoie la fonction d'arrêt. */
   function boucle(getP) {
     var id = setInterval(function () {
@@ -399,7 +456,7 @@ var CSSX = '.nf-rise{animation:nfRs 1.5s ease-in-out both}@keyframes nfRs{from{t
     }
   }
   bouton();
-  window.NK_SON = { preparer: debloquer, jouer: function (n) { jouer(n, true); }, jouerSiActif: function (n) {
+  window.NK_SON = { repos: sonRepos, preparer: debloquer, jouer: function (n) { jouer(n, true); }, jouerSiActif: function (n) {
     if (!document.hidden && on() && AC && AC.state === 'running') lancer(n);
   }, boucle: boucle, activer: function () { try { localStorage.setItem('nk_son', '1'); } catch (e) {} debloquer(); var b = document.getElementById('nk-snd'); if (b) b.classList.remove('nkp'); }, go: function () { window.NK_GO = true; ouvertureAnnulee = false; if (ouvert && !ouvPlay) { ouvPlay = true; jouer('ouverture', true); } }, arreterOuverture: arreterOuverture,
     /* Synchronisation : cliquetis d'engrenage + pulsation grave au rythme de la barre bleue. Retourne la fonction d'arrêt. */
