@@ -38,16 +38,19 @@ function draw(c,s,t,total,logo){
  const glow=g.createRadialGradient(W*.5,H*.47,0,W*.5,H*.47,550);glow.addColorStop(0,'#2179ff25');glow.addColorStop(1,'#00000000');g.fillStyle=glow;g.fillRect(0,0,W,H);
  g.strokeStyle='#7db8ff18';g.lineWidth=1;for(let i=0;i<8;i++){g.beginPath();g.moveTo(-100,850+i*55);g.lineTo(800,500+i*55);g.stroke();}
  const line=(txt,y,size=36,color='#f4f8ff',weight=700,max=620)=>{g.fillStyle=color;g.textAlign='center';g.textBaseline='middle';g.font=weight+' '+size+'px system-ui, sans-serif';while(g.measureText(String(txt)).width>max&&size>15){size--;g.font=weight+' '+size+'px system-ui, sans-serif';}g.fillText(String(txt),W/2,y);};
- if(logo?.naturalWidth){g.drawImage(logo,0,0,logo.naturalWidth,logo.naturalHeight,220,48,280,280*logo.naturalHeight/logo.naturalWidth);}else line('N E Y K R A',90,25,'#c4ddff',600);
+ if(logo?.naturalWidth){g.save();g.globalCompositeOperation='screen';const h=360*logo.naturalHeight/logo.naturalWidth;g.drawImage(logo,180,105-h/2,360,h);g.restore();}else line('N E Y K R A',90,25,'#c4ddff',600);
  for(let i=0;i<s.length;i++){const w=(W-100-(s.length-1)*6)/s.length;g.fillStyle='#ffffff25';g.fillRect(50+i*(w+6),190,w,5);if(i<=idx){g.fillStyle='#6eb1ff';g.fillRect(50+i*(w+6),190,w*(i<idx?1:p),5);}}
- g.save();g.globalAlpha=reduced?1:Math.min(1,p*9);g.translate(0,reduced?0:Math.max(0,1-p*6)*20);
+ g.save();g.globalAlpha=reduced?1:Math.min(1,.65+p*5);g.translate(0,reduced?0:Math.max(0,1-p*6)*20);
  line(d.title,285,45,'#d7e8ff',650);
  if(d.type==='intro'||d.type==='final'){
   const r=d.type==='final'?210:160;
   for(let i=0;i<12;i++){const a=i*Math.PI/6+(reduced?0:p*.22);g.strokeStyle=i%3===0?'#84c6ff':'#3568a677';g.lineWidth=3;g.beginPath();g.moveTo(360+Math.cos(a)*r,575+Math.sin(a)*r);g.lineTo(360+Math.cos(a)*(r+32),575+Math.sin(a)*(r+32));g.stroke();}
   line(d.type==='intro'?'NEYKRA':'✓',570,d.type==='intro'?86:150,'#83bcff',800);
   if(d.name)line(d.name,790,56,'#fff',700);
-  if(d.type==='final')line(d.sub,900,38,'#d7e8ff',500);
+  if(d.type==='final'){
+  if(!reduced){for(let i=0;i<54;i++){const a=i*2.39996,r=120+((i*37)%140)+p*75,x=360+Math.cos(a)*r,y=570+Math.sin(a)*r;g.fillStyle=i%4===0?'#e7c68c':i%3===0?'#e4f2ff':'#8fc5ff';g.globalAlpha=.25+.65*Math.sin(Math.PI*Math.min(1,p+.1));g.beginPath();g.arc(x,y,2+i%4,0,Math.PI*2);g.fill();}g.globalAlpha=1;}
+  line(d.sub,900,38,'#d7e8ff',500);
+ }
   else line('Le chemin que tu as parcouru.',900,32,'#d7e8ff',500);
  }else if(d.type==='number'){
   line(d.value,585,122,'#91c7ff',800);line(d.sub,725,38,'#fff',600);if(d.foot)line(d.foot,810,29,'#a8b8cd',500);
@@ -65,7 +68,7 @@ function img(src){return new Promise(resolve=>{const i=new Image();if(!src.start
 function ouvrir({roadmap,api,isCurrent}){
  if(active)active();if(!preparer(roadmap).length)return;
  const dialog=document.createElement('dialog');dialog.setAttribute('aria-labelledby','nk-retro-title');dialog.style.cssText='width:min(94vw,540px);max-height:92dvh;overflow:auto;background:#111722;color:#edf4ff;border:1px solid #344964;border-radius:22px;padding:18px;box-sizing:border-box;';
- dialog.innerHTML='<header style="display:flex;justify-content:space-between;align-items:center;gap:12px"><h2 id="nk-retro-title" style="margin:0">Ma rétrospective NEYKRA</h2><button type="button" aria-label="Fermer">✕</button></header><p>Revis les étapes de ton parcours, à partir de tes données enregistrées.</p><label style="display:flex;align-items:center;gap:10px;margin:12px 0"><input type="checkbox" data-private> Inclure mes photos et mensurations</label><p data-note role="status" style="font-size:13px;color:#b1c2d8"></p><canvas width="720" height="1280" style="display:block;width:auto;max-width:100%;height:min(50dvh,520px);margin:12px auto;border-radius:14px;background:#080e20" aria-label="Aperçu de la rétrospective"></canvas><div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:center"><button class="p" data-play type="button">Lancer ma rétrospective</button><button data-pause type="button" hidden>Pause</button><button data-export type="button" hidden>Créer la vidéo</button><a data-download hidden style="padding:10px;color:#a6d2ff">Télécharger la vidéo</a></div>';
+ dialog.innerHTML='<header style="display:flex;justify-content:space-between;align-items:center;gap:12px"><h2 id="nk-retro-title" style="margin:0">Ma rétrospective NEYKRA</h2><button type="button" aria-label="Fermer" style="border:1px solid #536a85;background:#1b2738;color:white;border-radius:10px;min-width:44px;min-height:44px">✕</button></header><p>Revis les étapes de ton parcours, à partir de tes données enregistrées.</p><label style="display:flex;align-items:center;gap:10px;margin:12px 0"><input type="checkbox" data-private style="width:22px;height:22px;min-width:22px;min-height:22px;flex:0 0 22px;margin:0;accent-color:#69aaff"> Inclure mes photos et mensurations</label><p data-note role="status" style="font-size:13px;color:#b1c2d8"></p><canvas width="720" height="1280" style="display:block;width:auto;max-width:100%;height:min(50dvh,520px);margin:12px auto;border-radius:14px;background:#080e20" aria-label="Aperçu de la rétrospective"></canvas><div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:center"><button class="p" data-play type="button">Lancer ma rétrospective</button><button data-pause type="button" style="border:1px solid #526c89;background:#1c2a3d;color:#eef6ff;border-radius:10px;padding:12px;min-height:44px;font:inherit" hidden>Pause</button><button data-export type="button" style="border:1px solid #526c89;background:#1c2a3d;color:#eef6ff;border-radius:10px;padding:12px;min-height:44px;font:inherit" hidden>Créer la vidéo</button><a data-download hidden style="padding:10px;color:#a6d2ff">Télécharger la vidéo</a></div>';
  document.body.append(dialog);dialog.showModal();
  const $=s=>dialog.querySelector(s),c=$('canvas'),note=$('[data-note]'),play=$('[data-play]'),pause=$('[data-pause]'),opt=$('[data-private]'),exp=$('[data-export]'),download=$('[data-download]');
  let scenes=[],logo=null,raf=0,elapsed=0,start=0,playing=false,rec=null,stream=null,url='',generation=0,dead=false;

@@ -165,7 +165,7 @@
       var jalons=[8,16,24].filter(function(j){return programme.some(function(w){return numero(w.s)===j;});});
       if(jalons.length) h+='<div style="display:flex;justify-content:space-between;gap:8px;margin-top:12px">'+jalons.map(function(j){var f=programme.some(function(w){return numero(w.s)===j&&/TERMIN/i.test(w.st);});return '<span>'+ (f?'✓ ':'')+'S'+j+'</span>';}).join('')+'</div>';
       if(terminees===programme.length) {
-        h+='<div class="rm-retro"><h2>Bravo pour ton parcours !</h2><p>'+terminees+' semaines renseignées et terminées.</p><details><summary>Revoir les étapes de mon programme</summary><ol>'+programme.map(function(w){return '<li>S'+numero(w.s)+' · '+esc(phaseDe(w)||'Semaine terminée')+'</li>';}).join('')+'</ol></details><button class="p" type="button" data-rm-story style="margin:12px 0">Revivre mon aventure</button><button type="button" data-rm-final>Revoir mes photos et mes progrès</button></div>';
+        h+='<div class="rm-retro"><h2>Bravo pour ton parcours !</h2><p>'+terminees+' semaines renseignées et terminées.</p><details><summary>Revoir les étapes de mon programme</summary><ol>'+programme.map(function(w){return '<li>S'+numero(w.s)+' · '+esc(phaseDe(w)||'Semaine terminée')+'</li>';}).join('')+'</ol></details><button class="p" type="button" data-rm-story style="margin:12px 0">Revivre mon aventure</button><button type="button" data-rm-final style="display:block;width:100%;border:1px solid #435b78;background:transparent;color:inherit;border-radius:12px;padding:12px;font:inherit;min-height:44px">Revoir mes photos et mes progrès</button></div>';
       }
       h+='</section>';
     }
