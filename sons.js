@@ -458,13 +458,18 @@ var CSSX = '.nf-rise{animation:nfRs 1.5s ease-in-out both}@keyframes nfRs{from{t
         src.connect(filtre);filtre.connect(g);route(g,pan);sources.push(src);src.start(t);
       }
       tirs.forEach(function(q,i) {
-        var pan=Math.max(-.8,Math.min(.8,(q.x-.5)*1.6)), vol=i>=5 ? .115 : .105;
-        // Sifflement aigu progressif mais sans pointe de volume agressive au casque.
-        bip(q.depart,q.fin-q.depart-.025,660+i*40,2180+i*55,.067,pan,'sine');
-        bip(q.depart+.06,q.fin-q.depart-.09,990+i*30,2800+i*25,.014,pan,'triangle');
-        souffle(q.fin,.34,1100,vol,pan,false);
-        bip(q.fin,.36,105,47,.125,pan,'sine');
-        souffle(q.fin+.08,.78,3050,.075,pan,true);
+        var pan=Math.max(-.8,Math.min(.8,(q.x-.5)*1.6)), note=i%7, vol=i>=5 ? .115 : .105;
+        // La salve finale est plus dense, pas plus agressive : réduction du gain par fusée.
+        var niveau=q.final ? .63 : 1;
+        bip(q.depart,q.fin-q.depart-.025,660+note*40,2180+note*55,.067*niveau,pan,'sine');
+        bip(q.depart+.06,q.fin-q.depart-.09,990+note*30,2800+note*25,.014*niveau,pan,'triangle');
+        souffle(q.fin,.34,1100,vol*niveau,pan,false);
+        bip(q.fin,.36,105,47,.125*niveau,pan,'sine');
+        souffle(q.fin+.08,q.final ? 1.05 : .78,3050,.075*niveau,pan,true);
+        if(q.grand) {
+          bip(q.fin,.68,78,42,.13,0,'sine');
+          souffle(q.fin+.21,1.35,3800,.052,0,true);
+        }
       });
     }
     try { if(a.state==='running')jouerScene();else a.resume().then(jouerScene).catch(function(){}); }catch(e){}
