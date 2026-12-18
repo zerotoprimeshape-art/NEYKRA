@@ -19,7 +19,7 @@
     '.ph-vide{aspect-ratio:3/4;border-radius:8px;border:1px dashed var(--line);display:grid;place-items:center;color:var(--mut);font-size:12px}' +
     '.ph-remplacement{display:grid;place-items:center;align-content:center;gap:4px;width:100%;min-height:44px;aspect-ratio:3/4;padding:3px;border-radius:8px;border:1px dashed #6684a4;background:var(--card2);color:var(--acc2);text-align:center;font:700 11px var(--font);cursor:pointer}.ph-remplacement span{font-size:21px;line-height:1}.ph-remplacement:disabled{opacity:.55}.ph-remplacement:focus-visible{outline:2px solid var(--acc2);outline-offset:2px}' +
     '.ph-grid figcaption{font-size:11px;color:var(--mut);text-align:center;margin-top:3px;line-height:1.2}' +
-    '.ph-x{position:absolute;top:3px;right:3px;width:30px;height:30px;border-radius:50%;border:0;background:rgba(0,0,0,.7);color:#fff;font-size:16px;line-height:1;padding:0}' +
+    '.ph-x{position:absolute;top:3px;right:3px;width:44px;height:44px;border-radius:50%;border:0;background:rgba(0,0,0,.7);color:#fff;font-size:16px;line-height:1;padding:0}' +
     '.ph-msg{min-height:20px;font-size:14px;color:var(--acc2);margin:10px 0 0}' +
     '.ph-vis{margin:14px 0 0}.ph-vis img{width:100%;display:block;border-radius:12px;border:1px solid var(--line)}' +
     '.ph-dl{display:grid;place-items:center;min-height:48px;border-radius:12px;background:var(--card2);border:1px solid var(--line);color:var(--txt);font:700 16px var(--font);text-decoration:none;padding:0 18px;margin-top:8px}' +
@@ -877,3 +877,4 @@
     R.api({ a: 'photo_sync' }).catch(function () { return null; }).then(function (s) { return rafraichir().then(function () { if (s && s.restant > 0) return R.api({ a: 'photo_sync' }).then(rafraichir); }); }).catch(function () { if (!P.liste) msg('Photos indisponibles hors ligne.'); });
   };
 })();
+
