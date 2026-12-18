@@ -6,6 +6,9 @@
   const erreurs = {
     ACCES:'Accès réservé au coach.', CLIENT:'Fiche client introuvable.',
     NOM:'Indique un nom de client valide.', CLASSEUR:'Choisis un classeur de suivi NEYKRA issu d’un modèle.',
+    CLASSEUR_FORMAT:'Colle le lien ou l’identifiant du classeur Google Sheets.',
+    CLASSEUR_ACCES:'Ce classeur est inaccessible à NEYKRA. Vérifie le lien et donne l’accès en modification au compte Google de NEYKRA.',
+    CLASSEUR_PRESENTIEL:'Choisis une copie de suivi contenant les feuilles Training, Roadmap et Base Performances.',
     LIEN_INDISPONIBLE:'Ce lien ne peut pas être récupéré. Génère un lien géré depuis cette fiche.'
   };
   const msg = e=>erreurs[e?.err]||e?.message||'Action indisponible. Réessaie dans un instant.';
@@ -50,32 +53,26 @@
 
   const heureParis = ()=>new Intl.DateTimeFormat('fr-FR',{timeZone:'Europe/Paris',hour:'2-digit',minute:'2-digit'}).format(new Date());
 
-  function ajouterPresentiel(api,journal,actualiser) {
-    if(journal.occupe)return;
+  function ajouterPresentiel(api,journal,actualiser,mode) {
+    if(journal.occupe||document.querySelector('[data-pr-dialogue]'))return;
+    const ponctuelle=mode!=='liaison';
     const d=document.createElement('dialog');
     d.className='ad-dialogue';
+    d.setAttribute('data-pr-dialogue','');
     d.setAttribute('aria-labelledby','pr-ajout-titre');
-    d.innerHTML='<form class="ad-form"><header><h2 id="pr-ajout-titre">Ajouter en présentiel</h2><button class="s" type="button" data-pr-fermer>Fermer</button></header>'+
-      '<label>Mode<select name="mode"><option value="liaison">Rattacher un suivi Google Sheets</option><option value="manuel">Saisir une séance ponctuelle</option></select></label>'+
+    d.innerHTML='<form class="ad-form"><header><h2 id="pr-ajout-titre">'+(ponctuelle?'Ajouter une séance ponctuelle':'Rattacher un suivi Google Sheets')+'</h2><button class="s" type="button" data-pr-fermer>Fermer</button></header>'+
       '<label>Nom du client<input name="nom" required maxlength="120"></label>'+
-      '<label data-pr-lien>URL Google Sheets ou identifiant<input name="classeur" required></label>'+
-      '<fieldset data-pr-manuel hidden disabled><label>Prix de la séance (€)<input name="prix" inputmode="decimal" value="50" required></label>'+
-      '<label>Horaire (facultatif)<input type="time" name="heure"></label>'+
-      '<label>Exercices et notes (facultatif)<textarea name="note" rows="3" maxlength="2000"></textarea></label>'+
-      '<label class="ad-check"><input type="checkbox" name="payee"> Séance déjà payée</label></fieldset>'+
-      '<p class="lib" role="status"></p><button class="p" type="submit">Rattacher le suivi</button></form>';
+      (ponctuelle?'<fieldset data-pr-manuel><label>Prix de la séance (€)<input name="prix" inputmode="decimal" value="50" required></label>'+
+        '<label>Horaire (facultatif)<input type="time" name="heure"></label>'+
+        '<label>Exercices et notes (facultatif)<textarea name="note" rows="3" maxlength="2000"></textarea></label>'+
+        '<label class="ad-check"><input type="checkbox" name="payee"> Séance déjà payée</label></fieldset>':
+        '<label>Lien ou identifiant Google Sheets<input name="classeur" required autocapitalize="off" spellcheck="false"></label>')+
+      '<p class="lib" role="status"></p><button class="p" type="submit">'+(ponctuelle?'Enregistrer la séance':'Rattacher le suivi')+'</button></form>';
     const f=d.querySelector('form'), c=f.elements, b=f.querySelector('[type=submit]');
-    const statut=f.querySelector('[role=status]'), manuel=f.querySelector('[data-pr-manuel]');
-    const lien=f.querySelector('[data-pr-lien]');
+    const statut=f.querySelector('[role=status]');
     let occupe=false;
     const refManuel='pr_'+crypto.randomUUID();
     const idSeance=crypto.randomUUID();
-    c.mode.onchange=()=>{
-      const saisie=c.mode.value==='manuel';
-      manuel.hidden=manuel.disabled=!saisie;
-      lien.hidden=c.classeur.disabled=saisie;
-      b.textContent=saisie?'Enregistrer la séance':'Rattacher le suivi';
-    };
     f.querySelector('[data-pr-fermer]').onclick=()=>{if(!occupe)d.close();};
     d.addEventListener('cancel',e=>{if(occupe)e.preventDefault();});
     d.addEventListener('close',()=>d.remove(),{once:true});
@@ -87,15 +84,14 @@
       occupe=b.disabled=journal.occupe=true;
       statut.textContent='Enregistrement…';
       try{
-        const saisie=c.mode.value==='manuel';
         let fiche={ref:refManuel,nom}, seance;
-        if(saisie){
+        if(ponctuelle){
           const date=aujourd(), prix=montant(c.prix.value), payee=prix>0&&c.payee.checked;
           seance={id:idSeance,ref:refManuel,date,heure:c.heure.value||heureParis(),prix,realisee:true,auto:false,paiement:payee?'direct':'',note:c.note.value.trim()};
           if(payee)seance.encaisse=date;
         }else{
           const classeur=idClasseur(c.classeur.value);
-          if(!/^[a-z0-9_-]{20,}$/i.test(classeur))throw Error('Indique l’URL ou l’identifiant Google Sheets.');
+          if(!/^[a-z0-9_-]{20,}$/i.test(classeur)){statut.textContent=erreurs.CLASSEUR_FORMAT;c.classeur.focus();return;}
           const r=await api({a:'coach_presentiel_classeur',id:classeur});
           fiche={ref:r.ref,nom,classeur};
         }
@@ -462,7 +458,15 @@
 
   function idClasseur(lien) {
     const texte=lien.trim();
-    return /^https:\/\/docs\.google\.com\/spreadsheets\/d\/([a-z0-9_-]+)(?:[/?#]|$)/i.exec(texte)?.[1]||texte;
+    if (/^[a-z0-9_-]{20,}$/i.test(texte))return texte;
+    try {
+      const url=new URL(texte);
+      if(url.protocol!=='https:'||url.port||url.username||url.password)return '';
+      if(url.hostname==='docs.google.com')return /^\/spreadsheets\/(?:u\/\d+\/)?d\/([a-z0-9_-]+)(?:\/|$)/i.exec(url.pathname)?.[1]||'';
+      if(url.hostname==='drive.google.com')return /^\/file\/d\/([a-z0-9_-]+)(?:\/|$)/i.exec(url.pathname)?.[1]||
+        (url.pathname==='/open'?url.searchParams.get('id')||'':'');
+    }catch(e){}
+    return '';
   }
 
   function lierNouveau(zone,api,selectionner){

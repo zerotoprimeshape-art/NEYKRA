@@ -224,7 +224,8 @@
     var x = clients.find(function (client) { return client.ref === T.prSel; });
     var jour = new Intl.DateTimeFormat('fr-FR', { timeZone:'Europe/Paris', dateStyle:'full' }).format(new Date());
     var h = '<div class="bar"><h1>Présentiel</h1><button type="button" class="s ad-pr-annuler" data-pr-annuler aria-label="Annuler la dernière action" title="Annuler la dernière action" disabled>↶</button></div><p class="lib ad-pr-jour">' + esc(jour) + '</p>' +
-      '<button class="p" type="button" data-pr-ajouter>Ajouter en présentiel</button>' +
+      '<div class="ad-actions"><button class="p" type="button" data-pr-ajouter="manuel">Ajouter une séance ponctuelle</button>' +
+      '<button class="s" type="button" data-pr-ajouter="liaison">Rattacher un suivi Google Sheets</button></div>' +
       '<section class="ad-pr-apercu">' + (clients.length ? '<p class="lib ad-pr-aide">+ Prix ajoute un crédit. + Horaire enregistre la séance du jour.</p>' : '') +
       '<p class="lib" data-pr-statut role="status">' + esc(T.prMessage || '') + '</p><div data-admin-presentiel-rapide></div></section>';
     if (!clients.length) return h;
@@ -666,9 +667,9 @@
           if (saisie) { saisie.open=true; saisie.scrollIntoView({block:'start'}); }
         }
       }
-      vue.querySelector('[data-pr-ajouter]').onclick = function () {
-        window.NK_ADMIN_COACH.ajouterPresentiel(api,T.prJournal,actualiserPresentiel);
-      };
+      vue.querySelectorAll('[data-pr-ajouter]').forEach(function (b) {
+        b.onclick = function () { window.NK_ADMIN_COACH.ajouterPresentiel(api,T.prJournal,actualiserPresentiel,b.dataset.prAjouter); };
+      });
       var choixPresentiel = $('#pr-sel');
       if (choixPresentiel) choixPresentiel.onchange = function () { actualiserPresentiel(this.value,false,T.prMessage); };
       window.NK_ADMIN_COACH.lierPresentielRapide(presentielRapide,clientsPresentiel,esc,T.prSaisie,T.prJournal,actualiserPresentiel);
