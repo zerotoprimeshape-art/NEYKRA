@@ -1329,7 +1329,7 @@
   }
 
   /* ---------- Chrono (fin réelle horodatée) ---------- */
-  var CR = { fin: 0, iv: null };
+  var CR = { fin: 0, iv: null, actif: false, arretSon: null };
   function parseRepos(t) {
     t = String(t || '').toLowerCase().replace(/\s/g, '');
     var r;
@@ -1341,22 +1341,30 @@
   }
   function chrono(txt) {
     var p = parseRepos(txt); if (!p) return;
-    CR.fin = Date.now() + p.s * 1000;
     $('#chrono').hidden = false; $('#chrono').classList.remove('fin');
     $('#cr-plus').hidden = !p.plus; $('#cr-cible').textContent = p.aff;
-    clearInterval(CR.iv); CR.iv = setInterval(tic, 250); tic();
+    lancerChrono(Date.now() + p.s * 1000);
+  }
+  function annulerSonRepos() {
+    if (CR.arretSon) { CR.arretSon(); CR.arretSon = null; }
+  }
+  function lancerChrono(fin) {
+    clearInterval(CR.iv); annulerSonRepos();
+    CR.fin = fin; CR.actif = true;
+    if (window.NK_SON && window.NK_SON.repos) CR.arretSon = window.NK_SON.repos(fin);
+    CR.iv = setInterval(tic, 250); tic();
   }
   function tic() {
+    if (!CR.actif) return;
     var r = Math.max(0, Math.ceil((CR.fin - Date.now()) / 1000));
     $('#cr-t').textContent = Math.floor(r / 60) + ':' + ('0' + (r % 60)).slice(-2);
     if (r === 0) {
-      clearInterval(CR.iv); $('#chrono').classList.add('fin');
+      CR.actif = false; clearInterval(CR.iv); $('#chrono').classList.add('fin');
       try { navigator.vibrate && navigator.vibrate([300, 150, 300]); } catch (e) {}
-      try { var a = new (window.AudioContext || window.webkitAudioContext)(), o = a.createOscillator(); o.frequency.value = 880; o.connect(a.destination); o.start(); setTimeout(function () { o.stop(); }, 350); } catch (e) {}
     }
   }
-  $('#cr-stop').onclick = function () { clearInterval(CR.iv); $('#chrono').hidden = true; };
-  $('#cr-plus').onclick = function () { CR.fin = Math.max(CR.fin, Date.now()) + 15000; $('#chrono').classList.remove('fin'); clearInterval(CR.iv); CR.iv = setInterval(tic, 250); tic(); };
+  $('#cr-stop').onclick = function () { CR.actif = false; clearInterval(CR.iv); annulerSonRepos(); $('#chrono').hidden = true; };
+  $('#cr-plus').onclick = function () { $('#chrono').classList.remove('fin'); lancerChrono(Math.max(CR.fin, Date.now()) + 15000); };
 
   /* ---------- Onglets ---------- */
   function ouvrirOnglet(onglet, ancre) {
