@@ -866,12 +866,23 @@
         (a.dir==='up'?'↑ Prochaine fois : augmenter la charge':'↓ Prochaine fois : réduire la charge')+(a.kg!=null?' · '+kg(a.kg):'');
     });
     var meg=v.querySelector('#nk-meg');if(!meg)return;
-    var m=P.warmup(D.exos,S.e);
-    meg.hidden=!m;if(!m)return;
+    // Lire aussi la saisie en cours : le calcul ne doit pas attendre onChange ni écrire dans le carnet.
+    var live={...ex,series:ex.series.map(function(x,i){
+      var input=v.querySelector('[data-n="'+i+'"][data-c="kg"]');
+      return input?{...x,kg:valeurSerie(input.value,'kg')??null}:x;
+    })};
+    var state=P.warmupState(live);
+    meg.hidden=!state;if(!state)return;
     var b=meg.querySelector('[data-meg-body]');
-    b.innerHTML=(m.previous?'<div class="lib">Famille déjà travaillée : '+esc(m.previous)+'. À refaire si nécessaire.</div>':'')+
-      '<div class="lib">Charge de référence : '+kg(m.kg)+'</div>'+
-      m.sets.map(function(x){return '<div class="row" style="justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--line)"><span>'+x.pct+' % · '+esc(x.reps)+' reps</span><b>'+kg(x.kg)+'</b></div>';}).join('');
+    var exos=D.exos.map(function(x,i){return i===S.e?live:x;});
+    var m=P.warmup(exos,S.e);
+    if(!m){
+      b.innerHTML='<p class="meg-note">'+(state.status==='missing'?'Renseigne la charge de travail pour calculer tes séries.':state.status==='below'?'Montée en gamme spécifique non prévue à cette charge (seuil : '+kg(state.threshold)+').':'Les paliers disponibles ne permettent pas trois charges distinctes en dessous de la charge de travail.')+'</p>';
+      return;
+    }
+    b.innerHTML=(m.previous?'<p class="meg-note">Famille déjà travaillée : '+esc(m.previous)+'. À refaire si nécessaire.</p>':'')+
+      '<p class="meg-note">Charge de référence : <b>'+kg(m.kg)+'</b> · Palier : '+kg(m.step)+'</p>'+
+      m.sets.map(function(x,i){return '<div class="meg-ligne"><span class="meg-num">'+(i+1)+'</span><span>'+esc(x.reps)+' reps <small>· '+x.pct+' %</small></span><b>'+kg(x.kg)+'</b></div>';}).join('');
   }
   function rendreExo(v) {
     var D = S.data, ex = D.exos[S.e]; if (!ex) { S.e = 0; ex = D.exos[0]; }
@@ -911,9 +922,8 @@
     h += '<button type="button" class="s log-consignes-bouton" id="exo-consignes" aria-haspopup="dialog">Consignes d’exécution <span aria-hidden="true">›</span></button>';
     h += '<div id="corr-ex"></div>';
     if(!enPause()) {
-      var mInit=window.NK_TRAINING_PROGRESSION?.warmup(D.exos,S.e);
-      var megOpen=memeFiche?!!v.querySelector('#nk-meg[open]'):!!(mInit&&!mInit.previous);
-      h+='<details class="card" id="nk-meg"'+(megOpen?' open':'')+' hidden><summary>🔥 Montée en gamme</summary><div data-meg-body></div></details>';
+      var megOpen=memeFiche&&!!v.querySelector('#nk-meg[open]');
+      h+='<details class="card" id="nk-meg"'+(megOpen?' open':'')+' hidden><summary>🔥 Montée en gamme</summary><div data-meg-body aria-live="polite"></div></details>';
     }
     var typeCharge=typeDisques(ex);
     if(typeCharge) h+='<details class="card" id="charge-disques"><summary>⚖️ Calculateur de chargement</summary><div class="charge-grille"><label class="charge-champ"><span>Charge totale (kg)</span><input id="charge-totale" inputmode="decimal" type="number" step="any" min="0" value="'+esc(ex.series[crSerie]?.kg??'')+'"></label><label class="charge-champ"><span>Type de chargement</span><select id="charge-type"><option value="machine"'+(typeCharge==='machine'?' selected':'')+'>Machine / Smith</option><option value="barre"'+(typeCharge==='barre'?' selected':'')+'>Barre libre · 20 kg</option></select></label></div><div class="lib" id="charge-resultat" role="status"></div></details>';
