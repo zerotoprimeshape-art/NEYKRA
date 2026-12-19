@@ -30,6 +30,25 @@ const iso=d=>[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.ge
 const jours=names.map((nom,i)=>{let d=new Date(start);d.setDate(start.getDate()+i);return {nom,date:iso(d)}}), j=date.getDay();
 function data(nom){return {pseudo:nom,training:{semaine:8,seances:[{i:0,titre:'Séance test '+nom,nbExo:2}],donnees:{0:{semaine:8,titre:'Séance test '+nom,exos:[{e:0,nom:'Élévations latérales unilatérales — poulie haute (exercice test)',notes:'Hauteur de poulie : [ ] Position de départ : [ ]',muscle:'Deltoïde',progression:{pct:5,step:2.5,family:'TEST-POUSSÉE',threshold:80},series:[{n:1,reps:null,kg:null,cible:'10-15',repos:'150s',rir:'2'},{n:2,reps:null,kg:null,cible:'10-15',repos:'150s',rir:'2'}]},{e:1,nom:'Tirage horizontal [SM]',notes:'Position du siège (1–9) : [ ] Boudin cuisses (1–4) : [ ]',muscle:'Dos',progression:{pct:2.5,step:5,family:'TEST-TIRAGE',threshold:80},series:[{n:1,reps:null,kg:null,cible:'10-15',repos:'120s',rir:'2'}]}]}}},tracking:{sem:8,jours,validations:names.map(()=>false),champs:[{c:'I',t:'Poids',g:'MESURES',y:'num',obligatoire:true},{c:'P',t:'Pas',g:'ACTIVITÉ',y:'num',obligatoire:true},{c:'AK',t:'Coucher',g:'SOMMEIL',y:'time',obligatoire:true},{c:'AL',t:'Lever',g:'SOMMEIL',y:'time',obligatoire:true},{c:'M',t:'Plan',g:'REPAS',y:'bool'},{c:'N',t:'libre',g:'REPAS',y:'bool'}],v:names.map(()=>['','','','',false,false]),a:names.map(()=>['','','','',false,false]),kc:names.map(()=>[0,0]),cibles:{}},repas:{semaine:8,validations:names.map(()=>false),jours:jours.map(d=>({...d,sections:[{m:0,label:'Compléments',items:[],libre:-1},{m:1,label:'Petit-déjeuner',items:[],libre:0},{m:2,label:'Déjeuner',items:[],libre:0},{m:3,label:'Collation 1',items:[],libre:0},{m:4,label:'Dîner',items:[],libre:0},{m:5,label:'Collation 3',items:[],libre:0}],totaux:{},objectifs:{}}))},bilan:{semaine:8,valide:false,revision:1,questions:['Comment s’est passée ta semaine ?','Note de la semaine','Remarques','Nombre de séances'],reponses:['','','',''],notes:['⭐','⭐⭐','⭐⭐⭐','⭐⭐⭐⭐','⭐⭐⭐⭐⭐'],physique:{revision:1,champs:[{titre:'Tour de taille',valeur:''},{titre:'Mollet',valeur:''}],photos:'DISPONIBLES'}},photos:[]}}
 const accounts={[tokenA]:data('Alpha'),[tokenB]:data('Bravo')};
+// Lot 17 : motifs géométriques fictifs, mêmes ID de test entre comptes pour vérifier l'isolation.
+if(location.search.includes('lot=17')){
+ for(const [k,d] of Object.entries(accounts)){
+  d.photos=[
+   {id:'qa17-face-0',pose:'face',date:'2026-08-29',jalon:0,poids:d.pseudo==='Alpha'?80:95},
+   {id:'qa17-dos-0',pose:'dos',date:'2026-08-29',jalon:0},
+   {id:'qa17-face-8',pose:'face',date:'2026-10-24',jalon:8,poids:d.pseudo==='Alpha'?77:92},
+   {id:'qa17-dos-8',pose:'dos',date:'2026-10-24',jalon:8},
+   {id:'qa17-profil-16',pose:'profil',date:'2026-12-19',jalon:16,poids:d.pseudo==='Alpha'?75:90}];
+ }
+}
+function imageQA17(d,id){
+ const p=d.photos.find(p=>p.id===id);if(!p)return null;
+ const c=document.createElement('canvas');c.width=p.jalon===8?320:240;c.height=p.jalon===8?400:480;
+ const ctx=c.getContext('2d');ctx.fillStyle=d.pseudo==='Alpha'?'#153764':'#461f5a';ctx.fillRect(0,0,c.width,c.height);
+ ctx.fillStyle=p.jalon===8?'#d7c27f':'#a7d6f9';ctx.fillRect(c.width*.24,c.height*.18,c.width*.52,c.height*.64);
+ ctx.fillStyle='#fff';ctx.font='bold 20px sans-serif';ctx.textAlign='center';ctx.fillText(d.pseudo,c.width/2,36);ctx.fillText(p.pose+' S'+p.jalon,c.width/2,c.height-24);
+ return c.toDataURL('image/png');
+}
 // Lot 4 : fixture fictive, uniquement sur l'URL de test ciblée.
 if(location.search.includes('lot=4')){
   const e=accounts[tokenA].training.donnees[0].exos[0];
@@ -165,6 +184,9 @@ function handle(q){
  case 'repas_ecrire':{let s=d.repas.jours[q.j]?.sections[q.m];if(s){s.items=s.items.filter(x=>x.n!==q.n);if(q.aliment)s.items.push({n:q.n,a:q.aliment,q:q.q,note:q.note||''});s.items.sort((a,b)=>a.n-b.n);s.libre=Array.from({length:10},(_,i)=>i).find(i=>!s.items.some(x=>x.n===i))??-1;}out={jour:d.repas.jours[q.j]};break;}
  case 'bilan_ecrire':if(q.reponses)d.bilan.reponses=q.reponses;if(q.mesures)q.mesures.forEach((v,i)=>{if(d.bilan.physique.champs[i])d.bilan.physique.champs[i].valeur=v});d.bilan.valide=!!q.valider||d.bilan.valide;d.bilan.revision++;out=d.bilan;break;
  case 'photo_liste':out={photos:d.photos};break;
+ case 'photo_donnee':{const image=location.search.includes('lot=17')&&imageQA17(d,q.id);if(!image)return {ok:false,err:'PHOTO_INCONNUE'};out={data:image};break;}
+ case 'photo_sync':out={restant:0};break;
+ case 'photo_mesures':out={jalons:[0,8,16,24],lignes:[]};break;
  case 'succes':out={pseudo:d.pseudo,score:105,succes:[],besoinPseudo:false};break;
  case 'physio':out={absent:true};break;
  case 'roadmap':{const fin=parcoursFini&&q.k===tokenA;out={tailleCm:q.k===tokenA?155:185,semaines:Array.from({length:24},(_,i)=>({s:i+1,st:fin||i<7?'TERMINÉ':i===7?'EN COURS':'À VENIR',ch:[['Phase',fin?(i<4?'PRIMING':i<16?'PERTE DE GRAS':'MAINTIEN'):'PRIMING']]})),cartes:[],strat:['╰➤ OPTION 1/ "PAS" : 70 000 pas/sem, ou 10 000 pas/j','╰➤ OPTION 2/ "NEAT" : 5 000 pas/j + brûler '+(q.k===tokenA?'139':'169')+' kcal/j'],poids:[{s:fin?24:8,p:q.k===tokenA?74:90}],macros:{}};break;}
@@ -231,3 +253,4 @@ document.addEventListener('DOMContentLoaded',()=>{
  const status=document.createElement('p');status.style.margin='4px';status.textContent='Isolation des rôles : '+(handle({a:'coach_liste',k:tokenA}).err==='ACCES'&&handle({a:'tout',k:tokenCoach}).err==='ACCES'&&handle({a:'tout',k:tokenA}).donnees[0].titre!==handle({a:'tout',k:tokenB}).donnees[0].titre?'OK':'ÉCHEC');bar.appendChild(status);
 });
 })();
+
