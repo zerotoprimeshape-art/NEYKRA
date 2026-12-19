@@ -189,3 +189,18 @@ body.nk-coach-v2 #vue:has(.nk-photos-entete){max-width:1260px}
 .nk-alerte-liens{display:flex;flex-wrap:wrap;gap:4px;margin:6px 0}
 [data-alertes-dossier] .s,#nk-soutien .s,#nk-alertes-training .s{min-height:32px;padding:4px 7px;font-size:12px}
 @media(max-width:760px){[data-alertes-dossier]{grid-template-columns:1fr}}
+
+#cl-tuiles [data-programme-historique]{grid-column:1/-1}
+[data-programme-zone]{display:grid;gap:7px}
+[data-programme-zone] label{display:grid;gap:3px}
+[data-programme-zone] :is(h3,p){margin:0}
+[data-programme-zone] article,[data-programme-zone] form{display:grid;gap:6px;padding:8px;background:var(--card2);border-radius:8px}
+[data-programme-zone] .s,[data-programme-zone] .p,[data-programme-zone] select,[data-programme-zone] input{min-height:32px;padding:4px 8px}
+[data-programme-zone] :is(textarea,select,input){max-width:100%;min-width:0}
+.nk-prg-barre{display:flex;flex-wrap:wrap;gap:5px}
+.nk-prg-champs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.nk-prg-motif{white-space:pre-wrap;overflow-wrap:anywhere}
+.nk-prg-diff{max-height:230px;overflow:auto}
+.nk-prg-diff table{width:100%;border-spacing:0;font-size:13px;text-align:left}
+.nk-prg-diff :is(th,td){padding:4px 6px;vertical-align:top;white-space:pre-line;overflow-wrap:anywhere;border-bottom:1px solid var(--line)}
+.nk-prg-diff thead th{position:sticky;top:0;background:var(--card2);z-index:1}

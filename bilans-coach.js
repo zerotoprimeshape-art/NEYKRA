@@ -28,7 +28,7 @@
     }));
   }
 
-  function lier(zone,clients,api,esc,ouverture,confirme,brouillons=new Map()) {
+  function lier(zone,clients,api,esc,ouverture,confirme,brouillons=new Map(),ouvrirProgramme) {
     if (!clients) { zone.textContent='Chargement des clients…'; return; }
     if (!clients.length) { zone.textContent='Aucun client.'; return; }
     const clientsTries = clients.slice().sort((a,b)=>a.nom.localeCompare(b.nom,'fr'));
@@ -88,6 +88,7 @@
                 (b.compatible?'<label>Retour au client<textarea name="retour" aria-label="Retour au client" rows="4" maxlength="1500"'+(publie?' readonly':'')+'>'+esc(courant?.retour??b.retour)+'</textarea></label>':'')+
                 '<div class="ad-actions">'+(!publie?'<button class="s" type="submit">Enregistrer</button>'+
                   (b.compatible?'<button class="p" type="button" data-previsualiser>Relire et valider le retour</button>':''):'')+lien(b.url)+
+                  (ouvrirProgramme&&b.version?'<button class="s" type="button" data-bilan-decision>Consigner une décision</button>':'')+
                 '</div><p role="status" class="lib">'+esc(courant?.message||(publie?'Retour publié '+date(b.valideLe):''))+'</p>'+
                 (draft&&!courant?'<p class="lib">Un brouillon concerne une version précédente. Relis-le avant de le reprendre.</p><details><summary>Voir l’ancien brouillon</summary><p class="nk-bilan-texte">'+esc(draft.note)+'\n'+esc(draft.retour)+'</p></details>':'')+
                 '</form>')+'</details>';
@@ -102,6 +103,8 @@
         const b=ordre[Number(details.dataset.indexBilan)], id=cle(b.client.ref,b.semaine);
         const form=details.querySelector('form');
         const cible=details.querySelector('[data-reponses]');
+        const decision=details.querySelector('[data-bilan-decision]');
+        if(decision)decision.onclick=()=>ouvrirProgramme(b.client.ref,'bilan:'+b.semaine+':'+b.version);
         async function chargerDetail(force=false) {
           if (!cible || !details.open || !cible.isConnected) return;
           if (!b.compatible) { cible.textContent='Les réponses sont disponibles dans le classeur.'; return; }
