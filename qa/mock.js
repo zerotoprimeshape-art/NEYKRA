@@ -40,6 +40,12 @@ if(location.search.includes('lot=6')){
   e.nom='Développé couché [BL] (test)';
   e.series[0].kg=75;
 }
+if(location.search.includes('lot=7')){
+  const e=accounts[tokenA].training.donnees[0].exos;
+  e[0].series[0].kg=75;e[0].series[0].reps=12;
+  e[0].series[1].kg=70;e[0].series[1].reps=10;
+  e[1].series[0].kg=45;
+}
 if(parcoursFini){const d=accounts[tokenA];d.training.semaine=d.training.donnees[0].semaine=d.tracking.sem=d.repas.semaine=d.bilan.semaine=24;d.bilan.valide=true;}
 const clients=[{ref:'fake-alpha',nom:'Alpha Test'},{ref:'fake-bravo',nom:'Bravo Test'}];
 const coachBilans={ 'fake-alpha':[{semaine:8,statut:'a-faire',note:'',version:1,revision:1}], 'fake-bravo':[{semaine:8,statut:'en-cours',note:'',version:1,revision:1}]};
@@ -100,7 +106,7 @@ function handle(q){
  case 'physio':out={absent:true};break;
  case 'roadmap':{const fin=parcoursFini&&q.k===tokenA;out={tailleCm:q.k===tokenA?155:185,semaines:Array.from({length:24},(_,i)=>({s:i+1,st:fin||i<7?'TERMINÉ':i===7?'EN COURS':'À VENIR',ch:[['Phase',fin?(i<4?'PRIMING':i<16?'PERTE DE GRAS':'MAINTIEN'):'PRIMING']]})),cartes:[],strat:['╰➤ OPTION 1/ "PAS" : 70 000 pas/sem, ou 10 000 pas/j','╰➤ OPTION 2/ "NEAT" : 5 000 pas/j + brûler '+(q.k===tokenA?'139':'169')+' kcal/j'],poids:[{s:fin?24:8,p:q.k===tokenA?74:90}],macros:{}};break;}
  case 'evolution':out={seances:[{i:0,nom:'Séance test '+d.pseudo,tot:parcoursFini&&q.k===tokenA?Array.from({length:24},(_,i)=>[i+1,4000+i*125]):[[7,400],[8,525]],exos:[]}]};break;
- case 'historique':out={lignes:d.training.donnees[0].exos.map((e,i)=>location.search.includes('lot=6')&&q.k===tokenA?({sem:i?6:7,nom:e.nom,v:[12,72.5,null,null]}):({sem:7,nom:e.nom,v:[12,10,10,10]}))};break;
+ case 'historique':out={lignes:d.training.donnees[0].exos.map((e,i)=>location.search.includes('lot=7')&&q.k===tokenA?({sem:7,nom:e.nom,v:i?[10,40]:[10,70,10,70]}):location.search.includes('lot=6')&&q.k===tokenA?({sem:i?6:7,nom:e.nom,v:[12,72.5,null,null]}):({sem:7,nom:e.nom,v:[12,10,10,10]}))};break;
  case 'aliments':out={res:['Riz cuit (test)','Poulet (test)','Pomme (test)'].filter(n=>n.toLowerCase().includes(String(q.q||'').toLowerCase()))};break;
  case 'aliments_perso': {
   const liste=['Riz cuit (test)','Poulet (test)','Pomme (test)'];
