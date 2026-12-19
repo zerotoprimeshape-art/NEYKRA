@@ -1,0 +1,176 @@
+/* Calendrier de suivi privé : uniquement des états confirmés, sans poids, aliments ni valeurs individuelles. */
+(function(root,factory){
+  var lib=factory(root); if(typeof module==='object'&&module.exports)module.exports=lib;else root.NK_REGULARITE=lib;
+})(typeof window==='object'?window:globalThis,function(root){
+  'use strict';
+  var jours=['dimanche','lundi','mardi','mercredi','jeudi','vendredi','samedi'];
+  var labels={complet:'Complète',partiel:'Partielle',vide:'Non renseignée',inconnu:'Données indisponibles',repos:'Repos',futur:'À venir'};
+  var comptes=new Map(),seq=0;
+  function valideDate(s){return typeof s==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(s)&&Number.isFinite(Date.parse(s))&&new Date(s).toISOString().slice(0,10)===s;}
+  function ajoute(s,n){var d=new Date(s+'T12:00:00Z');d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10);}
+  function aujourdHui(now){return new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Paris',year:'numeric',month:'2-digit',day:'2-digit'}).format(now||new Date());}
+  function semaine(x){var m=/^(?:S(?:emaine)?\s*)?(\d+)$/i.exec(String(x??'').trim());return m&&+m[1]>0?+m[1]:null;}
+  function dateJour(raw,ref){
+    var s=String(raw??'').trim(),iso=/^(\d{4}-\d{2}-\d{2})(?:$|T)/.exec(s);
+    if(iso)return valideDate(iso[1])?iso[1]:null;
+    var m=/(?:^|\s)(\d{1,2})[/.-](\d{1,2})(?:[/.-](\d{2}|\d{4}))?$/.exec(s);
+    if(!m)return null;
+    var y=+ref.slice(0,4),annees=m[3]?(m[3].length===2?[Math.floor(y/100)*100+ +m[3]]:[+m[3]]):[y-1,y,y+1];
+    var ds=annees.map(a=>a+'-'+m[2].padStart(2,'0')+'-'+m[1].padStart(2,'0')).filter(valideDate).sort((a,b)=>Math.abs(Date.parse(a)-Date.parse(ref))-Math.abs(Date.parse(b)-Date.parse(ref)));
+    if(!ds.length||(!m[3]&&Math.abs(Date.parse(ds[0])-Date.parse(ref))>31*864e5))return null;
+    return ds[0];
+  }
+  function dates(d,ref){
+    if(!Array.isArray(d?.jours)||d.jours.length!==7)return null;
+    var arr=d.jours.map((j,i)=>{
+      var date=dateJour(j?.date,ref),nom=String(j?.nom||'').trim().toLowerCase().split(/[\s.]/)[0];
+      return date&&new Date(date+'T12:00:00Z').getUTCDay()===i&&(!nom||nom===jours[i]||nom===jours[i].slice(0,3))?date:null;
+    });
+    if(arr.some((x,i)=>!x||(i&&x!==ajoute(arr[0],i))))return null;
+    return arr;
+  }
+  function champUsager(c){return c&& !c.l&&!c.s&&c.y!=='calc'&&c.y!=='readonly';}
+  function saisi(x,c){if(c?.c==='I')return Number(x)>0;return typeof x==='number'?Number.isFinite(x):typeof x==='string'?!!x.trim()&&!/^[-–—\s]+$/.test(x):x===true;}
+  function tracking(d,i){
+    var row=d?.v?.[i],ch=d?.champs;
+    if(!Array.isArray(row)||!Array.isArray(ch))return null;
+    function estRepos(c,k){return champUsager(c)&&/entra[iî]nement|training|séance/i.test(String(c.t||'')+' '+String(c.g||''))&&/^(?:repos|jour de repos|rest day)$/i.test(String(row[k]??'').trim());}
+    var renseign=ch.some((c,k)=>champUsager(c)&&!estRepos(c,k)&&saisi(row[k],c));
+    var repos=ch.some(estRepos);
+    return {s:d.validations?.[i]===true?2:renseign?1:0,repos};
+  }
+  function repas(j,validation){
+    if(!Array.isArray(j?.sections))return null;
+    var renseign=j.sections.some(s=>Number(s.m)!==0&&(!!String(s.recette||'').trim()||(s.items||[]).some(a=>String(a.a||a.aliment||'').trim()&&saisi(a.q??a.quantite)&&!/^0(?:[.,]0+)?(?:\s|$)/.test(String(a.q??a.quantite).trim()))));
+    return validation===true?2:renseign?1:0;
+  }
+  function etat(r,date,today){
+    if(date>today)return 'futur';
+    if(r?.t===2&&r?.r===2)return 'complet';
+    if((r?.t||0)>0||(r?.r||0)>0)return 'partiel';
+    if(r?.repos===true||r?.reposAuto===true)return 'repos';
+    return r?.t===0&&r?.r===0?'vide':'inconnu';
+  }
+  function mois(date){return date.slice(0,7);}
+  function moisDecale(m,n){
+    var d=new Date(m+'-01T12:00:00Z');d.setUTCMonth(d.getUTCMonth()+n);return d.toISOString().slice(0,7);
+  }
+  function grille(m){
+    var debut=m+'-01',fin=moisDecale(m,1)+'-01';
+    if(!valideDate(debut))return [];
+    var n=new Date(debut+'T12:00:00Z').getUTCDay(),out=Array(n).fill(null);
+    for(var d=debut;d<fin;d=ajoute(d,1))out.push(d);
+    while(out.length%7)out.push(null);return out;
+  }
+  function propre(r){var x={};for(var k of ['t','r'])if([0,1,2].includes(r?.[k]))x[k]=r[k];if(typeof r?.repos==='boolean')x.repos=r.repos;if(typeof r?.reposAuto==='boolean')x.reposAuto=r.reposAuto;return x;}
+  function lire(key){
+    if(!key)return {};
+    try{var x=JSON.parse(root.localStorage.getItem(key)||'{}');var out=Object.create(null);if(!x||typeof x!=='object'||Array.isArray(x))return out;Object.keys(x).filter(valideDate).forEach(d=>out[d]=propre(x[d]));return out;}catch(_){return {};}
+  }
+  function compte(scope){
+    if(!scope)return null;
+    if(comptes.has(scope))return comptes.get(scope);
+    var c={key:null,rows:Object.create(null),sources:{},stamp:Object.create(null),listeners:new Set(),durable:false,ready:null};
+    c.ready=Promise.resolve().then(async()=>{
+      try{if(!root.crypto?.subtle||!root.TextEncoder)return;
+        var hash=await root.crypto.subtle.digest('SHA-256',new root.TextEncoder().encode(scope));
+        c.key='nk_regularite_v1:'+Array.from(new Uint8Array(hash),b=>b.toString(16).padStart(2,'0')).join('');
+        c.rows=lire(c.key);root.localStorage.getItem(c.key);c.durable=true;
+      }catch(_){c.key=null;c.durable=false;}
+    });comptes.set(scope,c);return c;
+  }
+  function notifier(c){c.listeners.forEach(f=>{try{f();}catch(_){}});}
+  function enregistrer(c,changes,ref){
+    // Relecture avant fusion pour ne pas effacer d'autres dates enregistrées dans un autre onglet.
+    var old=c.key?lire(c.key):c.rows,merged=Object.assign(Object.create(null),old,c.rows);
+    Object.keys(old).forEach(d=>merged[d]=Object.assign({},c.rows[d],old[d]));
+    Object.entries(changes).forEach(([d,patch])=>{if(valideDate(d)&&d<=ref)merged[d]=Object.assign({},merged[d],propre(patch));});
+    var min=ajoute(ref,-730);Object.keys(merged).forEach(d=>{if(d<min||d>ref)delete merged[d];});
+    c.rows=merged;
+    if(c.key)try{root.localStorage.setItem(c.key,JSON.stringify(merged));c.durable=true;}catch(_){c.durable=false;c.key=null;}
+    notifier(c);
+  }
+  function debut(req){
+    var a=req?.a;
+    return a==='tracking'||a==='repas'||a==='tracking_ecrire'||a==='repas_validation'||a==='suivi_validation'&&req.type==='tracking'||/^repas_(?:ecrire|recette|vider|copie_jour)$/.test(a||'')?++seq:0;
+  }
+  function observer(scope,req,rep,n){
+    if(!n||!scope||!rep?.ok)return Promise.resolve();
+    var c=compte(scope),ref=aujourdHui(),a=req.a; if(a!=='tracking'&&a!=='repas')n=++seq; var source=a==='tracking'||a==='tracking_ecrire'||a==='suivi_validation'?'t':'r';
+    return c.ready.then(()=>{
+      var patch=Object.create(null);
+      function add(date,value){
+        if(!date||date>ref||!value)return;
+        var k=source+':'+date;if(n<(c.stamp[k]||0))return;c.stamp[k]=n;patch[date]=value;
+      }
+      if(a==='tracking'||a==='repas'){
+        var sem=semaine(rep.sem??rep.semaine),ds=dates(rep,ref);
+        if(rep.pause||!sem||!ds)return;
+        var old=c.sources[source];if(!old||n>=old.n)c.sources[source]={sem,ds,champs:source==='t'?rep.champs:null,n};
+        ds.forEach((date,i)=>{if(source==='t'){var v=tracking(rep,i);if(v)add(date,{t:v.s,reposAuto:v.repos});}else{var v=repas(rep.jours[i],rep.validations?.[i]);if(v!==null)add(date,{r:v});}});
+      }else{
+        var cur=c.sources[source],i=req.j;
+        if(!cur||semaine(req.sem)!==cur.sem||!Number.isInteger(i)||i<0||i>6)return;
+        var d=cur.ds[i],prior=c.rows[d]?.[source];
+        if(a==='repas_validation'||a==='suivi_validation'){
+          if(typeof rep.valide!=='boolean'||(!rep.valide&&prior===undefined))return;
+          // Une réouverture ne présume pas que les données ont été effacées.
+          add(d,{[source]:rep.valide?2:prior===0?0:1});
+        }else if(source==='t'){
+          var t=tracking({champs:cur.champs,v:[rep.jour?.v],validations:[prior===2]},0);
+          if(t)add(d,{t:t.s,reposAuto:t.repos});
+        }else{
+          var r=repas(rep.jour,prior===2);if(r!==null)add(d,{r:r});
+        }
+      }
+      if(Object.keys(patch).length)enregistrer(c,patch,ref);
+    }).catch(()=>{});
+  }
+  function echappe(s){return String(s??'').replace(/[&<>"']/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[x]));}
+  function libDate(d,opts){return new Intl.DateTimeFormat('fr-FR',Object.assign({timeZone:'UTC'},opts)).format(new Date(d+'T12:00:00Z'));}
+  function libSource(v){return v===2?'Validé':v===1?'Renseigné, non validé':v===0?'Non renseigné':'Données indisponibles';}
+  function repos(r){return r?.repos===true||r?.reposAuto===true;}
+  function mount(el,scope,api){
+    if(!el||!scope)return;
+    var c=compte(scope),today=aujourdHui(),m=mois(today),selection=today,chargement=true,erreur=false;
+    // Le choix de mois reste stable tant que le même compte consulte Roadmap.
+    if(c.ui){m=c.ui.m;selection=c.ui.selection;}else c.ui={m,selection};
+    var rendu=function(){
+      if(!el.isConnected){c.listeners.delete(rendu);return;}
+      var date=selection,r=c.rows[date],e=etat(r,date,today),cal=grille(m),counts={complet:0,partiel:0};
+      cal.forEach(d=>{if(d&&etat(c.rows[d],d,today) in counts)counts[etat(c.rows[d],d,today)]++;});
+      var focus=el.contains(root.document.activeElement)?root.document.activeElement?.dataset?.rcDate:null;
+      el.innerHTML='<h2>Mon calendrier de régularité</h2><div class="rc-month"><button type="button" class="s" data-rc-prev aria-label="Mois précédent"'+(m<=mois(ajoute(today,-730))?' disabled':'')+'>‹</button><strong aria-live="polite">'+echappe(libDate(m+'-01',{month:'long',year:'numeric'}))+'</strong><button type="button" class="s" data-rc-next aria-label="Mois suivant"'+(m>=mois(today)?' disabled':'')+'>›</button></div>'+
+      '<div class="rc-grid" role="group" aria-label="Calendrier mensuel">'+['D','L','M','M','J','V','S'].map((l,i)=>'<span class="rc-weekday" aria-label="'+jours[i]+'">'+l+'</span>').join('')+cal.map(d=>{
+        if(!d)return '<span aria-hidden="true"></span>';
+        var x=c.rows[d],st=etat(x,d,today),rp=repos(x)&&d<=today;
+        var symbole={complet:'✓',partiel:'◐',vide:'·',inconnu:'–',repos:'R',futur:'·'}[st];
+        return '<button type="button" data-rc-date="'+d+'" data-rc-etat="'+st+'" aria-label="'+echappe(libDate(d,{weekday:'long',day:'numeric',month:'long',year:'numeric'})+' · '+labels[st]+(rp&&st!=='repos'?' · Repos':'') )+'" aria-pressed="'+(d===date)+'"'+(d===today?' aria-current="date"':'')+'><span>'+Number(d.slice(-2))+'</span><small aria-hidden="true">'+symbole+(rp&&st!=='repos'?' R':'')+'</small></button>';
+      }).join('')+'</div><div class="rc-legend"><span>✓ Complète</span><span>◐ Partielle</span><span>R Repos</span><span>· Non renseignée / à venir</span><span>– Données indisponibles</span></div>'+
+      '<p class="rc-total">'+counts.complet+' journée(s) complète(s) · '+counts.partiel+' partielle(s)</p>'+
+      '<section class="rc-detail" aria-live="polite"><h3>'+echappe(libDate(date,{weekday:'long',day:'numeric',month:'long'}))+' · '+labels[e]+'</h3>'+
+      (date>today?'<p>Cette journée n’a pas encore commencé.</p>':'<dl><div><dt>Repas</dt><dd>'+libSource(r?.r)+'</dd></div><div><dt>Tracking</dt><dd>'+libSource(r?.t)+'</dd></div><div><dt>Repos d’entraînement</dt><dd>'+(repos(r)?'Indiqué':'Non indiqué')+'</dd></div></dl>'+(r?.reposAuto===true&&!r?.repos?'<p class="notes">Repos renseigné dans le Tracking.</p>':'<button type="button" class="s" data-rc-repos aria-pressed="'+(r?.repos===true)+'">'+(r?.repos===true?'Retirer mon indication de repos':'Indiquer un jour de repos (sur cet appareil)')+'</button>'))+
+      '</section><p class="notes rc-info">'+(chargement?'Actualisation de la semaine…':erreur?'Synchronisation indisponible : les états déjà enregistrés restent visibles. ':'')+'Une journée est complète lorsque Repas et Tracking sont validés. Repos d’entraînement ne signifie pas absence de suivi. Historique local depuis la mise à jour ; les dates non observées restent inconnues.'+(!c.durable?' Enregistrement local indisponible.':'')+'</p>'+
+      (!chargement&&erreur?'<button type="button" class="s" data-rc-retry>Réessayer</button>':'');
+      function choisir(d){selection=d;c.ui={m,selection};rendu();}
+      el.querySelector('[data-rc-prev]').onclick=()=>{m=moisDecale(m,-1);choisir(m+'-01');};
+      el.querySelector('[data-rc-next]').onclick=()=>{m=moisDecale(m,1);choisir(m===mois(today)?today:m+'-01');};
+      el.querySelectorAll('[data-rc-date]').forEach(b=>b.onclick=()=>{choisir(b.dataset.rcDate);el.querySelector('[data-rc-date="'+selection+'"]')?.focus({preventScroll:true});});
+      var rest=el.querySelector('[data-rc-repos]');if(rest)rest.onclick=()=>{enregistrer(c,{[selection]:{repos:c.rows[selection]?.repos!==true}},today);el.querySelector('[data-rc-repos]')?.focus({preventScroll:true});};
+      var retry=el.querySelector('[data-rc-retry]');if(retry)retry.onclick=()=>actualiser(true);
+      if(focus)el.querySelector('[data-rc-date="'+focus+'"]')?.focus({preventScroll:true});
+    };
+    function actualiser(force){
+      if(!force&&c.lastRefresh&&Date.now()-c.lastRefresh<20000){chargement=false;erreur=c.lastResults.some(x=>x.status==='rejected');rendu();return;}
+      chargement=true;erreur=false;rendu();
+      if(!c.refresh){
+        c.refresh=Promise.allSettled(['tracking','repas'].map(a=>Promise.resolve().then(()=>api({a},18000)))).then(res=>{c.refresh=null;c.lastRefresh=Date.now();c.lastResults=res;return res;});
+      }
+      c.refresh.then(res=>{
+        if(!el.isConnected)return;chargement=false;erreur=res.some(x=>x.status==='rejected');rendu();
+      });
+    }
+    c.listeners.add(rendu);c.ready.then(()=>{if(el.isConnected){rendu();actualiser();}else c.listeners.delete(rendu);});
+  }
+  return {valideDate,ajoute,aujourdHui,dateJour,dates,tracking,repas,etat,moisDecale,grille,propre,debut,observer,mount,compte};
+});

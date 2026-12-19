@@ -99,6 +99,7 @@
     if (!window.NEKRA_API) return Promise.reject({ err: 'CONFIG' });
     body.k = TOKEN;
     var action = String(body.a || '');
+    var regSeq = window.NK_REGULARITE?.debut(body) || 0;
     var modifie = /^repas_(?:ecrire|validation|vider|recette|choix|copie_jour)/.test(action) ? 'repas' :
       /^(?:tracking_ecrire|tracking_pas_confirmer)$/.test(action) ||
       (action === 'suivi_validation' && body.type === 'tracking') ? 'tracking' : '';
@@ -110,7 +111,7 @@
     var debutAPI=performance.now();
     var requete = fetch(window.NEKRA_API, { signal: controle ? controle.signal : undefined, method: 'POST', body: JSON.stringify(body), cache: body.a === 'ma_communaute' ? 'no-store' : 'default', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, redirect: 'follow' })
       .then(function (r) { return r.json(); })
-      .then(function (j) { if (!j.ok) throw j; if(action==='plan')window.NK_PLAN_CACHE?.sauver(body.k,j); return j; })
+      .then(function (j) { if (!j.ok) throw j; if(regSeq && body.k===TOKEN)window.NK_REGULARITE?.observer(body.k,body,j,regSeq); if(action==='plan')window.NK_PLAN_CACHE?.sauver(body.k,j); return j; })
       .finally(function () {
         window.NK_MESURE('api-' + action,debutAPI);
         if (expiration) clearTimeout(expiration);
