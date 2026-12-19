@@ -151,6 +151,10 @@
   function toast(t) { var el = $('#toast'); el.textContent = t; el.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(function () { el.hidden = true; }, 3500); }
 
   function viderPhotosSession() {
+    fermerCorrectionsPubliees();
+    Object.values(T.lecture || {}).forEach(l => { if (l.url) URL.revokeObjectURL(l.url); });
+    Object.values(T.joints || {}).forEach(l => { if (l.url) URL.revokeObjectURL(l.url); });
+    T.lecture={}; T.joints={}; T.pts={}; T.brouillonsVideo={}; T.brouillonsVideoReq=null; T.ouvert=null; T.retranscrit=''; T.occupe={}; T.envoyes={};
     window.viderPhotosCoach?.();
     T.photosAccueil = null;
     T.photosResumeReq = null;
@@ -246,12 +250,41 @@
     location.reload();
   }
 
+  function chargerBrouillonsVideo() {
+    if (!window.neykraVideoCoach?.brouillons) return;
+    const compte=TOKEN, session=sessionCoach, demande={};
+    T.brouillonsVideoReq=demande;
+    window.neykraVideoCoach.brouillons().then(ids => {
+      if (compte!==TOKEN || session!==sessionCoach || T.brouillonsVideoReq!==demande) return;
+      T.brouillonsVideo=Object.fromEntries([...ids].map(id=>[id,true]));
+      if (T.onglet==='corr' && !T.ouvert) dessiner();
+    }).catch(() => {});
+  }
+
+  function sauverBrouillonVideo(id) {
+    const points=ptsDe(id), fichier=T.joints[id]?.fichier;
+    const garde=Boolean(fichier || points.p.some(x=>x.trim()) || points.r.trim());
+    T.brouillonsVideo ||= {};
+    if (garde) T.brouillonsVideo[id]=true;
+    window.neykraVideoCoach.sauvegarderSaisie(id,points).then(() => {
+      if (!garde) chargerBrouillonsVideo();
+    }).catch(() => {
+      const zone=vue.querySelector('[data-brouillon-statut]');
+      if (visibleSource(id) && zone) zone.textContent='Sauvegarde locale indisponible sur cet appareil.';
+    });
+  }
+
+  function effacerBrouillonVideo(id) {
+    if (T.brouillonsVideo) delete T.brouillonsVideo[id];
+    window.neykraVideoCoach?.effacerSaisie(id).catch(() => {});
+  }
+
   /* Points clés (3 max) et remarque destinés au client : brouillon gardé par vidéo, modifiable après la capture et après l’envoi. */
+  function pointsPublies(x) {
+    return {p:[x.pts?.[0] || '', x.pts?.[1] || '', x.pts?.[2] || ''], r:x.rem || ''};
+  }
   function ptsDe(id) {
-    if (!T.pts[id]) {
-      var x = (T.liste || []).filter(function (y) { return y.id === id; })[0] || {};
-      T.pts[id] = { p: [x.pts && x.pts[0] || '', x.pts && x.pts[1] || '', x.pts && x.pts[2] || ''], r: x.rem || '' };
-    }
+    if (!T.pts[id]) T.pts[id]=pointsPublies(T.liste?.find(x=>x.id===id) || {});
     return T.pts[id];
   }
   function ptsPropres(id) { var P = ptsDe(id); return { p: P.p.map(function (t) { return String(t || '').trim(); }).filter(String), r: String(P.r || '').trim() }; }
@@ -275,8 +308,10 @@
   function jourCourt(iso) { var d = new Date(iso); return isNaN(d) ? '' : d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }); }
   function precDe(x) {
     if (!x.exo) return null;
+    const dossiers=contactsCoach(), ref=window.NK_COACH_DOSSIER.refVideo(x,dossiers);
+    if (!ref) return null;
     var t = new Date(x.date).getTime() - 36 * 3600000;
-    var l = (T.liste || []).filter(function (y) { return y.id !== x.id && y.client === x.client && normExo(y.exo) === normExo(x.exo) && new Date(y.date).getTime() < t; })
+    var l = (T.liste || []).filter(function (y) { return y.id !== x.id && window.NK_COACH_DOSSIER.refVideo(y,dossiers) === ref && normExo(y.exo) === normExo(x.exo) && new Date(y.date).getTime() < t; })
       .sort(function (a, b) { return new Date(b.date) - new Date(a.date); });
     var avec = l.filter(function (y) { return (y.pts && y.pts.length) || y.rem; });
     return avec[0] || l[0] || null;
@@ -310,15 +345,30 @@
   }
 
   function carte(x) {
-    var o = T.ouvert === x.id, h = '<div class="cv"><div class="cv-t"><div class="cv-nom"><span class="cv-cl">' + esc(x.client) + '</span><br><span class="lib">' + esc(x.nom) + '<br>' + esc(quand(x.date)) + ' · ' + taille(x.taille) + '</span>' + (x.desc ? '<div class="cv-desc">' + esc(x.desc) + '</div>' : '') + '</div>';
-    h += x.corr ? '<span class="bad ' + (x.vue ? 'v' : 'o') + '">' + (x.vue ? 'Correction vue' : 'Envoyée, pas vue') + '</span>' : '<span class="bad g">À corriger</span>';
+    const info=window.NK_COACH_CORRECTIONS.contexte(x);
+    const exp=window.NK_COACH_CORRECTIONS.expiration(x);
+    const expiree=window.NK_COACH_CORRECTIONS.expiree(x);
+    const brouillon=Boolean(T.brouillonsVideo?.[x.id]);
+    const contexte=[info.semaine ? 'Semaine '+info.semaine : 'Semaine inconnue', info.seance,info.exercice,
+      info.serie ? 'Série '+info.serie : ''].filter(Boolean).join(' · ');
+
+    var o = T.ouvert === x.id, h = '<div class="cv nk-correction" data-correction="'+esc(x.id)+'"><div class="cv-t"><div class="cv-nom"><span class="cv-cl">' + esc(x.client) + '</span><br><span class="lib">' + esc(x.nom) + '<br>' + esc(quand(x.date)) + ' · ' + taille(x.taille) + '</span>' + '<p class="nk-corr-contexte">'+esc(contexte)+'</p>' + (o && x.desc ? '<div class="cv-desc">' + esc(x.desc) + '</div>' : '') + '</div>';
+    h += brouillon ? '<span class="bad g">Brouillon sur cet appareil</span>' : x.corr ? '<span class="bad ' + (x.vue ? 'v' : 'o') + '">' + (x.vue ? 'Correction vue' : 'Envoyée, pas vue') + '</span>' : '<span class="bad g">À corriger</span>';
     h += '</div>';
+    if (x.corr) h += '<p class="lib nk-corr-delai">' + (expiree ? 'Correction expirée' :
+      exp ? 'Disponible jusqu’au '+esc(new Intl.DateTimeFormat('fr-FR',{dateStyle:'short',timeStyle:'short',timeZone:'Europe/Paris'}).format(exp)) :
+      'Disponibilité habituelle de 7 jours après publication') + '</p>';
     if (o) {
       var L = T.lecture[x.id];
       if (L && L.url) h += '<video controls playsinline src="' + L.url + '"></video>';
       else h += '<div class="lib" data-source-progression style="margin-top:10px">' + esc((L && L.txt) || 'Chargement…') + '</div>';
       var up = T.occupe[x.id];
-      h += blocPrec(x);
+      h += '<p class="lib" data-brouillon-statut role="status"></p>' + blocPrec(x);
+      const corr=T.correctionPrete?.[x.id];
+      if (x.corr && !expiree) h += corr?.url && !window.NK_COACH_CORRECTIONS.expiree(corr) ?
+        '<video controls playsinline aria-label="Correction publiée" src="'+esc(corr.url)+'"></video><button class="s" data-dl-corr="'+esc(x.id)+'">Télécharger la correction</button>' :
+        '<button class="s" data-lire-corr="'+esc(x.id)+'"'+(corr?.charge?' disabled':'')+'>'+(corr?.charge?'Chargement de la correction…':'Lire la correction publiée')+'</button>';
+      if (corr?.err) h += '<p class="lib ko" role="status">'+esc(corr.err)+'</p>';
       var ok = !!(L && L.url);
       var ed = ok ? '<button class="p" data-editer="' + esc(x.id) + '" style="grid-column:1/3">Lancer la correction (stylet, voix, caméra)</button>' : '<button class="p" disabled style="grid-column:1/3">Chargement de la vidéo…</button>';
       h += '<div class="cv-act">' + ed + '<input id="f-' + esc(x.id) + '" type="file" accept="video/*" hidden>' +
@@ -331,12 +381,12 @@
       } else if (x.corr) h += blocPoints(x, false);
       if (T.pct[x.id] != null) h += '<div class="md-barre"><i style="width:' + T.pct[x.id] + '%"></i></div><div class="lib">Envoi : ' + T.pct[x.id] + ' %</div>';
       if (T.msg[x.id]) h += '<div class="lib ' + (T.msg[x.id].ko ? 'ko' : '') + '" style="margin-top:8px">' + esc(T.msg[x.id].t) + '</div>';
-    } else h += (precDe(x) ? '<div class="lib" style="margin-top:8px">↺ Déjà corrigé sur cet exercice le ' + esc(jourCourt(precDe(x).date)) + '</div>' : '') + '<div class="cv-act" style="grid-template-columns:1fr"><small class="lib" data-source-prete="' + esc(x.id) + '"' + (preparees.has(x.id) ? '' : ' hidden') + '>Prête sur cet appareil</small><button class="p" data-voir="' + esc(x.id) + '">Effectuer la correction</button></div>';
+    } else h += (precDe(x) ? '<div class="lib" style="margin-top:8px">↺ Déjà corrigé sur cet exercice le ' + esc(jourCourt(precDe(x).date)) + '</div>' : '') + '<div class="cv-act" style="grid-template-columns:1fr"><small class="lib" data-source-prete="' + esc(x.id) + '"' + (preparees.has(x.id) ? '' : ' hidden') + '>Prête sur cet appareil</small><button class="p" data-voir="' + esc(x.id) + '">'+(brouillon?'Reprendre le brouillon':x.corr?'Ouvrir la correction':'Effectuer la correction')+'</button></div>';
     var diagnostic = x.corr && diagnosticStocke(x.corr);
     if (!T.msg[x.id] && diagnostic) h += '<p class="lib" role="status">' + esc(diagnostic) + '</p>';
     if (!o && T.msg[x.id]) h += '<div class="lib" role="status">' + esc(T.msg[x.id].t) + '</div>';
-    if (x.corr) h += '<button type="button" class="s" style="margin-top:8px;min-height:40px" data-scribe-pilote="' + esc(x.id) + '">Tester Scribe v3</button> ';
-    if (x.corr) h += '<button type="button" class="s" style="margin-top:8px;min-height:40px" data-retranscrire="' + esc(x.id) + '"' +
+    if (x.corr && !expiree) h += '<button type="button" class="s" style="margin-top:8px;min-height:40px" data-scribe-pilote="' + esc(x.id) + '">Tester Scribe v3</button> ';
+    if (x.corr && !expiree) h += '<button type="button" class="s" style="margin-top:8px;min-height:40px" data-retranscrire="' + esc(x.id) + '"' +
       (T.retranscrit || T.occupe[x.id] ? ' disabled' : '') + '>Régénérer et publier · Scribe v3</button> ';
     h += '<button type="button" class="s" style="margin-top:8px;min-height:40px" data-video-corbeille="' + esc(x.id) + '"' +
       (T.occupe[x.id] ? ' disabled' : '') + '>Mettre à la corbeille</button>';
@@ -571,6 +621,8 @@
   }
   function afficherRouteCoach(route, option) {
     if (T.onglet === 'photos' && route !== 'photos') window.fermerVisionneuseCoach?.();
+    if (T.onglet==='corr') fermerCorrectionsPubliees();
+    if (route==='corr') chargerBrouillonsVideo();
     T.onglet = route;
     T.lienFile = option?.origine ? option : null;
     T.lienDossier = option?.dossier ? option : null;
@@ -1089,6 +1141,7 @@
     if (bilan.statut==='termine') confirmerActionFile('bilans',ligne.id);
   }
   function correctionConfirmee(id) {
+    effacerBrouillonVideo(id);
     var video = T.liste?.find(v=>v.id===id);
     if (video && !video.corr) {
       T.correctionsConfirmees = new Set([...(T.correctionsConfirmees || []),id]);
@@ -1117,9 +1170,13 @@
     else h += '<div class="bar"><h1>🎥 Corrections vidéo</h1>' + (T.ouvert ? '<button class="s" data-fermer="1" style="min-height:44px">← Retour</button>' : '') + '<button class="s" id="rafr" style="min-height:44px">Actualiser</button></div>';
     if (o !== 'corr') { /* autre onglet */ } else if (l == null) h += '<div class="vide">' + (T.charge ? 'Chargement…' : 'Liste indisponible.') + '</div>';
     else {
-      var a = l.filter(function (x) { return !x.corr; }), b = l.filter(function (x) { return x.corr; });
-      h += '<h2>À corriger (' + a.length + ')</h2>' + (a.length ? a.map(carte).join('') : '<div class="lib">Rien à corriger pour le moment.</div>');
-      if (b.length) h += '<h2 style="margin-top:22px">Déjà corrigées (' + b.length + ')</h2>' + b.map(carte).join('');
+      const g = window.NK_COACH_CORRECTIONS.groupes(l,T.brouillonsVideo || {});
+      const sections=[['recues','Vidéos reçues'],['brouillons','Brouillons'],['publiees','Corrections publiées']];
+      h+='<div class="nk-corr-groupes">'+sections.map(([cle,titre])=>{
+        const lignes=g[cle];
+        return '<section aria-label="'+titre+'"><h2>'+titre+' ('+lignes.length+')</h2>'+
+          (lignes.length?lignes.map(carte).join(''):'<p class="lib">Aucune vidéo.</p>')+'</section>';
+      }).join('')+'</div>';
     }
     var anciennesTuiles = $('#cl-tuiles');
     var ouvertes = anciennesTuiles && anciennesTuiles.dataset.ref === T.sel
@@ -1254,13 +1311,13 @@
       ouvrirProfil();
     }
     vue.querySelectorAll('[data-voir]').forEach(function (e) { e.onclick = function () { voir(e.dataset.voir); }; });
-    vue.querySelectorAll('[data-fermer]').forEach(function (e) { e.onclick = function () { T.ouvert = null; dessiner(); precharger(); }; });
-    vue.querySelectorAll('[data-pt]').forEach(function (e) { e.oninput = function () { ptsDe(e.dataset.id).p[+e.dataset.pt] = e.value; }; });
-    vue.querySelectorAll('[data-pr]').forEach(function (e) { e.oninput = function () { ptsDe(e.dataset.pr).r = e.value; }; });
+    vue.querySelectorAll('[data-fermer]').forEach(function (e) { e.onclick = function () { T.ouvert = null; fermerCorrectionsPubliees(); dessiner(); chargerBrouillonsVideo(); precharger(); }; });
+    vue.querySelectorAll('[data-pt]').forEach(function (e) { e.oninput = function () { ptsDe(e.dataset.id).p[+e.dataset.pt] = e.value; sauverBrouillonVideo(e.dataset.id); }; });
+    vue.querySelectorAll('[data-pr]').forEach(function (e) { e.oninput = function () { ptsDe(e.dataset.pr).r = e.value; sauverBrouillonVideo(e.dataset.pr); }; });
     vue.querySelectorAll('[data-pts-sauver]').forEach(function (e) {
       e.onclick = function () {
         var id = e.dataset.ptsSauver, P = ptsPropres(id);
-        api({ a: 'coach_points', src: id, pts: P.p, rem: P.r }).then(function () { T.msg['p' + id] = 'Points enregistrés : le client les voit avec sa correction.'; dessiner(); })
+        api({ a: 'coach_points', src: id, pts: P.p, rem: P.r }).then(function () { effacerBrouillonVideo(id); T.msg['p' + id] = 'Points enregistrés : le client les voit avec sa correction.'; dessiner(); })
           .catch(function () { T.msg['p' + id] = 'Enregistrement impossible pour le moment.'; dessiner(); });
       };
     });
@@ -1282,6 +1339,13 @@
           window.ouvrirEditeur({
             id: id, url: L.url, tutosP: tp, info: xi.desc || '', taille: xi.taille || 0, prise: prise,
             points: function () { return blocPoints(xi, true); },
+            pointsSaisis: function (champ) {
+              if (champ.matches('[data-pt]')) ptsDe(id).p[+champ.dataset.pt]=champ.value;
+              else if (champ.matches('[data-pr]')) ptsDe(id).r=champ.value;
+              else return;
+              sauverBrouillonVideo(id);
+            },
+            priseSauvee: chargerBrouillonsVideo,
             envoyer: function (blob, type, prog, zone, etat) {
               var P = ptsDe(id);
               zone.querySelectorAll('[data-pt]').forEach(function (champ) { P.p[+champ.dataset.pt] = champ.value; });
@@ -1323,23 +1387,26 @@
           delete T.lecture[id]; delete T.joints[id]; delete T.envoyes[id]; delete T.msg[id]; delete T.pts[id];
           if (T.ouvert === id) T.ouvert = null;
           T.liste = (T.liste || []).filter(function (f) { return f.id !== id; });
-          if (window.neykraVideoCoach) window.neykraVideoCoach.supprimer(id).catch(function () {});
+          if (window.neykraVideoCoach) { window.neykraVideoCoach.supprimer(id).catch(function () {}); effacerBrouillonVideo(id); }
           if (window.caches) caches.open(CACHE).then(function (c) { return c.delete(cleC(id, x.taille)); }).catch(function () {});
         } catch (e) {
           T.msg[id] = { t: 'Mise à la corbeille impossible. Réessaie.', ko: true };
         } finally { delete T.occupe[id]; dessiner(); }
       };
     });
-    vue.querySelectorAll('[data-dl]').forEach(function (e) {
-      e.onclick = function () {
-        var id = e.dataset.dl, L = T.lecture[id], xi = (T.liste || []).filter(function (y) { return y.id === id; })[0] || {};
-        if (!L || !L.url) return;
-        var nom = String(xi.nom || 'video').split('/').join(' ');
-        fetch(L.url).then(function (r) { return r.blob(); }).then(function (b) {
-          var f = null; try { f = new File([b], nom, { type: b.type || 'video/mp4' }); } catch (x) {}
-          if (f && navigator.canShare && navigator.canShare({ files: [f] })) return navigator.share({ files: [f] }).catch(function () {});
-          var a = document.createElement('a'); a.href = L.url; a.download = nom; document.body.appendChild(a); a.click(); a.remove();
-        });
+    vue.querySelectorAll('[data-lire-corr]').forEach(e => {
+      e.onclick=()=>lireCorrectionPubliee(e.dataset.lireCorr);
+    });
+    vue.querySelectorAll('[data-dl],[data-dl-corr]').forEach(e => {
+      e.onclick=()=>{
+        const id=e.dataset.dl || e.dataset.dlCorr, x=T.liste?.find(v=>v.id===id);
+        const corr=Boolean(e.dataset.dlCorr);
+        const media=corr?T.correctionPrete?.[id]:T.lecture[id];
+        if (!x || !media?.url || corr && window.NK_COACH_CORRECTIONS.expiree({exp:media.exp || x.exp})) return;
+        const nom=String(x.nom || 'video').split('/').join(' ');
+        const a=document.createElement('a');
+        a.href=media.url; a.download=(corr?'Correction · ':'')+nom;
+        document.body.appendChild(a); a.click(); a.remove();
       };
     });
     vue.querySelectorAll('[data-envoi-joint]').forEach(function (e) {
@@ -1497,9 +1564,38 @@
   setInterval(rafraichir, 300000);
   document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') rafraichir(); });
 
+  async function lireCorrectionPubliee(id) {
+    const x=T.liste?.find(v=>v.id===id);
+    if (!x?.corr || window.NK_COACH_CORRECTIONS.expiree(x)) return;
+    const compte=TOKEN,session=sessionCoach;
+    T.correctionPrete ||= {};
+    const etat=T.correctionPrete[id]={charge:true};
+    dessiner();
+    try {
+      const blob=await chargerBlobCoach(x.corr,'',()=>{});
+      if (compte!==TOKEN || session!==sessionCoach || T.correctionPrete[id]!==etat || !visibleSource(id)) return;
+      etat.exp=blob.exp || window.NK_COACH_CORRECTIONS.expiration(x);
+      if (window.NK_COACH_CORRECTIONS.expiree(etat)) throw {err:'EXPIREE'};
+      etat.url=URL.createObjectURL(blob);
+      if (etat.exp) etat.timer=setTimeout(() => {
+        if (T.correctionPrete[id]!==etat) return;
+        URL.revokeObjectURL(etat.url);
+        etat.url=null; etat.err='Cette correction a expiré.';
+        if (visibleSource(id)) dessiner();
+      },Math.max(0,etat.exp-Date.now()));
+    } catch (e) {
+      etat.err=e.err==='EXPIREE'?'Cette correction a expiré.':'Correction indisponible. Réessaie.';
+    } finally { etat.charge=false; if (visibleSource(id)) dessiner(); }
+  }
+  function fermerCorrectionsPubliees() {
+    Object.values(T.correctionPrete || {}).forEach(o => { clearTimeout(o.timer); if(o.url) URL.revokeObjectURL(o.url); });
+    T.correctionPrete={};
+  }
+
   function visibleSource(id) { return T.onglet === 'corr' && T.ouvert === id; }
 
   async function voir(id) {
+    fermerCorrectionsPubliees();
     Object.keys(T.lecture).forEach(function (autre) {
       if (autre !== id && T.lecture[autre].url) { URL.revokeObjectURL(T.lecture[autre].url); delete T.lecture[autre]; }
     });
@@ -1508,7 +1604,15 @@
     if (L?.url || L?.chargement) return dessiner();
     var x = (T.liste || []).find(function (y) { return y.id === id; });
     if (!x || T.occupe[id]) return dessiner();
-    var compte = TOKEN;
+    var compte = TOKEN, session = sessionCoach;
+    if (!T.pts[id] && window.neykraVideoCoach?.lireSaisie) {
+      window.neykraVideoCoach.lireSaisie(id).then(b => {
+        if (!b || compte!==TOKEN || session!==sessionCoach || !visibleSource(id)) return;
+        if (b.points && (!T.pts[id] || JSON.stringify(T.pts[id])===JSON.stringify(pointsPublies(x)))) T.pts[id]=b.points;
+        if (b.fichier && !T.joints[id]) T.joints[id]={fichier:b.fichier,url:URL.createObjectURL(b.fichier)};
+        dessiner();
+      }).catch(() => {});
+    }
     preparees.delete(id);
     L = T.lecture[id] = { chargement:true, txt:'Recherche sur cet appareil…' };
     dessiner();
@@ -1520,14 +1624,14 @@
           if (texte) texte.textContent = L.txt;
         }
       });
-      if (compte !== TOKEN || T.lecture[id] !== L || !(T.liste || []).some(function (v) { return v.id === id; })) return;
+      if (compte !== TOKEN || session !== sessionCoach || T.lecture[id] !== L || !(T.liste || []).some(function (v) { return v.id === id; })) return;
       if (visibleSource(id)) L.url = URL.createObjectURL(source.blob);
       else delete T.lecture[id];
       source.enCache.then(function (pret) {
         if (pret && compte === TOKEN && !T.occupe[id]) signalerSource(id);
       });
     } catch (e) {
-      L.txt = 'Impossible de charger la vidéo. Ferme et réessaie.';
+      L.txt = e.err==='EXPIREE'?'Cette vidéo a expiré.':'Impossible de charger la vidéo. Ferme et réessaie.';
     } finally {
       L.chargement = false;
       if (visibleSource(id)) dessiner();
@@ -1558,21 +1662,22 @@
 
   /* Téléchargement par morceaux, avec une concurrence plus faible en préchargement. */
   async function chargerBlobCoach(id, mime, progression, concurrence) {
-    var compte = TOKEN;
+    var compte = TOKEN, session = sessionCoach;
     if (!compte) throw {err:'ACCES'};
     var premier = await api({ a: 'coach_morceau', id: id, o: 0 });
+    if (compte !== TOKEN || session !== sessionCoach) throw {err:'ACCES'};
     var entete = octets(premier.d), total = Number(premier.total), pas = entete.length;
     if (!pas || !Number.isSafeInteger(total) || total < pas || total > MAX) throw { err: 'TAILLE' };
     var nb = Math.ceil(total / pas), parts = [entete], fait = pas, suivant = 1, mort = false;
     progression(Math.round(fait * 100 / total));
     async function morceau(k, essai) {
-      if (compte !== TOKEN) throw {err:'ACCES'};
+      if (compte !== TOKEN || session !== sessionCoach) throw {err:'ACCES'};
       try {
         var r = await api({ a: 'coach_morceau', id: id, o: k * pas }), u = octets(r.d);
         if (u.length !== Math.min(pas, total - k * pas)) throw { err: 'TAILLE' };
         return u;
       } catch (e) {
-        if (essai >= 2 || mort || (e && e.err === 'ACCES')) throw e;
+        if (essai >= 2 || mort || /^(ACCES|EXPIREE)$/.test(e?.err)) throw e;
         return morceau(k, essai + 1);
       }
     }
@@ -1587,13 +1692,19 @@
     }
     try { await Promise.all(Array.from({length:Math.min(concurrence || 3, nb - 1)}, ouvrier)); }
     catch (e) { mort = true; throw e; }
+    if (compte !== TOKEN || session !== sessionCoach) throw {err:'ACCES'};
     var blob = new Blob(parts, { type: premier.mime || mime || 'video/mp4' });
     if (blob.size !== total) throw { err: 'TAILLE' };
+    if (Number.isFinite(premier.exp)) {
+      if (premier.exp <= Date.now()) throw {err:'EXPIREE'};
+      blob.exp=premier.exp;
+    }
     return blob;
   }
 
   async function refaireSousTitres(video) {
-    if (T.retranscrit || T.occupe[video.id]) return;
+    if (T.retranscrit || T.occupe[video.id] || window.NK_COACH_CORRECTIONS.expiree(video)) return;
+    const compte=TOKEN, session=sessionCoach;
     T.retranscrit = video.id;
     T.occupe[video.id] = true;
     function afficher(t, ko) {
@@ -1605,6 +1716,7 @@
       afficher('Récupération de la correction…');
       var blob = await chargerBlobCoach(video.corr, '', function (p) { afficher('Récupération de la correction… ' + p + ' %'); });
       var resultat = await window.NK_SCRIBE_PILOTE.transcrire(video, blob, api, afficher);
+      if (compte!==TOKEN || session!==sessionCoach) return;
       afficher('Enregistrement des nouveaux sous-titres…');
       var interruption = resultat.interruption;
       delete resultat.interruption;
@@ -1619,6 +1731,7 @@
       message = window.NK_SCRIBE_PILOTE.erreur({err:code});
       erreur = true;
     } finally {
+      if (compte!==TOKEN || session!==sessionCoach) return;
       T.retranscrit = '';
       T.occupe[video.id] = false;
       afficher(message, erreur);
@@ -1632,6 +1745,11 @@
   }
 
   async function envoyerCorrection(src, blob, type, prog, etat) {
+    const compte=TOKEN, session=sessionCoach;
+    function verifier() {
+      if (compte!==TOKEN || session!==sessionCoach) throw {err:'ACCES'};
+    }
+    function apiCorrection(req) { verifier(); return api(req); }
     var ext = /webm/.test(type) ? 'webm' : /quicktime/.test(type) ? 'mov' : 'mp4';
     var memo = T.envoyes[src];
     if (!memo || memo.blob !== blob) {
@@ -1641,24 +1759,24 @@
     if (!memo.corr) {
       try {
         var demande = { a: 'coach_corr_init', src: src, type: type, taille: blob.size, ext: ext };
-        var r = await api(demande);
+        var r = await apiCorrection(demande);
         try { memo.corr = await window.neykraVideoCoach.transferer(r.url, blob, type, prog); }
         catch (e) {
           if (!e.modeSimple) throw e;
-          r = await api(demande);
+          r = await apiCorrection(demande);
           memo.corr = await window.neykraVideoCoach.transfererSimple(r.url, blob, type, prog);
         }
       } catch (e) { throw { etape: 'Transfert' }; }
     }
     if (!memo.transcription) {
-      memo.transcription = window.NK_SCRIBE_PILOTE.transcrire({id:src,corr:memo.corr}, blob, api, etat || function () {})
+      memo.transcription = window.NK_SCRIBE_PILOTE.transcrire({id:src,corr:memo.corr}, blob, apiCorrection, etat || function () {})
         .then(function (r) { memo.codeTranscription = r.interruption; delete r.interruption; return r; })
         .catch(function (e) { memo.codeTranscription = window.NK_SCRIBE_PILOTE.erreur(e) ? e.err : 'SCRIBE_TRANSPORT'; return null; });
     }
     if (etat) etat('Vidéo transférée. Préparation des sous-titres…');
     var P = ptsPropres(src), transcription = await memo.transcription;
     try {
-      var recu = await api({ a: 'coach_corr_fin', src: src, corr: memo.corr, pts: P.p, rem: P.r, transcription: transcription });
+      var recu = await apiCorrection({ a: 'coach_corr_fin', src: src, corr: memo.corr, pts: P.p, rem: P.r, transcription: transcription });
       delete T.envoyes[src];
       var code = transcription && !recu.transcrit ? 'SCRIBE_PUBLICATION' : memo.codeTranscription;
       retenirDiagnostic(memo.corr, code);
@@ -1673,6 +1791,12 @@
     if (!f.size || f.size > MAX) { T.msg[src] = { t: 'Fichier vide ou trop lourd (300 Mo maximum).', ko: true }; return dessiner(); }
     if (T.joints[src]) URL.revokeObjectURL(T.joints[src].url);
     T.joints[src] = { fichier: f, url: URL.createObjectURL(f) };
+    (T.brouillonsVideo ||= {})[src]=true;
+    window.neykraVideoCoach.sauvegarderFichier(src,f).catch(() => {
+      if (!visibleSource(src) || T.joints[src]?.fichier!==f) return;
+      T.msg[src]={t:'Brouillon disponible dans cette page. La sauvegarde du fichier sur cet appareil a échoué.',ko:true};
+      dessiner();
+    });
     T.msg[src] = null;
     dessiner();
   }
@@ -1693,7 +1817,7 @@
       URL.revokeObjectURL(joint.url); delete T.joints[src];
       T.msg[src] = messageEnvoi(recu); correctionConfirmee(src);
     } catch (e) {
-      T.msg[src] = { t: (e.etape || 'Envoi') + ' : réessaie. Le fichier est conservé dans cette page.', ko: true };
+      T.msg[src] = { t: (e.etape || 'Envoi') + ' : réessaie. Le brouillon reste disponible sur cet appareil.', ko: true };
     } finally { T.occupe[src] = false; T.pct[src] = null; dessiner(); }
   }
 

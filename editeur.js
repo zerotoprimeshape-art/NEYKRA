@@ -731,6 +731,7 @@
       chunks = [];
       if (cfg.id) sauvegarde.then(function () { if (disqueOk) return stockage.fin(cfg.id, type, finVoulue && !erreurCapture, secondes); })
         .catch(function () { disqueOk = false; }).then(function () {
+          if (disqueOk) cfg.priseSauvee?.();
           if (!disqueOk && vivant) msg('Sauvegarde locale indisponible : télécharge la correction avant de quitter.', true);
         });
       if (!E.blob.size) { E.blob = null; msg('Capture : aucun fichier créé.', true); reinit(); return; }
@@ -751,6 +752,7 @@
         '<div class="md-barre" id="ed-barre" hidden style="height:10px;background:var(--card2);border-radius:6px;overflow:hidden"><i id="ed-bi" style="display:block;height:100%;width:0;background:var(--acc)"></i></div>' +
         '<div class="lib" id="ed-msg" role="status"></div>';
       msg(complete ? 'Revois la correction, puis ajoute tes points clés.' : (erreurCapture || 'Prise récupérée après interruption.') + ' Vérifie la durée avant tout envoi.', !complete);
+      if (cfg.pointsSaisis) $('#ed-bas').oninput = e => cfg.pointsSaisis(e.target);
       $('.ed-apercu').onerror = function () { $('#ed-envoi').disabled = true; msg('Lecture de la correction impossible : télécharge la prise pour la vérifier ou refais-la.', true); };
       $('#ed-refaire').onclick = function () {
         if (E.occupe || !window.confirm('Recommencer et effacer cette prise ?')) return;

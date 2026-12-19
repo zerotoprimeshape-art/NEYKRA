@@ -3,12 +3,17 @@
   var db;
   function ouvrir() {
     if (!db) db = new Promise(function (ok, ko) {
-      var req = indexedDB.open('neykra-corrections', 1);
+      var req = indexedDB.open('neykra-corrections', 2);
       req.onupgradeneeded = function () {
-        req.result.createObjectStore('prises');
-        req.result.createObjectStore('morceaux');
+        if (!req.result.objectStoreNames.contains('prises')) req.result.createObjectStore('prises');
+        if (!req.result.objectStoreNames.contains('morceaux')) req.result.createObjectStore('morceaux');
+        req.result.createObjectStore('saisies');
+        req.result.createObjectStore('fichiers');
       };
-      req.onsuccess = function () { ok(req.result); };
+      req.onsuccess = function () {
+        req.result.onversionchange = function () { req.result.close(); db = null; };
+        ok(req.result);
+      };
       req.onerror = function () { ko(req.error); };
     }).catch(function (e) { db = null; throw e; });
     return db;
@@ -52,6 +57,37 @@
     var parts = await transaction(['morceaux'], 'readonly', function (t) { return t.objectStore('morceaux').getAll(bornes(id)); });
     if (!parts.length) return null;
     return { blob: new Blob(parts, { type: m.type }), fini: m.fini, secondes: m.secondes || 0 };
+  }
+
+  function sauvegarderSaisie(id, points) {
+    return transaction(['saisies'], 'readwrite', t => {
+      const store=t.objectStore('saisies'), vide=!points?.p?.some(x=>x.trim()) && !points?.r?.trim();
+      return vide ? store.delete(id) : store.put(points,id);
+    });
+  }
+  function sauvegarderFichier(id, fichier) {
+    return transaction(['fichiers'], 'readwrite', t => t.objectStore('fichiers').put(fichier,id));
+  }
+  function effacerSaisie(id) {
+    return transaction(['saisies','fichiers'], 'readwrite', t => {
+      t.objectStore('saisies').delete(id);
+      t.objectStore('fichiers').delete(id);
+    });
+  }
+  async function lireSaisie(id) {
+    const [points,fichier] = await Promise.all([
+      transaction(['saisies'],'readonly',t=>t.objectStore('saisies').get(id)),
+      transaction(['fichiers'],'readonly',t=>t.objectStore('fichiers').get(id))
+    ]);
+    return points || fichier ? {points,fichier} : undefined;
+  }
+  async function brouillons() {
+    const [prises,saisies,fichiers] = await Promise.all([
+      transaction(['morceaux'],'readonly',t=>t.objectStore('morceaux').getAllKeys()),
+      transaction(['saisies'],'readonly',t=>t.objectStore('saisies').getAllKeys()),
+      transaction(['fichiers'],'readonly',t=>t.objectStore('fichiers').getAllKeys())
+    ]);
+    return new Set([...prises.map(k=>k[0]),...saisies,...fichiers]);
   }
 
   function requete(url, type, plage, blob, progress) {
@@ -112,5 +148,5 @@
     return r.id;
   }
 
-  window.neykraVideoCoach = { transfererSimple: transfererSimple, debut: debut, morceau: morceau, fin: fin, lire: lire, supprimer: supprimer, transferer: transferer };
+  window.neykraVideoCoach = { sauvegarderSaisie, sauvegarderFichier, effacerSaisie, lireSaisie, brouillons, transfererSimple: transfererSimple, debut: debut, morceau: morceau, fin: fin, lire: lire, supprimer: supprimer, transferer: transferer };
 }());

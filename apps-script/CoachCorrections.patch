@@ -1,0 +1,60 @@
+diff --git a/Code.gs b/Code.gs
+--- a/Code.gs
++++ b/Code.gs
+@@ -1781,1 +1781,1 @@
+-function correctionExpiration_(c) { return Date.parse(c.createdTime) + PURGE_JOURS * 86400000; }
++function correctionExpiration_(c) { return coachCorrectionPublication_(c) + PURGE_JOURS * 86400000; }
+@@ -1798,1 +1798,1 @@
+-function mediaDossiers_() {
++function mediaDossiers_(avecReferences) {
+@@ -1805,1 +1805,1 @@
+-    if (fid) out[fid] = c.nom || 'Client';
++    if (fid) out[fid] = avecReferences ? { nom:c.nom || 'Client', ref:hash_(c.id).slice(0, 12) } : c.nom || 'Client';
+@@ -1865,1 +1865,1 @@
+-  var dossiers = mediaDossiers_(), ids = Object.keys(dossiers);
++  var dossiers = mediaDossiers_(true), ids = Object.keys(dossiers);
+@@ -1869,1 +1869,3 @@
+-  var out = [];
++  var out = [];
++  var corrections = new Map((r.files || []).filter(f => f.appProperties?.role === 'correction')
++    .map(f => [f.id, f]));
+@@ -1874,1 +1876,5 @@
+-    out.push({ id: f.id, nom: f.name, desc: dd.base, pts: dd.pts, rem: dd.rem, client: dossiers[(f.parents || [])[0]] || 'Client', taille: Number(f.size) || 0, date: f.createdTime, mime: f.mimeType, corr: p.corr || '', vue: p.vue === '1', exo: dd.exo, seance: dd.seance, serie: dd.serie });
++    var dossier = dossiers[(f.parents || [])[0]], correction = corrections.get(p.corr);
++    if (!dossier) return;
++    var exp = correction && (correction.parents || [])[0] === (f.parents || [])[0] ? correctionExpiration_(correction) : null;
++    out.push({ id: f.id, nom: f.name, desc: dd.base, pts: dd.pts, rem: dd.rem, client: dossier.nom, ref: dossier.ref,
++      semaine:coachCorrectionMeta_(f.name), exp:exp, taille: Number(f.size) || 0, date: f.createdTime, mime: f.mimeType, corr: p.corr || '', vue: p.vue === '1', exo: dd.exo, seance: dd.seance, serie: dd.serie });
+@@ -1883,2 +1889,7 @@
+-  if (f.trashed || !mediaDossiers_()[(f.parents || [])[0]]) return { ok: false, err: 'REQUETE' };
+-  return lireMorceau_(f, req.o, 6 * 1024 * 1024);
++  if (!mediaDossiers_()[(f.parents || [])[0]]) return { ok: false, err: 'REQUETE' };
++  var exp = f.appProperties?.role === 'correction' ? correctionExpiration_(f) : null;
++  if (Number.isFinite(exp) && exp <= Date.now()) return { ok:false, err:'EXPIREE' };
++  if (f.trashed) return { ok:false, err:'REQUETE' };
++  var morceau = lireMorceau_(f, req.o, 6 * 1024 * 1024);
++  if (morceau.ok && Number.isFinite(exp)) morceau.exp = exp;
++  return morceau;
+@@ -2010,2 +2021,3 @@
+-    if (req.transcriptionSeule === true) {
+-      if (sp.corr !== c.id) return { ok:false, err:'REQUETE' };
++    if (req.transcriptionSeule === true) {
++      if (sp.corr !== c.id) return { ok:false, err:'REQUETE' };
++      if (correctionExpiration_(c) <= Date.now()) return { ok:false, err:'EXPIREE' };
+@@ -2025,1 +2037,3 @@
+-    var stt = cp.stt || '', texte = !stt && corrTranscriptionValide_(req.transcription);
++    if (correctionExpiration_(c) <= Date.now()) return { ok:false, err:'EXPIREE' };
++    if (sp.corr !== c.id) coachCorrectionPublier_(c);
++    var stt = cp.stt || '', texte = !stt && corrTranscriptionValide_(req.transcription);
+@@ -2111,2 +2125,3 @@
+-    var r = driveApi_('get', 'files', null, 'q=' + encodeURIComponent(q) + '&pageSize=50&fields=' + encodeURIComponent('files(id,parents,appProperties)'));
+-    (r.files || []).forEach(function (c) {
++    var r = driveApi_('get', 'files', null, 'q=' + encodeURIComponent(q) + '&pageSize=50&fields=' + encodeURIComponent('files(id,parents,createdTime,appProperties)'));
++    (r.files || []).forEach(function (c) {
++      if (correctionExpiration_(c) > Date.now()) return;
+@@ -5815,2 +5830,3 @@
+-      cp.role !== 'correction' || cp.src !== src.id || (!sousTitres && sp.corr !== corr.id)) return {ok:false, err:'REQUETE'};
+-  var code = req.audio;
++      cp.role !== 'correction' || cp.src !== src.id || (!sousTitres && sp.corr !== corr.id)) return {ok:false, err:'REQUETE'};
++  if (correctionExpiration_(corr) <= Date.now()) return {ok:false, err:'EXPIREE'};
++  var code = req.audio;
