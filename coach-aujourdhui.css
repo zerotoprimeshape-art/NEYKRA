@@ -204,3 +204,22 @@ body.nk-coach-v2 #vue:has(.nk-photos-entete){max-width:1260px}
 .nk-prg-diff table{width:100%;border-spacing:0;font-size:13px;text-align:left}
 .nk-prg-diff :is(th,td){padding:4px 6px;vertical-align:top;white-space:pre-line;overflow-wrap:anywhere;border-bottom:1px solid var(--line)}
 .nk-prg-diff thead th{position:sticky;top:0;background:var(--card2);z-index:1}
+
+.paie-periode{margin:0 0 .45rem}
+.paie-reperes,.paie-grille{display:grid;gap:.55rem;margin:0 0 .65rem}
+.paie-reperes{grid-template-columns:repeat(5,minmax(0,1fr))}
+.paie-reperes>div{background:var(--card,#132137);border:1px solid var(--trait,#263951);border-radius:8px;padding:.5rem .7rem}
+.paie-reperes dt,.paie-lien small{font-size:.77rem}
+.paie-reperes dd{margin:.12rem 0 0;font-size:1.15rem;font-weight:800;font-variant-numeric:tabular-nums}
+.paie-grille{grid-template-columns:repeat(3,minmax(0,1fr))}
+.paie-grille .paie-file{margin:0;padding:.6rem;min-width:0}
+.paie-file h2{margin:0 0 .35rem;font-size:1rem}
+.paie-file ul{list-style:none;padding:0;margin:0;display:grid;gap:.25rem}
+.paie-file .paie-lien{width:100%;display:flex;align-items:center;justify-content:space-between;text-align:left;gap:.5rem;min-height:36px;padding:.2rem .45rem}
+.paie-lien small{display:block}
+.paie-lien strong{white-space:nowrap}
+.paie-correction{flex-basis:100%}
+[data-paie-journal] li p{margin:.15rem 0}
+[data-paie-journal] li{margin-bottom:.55rem}
+@media(max-width:850px){.paie-reperes{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:650px){.paie-reperes{grid-template-columns:repeat(2,minmax(0,1fr))}.paie-grille{grid-template-columns:1fr}}

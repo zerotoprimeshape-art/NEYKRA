@@ -1,0 +1,23 @@
+diff --git a/Code.gs b/Code.gs
+--- a/Code.gs
++++ b/Code.gs
+@@ -30,1 +30,2 @@
+-    if (req.a === 'coach_programmes') return sortie_(coachProgrammes_(client, req));
++    if (req.a === 'coach_programmes') return sortie_(coachProgrammes_(client, req));
++    if (req.a === 'coach_paiements_journal') return sortie_(coachPaiementsJournal_(client, req));
+@@ -4077,2 +4078,1 @@
+-    f.getRange(1,1,1,prev+1).setValues([[revision+1].concat(parts,Array(prev-parts.length).fill(''))]);
+-    SpreadsheetApp.flush();
++    coachPaiementsEcrire_(f, [revision+1].concat(parts,Array(prev-parts.length).fill('')), precedent, etat, req);
+@@ -4262,1 +4262,1 @@
+-    depots[a.id]={ref:a.ref,tarif:a.tarif,reste:Math.floor(a.montant/a.tarif)};ids[a.id]=true;
++    depots[a.id]={ref:a.ref,tarif:a.tarif,reste:a.montant};ids[a.id]=true;
+@@ -4270,5 +4270,3 @@
+-    if(s.paiement==='direct'&&(!adminJour_(s.encaisse)||s.encaisse>aujourd))return false;
+-    if(s.paiement==='credit'){
+-      var d=depots[s.avance];
+-      if(!s.realisee||!d||d.ref!==s.ref||d.tarif!==s.prix||--d.reste<0)return false;
+-    }
++    if(s.paiement==='direct'&&(!adminJour_(s.encaisse)||s.encaisse>aujourd||
++      (s.encaisseMontant!==undefined&&(!adminMontant_(s.encaisseMontant)||s.encaisseMontant<=0))))return false;
++    if(s.paiement==='credit'&&!coachPaiementsCreditValide_(depots,s))return false;

@@ -69,7 +69,7 @@ async function lancer() {
     await page.getByRole('button',{name:'Retour au dossier'}).click();
 
     await raccourcis.getByRole('button',{name:'Paiements'}).click();
-    await titre('Paiements 2027');
+    await titre('Paiements et crédits');
     assert.equal(await page.locator('.paie-defilement tbody tr').count(),1);
     assert.match(await page.locator('.paie-defilement tbody').textContent(),/Alpha Test/);
     await page.getByRole('button',{name:'Retour au dossier'}).click();
@@ -117,7 +117,7 @@ async function lancer() {
     assert.equal(await raccourcis.getByRole('button',{name:'Programme',exact:true}).count(),0);
     assert.equal(await raccourcis.getByRole('link',{name:'Ouvrir le classeur'}).count(),0);
     await raccourcis.getByRole('button',{name:'Paiements'}).click();
-    await titre('Paiements 2027');
+    await titre('Paiements et crédits');
     assert.match(await page.locator('.paie-defilement tbody').textContent(),/Célia Sans Classeur/);
 
     await ouvrir('&k=TESTCOACHFAKE000000000000000000000');

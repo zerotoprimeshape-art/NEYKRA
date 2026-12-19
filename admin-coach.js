@@ -18,33 +18,22 @@
     if(!m)throw Error('Indique un prix valide en euros.');
     return Number(m[1])*100+Number((m[2]||'').padEnd(2,'0'));
   }
-  const capacite = a=>Math.floor(a.montant/a.tarif);
-  const utilises = (etat,a)=>etat.seances.filter(s=>s.paiement==='credit'&&s.avance===a.id).length;
+  const finance=window.NK_COACH_PAIEMENTS;
+  const utilise = (etat,a)=>finance.utilise(etat,a.id);
   function solde(etat) {
     const lignes=etat.seances, avoirs=etat.avances;
+    const avance=avoirs.reduce((a,x)=>a+x.montant,0), disponible=finance.disponible(etat);
     return {
       prevues:lignes.filter(s=>!s.realisee).length,
       faites:lignes.filter(s=>s.realisee).length,
       payees:lignes.filter(s=>s.paiement).length,
       attente:lignes.filter(s=>s.realisee&&!s.paiement&&s.prix>0).length,
       du:lignes.filter(s=>s.realisee&&!s.paiement).reduce((a,s)=>a+s.prix,0),
-      encaisses:lignes.filter(s=>s.paiement==='direct').reduce((a,s)=>a+s.prix,0)+avoirs.reduce((a,x)=>a+x.montant,0),
-      avance:avoirs.reduce((a,x)=>a+x.montant,0),
-      credits:avoirs.reduce((a,x)=>a+capacite(x),0),
-      utilises:lignes.filter(s=>s.paiement==='credit').length,
-      disponible:avoirs.reduce((a,x)=>a+x.montant-utilises(etat,x)*x.tarif,0)
+      encaisses:lignes.filter(s=>s.paiement==='direct').reduce((a,s)=>a+finance.montantDirect(s),0)+avance,
+      avance, consomme:avance-disponible, disponible
     };
   }
-  function creditDisponible(etat,s) {
-    return etat.avances.filter(a=>a.ref===s.ref&&a.tarif===s.prix&&utilises(etat,a)<capacite(a))
-      .sort((a,b)=>a.date.localeCompare(b.date))[0];
-  }
-  function affecter(etat,s) {
-    const a=creditDisponible(etat,s);
-    if(!a)return false;
-    s.paiement='credit';s.avance=a.id;
-    return true;
-  }
+  function affecter(etat,s) { return finance.affecter(etat,s,true); }
   function bilan(x) {
     return '<dl class="ad-chiffres"><div><dt>Programmées</dt><dd>'+x.prevues+'</dd></div><div><dt>Réalisées</dt><dd>'+x.faites+'</dd></div><div><dt>Payées</dt><dd>'+x.payees+'</dd></div>'+
       '<div><dt>À encaisser</dt><dd>'+euros(x.du)+'</dd></div><div><dt>Séances à payer</dt><dd>'+x.attente+'</dd></div><div><dt>Encaissé</dt><dd>'+euros(x.encaisses)+'</dd></div></dl>';
@@ -158,7 +147,7 @@
           const lignes=derniere.credit?suivi.avances:suivi.seances;
           const i=lignes.findIndex(l=>l.id===derniere.apres.id);
           if(!memeLigne(lignes[i],derniere.apres))throw Error('Cette opération a changé. Vérifie son état dans l’historique.');
-          if(derniere.credit&&utilises(suivi,lignes[i]))throw Error('Ce crédit a déjà été utilisé par une séance.');
+          if(derniere.credit&&utilise(suivi,lignes[i]))throw Error('Ce crédit a déjà été utilisé par une séance.');
           if(derniere.avant)lignes[i]=derniere.avant;
           else lignes.splice(i,1);
           if(derniere.fiche && !suivi.seances.some(s=>s.ref===derniere.fiche.ref) && !suivi.avances.some(a=>a.ref===derniere.fiche.ref)){
@@ -227,7 +216,7 @@
   }
 
   function lierPresentiel(zone,clients,esc,actualiser) {
-    let filtre=zone.dataset.adminSeances||zone.dataset.filtreDossier||'', message='', occupe=false, sessionOuverte='';
+    let filtre=zone.dataset.adminSeances||zone.dataset.filtreDossier||zone.dataset.filtreInitial||'', message='', occupe=false, sessionOuverte=zone.dataset.ouvrirSeance||'';
     const vuePaiements=zone.hasAttribute('data-admin-finance');
     const ouvert=zone.tagName==='DETAILS' ? zone.open : true;
     function afficher() {
@@ -248,13 +237,17 @@
       }
       h+=bilan(x)+
         '<h3>Crédits prépayés</h3><dl class="ad-chiffres"><div><dt>Avances encaissées</dt><dd>'+euros(x.avance)+'</dd></div>'+
-        '<div><dt>Crédits achetés</dt><dd>'+x.credits+'</dd></div><div><dt>Utilisés</dt><dd>'+x.utilises+'</dd></div><div><dt>Restants</dt><dd>'+(x.credits-x.utilises)+'</dd></div><div><dt>Solde disponible</dt><dd>'+euros(x.disponible)+'</dd></div></dl>';
+        '<div><dt>Crédit utilisé</dt><dd data-credit-utilise>'+euros(x.consomme)+'</dd></div><div><dt>Solde disponible</dt><dd data-credit-restant>'+euros(x.disponible)+'</dd></div></dl>';
       if(filtre)h+='<div class="ad-actions"><button class="p" data-nouveau>Programmer une séance</button><button class="s" data-avance>Enregistrer une avance</button></div>';
       else h+='<p class="lib">Sélectionne un client pour programmer une séance ou enregistrer une avance.</p>';
-      if(courant.avances.length)h+='<details><summary>Détail des avances</summary>'+courant.avances.slice().reverse().map(a=>{
-        const u=utilises(etat,a), nomAvance=clients.find(c=>c.ref===a.ref)?.nom||'Client';
-        return '<article class="ad-ligne"><strong>'+(filtre?'':esc(nomAvance)+' · ')+dateFr(a.date)+' · '+euros(a.montant)+'</strong><p class="lib">'+u+' / '+capacite(a)+' crédits utilisés · '+euros(a.tarif)+' par crédit'+
-          (a.montant%a.tarif?' · '+euros(a.montant%a.tarif)+' de solde hors crédit':'')+'</p>'+
+      if(courant.avances.length)h+='<details data-pr-avances'+(zone.querySelector('[data-pr-avances]')?.open?' open':'')+'><summary>Détail des avances</summary>'+courant.avances.slice().reverse().map(a=>{
+        const u=finance.utilise(etat,a.id), nomAvance=clients.find(c=>c.ref===a.ref)?.nom||'Client';
+        const liens=courant.seances.flatMap(s=>finance.debits(s).filter(d=>d.avance===a.id).map(d=>
+          '<button class="s" type="button" data-pr-lien-seance="'+esc(s.id)+'">'+dateFr(s.date)+' · '+esc(s.heure)+' · '+euros(d.montant)+'</button>'));
+        return '<article class="ad-ligne" data-avance-id="'+esc(a.id)+'"><strong>'+(filtre?'':esc(nomAvance)+' · ')+dateFr(a.date)+' · '+euros(a.montant)+'</strong><p class="lib">'+
+          euros(u)+' utilisés · '+euros(a.montant-u)+' restants · tarif de référence '+euros(a.tarif)+'</p>'+
+          (liens.length?'<div class="ad-actions">'+liens.join('')+'</div>':'')+
+          (filtre?'<button class="s" data-modavance="'+esc(a.id)+'">Corriger cette avance</button>':'')+
           (filtre&&!u?'<button class="s" data-ravance="'+esc(a.id)+'">Annuler cette avance</button>':'')+'</article>';
       }).join('')+'</details>';
       h+='<h3>Séances'+(nom?' · '+esc(nom):'')+'</h3>';
@@ -262,7 +255,7 @@
       h+=courant.seances.slice().sort((a,b)=>(b.date+b.heure).localeCompare(a.date+a.heure)).map(s=>{
         const client=clients.find(c=>c.ref===s.ref)?.nom||'Client';
         const statut=s.paiement==='credit'?'Réglée par crédit':s.paiement==='forfait'?'Réglée par forfait':s.paiement==='direct'?'Payée à l’unité':s.realisee&&s.prix?'À payer':'À régler';
-        const credit=!!creditDisponible(etat,s);
+        const credit=Boolean(finance.repartition(etat,s));
         return '<details class="ad-ligne" data-seance="'+esc(s.id)+'"'+(sessionOuverte===s.id?' open':'')+'><summary><b>'+(filtre?'':esc(client)+' · ')+dateFr(s.date)+' à '+esc(s.heure)+'</b> · '+euros(s.prix)+'<span class="lib">'+(s.realisee?'Réalisée':'Programmée')+' · '+statut+'</span></summary>'+
           (s.note?'<p style="white-space:pre-wrap;overflow-wrap:anywhere">'+esc(s.note)+'</p>':'')+
           '<label class="ad-check"><input type="checkbox" data-act="realisee"'+(s.realisee?' checked':'')+(s.date>aujourd()?' disabled':'')+'> Réalisée</label>'+
@@ -272,6 +265,7 @@
           (!s.paiement&&s.realisee&&credit?'<button class="s" data-act="credit">Utiliser un crédit</button>':'')+
           (!s.paiement?'<button class="s" data-act="forfait">Réglée via un forfait déjà payé</button>':'')+
           '<div class="ad-actions"><button class="s" data-act="modifier">Modifier</button>'+
+          (s.paiement==='direct'?'<button class="s" data-act="corriger-direct">Corriger l’encaissement</button>':'')+
           (!s.paiement&&!s.realisee?'<button class="s" data-act="annuler">Annuler la séance</button>':'')+'</div></details>';
       }).join('')+'</div>';
       zone.innerHTML=h;
@@ -286,26 +280,35 @@
         const faire=()=>action(a,x,b.checked);
         if(b.type==='checkbox')b.onchange=faire;else b.onclick=faire;
       });
+      zone.querySelectorAll('[data-modavance]').forEach(b=>b.onclick=()=>{
+        const a=etat.avances.find(x=>x.id===b.dataset.modavance);
+        if(a)editeur('avance',a);
+      });
+      zone.querySelectorAll('[data-pr-lien-seance]').forEach(b=>b.onclick=()=>{
+        const s=[...zone.querySelectorAll('[data-seance]')].find(x=>x.dataset.seance===b.dataset.prLienSeance);
+        if(s){s.open=true;s.scrollIntoView({block:'nearest'});}
+      });
       zone.querySelectorAll('[data-ravance]').forEach(b=>b.onclick=()=>{
         if(window.confirm('Annuler cette avance et corriger le total encaissé ?'))sauver(etat=>{
           const a=etat.avances.find(x=>x.id===b.dataset.ravance);
-          if(!a||utilises(etat,a))throw Error('Cette avance a déjà servi.');
+          if(!a||utilise(etat,a))throw Error('Cette avance a déjà servi.');
           etat.avances=etat.avances.filter(x=>x.id!==a.id);
-        }).then(ok=>{if(ok&&actualiser)actualiser(true);});
+        },'Annulation de l’avance').then(ok=>{if(ok&&actualiser)actualiser(true,filtre,x.id);});
       });
       if(occupe)zone.querySelectorAll('button,input,select').forEach(el=>el.disabled=true);
     }
 
-    async function sauver(fn) {
+    async function sauver(fn,motif) {
       if(occupe)return false;
       occupe=true;message='Enregistrement…';afficher();
       try{
-        await store().modifierPresentiel(fn);message='Enregistré.';return true;
+        await store().modifierPresentiel(fn,motif);message='Enregistré.';return true;
       }catch(e){message=msg(e);return false;}
       finally{occupe=false;afficher();}
     }
     function action(a,x,val) {
       sessionOuverte=x.id;
+      if(a==='corriger-direct'){editeur('encaissement',x);return;}
       if(a==='modifier'){editeur('seance',x);return;}
       if(a==='annuler'&&!window.confirm('Annuler cette séance programmée ?'))return;
       if(a==='direct'&&!val&&!window.confirm('Retirer cet encaissement du suivi ?')){afficher();return;}
@@ -317,43 +320,47 @@
           if(a==='annuler'){etat.seances=etat.seances.filter(e=>e.id!==s.id);return;}
           if(a==='realisee'){
             s.realisee=val;
-            if(!val&&s.paiement==='credit'){s.paiement='';delete s.avance;}
+            if(!val&&s.paiement==='credit'){s.paiement='';delete s.avance;delete s.debitsCredit;}
             if(val&&s.auto&&!s.paiement)affecter(etat,s);
           }else if(a==='direct'){
             s.paiement=val?'direct':'';
-            if(val)s.encaisse=aujourd();else delete s.encaisse;
+            if(val)s.encaisse=aujourd();else {delete s.encaisse;delete s.encaisseMontant;}
           }else if(a==='forfait')s.paiement='forfait';
-          else if(a==='credit'&&!affecter(etat,s))throw Error('Aucun crédit disponible à ce tarif.');
-          else if(a==='liberer'){s.paiement='';delete s.avance;}
-        }).then(ok=>{if(ok&&actualiser)actualiser(true);});
+          else if(a==='credit'&&!finance.affecter(etat,s))throw Error('Solde de crédit insuffisant.');
+          else if(a==='liberer'){s.paiement='';delete s.avance;delete s.debitsCredit;}
+        },a==='liberer'?'Restitution du crédit ou retrait du forfait':a==='direct'&&!val?'Annulation de l’encaissement':undefined)
+          .then(ok=>{if(ok&&actualiser)actualiser(true,filtre,x.id);});
       }
     }
     function editeur(type,x,rapide=false) {
-      const estSeance=type==='seance', d=document.createElement('dialog'), id=x?.id||crypto.randomUUID();
-      const soldeClient=store().presentiel().avances.filter(a=>a.ref===filtre&&utilises(store().presentiel(),a)<capacite(a));
+      const estSeance=type==='seance', correctionDirecte=type==='encaissement', d=document.createElement('dialog'), id=x?.id||crypto.randomUUID();
+      const soldeClient=store().presentiel().avances.filter(a=>a.ref===filtre&&finance.reste(store().presentiel(),a)>0);
       const tarifs=[...new Set(soldeClient.map(a=>a.tarif))];
       const tarifParDefaut=tarifs.length===1 ? tarifs[0]/100 : '';
       d.className='ad-dialogue';
-      d.setAttribute('aria-label',estSeance?'Séance en présentiel':'Paiement anticipé');
-      d.innerHTML='<form class="ad-form"><header><h2>'+(estSeance?'Séance en présentiel':'Paiement anticipé')+'</h2><button class="s" type="button" data-fermer>Fermer</button></header>'+
-        '<label>'+(estSeance ? 'Date de la séance'+(rapide?' (facultative)':'') : 'Date d’encaissement')+'<input type="date" name="date"'+(rapide&&estSeance?'':' required')+' value="'+esc(x?.date||(rapide&&estSeance?'':aujourd()))+'"'+(!estSeance||rapide?' max="'+aujourd()+'"':'')+'></label>'+
+      const titre=estSeance?'Séance en présentiel':correctionDirecte?'Corriger l’encaissement':x?'Corriger l’avance':'Paiement anticipé';
+      d.setAttribute('aria-label',titre);
+      d.innerHTML='<form class="ad-form"><header><h2>'+titre+'</h2><button class="s" type="button" data-fermer>Fermer</button></header>'+
+        '<label>'+(estSeance ? 'Date de la séance'+(rapide?' (facultative)':'') : 'Date d’encaissement')+'<input type="date" name="date"'+(rapide&&estSeance?'':' required')+' value="'+esc((correctionDirecte?x?.encaisse:x?.date)||(rapide&&estSeance?'':aujourd()))+'"'+(!estSeance||rapide?' max="'+aujourd()+'"':'')+'></label>'+
         (estSeance?
           (rapide ? '<p class="lib">Si la date est vide, la séance est enregistrée à la date du jour.</p>' : '<label>Horaire<input type="time" required name="heure" value="'+esc(x?.heure||'')+'"></label>')+
           '<label>Prix (€)<input name="prix" inputmode="decimal" required value="'+(x?x.prix/100:tarifParDefaut)+'"'+(x?.paiement?' readonly':'')+'></label>'+
           (rapide ? '<label class="ad-check"><input type="checkbox" name="realisee" required> Séance réalisée · débiter le crédit disponible à ce tarif</label>' :
           '<label class="ad-check"><input type="checkbox" name="auto"'+(!x||x.auto?' checked':'')+'> Utiliser automatiquement un crédit au même tarif quand la séance est réalisée</label>'):
-          '<label>Montant encaissé (€)<input name="montant" inputmode="decimal" required></label><label>Tarif d’une séance (€)<input name="tarif" inputmode="decimal" value="'+tarifParDefaut+'" required></label><p class="lib" data-simu></p>')+
+          '<label>Montant encaissé (€)<input name="montant" inputmode="decimal" value="'+esc(correctionDirecte?finance.montantDirect(x)/100:x?x.montant/100:'')+'" required></label>'+
+          (correctionDirecte?'':'<label>Tarif d’une séance (€)<input name="tarif" inputmode="decimal" value="'+esc(x?x.tarif/100:tarifParDefaut)+'"'+(x&&utilise(store().presentiel(),x)?' readonly':'')+' required></label><p class="lib" data-simu></p>')+
+          (x?'<label>Motif de la correction<input name="motif" maxlength="500" required></label>':''))+
         '<p class="lib" role="status"></p><button class="p" type="submit">Enregistrer</button></form>';
       document.body.append(d);
       d.addEventListener('close',()=>d.remove(),{once:true});
       const f=d.querySelector('form'), status=d.querySelector('[role=status]'), ferme=d.querySelector('[data-fermer]');
       ferme.onclick=()=>{if(!occupe)d.close();};
       d.addEventListener('cancel',e=>{if(occupe)e.preventDefault();});
-      if(!estSeance)f.oninput=()=>{
+      if(!estSeance&&!correctionDirecte)f.oninput=()=>{
         let texte='';
         try{
           const m=montant(f.elements.montant.value), t=montant(f.elements.tarif.value);
-          if(m&&t)texte=Math.floor(m/t)+' crédit(s) · '+euros(m%t)+' de solde hors crédit';
+          if(m&&t)texte=euros(m)+' disponibles au total · '+Math.floor(m/t)+' séance(s) complète(s) à ce tarif';
         }catch(e){}
         d.querySelector('[data-simu]').textContent=texte;
       };
@@ -363,7 +370,11 @@
         let ligne;
         try{
           if(estSeance)ligne={id,ref,date,heure:a.heure?.value||'00:00',prix:montant(a.prix.value),auto:rapide||a.auto.checked,realisee:rapide,paiement:''};
-          else {
+          else if(correctionDirecte) {
+            const total=montant(a.montant.value);
+            if(!total)throw Error('Indique un montant supérieur à zéro.');
+            ligne={date,montant:total};
+          }else {
             const total=montant(a.montant.value), tarif=montant(a.tarif.value);
             if(!total||!tarif)throw Error('Le montant et le tarif doivent être supérieurs à zéro.');
             ligne={id,ref,date,montant:total,tarif};
@@ -380,12 +391,33 @@
               if(ligne.realisee&&ligne.prix>0&&!affecter(etat,ligne))throw Error('Aucun crédit disponible à ce tarif.');
               etat.seances.push(ligne);
             }
-          }else if(!etat.avances.some(a=>a.id===id))etat.avances.push(ligne);
-        });
-        if(ok){d.close();if(actualiser)actualiser();}else {status.textContent=message;b.disabled=false;}
+          }else if(correctionDirecte) {
+            const s=etat.seances.find(e=>e.id===id&&e.paiement==='direct');
+            if(!s)throw Error('Cet encaissement a changé.');
+            s.encaisse=ligne.date;s.encaisseMontant=ligne.montant;
+          }else {
+            const ancienne=etat.avances.find(a=>a.id===id);
+            if(ancienne) {
+              if(ligne.montant<finance.utilise(etat,id))throw Error('Le montant ne peut pas être inférieur au crédit déjà utilisé.');
+              ancienne.date=ligne.date;ancienne.montant=ligne.montant;ancienne.tarif=ligne.tarif;
+            }else etat.avances.push(ligne);
+          }
+        }, a.motif?.value);
+        if(ok){d.close();if(actualiser)actualiser(true,filtre);}else {status.textContent=message;b.disabled=false;}
       };
       d.showModal();
     }
+    zone.ouvrirEcriture=m=>{
+      if(occupe||!m.ref||zone.dataset.filtreDossier&&zone.dataset.filtreDossier!==m.ref)return false;
+      filtre=m.ref;sessionOuverte=m.seance||'';
+      zone.open=true;afficher();
+      const cible=m.seance?[...zone.querySelectorAll('[data-seance]')].find(x=>x.dataset.seance===m.seance):
+        [...zone.querySelectorAll('[data-avance-id]')].find(x=>x.dataset.avanceId===m.avance);
+      if(!cible)return false;
+      if(m.avance)cible.closest('details').open=true;
+      cible.scrollIntoView({block:'nearest'});
+      return true;
+    };
     if(vuePaiements)zone.parentElement.querySelectorAll('[data-paie-action]').forEach(b=>b.onclick=()=>{
       if(occupe)return;
       filtre=b.dataset.ref;
