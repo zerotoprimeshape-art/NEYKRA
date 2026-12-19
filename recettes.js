@@ -79,7 +79,7 @@ function nkBm(on) { return '<svg viewBox="0 0 24 24" width="20" height="20" fill
     if (!e) { e = document.createElement('div'); e.id = 'rc-ecran'; e.className = 'rc-ecran'; document.body.appendChild(e); }
     return e;
   }
-  function ferme() { if(observateur)observateur.disconnect(); var e = document.getElementById('rc-ecran'); if (e && e.parentNode) e.parentNode.removeChild(e); S.fiche = null; S.form = null; S.import = null; if (S.o && S.o.maj) S.o.maj(); }
+  function ferme() { window.NK_CUISINE?.fermer(); if(observateur)observateur.disconnect(); var e = document.getElementById('rc-ecran'); if (e && e.parentNode) e.parentNode.removeChild(e); S.fiche = null; S.form = null; S.import = null; if (S.o && S.o.maj) S.o.maj(); }
 
   /* ---------- liste ---------- */
   function visibles() {
@@ -150,11 +150,13 @@ function nkBm(on) { return '<svg viewBox="0 0 24 24" width="20" height="20" fill
   }
   window.NK_POIDS_BALANCE=poidsBalance;
   function dessinerFiche() {
+    window.NK_CUISINE?.fermer();
     var f = S.fiche, e = ecran(), fav = S.fav.indexOf(f.n) >= 0;
     var h = '<div class="rc-tete"><button class="s" id="rc-ret">← Recettes</button><span style="flex:1"></span><button class="s rc-fav-d" id="rc-fav" style="font-size:20px">' + nkBm(fav) + '</button></div>';
     h += (f.photo ? photoPersonnelle(f,true) : f.img ? photo(f.img, 800, 1) : '<div class="rc-emo" style="font-size:56px">' + esc(emo(f.n)) + '</div>') + '<h1>' + esc(titre(f.n).replace(PREF, '')) + '</h1>';
     h += '<div class="rc-bad" style="margin-top:8px"><span>' + typeTxt(f.t) + '</span>' + (f.tt > 0 ? '<span>⏱ ' + duree(f.tt) + '</span>' : '') + (f.pe ? '<span>Perso</span>' : '') + '</div>';
     if (f.tp > 0 || f.tc > 0) h += '<div class="lib">' + (f.tp > 0 ? 'Préparation ' + duree(f.tp) : '') + (f.tp > 0 && f.tc > 0 ? ' · ' : '') + (f.tc > 0 ? 'Cuisson ' + duree(f.tc) : '') + '</div>';
+    h += '<button class="p" id="rc-cuisine" style="width:100%;margin-top:12px">Mode cuisine</button>';
     h += '<div class="lib" style="margin-top:10px">Pour 1 portion' + (f.po > 1 ? ' (recette pour ' + f.po + ' portions)' : '') + '</div>';
     h += '<label class="rc-champ" for="rc-po">Nombre de portions pour cette même recette</label><div class="rc-2"><input class="rc-in" id="rc-po" type="number" min="1" max="12" step="1" inputmode="numeric" value="'+esc(f.po)+'"><button class="s" id="rc-pos" disabled>Appliquer</button></div>';
     h += '<details class="card" style="margin-top:12px"><summary>⚖️ Répartir après cuisson</summary><p class="lib">Répartis simplement dans tes récipients, ou pèse le plat entier après cuisson.</p><label class="rc-champ" for="rc-cuit">Poids total cuit (g)</label><input class="rc-in" id="rc-cuit" type="number" inputmode="decimal" min="1" step="any" placeholder="Ex. 1200"><button class="s" id="rc-photo-balance" type="button" style="width:100%;margin-top:8px">📷 Photographier la balance</button><input id="rc-balance-fichier" type="file" accept="image/*" capture="environment" hidden><div id="rc-balance-apercu" hidden><img alt="Photo de la balance" style="display:block;max-width:100%;max-height:180px;object-fit:contain;margin:8px auto"><p class="lib" role="status"></p><button class="s" type="button" data-balance-valider hidden></button><button class="s" type="button" data-balance-effacer>Retirer la photo</button></div><label class="rc-champ" for="rc-nb">Nombre de portions</label><input class="rc-in" id="rc-nb" type="number" inputmode="numeric" min="1" max="100" step="1" value="'+esc(f.po||1)+'"><div id="rc-equivalence" role="status" style="margin-top:8px;font-weight:700"></div><details><summary>Équivalent cru (facultatif)</summary><label class="rc-champ" for="rc-cru">Poids total avant cuisson (g)</label><input class="rc-in" id="rc-cru" type="number" inputmode="decimal" min="1" step="any"><label class="rc-champ" for="rc-servi">Poids cuit servi (g)</label><input class="rc-in" id="rc-servi" type="number" inputmode="decimal" min="1" step="any"><div id="rc-eqcru" role="status" style="font-weight:700"></div></details></details>';
@@ -198,6 +200,10 @@ function nkBm(on) { return '<svg viewBox="0 0 24 24" width="20" height="20" fill
     };
     e.scrollTop = 0;
     lierPhotos(e);
+    e.querySelector('#rc-cuisine').onclick = function(){
+      if(+e.querySelector('#rc-po').value!==+f.po || Array.from(e.querySelectorAll('[data-q]')).some(x=>num(x.value)!==num(f.ing[+x.dataset.q].q)) || e.querySelector('#rc-po').disabled){toast('Enregistre ou annule les modifications avant de cuisiner.');return;}
+      window.NK_CUISINE.ouvrir({fiche:f,titre:titre(f.n).replace(PREF,''),actif:()=>S.fiche===f&&(!S.o.actif||S.o.actif())});
+    };
     e.querySelector('#rc-visuel').onclick = function(){window.NK_RCP_PARTAGE.ouvrirVisuel(f,S.o.api);};
     e.querySelector('#rc-proposer').onclick = function(){window.NK_RCP_PARTAGE.proposer(f,S.o.api);};
     var po=e.querySelector('#rc-po'), bpo=e.querySelector('#rc-pos');
@@ -475,6 +481,7 @@ function nkBm(on) { return '<svg viewBox="0 0 24 24" width="20" height="20" fill
   window.NK_RCP = {
     favoris: function () { return S.fav.slice(); },
     ouvrir: function (o) {
+      window.NK_CUISINE?.fermer();
       photos.clear();
       S.o = o; S.q = ''; S.fiche = null; S.form = null; S.import=null; S.liste=null;
       if(o.scope)try{S.liste=JSON.parse(localStorage.getItem(CL+':'+o.scope)||'null');}catch(_){}
