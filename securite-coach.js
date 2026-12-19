@@ -6,6 +6,7 @@
   var regles = 'https://api.github.com/repos/zerotoprimeshape-art/NEYKRA/rules/branches/main';
 
   var cleReprise = 'nk_securite_reprise';
+  var coachLocal=window.NK_COACH_VAULT?.local||localStorage;
   var brouillonIncident = { zone: 'À identifier', description: '' };
   var references = [
     { cle: 'api', titre: 'Projet Apps Script', hote: 'script.google.com', chemin: /^\/(?:u\/\d+\/)?home\/projects\/[\w-]+(?:\/edit)?$/ },
@@ -26,7 +27,7 @@
   }
 
   function lireReprise() {
-    try { return JSON.parse(localStorage.getItem(cleReprise)) || {}; }
+    try { return JSON.parse(coachLocal.getItem(cleReprise)) || {}; }
     catch (e) { return {}; }
   }
 
@@ -88,7 +89,7 @@
     }
     references.forEach(function (r) { form.elements.namedItem(r.cle).value = adresse(configuration[r.cle], r); });
     actualiser();
-    form.onsubmit = function (event) {
+    form.onsubmit = async function (event) {
       event.preventDefault();
       var resultat = form.querySelector('[data-rec-form-statut]');
       var nouvelle = {};
@@ -102,7 +103,7 @@
         if (url) nouvelle[r.cle] = url;
       }
       try {
-        localStorage.setItem(cleReprise, JSON.stringify(nouvelle));
+        await coachLocal.setItem(cleReprise, JSON.stringify(nouvelle));
         configuration = nouvelle;
         actualiser();
         resultat.textContent = 'Liens privés enregistrés sur cet appareil.';

@@ -53,9 +53,9 @@
       return v;
     };
     function ecrire(operation) {
-      const executer=()=>{
+      const executer=async()=>{
         const etat=lire(), resultat=operation(etat);
-        stockage.setItem(CLE,JSON.stringify(etat));
+        await stockage.setItem(CLE,JSON.stringify(etat));
         return resultat;
       };
       return verrou ? verrou.request(CLE,executer) : Promise.resolve().then(executer);
