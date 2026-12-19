@@ -1101,24 +1101,35 @@
   /* ---------- Récap de séance partageable ---------- */
   // Heure de la première et de la dernière série validées : sert à calculer la durée de la séance.
   function marquerTemps() {
-    var k = (S.data && S.data.semaine) + '|' + S.s, t = LS.g('nk_tm', null), n = Date.now();
+    var k = (S.data && S.data.semaine) + '|' + S.s, t = LS.g('nk_tm:'+TOKEN, null), n = Date.now();
     if (!t || t.k !== k || n - t.t1 > 4 * 3600000) t = { k: k, t0: n };
-    t.t1 = n; LS.s('nk_tm', t);
+    t.t1 = n; LS.s('nk_tm:'+TOKEN, t);
   }
-  function donneesRecap() {
-    var D = S.data, seances = (S.etat && S.etat.seances) || [], idx = -1, i, exos = [];
-    for (i = 0; i < seances.length; i++) if (+seances[i].i === S.s) idx = i;
-    D.exos.forEach(function (ex) {
-      var fs = ex.series.filter(fait).map(function (x) { return { reps: x.reps, kg: x.kg }; });
-      if (!fs.length) return;
-      var L = histoExo(ex), p = L && L.length ? L[L.length - 1] : null, prev = null;
-      if (p && p.v && numSem(p.sem)===numSem(D.semaine)-1 && L.filter(x=>numSem(x.sem)===numSem(D.semaine)-1).length===1 && fs.length===ex.series.length && !p.v.slice(fs.length*2).some(x=>String(x??'').trim()!=='') && fs.every((x,n)=>Number.isFinite(x.kg)&&String(p.v[2*n]??'').trim()!==''&&String(p.v[2*n+1]??'').trim()!=='')) { prev=fs.reduce((t,x,n)=>t+Number(String(p.v[2*n]).replace(',','.'))*Number(String(p.v[2*n+1]).replace(',','.')),0); if(!(prev>0))prev=null; }
-      exos.push({ nom: ex.nom, series: fs, prev: prev });
+  function donneesRecap(D, H, ensemble, acc) {
+    D=D||S.data; var seances=(S.etat&&S.etat.seances)||[], idx=seances.findIndex(x=>+x.i===S.s), exos=[];
+    // Les comparaisons exigent exactement les mêmes séries et une identité non ambiguë.
+    var noms=Object.values(ensemble||{0:D}).flatMap(x=>(x?.exos||[]).map(e=>String(e.nom).trim().normalize('NFC').toLowerCase()));
+    D.exos.forEach(function(ex){
+      var fs=ex.series.filter(fait).map(x=>({reps:nombreHisto(x.reps,'reps'),kg:nombreHisto(x.kg,'kg')})).filter(x=>x.reps!==null);
+      if(!fs.length)return;
+      var nom=String(ex.nom).trim().normalize('NFC').toLowerCase(), prev=null;
+      var l=(H?.lignes||[]).filter(x=>String(x.nom).trim().normalize('NFC').toLowerCase()===nom&&numSem(x.sem)===numSem(D.semaine)-1&&Array.isArray(x.v));
+      if(noms.filter(x=>x===nom).length===1&&!/assist[ée]|d[ée]lest|élastique/i.test(nom)&&l.length===1&&fs.length===ex.series.length&&!l[0].v.slice(fs.length*2).some(x=>String(x??'').trim()!=='')&&fs.every((x,n)=>x.reps>0&&x.kg>0&&nombreHisto(l[0].v[2*n],'reps')>0&&nombreHisto(l[0].v[2*n+1],'kg')>0)){
+        prev=fs.reduce((t,x,n)=>t+nombreHisto(l[0].v[2*n],'reps')*nombreHisto(l[0].v[2*n+1],'kg'),0);
+      }
+      exos.push({nom:ex.nom,series:fs,prev});
     });
-    var d = new Date(), M = ['JANV.', 'FÉVR.', 'MARS', 'AVR.', 'MAI', 'JUIN', 'JUIL.', 'AOÛT', 'SEPT.', 'OCT.', 'NOV.', 'DÉC.'];
-    var tm = LS.g('nk_tm', null), dur = null;
-    if (tm && tm.k === (D.semaine + '|' + S.s) && tm.t1 - tm.t0 >= 60000) dur = Math.round((tm.t1 - tm.t0) / 60000);
-    return { titre: D.titre || 'Ma séance', num: idx >= 0 ? idx + 1 : 0, total: seances.length, dateTxt: d.getDate() + ' ' + M[d.getMonth()] + ' ' + d.getFullYear(), duree: dur, exos: exos };
+    var d=null, M=['JANV.','FÉVR.','MARS','AVR.','MAI','JUIN','JUIL.','AOÛT','SEPT.','OCT.','NOV.','DÉC.'];
+    var tm=LS.g('nk_tm:'+TOKEN,null), dur=null;
+    if(tm&&tm.k===(D.semaine+'|'+S.s)&&Number.isFinite(tm.t1)){d=new Date(tm.t1);if(tm.t1-tm.t0>=60000)dur=Math.round((tm.t1-tm.t0)/60000);}
+    return {titre:D.titre||'Ma séance',num:idx>=0?idx+1:0,total:seances.length,dateTxt:d?d.getDate()+' '+M[d.getMonth()]+' '+d.getFullYear():'SEMAINE '+D.semaine,duree:dur,exos,accomplissements:acc||[],partielle:!!D.cloturePartielle};
+  }
+  function ouvrirPartageSeance(){
+    if(!window.recapSeance){toast('Recharge l’application.');return;}
+    var compte=TOKEN, D=S.data, revision=S.accRevision||0, H=S.histoVerifie===compte&&!S.histoErreur?S.histo:null;
+    var confirme=S.accueilVerifie&&!S.pending.length&&!enCours&&navigator.onLine!==false;
+    var a=confirme&&window.NK_ACCOMPLISSEMENTS?window.NK_ACCOMPLISSEMENTS.detecter(D,S.s,H,S.cache?.donnees):[];
+    window.recapSeance.ouvrir(donneesRecap(D,confirme?H:null,S.cache?.donnees,a),()=>TOKEN===compte&&(S.accRevision||0)===revision);
   }
 
   /* Lot 7 : réception différée après synchronisation, jamais sur une saisie non confirmée. */
@@ -1161,7 +1172,7 @@
       majAccomplissements(a);
       if(n.length){
         // Une seule célébration : le moteur du lot 8 reçoit les nouveaux et le récap complet.
-        window.dispatchEvent(new CustomEvent('nk-accomplissements',{detail:{semaine:p.sem,seance:p.s,items:n,total:a}}));
+        window.dispatchEvent(new CustomEvent('nk-accomplissements',{detail:{semaine:p.sem,seance:p.s,items:n,total:a,story:donneesRecap(d,j[1],j[0].donnees,a),storyValide:()=>TOKEN===compte&&(S.accRevision||0)===revision}}));
       }
     }catch(_){/* garde l'intention ; réessai à la prochaine ouverture ou synchronisation */}
     finally{S.accEnCours=false;if(((S.accRevision||0)!==revision||TOKEN!==compte||S.data?.semaine+'|'+S.s!==id)&&!S.pending.length&&!enCours)traiterAccomplissements();}
@@ -1189,7 +1200,7 @@
     if(reprendre)reprendre.onclick=function(){changerCloture(D,false,reprendre);};
     majTonnage(v); majAccomplissements(); traiterAccomplissements();
     $('#rl').onclick = function () { S.derniereMaj=0; charger(false); };
-    var bp = $('#rcp'); if (bp) bp.onclick = function () { if (!window.recapSeance) { toast('Recharge l’application.'); return; } window.recapSeance.ouvrir(donneesRecap()); };
+    var bp = $('#rcp'); if (bp) bp.onclick = ouvrirPartageSeance;
   }
 
   async function changerCloture(D,fermer,b) {
