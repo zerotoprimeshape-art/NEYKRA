@@ -416,3 +416,10 @@ button.nk-consignes-fermer{flex:none;width:44px;min-height:44px;padding:0;font-s
 #vue #nk-meg .meg-ligne{display:grid;grid-template-columns:26px minmax(0,1fr) auto;align-items:center;gap:8px;min-height:36px;border-top:1px solid var(--line);font-size:14px;color:var(--txt)}
 #vue #nk-meg .meg-num{font-size:12px;text-align:center;border-radius:20px;background:#303b49;padding:3px}
 #vue #nk-meg small{color:var(--mut);font-size:12px}
+
+/* Lot 6 — comparaison de chaque série, sans surcharge visuelle. */
+.serie .info [data-hs] b{color:var(--txt)}
+.log-ecarts{display:flex;flex-wrap:wrap;gap:4px 8px;margin:3px 0;line-height:1.35}
+.log-ecart{font-size:12px;color:var(--txt);font-weight:600;overflow-wrap:anywhere}
+.log-ecart.hausse{color:#74d7aa}
+#vue #charge-disques .charge-note{font-size:12px;line-height:1.4;margin-top:3px}
