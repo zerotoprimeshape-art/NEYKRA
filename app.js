@@ -11,7 +11,7 @@
   // Le jeton est lu dans l'adresse (?k= ou #k=), mémorisé sur le téléphone et conservé dans l'adresse
   // (sur iPhone, l'icône d'écran d'accueil ne partage pas toujours la mémoire de Safari).
   var tokenPrecedent = LS.g('nk_token', '');
-  var m = /[?#&]k=([A-Za-z0-9]{32,})/.exec(location.search + location.hash);
+  var m = /[?#&]k=([A-Za-z0-9]{32,128})(?:[&#]|$)/.exec(location.search + location.hash);
   if (m) { LS.s('nk_token', m[1]); try { history.replaceState(null, '', location.pathname + '#k=' + m[1]); } catch (e) {} }
   var TOKEN = LS.g('nk_token', '');
   function cleFileLogbook() { return 'nk_pending:' + TOKEN; }
@@ -35,12 +35,32 @@
     LS.s(prefix + ':' + TOKEN, d);
   }
   var accesRefuse = TOKEN && LS.g('nk_acces_refuse:' + TOKEN, false);
+  var verificationAcces=null, accesIncertain=false;
+  window.NK_ACCESS_READY=function(){return !!TOKEN&&!accesRefuse&&!verificationAcces&&S.accueilVerifie===true;};
+  function codePersonnel(valeur) {
+    var t=String(valeur||'').trim();
+    if(/^[A-Za-z0-9]{32,128}$/.test(t))return t;
+    try{var u=new URL(t);if(u.origin!==location.origin||!u.pathname.startsWith(location.pathname.replace(/[^/]*$/, '')))return '';var m=/[?#&]k=([A-Za-z0-9]{32,128})(?:[&#]|$)/.exec(u.search+u.hash);return m?m[1]:'';}catch(_){return '';}
+  }
+  function ecranAcces() {
+    var v=$('#vue');if(!v)return;
+    v.innerHTML='<div class="card"><h1>'+ (accesIncertain?'Accès à vérifier':'Lien invalide')+'</h1><p class="notes">'+(accesIncertain?'La connexion à ton compte n’a pas pu être confirmée.':'Le serveur refuse ce lien. Vérifie ton accès ou demande ton lien personnel à ton coach.')+'</p><button id="nk-acces-reessai" class="p" type="button" style="width:100%;margin-bottom:12px">Réessayer mon accès</button><form id="nk-acces-form"><label class="f">Nouveau lien ou code personnel<input type="password" autocomplete="off" autocapitalize="off" spellcheck="false" id="nk-acces-code" required></label><button class="s" type="submit" style="width:100%;margin-top:8px">Ouvrir mon espace</button></form><p class="lib" role="status" id="nk-acces-message"></p><p class="lib">Tes saisies locales non envoyées ne sont pas supprimées. Ne vide pas les données du navigateur.</p></div>';
+    v.querySelector('#nk-acces-reessai').onclick=function(){S.essaisTout=0;S.derniereMaj=0;charger(true);};
+    v.querySelector('#nk-acces-form').onsubmit=function(e){e.preventDefault();var c=codePersonnel(v.querySelector('#nk-acces-code').value);if(!c){v.querySelector('#nk-acces-message').textContent='Code ou lien NEYKRA incomplet.';return;}if(c===TOKEN){S.essaisTout=0;charger(true);return;}try{localStorage.setItem('nk_token',JSON.stringify(c));}catch(_){};location.replace(location.pathname+'#k='+c);location.reload();};
+  }
   function invaliderAcces() {
-    accesRefuse = true; LS.s('nk_acces_refuse:' + TOKEN, true);
+    accesIncertain=false;
+    window.NK_SUCCES?.verrouiller();
+    window.NK_DRAFT?.context('',0);accesRefuse = true; LS.s('nk_acces_refuse:' + TOKEN, true);
     ['nk_cache','nk_repas','nk_trk','nk_plan','nk_aliments_profil'].forEach(function(k){try{localStorage.removeItem(k+':'+TOKEN);}catch(_){}});
     lecturesSuivi.clear(); S.cache=null; S.etat=null; S.data=null; S.accueilVerifie=false; S.histo=null;
     setSync('Lien invalide',true);
-    $('#vue').innerHTML='<div class="vide">Ce lien n’est plus valide. Demande un nouveau lien à ton coach.</div>';
+    ecranAcces();
+  }
+  function verifierAccesSecondaire(){
+    // Une route facultative peut refuser une opération sans invalider le compte. Ne jamais autoriser cette opération ; confirmer avec la lecture principale.
+    if(accesRefuse||verificationAcces||S.chargementTout===TOKEN)return;
+    verificationAcces=api({a:'tout'},15000).catch(function(e){if(e?.err!=='ACCES'){accesRefuse=true;accesIncertain=true;LS.s('nk_acces_refuse:'+TOKEN,true);S.accueilVerifie=false;window.NK_DRAFT?.context('',0);window.NK_SUCCES?.verrouiller();setSync('Accès à vérifier',true);ecranAcces();}}).finally(function(){verificationAcces=null;});
   }
   var bilanLecture = null, lecturesSuivi = new Map(), compteDemarrage = '';
   var delaiSuivi = 45000;
@@ -97,9 +117,9 @@
   function entreeSuivi(id, entree) {
     var donnees = entreePrechargee(id)?.donnees;
     if (donnees && numSem(donnees.semaine ?? donnees.sem) === numSem(S.etat.semaine)) {
-      return { donnees: donnees, j: entree?.j };
+      return { donnees: donnees, ...entree, j: entree?.j };
     }
-    return entree ? { j: entree.j } : null;
+    return entree || null;
   }
   window.nkApi = function (b, d) { return api(b, d); };
   var mesuresUX = [];
@@ -116,7 +136,7 @@
   function api(body, delai) {
     if (body.a === 'bilan' && bilanLecture && bilanLecture.token === TOKEN) return bilanLecture.requete;
     if (!window.NEKRA_API) return Promise.reject({ err: 'CONFIG' });
-    if (accesRefuse && body.a !== 'tout') return Promise.reject({err:'ACCES'});
+    if ((accesRefuse || verificationAcces) && body.a !== 'tout') return Promise.reject({err:'ACCES'});
     if (navigator.onLine === false) {
       if(body.a==='aliments_perso'&&['lire','chercher'].includes(body.operation)&&!accesRefuse){
         var profil=LS.g('nk_aliments_profil:'+TOKEN,null);
@@ -144,14 +164,14 @@
     var debutAPI=performance.now();
     var requete = fetch(window.NEKRA_API, { signal: controle ? controle.signal : undefined, method: 'POST', body: JSON.stringify(body), cache: body.a === 'ma_communaute' ? 'no-store' : 'default', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, redirect: 'follow' })
       .then(function (r) { return r.json(); })
-      .then(function (j) { if (!j.ok) throw j; if(regSeq && body.k===TOKEN)window.NK_REGULARITE?.observer(body.k,body,j,regSeq); if(action==='tout'&&body.k===TOKEN){accesRefuse=false;LS.s('nk_acces_refuse:'+TOKEN,false);}
+      .then(function (j) { if (!j.ok) throw j; if(accesRefuse && action!=='tout')throw {err:'ACCES'}; if(regSeq && body.k===TOKEN)window.NK_REGULARITE?.observer(body.k,body,j,regSeq); if(action==='tout'&&body.k===TOKEN){accesRefuse=false;accesIncertain=false;LS.s('nk_acces_refuse:'+TOKEN,false);}
         if(body.k===TOKEN&&!accesRefuse){
           if(action==='plan')window.NK_PLAN_CACHE?.sauver(body.k,j);
           if(action==='repas'||action==='tracking')stockerSuivi(action,j);
           if(action==='aliments_perso'&&j.profil)LS.s('nk_aliments_profil:'+TOKEN,j.profil);
         }
         return j; })
-      .catch(function(e){if(e?.err==='ACCES'&&body.k===TOKEN)invaliderAcces();throw e;})
+      .catch(function(e){if(e?.err==='ACCES'&&body.k===TOKEN){if(action==='tout')invaliderAcces();else verifierAccesSecondaire();}throw e;})
       .finally(function () {
         window.NK_MESURE('api-' + action,debutAPI);
         if (expiration) clearTimeout(expiration);
@@ -233,6 +253,8 @@
 
   /* ---------- Écriture avec file d'attente ---------- */
   function enPause() { return !(S.etat && S.etat.semaine); }
+  function idBrouillonLog(s,ex,n,c){return JSON.stringify([s,ex.e,ex.nom,n==null?null:n,n==null?null:ex.series[n]?.n,c]);}
+  function endroitLog(ex,n,c){return {tab:'logbook',s:S.s,e:S.e,nom:ex.nom,ex:ex.e,n:n,c:c};}
   function sauver(cells) {
     if (enPause()) { toast('Semaine clôturée : saisie en pause jusqu’à l’ouverture de la suivante.'); return; }
     S.accRevision=(S.accRevision||0)+1;
@@ -257,6 +279,7 @@
       } else S.pending.push({ sem: sem, s: seance, cells: nouveaux });
       if(!garderLog()){toast('Stockage local indisponible : garde l’application ouverte.');return;}
     }
+    cells.forEach(function(x){var ex=S.data.exos.find(function(z){return z.e===x.e;});if(ex)window.NK_DRAFT?.remove('logbook',idBrouillonLog(seance,ex,x.n,x.c));});
     cacheSauve();
     vider();
   }
@@ -387,7 +410,7 @@
   /* ---------- Chargement ---------- */
   function montrerCache() {
     var c = S.cache;
-    S.etat = { semaine: c.semaine, seances: c.seances };
+    S.etat = { semaine: c.semaine, seances: c.seances }; window.NK_DRAFT?.context(TOKEN,c.semaine);
     if (S.s != null && !c.donnees[S.s]) { S.s = null; S.e = 0; }
     S.data = S.s != null ? c.donnees[S.s] : null;
     $('#sem').textContent = c.semaine || '—';
@@ -424,12 +447,13 @@
   function charger(reset) {
     if (!TOKEN) {
       $('#vue').innerHTML = '<h1>Bienvenue</h1><div class="card"><p class="notes">Ouvre ton lien personnel NEYKRA, ou colle ici ton code personnel :</p>' +
-        '<label class="f"><input id="code" type="text" autocapitalize="off" autocomplete="off" spellcheck="false" placeholder="Code personnel"></label>' +
+        '<label class="f"><input id="code" type="password" autocapitalize="off" autocomplete="off" spellcheck="false" placeholder="Lien ou code personnel"></label>' +
         '<button class="p" id="codeok" style="width:100%;margin-top:10px">Valider</button></div>';
       $('#codeok').onclick = function () {
-        var c = $('#code').value.replace(/[^A-Za-z0-9]/g, '');
-        if (c.length < 32) { toast('Code incomplet.'); return; }
+        var c = codePersonnel($('#code').value);
+        if (!c) { toast('Code incomplet.'); return; }
         LS.s('nk_token', c);
+        try{history.replaceState(null,'',location.pathname+'#k='+c);}catch(_){}
         // Nouveau compte : recharge complète, aucun brouillon ou cache mémoire de l'ancien compte.
         if (TOKEN && TOKEN !== c) { location.replace(location.pathname + '#k=' + c); location.reload(); return; }
         TOKEN = c; accesRefuse=LS.g('nk_acces_refuse:'+TOKEN,false);
@@ -445,6 +469,7 @@
       window.NK_PRET=true; window.NK_PRET2=true;
       demarrage.training=S.cache&&!accesRefuse?'pret':'erreur';
       setSync(accesRefuse?'Lien invalide':'Hors connexion · copie locale',!!accesRefuse);
+      if(accesRefuse){ecranAcces();return;}
       if(S.cache&&!accesRefuse){appliquerPending(S.cache);montrerCache();}
       else $('#vue').innerHTML='<div class="vide">Connexion nécessaire pour télécharger ton programme.</div>';
       return;
@@ -478,7 +503,7 @@
       appliquerPending(c);
       rgAppliquer(c); S.cache = c; cacheSauve(); rgReprendre();
       if (reset || S.s == null || !c.donnees[S.s]) { S.s = null; S.e = 0; }
-      S.etat = { semaine: c.semaine, seances: c.seances };
+      S.etat = { semaine: c.semaine, seances: c.seances }; window.NK_DRAFT?.context(TOKEN,c.semaine);
       if(!S.repriseInitialisee && bilanLocal.cle){S.repriseInitialisee=true;noterReprise();}
       S.data = S.s != null ? c.donnees[S.s] : null;
       $('#sem').textContent = c.semaine || '—';
@@ -491,6 +516,7 @@
       if (S.tab === 'logbook' || S.tab === 'seance') chargerHisto().then(majHisto).catch(majHisto);
       if (reset || S.tab === 'aujourdhui') signalerBilan();
       majCorr(true);
+      window.NK_SUCCES?.charger(false);
       var ae = document.activeElement;
       var saisie = ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA');
       if (S.tab === 'aujourdhui' || reset || !avant || (JSON.stringify(c) !== avant && !saisie)) rendre();
@@ -506,7 +532,7 @@
       else {S.accueilVerifie=false;setSync(acces ? 'Lien invalide' : S.cache?'Copie locale · réseau indisponible':'Connexion indisponible', !!acces);}
       if (e && e.err === 'ACCES') {
         S.etat=null;S.cache=null;S.data=null;S.bilan=null;S.accueilVerifie=false;S.histo=null;
-        $('#vue').innerHTML = '<div class="vide">Ce lien n’est plus valide. Demande un nouveau lien à ton coach.</div>';
+        ecranAcces();
       }
       else if (reessai) { /* nouvel essai en cours */ }
       else if (S.tab === 'aujourdhui') {
@@ -537,6 +563,57 @@
   function noterReprise() {
     if (!TOKEN || !S.accueilVerifie || !bilanLocal.cle || document.hidden) return;
     return window.NK_REPRISE?.observer(bilanLocal.cle,true,S.tab,S.etat?.semaine);
+  }
+  function memoriserPosition(){
+    if(!TOKEN||accesRefuse||!S.etat?.semaine||S.tab==='aujourdhui')return;
+    if(!['logbook','seance','tracking','repas','plan','bilan','photos','organisation','roadmap','communaute','messages'].includes(S.tab))return;
+    var where={tab:S.tab,y:Math.max(0,Math.round(scrollY||0))};
+    if(S.tab==='logbook'||S.tab==='seance'){
+      if(!S.data||S.data.semaine!==S.etat.semaine)return;
+      var ex=S.data.exos[S.e];where.s=S.s;where.e=S.e;where.nom=ex?.nom;where.ex=ex?.e;
+      var sr=$('#vue details[data-sr][open]');if(sr)where.n=+sr.dataset.sr;
+    }
+    if(S.tab==='tracking')where.j=window.NK_TRACKING_JOUR?.();
+    if(S.tab==='repas')where.j=window.NK_REPAS_JOUR?.();
+    if(S.tab==='bilan')where.champ=bilanLocal.dernier;
+    window.NK_DRAFT?.remember(where);
+  }
+  function reprendrePosition(where,draft){
+    if(!where||!S.etat||accesRefuse)return;
+    if(where.tab==='logbook'||where.tab==='seance'){
+      var d=S.cache?.donnees[where.s],ex=d?.exos?.[where.e];
+      if(!d||d.semaine!==S.etat.semaine||d.cloturePartielle||!ex||ex.nom!==where.nom||ex.e!==where.ex){toast('Le programme a changé. Brouillon non appliqué.');return;}
+      choisirSeance(where.s,where.e);
+      if(where.tab==='seance') {S.tab='seance';rendre();}
+      var sr=Number.isInteger(where.n)?$('#vue details[data-sr="'+where.n+'"]'):null;
+      if(sr){sr.open=true;requestAnimationFrame(function(){sr.scrollIntoView({block:'start'});});}
+      else if(where.c==='rem'){$('#log-remarques')?.setAttribute('open','');$('#log-remarques')?.scrollIntoView({block:'start'});}
+      else if(where.y)requestAnimationFrame(function(){scrollTo(0,where.y);});
+      return;
+    }
+    if(!ongletDispo(where.tab)){toast('Cet écran n’est plus disponible.');return;}
+    if(['repas','tracking'].includes(where.tab))S.accueilEntree={onglet:where.tab,j:where.j,reprise:draft||null,y:where.y};
+    if(where.tab==='bilan'){if(where.special==='mesures')S.bilanFocusMesures=numSem(S.etat.semaine);else S.repriseBilan26=true;}
+    if(where.tab==='photos'&&draft?.kind==='mesures')S.photoReprise26=true;
+    ouvrirOnglet(where.tab);
+
+
+    if(!draft&&where.y&&!['repas','tracking','bilan'].includes(where.tab))requestAnimationFrame(function(){scrollTo(0,where.y);});
+  }
+  function afficherReprise26(v){
+    if(!S.etat?.semaine||accesRefuse||S.tab!=='aujourdhui')return;
+    v.querySelector('#aj-brouillons26')?.remove();
+    var drafts=window.NK_DRAFT?.list()||[],nav=window.NK_DRAFT?.nav();
+    var labels={logbook:'Training',tracking:'Tracking',repas:'Repas',recette:'Recette',organisation:'Organisation',mesures:'Mensurations S0',bilan:'Bilan',photos:'Photos',plan:'Plan alimentaire',seance:'Séance',roadmap:'Roadmap',communaute:'Communauté',messages:'Rappels'};
+    var items=[],vus=new Set();
+    drafts.forEach(function(d){var k=d.kind+'|'+JSON.stringify(d.where);if(!vus.has(k)&&items.length<4){items.push({label:'Reprendre · '+(d.kind==='mesures'&&d.where?.special==='mesures'?'Mensurations S'+numSem(S.etat.semaine):labels[d.kind]||d.kind),where:d.where,draft:d});vus.add(k);}});
+    if(S.bilan&&!S.bilan.valide&&Number.isInteger(bilanLocal.dernier)&&items.length<4){items.push({label:'Reprendre mon bilan',where:{tab:'bilan'}});}
+    if(nav&&items.length<4&&!items.some(function(x){return x.where.tab===nav.tab;})){items.push({label:'Dernier écran · '+(labels[nav.tab]||nav.tab),where:nav});}
+    if(!items.length)return;
+    var bloc=document.createElement('section');bloc.id='aj-brouillons26';bloc.className='card';bloc.style.cssText='margin-top:8px';
+    var h=document.createElement('h2');h.textContent=drafts.length?'Saisies à reprendre':'Reprendre mon suivi';bloc.append(h);
+    items.forEach(function(x){var b=document.createElement('button');b.type='button';b.className='s';b.style.cssText='width:100%;margin-top:6px;min-height:44px;text-align:left';b.textContent=x.label;b.onclick=function(){reprendrePosition(x.where,x.draft);};bloc.append(b);if(x.draft){var ign=document.createElement('button');ign.type='button';ign.className='s';ign.textContent='Ignorer ce brouillon';ign.onclick=function(){if(confirm('Supprimer cette saisie locale non enregistrée ?')){window.NK_DRAFT.remove(x.draft.kind,x.draft.id);afficherReprise26(v);}};bloc.append(ign);}});
+    (v.querySelector('.aj-journee')||v.firstElementChild)?.before(bloc);
   }
   function rendreAujourdhui(v) {
     if (!S.etat || S.accueilErreur) {
@@ -580,6 +657,7 @@
         ouvrirOnglet(action);
       }
     });
+    afficherReprise26(v);
     var infos = v.querySelector('#aj-infos');
     if (infos && window.rendreInfosAccueil) window.rendreInfosAccueil(infos, esc, ouvrirOnglet);
   }
@@ -657,7 +735,7 @@
     majChimie();
     majSousOnglets(v);
     var ongletOn = document.querySelector('#tabs button.grp') || document.querySelector('#tabs button.on'); if (ongletOn && ongletOn.scrollIntoView) { try { ongletOn.scrollIntoView({ block: 'nearest', inline: 'center' }); } catch (e) {} }
-    if(accesRefuse){v.innerHTML='<div class="vide">Lien invalide. Contacte ton coach.</div>';return;}
+    if(accesRefuse){ecranAcces();return;}
     if (S.tab === 'aujourdhui') return rendreAujourdhui(v);
     var entree = S.accueilEntree && S.accueilEntree.onglet === S.tab ? S.accueilEntree : null;
     S.accueilEntree = null;
@@ -675,7 +753,7 @@
     if (S.tab === 'messages') return window.rendreMessagerie ? window.rendreMessagerie(v, api, esc, { naviguer: ouvrirOnglet, videoBilan: ytId(window.NK_VIDEO_BILAN || '') }) : null;
     if (S.tab === 'roadmap') return window.rendreRoadmap ? window.rendreRoadmap(v, api, esc, TOKEN) : null;
     if (S.tab === 'evolution') return window.rendreEvolution?.(v, api, esc, function () { return S.etat.seances; });
-    if (S.tab === 'photos') return window.rendrePhotos ? window.rendrePhotos(v, api, esc, { scope: bilanLocal.cle, semaine: numSem(S.etat && S.etat.semaine), ancre: S.photoAncre, ouvrirMesures: ouvrirMesuresBilan }) : null;
+    if (S.tab === 'photos') return window.rendrePhotos ? window.rendrePhotos(v, api, esc, { scope: bilanLocal.cle, semaine: numSem(S.etat && S.etat.semaine), ancre: S.photoAncre, repriseS0: (S.photoReprise26?(S.photoReprise26=false,true):false), ouvrirMesures: ouvrirMesuresBilan }) : null;
     if (S.s == null || !S.data) return rendreChoix(v);
     if (S.tab === 'seance' || S.data.cloturePartielle) return rendreSeance(v);
     rendreExo(v);
@@ -1242,6 +1320,11 @@
       };
     });
     $('#rem').onchange = function () { var av=ex.remarque??'';ex.remarque = this.value; sauver([{ e: ex.e, c: 'rem', v: this.value, avant:av }]); };
+    if(!enPause()&&!D.cloturePartielle){
+      v.querySelectorAll('input[data-n][data-c]').forEach(function(inp){var n=+inp.dataset.n,c=inp.dataset.c;window.NK_DRAFT?.field(inp,'logbook',idBrouillonLog(S.s,ex,n,c),endroitLog(ex,n,c));});
+      window.NK_DRAFT?.field($('#rem'),'logbook',idBrouillonLog(S.s,ex,null,'rem'),endroitLog(ex,null,'rem'));
+      memoriserPosition();
+    }
     $('#prec').onclick = function () { S.e--; LS.s('nk_e:'+TOKEN, S.e); rendre(); scrollTo(0, 0); };
     $('#suiv').onclick = function () {
       if (S.e >= D.exos.length - 1) { S.tab = 'seance'; rendre(); if(D.exos.every(e=>e.series.every(fait)))planifierAccomplissements(D,S.s); } else { S.e++; LS.s('nk_e:'+TOKEN, S.e); rendre(); scrollTo(0, 0); }
@@ -1582,6 +1665,8 @@
           if (debut != null) focus.setSelectionRange(debut, fin);
         }
       }
+      if(S.tab==='aujourdhui')afficherReprise26($('#vue'));
+      if(S.tab==='bilan'&&S.repriseBilan26&&S.bilan&&!S.bilan.valide){S.repriseBilan26=false;reprendreBilan($('#vue'));}
       if (S.bilan && !S.bilan.horsLigne && !S.bilanErreur && !bilanLocal.conflit && aSynchroniserBilan()) programmerBrouillon();
     }
   }
@@ -1870,6 +1955,10 @@
     var form = $('#bilan-mesures');
     var status = form.querySelector('[role="status"]');
     var submit = form.querySelector('button');
+    var identMesures='jalon:'+sem, baseMesures=function(){return JSON.stringify([p.revision,p.champs.map(function(c){return [c.titre,c.valeur];})]);};
+    var baseInitiale=baseMesures(), draftMesures=window.NK_DRAFT?.get('mesures',identMesures);
+    if(draftMesures){if(draftMesures.data.base===baseInitiale){form.querySelectorAll('input').forEach(function(input,i){input.value=draftMesures.data.valeurs[i]??input.value;});form.closest('details').open=true;status.textContent='Brouillon local restauré · non envoyé.';}else{status.textContent='Les mensurations distantes ont changé. Brouillon conservé sans application.';}}
+    form.addEventListener('input',function(){window.NK_DRAFT?.save('mesures',identMesures,{base:baseInitiale,valeurs:Array.from(form.querySelectorAll('input')).map(function(x){return x.value;})},{tab:'bilan',special:'mesures'});});
     form.onsubmit = function (e) {
       e.preventDefault();
       if (submit.disabled) return;
@@ -1882,6 +1971,7 @@
         .then(function (j) {
           p = j.physique;
           b.physique = p;
+          baseInitiale=baseMesures();window.NK_DRAFT?.remove('mesures',identMesures);
           mesurerAvancement();
           status.textContent = 'Mensurations enregistrées ✓';
         }).catch(function (err) {
@@ -2026,7 +2116,8 @@
     if(onglet==='tracking')window.NK_GUIDER_TRACKING?.();
     if (onglet === 'aujourdhui') { charger(false); return; }
     rendre();
-    requestAnimationFrame(function () { window.NK_MESURE('navigation-interface', debutNavigation); });
+    if(onglet==='bilan'&&S.repriseBilan26&&S.bilan&&!S.bilan.valide){S.repriseBilan26=false;reprendreBilan($('#vue'));}
+    requestAnimationFrame(function () { memoriserPosition(); window.NK_MESURE('navigation-interface', debutNavigation); });
     if (onglet === 'bilan' && !allerAuxMesures && !ancre && !S.bilanEnCours && (!S.bilan || !aSynchroniserBilan())) signalerBilan(true);
     if (TOKEN && (onglet === 'seance' || onglet === 'logbook')) { charger(false); chargerHisto().then(majHisto).catch(majHisto); }
   }
@@ -2044,6 +2135,10 @@
   document.addEventListener('pointerdown',gesteReprise,{passive:true});
   document.addEventListener('keydown',gesteReprise);
   document.addEventListener('visibilitychange',function(){if(!document.hidden){var p=noterReprise();if(p&&S.tab==='aujourdhui'&&S.etat)rendreAujourdhui($('#vue'));}});
+  var memPosTimer;window.addEventListener('scroll',function(){clearTimeout(memPosTimer);memPosTimer=setTimeout(memoriserPosition,250);},{passive:true});
+  document.addEventListener('visibilitychange',function(){if(document.hidden)memoriserPosition();});
+  window.addEventListener('pagehide',memoriserPosition);
+  window.NK_POSITION26=memoriserPosition;
   window.NK_OUVRIR = ouvrirOnglet;
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {});
   setTimeout(function () { if (window.nkMsgInit) window.nkMsgInit(api); }, 0);
