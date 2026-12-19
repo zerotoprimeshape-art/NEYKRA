@@ -144,9 +144,9 @@
       if(!scope||!window.NK_COURSES)return;
       var fen = ouvre('<h1>Ma liste de courses</h1><div data-liste-pers></div>' +
         '<details class="nk-courses-catalogue"><summary>Catalogue et liens d’achat</summary>'+sectionAutoroute()+
-        '<div data-courses><div class="lib">Chargement…</div></div></details>');
+        '<details class="eq-autoroute" data-drive><summary>Drive Carrefour</summary><div data-courses><div class="lib">Chargement…</div></div></details></details>');
       window.NK_COURSES.ouvrir(fen,api,scope,actif);
-      var rayon = fen.el.querySelector('[data-courses]'), catalogue=fen.el.querySelector('.nk-courses-catalogue'), charge=false;
+      var rayon = fen.el.querySelector('[data-courses]'), catalogue=fen.el.querySelector('[data-drive]'), charge=false;
       catalogue.ontoggle=function(){if(!catalogue.open||charge||!fen.el.isConnected||(actif&&!actif()))return;charge=true;
         charger(api, CC+':'+scope, 'courses', function (d) {
           if (!fen.el.isConnected||(actif&&!actif())) return;

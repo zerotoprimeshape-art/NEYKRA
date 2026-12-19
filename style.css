@@ -343,8 +343,8 @@ html.nk-nuit-actif :popover-open{filter:url(#nk-nuit-filtre)!important}
 #vue[data-tab=tracking] .tk-l>.tk-n{flex:1 1 0!important;min-width:0!important}
 #vue .rm-activite-chiffres{display:flex;align-items:center;gap:12px;justify-content:space-between}
 #vue .rm-activite-chiffres .rm-paire{white-space:nowrap}
-#vue .rm-activite-barre{flex:1;max-width:110px;min-width:40px;display:grid;gap:2px;text-align:right;font-size:11px;color:var(--mut)}
-#vue .rm-activite-barre progress{width:100%;height:7px;accent-color:#e8a975}
+#vue .rm-activite-barre{flex:1;max-width:142px;min-width:78px;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:6px;text-align:right;font-size:11px;color:var(--mut)}
+#vue .rm-activite-barre progress{width:100%;height:11px;appearance:none;border:1px solid #79716b;border-radius:20px;overflow:hidden;background:#4b4746;accent-color:#e8a975}#vue .rm-activite-barre progress::-webkit-progress-bar{background:#4b4746}#vue .rm-activite-barre progress::-webkit-progress-value{background:#f1ad78;border-radius:20px}#vue .rm-activite-barre progress::-moz-progress-bar{background:#f1ad78;border-radius:20px}
 #vue .md-ligne{position:relative;display:grid!important;grid-template-columns:minmax(0,1fr) 64px;gap:6px!important;padding:8px 0!important;align-items:start}
 #vue .md-nom{min-width:0;line-height:1.33;font-size:13px!important;overflow-wrap:anywhere;display:grid;gap:3px}
 #vue .md-x{position:absolute;top:0;right:0;z-index:1;width:32px!important;height:32px!important;min-height:32px!important;font-size:17px!important}
@@ -507,3 +507,6 @@ button.nk-consignes-fermer{flex:none;width:44px;min-height:44px;padding:0;font-s
 .rp28-copie progress{width:100%;height:8px;accent-color:var(--acc2);border-radius:999px}.rp28-copie span{color:var(--mut);font-size:12px}
 #vue .md-mini span[hidden]{display:none}
 #vue .log28-choice{display:flex;align-items:center;text-align:left;gap:8px}.log28-choice .log28-state{font-size:12px;max-width:42%;text-align:right}
+
+/* Lot 29 : choix séance, titre sur une ligne et statut distinct. */
+#vue .log29-resume{margin:6px 0 9px;padding:8px 10px;border-left:3px solid #0770f9;font-size:12px;line-height:1.25;display:flex;flex-wrap:wrap;gap:3px 8px;align-items:center}#vue .log29-resume span{color:var(--mut);font-weight:500}#vue .seances:has(.log28-choice){gap:7px}#vue .seances .log28-choice{--etat:#0770f9;--etat-texte:#a5ceff;display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto;gap:3px 7px;padding:9px 10px;min-height:56px;border:1.5px solid var(--etat);background:color-mix(in srgb,var(--etat) 6%,var(--card));border-radius:11px;width:100%;min-width:0}#vue .log28-choice[data-state=faite]{--etat:#4ade80;--etat-texte:#86efac}#vue .log28-choice[data-state=encours],#vue .log28-choice[data-state=partielle]{--etat:#f4ad48;--etat-texte:#fbd08a}#vue .log28-choice .log29-titre{grid-column:1/-1;display:flex;align-items:center;gap:5px;min-width:0;white-space:nowrap;font-size:clamp(11px,3.3vw,14px);line-height:1.25}#vue .log29-titre>span{flex:none}#vue .log29-titre b{overflow:hidden;text-overflow:ellipsis;min-width:0;white-space:nowrap}#vue .log28-choice small{min-width:0;margin:0;font-size:11px;line-height:1.25;overflow-wrap:anywhere}#vue .log28-choice .log28-state{max-width:none;min-width:0;align-self:start;font-size:11px;color:var(--etat-texte);white-space:normal;text-align:right;max-width:118px;line-height:1.25}
