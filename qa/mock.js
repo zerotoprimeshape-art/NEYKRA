@@ -30,6 +30,21 @@ const iso=d=>[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.ge
 const jours=names.map((nom,i)=>{let d=new Date(start);d.setDate(start.getDate()+i);return {nom,date:iso(d)}}), j=date.getDay();
 function data(nom){return {pseudo:nom,training:{semaine:8,seances:[{i:0,titre:'Séance test '+nom,nbExo:2}],donnees:{0:{semaine:8,titre:'Séance test '+nom,exos:[{e:0,nom:'Élévations latérales unilatérales — poulie haute (exercice test)',notes:'Hauteur de poulie : [ ] Position de départ : [ ]',muscle:'Deltoïde',progression:{pct:5,step:2.5,family:'TEST-POUSSÉE',threshold:80},series:[{n:1,reps:null,kg:null,cible:'10-15',repos:'150s',rir:'2'},{n:2,reps:null,kg:null,cible:'10-15',repos:'150s',rir:'2'}]},{e:1,nom:'Tirage horizontal [SM]',notes:'Position du siège (1–9) : [ ] Boudin cuisses (1–4) : [ ]',muscle:'Dos',progression:{pct:2.5,step:5,family:'TEST-TIRAGE',threshold:80},series:[{n:1,reps:null,kg:null,cible:'10-15',repos:'120s',rir:'2'}]}]}}},tracking:{sem:8,jours,validations:names.map(()=>false),champs:[{c:'I',t:'Poids',g:'MESURES',y:'num',obligatoire:true},{c:'P',t:'Pas',g:'ACTIVITÉ',y:'num',obligatoire:true},{c:'AK',t:'Coucher',g:'SOMMEIL',y:'time',obligatoire:true},{c:'AL',t:'Lever',g:'SOMMEIL',y:'time',obligatoire:true},{c:'M',t:'Plan',g:'REPAS',y:'bool'},{c:'N',t:'libre',g:'REPAS',y:'bool'}],v:names.map(()=>['','','','',false,false]),a:names.map(()=>['','','','',false,false]),kc:names.map(()=>[0,0]),cibles:{}},repas:{semaine:8,validations:names.map(()=>false),jours:jours.map(d=>({...d,sections:[{m:0,label:'Compléments',items:[],libre:-1},{m:1,label:'Petit-déjeuner',items:[],libre:0},{m:2,label:'Déjeuner',items:[],libre:0},{m:3,label:'Collation 1',items:[],libre:0},{m:4,label:'Dîner',items:[],libre:0},{m:5,label:'Collation 3',items:[],libre:0}],totaux:{},objectifs:{}}))},bilan:{semaine:8,valide:false,revision:1,questions:['Comment s’est passée ta semaine ?','Note de la semaine','Remarques','Nombre de séances'],reponses:['','','',''],notes:['⭐','⭐⭐','⭐⭐⭐','⭐⭐⭐⭐','⭐⭐⭐⭐⭐'],physique:{revision:1,champs:[{titre:'Tour de taille',valeur:''},{titre:'Mollet',valeur:''}],photos:'DISPONIBLES'}},photos:[]}}
 const accounts={[tokenA]:data('Alpha'),[tokenB]:data('Bravo')};
+// Lot 18 : états datés fictifs et comptes distincts, sans données personnelles.
+if(location.search.includes('lot=18')&&role!=='coach'){
+ const a=accounts[tokenA],b=accounts[tokenB];
+ for(const d of [a,b]){
+   d.tracking.champs.push({c:'TEST_REPOS',t:'Entraînement',g:'ACTIVITÉ',y:'list',obligatoire:false});
+   d.tracking.v.forEach(r=>r.push(''));d.tracking.a.forEach(r=>r.push(''));
+ }
+ a.tracking.v[0][0]=80;a.tracking.validations[0]=true;a.repas.validations[0]=true;
+ a.repas.jours[0].sections[1].items=[{n:0,a:'Riz cuit (test)',q:150}];
+ a.tracking.v[1][1]=7500;a.repas.jours[1].sections[1].items=[{n:0,a:'Pomme (test)',q:100}];
+ a.tracking.v[2][6]='Repos';
+ b.tracking.v[0][0]=95; // Bravo : partiel, jamais la validation Alpha.
+ b.tracking.v[1][6]='Repos';
+ b.tracking.validations[3]=true;b.repas.validations[3]=true;
+}
 // Lot 17 : motifs géométriques fictifs, mêmes ID de test entre comptes pour vérifier l'isolation.
 if(location.search.includes('lot=17')){
  for(const [k,d] of Object.entries(accounts)){
@@ -273,4 +288,5 @@ document.addEventListener('DOMContentLoaded',()=>{
  const status=document.createElement('p');status.style.margin='4px';status.textContent='Isolation des rôles : '+(handle({a:'coach_liste',k:tokenA}).err==='ACCES'&&handle({a:'tout',k:tokenCoach}).err==='ACCES'&&handle({a:'tout',k:tokenA}).donnees[0].titre!==handle({a:'tout',k:tokenB}).donnees[0].titre?'OK':'ÉCHEC');bar.appendChild(status);
 });
 })();
+
 
