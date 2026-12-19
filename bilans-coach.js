@@ -2,7 +2,7 @@
   'use strict';
   const groupes = [['a-faire','À faire'],['en-cours','En cours'],['termine','Terminés']];
 
-  function lier(zone,clients,api,esc,ouverture) {
+  function lier(zone,clients,api,esc,ouverture,confirme) {
     if (!clients) { zone.textContent='Chargement des clients…'; return; }
     if (!clients.length) { zone.textContent='Aucun client.'; return; }
     const clientsTries = clients.slice().sort((a,b)=>a.nom.localeCompare(b.nom,'fr'));
@@ -65,9 +65,11 @@
           try {
             const result=await api({a:'coach_bilans',op:'enregistrer',ref:b.client.ref,
               semaine:b.semaine,version:b.version,revision:b.revision,statut:draft.statut,note:draft.note});
+            if (result.bilan?.semaine!==b.semaine || result.bilan.statut!==draft.statut) throw Error();
             const data=resultats.get(b.client.ref);
             data.bilans=data.bilans.map(x=>x.semaine===b.semaine?result.bilan:x);
             brouillons.set(id,{ouvert:true,message:'Enregistré.'});
+            confirme?.(b.client,result.bilan);
             afficher();
           } catch(e) {
             status.textContent=e?.err==='CONFLIT'?'Ce bilan a changé. Actualise avant de réessayer.':'Enregistrement impossible. Ta saisie est toujours affichée.';

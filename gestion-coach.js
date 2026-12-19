@@ -15,7 +15,7 @@
     presentiel: { nom: 'Retour sur les séances en présentiel', questions: ['Qu’est-ce que les séances t’ont aidé à comprendre ou à faire différemment ?', 'Quel exercice ou conseil t’a le plus marqué ?', 'Qu’aimerais-tu travailler la prochaine fois ?'] },
     fin: { nom: 'Bilan de fin de coaching', questions: ['Quel était ton point de départ ?', 'Quels résultats ou habitudes retiens-tu ?', 'Qu’est-ce que tu améliorerais dans l’accompagnement ?'] }
   };
-  var etat, erreur = '', apiServeur, revision, enCours, charge, liensGoogle = {}, editeursGoogle = {};
+  var etat, erreur = '', erreurConnexion = false, lectureServeur = false, apiServeur, revision, enCours, charge, liensGoogle = {}, editeursGoogle = {};
 
   function lire() {
     try {
@@ -32,23 +32,24 @@
 
   function connecter(api, dessiner, reessayer) {
     apiServeur = api;
-    if (reessayer && revision === undefined && erreur) charge = false;
-    if (charge) return;
-    charge = true;
+    if (lectureServeur || enCours || (charge && !reessayer)) return;
+    const importerLocal = revision === undefined;
+    charge = true; lectureServeur = true;
     Promise.all([
       api({ a: 'coach_gestion_lire' }),
       api({ a: 'coach_formulaires' }).catch(function () { return {}; })
     ]).then(async function (r) {
+      if (r[0].revision === undefined) throw Error();
       revision = r[0].revision;
-      erreur = '';
+      erreur = ''; erreurConnexion = false;
       var local = etat, distant = r[0].etat;
       if (distant) etat = distant;
-      else if (!vide(local)) await sauvegarder(local);
+      else if (importerLocal && !vide(local)) await sauvegarder(local);
       Object.keys(r[1].formulaires || {}).forEach(function (k) {
         liensGoogle[k] = r[1].formulaires[k].url;
         editeursGoogle[k] = r[1].formulaires[k].edition;
       });
-      if (distant) {
+      if (distant && importerLocal) {
         var ids = new Set(distant.dossiers.map(function (d) { return d.id; }));
         var aImporter = local.dossiers.filter(function (d) { return !ids.has(d.id); });
         var fusion = Object.assign({}, distant, {
@@ -60,8 +61,8 @@
       }
     }).catch(function () {
       erreur = 'Synchronisation indisponible. Recharge la page pour réessayer.';
-      revision = undefined;
-    }).finally(dessiner);
+      erreurConnexion = true;
+    }).finally(function () { lectureServeur = false; dessiner(); });
   }
 
   async function sauvegarder(suivant) {
@@ -72,7 +73,7 @@
   }
 
   async function enregistrer(changer) {
-    if (revision === undefined || enCours) {
+    if (revision === undefined || erreurConnexion || lectureServeur || enCours) {
       erreur = enCours ? 'Enregistrement en cours.' : 'Connexion au suivi indisponible.';
       return false;
     }
@@ -282,7 +283,7 @@
       }).join('') + '<button class="p">Enregistrer les liens</button></form></details>';
   }
 
-  function lier(vue, clients, dessiner, esc) {
+  function lier(vue, clients, dessiner, esc, confirme) {
     lierEntrainement(vue, esc);
     var nouveau = vue.querySelector('[data-g-form="dossier"]');
     if (nouveau) {
@@ -315,14 +316,24 @@
             var input = box.querySelector('textarea'); input.focus(); input.select();
             if (navigator.clipboard) navigator.clipboard.writeText(msg).then(function () { box.querySelector('[role="status"]').textContent = 'Message copié.'; }).catch(function () {});
           };
-          box.querySelector('[data-g-envoye]').onclick = async function () { await enregistrer(function (s) { s.envois[cle] = dateLocale(); }); dessiner(); };
+          box.querySelector('[data-g-envoye]').onclick = async function () {
+            this.disabled = true;
+            if (await enregistrer(function (s) { s.envois[cle] = dateLocale(); })) {
+              confirme?.('messages',cle);
+              dessiner();
+            } else {
+              this.disabled = false;
+              box.querySelector('[role=status]').textContent = erreur;
+            }
+          };
           return;
         }
         if (a === 'liens' && Object.keys(formulaires).some(function (k) { return val(k) && !/^https:\/\//i.test(val(k)); })) {
           vue.querySelector('[data-g-erreur]').textContent = 'Utilise les liens HTTPS des formulaires à remplir.'; return;
         }
         if (a === 'dossier' && !val('prenom')) { f.elements.prenom.reportValidity(); return; }
-        await enregistrer(function (s) {
+        var paiementExistant = a==='paiement' && !!etat.dossiers.find(d=>d.id===id)?.paye[date];
+        var ok = await enregistrer(function (s) {
           if (a === 'liens') { Object.keys(formulaires).forEach(function (k) { s.liens[k] = val(k); }); return; }
           if (a === 'dossier') {
             s.dossiers.push({ id: crypto.randomUUID(), ref: val('ref'), prenom: val('prenom'), nom: val('nom'), offre: val('offre'), debut: val('debut'), duree: Number(val('duree')), mode: val('mode'), montant: Math.round(Number(val('montant')) * 100), renouvelable: val('mode') === 'mensuel' && data.has('renouvelable'), seances: [], paye: {} });
@@ -341,6 +352,7 @@
             d.seances = d.seances.filter(function (item) { return item.id !== f.dataset.seance; });
           }
         });
+        if (ok && a==='paiement' && !paiementExistant) confirme?.('paiements',JSON.stringify([id,date]));
         dessiner();
         var suivi = vue.querySelector('[data-id="' + id + '"]');
         if (suivi) suivi.closest('details.card').open = true;
@@ -424,11 +436,11 @@
     if(revision===undefined)return null;
     var jour=dateLocale(), fin=new Date(jour+'T12:00:00');fin.setDate(fin.getDate()+6);
     var limite=fin.getFullYear()+'-'+String(fin.getMonth()+1).padStart(2,'0')+'-'+String(fin.getDate()).padStart(2,'0');
-    var actions=etat.dossiers.flatMap(function(d){return echeances(d,limite).filter(function(date){return date<=limite&&!d.paye[date];}).map(function(date){return {nom:nom(d),date:date,montant:d.montant/100,action:'Règlement attendu',statut:date<jour?'En retard':'À encaisser'};});});
-    const rappelsActions = rappels(jour).map(r=>({nom:nom(r.d),date:r.date,id:r.cle,
+    var actions=etat.dossiers.flatMap(function(d){return echeances(d,limite).filter(function(date){return date<=limite&&!d.paye[date];}).map(function(date){return {nom:nom(d),ref:d.ref,dossier:d.id,id:JSON.stringify([d.id,date]),echeance:date,montant:d.montant/100,action:'Règlement attendu',statut:date<jour?'En retard':'À encaisser'};});});
+    const rappelsActions = rappels(jour).map(r=>({nom:nom(r.d),ref:r.d.ref,echeance:r.date,id:r.cle,
       action:formulaires[r.type]?.nom || 'Relance formulaire',statut:'À envoyer'}));
     return {paiements:actions.length,rappels:rappelsActions.length,paiementsActions:actions,rappelsActions};
-  }, presentiel:presentielV2, clientsPresentiel:clientsPresentiel, erreurSuivi:function(){return erreur;}, modifierPresentiel:modifierPresentiel, encaisseHistorique:encaisseHistorique, connecter: connecter, entrainement: entrainement, paiements: paiements, messages: messages, questionnaire: questionnaire, lier: lier, nbRappels: function () { return rappels(dateLocale()).length; } };
+  }, presentiel:presentielV2, clientsPresentiel:clientsPresentiel, erreurSuivi:function(){return erreur;}, erreurConnexion:function(){return erreurConnexion;}, modifierPresentiel:modifierPresentiel, encaisseHistorique:encaisseHistorique, connecter: connecter, entrainement: entrainement, paiements: paiements, messages: messages, questionnaire: questionnaire, lier: lier, nbRappels: function () { return rappels(dateLocale()).length; } };
 }());
 
 
