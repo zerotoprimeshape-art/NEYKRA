@@ -447,7 +447,7 @@
     }, esc, {
       verifie: S.accueilVerifie,
       scopeRetour: bilanLocal.cle,
-      suivi: function () { var bs = etatSeances(); return { semaine: S.etat.semaine, seance: seanceAReprendre(), restantes: bs.total ? bs.restantes : null, total: bs.total, pause: enPause() }; },
+      suivi: function () { var bs = etatSeances(); return { semaine: S.etat.semaine, seance: seanceAReprendre(), restantes: bs.total ? bs.restantes : null, total: bs.total, pause: enPause(), confirme: S.accueilVerifie && !S.pending.length }; },
       actualiser: function () { S.derniereMaj = 0; charger(false); },
       bilanValide: function () { return S.bilan?.valide ? S.bilan : null; },
       story: function (b) { return ouvrirStoryBilan(b, false); },
