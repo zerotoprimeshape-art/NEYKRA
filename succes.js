@@ -11,7 +11,7 @@
 
   function tok() { try { return JSON.parse(localStorage.getItem('nk_token')) || ''; } catch (e) { return ''; } }
   function appel(a, extra) {
-    if (!window.NEKRA_API || !tok()) return Promise.reject({ err: 'CONFIG' });
+    if (!window.NEKRA_API || !tok() || !window.NK_ACCESS_READY?.()) return Promise.reject({ err: 'CONFIG' });
     return fetch(window.NEKRA_API, { method: 'POST', body: JSON.stringify(Object.assign({ a: a, k: tok() }, extra || {})), headers: { 'Content-Type': 'text/plain;charset=utf-8' }, redirect: 'follow' })
       .then(function (r) { return r.json(); }).then(function (j) { if (!j.ok) throw j; return j; });
   }
@@ -117,11 +117,11 @@
       dernier = 0;
       ouverturesDuCompte();
     }
-    if (!compte) return Promise.resolve(null);
+    if (!compte || !window.NK_ACCESS_READY?.()) return Promise.resolve(null);
     if (enCours) return enCours;
     if (!force && D && Date.now() - dernier < 20000) return Promise.resolve(D);
     var requete = appel('succes').then(function (j) {
-      if (tok() !== compte || enCours !== requete) return null;
+      if (tok() !== compte || enCours !== requete || !window.NK_ACCESS_READY?.()) return null;
       D = j;
       dernier = Date.now();
       if (j.besoinPseudo) {
@@ -376,7 +376,7 @@
     catch (e) { return reportPseudo; }
   }
   function pseudoEcran() {
-    if (pseudoOuvert) return; pseudoOuvert = true;
+    if (pseudoOuvert || !window.NK_ACCESS_READY?.()) return; pseudoOuvert = true;
     var ov = document.createElement('div'); ov.className = 'sc-ov';
     ov.innerHTML = '<h2 style="margin-top:50px">Choisis ton pseudo</h2><p>C’est le nom qui t’accompagne dans NEYKRA et dans la communauté, si tu décides de partager. Pas de nom ni de prénom : 3 à 16 caractères, lettres et chiffres.</p><p style="color:#F2C14E"><b>Attention :</b> une fois validé, tu ne pourras plus le modifier toi-même. Choisis-le bien.</p><input class="sc-in" id="sc-ps" maxlength="16" autocapitalize="off" autocomplete="off" spellcheck="false" placeholder="Ton pseudo"><div class="sc-err" id="sc-er"></div><button class="sc-btn" id="sc-ok">Valider mon pseudo</button><button type="button" class="sc-btn sec" id="sc-plus-tard">Plus tard · Accéder à mon espace</button>';
     document.body.appendChild(ov);
@@ -461,6 +461,7 @@
   }
 
   function ouvrirEcran() {
+    if(!window.NK_ACCESS_READY?.())return;
     if (D && D.besoinPseudo) { pseudoEcran(); return; }
     if (ecran) return;
     ecran = document.createElement('div'); ecran.className = 'sc-ov'; document.body.appendChild(ecran); dessinerEcran(); charger(true).then(function () { if (ecran) dessinerEcran(); });
@@ -523,6 +524,7 @@
   }
 
   setTimeout(function () { if (tok()) charger(false); }, 1500);
-  window.NK_SUCCES = { pret: function () { return !!D; }, profilScore:profilScore, tuile: tuile, charger: charger, ouvrir: ouvrirEcran, boite: ouvrirBoite, rangup: passageRang, badge: badgeA, chev: chev, gradeDe: gradeDe, tier: rangDe, savoirLu: function () { if (D && !D.besoinPseudo) appel('savoir_lu').catch(function () {}); } };
+  window.NK_SUCCES = { verrouiller:function(){D=null;dernier=0;enCours=null;pseudoOuvert=false;fermerEcran();document.querySelectorAll('.sc-ov').forEach(function(x){x.remove();});}, pret: function () { return !!D; }, profilScore:profilScore, tuile: tuile, charger: charger, ouvrir: ouvrirEcran, boite: ouvrirBoite, rangup: passageRang, badge: badgeA, chev: chev, gradeDe: gradeDe, tier: rangDe, savoirLu: function () { if (D && !D.besoinPseudo) appel('savoir_lu').catch(function () {}); } };
 })();
+
 

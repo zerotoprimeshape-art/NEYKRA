@@ -256,6 +256,7 @@ function nkBm(on) { return '<svg viewBox="0 0 24 24" width="20" height="20" fill
       }
     }
 
+    function sauverBrouillonRepas(){if(repas?.brouillon&&!valide)repas.brouillon({query:input.value,choisi:choisi?{nom:choisi.nom,terme:choisi.terme}:null,q:quantite.value,note:note.value});}
     function choisir(nom, terme, depuisListe) {
       if (repas) {
         if (!formulaire.hidden) basculerFormulaire(false);
@@ -276,9 +277,9 @@ function nkBm(on) { return '<svg viewBox="0 0 24 24" width="20" height="20" fill
             infoPortion.textContent = 'Portion habituelle : ' + Number(choix.value).toLocaleString('fr-FR') + unite + ' · Modifiable avant enregistrement';
             infoPortion.hidden = false;
           }
-          if (depuisListe && choix.auto) enregistrerRepas(false, true);
+          sauverBrouillonRepas();if (depuisListe && choix.auto) enregistrerRepas(false, true);
           else quantite.focus();
-        } else if (depuisListe) enregistrerRepas(false, true);
+        } else if (depuisListe) {sauverBrouillonRepas();enregistrerRepas(false, true);}
         else quantite.focus();
         return;
       }
@@ -418,7 +419,11 @@ function nkBm(on) { return '<svg viewBox="0 0 24 24" width="20" height="20" fill
     if (repas) {
       dialogue.querySelector('[data-enregistrer]').onclick = function () { enregistrerRepas(false); };
       dialogue.querySelector('[data-autre]').onclick = function () { enregistrerRepas(true); };
-      quantite.oninput = function(){portionSuggeree=false;infoPortion.hidden=true;infoPortion.textContent='';};
+      quantite.oninput = function(){portionSuggeree=false;infoPortion.hidden=true;infoPortion.textContent='';sauverBrouillonRepas();};
+
+      note.addEventListener('input',sauverBrouillonRepas);
+      if(repas.initial){var d=repas.initial;input.value=d.query||'';quantite.value=d.q||'';note.value=d.note||'';if(d.choisi?.nom)choisi={nom:d.choisi.nom,terme:d.choisi.terme||''};}
+
       quantite.onkeydown = function (ev) { if (ev.key === 'Enter') { ev.preventDefault(); enregistrerRepas(false); } };
     }
     dialogue.querySelectorAll('[data-fermer]').forEach(function (b) {
@@ -448,7 +453,7 @@ function nkBm(on) { return '<svg viewBox="0 0 24 24" width="20" height="20" fill
       retirerSuggestion();
       choisi = null;
       if (!repas) mode = input.value.trim() ? 'tous' : (config.accueil || 'tous');
-      actualiser();
+      actualiser();sauverBrouillonRepas();
     };
     filtres.forEach(function (b) {
       b.onclick = function () {

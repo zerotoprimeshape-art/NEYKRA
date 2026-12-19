@@ -298,6 +298,8 @@
     });
   }
 
+  function idBrouillonTracking(j,ch){return JSON.stringify([j,ch.c,ch.t,ch.y]);}
+  window.NK_TRACKING_JOUR=function(){return T.j;};
   function liaison(v, esc, api) {
     var prochain=v.querySelector('[data-tk-next]');
     function actualiserParcours(guider, depuis){
@@ -358,8 +360,10 @@
         if (actif()) dessiner(null, esc, api);
       }
     };});
-    v.querySelectorAll('[data-j]').forEach(function (b) { b.onclick = function () { T.j = +b.dataset.j; dessiner(v, esc, api); scrollTo(0, 0); }; });
+    v.querySelectorAll('[data-j]').forEach(function (b) { b.onclick = function () { T.j = +b.dataset.j; dessiner(v, esc, api); scrollTo(0, 0);window.NK_POSITION26?.(); }; });
     v.querySelectorAll('[data-c]').forEach(function (el) {
+      var ch=T.data.champs.find(function(c){return c.c===el.dataset.c;});
+      if(ch&&el.tagName==='INPUT'&&el.type!=='checkbox'&&!T.data.validations?.[T.j])window.NK_DRAFT?.field(el,'tracking',idBrouillonTracking(T.j,ch),{tab:'tracking',j:T.j,c:ch.c});
       el.onchange = async function () {
         var val = el.type === 'checkbox' ? el.checked : el.value;
         if (el.dataset.ress) el.style.cssText = teinte(el.dataset.ress, el.value);
@@ -449,7 +453,7 @@
     d.v[j][i] = (ch.y === 'num' && val !== '' && !isNaN(parseFloat(val))) ? parseFloat(val) : (ch.y === 'list' && ch.n && val !== '' ? parseFloat(val) : valeurBrute);
     var p = { j: j, c: c, sem: d.sem, val: val, brute: d.v[j][i], pasAvant:pasAvant, bases:bases, type:ch.y, bloque:!!precedent?.bloque, echec:!!precedent?.bloque };
     T.version++; T.pend[cle] = p; T.confirmation = '';
-    if(!garderSaisies()){p.echec=true;etatTracking();return;} sauve(); etatTracking();
+    if(!garderSaisies()){p.echec=true;etatTracking();return;} window.NK_DRAFT?.remove('tracking',idBrouillonTracking(j,ch));sauve(); etatTracking();
     if (!eauAv && eauOk(j)) setTimeout(function () { feteNk('eau'); }, 1100);
     return envoyerSaisie(p, esc, api);
   }
@@ -570,6 +574,8 @@
     else if (T.data && T.data.jours) T.j = aujourdhui(T.data.jours); else T.j = null;
     charger(esc, api, false, lireSuivi);
     dessiner(v, esc, api);
+    if(entree?.reprise?.where?.c){var c=entree.reprise.where.c;requestAnimationFrame(function(){if(actif())document.getElementById('tk-'+c)?.scrollIntoView({block:'center'});});}
+    else if(entree?.y)requestAnimationFrame(function(){if(actif())scrollTo(0,entree.y);});
   };
 })();
 

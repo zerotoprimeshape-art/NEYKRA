@@ -231,10 +231,27 @@
     return h + '</div></div>';
   }
 
+  function idBrouillonRepas(e){return JSON.stringify([e.j,e.m,e.n,!!e.existe]);}
+  function garderBrouillonRepas(e,etat){
+    if(!e||!R.data)return;
+    if(!e.draftBase)e.draftBase=window.NK_REPAS_SAFE.section(R.data,e.j,e.m);
+    window.NK_DRAFT?.save('repas',idBrouillonRepas(e),{edit:{j:e.j,m:e.m,n:e.n,label:e.label,existe:e.existe,dialogue:!!e.dialogue,aliment:e.aliment,q:e.q,note:e.note,recherche:e.recherche||''},base:e.draftBase,etat:etat||null},{tab:'repas',j:e.j,m:e.m});
+  }
+  function retirerBrouillonRepas(e){if(e)window.NK_DRAFT?.remove('repas',idBrouillonRepas(e));}
+  function reprendreBrouillonRepas(v,esc,api){
+    var d=R.reprise;if(!d||!R.data||!actif())return;R.reprise=null;
+    var e=d.data?.edit,base=d.data?.base;
+    if(!e||!base||R.data.validations?.[e.j]||!window.NK_REPAS_SAFE.equal(window.NK_REPAS_SAFE.section(R.data,e.j,e.m),base)||R.occupe){
+      toast('Le repas a changé ou un envoi est en attente. Brouillon conservé, non appliqué.');return;
+    }
+    R.jour=e.j;R.edit=Object.assign({},e,{draftBase:base,repris:d.data.etat});dessiner(v,esc,api);
+    if(e.dialogue)ouvrirSaisieRepas(v,esc,api);
+  }
+  window.NK_REPAS_JOUR=function(){return R.jour;};
   function dessiner(v, esc, api) {
     var d = R.data;
     if (!d || !d.jours || !d.jours.length) { v.innerHTML = '<h1>Mes repas</h1><button class="s" id="rp-cour" style="width:100%;min-height:44px">🛒 Ma liste de courses</button><div class="vide">' + (R.charge ? 'Chargement…' : 'Repas indisponibles hors ligne.') + '</div>'; v.querySelector('#rp-cour').onclick=function(){var compte=R.scope;window.NK_EQ?.courses(api,compte,function(){return R.scope===compte;});}; return; }
-    if (R.jour == null || R.jour >= d.jours.length) { R.jour = parseInt(localStorage.getItem(CLE_J), 10); if (isNaN(R.jour) || R.jour >= d.jours.length) R.jour = aujourdhui(d.jours); }
+    if (R.jour == null || R.jour >= d.jours.length) { R.jour = parseInt(localStorage.getItem(CLE_J+':'+R.scope+':'+R.semaine), 10); if (isNaN(R.jour) || R.jour >= d.jours.length) R.jour = aujourdhui(d.jours); }
     var pause = !d.semaine;
     var h = '<div class="rp-tete"><h1>Mes repas</h1><button class="s" id="rp-maj" style="min-height:40px;padding:0 14px" aria-label="Actualiser">↻</button></div>';
     if(undoVisible()){
@@ -268,7 +285,7 @@
     lier(v, esc, api);
   }
 
-  function relire(v, esc, api) { if (actif()) dessiner(document.querySelector('#vue'), esc, api); }
+  function relire(v, esc, api) { if (actif()){var vue=document.querySelector('#vue');dessiner(vue,esc,api);if(R.reprise&&R.data)reprendreBrouillonRepas(vue,esc,api);} }
 
   function lier(v, esc, api) {
     var undo=v.querySelector('#rp-undo'),dismiss=v.querySelector('#rp-undo-dismiss');
@@ -315,7 +332,7 @@
       var carte=v.querySelector('[data-rp-card="'+reprendre.dataset.rpSection+'"]');
       if(carte) carte.scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
     };
-    v.querySelectorAll('[data-j]').forEach(function (b) { b.onclick = function () { R.jour = +b.dataset.j; R.moyenne = false; try { localStorage.setItem(CLE_J, R.jour); } catch (e) {} dessiner(v, esc, api); scrollTo(0, 0); }; });
+    v.querySelectorAll('[data-j]').forEach(function (b) { b.onclick = function () { R.jour = +b.dataset.j; R.moyenne = false; try { localStorage.setItem(CLE_J+':'+R.scope+':'+R.semaine, R.jour); } catch (e) {} dessiner(v, esc, api); scrollTo(0, 0);window.NK_POSITION26?.(); }; });
     v.querySelectorAll('button[data-m]').forEach(function (b) {
       b.onclick = function () {
         var j = R.data.jours[R.jour], s = j.sections[+b.dataset.m], n = +b.dataset.n, it = null;
@@ -334,7 +351,8 @@
           .catch(function (e) { toast(e && e.err === 'PAUSE' ? 'Semaine clôturée : choix impossible.' : e && e.err === 'ARCHIVE' ? 'Semaine déjà clôturée.' : 'Enregistrement impossible. Vérifie ta connexion.'); charger(esc, api, true); });
       };
     });
-    var btnRc = v.querySelector('#rp-rec'); if (btnRc) btnRc.onclick = function () { if (window.NK_RCP) { var compte=R.scope; window.NK_RCP.ouvrir({ scope:compte, actif:function(){return R.scope===compte;}, api: api, toast: toast, maj: function () { relire(v, esc, api); chargerRecettes(api, esc); } }); } };
+    var btnRc = v.querySelector('#rp-rec'); if (btnRc) btnRc.onclick = function () { if (window.NK_RCP) { var compte=R.scope; window.NK_RCP.ouvrir({ scope:compte, reprise:!!R.repriseRecette, actif:function(){return R.scope===compte;}, api: api, toast: toast, maj: function () { relire(v, esc, api); chargerRecettes(api, esc); } }); } };
+    if(R.repriseRecette&&btnRc){btnRc.click();R.repriseRecette=false;}
     var btnCo = v.querySelector('#rp-cour'); if (btnCo) btnCo.onclick = function () { if (window.NK_EQ) { var compte=R.scope; window.NK_EQ.courses(api,compte,function(){return R.scope===compte;}); } };
     var bph = v.querySelector('#rp-ph'), fph = v.querySelector('#rp-phf');
     if (bph && fph) { bph.onclick = function () { fph.value = ''; fph.click(); }; fph.onchange = function () { var f = fph.files && fph.files[0]; if (f) phOuvre(f, esc, api); }; }
@@ -354,9 +372,11 @@
       };
     });
     if (!R.edit || R.edit.dialogue) return;
+    if(!R.edit.draftBase)R.edit.draftBase=window.NK_REPAS_SAFE.section(R.data,R.edit.j,R.edit.m);
+    ['#rp-qte','#rp-note'].forEach(function(sel){v.querySelector(sel)?.addEventListener('input',function(){if(!R.edit)return;R.edit.q=v.querySelector('#rp-qte').value;R.edit.note=v.querySelector('#rp-note').value;garderBrouillonRepas(R.edit);});});
     v.querySelector('#rp-q').onclick = function () { ouvrirAliments(v, esc, api, 'recents'); };
-    v.querySelector('#rp-annuler').onclick = function () { R.edit = null; dessiner(v, esc, api); };
-    v.querySelector('[data-fond]').onclick = function (ev) { if (ev.target === ev.currentTarget) { R.edit = null; dessiner(v, esc, api); } };
+    v.querySelector('#rp-annuler').onclick = function () { retirerBrouillonRepas(R.edit);R.edit = null; dessiner(v, esc, api); };
+    v.querySelector('[data-fond]').onclick = function (ev) { if (ev.target === ev.currentTarget) { retirerBrouillonRepas(R.edit);R.edit = null; dessiner(v, esc, api); } };
     v.querySelector('#rp-ok').onclick = function () {
       var qte = num(v.querySelector('#rp-qte').value), note = v.querySelector('#rp-note').value;
       if (!R.edit.aliment) { toast('Choisis un aliment dans la liste.'); return; }
@@ -397,10 +417,12 @@
     if (!edit || !window.NK_ALIMENTS) return;
     window.NK_ALIMENTS.ouvrir({ api: api, historiqueApresSaisie: true, saisieRepas: {
       proposer: function(nom){return R.scope===scope&&R.edit===edit?portionsCompte(scope)?.proposer(nom):null;},
+      initial:edit.repris,
+      brouillon:function(etat){if(R.scope===scope&&R.edit===edit)garderBrouillonRepas(edit,etat);},
       label: edit.label.replace(/^Ptit déj(?= —)/i, 'Petit-déj'),
       annuler: function () {
         if (R.scope!==scope || R.edit !== edit) return;
-        R.edit = null;
+        retirerBrouillonRepas(R.edit);R.edit = null;
         relire(v, esc, api);
       },
       enregistrer: function (nom, quantite, note, suite, terme) {
@@ -425,7 +447,7 @@
       edit.aliment = nom;
       edit.recherche = terme;
       edit.q = v.querySelector('#rp-qte').value;
-      edit.note = v.querySelector('#rp-note').value;
+      edit.note = v.querySelector('#rp-note').value;garderBrouillonRepas(edit);
       dessiner(v, esc, api);
       v.querySelector('#rp-qte').focus();
     } });
@@ -556,7 +578,7 @@
       var draft = Object.assign({}, e, { aliment: aliment, q: String(qte), note: note });
       R.file.push({ edit: draft, sem: sem, etat: 'attente' });
       if(!garderFile()){R.file.pop();return;}
-      R.occupe = true;
+      retirerBrouillonRepas(e);R.occupe = true;
       R.edit = suite ? { j: e.j, m: e.m, n: e.n, label: e.label, dialogue: true, existe: false, aliment: '', q: '', note: '' } : null;
       relire(v, esc, api);
       window.NK_MESURE?.('repas-aliment-interface', debut);
@@ -566,13 +588,13 @@
     }
 
     if (R.occupe) return;
-    var safe=window.NK_REPAS_SAFE,avant=safe.section(R.data,e.j,e.m);
+    var safe=window.NK_REPAS_SAFE,avant=e.draftBase||safe.section(R.data,e.j,e.m);
     if(!avant){toast('Repas à actualiser avant modification.');return;}
     var draft=Object.assign({},e,{aliment:aliment,q:aliment?String(qte):'',note:note});
     var obs=!aliment?portionsCompte(scope)?.observation(window.NK_PORTIONS.identite(sem,R.data.jours[e.j],e.m,e.n,e.j)):null;
     R.file.push({edit:draft,sem:sem,etat:'attente',modification:true,n:e.n,avant:avant,observation:obs||null});
     if(!garderFile()){R.file.pop();return;}
-    R.occupe=true;R.edit=null;viderFile(v,esc,api);relire(v,esc,api);
+    retirerBrouillonRepas(e);R.occupe=true;R.edit=null;viderFile(v,esc,api);relire(v,esc,api);
   }
 
   function appliquer(v, esc, api, action, m, nom) {
@@ -788,7 +810,7 @@
         R.edit=null;R.recettes=[];try{R.recettes=JSON.parse(localStorage.getItem('nk_recettes:'+scope)||'[]');}catch(_){}
         try { R.data = JSON.parse(localStorage.getItem(CLE + ':' + scope) || 'null'); } catch (e) { R.data = null; }
       }
-      R.mutation=null; R.reperes=null; R.version++; R.scope = scope; R.semaine = semaine;
+      R.jour=null;R.edit=null;R.reprise=null;R.mutation=null; R.reperes=null; R.version++; R.scope = scope; R.semaine = semaine;
       if (R.data && numeroSemaine(R.data.semaine) !== semaine) R.data = null;
       var cle = cleFile();
       try { R.file = cle ? JSON.parse(localStorage.getItem(cle) || '[]') : []; } catch (e) { R.file = []; }
@@ -811,6 +833,7 @@
   window.rendreRepas = function(v,api,esc,entree,scope,semaine,lireSuivi){
     initialiser(api,esc,scope,semaine,lireSuivi);
     if (entree) {
+      R.reprise=entree.reprise?.kind==='repas'?entree.reprise:null;R.repriseRecette=entree.reprise?.kind==='recette';
       R.moyenne = false;
       if (entree.donnees && (!R.file.length || numeroSemaine(R.data?.semaine) !== semaine)) R.data = entree.donnees;
       if (Number.isInteger(entree.j)) R.jour = entree.j;
@@ -818,6 +841,7 @@
     reprendreFile(esc, api);
     charger(esc, api, false, lireSuivi);
     dessiner(v, esc, api);
+    if(R.reprise&&R.data)reprendreBrouillonRepas(v,esc,api);else if(entree?.y)requestAnimationFrame(function(){if(actif())scrollTo(0,entree.y);});
     if ((!window.NK_PLAN_CACHE?.lire(scope,45000)) && !R.chargeReperes && !R.occupe) {
       R.chargeReperes = true;
       var scopeReperes=R.scope;

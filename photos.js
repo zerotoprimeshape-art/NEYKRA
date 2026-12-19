@@ -675,9 +675,10 @@
       '<p class="notes" id="ph-s0-m" role="status">' + esc(S0.msg || '') + '</p>';
   }
   /* Met à jour seulement le menu S0 (sans redessiner tout l'écran Photos : les images ne clignotent plus). */
+  function s0Base(s){return JSON.stringify([s.sexe,s.champs.map(c=>[c.titre,c.valeur])]);}
   function s0Lier(d0) {
     Array.prototype.forEach.call(d0.querySelectorAll('input[data-s0]'), function (inp) {
-      inp.oninput = function () { if (P.s0) { P.s0.v = P.s0.v || {}; P.s0.v[+inp.dataset.s0] = inp.value; } };
+      inp.oninput = function () { if (P.s0) { P.s0.v = P.s0.v || {}; P.s0.v[+inp.dataset.s0] = inp.value;window.NK_DRAFT?.save('mesures','s0',{base:s0Base(P.s0),v:P.s0.v},{tab:'photos',special:'s0'}); } };
       inp.onblur = function () { if (P.redessiner) { P.redessiner = false; setTimeout(function () { if (actif()) dessiner(); }, 80); } };
     });
     var ok = d0.querySelector('#ph-s0-ok'); if (ok) ok.onclick = s0Enregistrer;
@@ -691,9 +692,10 @@
   }
   function s0Charger() {
     if (P.s0 || P.s0occ) return;
-    P.s0occ = true; P.s0err = '';
+    P.s0occ = true; P.s0err = '';var scope=P.scope;
     R.api({ a: 'mesures_s0_lire' }, 18000).then(function (r) {
-      if (r && r.ok) P.s0 = { champs: r.champs, sexe: r.sexe, v: {} };
+      if(scope!==P.scope)return;
+      if (r && r.ok) {P.s0 = { champs: r.champs, sexe: r.sexe, v: {} };var d=window.NK_DRAFT?.get('mesures','s0');if(d){if(d.data.base===s0Base(P.s0)){P.s0.v=d.data.v;P.s0.msg='Brouillon local restauré · non envoyé.';}else P.s0.msg='Les mensurations distantes ont changé : brouillon conservé sans application.';}}
       else P.s0err = r && r.err === 'PROFIL' ? 'Ton profil (homme/femme) n’est pas encore renseigné : demande à ton coach.' : 'Mensurations indisponibles pour le moment.';
     }).catch(function () { P.s0err = 'Mensurations indisponibles pour le moment.'; })
       .finally(function () { P.s0occ = false; if (actif()) majS0(); });
@@ -711,7 +713,7 @@
     R.api({ a: 'mesures_s0_ecrire', mesures: vals }, 18000).then(function (r) {
       if (scope !== P.scope) return;
       if (r && r.ok) {
-        P.s0 = { champs: r.champs, sexe: r.sexe, v: {}, msg: 'Mensurations S0 enregistrées ✓' };
+        window.NK_DRAFT?.remove('mesures','s0');P.s0 = { champs: r.champs, sexe: r.sexe, v: {}, msg: 'Mensurations S0 enregistrées ✓' };
         return R.api({ a: 'photo_mesures' }, 18000).then(function (m) {
           if (m && m.ok && scope === P.scope) { P.mes = m; try { localStorage.setItem('nk_ph_mes' + scope, JSON.stringify(m)); } catch (e) {} }
         }).catch(function () {});
@@ -930,6 +932,7 @@
     R.semaine = options && options.semaine;
     R.ouvrirMesures = options && options.ouvrirMesures;
     R.ancre = options && options.ancre;
+    if(options?.repriseS0){P.s0open=true;P.s0=null;s0Charger();}
     var lecture = R.lecture = (R.lecture || 0) + 1;
     R.tracking = null; R.repas = null; R.chargeDate = !!R.semaine;
     dessiner();

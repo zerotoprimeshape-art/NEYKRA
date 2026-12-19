@@ -5,6 +5,7 @@ const role=location.pathname.endsWith('coach.html')?'coach':location.search.incl
 const parcoursFini=role==='a'&&location.search.includes('parcours=termine');
 const tokenA='TESTCLIENTAAAA00000000000000000000',tokenB='TESTCLIENTBBBB00000000000000000000',tokenCoach='TESTCOACHFAKE000000000000000000000';
 let soutienStockage;try{soutienStockage=window.localStorage;}catch(_){}
+const lot26=/(?:^|[?&])lot=26(?:&|$)/.test(location.search);
 const lot25=/(?:^|[?&])lot=25(?:&|$)/.test(location.search);
 const lot11=location.search.includes('lot=11');
 const storage=new Map([['nk_token',JSON.stringify(role==='b'?tokenB:tokenA)],['nk_splash_v2','1'],['nk_tuto','1'],['nk_son','0']]);
@@ -29,6 +30,8 @@ const lotCoach07=/(?:^|[?&])lot=coach07(?:&|$)/.test(location.search);
 const lotCoach06=/(?:^|[?&])lot=coach06(?:&|$)/.test(location.search);
 const lotCoach04=role==='coach' && /(?:^|[?&])lot=coach04(?:&|$)/.test(location.search);
 function clePersistante(k){
+ if(lot26&&/^(nk_cache|nk_plan|nk_trk|nk_repas|nk_pending|nk_aliments_profil|nk_acces_refuse|nk_brouillons26|nk_s|nk_e)(:envois)?:TESTCLIENT[AB]+0+(:[0-9]+|:conflits|:cloture(:[0-9]+)?)*$/.test(k))return "nk_qa_lot26:"+k;
+ if(lot26&&/^nk_bilan18.*[a-f0-9]{64}/.test(k))return "nk_qa_lot26:"+k;
  if(lot25&&/^(nk_cache|nk_plan|nk_trk|nk_repas|nk_pending|nk_aliments_profil|nk_acces_refuse)(:envois)?:TESTCLIENT[AB]+0+(:[0-9]+|:conflits|:cloture(:[0-9]+)?)*$/.test(k))return 'nk_qa_lot25:'+k;
  if(/(?:^|[?&])lot=24(?:&|$)/.test(location.search)&&/^(nk_cache|nk_plan|nk_trk|nk_repas|nk_pending|nk_aliments_profil|nk_acces_refuse)(:envois)?:TESTCLIENT[AB]+0+(:[0-9]+)?$/.test(k))return 'nk_qa_lot24:'+k;
  if(qaP11(k))return 'nk_qa_lot11:'+k;
@@ -280,7 +283,7 @@ const sources10=ref=>ref==='fake-alpha'?[{id:'bilan:8:1',type:'bilan',semaine:8,
 const performances10=()=>{
  return JSON.parse(soutienStockage?.getItem(clePrg10+'-perf')||'{}');
 };
-let delay=100,offline=false, journal=[];
+let delay=100,offline=false, journal=[], refus26=new Set(), pseudo26=false;
 let recupCoach09={id:'recup-fixture',ref:'fake-alpha',nom:'Alpha Test',type:'recuperation',depuis:'2026-12-17',date:'2026-12-18',indicateurs:['Qualité du sommeil']};
 const soutien=new Map(), soutienCle='nk_qa_soutien_v1';
 const signalCoach02 = {id:'coach02-contact-bravo',ref:'fake-bravo',nom:'Bravo Test',date:iso(date),statut:'a-traiter'};
@@ -390,6 +393,8 @@ function handle(q){
  case 'photo_liste':out={photos:d.photos};break;
  case 'photo_donnee':{const image=location.search.includes('lot=17')&&imageQA17(d,q.id);if(!image)return {ok:false,err:'PHOTO_INCONNUE'};out={data:image};break;}
  case 'photo_sync':out={restant:0};break;
+ case 'mesures_s0_lire':out={ok:true,sexe:'H',champs:[{titre:'Tour de taille',valeur:80},{titre:'Bras',valeur:35}]};break;
+ case 'mesures_s0_ecrire':out={ok:true,sexe:'H',champs:[{titre:'Tour de taille',valeur:q.mesures[0]},{titre:'Bras',valeur:q.mesures[1]}]};break;
  case 'photo_mesures':out={jalons:[0,8,16,24],lignes:[]};break;
  case 'succes':out={pseudo:d.pseudo,score:105,succes:[],besoinPseudo:false};break;
  case 'physio':out={absent:true};break;
@@ -399,7 +404,7 @@ function handle(q){
  case 'aliments':out={res:['Riz cuit (test)','Poulet (test)','Pomme (test)'].filter(n=>n.toLowerCase().includes(String(q.q||'').toLowerCase()))};break;
  case 'aliments_perso': {
   const liste=['Riz cuit (test)','Poulet (test)','Pomme (test)'];
-  d.profilAliments ||= {favoris:(location.search.includes('lot=24')||lot25)?[q.k===tokenA?'Riz cuit (test)':'Pomme (test)']:[],utilises:[],recherches:[]};
+  d.profilAliments ||= {favoris:(location.search.includes('lot=24')||lot25||lot26)?[q.k===tokenA?'Riz cuit (test)':'Pomme (test)']:[],utilises:[],recherches:[]};
   if(q.operation==='chercher')out={res:liste.filter(n=>n.toLowerCase().includes(String(q.q||'').toLowerCase()))};
   else if(q.operation==='favori'){d.profilAliments.favoris=d.profilAliments.favoris.filter(n=>n!==q.aliment);if(q.actif)d.profilAliments.favoris.push(q.aliment);out={profil:d.profilAliments};}
   else out={profil:d.profilAliments};break;}
@@ -559,7 +564,7 @@ window.fetch=async function(url,init){
  let q;try{q=JSON.parse(init?.body||'{}')}catch(e){return new Response(JSON.stringify({ok:false,err:'FORMAT'}))}
  journal.push({action:q.a,role:q.k===tokenCoach?'coach':q.k===tokenA?'alpha':q.k===tokenB?'bravo':'inconnu'});
  await new Promise(r=>setTimeout(r,delay));if(offline)throw new TypeError('Simulation connexion perdue');
- const result=handle(q);
+ const result=lot26&&refus26.has(q.a)?{ok:false,err:'ACCES'}:lot26&&pseudo26&&q.a==='succes'?{ok:true,besoinPseudo:true,succes:[],score:0}:handle(q);
  if(lot25&&result.ok&&['ecrire','tracking_ecrire','repas_ecrire','repas_copie_jour'].includes(q.a)){
   sauverServeur25();
   if(perte25===q.a){perte25='';if(attente25)await new Promise(r=>setTimeout(r,attente25));throw new TypeError('Lot25 : réponse perdue après écriture');}
@@ -567,7 +572,7 @@ window.fetch=async function(url,init){
  if(perteReponse&&result.ok&&['repas_ecrire','repas_copie_jour','repas_recette','repas_vider'].includes(q.a)){perteReponse=false;document.getElementById?.('qa-lot16-perte')?.setAttribute('aria-pressed','false');throw new TypeError('Simulation : écriture réussie, réponse perdue');}
  return new Response(JSON.stringify(result),{headers:{'Content-Type':'application/json'}});
 };
-window.NK_QA={handle,accounts,clients,coachBilans,journal,setDelay:v=>delay=v,setOffline:v=>offline=v,perdre25:(a,ms=0)=>{if(lot25){perte25=a;attente25=ms;}},sauverServeur25,ajusterProgramme10:v=>{if(lotCoach10)soutienStockage?.setItem(clePrg10+'-cible',String(v));},setScribeCoach08:v=>{if(lotCoach08)scribeCoach08=v;},setMfaCoach06:v=>{if(lotCoach06)mfaCoach06=v;},setMfaCoach05:v=>{if(lotCoach05)mfaCoach05=v;},reprendreCoach02:()=>{panneCoach02=false;conflitCoach02=false;}};
+window.NK_QA={handle,accounts,clients,coachBilans,journal,refuser26:(a,v=true)=>{if(lot26){if(v)refus26.add(a);else refus26.delete(a);}},pseudo26:v=>{if(lot26)pseudo26=!!v;},setDelay:v=>delay=v,setOffline:v=>offline=v,perdre25:(a,ms=0)=>{if(lot25){perte25=a;attente25=ms;}},sauverServeur25,ajusterProgramme10:v=>{if(lotCoach10)soutienStockage?.setItem(clePrg10+'-cible',String(v));},setScribeCoach08:v=>{if(lotCoach08)scribeCoach08=v;},setMfaCoach06:v=>{if(lotCoach06)mfaCoach06=v;},setMfaCoach05:v=>{if(lotCoach05)mfaCoach05=v;},reprendreCoach02:()=>{panneCoach02=false;conflitCoach02=false;}};
 document.addEventListener('DOMContentLoaded',()=>{
  if(location.search.includes('lot=13')){
    const observer=new MutationObserver(()=>{
@@ -581,7 +586,7 @@ document.addEventListener('DOMContentLoaded',()=>{
  }
 
  const bar=document.createElement('aside');bar.style.cssText='background:#453718;color:#fff4cd;text-align:center;padding:8px;font:700 12px system-ui';bar.textContent='SANDBOX — données fictives · '+role.toUpperCase();document.body.prepend(bar);
- if(parcoursFini){bar.textContent='SANDBOX — parcours fictif de 24 semaines terminé';if(!location.search.includes('lot=24')&&!lot25)setTimeout(()=>window.NK_OUVRIR?.('roadmap'),400);}
+ if(parcoursFini){bar.textContent='SANDBOX — parcours fictif de 24 semaines terminé';if(!location.search.includes('lot=24')&&!lot25&&!lot26)setTimeout(()=>window.NK_OUVRIR?.('roadmap'),400);}
  const b=document.createElement('button');b.textContent='Connexion simulée : active';b.style.cssText='display:block;margin:4px auto;padding:8px';b.onclick=()=>{offline=!offline;b.textContent='Connexion simulée : '+(offline?'coupée':'active');if(!offline)window.dispatchEvent(new Event('online'));};bar.appendChild(b);
  if(location.search.includes('lot=16')){
  const f=document.createElement('button');f.id='qa-lot16-perte';f.textContent='Simuler une réponse d’écriture perdue';f.setAttribute('aria-pressed','false');f.style.cssText='display:block;margin:4px auto;padding:8px';f.onclick=()=>{perteReponse=true;f.setAttribute('aria-pressed','true');};bar.appendChild(f);
@@ -589,6 +594,7 @@ document.addEventListener('DOMContentLoaded',()=>{
  const status=document.createElement('p');status.style.margin='4px';status.textContent='Isolation des rôles : '+(handle({a:'coach_liste',k:tokenA}).err==='ACCES'&&handle({a:'tout',k:tokenCoach}).err==='ACCES'&&handle({a:'tout',k:tokenA}).donnees[0].titre!==handle({a:'tout',k:tokenB}).donnees[0].titre?'OK':'ÉCHEC');bar.appendChild(status);
 });
 })();
+
 
 
 

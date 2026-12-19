@@ -1,0 +1,16 @@
+const assert=require('node:assert/strict'),{chromium}=require('playwright'),{resolve,sep}=require('node:path'),{existsSync,statSync}=require('node:fs');
+const root=resolve(__dirname,'..'),base='https://zerotoprimeshape-art.github.io/NEYKRA',origin=new URL(base).origin;
+(async()=>{const browser=await chromium.launch({executablePath:process.env.QA_CHROMIUM||'/usr/bin/chromium',args:['--no-sandbox']});
+const ctx=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
+await ctx.route('**/*',route=>{const u=new URL(route.request().url());if(u.origin!==origin||!u.pathname.startsWith('/NEYKRA/'))return route.abort();const f=resolve(root,'.'+decodeURIComponent(u.pathname.slice('/NEYKRA'.length)));if(!f.startsWith(root+sep)||!existsSync(f)||!statSync(f).isFile())return route.fulfill({status:404});return route.fulfill({path:f});});
+const p=await ctx.newPage();p.on('pageerror',e=>console.log('PAGE ERROR',e.message));
+try{
+ await p.goto(base+'/qa/client.html?lot=26&parcours=termine&client=a');await p.waitForFunction(()=>window.NK_ACCESS_READY?.());
+ let n=await p.evaluate(()=>NK_QA.journal.filter(x=>x.action==='tout').length);
+ await p.evaluate(async()=>{NK_QA.refuser26('ma_communaute');try{await nkApi({a:'ma_communaute',op:'lire'});throw Error('refus attendu');}catch(e){if(e.err!=='ACCES')throw e;}});
+ await p.waitForFunction(n=>window.NK_ACCESS_READY?.()&&NK_QA.journal.filter(x=>x.action==='tout').length>n,n);assert.equal(await p.locator('#nk-acces-form').count(),0);console.log('PASS refus opération secondaire : accès principal confirmé, opération toujours refusée');
+ await p.evaluate(async()=>{NK_DRAFT.save('tracking','test',{base:'',value:'1234'},{tab:'tracking',j:1});NK_QA.refuser26('tout');NK_QA.pseudo26(true);try{await nkApi({a:'ma_communaute',op:'lire'});}catch(_){}});
+ await p.locator('#nk-acces-form').waitFor();assert.equal(await p.evaluate(()=>NK_ACCESS_READY()),false);assert.equal(await p.evaluate(()=>NK_DRAFT.key()),'');assert.equal(await p.locator('#sc-ps').count(),0);assert.equal(await p.evaluate(()=>!!localStorage.getItem('nk_cache:'+JSON.parse(localStorage.getItem('nk_token')))),false);console.log('PASS vrai refus principal : écran verrouillé, cache retiré, pseudo inaccessible');
+ await p.evaluate(()=>{NK_QA.refuser26('tout',false);NK_QA.refuser26('ma_communaute',false);NK_QA.pseudo26(false);});await p.locator('#nk-acces-reessai').evaluate(b=>b.click());await p.waitForFunction(()=>NK_ACCESS_READY());assert.equal(await p.evaluate(()=>NK_DRAFT.get('tracking','test').data.value),'1234');assert.equal(await p.locator('#nk-acces-form').count(),0);console.log('PASS réessai valide : brouillon préservé et accès rétabli');
+ await p.evaluate(async()=>{NK_QA.refuser26('tout');try{await nkApi({a:'tout'});}catch(_){}});await p.locator('#nk-acces-form').waitFor();await p.locator('#nk-acces-code').fill('https://example.invalid/#k=FAKE0123456789012345678901234567890');await p.locator('#nk-acces-form button').evaluate(b=>b.click());assert.match(await p.locator('#nk-acces-message').textContent(),/incomplet/);assert.equal(await p.evaluate(()=>NK_ACCESS_READY()),false);console.log('PASS lien étranger refusé sans changement de compte');
+}finally{await browser.close()}})().catch(e=>{console.error(e);process.exit(1)});
