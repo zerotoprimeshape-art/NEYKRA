@@ -7,10 +7,14 @@
   var catalog=new Map();
   rows.forEach(function(r){
     var key=r[0], val=r.slice(1);
+    // Le format de K86 est un vrai pourcentage (2,50 %), contrairement aux
+    // valeurs usuelles 2,5 et 5 affichées avec un suffixe dans le modèle.
+    if(key==='ROWING MACHINE GYM80 55° (GD)'&&val[0]===.025)val[0]=2.5;
+    if(typeof val[0]==='string'&&/^\d+(?:[.,]\d+)?\s*%$/.test(val[0].trim()))val[0]=Number(val[0].replace('%','').trim().replace(',','.'));
     if(!catalog.has(key))catalog.set(key,val);
     else if(JSON.stringify(catalog.get(key))!==JSON.stringify(val))catalog.set(key,null);
   });
-  function number(v){if(v==null||String(v).trim()==='')return null;var n=Number(String(v).replace(',','.'));return Number.isFinite(n)?n:null;}
+  function number(v){if(v==null||!/^\d+(?:[.,]\d+)?$/.test(String(v).trim()))return null;var n=Number(String(v).replace(',','.'));return Number.isFinite(n)?n:null;}
   function range(v){var m=String(v??'').replace(/[–—−]/g,'-').trim().match(/^(\d+(?:[.,]\d+)?)\s*-\s*(\d+(?:[.,]\d+)?)$/);if(!m)return null;var a=number(m[1]),b=number(m[2]);return a>0&&b>=a?[a,b]:null;}
   function rule(ex){
     var r=ex?.progression;
@@ -25,12 +29,16 @@
   function fixed(x){return Math.round(x*100)/100;}
   function advice(ex,reps,kg,target){
     var q=number(reps),k=number(kg),r=range(target),c=rule(ex);
-    if(q==null||q<0||!Number.isInteger(q)||!r||k==null||k<=0)return null;
+    var name=String(ex?.nom||'');
+    // La charge d'assistance ne varie pas dans le même sens que la résistance.
+    if(/assist[ée]|d[ée]lest|élastique/i.test(name))return null;
+    if(q==null||q>200||!Number.isInteger(q)||!r||k==null||k<=0)return null;
     var dir=q<r[0]?'down':q>=r[1]?'up':'reps', next=null;
     if(c&&c.pct>0&&c.step>0){
       next=dir==='down'?Math.max(0,Math.min(k-c.step,round(k*.95,c.step))):dir==='up'?Math.max(k+c.step,round(k*(1+c.pct/100),c.step)):k;
       // Pour les charges non alignées, ne pas annoncer un palier matériel inventé.
-      if(next<=0||Math.abs(k/c.step-Math.round(k/c.step))>1e-7)next=null;
+      var barre=/\[BL\]/i.test(name), minimum=barre?20:0;
+      if(next<=0||next<minimum||k<minimum||Math.abs(k/c.step-Math.round(k/c.step))>1e-7)next=null;
     }
     return {dir:dir,kg:next==null?null:fixed(next),pct:dir==='down'?5:c?.pct??null,step:c?.step??null};
   }
