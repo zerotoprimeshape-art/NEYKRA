@@ -367,3 +367,13 @@ html.nk-nuit-actif :popover-open{filter:url(#nk-nuit-filtre)!important}
 #vue .log-annuler-serie[hidden]{display:none}
 
 .log-fin-partielle{display:block;width:100%;margin:10px 0;min-height:44px;font-size:13px}#log-reprendre-partielle{width:100%;margin:8px 0}
+
+/* Lot 3 : réglages personnels lisibles et séparés du texte technique. */
+.nk-reglages{margin:12px 0;padding:12px;background:#282c32;border:1px solid #3c4654;border-radius:12px;color:#f2f3f5}
+.nk-reglages>b{display:block;font-size:15px;margin-bottom:8px}
+.nk-reg-row,.nk-reg-add,.nk-reg-note{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center;gap:8px;margin:6px 0;font-size:13px;font-weight:600}
+.nk-reg-note{grid-template-columns:1fr}
+.nk-reglages input,.nk-reglages select,.nk-reglages textarea{display:block;width:100%;min-width:0;box-sizing:border-box;min-height:44px;background:#1d2126;color:#fff;border:1px solid #45505e;border-radius:9px;padding:8px;font-size:16px;margin:0;font-weight:500;line-height:1.25}
+.nk-reglages textarea{resize:vertical;min-height:64px}
+.nk-reglages small{display:block;color:#b9c5d5;font-size:12px;margin:8px 0 0}
+.nk-reglages [data-reg-retry]{margin-top:5px}

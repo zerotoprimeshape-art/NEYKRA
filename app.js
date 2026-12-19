@@ -334,7 +334,7 @@
       S.accueilErreur = '';
       var c = { semaine: j.semaine, seances: j.seances, donnees: j.donnees };
       appliquerPending(c);
-      S.cache = c; cacheSauve();
+      rgAppliquer(c); S.cache = c; cacheSauve(); rgReprendre();
       if (reset || S.s == null || !c.donnees[S.s]) { S.s = null; S.e = 0; }
       S.etat = { semaine: c.semaine, seances: c.seances };
       S.data = S.s != null ? c.donnees[S.s] : null;
@@ -799,6 +799,54 @@
     });
     new MutationObserver(function () { var t = document.getElementById('exo-notes'); if (t && !t.dataset.ok) { t.dataset.ok = '1'; auto(t); } }).observe(document.body, { childList: true, subtree: true });
   })();
+  /* File des réglages : persiste séparément des performances et résiste à la navigation. */
+  var rgTimers=new Map(), rgEnCours=new Set();
+  function rgCle(){return 'nk_reglages_pending:'+TOKEN;}
+  function rgFile(){return TOKEN?LS.g(rgCle(),{})||{}:{};}
+  function rgNom(n){return window.NK_REGLAGES.norm(n);}
+  function rgAppliquer(c){
+    if(!window.NK_REGLAGES||!c?.donnees)return;
+    var file=rgFile();
+    Object.values(c.donnees).forEach(function(d){
+      (d.exos||[]).forEach(function(ex){var r=file[rgNom(ex.nom)];if(r)ex.reglages=r.reglages;});
+    });
+  }
+  function rgStat(nom,msg,erreur){
+    if(!S.data||!S.data.exos[S.e]||rgNom(S.data.exos[S.e].nom)!==nom)return;
+    var el=document.querySelector('[data-reg-status]'),b=document.querySelector('[data-reg-retry]');
+    if(el)el.textContent=msg;if(b)b.hidden=!erreur;
+  }
+  function rgEnvoyer(nom,compte){
+    if(compte!==TOKEN||rgEnCours.has(compte+':'+nom))return;
+    var file=rgFile(), item=file[nom];if(!item)return;
+    // Si l'exercice a changé de position depuis la sauvegarde, retrouver sa ligne actuelle.
+    var cible;
+    Object.keys(S.cache?.donnees||{}).some(function(s){
+      var ex=(S.cache.donnees[s].exos||[]).find(function(e){return rgNom(e.nom)===nom;});
+      if(ex){cible={s:Number(s),e:ex.e,nom:ex.nom};return true;}return false;
+    });
+    if(!cible){rgStat(nom,'En attente : exercice absent du programme.',true);return;}
+    var key=compte+':'+nom;rgEnCours.add(key);rgStat(nom,'Enregistrement…',false);
+    api(Object.assign({a:'reglages_ecrire',reglages:item.reglages},cible),25000).then(function(){
+      if(compte!==TOKEN)return;
+      var f=rgFile();
+      if(f[nom]&&f[nom].revision===item.revision){delete f[nom];LS.s(rgCle(),f);rgStat(nom,'Enregistré ✓',false);}
+      cacheSauve();
+    }).catch(function(){if(compte===TOKEN)rgStat(nom,'Non synchronisé · réessayer',true);}).finally(function(){
+      rgEnCours.delete(key);
+      if(compte===TOKEN&&rgFile()[nom]&&rgFile()[nom].revision!==item.revision)rgEnvoyer(nom,compte);
+    });
+  }
+  function rgSauver(ex,r){
+    var nom=rgNom(ex.nom),compte=TOKEN;if(!compte)return;
+    var f=rgFile();
+    f[nom]={reglages:r,revision:Date.now()+':'+Math.random()};LS.s(rgCle(),f);
+    rgAppliquer(S.cache);cacheSauve();rgStat(nom,'Modification…',false);
+    var key=compte+':'+nom;clearTimeout(rgTimers.get(key));
+    rgTimers.set(key,setTimeout(function(){rgTimers.delete(key);rgEnvoyer(nom,compte);},350));
+  }
+  function rgReprendre(){if(!TOKEN)return;Object.keys(rgFile()).forEach(function(nom){rgEnvoyer(nom,TOKEN);});}
+  window.addEventListener('online',rgReprendre);
   var CMUS = ['#0770F9', '#38bdf8', '#34d399', '#facc15', '#fb923c'];
   function musHtml(ex) {
     var l = [];
@@ -901,7 +949,7 @@
       h += '<details id="vid"' + (S.vid === ex.e ? ' open' : '') + '><summary>▶ Vidéo d’exécution</summary><div id="vid-b">' +
         (S.vid === ex.e ? videoHtml(ex.video, yid) : '') + '</div></details>';
     }
-    h += '<details class="exo-nt card" id="exo-det"' + (window.__nkRegl ? ' open' : '') + ' style="margin:10px 0 0;padding:12px"><summary style="cursor:pointer;list-style:none;display:flex;align-items:center;justify-content:space-between;gap:6px;font-weight:700;font-size:14px;min-height:34px"><b style="font-size:14px">Réglages et consignes</b><span class="exo-chv">▾</span></summary><div class="exo-muscles-consignes">' + musHtml(ex) + '</div><div style="display:flex;align-items:center;justify-content:flex-end;gap:6px;margin:6px 0"><span style="display:flex;gap:4px"><button class="s" type="button" data-nx hidden aria-label="Effacer tout le texte" style="min-height:34px;padding:0 12px;font-size:16px">✕</button><button class="s" type="button" data-zn="-1" style="min-height:34px;padding:0 10px">A-</button><button class="s" type="button" data-zn="1" style="min-height:34px;padding:0 10px">A+</button></span></div><textarea class="notes" id="exo-notes" maxlength="900" rows="4" placeholder="Touche ici pour noter tes réglages (hauteur de poulie, siège, position…)" aria-label="Réglages et consignes" style="display:block;width:100%;box-sizing:border-box;font-size:' + zn + 'px;line-height:1.45;background:transparent;color:inherit;border:0;outline:0;resize:none;padding:4px 5px;margin:0;overflow:hidden;font-family:inherit">' + esc(ex.notes || '') + '</textarea><small id="exo-nst" style="display:block;min-height:14px;margin-top:4px;color:#9fb0c2;font-size:11.5px"></small></details>';
+    h += '<details class="exo-nt card" id="exo-det"' + (window.__nkRegl ? ' open' : '') + ' style="margin:10px 0 0;padding:12px"><summary style="cursor:pointer;list-style:none;display:flex;align-items:center;justify-content:space-between;gap:6px;font-weight:700;font-size:14px;min-height:34px"><b style="font-size:14px">Réglages et consignes</b><span class="exo-chv">▾</span></summary><div class="exo-muscles-consignes">' + musHtml(ex) + '</div>' + (window.NK_REGLAGES ? window.NK_REGLAGES.html(ex,esc) : '') + '<div style="display:flex;align-items:center;justify-content:flex-end;gap:6px;margin:6px 0"><span style="display:flex;gap:4px"><button class="s" type="button" data-nx hidden aria-label="Effacer tout le texte" style="min-height:34px;padding:0 12px;font-size:16px">✕</button><button class="s" type="button" data-zn="-1" style="min-height:34px;padding:0 10px">A-</button><button class="s" type="button" data-zn="1" style="min-height:34px;padding:0 10px">A+</button></span></div><textarea class="notes" id="exo-notes" maxlength="900" rows="4" placeholder="Touche ici pour noter tes réglages (hauteur de poulie, siège, position…)" aria-label="Réglages et consignes" style="display:block;width:100%;box-sizing:border-box;font-size:' + zn + 'px;line-height:1.45;background:transparent;color:inherit;border:0;outline:0;resize:none;padding:4px 5px;margin:0;overflow:hidden;font-family:inherit">' + esc(ex.notes || '') + '</textarea><small id="exo-nst" style="display:block;min-height:14px;margin-top:4px;color:#9fb0c2;font-size:11.5px"></small></details>';
     h += '<div id="corr-ex"></div>';
     if(!enPause()) {
       var mInit=window.NK_TRAINING_PROGRESSION?.warmup(D.exos,S.e);
@@ -927,6 +975,7 @@
     h += '<div class="nav"><button class="s" id="prec"' + (S.e === 0 ? ' disabled' : '') + '>← Précédent</button><button class="p" id="suiv">' + (S.e >= D.exos.length - 1 ? 'Terminer' : 'Suivant →') + '</button></div>';
     if(!enPause()) h += '<button class="s log-fin-partielle" id="log-fin-partielle" type="button">Terminer ma séance</button>';
     v.innerHTML = h;
+    if(window.NK_REGLAGES){window.NK_REGLAGES.connecter(v.querySelector('#nk-reglages'),ex,esc,function(r){rgSauver(ex,r);});if(rgFile()[rgNom(ex.nom)])rgStat(rgNom(ex.nom),'En attente de synchronisation',true);}
     var finPartielle=v.querySelector('#log-fin-partielle');
     if(finPartielle)finPartielle.onclick=function(){S.tab='seance';rendre();scrollTo(0,0);};
 
