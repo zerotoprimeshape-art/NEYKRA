@@ -111,7 +111,7 @@ function nkBm(on) { return '<svg viewBox="0 0 24 24" width="20" height="20" fill
           '<label class="nk-repas-recherche" for="nk-repas-recherche">Rechercher un aliment <span aria-hidden="true">↓</span></label>' + boutonCreer +
           recherche + favorisHtml +
           '<input aria-label="Quantité (g ou ml)" placeholder="Quantité (g / ml)" data-quantite inputmode="decimal" type="text">' + recentsHtml + '</div>' +
-        '<div data-resultats></div>' +
+        '<p class="lib" data-portion-habituelle role="status" hidden></p><div data-resultats></div>' +
         '<div class="nk-repas-pied">' +
           '<details class="nk-repas-note"><summary>Note</summary><input aria-label="Note" data-note type="text" maxlength="80"></details>' +
           '<div class="nk-repas-actions"><button class="s" data-fermer type="button">Annuler</button>' +
@@ -142,7 +142,9 @@ function nkBm(on) { return '<svg viewBox="0 0 24 24" width="20" height="20" fill
     var input = dialogue.querySelector('[data-recherche]');
     var quantite = dialogue.querySelector('[data-quantite]');
     var note = dialogue.querySelector('[data-note]');
-    var choisi = null, valide = false;
+    var choisi = null, valide = false, portionSuggeree = false;
+    var infoPortion = dialogue.querySelector('[data-portion-habituelle]');
+    function retirerSuggestion(){if(portionSuggeree && quantite)quantite.value='';portionSuggeree=false;if(infoPortion){infoPortion.hidden=true;infoPortion.textContent='';}}
     if (repas) input.id = 'nk-repas-recherche';
     var filtres = dialogue.querySelectorAll('[data-filtre]');
     var mode = config.accueil || 'tous';
@@ -172,6 +174,7 @@ function nkBm(on) { return '<svg viewBox="0 0 24 24" width="20" height="20" fill
       titre.textContent = ouvrirFormulaire ? 'Créer un aliment' : titreListe;
       dialogue.setAttribute('aria-label', titre.textContent);
       if (ouvrirFormulaire) {
+        retirerSuggestion();
         clearTimeout(minuterie);
         revision++;
         formulaire.reset();
@@ -262,7 +265,20 @@ function nkBm(on) { return '<svg viewBox="0 0 24 24" width="20" height="20" fill
         revision++;
         resultats.replaceChildren();
         message.textContent = '';
-        if (depuisListe) enregistrerRepas(false, true);
+        var proposition = repas.proposer?.(nom);
+        var choix = window.NK_PORTIONS?.selection(quantite.value, portionSuggeree, proposition);
+        retirerSuggestion();
+        if (choix) {
+          quantite.value = choix.value;
+          portionSuggeree = choix.suggested;
+          if (portionSuggeree) {
+            var unite = /1 ?= ?1 ?[A-Za-zÀ-ÿ]/.test(nom) ? '' : ' g / ml';
+            infoPortion.textContent = 'Portion habituelle : ' + Number(choix.value).toLocaleString('fr-FR') + unite + ' · Modifiable avant enregistrement';
+            infoPortion.hidden = false;
+          }
+          if (depuisListe && choix.auto) enregistrerRepas(false, true);
+          else quantite.focus();
+        } else if (depuisListe) enregistrerRepas(false, true);
         else quantite.focus();
         return;
       }
@@ -402,6 +418,7 @@ function nkBm(on) { return '<svg viewBox="0 0 24 24" width="20" height="20" fill
     if (repas) {
       dialogue.querySelector('[data-enregistrer]').onclick = function () { enregistrerRepas(false); };
       dialogue.querySelector('[data-autre]').onclick = function () { enregistrerRepas(true); };
+      quantite.oninput = function(){portionSuggeree=false;infoPortion.hidden=true;infoPortion.textContent='';};
       quantite.onkeydown = function (ev) { if (ev.key === 'Enter') { ev.preventDefault(); enregistrerRepas(false); } };
     }
     dialogue.querySelectorAll('[data-fermer]').forEach(function (b) {
@@ -428,6 +445,7 @@ function nkBm(on) { return '<svg viewBox="0 0 24 24" width="20" height="20" fill
       if (focusPrecedent && document.contains(focusPrecedent) && !document.activeElement?.matches('input')) focusPrecedent.focus();
     });
     input.oninput = function () {
+      retirerSuggestion();
       choisi = null;
       if (!repas) mode = input.value.trim() ? 'tous' : (config.accueil || 'tous');
       actualiser();
@@ -436,7 +454,7 @@ function nkBm(on) { return '<svg viewBox="0 0 24 24" width="20" height="20" fill
       b.onclick = function () {
         mode = repas && mode === b.dataset.filtre ? 'tous' : b.dataset.filtre;
         if (!repas) input.value = '';
-        else if (choisi) { input.value = ''; choisi = null; }
+        else if (choisi) { retirerSuggestion(); input.value = ''; choisi = null; }
         actualiser();
       };
     });
@@ -560,7 +578,7 @@ function nkBm(on) { return '<svg viewBox="0 0 24 24" width="20" height="20" fill
     '.nk-aliments-repas [data-resultats]{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;margin:0;padding:0 2px 3px 0}' +
     '.nk-aliments-repas .nk-aliments-ligne{gap:4px;margin-bottom:3px}.nk-aliments-repas .nk-aliments-ligne button{padding:4px 7px;min-height:32px;font-size:13px;line-height:1.15;border-radius:7px}' +
     '.nk-aliments-repas .nk-aliments-ligne .nk-aliments-coeur{min-width:34px;text-align:center}.nk-aliments-repas .nk-aliments-coeur svg{width:15px;height:15px}' +
-    '.nk-repas-pied{margin-top:auto}.nk-repas-note summary{font-size:12px;min-height:22px;cursor:pointer}.nk-repas-note input{box-sizing:border-box;width:100%;margin:0 0 3px;font-size:16px}' +
+    '.nk-aliments-repas [data-portion-habituelle]{margin:0;color:var(--acc2);font-size:12px;line-height:1.35}.nk-repas-pied{margin-top:auto}.nk-repas-note summary{font-size:12px;min-height:22px;cursor:pointer}.nk-repas-note input{box-sizing:border-box;width:100%;margin:0 0 3px;font-size:16px}' +
     '.nk-repas-actions{display:grid;grid-template-columns:1fr 1fr;gap:5px}.nk-aliments-repas .nk-repas-actions button{min-height:33px;padding:3px 6px;font-size:13px;line-height:1.1}' +
     '.nk-repas-actions [data-autre]{grid-column:1/-1}.nk-aliments-repas [data-message]{margin:0;font-size:12px}.nk-aliments-repas form{min-height:0;overflow:auto}';
   document.head.append(style);
