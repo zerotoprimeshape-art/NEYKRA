@@ -225,7 +225,7 @@
   document.addEventListener('click', function (ev) {
     var b = ev.target && ev.target.closest ? ev.target.closest('button,a[href],summary,select,[role="button"],.aj-action') : null;
     if (!b || b.disabled) return;
-    if (b.closest('.sc-ov,.sc-scene,#nk-splash') || b.hasAttribute('data-qi')) return;
+    if (b.closest('.sc-ov,.sc-scene,#nk-splash,#nk-acc-scene') || b.hasAttribute('data-qi')) return;
     var t = (b.tagName === 'BUTTON' ? (b.textContent || '') : '').trim().toLowerCase(), n = null;
     if (b.closest('#tabs')) n = 'menu';
     else if (b.hasAttribute('data-ok')) n = 'impact';
@@ -486,6 +486,37 @@ var CSSX = '.nf-rise{animation:nfRs 1.5s ease-in-out both}@keyframes nfRs{from{t
     }, 750);
     return function () { clearInterval(id); };
   }
+  /* Lot 8 : motif NEYKRA original, synthèse locale et bus déconnectable.
+     Aucun réveil tardif d'AudioContext : si iOS bloque le son, présentation silencieuse. */
+  var motifsAccomplissement={
+    record:[[196,0,.41,.13,'sine'],[587.33,.06,.22,.11,'triangle'],[739.99,.18,.23,.09,'sine'],[987.77,.31,.52,.11,'sine'],[1480,.32,.28,.025,'sine']],
+    charge:[[146.83,0,.25,.13,'sine'],[293.66,.08,.19,.12,'triangle'],[440,.23,.37,.11,'triangle']],
+    repetitions:[[392,0,.13,.09,'triangle'],[392,.15,.13,.09,'triangle'],[587.33,.30,.34,.11,'sine']],
+    volume:[[196,0,.28,.09,'sine'],[293.66,.10,.26,.09,'triangle'],[392,.21,.27,.11,'sine'],[587.33,.34,.42,.09,'sine']],
+    seance_complete:[[293.66,0,.23,.10,'triangle'],[440,.13,.22,.09,'sine'],[587.33,.26,.48,.11,'sine'],[739.99,.26,.40,.035,'sine']],
+    seance_partielle:[[293.66,0,.28,.075,'sine'],[440,.18,.36,.065,'sine']]
+  };
+  function sonAccomplissement(type){
+    if(!on()||document.hidden||!AC||AC.state!=='running'||!Object.prototype.hasOwnProperty.call(motifsAccomplissement,type))return function(){};
+    var a=AC,bus=a.createGain(),oscs=[],timer=0,fini=false;
+    bus.gain.value=.65;bus.connect(a.destination);
+    function stop(){if(fini)return;fini=true;clearTimeout(timer);for(var o of oscs)try{o.stop();}catch(_){}try{bus.disconnect();}catch(_){}}
+    try{
+      var t0=a.currentTime+.015;
+      for(var n of motifsAccomplissement[type]){
+        var o=a.createOscillator(),g=a.createGain(),t=t0+n[1];oscs.push(o);o.type=n[4];o.frequency.value=n[0];
+        g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(n[3],t+.016);g.gain.exponentialRampToValueAtTime(.0001,t+n[2]);
+        o.connect(g);g.connect(bus);o.start(t);o.stop(t+n[2]+.025);
+      }
+      timer=setTimeout(stop,1100);
+    }catch(_){stop();}
+    return stop;
+  }
+  function reglerSon(actif){
+    try{localStorage.setItem('nk_son',actif?'1':'0');}catch(_){}
+    if(actif)debloquer();
+    window.dispatchEvent(new CustomEvent('nk-son-change'));
+  }
   /* Bouton discret, toujours au même endroit (en bas à droite) : couper / remettre les sons. */
   function bouton() {
     if (document.getElementById('nk-snd') || !document.body) return;
@@ -498,10 +529,10 @@ var CSSX = '.nf-rise{animation:nfRs 1.5s ease-in-out both}@keyframes nfRs{from{t
     }
     b.onclick = function (e) {
       e.stopPropagation();
-      if (!ouvert) { try { localStorage.setItem('nk_son', '1'); } catch (x) {} debloquer(); dessiner(); b.classList.remove('nkp'); return; }
-      try { localStorage.setItem('nk_son', on() ? '0' : '1'); } catch (x) {} dessiner(); if (on()) jouer('caseOn', true);
+      if (!ouvert) { reglerSon(true); dessiner(); b.classList.remove('nkp'); return; }
+      reglerSon(!on()); dessiner(); if (on()) jouer('caseOn', true);
     };
-    dessiner(); document.body.appendChild(b);
+    dessiner(); window.addEventListener('nk-son-change',dessiner); document.body.appendChild(b);
     /* Pendant l'ouverture : le bouton pulse pour inviter à activer le son (indispensable sur iPhone). */
     var sp = document.createElement('style');
     sp.textContent = '@keyframes nkPu{0%,100%{transform:scale(1);box-shadow:0 0 0 0 rgba(7,112,249,.6)}50%{transform:scale(1.16);box-shadow:0 0 0 10px rgba(7,112,249,0)}}#nk-snd.nkp{animation:nkPu 1.4s ease-in-out infinite;opacity:1!important;border-color:#0770F9!important;z-index:100000!important}';
@@ -512,7 +543,7 @@ var CSSX = '.nf-rise{animation:nfRs 1.5s ease-in-out both}@keyframes nfRs{from{t
     }
   }
   bouton();
-  window.NK_SON = { feuArtifice: sonFeuArtifice, repos: sonRepos, preparer: debloquer, jouer: function (n) { jouer(n, true); }, jouerSiActif: function (n) {
+  window.NK_SON = { accomplissement: sonAccomplissement, estActif: on, regler: reglerSon, feuArtifice: sonFeuArtifice, repos: sonRepos, preparer: debloquer, jouer: function (n) { jouer(n, true); }, jouerSiActif: function (n) {
     if (!document.hidden && on() && AC && AC.state === 'running') lancer(n);
   }, boucle: boucle, activer: function () { try { localStorage.setItem('nk_son', '1'); } catch (e) {} debloquer(); var b = document.getElementById('nk-snd'); if (b) b.classList.remove('nkp'); }, go: function () { window.NK_GO = true; ouvertureAnnulee = false; if (ouvert && !ouvPlay) { ouvPlay = true; jouer('ouverture', true); } }, arreterOuverture: arreterOuverture,
     /* Synchronisation : cliquetis d'engrenage + pulsation grave au rythme de la barre bleue. Retourne la fonction d'arrêt. */
