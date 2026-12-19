@@ -30,3 +30,4 @@
 - Retour : message après 72 heures sans ouverture de l'accueil sur cet appareil, compte vérifié et empreinte locale. Ne pénalise pas, n'infère pas une absence d'entraînement. 
 - Photos : protocole existant vidéo et captures, cadrage du corps entier, distance, hauteur du nombril et éclairage stables ; pas d'assistant supplémentaire.
 - Reste à réaliser avec le véritable backend : signalement journée compliquée dans À traiter côté coach, journal des versions du programme, objectifs horaires, tendances biofeedback historiques ; règles originales de progression et montée en gamme à récupérer sans les réinventer.
+- Prototype du signalement explicite « Une journée compliquée ? » : UI client/coach et contrat mock, idempotence quotidienne et isolation des rôles testés. Uniquement dans la sandbox ; stockage en mémoire de la session de test (pas de partage entre onglets ni notification réelle). Ne pas activer en production avant adaptation de l'API authentifiée.

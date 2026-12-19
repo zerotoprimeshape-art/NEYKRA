@@ -22,6 +22,8 @@ if(parcoursFini){const d=accounts[tokenA];d.training.semaine=d.training.donnees[
 const clients=[{ref:'fake-alpha',nom:'Alpha Test'},{ref:'fake-bravo',nom:'Bravo Test'}];
 const coachBilans={ 'fake-alpha':[{semaine:8,statut:'a-faire',note:'',version:1,revision:1}], 'fake-bravo':[{semaine:8,statut:'en-cours',note:'',version:1,revision:1}]};
 let delay=100,offline=false, journal=[];
+const soutien=new Map();
+
 function handle(q){
  let d=accounts[q.k],coach=q.k===tokenCoach,a=q.a;
  if(a.startsWith('coach_')&&!coach)return {ok:false,err:'ACCES'};
@@ -30,6 +32,13 @@ function handle(q){
  if(q.ref&&!clients.some(c=>c.ref===q.ref))return {ok:false,err:'ACCES'};
  let out={};
  switch(a){
+ case 'soutien_signaler':{
+  if(q.ref)return {ok:false,err:'ACCES'};
+  const ref=q.k===tokenA?'fake-alpha':'fake-bravo',id=ref+':'+iso(new Date());
+  if(!soutien.has(id))soutien.set(id,{id,ref,nom:d.pseudo,date:iso(new Date()),statut:'a-traiter'});
+  out={recu:true};break;}
+ case 'coach_soutien_liste':out={alertes:Array.from(soutien.values()).filter(x=>x.statut==='a-traiter')};break;
+ case 'coach_soutien_traiter':{const signal=soutien.get(q.id);if(!signal)return {ok:false,err:'ACCES'};signal.statut='traite';out={traite:true};break;}
  case 'tout':out=d.training;break;
  case 'tracking':out=d.tracking;break;
  case 'repas':out=d.repas;break;

@@ -709,6 +709,10 @@
     nav();
     if(o==='tableau'){
       window.neykraGestionCoach.connecter(api,dessiner);
+      if(window.NK_QA){
+        var bloc=document.createElement('section');bloc.className='card';bloc.innerHTML='<h2>Journées compliquées · sandbox</h2><p class="lib" role="status">Chargement…</p>';vue.querySelector('.nk-coach-dashboard').after(bloc);
+        (async function(){try{var r=await api({a:'coach_soutien_liste'});if(!bloc.isConnected)return;var etat=bloc.querySelector('[role=status]');etat.textContent=r.alertes.length?'Demandes de contact':'Aucune demande';for(const signal of r.alertes){var ligne=document.createElement('div'),b=document.createElement('button');ligne.textContent=signal.nom+' · '+signal.date+' ';b.className='s';b.textContent='Marquer traité';ligne.append(b);bloc.append(ligne);b.onclick=async()=>{b.disabled=true;try{var rep=await api({a:'coach_soutien_traiter',id:signal.id});if(!rep.traite)throw Error();ligne.remove();}catch(_){b.disabled=false;etat.textContent='Impossible de traiter, réessaie.';}};}}catch(_){if(bloc.isConnected)bloc.querySelector('[role=status]').textContent='Demandes indisponibles.';}})();
+      }
       vue.querySelectorAll('[data-coach-dest]').forEach(function(b){b.onclick=function(){T.onglet=b.dataset.coachDest;dessiner();scrollTo(0,0);};});
       vue.querySelectorAll('[data-coach-client]').forEach(function(b){b.onclick=function(){T.sel=b.dataset.coachClient;T.onglet='clients';dessiner();chargerFiche(T.sel);scrollTo(0,0);};});
       var recherche=$('#nk-coach-recherche');
