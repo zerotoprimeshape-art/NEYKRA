@@ -532,3 +532,15 @@ button.nk-consignes-fermer{flex:none;width:44px;min-height:44px;padding:0;font-s
 #vue .aj-action .aj-st-slot{grid-row:1;grid-column:3;color:inherit}
 #vue .aj-action .aj-chevron{grid-row:1;grid-column:4;color:var(--aj-accent,var(--acc2))}
 #vue .aj-action[data-aj]>small{grid-row:2;grid-column:2/5;margin-top:0;text-align:left}
+
+/* Correctif 29c — Outils repas groupés au-dessus des jours. */
+#vue[data-tab=repas] .rp-outils{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:4px 0 12px}
+#vue[data-tab=repas] .rp-outils :is(#rp-rec,#rp-cour,#rp-ph,#rp-copy-toggle){display:grid;place-items:center;min-width:0;width:100%;height:44px!important;min-height:44px!important;margin:0;padding:4px 5px!important;border-radius:13px!important;font-size:clamp(11px,3.2vw,13px)!important;font-weight:700;line-height:1.15!important;white-space:nowrap;letter-spacing:0;border:1px solid var(--rp-teinte);color:var(--rp-texte);background:color-mix(in srgb,var(--rp-teinte) 15%,var(--card))}
+#vue[data-tab=repas] .rp-outils #rp-rec{--rp-teinte:#a78bfa;--rp-texte:#c9b8ff}
+#vue[data-tab=repas] .rp-outils #rp-cour{--rp-teinte:#4cc38a;--rp-texte:#8ddeb3}
+#vue[data-tab=repas] .rp-outils #rp-ph{--rp-teinte:#f2c14e;--rp-texte:#f5d47e}
+#vue[data-tab=repas] .rp-outils #rp-copy-toggle{--rp-teinte:#4d9bff;--rp-texte:#a8ccff}
+#vue[data-tab=repas] .rp-outils #rp-copy-toggle[aria-expanded=true]{background:color-mix(in srgb,var(--rp-teinte) 27%,var(--card))}
+#vue[data-tab=repas] #rp28-copy-panel[hidden]{display:none!important}
+#vue[data-tab=repas] #rp28-copy-panel .rp-act{margin-top:0}
+#vue[data-tab=repas] #rp28-copy-panel small{display:block;margin-top:8px}
