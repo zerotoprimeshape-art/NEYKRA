@@ -335,8 +335,6 @@
           (x.bilan ? boutonOnglet('bilan','Accéder à mon bilan') : boutonOnglet('photos','Ouvrir mes photos')) + '</article>';
       }).join('') + (fiche ? '<details class="card aj-savoir"><summary><strong>📚 Fiche Savoir du jour</strong><small>' +
         esc(fiche.t) + '</small></summary><div data-aj-fiche></div></details>' : '') + '</section>' : '';
-    v.insertAdjacentHTML('beforeend','<details class="card nk-video-alerte"><summary>⚠️ Vidéos : filmer en 1080p</summary>'+guideVideo()+'</details>');
-    brancherGuideVideo(v,esc);
     v.querySelectorAll('[data-msg-onglet]').forEach(function (b) {
       b.onclick = function () { noterLecture(b.closest('[data-rappel]').dataset.rappel); ouvrirOnglet(b.dataset.msgOnglet); };
     });

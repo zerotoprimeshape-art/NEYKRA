@@ -35,7 +35,7 @@
     LS.s(prefix + ':' + TOKEN, d);
   }
   var accesRefuse = TOKEN && LS.g('nk_acces_refuse:' + TOKEN, false);
-  var verificationAcces=null, accesIncertain=false;
+  var verificationAcces=null, accesIncertain=accesRefuse==='incertain', generationAcces=0;
   window.NK_ACCESS_READY=function(){return !!TOKEN&&!accesRefuse&&!verificationAcces&&S.accueilVerifie===true;};
   function codePersonnel(valeur) {
     var t=String(valeur||'').trim();
@@ -49,7 +49,8 @@
     v.querySelector('#nk-acces-form').onsubmit=function(e){e.preventDefault();var c=codePersonnel(v.querySelector('#nk-acces-code').value);if(!c){v.querySelector('#nk-acces-message').textContent='Code ou lien NEYKRA incomplet.';return;}if(c===TOKEN){S.essaisTout=0;charger(true);return;}try{localStorage.setItem('nk_token',JSON.stringify(c));}catch(_){};location.replace(location.pathname+'#k='+c);location.reload();};
   }
   function invaliderAcces() {
-    accesIncertain=false;
+    accesIncertain=false; generationAcces++;
+    illustrationsExercice?.clear(); document.getElementById('nk-vs')?.remove();
     window.NK_SUCCES?.verrouiller();
     window.NK_DRAFT?.context('',0);accesRefuse = true; LS.s('nk_acces_refuse:' + TOKEN, true);
     ['nk_cache','nk_repas','nk_trk','nk_plan','nk_aliments_profil'].forEach(function(k){try{localStorage.removeItem(k+':'+TOKEN);}catch(_){}});
@@ -61,7 +62,25 @@
     // Une route facultative peut refuser une opération sans invalider le compte. Ne jamais autoriser cette opération ; confirmer avec la lecture principale.
     if(accesRefuse||verificationAcces||S.chargementTout===TOKEN)return;
     accueilEnCours?.clear();
-    verificationAcces=api({a:'tout'},15000).catch(function(e){if(e?.err!=='ACCES'){accesRefuse=true;accesIncertain=true;LS.s('nk_acces_refuse:'+TOKEN,true);S.accueilVerifie=false;window.NK_DRAFT?.context('',0);window.NK_SUCCES?.verrouiller();setSync('Accès à vérifier',true);ecranAcces();}}).finally(function(){verificationAcces=null;});
+    var token=TOKEN, generation=generationAcces;
+    // Une erreur de transport ne constitue pas un refus du serveur. La vérification
+    // reste unique et les autres opérations restent bloquées pendant les essais.
+    function confirmer(n){
+      if(token!==TOKEN||generation!==generationAcces)return Promise.reject({err:'ACCES'});
+      return api({a:'tout'},20000).catch(function(e){
+        if(e?.err==='ACCES'||n>=2||navigator.onLine===false)throw e;
+        setSync('Vérification de la connexion…');
+        return new Promise(function(ok){setTimeout(ok,1200*(n+1));}).then(function(){return confirmer(n+1);});
+      });
+    }
+    verificationAcces=confirmer(0).catch(function(e){
+      if(e?.err!=='ACCES'&&token===TOKEN&&generation===generationAcces){
+        accesRefuse=true;accesIncertain=true;LS.s('nk_acces_refuse:'+TOKEN,'incertain');
+        S.accueilVerifie=false;window.NK_DRAFT?.context('',0);window.NK_SUCCES?.verrouiller();
+        document.getElementById('nk-vs')?.remove();illustrationsExercice?.clear();
+        setSync('Accès à vérifier',true);ecranAcces();
+      }
+    }).finally(function(){verificationAcces=null;if(!accesRefuse)setSync(S.pending.length?'Mise à jour…':'À jour ✓');});
   }
   var bilanLecture = null, lecturesSuivi = new Map(), accueilEnCours = new Map(), compteDemarrage = '';
   var delaiSuivi = 45000;
@@ -152,7 +171,7 @@
       return Promise.reject({err:'RESEAU'});
     }
     body.k = TOKEN;
-    var action = String(body.a || '');
+    var action = String(body.a || ''), generationRequete=generationAcces;
     if (/^(photo_|soutien_|maladie_)/.test(action) && !['photo_liste','photo_donnee','soutien_etat','maladie_etat'].includes(action)) accueilEnCours?.clear();
     var regSeq = window.NK_REGULARITE?.debut(body) || 0;
     var modifie = /^repas_(?:ecrire|validation|vider|recette|choix|copie_jour)/.test(action) ? 'repas' :
@@ -166,7 +185,7 @@
     var debutAPI=performance.now();
     var requete = fetch(window.NEKRA_API, { signal: controle ? controle.signal : undefined, method: 'POST', body: JSON.stringify(body), cache: body.a === 'ma_communaute' ? 'no-store' : 'default', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, redirect: 'follow' })
       .then(function (r) { return r.json(); })
-      .then(function (j) { if (!j.ok) throw j; if(accesRefuse && action!=='tout')throw {err:'ACCES'}; if(regSeq && body.k===TOKEN)window.NK_REGULARITE?.observer(body.k,body,j,regSeq); if(action==='tout'&&body.k===TOKEN){window.NK_REGULARITE?.observerTraining(body.k,j);accesRefuse=false;accesIncertain=false;LS.s('nk_acces_refuse:'+TOKEN,false);}
+      .then(function (j) { if(generationRequete!==generationAcces||body.k!==TOKEN)throw {err:'SESSION_CHANGE'}; if (!j.ok) throw j; if(accesRefuse && action!=='tout')throw {err:'ACCES'}; if(regSeq && body.k===TOKEN)window.NK_REGULARITE?.observer(body.k,body,j,regSeq); if(action==='tout'&&body.k===TOKEN){window.NK_REGULARITE?.observerTraining(body.k,j);accesRefuse=false;accesIncertain=false;LS.s('nk_acces_refuse:'+TOKEN,false);}
         if(body.k===TOKEN&&!accesRefuse){
           if(action==='plan')window.NK_PLAN_CACHE?.sauver(body.k,j);
           if(action==='repas'||action==='tracking')stockerSuivi(action,j);
@@ -460,7 +479,7 @@
         try{history.replaceState(null,'',location.pathname+'#k='+c);}catch(_){}
         // Nouveau compte : recharge complète, aucun brouillon ou cache mémoire de l'ancien compte.
         if (TOKEN && TOKEN !== c) { location.replace(location.pathname + '#k=' + c); location.reload(); return; }
-        TOKEN = c; accesRefuse=LS.g('nk_acces_refuse:'+TOKEN,false);
+        TOKEN = c; accesRefuse=LS.g('nk_acces_refuse:'+TOKEN,false);accesIncertain=accesRefuse==='incertain';
         S.cache = accesRefuse?null:LS.g('nk_cache:' + TOKEN, null);
         S.pending = LS.g(cleFileLogbook(), []);
         demarrage.training = 'attente';
@@ -472,7 +491,7 @@
     if (navigator.onLine===false) {
       window.NK_PRET=true; window.NK_PRET2=true;
       demarrage.training=S.cache&&!accesRefuse?'pret':'erreur';
-      setSync(accesRefuse?'Lien invalide':'Hors connexion · copie locale',!!accesRefuse);
+      setSync(accesRefuse?(accesIncertain?'Accès à vérifier':'Lien invalide'):'Hors connexion · copie locale',!!accesRefuse);
       if(accesRefuse){ecranAcces();return;}
       if(S.cache&&!accesRefuse){appliquerPending(S.cache);montrerCache();}
       else $('#vue').innerHTML='<div class="vide">Connexion nécessaire pour télécharger ton programme.</div>';
@@ -925,22 +944,43 @@
   }
 
   var illustrationsExercice = new Map(), attenteIllustration, illustrationAnticipee = false;
-  function illustrationPour(d, seance, ex) {
-    var cle = JSON.stringify([TOKEN, d.semaine, seance, ex.e, ex.nom]);
-    var chargement = illustrationsExercice.get(cle);
-    if (!chargement) {
-      chargement = api({ a: 'illustration_exercice', s: seance, e: ex.e }, 25000).then(function (rep) {
-        if (/^data:image\/(?:png|jpeg|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(rep.image)) return rep.image;
-        if (illustrationsExercice.get(cle) === chargement) illustrationsExercice.delete(cle);
-        return '';
-      }).catch(function () {
-        if (illustrationsExercice.get(cle) === chargement) illustrationsExercice.delete(cle);
-        return '';
-      });
-      if (illustrationsExercice.size >= 24) illustrationsExercice.delete(illustrationsExercice.keys().next().value);
-    } else illustrationsExercice.delete(cle);
-    illustrationsExercice.set(cle, chargement);
-    return chargement;
+  var fileIllustrations=[], illustrationsActives=0;
+  function lancerIllustrations(){
+    while(illustrationsActives<2 && fileIllustrations.length){
+      var t=fileIllustrations.shift(); illustrationsActives++;
+      (function(t){
+        function lire(n){
+          if(t.token!==TOKEN||t.generation!==generationAcces||accesRefuse||verificationAcces)return Promise.resolve('');
+          return api({a:'illustration_exercice',s:t.seance,e:t.ex.e},25000).then(function(rep){
+            return /^data:image\/(?:png|jpeg|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(rep.image)?rep.image:'';
+          }).catch(function(e){
+            if(n===0&&!['ACCES','SESSION_CHANGE','CONFIG'].includes(e?.err)&&navigator.onLine!==false)
+              return new Promise(function(ok){setTimeout(ok,500);}).then(function(){return lire(1);});
+            return '';
+          });
+        }
+        lire(0).then(t.resoudre).finally(function(){illustrationsActives--;lancerIllustrations();});
+      })(t);
+    }
+  }
+  function illustrationPour(d, seance, ex, priorite) {
+    if(!d||!ex||!TOKEN||accesRefuse||verificationAcces)return Promise.resolve('');
+    var cle=JSON.stringify([TOKEN,d.semaine,seance,ex.e,ex.nom]), chargement=illustrationsExercice.get(cle);
+    if(chargement){
+      if(priorite){var i=fileIllustrations.findIndex(function(t){return t.cle===cle;});if(i>=0)fileIllustrations.unshift(fileIllustrations.splice(i,1)[0]);}
+      return chargement;
+    }
+    var token=TOKEN,generation=generationAcces;
+    chargement=new Promise(function(resoudre){
+      var t={cle:cle,token:token,generation:generation,seance:seance,ex:ex,resoudre:resoudre};
+      if(priorite)fileIllustrations.unshift(t);else fileIllustrations.push(t);
+    }).then(function(source){
+      if(token!==TOKEN||generation!==generationAcces||accesRefuse||verificationAcces)source='';
+      if(!source&&illustrationsExercice.get(cle)===chargement)illustrationsExercice.delete(cle);
+      return source;
+    });
+    if(illustrationsExercice.size>=32)illustrationsExercice.delete(illustrationsExercice.keys().next().value);
+    illustrationsExercice.set(cle,chargement);lancerIllustrations();return chargement;
   }
 
   window.NK_CORR_EXERCICE = function(semaine,seance,nom){
@@ -969,13 +1009,20 @@
     }, delai);
   }
 
-  function afficherIllustration(image, d, seance, ex) {
-    illustrationPour(d, seance, ex).then(function (source) {
-      if (!image || !image.isConnected || !source) return;
-      image.onload = function () { image.hidden = false; };
-      image.onerror = function () { image.hidden = true; };
-      image.src = source;
-      if (image.complete && image.naturalWidth) image.hidden = false;
+  function afficherIllustration(image, d, seance, ex, priorite) {
+    if(!image)return;
+    var token=TOKEN,generation=generationAcces, cadre=image.parentElement, statut=cadre.querySelector('.exo-photo-absente');
+    if(statut)statut.textContent='Chargement…';
+    cadre.dataset.imageEtat='chargement';
+    function valide(){return image.isConnected&&TOKEN===token&&generation===generationAcces&&!accesRefuse&&!verificationAcces;}
+    function absent(){if(!valide())return;image.hidden=true;cadre.dataset.imageEtat='absente';if(statut)statut.textContent='Illustration indisponible';}
+    illustrationPour(d,seance,ex,priorite!==false).then(function(source){
+      if(!valide())return;
+      if(!source){absent();return;}
+      image.onload=function(){if(valide()){image.hidden=false;cadre.dataset.imageEtat='prete';}};
+      image.onerror=absent;
+      image.decoding='async';image.src=source;
+      if(image.complete&&image.naturalWidth)image.onload();
     });
   }
 
@@ -1085,7 +1132,7 @@
     D.exos.forEach(function (ex, i) {
       var vus = [];
       ex.series.forEach(function (x) { if (x.cible && vus.indexOf(x.cible) < 0) vus.push(x.cible); });
-      h += '<button type="button" class="vs-e' + (i === S.e ? ' cur' : '') + '" data-vi="' + i + '"><span class="vs-im"><img hidden alt=""></span><span class="vs-t"><b>' + (i + 1) + '. ' + esc(ex.nom) + '</b><em>' + ex.series.length + ' × ' + esc(vus.length ? vus.join(' / ') : '—') + '</em></span></button>';
+      h += '<button type="button" class="vs-e' + (i === S.e ? ' cur' : '') + '" data-vi="' + i + '"><span class="vs-im"><img hidden alt=""><span class="exo-photo-absente">Chargement…</span></span><span class="vs-t"><b>' + (i + 1) + '. ' + esc(ex.nom) + '</b><em>' + ex.series.length + ' × ' + esc(vus.length ? vus.join(' / ') : '—') + '</em></span></button>';
     });
     r.innerHTML = h + '</div></div>';
     document.body.appendChild(r);
@@ -1094,7 +1141,7 @@
     [].forEach.call(r.querySelectorAll('.vs-e'), function (bt) {
       var i = +bt.dataset.vi, ex = D.exos[i], im = bt.querySelector('img');
       bt.onclick = function () { fermer(); if (i === S.e) return; S.e = i; LS.s('nk_e:'+TOKEN, S.e); S.vid = -1; rendre(); scrollTo(0, 0); };
-      afficherIllustration(im, D, S.s, ex);
+      afficherIllustration(im, D, S.s, ex, false);
     });
   }
   document.addEventListener('click', function (e) { var b = e.target && e.target.closest ? e.target.closest('#vue-seance') : null; if (b) ouvrirVueSeance(); });
@@ -1171,8 +1218,8 @@
     h += echauffementHtml();
     if (enPause()) h += '<div class="pause">Semaine clôturée. Ton coach prépare la suivante : la saisie reprendra dès son ouverture.</div>';
     var prochainExo = D.exos[S.e + 1];
-    h += '<div class="exo-apercus"><div class="exo-apercu"><span class="exo-apercu-label">Exercice actuel · ' + (S.e+1) + '</span><div class="exo-photo-cadre"><img hidden id="illustration-exercice" alt="Illustration de ' + esc(ex.nom) + '"><span class="exo-photo-absente">Illustration indisponible</span></div><b class="exo-apercu-nom">' + esc(ex.nom) + '</b></div>' +
-      (prochainExo ? '<div class="exo-apercu exo-apercu-suivant"><span class="exo-apercu-label">À suivre · ' + (S.e+2) + '</span><div class="exo-photo-cadre"><img hidden id="illustration-suivante" alt="Illustration de ' + esc(prochainExo.nom) + '"><span class="exo-photo-absente">Illustration indisponible</span></div><b class="exo-apercu-nom">' + esc(prochainExo.nom) + '</b></div>' : '<div class="exo-apercu exo-apercu-fin"><span class="exo-apercu-label">Dernier exercice</span><span class="notes">Fin de la séance après cet exercice.</span></div>') + '</div>';
+    h += '<div class="exo-apercus"><div class="exo-apercu"><span class="exo-apercu-label">Exercice actuel · ' + (S.e+1) + '</span><div class="exo-photo-cadre"><img hidden id="illustration-exercice" alt="Illustration de ' + esc(ex.nom) + '"><span class="exo-photo-absente">Chargement…</span></div><b class="exo-apercu-nom">' + esc(ex.nom) + '</b></div>' +
+      (prochainExo ? '<div class="exo-apercu exo-apercu-suivant"><span class="exo-apercu-label">À suivre · ' + (S.e+2) + '</span><div class="exo-photo-cadre"><img hidden id="illustration-suivante" alt="Illustration de ' + esc(prochainExo.nom) + '"><span class="exo-photo-absente">Chargement…</span></div><b class="exo-apercu-nom">' + esc(prochainExo.nom) + '</b></div>' : '<div class="exo-apercu exo-apercu-fin"><span class="exo-apercu-label">Dernier exercice</span><span class="notes">Fin de la séance après cet exercice.</span></div>') + '</div>';
     h += '<div class="nav log-nav-compact"><button class="s" id="exo-avant"'+(S.e===0?' disabled':'')+'>← Précédent</button><button class="s" id="exo-apres"'+(S.e===D.exos.length-1?' disabled':'')+'>Suivant →</button></div>';
     var yid = ytId(ex.video);
     if (ex.video) {
@@ -1244,6 +1291,7 @@
     });
     afficherIllustration(v.querySelector('#illustration-exercice'), D, S.s, ex);
     if (prochainExo) afficherIllustration(v.querySelector('#illustration-suivante'), D, S.s, prochainExo);
+    prechargerIllustration('logbook',D,S.s,D.exos[S.e+2],600);
     afficherCorrection(v, ex);
     v.querySelector('#log28-retour').onclick=retourChoix;
     $('#log-seance').onchange = function () { choisirSeance(+this.value); scrollTo(0, 0); };

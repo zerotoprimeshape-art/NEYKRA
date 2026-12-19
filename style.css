@@ -544,3 +544,11 @@ button.nk-consignes-fermer{flex:none;width:44px;min-height:44px;padding:0;font-s
 #vue[data-tab=repas] #rp28-copy-panel[hidden]{display:none!important}
 #vue[data-tab=repas] #rp28-copy-panel .rp-act{margin-top:0}
 #vue[data-tab=repas] #rp28-copy-panel small{display:block;margin-top:8px}
+
+/* Lot 29d : largeur stable, illustrations en attente sans fond blanc. */
+#vue[data-tab=aujourdhui]{width:100%;min-width:0;align-self:stretch;box-sizing:border-box}
+#nk-vs .vs-im[data-image-etat]:not([data-image-etat=prete]){background:var(--card)}
+#nk-vs .vs-im img[hidden]{display:none}
+#nk-vs .vs-im[data-image-etat=prete] .exo-photo-absente{display:none}
+#nk-vs .vs-im .exo-photo-absente{font-size:10px;padding:3px}
+.exo-photo-cadre[data-image-etat=chargement] .exo-photo-absente{opacity:.8}
