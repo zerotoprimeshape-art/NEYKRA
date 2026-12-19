@@ -1,0 +1,8 @@
+diff --git a/Code.gs b/Code.gs
+--- a/Code.gs
++++ b/Code.gs
+@@ -26,3 +26,4 @@ function doPost(e) {
+     if (req.a === 'coach_bilans') return coachBilansPost_(e, doPost);
+     if (req.a === 'coach_semaines') return sortie_(coachSemLecture_(client, req));
++    if (req.a === 'coach_photos_suivi') return sortie_(coachPhotosSuivi_(client, req));
+     var id = client.id;

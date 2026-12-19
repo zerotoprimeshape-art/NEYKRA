@@ -104,7 +104,7 @@ const elements = {
 };
 let response = { ok: false, err: 'COACH_MFA_REQUISE' }, charge = 0;
 Object.assign(ui, {
-  CLE: 'coach-test', TOKEN: 'fictif', accesVerifie: true, verificationCoachAffichee: false,
+  T:{}, CLE: 'coach-test', TOKEN: 'fictif', accesVerifie: true, verificationCoachAffichee: false,
   vue: { innerHTML: '' }, $: id => elements[id], charger: () => charge++,
   acces() {}, window: { NEKRA_API: 'sandbox' },
   sessionStorage: interfaceStockage(stockage), localStorage: interfaceStockage(persistant),
@@ -113,6 +113,7 @@ Object.assign(ui, {
 vm.runInContext(
   segment("  var CLE_SESSION_COACH", "  var codeDuLien") +
   segment("  function requeteCoach(body)", "  function taille(") +
+  segment("  function viderPhotosSession()", "  function acces()") +
   segment("  function demanderSecondFacteur()", "  async function deconnecter(") +
   '\ninterfaceActive = { api, lireJetonCoach };',
   Object.assign(ui,{interfaceActive})

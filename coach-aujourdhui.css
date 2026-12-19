@@ -136,3 +136,34 @@ body.nk-coach-v2 #vue:has(#nk-bilans-coach){max-width:1260px}
 .nk-sem dd{margin:2px 0 0;white-space:pre-wrap}
 .nk-sem .nk-sem-note{margin-top:7px}
 @media(max-width:520px){.nk-sem{padding:9px}.nk-sem th,.nk-sem td{padding:5px 4px;font-size:12px}.nk-sem td:last-child,.nk-sem thead th:last-child{width:auto}}
+
+.nk-photos{display:grid;gap:8px;padding:10px}
+.nk-photos header{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.nk-photos h2,.nk-photos p{margin:0}
+.nk-photos header .s,.nk-photos select{min-height:32px;padding:4px 8px}
+.nk-photos-echeances{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:5px;margin:0;padding:0;list-style:none}
+.nk-photos-echeances li{display:grid;gap:2px;background:var(--card2);border-radius:6px;padding:5px 7px;font-size:12px}
+.nk-photos-echeances span{color:var(--mut)}
+.nk-photos-choix,.nk-photos-resultats,.nk-photos-paire{display:grid;gap:7px;min-width:0}
+.nk-photos-choix{grid-template-columns:repeat(3,minmax(0,1fr))}
+.nk-photos-choix label{display:grid;font-size:13px;font-weight:700;gap:2px}
+.nk-photos-resultats{grid-template-columns:1.15fr 1fr}
+.nk-photos-paire{grid-template-columns:repeat(2,minmax(0,1fr));align-content:start}
+.nk-photos figure{margin:0;min-width:0}
+.nk-photos figcaption{font-size:13px;font-weight:700;padding-bottom:3px}
+.nk-photos figcaption small{display:block;color:var(--mut)}
+.nk-photos-cadre{height:clamp(150px,27vh,270px);display:grid;place-items:center;background:var(--card2);border-radius:6px;overflow:hidden;text-align:center;padding:0 4px;color:var(--mut);font-size:13px}
+.nk-photos-cadre img{display:block;width:100%;height:100%;min-height:0;object-fit:contain;object-position:center}
+.nk-photos-mesures{min-width:0;overflow:auto;max-height:clamp(160px,29vh,275px)}
+.nk-photos table{width:100%;border-spacing:0;font-size:13px;text-align:left}
+.nk-photos th,.nk-photos td{padding:5px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+.nk-photos thead th{position:sticky;top:0;background:var(--card2)}
+@media(min-width:441px){.nk-jour-tuiles{grid-template-columns:repeat(6,minmax(0,1fr))}}
+@media(max-width:680px){.nk-photos-resultats{grid-template-columns:1fr}}
+body.nk-coach-v2 #vue:has(.nk-photos-entete){max-width:1260px}
+#vue:has(.nk-photos-entete) :is(.nk-retour-file,.nk-coach-sousnav .s){min-height:32px;padding:4px 8px}
+.nk-photos-entete{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.nk-photos-entete .log-choix{display:flex;align-items:center;gap:8px;margin:0}
+.nk-photos-entete .log-choix select{min-height:32px;padding:4px 8px;font-size:13px;width:auto;max-width:65vw}
+.nk-photos header{position:static;padding:0;border:0;background:transparent}
+.nk-photos figcaption{min-height:36px}

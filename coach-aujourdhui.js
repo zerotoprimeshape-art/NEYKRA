@@ -3,11 +3,11 @@
   'use strict';
   const categories = [
     ['bilans', 'Bilans'], ['corr', 'Vidéos'], ['messages', 'Rappels'],
-    ['paiements', 'À encaisser'], ['alertes', 'Alertes']
+    ['paiements', 'À encaisser'], ['photos', 'Photos et mesures'], ['alertes', 'Alertes']
   ];
   const sources = [
     ['clients','Clients'], ['bilans','Bilans'], ['videos','Vidéos'],
-    ['gestion','Rappels et règlements'], ['taches','Tâches et reports'], ['soutien','Demandes de contact'], ['training','Alertes training']
+    ['gestion','Rappels et règlements'], ['taches','Tâches et reports'], ['photos','Photos et mensurations'], ['soutien','Demandes de contact'], ['training','Alertes training']
   ];
   const calendrier = new Intl.DateTimeFormat('sv-SE', {timeZone:'Europe/Paris', year:'numeric', month:'2-digit', day:'2-digit'});
   const formatDate = new Intl.DateTimeFormat('fr-FR', {timeZone:'Europe/Paris', day:'numeric', month:'short', year:'numeric'});
@@ -44,11 +44,11 @@
     });
     const donneesSources = {
       clients:etat.cl?.clients, bilans:etat.bilansAccueil?.lignes, videos:etat.liste,
-      gestion:gestion,taches:gestion&&gestion.rappelsLocauxOK!==false,soutien:etat.soutien, training:etat.at10
+      gestion:gestion,taches:gestion&&gestion.rappelsLocauxOK!==false,soutien:etat.soutien, training:etat.at10, photos:etat.photosAccueil?.lignes
     };
     const erreurs = {
       clients:etat.clErreur, bilans:etat.bilansAccueil?.partiel || (etat.clErreur && !etat.cl?.clients), videos:etat.listeErreur,
-      gestion:etat.gestionErreur,taches:gestion?.rappelsLocauxOK===false,soutien:etat.soutienErreur, training:etat.at10Erreur
+      gestion:etat.gestionErreur,taches:gestion?.rappelsLocauxOK===false,soutien:etat.soutienErreur, training:etat.at10Erreur, photos:etat.photosAccueil?.partiel
     };
     const fichiers = sources.map(([id,label]) => ({id,label,etat:erreurs[id]?(donneesSources[id]?'Partiel ou non actualisé':'Indisponible'):donneesSources[id]?'Disponible':'Chargement'}));
     const videosTraitees = new Set((etat.liste || []).filter(x=>x.corr).map(x=>x.id));
@@ -60,6 +60,7 @@
       })),
       messages:gestion?.rappelsActions,
       paiements:gestion?.paiementsActions,
+      photos:donneesSources.photos,
       alertes:donneesSources.soutien || donneesSources.training ? [
         ...(etat.soutien || []).map(x => ({source:'soutien',nom:x.nom,ref:x.ref,reception:x.date,action:x.type==='maladie_debut'?'Épisode de maladie':x.type==='maladie_fin'?'Rétablissement':'Demande de contact',statut:'À lire',id:x.id})),
         ...(etat.at10 || []).map(x => ({source:'training',nom:x.nom,ref:x.ref,reception:x.date,action:'Alertes training · S'+x.semaine,statut:'À vérifier',id:x.id}))
@@ -79,7 +80,7 @@
       return pa-pb || (pa===3 ? instant(b.reception)-instant(a.reception) : da-db)
         || String(a.nom).localeCompare(String(b.nom),'fr') || a.cle.localeCompare(b.cle);
     }).map(l => ({...l,priorite:analyse(l)[2]}));
-    const etatsGroupes = {bilans:['bilans'],corr:['videos'],messages:['gestion','taches'],paiements:['gestion'],alertes:['soutien','training']};
+    const etatsGroupes = {bilans:['bilans'],corr:['videos'],messages:['gestion','taches'],paiements:['gestion'],photos:['photos'],alertes:['soutien','training']};
     const tuiles = categories.map(([type,label]) => {
       const groupe = lignes.filter(l=>l.type===type);
       const incomplet = fichiers.some(s=>etatsGroupes[type].includes(s.id)&&s.etat!=='Disponible');
@@ -115,7 +116,7 @@
         || '<tr><td colspan="4">'+(model.fichiers.some(s=>s.etat==='Chargement') && !model.lignes.length ? 'En attente des sources de suivi.' : 'Aucune action dans cette vue.')+'</td></tr>';
       selection.innerHTML = ligne ? '<h2>Aperçu</h2><strong>'+esc(ligne.nom)+'</strong><p>'+esc(ligne.action)+' · '+esc(ligne.statut)+'</p>'+
         '<p class="lib">'+esc(ligne.priorite)+'</p>'+(ligne.contexte ? '<p class="lib">'+esc(ligne.contexte)+'</p>' : '')+
-        '<button type="button" class="p" data-ouvrir>Ouvrir '+esc(ligne.source==='taches'?(ligne.achat?'l’achat':'la tâche'):{bilans:'le bilan',corr:'la vidéo',messages:'le rappel',paiements:'le règlement',alertes:'l’alerte'}[ligne.type])+'</button>'+
+        '<button type="button" class="p" data-ouvrir>Ouvrir '+esc(ligne.source==='taches'?(ligne.achat?'l’achat':'la tâche'):{bilans:'le bilan',corr:'la vidéo',messages:'le rappel',paiements:'le règlement',photos:'le comparateur',alertes:'l’alerte'}[ligne.type])+'</button>'+
         (ligne.ref&&model.clients.some(c=>c.ref===ligne.ref)?'<button type="button" class="s" data-ouvrir-dossier>Fiche client</button>':'')
         : '<h2>Aperçu</h2><p class="lib">Sélectionne une action dans la liste.</p>';
       if (ligne) selection.querySelector('[data-ouvrir]').onclick = () => {
