@@ -199,12 +199,15 @@ function handle(q){
  }
  return Object.assign({ok:true},structuredClone(out));
 }
+let perteReponse=false;
 window.fetch=async function(url,init){
  if(String(url)!==window.NEKRA_API)return Promise.reject(new Error('Réseau externe bloqué dans la sandbox'));
  let q;try{q=JSON.parse(init?.body||'{}')}catch(e){return new Response(JSON.stringify({ok:false,err:'FORMAT'}))}
  journal.push({action:q.a,role:q.k===tokenCoach?'coach':q.k===tokenA?'alpha':q.k===tokenB?'bravo':'inconnu'});
  await new Promise(r=>setTimeout(r,delay));if(offline)throw new TypeError('Simulation connexion perdue');
- return new Response(JSON.stringify(handle(q)),{headers:{'Content-Type':'application/json'}});
+ const result=handle(q);
+ if(perteReponse&&result.ok&&['repas_ecrire','repas_copie_jour','repas_recette','repas_vider'].includes(q.a)){perteReponse=false;document.getElementById?.('qa-lot16-perte')?.setAttribute('aria-pressed','false');throw new TypeError('Simulation : écriture réussie, réponse perdue');}
+ return new Response(JSON.stringify(result),{headers:{'Content-Type':'application/json'}});
 };
 window.NK_QA={handle,accounts,clients,coachBilans,journal,setDelay:v=>delay=v,setOffline:v=>offline=v};
 document.addEventListener('DOMContentLoaded',()=>{
@@ -222,6 +225,9 @@ document.addEventListener('DOMContentLoaded',()=>{
  const bar=document.createElement('aside');bar.style.cssText='background:#453718;color:#fff4cd;text-align:center;padding:8px;font:700 12px system-ui';bar.textContent='SANDBOX — données fictives · '+role.toUpperCase();document.body.prepend(bar);
  if(parcoursFini){bar.textContent='SANDBOX — parcours fictif de 24 semaines terminé';setTimeout(()=>window.NK_OUVRIR?.('roadmap'),400);}
  const b=document.createElement('button');b.textContent='Connexion simulée : active';b.style.cssText='display:block;margin:4px auto;padding:8px';b.onclick=()=>{offline=!offline;b.textContent='Connexion simulée : '+(offline?'coupée':'active');if(!offline)window.dispatchEvent(new Event('online'));};bar.appendChild(b);
+ if(location.search.includes('lot=16')){
+ const f=document.createElement('button');f.id='qa-lot16-perte';f.textContent='Simuler une réponse d’écriture perdue';f.setAttribute('aria-pressed','false');f.style.cssText='display:block;margin:4px auto;padding:8px';f.onclick=()=>{perteReponse=true;f.setAttribute('aria-pressed','true');};bar.appendChild(f);
+ }
  const status=document.createElement('p');status.style.margin='4px';status.textContent='Isolation des rôles : '+(handle({a:'coach_liste',k:tokenA}).err==='ACCES'&&handle({a:'tout',k:tokenCoach}).err==='ACCES'&&handle({a:'tout',k:tokenA}).donnees[0].titre!==handle({a:'tout',k:tokenB}).donnees[0].titre?'OK':'ÉCHEC');bar.appendChild(status);
 });
 })();

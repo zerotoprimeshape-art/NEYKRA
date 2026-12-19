@@ -23,7 +23,7 @@
       return write(l.filter(x=>x.id!==id).concat({id,nom,q:n,t:old?.t??clock()}));
     }
     function remove(id){const l=read();if(!l.some(x=>x.id===id))return false;return write(l.filter(x=>x.id!==id));}
-    return {proposer:nom=>suggestion(read(),nom,clock()),enregistrer:(id,nom,q)=>record(id,nom,q),corriger:(id,nom,q)=>record(id,nom,q,true),retirer:remove,effacer(){if(!key)return false;try{storage.removeItem(key);return true;}catch(_){return false;}}};
+    return {proposer:nom=>suggestion(read(),nom,clock()),enregistrer:(id,nom,q)=>record(id,nom,q),corriger:(id,nom,q)=>record(id,nom,q,true),retirer:remove,observation:id=>read().find(x=>x.id===id)||null,restaurer:x=>{if(!valide(x,clock()))return false;return write(read().filter(y=>y.id!==x.id).concat(x));},effacer(){if(!key)return false;try{storage.removeItem(key);return true;}catch(_){return false;}}};
   }
   // Une suggestion ne provoque jamais une insertion automatique.
   function selection(value,suggested,proposal){
