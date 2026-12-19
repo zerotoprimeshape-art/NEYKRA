@@ -49,7 +49,7 @@ function collect(storage,scope,week){
    const k=storage.key(i);if(!k)continue;
    const hit=prefixes.find(([type,p])=>type==='Logbook'?(k===p||k.startsWith(p+':')):k.startsWith(p));
    if(!hit)continue;
-   const data=JSON.parse(storage.getItem(k)||'null');
+   let data;try{data=JSON.parse(storage.getItem(k)||'null');}catch(_){continue;}
    const entries=Array.isArray(data)?data:Object.values(data||{});
    for(const p of entries){if(!p||typeof p!=='object')continue;
     const sem=Number(String(p.sem||'').match(/\d+/)?.[0]||0);

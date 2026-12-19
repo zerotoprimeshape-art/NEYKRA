@@ -223,9 +223,9 @@
       if (!D || D.cloturePartielle || p.sem !== c.semaine) return;
       p.cells.forEach(function (x) {
         var ex = D.exos.filter(function (q) { return q.e === x.e; })[0];
-        if (!ex) return;
+        if (!ex || x.nom!=null&&ex.nom!==x.nom) return;
         if (x.c === 'rem') { ex.remarque = String(x.v); return; }
-        var sr = ex.series[x.n]; if (!sr) return;
+        var sr = ex.series[x.n]; if (!sr || x.serie!=null&&sr.n!==x.serie) return;
         sr[x.c] = x.v === '' ? null : x.v;
       });
     });
@@ -282,6 +282,14 @@
   }
   function vider() {
     if (enCours || !S.pending.length) return;
+    // Une ancienne saisie bloquée ne doit jamais bloquer les saisies de la nouvelle semaine.
+    if(S.accueilVerifie&&S.etat?.semaine&&S.pending[0].sem!==S.etat.semaine){
+      var ancien=S.pending[0].sem,files=S.pending.filter(function(x){return x.sem===ancien;});
+      if(!window.NK_SYNC.archive(localStorage,cleFileLogbook()+':cloture:'+ancien,files)){erreurLog='Archivage impossible : saisies conservées.';etatLogbook();return;}
+      var precedente=S.pending;S.pending=S.pending.filter(function(x){return x.sem!==ancien;});
+      if(!garderLog()){S.pending=precedente;erreurLog='Stockage indisponible : saisies conservées.';etatLogbook();return;}
+      erreurLog='Ancienne semaine : saisies archivées.';setSync('Archives locales');etatLogbook();vider();return;
+    }
     if(S.pending[0].bloque){erreurLog='Conflit de synchronisation : vérifie la saisie.';etatLogbook();setSync('Saisies à vérifier');return;}
     if(S.cache?.semaine===S.pending[0].sem && S.cache.donnees[S.pending[0].s]?.cloturePartielle)return;
     clearTimeout(repriseLog);

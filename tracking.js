@@ -49,7 +49,7 @@
     Object.values(T.pend).forEach(function (p) {
       if (p.j === j && p.sem === T.data.sem) {
         var i = indice(p.c);
-        if (i >= 0) T.data.v[j][i] = p.brute;
+        if (i >= 0&&(p.type==null||T.data.champs[i].y===p.type)) T.data.v[j][i] = p.brute;
       }
     });
   }
