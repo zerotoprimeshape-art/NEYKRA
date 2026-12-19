@@ -1,0 +1,17 @@
+diff --git a/Code.gs b/Code.gs
+--- a/Code.gs
++++ b/Code.gs
+@@ -17,11 +17,13 @@ function doPost(e) {
+   var rep;
+   try {
+     var req = JSON.parse(e.postData.contents);
+     var client = client_(req && req.k);
+     if (!client) return sortie_({ ok: false, err: 'ACCES' });
+     if (typeof req.a === 'string' && req.a.indexOf('coach_') === 0 && client.coach !== true) {
+       return sortie_({ ok: false, err: 'ACCES' });
+     }
++    var mfa = coachMfaPost_(client, req);
++    if (mfa) return sortie_(mfa);
+     if (req.a === 'coach_bilans') return coachBilansPost_(e, doPost);
+     var id = client.id;
+     switch (req.a) {
