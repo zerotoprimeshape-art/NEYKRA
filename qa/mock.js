@@ -4,6 +4,7 @@
 const role=location.pathname.endsWith('coach.html')?'coach':location.search.includes('client=b')?'b':'a';
 const parcoursFini=role==='a'&&location.search.includes('parcours=termine');
 const tokenA='TESTCLIENTAAAA00000000000000000000',tokenB='TESTCLIENTBBBB00000000000000000000',tokenCoach='TESTCOACHFAKE000000000000000000000';
+let soutienStockage;try{soutienStockage=window.localStorage;}catch(_){}
 const storage=new Map([['nk_token',JSON.stringify(role==='b'?tokenB:tokenA)],['nk_splash_v2','1'],['nk_tuto','1'],['nk_son','0']]);
 if(role==='coach')storage.set('nk_coach_token',tokenCoach);
 const mem={getItem:k=>storage.has(k)?storage.get(k):null,setItem:(k,v)=>storage.set(String(k),String(v)),removeItem:k=>storage.delete(k),clear:()=>storage.clear(),key:i=>Array.from(storage.keys())[i]??null,get length(){return storage.size}};
@@ -22,7 +23,10 @@ if(parcoursFini){const d=accounts[tokenA];d.training.semaine=d.training.donnees[
 const clients=[{ref:'fake-alpha',nom:'Alpha Test'},{ref:'fake-bravo',nom:'Bravo Test'}];
 const coachBilans={ 'fake-alpha':[{semaine:8,statut:'a-faire',note:'',version:1,revision:1}], 'fake-bravo':[{semaine:8,statut:'en-cours',note:'',version:1,revision:1}]};
 let delay=100,offline=false, journal=[];
-const soutien=new Map();
+const soutien=new Map(), soutienCle='nk_qa_soutien_v1';
+function relireSoutien(){if(!soutienStockage)return;try{const r=JSON.parse(soutienStockage.getItem(soutienCle)||'[]');soutien.clear();r.forEach(([k,v])=>soutien.set(k,v));}catch(_){}}
+function sauverSoutien(){try{soutienStockage?.setItem(soutienCle,JSON.stringify([...soutien]));}catch(_){}}
+
 
 function handle(q){
  let d=accounts[q.k],coach=q.k===tokenCoach,a=q.a;
@@ -30,6 +34,7 @@ function handle(q){
  if(!coach&&!d)return {ok:false,err:'ACCES'};
  if(coach&&!a.startsWith('coach_'))return {ok:false,err:'ACCES'};
  if(q.ref&&!clients.some(c=>c.ref===q.ref))return {ok:false,err:'ACCES'};
+ if(a.includes('soutien_'))relireSoutien();
  let out={};
  switch(a){
  case 'soutien_etat':out={recu:soutien.has((q.k===tokenA?'fake-alpha':'fake-bravo')+':'+iso(new Date()))};break;
@@ -37,9 +42,9 @@ function handle(q){
   if(q.ref)return {ok:false,err:'ACCES'};
   const ref=q.k===tokenA?'fake-alpha':'fake-bravo',id=ref+':'+iso(new Date());
   if(!soutien.has(id))soutien.set(id,{id,ref,nom:d.pseudo,date:iso(new Date()),statut:'a-traiter'});
-  out={recu:true};break;}
+  sauverSoutien();out={recu:true};break;}
  case 'coach_soutien_liste':out={alertes:Array.from(soutien.values()).filter(x=>x.statut==='a-traiter')};break;
- case 'coach_soutien_traiter':{const signal=soutien.get(q.id);if(!signal)return {ok:false,err:'ACCES'};signal.statut='traite';out={traite:true};break;}
+ case 'coach_soutien_traiter':{const signal=soutien.get(q.id);if(!signal)return {ok:false,err:'ACCES'};signal.statut='traite';sauverSoutien();out={traite:true};break;}
  case 'tout':out=d.training;break;
  case 'tracking':out=d.tracking;break;
  case 'repas':out=d.repas;break;
