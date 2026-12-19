@@ -150,7 +150,14 @@
 
   function toast(t) { var el = $('#toast'); el.textContent = t; el.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(function () { el.hidden = true; }, 3500); }
 
+  function viderPhotosSession() {
+    window.viderPhotosCoach?.();
+    T.photosAccueil = null;
+    T.photosResumeReq = null;
+  }
+
   function acces() {
+    viderPhotosSession();
     window.NK_COACH_SEMAINES?.fermer();
     accesVerifie = false;
     verificationCoachAffichee = false;
@@ -174,6 +181,7 @@
 
   function demanderSecondFacteur() {
     if (verificationCoachAffichee) return;
+    viderPhotosSession();
     window.NK_COACH_SEMAINES?.fermer();
     verificationCoachAffichee = true;
     accesVerifie = false;
@@ -217,6 +225,7 @@
   }
 
   async function deconnecter(event) {
+    viderPhotosSession();
     window.NK_COACH_SEMAINES?.fermer();
     var bouton = event.currentTarget;
     bouton.disabled = true;
@@ -345,8 +354,8 @@
     return (action ? '<div class="cl-choix"><div class="cl-select-entete"><label for="cl-sel">Client</label>' + action + '</div>' : '<label class="log-choix"><span>Client</span>') + '<select id="cl-sel">' + C.clients.map(function (x) { return '<option value="' + esc(x.ref) + '"' + (x.ref === T.sel ? ' selected' : '') + '>' + esc(x.nom) + '</option>'; }).join('') + '</select>' + (action ? '</div>' : '</label>');
   }
   function blocPhotos() {
-    if (!T.cl) return '<h1>📸 Photos</h1><div class="vide">Chargement…</div>';
-    return '<h1>📸 Photos</h1>' + selClient() + '<div id="phc"></div>';
+    if (!T.cl) return '<h1>📸 Photos et mensurations</h1><div class="vide">Chargement…</div>';
+    return '<div class="nk-photos-entete"><h1>📸 Photos et mensurations</h1>' + selClient() + '</div><div id="phc"></div>';
   }
   var fichesAcces = new Map(), periodesDossier = new Map();
   function contactsCoach() {
@@ -377,7 +386,7 @@
   }
   function raccourcisDossier(x) {
     var info = etatDossier(x);
-    var routes = [['bilans','Bilans'],['semaines','Comparer les semaines'],['photos','Photos'],['programme','Programme'],['corr','Corrections'],['messages','Formulaires'],['paiements','Paiements']];
+    var routes = [['bilans','Bilans'],['semaines','Comparer les semaines'],['photos','Photos et mensurations'],['programme','Programme'],['corr','Corrections'],['messages','Formulaires'],['paiements','Paiements']];
     return routes.map(function ([route,lib]) {
       var indisponible = (info.sansClasseur && ['bilans','semaines','photos','programme'].includes(route)) || (!x.enLigne && ['bilans','semaines','photos'].includes(route));
       if (indisponible) return '';
@@ -545,7 +554,7 @@
     ['paiements', '💶 Gestion', ['paiements','presentiel']],
     ['savoir', '📚 Contenus', ['savoir','recettes']]
   ];
-  var nomsCoach = {suivi:'File de suivi',corr:'Corrections',bilans:'Bilans',photos:'Photos',messages:'Formulaires',alertes:'Alertes',paiements:'Paiements',presentiel:'Présentiel',savoir:'Savoir',recettes:'Recettes'};
+  var nomsCoach = {suivi:'File de suivi',corr:'Corrections',bilans:'Bilans',photos:'Photos et mensurations',messages:'Formulaires',alertes:'Alertes',paiements:'Paiements',presentiel:'Présentiel',savoir:'Savoir',recettes:'Recettes'};
   var routesCoach = groupesCoach.flatMap(function (g) { return g[2]; }).concat('securite');
   var parcoursFile = new Map(), idParcoursFile = 0;
   function naviguerCoach(route, option) {
@@ -561,6 +570,7 @@
     afficherRouteCoach(route, option);
   }
   function afficherRouteCoach(route, option) {
+    if (T.onglet === 'photos' && route !== 'photos') window.fermerVisionneuseCoach?.();
     T.onglet = route;
     T.lienFile = option?.origine ? option : null;
     T.lienDossier = option?.dossier ? option : null;
@@ -573,7 +583,7 @@
       if (semaine!=null) periodesDossier.set(option.ref,semaine);
       try { localStorage.setItem('nk_coach_sel',T.sel); } catch (_) {}
     }
-    if (route==='photos' && option?.dossier && T.cl?.clients?.some(c=>c.ref===option.ref)) T.sel=option.ref;
+    if (route==='photos' && T.cl?.clients?.some(c=>c.ref===option?.ref)) T.sel=option.ref;
     if (route==='presentiel' && option?.dossier) T.prSel=option.ref;
     if (route === 'corr' && option?.id && T.liste?.some(x=>x.id===option.id)) voir(option.id);
     else dessiner();
@@ -1023,6 +1033,34 @@
       T.bilansAccueil = {date:Date.now(),partiel,lignes:partiel&&!lignes.length?undefined:lignes.sort((a,b)=>a.nom.localeCompare(b.nom,'fr')||b.semaine-a.semaine)};
     }).finally(function () { T.bilanResumeReq=null; if (compte===TOKEN && vueFile()) { if (edition!==T.bilanEdition) chargerBilansAccueil(); dessiner(); } });
   }
+  function chargerPhotosAccueil(force) {
+    const clients = T.cl?.clients;
+    if (!clients || !window.NK_COACH_PHOTOS || T.photosResumeReq ||
+        (!force && T.photosAccueil && Date.now()-T.photosAccueil.date < 120000)) return;
+    const compte = TOKEN, session = sessionCoach, demande = {};
+    T.photosResumeReq = demande;
+    const courant = () => accesVerifie && compte === TOKEN && session === sessionCoach && T.photosResumeReq === demande;
+    const lignes = [];
+    let index = 0, partiel = false, lectures = 0;
+    async function lire() {
+      while (index < clients.length && courant()) {
+        const c = clients[index++];
+        try {
+          const r = await api({a:'coach_photos_suivi',ref:c.ref});
+          if (!Array.isArray(r.jalons)) throw Error('Calendrier indisponible');
+          partiel ||= Boolean(r.partiel);
+          lectures++;
+          lignes.push(...window.NK_COACH_PHOTOS.actions(c,r.jalons));
+        } catch (_) { partiel = true; }
+      }
+    }
+    Promise.all(Array.from({length:Math.min(3,clients.length)},lire)).then(() => {
+      if (!courant()) return;
+      T.photosAccueil = {date:Date.now(),partiel,lignes:lectures || !clients.length ? lignes : undefined};
+      T.photosResumeReq = null;
+      if (vueFile()) dessiner();
+    });
+  }
   function lierTableau() {
     var accueil = window.NK_COACH_AUJOURDHUI;
     var gestion = window.neykraGestionCoach;
@@ -1034,11 +1072,12 @@
       else naviguerCoach(ligne.type,ligne.depuisFile?{...ligne,origine:T.onglet}:ligne);
     },function () {
       if (T.bilansAccueil) T.bilansAccueil.date = 0;
-      charger(); chargerBilansAccueil(); actualiserAlertesTraining(true);
+      charger(); chargerBilansAccueil(); chargerPhotosAccueil(true); actualiserAlertesTraining(true);
       gestion.connecter(api,dessiner,true);
     });
     gestion.connecter(api,dessiner);
     chargerBilansAccueil();
+    chargerPhotosAccueil();
   }
   function bilanConfirme(client,bilan) {
     T.bilanEdition = (T.bilanEdition || 0)+1;
@@ -1144,7 +1183,7 @@
     if (o==='clients') { lierAnnuaire(); if (rechercheDossierActive) vue.querySelector('[data-dossier-recherche]')?.focus({preventScroll:true}); }
     var retryClients=vue.querySelector('[data-reessayer-clients]'); if (retryClients) retryClients.onclick=chargerClients;
     var cs = $('#cl-sel'); if (cs && o!=='clients') cs.onchange = function () { T.sel = this.value; if (T.lienDossier?.ref!==T.sel) T.lienDossier=null; try { localStorage.setItem('nk_coach_sel', T.sel); } catch (e) {} dessiner(); };
-    if (o === 'savoir' && $('#kn-f')) $('#kn-f').onchange = function () { T.knf = this.value; dessiner(); }; if (o === 'photos' && T.sel && $('#phc')) window.photosCoach(T.sel, $('#phc'), api, esc,T.lienDossier);
+    if (o === 'savoir' && $('#kn-f')) $('#kn-f').onchange = function () { T.knf = this.value; dessiner(); }; if (o === 'photos' && T.sel && $('#phc')) window.photosCoach(T.sel, $('#phc'), api, esc,T.lienDossier || T.lienFile);
     var clientsAdmin = contactsCoach();
     var presentielRapide = vue.querySelector('[data-admin-presentiel-rapide]');
     if (presentielRapide) {
@@ -1677,7 +1716,13 @@
   'use strict';
   var MOIS = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
   var POSES = [['face', 'Face'], ['dos', 'Dos'], ['profil', 'Profil'], ['bras', 'Profil bras tendu']];
-  var ST = Object.create(null), IMG = new Map(), file = Promise.resolve();
+  var ST = Object.create(null), IMG = new Map(), file = Promise.resolve(), generation = 0;
+  window.viderPhotosCoach = function () {
+    generation++;
+    window.fermerVisionneuseCoach?.();
+    Object.values(ST).flatMap(s => s.vis).forEach(o => URL.revokeObjectURL(o.url));
+    ST = Object.create(null); IMG = new Map(); file = Promise.resolve();
+  };
   function dc(iso) { var p = String(iso).split('-'); return Number(p[2]) + ' ' + MOIS[Number(p[1]) - 1] + ' ' + p[0]; }
   function kg(p) { return (Math.round(p * 10) / 10).toFixed(1).replace('.', ','); }
   function groupes(L) {
@@ -1696,8 +1741,14 @@
   function don(api, ref, id) {
     var cle = JSON.stringify([ref, id]);
     if (IMG.has(cle)) return IMG.get(cle);
-    var p = file.then(function () { return api({ a: 'coach_photo_donnee', ref: ref, id: id }); })
-      .then(function (r) { return r.data; }).catch(function (e) { IMG.delete(cle); throw e; });
+    var epoch = generation, images = IMG;
+    var p = file.then(function () {
+      if (epoch !== generation) throw Error('Session terminée');
+      return api({ a: 'coach_photo_donnee', ref: ref, id: id });
+    }).then(function (r) {
+      if (epoch !== generation || !/^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/i.test(r.data || '')) throw Error('Photo indisponible');
+      return r.data;
+    }).catch(function (e) { images.delete(cle); throw e; });
     IMG.set(cle, p);
     file = p.catch(function () {});
     return p;
@@ -1732,9 +1783,18 @@
 
   window.photosCoach = function (ref, box, api, esc, origineDossier) {
     var S = ST[ref] || (ST[ref] = { fmt: 'carrousel', cadre: 'remplir', flou: '0', taille: '1', vis: [], msg: '' });
+    const epoch = generation;
+    const racine = box;
+    racine.innerHTML = '<section class="card nk-photos" data-photos-comparer></section><details class="card" data-photos-legacy><summary>Galerie et création de visuels</summary><div></div></details>';
+    const comparateur = racine.querySelector('[data-photos-comparer]');
+    const exportation = racine.querySelector('[data-photos-legacy]');
+    box = exportation.querySelector('div');
+    exportation.open = Boolean(S.exportation);
+    exportation.ontoggle = function () { S.exportation = exportation.open; if (S.exportation) dessiner(); };
     var semaineCible=window.NK_COACH_DOSSIER.semaine(origineDossier?.semaine);
     if (semaineCible!=null && S.cible!==origineDossier) {
       S.cible=origineDossier; S.ouv={...S.ouv,[semaineCible]:true};
+      S.apresPhoto=semaineCible; S.avantPhoto=undefined;
     }
     function sel(id, val, opts) { return '<select id="' + id + '" class="ph-sel">' + opts.map(function (o) { return '<option value="' + esc(o[0]) + '"' + (String(val) === String(o[0]) ? ' selected' : '') + '>' + esc(o[1]) + '</option>'; }).join('') + '</select>'; }
     function lab(t, h) { return '<label class="log-choix"><span>' + t + '</span>' + h + '</label>'; }
@@ -1802,7 +1862,11 @@
         im.removeAttribute('src');
         don(api, ref, cur.dataset.coachPose).then(function (src) { if (tous[i] === cur && ov.isConnected) im.src = src; }).catch(function () { ov.querySelector('#phc-vc').textContent += ' · Chargement impossible'; });
       }
-      function fermer() { document.body.style.overflow = prevOv; document.removeEventListener('keydown', cle); ov.remove(); }
+      function fermer() {
+        document.body.style.overflow = prevOv; document.removeEventListener('keydown', cle); ov.remove();
+        if (window.fermerVisionneuseCoach === fermer) window.fermerVisionneuseCoach = null;
+      }
+      window.fermerVisionneuseCoach = fermer;
       function cle(e) { if (e.key === 'Escape') fermer(); else if (e.key === 'ArrowLeft' && i < tous.length - 1) { i++; montrer(); } else if (e.key === 'ArrowRight' && i > 0) { i--; montrer(); } }
       document.addEventListener('keydown', cle);
       ov.addEventListener('click', function (e) {
@@ -1846,7 +1910,7 @@
     }
     var observateurGalerie;
     function dessiner() {
-      if (!box.isConnected) return;
+      if (!box.isConnected || !exportation.open || epoch !== generation) return;
       var ouverts = Array.from(box.querySelectorAll('[data-coach-jalon] details[open]')).map(function (x) { return x.parentNode.dataset.coachJalon; });
       var G = S.liste ? groupes(S.liste) : [], h = '<div class="card" style="margin-top:10px">' + galerie() + '<h2>Comparaison avant/après</h2>' + (S.mes && window.visuelsPhotos && window.visuelsPhotos.tableMes ? window.visuelsPhotos.tableMes(esc, S.mes) : '');
       if (!S.liste) h += '<div class="lib">' + (S.err || 'Chargement des photos…') + '</div>';
@@ -2019,24 +2083,46 @@
             return { nom: o.nom, fichier: new File([b], 'neykra-' + S.fmt + '-' + (i + 1) + '.jpg', { type: 'image/jpeg' }), url: URL.createObjectURL(b) };
           });
         }));
-      }).then(function (vis) { S.vis = vis; S.msg = vis.length + ' visuel(s) prêt(s).' + (S.note ? ' ' + S.note : ''); })
+      }).then(function (vis) {
+        if (epoch !== generation) { vis.forEach(o => URL.revokeObjectURL(o.url)); return; }
+        S.vis = vis; S.msg = vis.length + ' visuel(s) prêt(s).' + (S.note ? ' ' + S.note : ''); })
         .catch(function () { S.msg = 'Création impossible. Vérifie la connexion.'; })
         .then(function () { S.occ = false; dessiner(); });
     }
-    S.actualiser = dessiner;
-    dessiner();
-    if (!S.mes && !S.chargeM) {
-      S.chargeM = true;
-      api({ a: 'coach_photo_mesures', ref: ref }).then(function (r) { if (r && r.ok) { S.mes = r; S.actualiser(); } }).catch(function () {}).then(function () { S.chargeM = false; });
+    S.actualiser = function () {
+      if (!racine.isConnected || epoch !== generation) return;
+      window.NK_COACH_PHOTOS.lier(comparateur,S,semaineCible,esc,id => don(api,ref,id),() => charger(true));
+      dessiner();
+    };
+    function charger(force) {
+      if (epoch !== generation || !racine.isConnected || S.charge) return;
+      if (force) {
+        S.err=''; S.suiviErreur=false; S.suivi=null; S.liste=null; S.mes=null;
+        IMG.forEach((_,cle) => { if (JSON.parse(cle)[0]===ref) IMG.delete(cle); });
+      }
+      if (S.liste && S.suivi && S.mes && Date.now() - S.date < 120000) return;
+      S.charge=true;
+      const lire = (a, appliquer, echec) => api({a,ref}).then(r => {
+        if (epoch === generation) appliquer(r);
+      }).catch(() => { if (epoch === generation) echec?.(); });
+      Promise.all([
+        lire('coach_photos', r => {
+          S.liste=r.photos || []; S.prenom=r.prenom || ''; S.err='';
+          if (!S.titre) S.titre=S.prenom;
+          const G=groupes(S.liste);
+          if (!G.some(g=>g.date===S.a)) S.a=G[0]?.date;
+          if (!G.some(g=>g.date===S.b)) S.b=G.at(-1)?.date;
+        }, () => { S.err='Photos indisponibles pour ce client.'; }),
+        lire('coach_photo_mesures', r => { S.mes=r; }),
+        lire('coach_photos_suivi', r => { S.suivi=r; S.suiviErreur=false; }, () => { S.suiviErreur=true; })
+      ]).finally(() => {
+        S.charge=false;
+        if (epoch === generation) { S.date=Date.now(); S.actualiser(); }
+      });
+      S.actualiser();
     }
-    if (!S.liste && !S.charge) {
-      S.charge = true;
-      api({ a: 'coach_photos', ref: ref }).then(function (r) {
-        S.liste = r.photos || []; S.prenom = r.prenom || ''; if (!S.titre) S.titre = S.prenom;
-        var G = groupes(S.liste); if (G.length >= 2) { S.a = G[0].date; S.b = G[G.length - 1].date; }
-        S.charge = false; S.actualiser();
-      }).catch(function () { S.charge = false; S.err = 'Photos indisponibles pour ce client.'; S.actualiser(); });
-    }
+    charger(false);
+    S.actualiser();
   };
 })();
 

@@ -58,8 +58,8 @@ async function lancer() {
     await page.locator('[data-g-training] select[name=w]').waitFor();
     assert.equal(await page.locator('[data-g-training] select[name=w]').inputValue(),'7');
     await page.getByText('Exercice fake-alpha S7',{exact:true}).waitFor();
-    await raccourcis.getByRole('button',{name:'Photos'}).click();
-    await titre('📸 Photos');
+    await raccourcis.getByRole('button',{name:'Photos et mensurations',exact:true}).click();
+    await titre('📸 Photos et mensurations');
     assert.equal(await liste.inputValue(),'fake-alpha');
     await page.getByRole('button',{name:'Retour au dossier'}).click();
     await raccourcis.getByRole('button',{name:'Corrections'}).click();

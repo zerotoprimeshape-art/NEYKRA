@@ -36,7 +36,7 @@ async function lancer() {
     await page.waitForFunction(() => document.querySelectorAll('.nk-jour [data-ligne]').length >= 6);
     await page.waitForFunction(() => document.querySelector('[data-etat-jour]').textContent === '');
     assert.equal(await nav.getByRole('button').count(),5);
-    assert.equal(await page.locator('[data-tuiles] button').count(),5);
+    assert.equal(await page.locator('[data-tuiles] button').count(),6);
     for(const locator of [nav,page.getByRole('searchbox'),page.locator('[data-tuiles]'),page.locator('.nk-jour thead'),lignes.nth(5),detail]) {
       const box = await locator.boundingBox();
       assert.ok(box && box.y+box.height<768 && box.x+box.width<=1366,JSON.stringify(box));
@@ -64,7 +64,7 @@ async function lancer() {
     await titre('👤 Clients');
     assert.equal(await page.locator('#cl-sel').inputValue(),'fake-bravo');
     const groupes = [
-      ['Suivi',['Corrections','Bilans','Photos','Formulaires','Alertes']],
+      ['Suivi',['Corrections','Bilans','Photos et mensurations','Formulaires','Alertes']],
       ['Gestion',['Paiements','Présentiel']],
       ['Contenus',['Savoir','Recettes']]
     ];

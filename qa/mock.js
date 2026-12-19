@@ -19,6 +19,7 @@ if(location.search.includes('lot=15')&&role!=='coach'){
 
 function qaP11(k){return lot11&&/^(nk_courses_v2:|nk_plan:)/.test(k)&&/^.*:TESTCLIENT[AB]+0+$/.test(k);}
 const lotCoach05=/(?:^|[?&])lot=coach05(?:&|$)/.test(location.search);
+const lotCoach07=/(?:^|[?&])lot=coach07(?:&|$)/.test(location.search);
 const lotCoach06=/(?:^|[?&])lot=coach06(?:&|$)/.test(location.search);
 const lotCoach04=role==='coach' && /(?:^|[?&])lot=coach04(?:&|$)/.test(location.search);
 function clePersistante(k){
@@ -74,6 +75,22 @@ if(location.search.includes('lot=17')){
    {id:'qa17-dos-8',pose:'dos',date:'2026-10-24',jalon:8},
    {id:'qa17-profil-16',pose:'profil',date:'2026-12-19',jalon:16,poids:d.pseudo==='Alpha'?75:90}];
  }
+}
+if(lotCoach07) {
+ for(const d of Object.values(accounts)) {
+  const avant = d.pseudo==='Alpha' ? '2026-10-24' : '2026-11-07';
+  const date8 = d.pseudo==='Alpha' ? '2026-12-19' : '2027-01-02';
+  d.photos = [
+    {id:'coach07-face-s0',pose:'face',date:avant,jalon:0},
+    {id:'coach07-dos-s0',pose:'dos',date:avant,jalon:0}
+  ];
+  if(d.pseudo==='Alpha')d.photos.push({id:'coach07-face-s8',pose:'face',date:date8,datePrise:'2026-12-18',jalon:8});
+ }
+}
+function bilanPhotosCoach07(ref) {
+ if(ref==='fake-bravo') return [{semaine:8,date:'2027-01-02',due:false}];
+ return [{semaine:8,date:'2026-12-19',due:true,posesManquantes:['dos','profil','bras'],mesuresManquantes:['Bras']},
+   {semaine:16,date:'2027-02-13',due:false}];
 }
 function imageQA17(d,id){
  const p=d.photos.find(p=>p.id===id);if(!p)return null;
@@ -135,7 +152,7 @@ if(lotCoach05) {
   coachBilans['fake-bravo']=[];
 }
 const paramsCoach = role==='coach' ? new URLSearchParams(location.search) : null;
-const coach03 = lotCoach06 || lotCoach04 || lotCoach05&&role==='coach' || paramsCoach?.get('lot')==='coach03';
+const coach03 = lotCoach07 || lotCoach06 || lotCoach04 || lotCoach05&&role==='coach' || paramsCoach?.get('lot')==='coach03';
 const coach02 = coach03 || paramsCoach?.get('lot')==='coach02';
 const coach01 = coach02 || paramsCoach?.get('lot')==='coach01';
 const coach01Mode = coach01 ? paramsCoach.get('etat') : null;
@@ -368,7 +385,22 @@ function handle(q){
   if(q.op==='rotation'||q.op==='generer')accesCoach03[q.ref]='gere';
   out={nom:clients.find(c=>c.ref===q.ref).nom,classeur:'https://docs.google.com/spreadsheets/d/'+classeursCoach03[q.ref]+'/edit',statut:accesCoach03[q.ref]};break;
  }
- case 'coach_photos':if(!coach03||!classeursCoach03[q.ref])return {ok:false,err:'CLIENT'};out={photos:[],prenom:clients.find(c=>c.ref===q.ref).nom};break;
+ case 'coach_photos_suivi':
+  if(lotCoach07){out={jalons:bilanPhotosCoach07(q.ref),partiel:false};break;}
+  if(coach03||coach02||coach01){out={jalons:[],partiel:false};break;}
+  return {ok:false,err:'SANDBOX_NON_SIMULE'};
+ case 'coach_photo_mesures':
+  if(!lotCoach07)return {ok:false,err:'SANDBOX_NON_SIMULE'};
+  out={jalons:[0,8,16,24],lignes:[
+    {l:'Nombril',v:q.ref==='fake-alpha'?[82,79,null,null]:[96,null,null,null]},
+    {l:'Bras',v:q.ref==='fake-alpha'?[33,null,null,null]:[41,null,null,null]}]};break;
+ case 'coach_photo_donnee':{
+  if(!lotCoach07)return {ok:false,err:'SANDBOX_NON_SIMULE'};
+  const d=accounts[q.ref==='fake-alpha'?tokenA:tokenB],src=imageQA17(d,q.id);
+  if(!src)return {ok:false,err:'REQUETE'};
+  out={data:src};break;
+ }
+ case 'coach_photos':if(!coach03||!classeursCoach03[q.ref])return {ok:false,err:'CLIENT'};out={photos:lotCoach07?accounts[q.ref==='fake-alpha'?tokenA:tokenB].photos:[],prenom:clients.find(c=>c.ref===q.ref).nom};break;
  case 'coach_training_semaines':if(!coach03||!classeursCoach03[q.ref])return {ok:false,err:'CLIENT'};out={semaines:[6,7,8],active:8,seances:[{i:0,titre:'Séance test '+q.ref}]};break;
  case 'coach_training_lire':if(!coach03||!classeursCoach03[q.ref])return {ok:false,err:'CLIENT'};out={exos:[{e:0,nom:'Exercice '+q.ref+' S'+q.w,series:[{reps:12,kg:35}]}]};break;
  default: return {ok:false,err:'SANDBOX_NON_SIMULE'};
