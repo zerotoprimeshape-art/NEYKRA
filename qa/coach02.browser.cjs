@@ -68,7 +68,7 @@ async function lancer() {
     const rappels = await lignes.count();
     const titreRappel = await detail.locator('p').first().textContent();
     await detail.getByRole('button',{name:'Ouvrir le rappel'}).click();
-    await page.locator('form[data-cle]').filter({hasText:titreRappel.split(' · ')[0]}).getByRole('button',{name:'Préparer le message'}).click();
+    await page.locator('[data-rappel-id]').filter({hasText:titreRappel.split(' · ')[0]}).getByRole('button',{name:'Préparer le message'}).click();
     await page.getByRole('button',{name:'Marquer envoyé'}).click();
     await titre('File de suivi');
     assert.equal(await lignes.count(),rappels-1);
