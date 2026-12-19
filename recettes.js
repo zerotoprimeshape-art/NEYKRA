@@ -17,9 +17,9 @@ function nkBm(on) { return '<svg viewBox="0 0 24 24" width="20" height="20" fill
   function emo(n) { var m = String(n).match(RE); return m ? m[1] : '🍽️'; }
   function titre(n) { var t = String(n).replace(RE, '').replace(/\s*\[\d+\]\s*$/, '').trim(); return t.charAt(0).toUpperCase() + t.slice(1); }
   function duree(m) { m = Math.round(m); return m >= 60 ? Math.floor(m / 60) + ' h' + (m % 60 ? ' ' + ('0' + (m % 60)).slice(-2) : '') : m + ' min'; }
-  function photo(id, w, big) { return '<div class="rc-ph' + (big ? ' big' : '') + '"><img loading="lazy" alt="" src="https://drive.google.com/thumbnail?id=' + encodeURIComponent(id) + '&sz=w' + w + '" onerror="this.parentNode.style.display=\'none\'"></div>'; }
+  function photo(id, w, big) { return '<div class="rc-ph' + (big ? ' big' : '') + '"><img loading="lazy" decoding="async" alt="" src="https://drive.google.com/thumbnail?id=' + encodeURIComponent(id) + '&sz=w' + w + '" onerror="this.parentNode.style.display=\'none\'"></div>'; }
   function photoPersonnelle(f,big) {
-    return '<div class="rc-ph'+(big?' big':'')+'"><img alt="" data-rc-photo="'+esc(f.photo)+'" data-rc-nom="'+esc(f.n)+'"></div>';
+    return '<div class="rc-ph'+(big?' big':'')+'"><img decoding="async" alt="" data-rc-photo="'+esc(f.photo)+'" data-rc-nom="'+esc(f.n)+'"></div>';
   }
   function lierPhotos(e) {
     if(observateur) observateur.disconnect();

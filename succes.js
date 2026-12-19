@@ -23,7 +23,7 @@
   function badgeA(i, w, ch, st) {
     var P = '3,26 25.6,0 48,26 41.3,26 25.6,7 9.7,26', D = 9.5, ST = '<polygon class="sc-star" style="transform-box:fill-box;transform-origin:center" points="25.6,-17 27.6,-11.5 33.4,-11.5 28.7,-8.2 30.5,-2.6 25.6,-6 20.7,-2.6 22.5,-8.2 17.8,-11.5 23.6,-11.5" fill="#fff"/>';
     if (i < 0 || !ch) {
-      var c0 = i >= 0 ? RCOL[i] : '#4a4f55', s0 = i >= 0 ? '<polygon points="' + P + '" fill="' + c0 + '"/>' : '<polygon points="' + P + '" fill="none" stroke="' + c0 + '" stroke-width="1.6" stroke-dasharray="3 2.5"/>';
+      var c0 = i >= 0 ? RCOL[i] : '#4a4f55', s0 = i >= 0 ? '<polygon points="' + P + '" fill="' + c0 + '"/>' : '<polygon points="' + P + '" fill="#9fb0c2" fill-opacity=".16" stroke="#9fb0c2" stroke-opacity=".6" stroke-width="1.2"/>';
       if (i === 4 && ch === undefined) s0 += ST;
       return '<svg width="' + (w || 44) + '" viewBox="' + (ch === 0 ? (st === 'room' ? '-4 -20 58 50' : '-4 -4 58 34') : '-4 -20 58 50') + '" aria-hidden="true">' + s0 + '</svg>';
     }
@@ -411,8 +411,8 @@
     if (!D) return ''; if (D.besoinPseudo) return '<button class="sc-tuile" data-sc><span class="sc-a">' + badgeA(-1, 54) + '</span><div><b>Ton score</b><small>Choisis ton pseudo pour démarrer.</small></div></button>';
     var S = scoreAff(), r = rangDe(S), n = suivant(S), b = nbBoites().length, pct = pctNiv(S), reste = n ? n.seuil - S : 0;
     var info = n ? 'Encore ' + nb(reste) + ' point' + (reste > 1 ? 's' : '') + ' pour le prochain grade.' : 'Tu as atteint le diamant.';
-    var gc = r >= 0 ? RCOL[r] : RCOL[0], gs = 'border:2px solid ' + gc + ';background:#0b0c0d;padding:10px 14px;box-shadow:0 0 16px ' + gc + '33', NOMG = ['Bronze', 'Argent', 'Or', 'Platine', 'Diamant'], glab = r >= 0 ? 'Grade ' + NOMG[r] : 'Pas encore de grade';
-    return '<button class="sc-tuile" data-sc style="' + gs + '"><span class="sc-a">' + badgeA(r, 36, chev(S)) + '</span><div style="flex:1;min-width:0"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><b style="color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.7)">' + esc(D.pseudo || '') + '</b><span class="sc-pts" style="color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.7)">' + nb(S) + ' pt' + (S > 1 ? 's' : '') + '</span></div><small style="color:' + gc + ';font-weight:700;margin:1px 0 0">' + glab + '</small>' + (n ? '<div class="sc-barr"><div class="sc-bar"><i style="width:' + Math.max(3, pct) + '%;background:' + RCOL[n.i] + '"></i></div><em>' + pct + ' %</em></div>' : '<small>Sommet atteint</small>') + (b ? '<span class="sc-pastille">' + b + ' succès à ouvrir</span>' : '') + '</div></button>';
+    var gc = r >= 0 ? RCOL[r] : '#8392a2', gs = 'border:2px solid ' + gc + ';background:#0b0c0d;padding:10px 14px;box-shadow:0 0 16px ' + gc + '33', NOMG = ['Bronze', 'Argent', 'Or', 'Platine', 'Diamant'], glab = r >= 0 ? 'Grade ' + NOMG[r] : 'Pas encore de grade';
+    return '<button class="sc-tuile" data-sc style="' + gs + '"><span class="sc-a">' + badgeA(r, 36, chev(S)) + '</span><div style="flex:1;min-width:0"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><b style="color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.7)">' + esc(D.pseudo || '') + '</b><span class="sc-pts" style="color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.7)">' + nb(S) + ' pt' + (S > 1 ? 's' : '') + '</span></div><small style="color:' + gc + ';font-weight:700;margin:1px 0 0">' + glab + '</small>' + (n ? '<div class="sc-barr"><div class="sc-bar"><i style="width:' + pct + '%;background:' + RCOL[n.i] + '"></i></div><em>' + pct + ' %</em></div>' : '<small>Sommet atteint</small>') + (b ? '<span class="sc-pastille">' + b + ' succès à ouvrir</span>' : '') + '</div></button>';
   }
   /* Code secret : 3 appuis rapides sur le pseudo = masque / affiche toute la partie Chimie (pour montrer l'appli). */
   var cptSecret = 0, tmSecret = null;
@@ -453,7 +453,7 @@
 
   /* ---------- Écran « Mes récompenses » ---------- */
   function profilScore() {
-    if (!D || D.besoinPseudo) return null;
+    if (!window.NK_ACCESS_READY?.() || !D || D.besoinPseudo || tok() !== compteCharge) return null;
     var score = scoreAff(), rang = rangDe(score);
     var grades = ['Bronze','Argent','Or','Platine','Diamant'];
     return { pseudo:D.pseudo, score:score, grade:grades[rang] || '', couleur:RCOL[rang] || '#88baff',
@@ -483,7 +483,7 @@
     if (!D) { ecran.innerHTML = '<button class="sc-x" data-x aria-label="Fermer">×</button><h2 style="margin-top:50px">Mes récompenses</h2><p>Chargement…</p>'; ecran.querySelector('[data-x]').onclick = fermerEcran; return; }
     var S = scoreAff(), r = rangDe(S), n = suivant(S), b = nbBoites(), att = enAttente(), pct = pctNiv(S), h = '<button class="sc-x" data-x aria-label="Fermer">×</button>';
     h += '<div style="display:flex;align-items:center;gap:14px;margin-top:46px"><div style="width:76px">' + badgeA(r, 76, chev(S)) + '</div><div><h2>' + nb(S) + ' points</h2><p style="margin:0">' + esc(D.pseudo || '') + '</p></div></div>';
-    if (n) h += '<div class="sc-barr" style="margin:12px 0 4px"><div class="sc-bar" style="height:7px"><i style="width:' + Math.max(3, pct) + '%;background:' + RCOL[n.i] + '"></i></div><em>' + pct + ' %</em></div><p style="font-size:13px">Encore ' + nb(n.seuil - S) + ' points pour le prochain grade.</p>';
+    if (n) h += '<div class="sc-barr" style="margin:12px 0 4px"><div class="sc-bar" style="height:7px"><i style="width:' + pct + '%;background:' + RCOL[n.i] + '"></i></div><em>' + pct + ' %</em></div><p style="font-size:13px">Encore ' + nb(n.seuil - S) + ' points pour le prochain grade.</p>';
     else h += '<p style="font-size:13px">Tu as atteint le diamant.</p>';
     if (b.length) h += '<button class="sc-btn" data-o>Ouvrir un succès (' + b.length + ')</button><p style="font-size:13px;color:#F2C14E">Tes ' + nb(att) + ' points en attente s’ajoutent dès que tu ouvres tes succès.</p>';
     var stats = window.NK_SUCCES.statsEntrainement?.();
