@@ -206,10 +206,10 @@
   var st=document.createElement('style');st.textContent=`
     .rc{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;box-sizing:border-box;margin:0;border:0;background:#05080f;color:#fff;display:flex;flex-direction:column;gap:8px;padding:calc(env(safe-area-inset-top) + 10px) 12px calc(env(safe-area-inset-bottom) + 10px);overflow:hidden}
     .rc:not([open]){display:none}.rc::backdrop{background:#05080f}
-    .rc-top{display:flex;align-items:center;justify-content:space-between;gap:8px}.rc-top h2{margin:0;font-size:18px;color:#fff}
+    .rc-top{position:static;background:transparent;padding:0;border:0;display:flex;align-items:center;justify-content:space-between;gap:8px}.rc-top h2{margin:0;font-size:18px;color:#fff}
     .rc-v{flex:1;min-height:0;min-width:0;position:relative;display:grid;place-items:center;touch-action:pan-y}.rc-v img{position:absolute;inset:0;margin:auto;max-width:100%;max-height:100%;width:auto;height:auto;object-fit:contain;display:block;border-radius:12px;border:1px solid #28303f}
     .rc-r{display:flex;gap:6px;overflow-x:auto;min-width:0;scrollbar-width:thin}.rc-r button,.rc-top button,.rc-nav button{flex:1 0 auto;min-height:44px;padding:5px 12px;border-radius:12px;border:1px solid #28303f;background:#0e1628;color:#fff;font:700 14px Manrope,Arial,sans-serif;white-space:nowrap}
-    .rc-r button.on{border-color:#90aed6;background:#243953}.rc-r button.p{background:#1b5da8;border-color:#90aed6}.rc button[disabled]{opacity:.4}.rc button[hidden]{display:none}
+    .rc-top button{flex:0 0 44px;width:44px;min-width:44px;padding:0}.rc-r button.on{border-color:#90aed6;background:#243953}.rc-r button.p{background:#1b5da8;border-color:#90aed6}.rc button[disabled]{opacity:.4}.rc button[hidden]{display:none}
     .rc-v .rc-alpha{background:repeating-conic-gradient(#2c364a 0% 25%,#192334 0% 50%) 0 0/24px 24px}.rc-nav{display:flex;align-items:center;gap:10px;justify-content:center}.rc-nav button{flex:0 0 48px}.rc-nav span{min-width:60px;text-align:center;font-size:13px;color:#b1c8e7}
     .rc-status{text-align:center;color:#b8c5d6;font-size:12px;min-height:16px;margin:0}.rc button:focus-visible{outline:2px solid #90aed6;outline-offset:2px}
     .rc-r.rc-actions{overflow:visible}.rc-r.rc-actions button{flex:1 1 0;min-width:0;font-size:13px;padding:5px 6px}
