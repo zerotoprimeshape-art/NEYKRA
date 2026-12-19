@@ -4,14 +4,14 @@ function nkBm(on) { return '<svg viewBox="0 0 24 24" width="20" height="20" fill
   'use strict';
   var CL = 'nk_rcp', CF = 'nk_rcp_fav', PREF = '⭐ ';
   var photos = new Map(), observateur;
-  var S = { liste: null, filtre: 'tous', q: '', fiche: null, form: null, o: null, fav: [] };
-  try { S.liste = JSON.parse(localStorage.getItem(CL) || 'null'); } catch (e) {}
+  var S = { liste: null, filtre: 'tous', q: '', fiche: null, form: null, import: null, o: null, fav: [] };
+  // Les listes personnelles ne sont jamais relues depuis l'ancien cache partagé.
   try { S.fav = JSON.parse(localStorage.getItem(CF) || '[]') || []; } catch (e) {}
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function f1(x) { return (Math.round(x * 10) / 10).toString().replace('.', ','); }
   function num(s) { var n = parseFloat(String(s == null ? '' : s).replace(',', '.')); return isFinite(n) ? n : null; }
   function sauveFav() { try { localStorage.setItem(CF, JSON.stringify(S.fav)); } catch (e) {} }
-  function sauveListe() { try { localStorage.setItem(CL, JSON.stringify(S.liste)); } catch (e) {} }
+  function sauveListe() { try { S.o && S.o.scope && localStorage.setItem(CL+':'+S.o.scope, JSON.stringify(S.liste)); } catch (e) {} }
 
   var RE = /^(\p{Extended_Pictographic}️?(?:‍\p{Extended_Pictographic}️?)*)\s*/u;
   function emo(n) { var m = String(n).match(RE); return m ? m[1] : '🍽️'; }
@@ -79,7 +79,7 @@ function nkBm(on) { return '<svg viewBox="0 0 24 24" width="20" height="20" fill
     if (!e) { e = document.createElement('div'); e.id = 'rc-ecran'; e.className = 'rc-ecran'; document.body.appendChild(e); }
     return e;
   }
-  function ferme() { if(observateur)observateur.disconnect(); var e = document.getElementById('rc-ecran'); if (e && e.parentNode) e.parentNode.removeChild(e); S.fiche = null; S.form = null; if (S.o && S.o.maj) S.o.maj(); }
+  function ferme() { if(observateur)observateur.disconnect(); var e = document.getElementById('rc-ecran'); if (e && e.parentNode) e.parentNode.removeChild(e); S.fiche = null; S.form = null; S.import = null; if (S.o && S.o.maj) S.o.maj(); }
 
   /* ---------- liste ---------- */
   function visibles() {
@@ -101,6 +101,7 @@ function nkBm(on) { return '<svg viewBox="0 0 24 24" width="20" height="20" fill
     h += '<input class="rc-in" id="rc-q" type="search" placeholder="Rechercher une recette" value="' + esc(S.q) + '">';
     h += '<div class="rc-puces">' + [['tous', 'Toutes'], ['pd', 'Petit-déj / collation'], ['dj', 'Déj / dîner'], ['dv', 'Divers'], ['fav', '🔖 Favoris'], ['perso', 'Mes recettes']].map(function (p) { return '<button data-fl="' + p[0] + '" class="' + (S.filtre === p[0] ? 'on' : '') + '">' + p[1] + '</button>'; }).join('') + '</div>';
     h += '<button class="p" id="rc-nouv" style="width:100%"' + (libres ? '' : ' disabled') + '>＋ Ajouter ma recette</button>';
+    h += '<button class="s" id="rc-import" style="width:100%;margin-top:8px"'+(libres?'':' disabled')+'>Importer une recette</button>';
     h += '<div class="lib" style="margin:6px 0 0">' + (max ? (max - libres) + ' / ' + max + ' emplacements utilisés' : '') + '</div>';
     h += '<button class="s nk-rc-vert" id="rc-communaute" style="width:100%;margin-top:10px">Recettes de la communauté</button>';
     var v = visibles();
@@ -121,11 +122,12 @@ function nkBm(on) { return '<svg viewBox="0 0 24 24" width="20" height="20" fill
       b.onclick = function (ev) { ev.stopPropagation(); var i = S.fav.indexOf(b.dataset.f); if (i >= 0) S.fav.splice(i, 1); else S.fav.push(b.dataset.f); sauveFav(); dessinerListe(); };
     });
     e.querySelectorAll('.rc-carte').forEach(function (c) { c.onclick = function () { ouvrirFiche(c.dataset.n); }; });
+    e.querySelector('#rc-import').onclick = ouvrirImport;
     e.querySelector('#rc-nouv').onclick = function () { ouvrirForm(null); };
   }
 
   function recharge(ok) {
-    S.o.api({ a: 'recettes_liste' }).then(function (j) { if (j && j.fiches) { S.liste = j; sauveListe(); } if (ok) ok(); else if (!S.fiche && !S.form && document.getElementById('rc-ecran')) dessinerListe(); })
+    var o=S.o; S.o.api({ a: 'recettes_liste' }).then(function (j) { if(S.o!==o || (o.actif&&!o.actif()))return; if (j && j.fiches) { S.liste = j; sauveListe(); } if (ok) ok(); else if (!S.fiche && !S.form && !S.import && document.getElementById('rc-ecran')) dessinerListe(); })
       .catch(function () { if (!S.liste) toast('Recettes indisponibles hors ligne.'); });
   }
 
@@ -230,6 +232,51 @@ function nkBm(on) { return '<svg viewBox="0 0 24 24" width="20" height="20" fill
     };
   }
 
+  /* ---------- import URL : aperçu, jamais d'enregistrement automatique ---------- */
+  function ouvrirImport() {
+    var job={o:S.o}; S.import=job; var e=ecran();
+    e.innerHTML='<div class="rc-tete"><h1>Importer une recette</h1><button class="s" id="ri-x">Annuler</button></div><label class="rc-champ" for="ri-url">Lien de la recette</label><input id="ri-url" class="rc-in" type="url" inputmode="url" placeholder="https://…" autocomplete="off"><p class="lib">Sites pris en charge : Marmiton, 750g, Cuisine AZ, Cuisine Actuelle, Ricardo, Allrecipes, BBC Good Food, Ptitchef et Jow (recettes accessibles publiquement et structurées).</p><button class="p" id="ri-go" style="width:100%">Analyser le lien</button><p class="lib" id="ri-status" role="status"></p>';
+    e.querySelector('#ri-x').onclick=function(){S.import=null;dessinerListe();};
+    var b=e.querySelector('#ri-go'),status=e.querySelector('#ri-status');
+    b.onclick=async function(){
+      var url=window.NK_RECETTE_IMPORT.url(e.querySelector('#ri-url').value);
+      if(!url){status.textContent='Lien HTTPS de recette non pris en charge.';return;}
+      b.disabled=true;status.textContent='Analyse de la recette…';
+      try{
+        var r=await job.o.api({a:'recette_importer',url:url},45000);
+        if(S.import!==job||S.o!==job.o||(job.o.actif&&!job.o.actif()))return;
+        if(!r||!r.recette)throw r||{};
+        var d=r.recette;
+        job.data=d;job.source=r.source;job.rows=d.ingredients.map(window.NK_RECETTE_IMPORT.ingredient);
+        // Une seule recherche à la fois, sans créer d'aliment ni deviner une correspondance.
+        status.textContent='Recherche des aliments dans le catalogue…';
+        for(var i=0;i<Math.min(job.rows.length,9);i++){
+          if(S.import!==job||(job.o.actif&&!job.o.actif()))return;
+          var row=job.rows[i];
+          if(row.nom.length>=2)try{var a=await job.o.api({a:'aliments',q:row.nom});row.al=window.NK_RECETTE_IMPORT.match(row.nom,a.res);}catch(_){}
+        }
+        if(S.import===job&&(!job.o.actif||job.o.actif()))aperçuImport(job);
+      }catch(err){
+        if(S.import!==job||(job.o.actif&&!job.o.actif()))return;
+        var errors={IMPORT_URL:'Lien non pris en charge.',IMPORT_FORMAT:'Aucune recette structurée trouvée. Tu peux la saisir manuellement.',IMPORT_LIMITE:'Recette trop volumineuse. Saisis-la manuellement.',IMPORT_SITE:'Le site ne répond pas ou refuse les imports.',IMPORT_ATTENTE:'Attends une minute avant de réessayer.'};
+        status.textContent=errors[err&&err.err]||'Import impossible. Essaie un autre lien ou ajoute ta recette manuellement.';b.disabled=false;
+      }
+    };
+  }
+  function aperçuImport(job){
+    var d=job.data,e=ecran();
+    e.innerHTML='<div class="rc-tete"><h1>Aperçu de la recette</h1><button class="s" id="ri-x">Annuler</button></div><h2>'+esc(d.titre)+'</h2><p class="lib">Source : '+esc(job.source)+'</p><label class="rc-champ" for="ri-po">Nombre de portions pour les quantités d’origine</label><input class="rc-in" id="ri-po" type="number" min="1" max="12" step="1" value="'+esc(d.po||'')+'"><p class="lib">'+(d.po?'Vérifie le nombre de portions.':'Non déterminé : '+esc(d.yieldText||'absent de la source')+'. Renseigne-le.')+'</p><p class="lib">Choisis jusqu’à 9 ingrédients. Les quantités en grammes seront divisées par le nombre de portions ; les autres unités sont à vérifier manuellement.</p>'+job.rows.map(function(r,i){return '<label class="rc-ing" style="display:block"><input type="checkbox" data-ri="'+i+'" '+(job.rows.length<=9?'checked':'')+'> '+esc(r.raw)+'<div class="lib">'+(r.al?'Catalogue : '+esc(r.al):'Aliment à vérifier')+(r.unit!=='g'||r.total==null?' · Quantité à vérifier':'')+'</div></label>';}).join('')+'<p class="rc-prep">'+esc(d.prep)+'</p><p id="ri-status" class="lib" role="status"></p><button class="p" id="ri-next" style="width:100%">Vérifier et modifier</button>';
+    e.querySelector('#ri-x').onclick=function(){S.import=null;dessinerListe();};
+    e.querySelector('#ri-next').onclick=function(){
+      var po=Number(e.querySelector('#ri-po').value),selected=Array.from(e.querySelectorAll('[data-ri]:checked')).map(function(x){return job.rows[+x.dataset.ri];}),status=e.querySelector('#ri-status'),libre=(S.liste&&S.liste.libres||[])[0];
+      if(!Number.isInteger(po)||po<1||po>12){status.textContent='Indique de 1 à 12 portions.';return;}
+      if(!selected.length||selected.length>9){status.textContent='Sélectionne entre 1 et 9 ingrédients.';return;}
+      if(libre==null){status.textContent='Aucun emplacement libre.';return;}
+      S.form={s:libre,titre:d.titre,t:'dj',po:po,tp:d.tp,tc:d.tc,prep:d.prep+'\n\nSource : '+job.source,importe:true,ing:selected.map(function(r){return {al:r.al||'',ok:!!r.al,q:window.NK_RECETTE_IMPORT.quantity(r,po),source:r.raw,revise:!!r.al&&window.NK_RECETTE_IMPORT.quantity(r,po)!==''};})};
+      S.import=null;dessinerForm();
+    };
+  }
+
   /* ---------- création / modification d'une recette perso ---------- */
   function ouvrirForm(f) {
     var libre = (S.liste && S.liste.libres || [])[0];
@@ -259,6 +306,7 @@ function nkBm(on) { return '<svg viewBox="0 0 24 24" width="20" height="20" fill
   function dessinerForm() {
     var F = S.form, e = ecran();
     var h = '<div class="rc-tete"><h1>' + (S.fiche && S.fiche.pe ? 'Modifier ma recette' : 'Ma recette') + '</h1><button class="s" id="rf-x">Annuler</button></div>';
+    if(F.importe)h += '<p class="lib">Recette importée : vérifie les aliments, le type, les portions et les quantités avant d’enregistrer. Les valeurs nutritionnelles seront calculées depuis ton catalogue.</p>';
     h += '<label class="rc-champ">Nom de la recette</label><input class="rc-in" id="rf-t" maxlength="60" placeholder="Ex. Bowl cake banane" value="' + esc(F.titre) + '">';
     h += '<div class="rc-2"><div><label class="rc-champ">Type</label><select class="rc-in" id="rf-ty" style="width:100%"><option value="pd"' + (F.t === 'pd' ? ' selected' : '') + '>Petit-déj / collation</option><option value="dj"' + (F.t === 'dj' ? ' selected' : '') + '>Déj / dîner</option></select></div>' +
       '<div><label class="rc-champ">Portions préparées</label><input class="rc-in" id="rf-po" type="number" inputmode="numeric" min="1" max="12" value="' + esc(F.po) + '"></div></div>';
@@ -266,7 +314,7 @@ function nkBm(on) { return '<svg viewBox="0 0 24 24" width="20" height="20" fill
       '<div><label class="rc-champ">Cuisson (min)</label><input class="rc-in" id="rf-tc" type="number" inputmode="numeric" min="0" value="' + esc(F.tc) + '"></div></div>';
     h += '<h2 style="margin-top:16px">🥕 Ingrédients (quantités pour 1 portion)</h2>';
     F.ing.forEach(function (r, i) {
-      h += '<div class="rc-ing"><button type="button" class="s rc-in" data-ai="' + i + '">' + (r.ok && r.al ? esc(r.al) : 'Choisir ou créer un aliment') + '</button>' +
+      h += '<div class="rc-ing">'+(r.source?'<p class="lib">'+esc(r.source)+(!r.ok||!r.q?' · À vérifier':'')+'</p>':'')+'<button type="button" class="s rc-in" data-ai="' + i + '">' + (r.ok && r.al ? esc(r.al) : 'Choisir ou créer un aliment') + '</button>' +
         '<div class="rc-2" style="margin-top:6px"><input class="rc-in" data-qi="' + i + '" type="number" inputmode="decimal" min="0" step="any" placeholder="Quantité (g ou ml)" value="' + esc(r.q) + '"><button class="s" data-di="' + i + '">Retirer</button></div></div>';
     });
     if (F.ing.length < 9) h += '<button class="s" id="rf-add" style="width:100%">＋ Ajouter un aliment</button>';
@@ -318,12 +366,14 @@ function nkBm(on) { return '<svg viewBox="0 0 24 24" width="20" height="20" fill
       };
     });
     e.querySelector('#rf-ok').onclick = function () {
+      if(S.o.actif&&!S.o.actif())return;
       lireForm(e);
       var ing = [], bad = false;
-      F.ing.forEach(function (r) { if (!r.al && (r.q === '' || r.q == null)) return; var q = num(r.q); if (!r.ok || q == null || !(q > 0) || q > 5000) bad = true; ing.push({ al: r.al, q: q }); });
+      F.ing.forEach(function (r) { if (!r.source && !r.al && (r.q === '' || r.q == null)) return; var q = num(r.q); if (!r.ok || q == null || !(q > 0) || q > 5000) bad = true; ing.push({ al: r.al, q: q }); });
       if (bad || !ing.length) { toast('Choisis chaque aliment dans la liste et indique une quantité valide.'); return; }
       var po = parseInt(F.po, 10); if (isNaN(po) || po < 1 || po > 12) { toast(ERR.PORTIONS); return; }
-      if (String(F.titre).trim().length < 2) { toast(ERR.TITRE); return; }
+      if (String(F.prep).length>2500) { toast(ERR.PREP); return; }
+      if (String(F.titre).trim().length > 60 || String(F.titre).trim().length < 2) { toast(ERR.TITRE); return; }
       var b = e.querySelector('#rf-ok'); b.disabled = true; b.textContent = 'Enregistrement…';
       S.o.api({ a: 'recette_perso', s: F.s, titre: F.titre, t: F.t, po: po, tp: F.tp === '' ? '' : num(F.tp), tc: F.tc === '' ? '' : num(F.tc), prep: F.prep, ing: ing, photo:F.photo }).then(function (r) {
         if (r && r.liste) { S.liste = r.liste; sauveListe(); }
@@ -338,7 +388,8 @@ function nkBm(on) { return '<svg viewBox="0 0 24 24" width="20" height="20" fill
     favoris: function () { return S.fav.slice(); },
     ouvrir: function (o) {
       photos.clear();
-      S.o = o; S.q = ''; S.fiche = null; S.form = null;
+      S.o = o; S.q = ''; S.fiche = null; S.form = null; S.import=null; S.liste=null;
+      if(o.scope)try{S.liste=JSON.parse(localStorage.getItem(CL+':'+o.scope)||'null');}catch(_){}
       dessinerListe();
       recharge();
     }
