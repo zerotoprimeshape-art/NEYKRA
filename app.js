@@ -343,7 +343,7 @@
       window.NK_PRET = true;
       setSync(S.pending.length ? 'Mise à jour…' : 'À jour ✓');
       vider();
-      if (S.tab === 'logbook' || S.tab === 'seance') chargerHisto().then(majHisto).catch(function () {});
+      if (S.tab === 'logbook' || S.tab === 'seance') chargerHisto().then(majHisto).catch(majHisto);
       if (reset || S.tab === 'aujourdhui') signalerBilan();
       majCorr(true);
       var ae = document.activeElement;
@@ -417,7 +417,7 @@
           var reprise = seanceAReprendre();
           if (!reprise) return charger(false);
           choisirSeance(reprise.s, reprise.e);
-          chargerHisto().then(majHisto).catch(function () {});
+          chargerHisto().then(majHisto).catch(majHisto);
           var serie = v.querySelector('[data-ok="' + reprise.n + '"]');
           if (serie) { serie.closest('details').open = true; window.NK_CIBLER_SAISIE?.(serie.closest('details').querySelector('.serie')); }
           return;
@@ -435,7 +435,7 @@
     if (infos && window.rendreInfosAccueil) window.rendreInfosAccueil(infos, esc, ouvrirOnglet);
   }
   function choisirSeance(i, e) {
-    S.s = i; LS.s('nk_s', i); S.data = S.cache.donnees[i]; S.e = e || 0; LS.s('nk_e', S.e); S.vid = -1; S.tab = S.data?.cloturePartielle ? 'seance' : 'logbook'; rendre();
+    S.s = i; LS.s('nk_s', i); S.data = S.cache.donnees[i]; S.e = e || 0; LS.s('nk_e', S.e); S.vid = -1; S.tab = S.data?.cloturePartielle ? 'seance' : 'logbook'; rendre(); chargerHisto().then(majHisto).catch(majHisto);
   }
 
   /* ---------- Rendu ---------- */
@@ -837,8 +837,8 @@
   }
   document.addEventListener('click', function (e) { var b = e.target && e.target.closest ? e.target.closest('#vue-seance') : null; if (b) ouvrirVueSeance(); });
   function repartitionDisques(total,mode){
-    if(total==null||String(total).trim()==='')return null;
-    total=Number(String(total).replace(',','.'));
+    total=valeurSerie(total,'kg');
+    if(total==null)return null;
     var barre=mode==='barre'?20:0,nb=2;
     if(!['barre','machine'].includes(mode)||!Number.isFinite(total)||total<barre)return null;
     return {barre:barre,cote:(total-barre)/nb,nb:nb};
@@ -846,7 +846,7 @@
   window.NK_REPARTITION_DISQUES=repartitionDisques;
   function typeDisques(ex){
     var t=String(ex.nom||'').toLowerCase();
-    if(/\[(?:pin-l|poulie|h|pdc[^\]]*|élastique)\]/.test(t))return '';
+    if(/\[(?:pin-l|poulie[^\]]*|h|pdc[^\]]*|élastique[^\]]*)\]|élastique|poulie|assist[ée]|d[ée]lest/.test(t))return '';
     if(/\[bl\]/.test(t))return 'barre';
     if(/\[sm\]|smith|plate.?loaded|\[pl\]|pendulum|hack squat|presse à cuisses/.test(t))return 'machine';
     if(/barre/.test(t)&&!/poulie|guidée|guidée|ez|haltère/.test(t))return 'barre';
@@ -860,10 +860,10 @@
     v.querySelectorAll('[data-prog]').forEach(function(el){
       var i=+el.dataset.prog,x=ex.series[i];
       var r=v.querySelector('[data-n="'+i+'"][data-c="reps"]'),k=v.querySelector('[data-n="'+i+'"][data-c="kg"]');
-      var a=P.advice(ex,r?.value,k?.value?.replace(',','.'),x.cible);
+      var a=P.advice(ex,r?.value,k?.value,x.cible);
       el.hidden=!a;
       el.textContent=!a?'':a.dir==='reps'?'→ Prochaine fois : progresser en répétitions'+(a.kg!=null?' · '+kg(a.kg):''):
-        (a.dir==='up'?'↑ Prochaine fois : augmenter la charge':'↓ Prochaine fois : réduire la charge')+(a.kg!=null?' · '+kg(a.kg):'');
+        (a.dir==='up'?'↑ Prochaine fois : augmenter la charge':'↓ Prochaine fois : réduire la charge')+(a.kg!=null?' · '+kg(a.kg):' · palier à confirmer avec ton coach');
     });
     var meg=v.querySelector('#nk-meg');if(!meg)return;
     // Lire aussi la saisie en cours : le calcul ne doit pas attendre onChange ni écrire dans le carnet.
@@ -926,7 +926,7 @@
       h+='<details class="card" id="nk-meg"'+(megOpen?' open':'')+' hidden><summary>🔥 Montée en gamme</summary><div data-meg-body aria-live="polite"></div></details>';
     }
     var typeCharge=typeDisques(ex);
-    if(typeCharge) h+='<details class="card" id="charge-disques"><summary>⚖️ Calculateur de chargement</summary><div class="charge-grille"><label class="charge-champ"><span>Charge totale (kg)</span><input id="charge-totale" inputmode="decimal" type="number" step="any" min="0" value="'+esc(ex.series[crSerie]?.kg??'')+'"></label><label class="charge-champ"><span>Type de chargement</span><select id="charge-type"><option value="machine"'+(typeCharge==='machine'?' selected':'')+'>Machine / Smith</option><option value="barre"'+(typeCharge==='barre'?' selected':'')+'>Barre libre · 20 kg</option></select></label></div><div class="lib" id="charge-resultat" role="status"></div></details>';
+    if(typeCharge) h+='<details class="card" id="charge-disques"'+(memeFiche&&v.querySelector('#charge-disques[open]')?' open':'')+'><summary>⚖️ Calculateur de chargement</summary><div class="charge-grille"><label class="charge-champ"><span>Charge totale (kg)</span><input id="charge-totale" inputmode="decimal" type="text" autocomplete="off" value="'+esc(ex.series[crSerie]?.kg??'')+'"></label><label class="charge-champ"><span>Type de chargement</span><select id="charge-type"><option value="machine"'+(typeCharge==='machine'?' selected':'')+'>Machine / Smith · 2 côtés</option><option value="barre"'+(typeCharge==='barre'?' selected':'')+'>Barre libre · 20 kg</option></select></label></div><div class="lib" id="charge-resultat" role="status"></div><div class="lib charge-note">Machine / Smith : disques seuls, deux supports. Barre libre : 20 kg inclus.</div></details>';
 
 
     h += '<details class="card" id="cr-menu" style="padding:10px 12px"' + (S.crOpen ? ' open' : '') + '><summary class="cr-resume">⏱ Chrono de repos <span id="cr-prevu-label" class="cr-prevu-label">' + esc(labelRepos(ex.series[crSerie])) + '</span></summary><div id="cr-choix" class="cr-choix">' + htmlRepos(ex.series[crSerie]) + '</div></details>';
@@ -960,7 +960,7 @@
     remplirHisto(v, ex);
     actualiserProgression(v,D,ex);
     var ct=v.querySelector('#charge-totale'),cmode=v.querySelector('#charge-type'),cres=v.querySelector('#charge-resultat');
-    function chargeAffiche(){if(!ct)return;var r=repartitionDisques(ct.value,cmode.value);cres.textContent=r?(r.cote.toLocaleString('fr-FR')+' kg à gauche · '+r.cote.toLocaleString('fr-FR')+' kg à droite')+(r.barre?' (+ barre de 20 kg)':''):'Indique une charge compatible avec le matériel.';}
+    function chargeAffiche(){if(!ct)return;var r=repartitionDisques(ct.value,cmode.value);cres.textContent=r?(r.cote.toLocaleString('fr-FR',{maximumFractionDigits:6})+' kg à gauche · '+r.cote.toLocaleString('fr-FR',{maximumFractionDigits:6})+' kg à droite')+(r.barre?' (+ barre de 20 kg)':''):'Indique une charge compatible avec le matériel.';}
     if(ct){ct.oninput=cmode.onchange=chargeAffiche;chargeAffiche();}
     connecterEchauffement(v);
     var crChoix = v.querySelector('#cr-choix');
@@ -1191,45 +1191,66 @@
 
   /* ---------- Historique des séries (intégré au logbook) ---------- */
   function chargerHisto() {
-    return lireSuivi('historique').then(function (j) { S.histo = j; LS.s('nk_histo:' + TOKEN, j); return j; });
+    var compte=TOKEN;
+    if(!compte)return Promise.reject({err:'ACCES'});
+    S.histoErreur=false;
+    return lireSuivi('historique').then(function(j){
+      if(TOKEN!==compte)return null;
+      if(!Array.isArray(j?.lignes))throw {err:'HISTORIQUE'};
+      S.histo=j; S.histoErreur=false; LS.s('nk_histo:'+compte,j);return j;
+    }).catch(function(e){if(TOKEN===compte)S.histoErreur=true;throw e;});
   }
   function numSem(t) { var m = /(\d+)/.exec(String(t)); return m ? +m[1] : 0; }
   function histoExo(ex) {
     var H = S.histo || (S.histo = LS.g('nk_histo:' + TOKEN, null));
-    if (!H || !H.lignes) return null;
+    if (!H || !Array.isArray(H.lignes)) return null;
     var nom = String(ex.nom).trim().toLowerCase(), cur = S.data && S.data.semaine;
     return H.lignes.map(function (l, i) { return { l: l, i: i }; })
-      .filter(function (o) { return String(o.l.nom).trim().toLowerCase() === nom && o.l.sem !== cur; })
+      .filter(function (o) { return o.l && Array.isArray(o.l.v) && String(o.l.nom).trim().toLowerCase() === nom && numSem(o.l.sem)>0 && numSem(o.l.sem)<numSem(cur); })
       .sort(function (a, b) { return numSem(a.l.sem) - numSem(b.l.sem) || a.i - b.i; })
       .map(function (o) { return o.l; });
   }
-  function serieTxt(l, n) {
-    var r = String(l.v[2 * n] == null ? '' : l.v[2 * n]).trim(), k = String(l.v[2 * n + 1] == null ? '' : l.v[2 * n + 1]).trim();
-    return r ? esc(r) + ' × ' + (k ? esc(k) + ' kg' : '—') : '';
+  function nombreHisto(v,champ) {
+    if(v==null||!/^\d+(?:[.,]\d+)?$/.test(String(v).trim()))return null;
+    var n=Number(String(v).replace(',','.'));
+    return Number.isFinite(n)&&(champ!=='reps'||Number.isInteger(n)&&n<=200)?n:null;
+  }
+  function serieTxt(l,n) {
+    var r=nombreHisto(l.v[2*n],'reps'), k=nombreHisto(l.v[2*n+1],'kg');
+    return r!==null?r.toLocaleString('fr-FR')+' × '+(k!==null?k.toLocaleString('fr-FR')+' kg':'—'):'';
+  }
+  function historiqueAmbigu(ex) {
+    var seances=S.cache?.donnees&&numSem(S.cache.semaine)===numSem(S.data?.semaine)?Object.values(S.cache.donnees):[S.data];
+    var nom=String(ex.nom).trim().toLowerCase(), n=0;
+    seances.forEach(d=>(d?.exos||[]).forEach(e=>{if(String(e.nom).trim().toLowerCase()===nom)n++;}));
+    return n>1;
   }
   function remplirHisto(v, ex) {
-    var L = histoExo(ex), cur=numSem(S.data && S.data.semaine);
+    var L=histoExo(ex), cur=numSem(S.data&&S.data.semaine);
     var candidates=(L||[]).filter(function(l){return numSem(l.sem)===cur-1;});
-    // Une ligne ambiguë (même exercice plusieurs fois) ne donne pas de comparaison trompeuse.
-    var prev=candidates.length===1 ? candidates[0] : null;
-    v.querySelectorAll('[data-hs]').forEach(function (el) {
-      var n=+el.dataset.hs, t=prev ? serieTxt(prev,n) : '', delta=[];
-      function nombre(x){return x==null||String(x).trim()===''?null:Number(String(x).replace(',','.'));}
-      function ajouter(a,b,unite){a=nombre(a);b=nombre(b);if(a===null||b===null||!Number.isFinite(a)||!Number.isFinite(b))return;var d=Math.round((a-b)*100)/100;delta.push((d>0?'+':'')+d.toLocaleString('fr-FR')+' '+unite);}
-      if(t){
-        var r=v.querySelector('[data-n="'+n+'"][data-c="reps"]'), k=v.querySelector('[data-n="'+n+'"][data-c="kg"]');
-        if(r) ajouter(r.value,prev.v[2*n],'reps');
-        if(k && r && nombre(r.value)!==null && Number.isFinite(nombre(r.value))) ajouter(k.value,prev.v[2*n+1],'kg');
+    var ambigu=candidates.length>1||historiqueAmbigu(ex), prev=!ambigu&&candidates.length===1?candidates[0]:null;
+    v.querySelectorAll('[data-hs]').forEach(function(el){
+      var n=+el.dataset.hs,t=prev?serieTxt(prev,n):'',delta=[];
+      function ajouter(a,b,unite,champ){
+        a=nombreHisto(a,champ);b=nombreHisto(b,champ);
+        if(a===null||b===null)return;
+        var d=Math.round((a-b)*100)/100;
+        delta.push('<span class="log-ecart'+(d>0?' hausse':d<0?' baisse':'')+'">'+esc((d>0?'+':d===0?'=':'')+d.toLocaleString('fr-FR')+' '+unite)+'</span>');
       }
-      el.innerHTML=t?'S'+esc(numSem(prev.sem))+' : <b>'+t+'</b>'+(delta.length?' · <span style="color:var(--txt)">'+esc(delta.join(' · '))+'</span>':''):
-        cur<=1?'Première semaine · pas de comparaison':L===null?'Historique en cours de chargement…':candidates.length>1?'S'+(cur-1)+' · plusieurs performances, comparaison indisponible':'S'+(cur-1)+' · aucune référence pour cette série';
+      if(t){
+        var r=v.querySelector('[data-n="'+n+'"][data-c="reps"]'),k=v.querySelector('[data-n="'+n+'"][data-c="kg"]');
+        if(r)ajouter(r.value,prev.v[2*n],'reps','reps');
+        if(k&&r&&nombreHisto(r.value,'reps')!==null)ajouter(k.value,prev.v[2*n+1],'kg','kg');
+      }
+      el.innerHTML=t?'S'+esc(numSem(prev.sem))+' : <b>'+esc(t)+'</b>'+(delta.length?'<div class="log-ecarts" aria-label="Écarts par rapport à la semaine précédente">'+delta.join('')+'</div>':''):
+        cur<=1?'Première semaine · pas de comparaison':L===null?(S.histoErreur?'Historique indisponible · réouvre Training pour réessayer':'Historique en cours de chargement…'):ambigu?'S'+(cur-1)+' · plusieurs performances, comparaison indisponible':'S'+(cur-1)+' · aucune référence pour cette série';
     });
-    var b = v.querySelector('#hx-b'); if (!b) return;
-    if (L === null) { b.innerHTML = '<div class="lib">Chargement…</div>'; return; }
-    if (!L.length) { b.innerHTML = '<div class="lib">Aucune semaine clôturée pour cet exercice.</div>'; return; }
-    b.innerHTML = L.slice().reverse().slice(0, 12).map(function (l) {
-      var s = []; for (var i = 0; i < 6; i++) { var t = serieTxt(l, i); if (t) s.push(t); }
-      return '<div style="padding:8px 0;border-bottom:1px solid var(--line)"><b>Semaine ' + esc(l.sem) + '</b><div class="lib">' + (s.join(' · ') || '—') + '</div></div>';
+    var b=v.querySelector('#hx-b');if(!b)return;
+    if(L===null){b.textContent=S.histoErreur?'Historique indisponible':'Chargement…';return;}
+    if(!L.length){b.textContent='Aucune semaine clôturée pour cet exercice.';return;}
+    b.innerHTML=L.slice().reverse().slice(0,12).map(function(l){
+      var sv=[];for(var i=0;i<6;i++){var t=serieTxt(l,i);if(t)sv.push(esc(t));}
+      return '<div style="padding:8px 0;border-bottom:1px solid var(--line)"><b>Semaine '+esc(l.sem)+'</b><div class="lib">'+(sv.join(' · ')||'—')+'</div></div>';
     }).join('');
   }
   function majHisto() {
@@ -1769,7 +1790,7 @@
     rendre();
     requestAnimationFrame(function () { window.NK_MESURE('navigation-interface', debutNavigation); });
     if (onglet === 'bilan' && !allerAuxMesures && !ancre && !S.bilanEnCours && (!S.bilan || !aSynchroniserBilan())) signalerBilan(true);
-    if (TOKEN && (onglet === 'seance' || onglet === 'logbook')) charger(false);
+    if (TOKEN && (onglet === 'seance' || onglet === 'logbook')) { charger(false); chargerHisto().then(majHisto).catch(majHisto); }
   }
   document.querySelectorAll('#tabs button').forEach(function (b) {
     b.onclick = function () { ouvrirOnglet(b.dataset.t); };
