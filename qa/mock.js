@@ -55,6 +55,18 @@ const iso=d=>[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.ge
 const jours=names.map((nom,i)=>{let d=new Date(start);d.setDate(start.getDate()+i);return {nom,date:iso(d)}}), j=date.getDay();
 function data(nom){return {pseudo:nom,training:{semaine:8,seances:[{i:0,titre:'Séance test '+nom,nbExo:2}],donnees:{0:{semaine:8,titre:'Séance test '+nom,exos:[{e:0,nom:'Élévations latérales unilatérales — poulie haute (exercice test)',notes:'Hauteur de poulie : [ ] Position de départ : [ ]',muscle:'Deltoïde',progression:{pct:5,step:2.5,family:'TEST-POUSSÉE',threshold:80},series:[{n:1,reps:null,kg:null,cible:'10-15',repos:'150s',rir:'2'},{n:2,reps:null,kg:null,cible:'10-15',repos:'150s',rir:'2'}]},{e:1,nom:'Tirage horizontal [SM]',notes:'Position du siège (1–9) : [ ] Boudin cuisses (1–4) : [ ]',muscle:'Dos',progression:{pct:2.5,step:5,family:'TEST-TIRAGE',threshold:80},series:[{n:1,reps:null,kg:null,cible:'10-15',repos:'120s',rir:'2'}]}]}}},tracking:{sem:8,jours,validations:names.map(()=>false),champs:[{c:'I',t:'Poids',g:'MESURES',y:'num',obligatoire:true},{c:'P',t:'Pas',g:'ACTIVITÉ',y:'num',obligatoire:true},{c:'AK',t:'Coucher',g:'SOMMEIL',y:'time',obligatoire:true},{c:'AL',t:'Lever',g:'SOMMEIL',y:'time',obligatoire:true},{c:'M',t:'Plan',g:'REPAS',y:'bool'},{c:'N',t:'libre',g:'REPAS',y:'bool'}],v:names.map(()=>['','','','',false,false]),a:names.map(()=>['','','','',false,false]),kc:names.map(()=>[0,0]),cibles:{}},repas:{semaine:8,validations:names.map(()=>false),jours:jours.map(d=>({...d,sections:[{m:0,label:'Compléments',items:[],libre:-1},{m:1,label:'Petit-déjeuner',items:[],libre:0},{m:2,label:'Déjeuner',items:[],libre:0},{m:3,label:'Collation 1',items:[],libre:0},{m:4,label:'Dîner',items:[],libre:0},{m:5,label:'Collation 3',items:[],libre:0}],totaux:{},objectifs:{}}))},bilan:{semaine:8,valide:false,revision:1,questions:['Comment s’est passée ta semaine ?','Note de la semaine','Remarques','Nombre de séances'],reponses:['','','',''],notes:['⭐','⭐⭐','⭐⭐⭐','⭐⭐⭐⭐','⭐⭐⭐⭐⭐'],physique:{revision:1,champs:[{titre:'Tour de taille',valeur:''},{titre:'Mollet',valeur:''}],photos:'DISPONIBLES'}},photos:[]}}
 const accounts={[tokenA]:data('Alpha'),[tokenB]:data('Bravo')};
+const lot28=/(?:^|[?&])lot=28(?:&|$)/.test(location.search);
+if(lot28){
+ const a=accounts[tokenA];
+ const original=structuredClone(a.training.donnees[0]);
+ a.training.seances=Array.from({length:5},(_,i)=>({i,titre:['Push','Pull','Legs','Upper','Lower'][i],nbExo:i===0?2:1}));
+ a.training.donnees[0].titre='Push';
+ a.training.donnees[0].exos.forEach(e=>e.series.forEach(x=>{x.reps=10;x.kg=20}));
+ for(let i=1;i<5;i++){
+  a.training.donnees[i]={semaine:8,titre:a.training.seances[i].titre,exos:[{...structuredClone(original.exos[0]),e:0,nom:['','Rowing test','Squat test','Développé test','Leg curl test'][i],series:[{n:1,reps:null,kg:null,cible:'10-15',repos:'60s',rir:'2'}]}]};
+ }
+}
+
 if (/(?:^|[?&])lot=19(?:&|$)/.test(location.search)) {
  for(const d of Object.values(accounts)){
   d.bilan.questions=['De quoi es-tu fier cette semaine, même si ça te paraît petit ?','As-tu aimé tes séances cette semaine ?','Quelle séance ou quel exercice veux-tu ajuster, et pourquoi ?','Si tu as pris des repas hors plan, combien en as-tu pris ?','Pour ces repas, qu’as-tu mangé et bu ?','Qu’est-ce qui t’a aidé à avancer cette semaine ?','Un événement pourrait-il modifier ton programme la semaine prochaine ?\nVacances, mariage, déplacement… Si oui, précise la date.','Quelle petite action à ta portée veux-tu faire la semaine prochaine pour avancer vers ton objectif ?','Si un obstacle se présente, lequel est le plus probable ?','Si ça arrive, quel plan B te permettrait de continuer à avancer ?','Si tu as une remarque ou un point à clarifier ou à ajuster ensemble, note-le ici.'];
@@ -420,6 +432,11 @@ function handle(q){
  case 'courses':out={cats:[{t:'Épicerie',items:[{n:'Riz fictif',l:''}]}]};break;
  case 'plan':if(lot11){out={micro:[],jours:jours.map((j,i)=>({...j,repas:q.k===tokenA?[{label:'Petit-déjeuner',items:[{n:'Skyr (test)',q:'150 g'},{n:'Banane (test)',q:'1 unité'}]},{label:'Déjeuner',items:[{n:'Poulet (test)',q:'120 g'},{n:'Riz cuit (test)',q:'100 g'}]},{label:'Dîner',items:[{n:'Poulet (test)',q:'80 g'},{n:'riz cuit (test)',q:i%2?'0,1 kg':'100 g'},{n:'Huile d’olive (test)',q:'10 ml'}]},{label:'Collation 3',supp:true,items:[{n:'Complément fictif',q:'1 gélule'}]}]:[{label:'Déjeuner',items:[{n:'Saumon Bravo (test)',q:'180 g'}]}],totaux:{},objectifs:{}}))};break;}out={micro:[],jours:jours.map(j=>({...j,repas:[{label:'Petit-déjeuner',items:[{n:'Aliment fictif',q:'100 g'}]},{label:'Déjeuner',items:[{n:'Aliment fictif B',q:'120 g'}]},{label:'Collation 1',items:[{n:'Aliment fictif C',q:'150 ml'}]},{label:'Dîner',items:[{n:'Aliment fictif D',q:'200 g'}]},{label:'Collation 3',items:[{n:'Complément fictif A',q:'1 gélule'},{n:'Complément fictif B',q:'3 capsules'},{n:'Aliment fictif E',q:'5 g'}]}],totaux:{kcal:500,p:25,g:60,l:20,f:5},objectifs:{kcal:2000},nutriments:[{titre:'Vitamines',lignes:[{nom:'Vitamine C',v:10}]}]}))};break;
  case 'media_liste':{
+  if(lot28&&q.k===tokenA){out={videos:[
+   {id:'qa28-historique',nom:'S7 · Ancien titre · Tirage horizontal [SM] · Série 1',sem:7,seance:'Ancien titre',exo:'Tirage horizontal [SM]',serie:1},
+   {id:'qa28-courant',nom:'S8 · Push · Élévations latérales unilatérales — poulie haute (exercice test) · Série 1',sem:8,seance:'Push',exo:'Élévations latérales unilatérales — poulie haute (exercice test)',serie:1},
+   {id:'qa28-inconnu',nom:'S7 · Ancienne séance · Exercice absent · Série 1',sem:7,seance:'Ancienne séance',exo:'Exercice absent',serie:1}
+  ]};break;}
   const c=lotCoach08&&q.k===tokenA?etatCoach08():null;
   out={videos:c?[{...videoCoach08,...c}]:[]};break;
  }

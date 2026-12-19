@@ -323,7 +323,7 @@
       }
       h+='</section>';
     }
-    h+='<section class="rm-box" id="rm-regularite"><h2>Mon calendrier de régularité</h2><p class="notes">Chargement…</p></section>';
+    h+='<section class="rm-box" id="rm-regularite"><h2>Mon calendrier d’entraînement</h2><p class="notes">Chargement…</p></section>';
     var changements=changementsProgramme(recent,courante);
     if(changements.length)h+='<details class="rm-box" data-rm-programme><summary>🧪 Mon programme actualisé</summary><div class="rm-labo" aria-hidden="true">⚗️</div><h2>Semaine '+numero(recent.s)+' → '+numero(courante.s)+'</h2><p>Ton programme contient '+changements.length+' objectif(s) modifié(s). Voici les nouveaux repères enregistrés.</p><div class="lib">Synthèse automatique · objectifs du programme</div>'+changements.map(c=>cellule(esc,c.nom,format(c.avant,c.unite)+' → '+format(c.apres,c.unite))).join('')+'</details>';
     if(courante)h+='<details class="rm-box" data-rm-bio><summary>Mes tendances de récupération 🌙</summary><p class="lib" data-rm-bio-texte role="status">Ouvre pour consulter les horaires renseignés cette semaine.</p></details>';
@@ -339,7 +339,7 @@
       if (!/^(?:poids|activit[ée]|nutrition)\b/i.test(c.t)) h += cartes(esc,c.t,c.champs || []);
     });
     v.innerHTML = h;
-    window.NK_REGULARITE?.mount(v.querySelector('#rm-regularite'),scope,api);
+    window.NK_REGULARITE?.mountTraining(v.querySelector('#rm-regularite'),scope,api);
     var bio=v.querySelector('[data-rm-bio]');
     if(bio)bio.addEventListener('toggle',async function(){if(!bio.open)return;var p=bio.querySelector('[data-rm-bio-texte]');p.textContent='Chargement…';try{var t=await api({a:'tracking'});if(!bio.isConnected||R.scope!==scope)return;var r=numero(t.sem??t.semaine)===numero(courante.s)?tendanceSommeil(t):null;var fmt=n=>Math.floor(n/60)+' h '+String(n%60).padStart(2,'0');p.textContent=r?'Temps entre coucher et lever : '+fmt(r.debut)+' en début de semaine → '+fmt(r.fin)+' en fin de semaine ('+r.n+' jours validés). Ce n’est pas une mesure du sommeil.':'Il manque des horaires validés en début et en fin de semaine.';}catch(_){if(bio.isConnected)p.textContent='Données indisponibles pour le moment.';}});
     v.querySelector('[data-rm-activite]')?.addEventListener('click',function(e){if(R.scope===scope && v.dataset.tab==='roadmap')ouvrirActivite(planAct,poidsSemaine(d,numero(courante.s)),numero(courante.s),esc,e.currentTarget,d.tailleCm);});
