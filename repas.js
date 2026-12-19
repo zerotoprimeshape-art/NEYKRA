@@ -3,7 +3,7 @@
   'use strict';
   var CLE = 'nk_repas', CLE_J = 'nk_repas_jour';
   var R = { data: null, jour: null, charge: false, edit: null, occupe: false, recettes: [], conf: null, file: [], recherches: new Set(), confirme: null, version: 0 };
-  try { R.recettes = JSON.parse(localStorage.getItem('nk_recettes') || '[]') || []; } catch (e) {}
+
 
 
   var st = document.createElement('style');
@@ -187,7 +187,7 @@
 
     envois.forEach(function (envoi) {
       var statut = envoi.etat === 'erreur' ? envoi.message : envoi.etat === 'envoi' ? 'Enregistrement…' : 'En attente d’envoi';
-      h += '<div class="rp-ligne"><span>' + esc(envoi.edit.aliment) + '<br><span class="lib rp-sync-ligne" role="status">' +
+      h += '<div class="rp-ligne"><span>' + esc(envoi.edit.aliment || 'Suppression de l’aliment') + '<br><span class="lib rp-sync-ligne" role="status">' +
         (envoi.etat === 'envoi' ? '<span class="rp-sync-point" aria-hidden="true"></span>' : '') + esc(statut) + '</span>' +
         (envoi.etat === 'erreur' ? '<span class="rp-attente-actions">'+(envoi.bloque?'':'<button class="s" data-file="reessayer">Réessayer</button>') +
           '<button class="s" data-file="retirer">Retirer de la file</button></span>' : '') + '</span><span>' + esc(envoi.edit.qa || envoi.edit.q) + '</span></div>';
@@ -490,10 +490,10 @@
       R.version++;
       R.data.jours[e.j] = jour;
       sauve();
-      if(!p.copie&&!p.photo)portionConfirmee(scope,p.sem,e,jour,false);
+      if(!p.copie&&!p.photo)portionConfirmee(scope,p.sem,e,jour,!!p.modification);
       var ss=window.NK_REPAS_SAFE,apres=ss.snap(jour.sections[e.m]);
-      if(!p.copie&&p.avant&&ss.target(apres,e.n,e.aliment,e.q,e.note)&&ss.sameOther(p.avant,apres,e.n)){var u=memoriserUndo(p.sem,e.j,e.m,p.avant,apres,'ajout');if(u){u.ajoutN=e.n;garderUndo(u);}}
-      window.NK_ALIMENTS?.memoriserUtilise?.(api, e.aliment, e.recherche);
+      if(!p.copie&&!p.modification&&p.avant&&ss.target(apres,e.n,e.aliment,e.q,e.note)&&ss.sameOther(p.avant,apres,e.n)){var u=memoriserUndo(p.sem,e.j,e.m,p.avant,apres,'ajout');if(u){u.ajoutN=e.n;garderUndo(u);}}
+      if(e.aliment)window.NK_ALIMENTS?.memoriserUtilise?.(api, e.aliment, e.recherche);
       if (e.recherche) R.recherches.add(e.recherche);
       R.file.shift();
       garderFile();
@@ -509,8 +509,14 @@
       if (donnees.semaine !== p.sem || R.data.semaine !== p.sem) throw { err: 'SEMAINE' };
       var jour=donnees.jours[e.j],sec=jour?.sections?.[e.m],safe=window.NK_REPAS_SAFE;
       if(!sec)throw {err:'SEMAINE'};
-      if(p.copie&&donnees.validations?.[e.j])throw {err:'COPIE_CONFLIT'};
-      var snap=safe.snap(sec),decision=safe.slot(snap,p,sec.libre);
+      if((p.copie||p.modification)&&donnees.validations?.[e.j])throw {err:'COPIE_CONFLIT'};
+      var snap=safe.snap(sec),decision;
+      if(p.modification){
+        if(!snap||!p.avant)throw {err:'COPIE_CONFLIT'};
+        if(safe.target(snap,e.n,e.aliment,e.q,e.note)&&safe.sameOther(p.avant,snap,e.n))decision={kind:'done',n:e.n};
+        else if(safe.equal(snap,p.avant))decision={kind:'write',n:e.n};
+        else decision={kind:'conflict'};
+      }else decision=safe.slot(snap,p,sec.libre);
       if(decision.kind==='done'){e.n=decision.n;confirmer(jour);return;}
       if(decision.kind==='conflict')throw {err:'COPIE_CONFLIT'};
       if(decision.kind!=='write'||sec.libre<0&&p.n==null)throw {err:'PLEIN'};
@@ -543,7 +549,7 @@
       var debut = performance.now();
       var draft = Object.assign({}, e, { aliment: aliment, q: String(qte), note: note });
       R.file.push({ edit: draft, sem: sem, etat: 'attente' });
-      garderFile();
+      if(!garderFile()){R.file.pop();return;}
       R.occupe = true;
       R.edit = suite ? { j: e.j, m: e.m, n: e.n, label: e.label, dialogue: true, existe: false, aliment: '', q: '', note: '' } : null;
       relire(v, esc, api);
@@ -555,6 +561,13 @@
 
     if (R.occupe) return;
     var safe=window.NK_REPAS_SAFE,avant=safe.section(R.data,e.j,e.m);
+    if(navigator.onLine===false){
+      if(!avant){toast('Repas à actualiser avant modification.');return;}
+      var draft=Object.assign({},e,{aliment:aliment,q:aliment?String(qte):'',note:note});
+      R.file.push({edit:draft,sem:sem,etat:'attente',modification:true,n:e.n,avant:avant});
+      if(!garderFile()){R.file.pop();return;}
+      R.occupe=true;R.edit=null;viderFile(v,esc,api);relire(v,esc,api);return;
+    }
     R.version++;
     R.occupe = true;
     e.aliment = aliment || e.aliment;
@@ -639,7 +652,7 @@
   }
 
   function chargerRecettes(api, esc, lireSuivi) {
-    (lireSuivi ? lireSuivi('recettes') : api({ a: 'recettes' })).then(function (j) { R.recettes = j.recettes || []; try { localStorage.setItem('nk_recettes', JSON.stringify(R.recettes)); } catch (e) {} if (!R.edit && !R.conf && R.recettes.length) relire(null, esc, api); }).catch(function () {});
+    (lireSuivi ? lireSuivi('recettes') : api({ a: 'recettes' })).then(function (j) { R.recettes = j.recettes || []; try { localStorage.setItem('nk_recettes:'+R.scope, JSON.stringify(R.recettes)); } catch (e) {} if (!R.edit && !R.conf && R.recettes.length) relire(null, esc, api); }).catch(function () {});
   }
 
   /* ---------- Photo du plat : estimation par IA, toujours corrigeable avant ajout ---------- */
@@ -797,13 +810,13 @@
     }, { passive: true });
   })();
 
-  window.rendreRepas = function (v, api, esc, entree, scope, semaine, lireSuivi) {
+  function initialiser(api, esc, scope, semaine, lireSuivi) {
     window.__nkApi = api;
     semaine = numeroSemaine(semaine);
     R.api = api; R.esc = esc; R.lireSuivi = lireSuivi; R.conf = null;
     if (R.scope !== scope || R.semaine !== semaine) {
       if (R.scope !== scope) {
-        R.edit=null;
+        R.edit=null;R.recettes=[];try{R.recettes=JSON.parse(localStorage.getItem('nk_recettes:'+scope)||'[]');}catch(_){}
         try { R.data = JSON.parse(localStorage.getItem(CLE + ':' + scope) || 'null'); } catch (e) { R.data = null; }
       }
       R.mutation=null; R.reperes=null; R.version++; R.scope = scope; R.semaine = semaine;
@@ -818,6 +831,16 @@
       if(R.undo&&(!R.undo.before||!R.undo.checkpoint||numeroSemaine(R.undo.sem)!==R.semaine||!Number.isInteger(R.undo.j)||!Number.isInteger(R.undo.m)||R.undo.m<1||(!R.undo.started&&R.undo.until<=Date.now()))){R.undo=null;garderUndo(null);}
       R.undoBusy=false;R.occupe = !!R.file.length||!!R.undo?.started;
     }
+  }
+  window.NK_REPAS_PENDING=function(){return R.file.length;};
+  window.NK_REPAS_REPRENDRE=function(api,esc,scope,semaine){
+    var cle=CLE+':envois:'+scope+':'+numeroSemaine(semaine);
+    try{if(!localStorage.getItem(cle))return;}catch(_){return;}
+    initialiser(api,esc,scope,semaine);
+    if (R.data) reprendreFile(esc,api);
+  };
+  window.rendreRepas = function(v,api,esc,entree,scope,semaine,lireSuivi){
+    initialiser(api,esc,scope,semaine,lireSuivi);
     if (entree) {
       R.moyenne = false;
       if (entree.donnees && (!R.file.length || numeroSemaine(R.data?.semaine) !== semaine)) R.data = entree.donnees;

@@ -25,6 +25,7 @@ const lotCoach07=/(?:^|[?&])lot=coach07(?:&|$)/.test(location.search);
 const lotCoach06=/(?:^|[?&])lot=coach06(?:&|$)/.test(location.search);
 const lotCoach04=role==='coach' && /(?:^|[?&])lot=coach04(?:&|$)/.test(location.search);
 function clePersistante(k){
+ if(/(?:^|[?&])lot=24(?:&|$)/.test(location.search)&&/^(nk_cache|nk_plan|nk_trk|nk_repas|nk_pending|nk_aliments_profil|nk_acces_refuse)(:envois)?:TESTCLIENT[AB]+0+(:[0-9]+)?$/.test(k))return 'nk_qa_lot24:'+k;
  if(qaP11(k))return 'nk_qa_lot11:'+k;
  if(lotCoach04&&k==='nk_coach_rappels_v1')return 'nk_qa_coach04:'+k;
  return null;
@@ -367,7 +368,7 @@ function handle(q){
  case 'aliments':out={res:['Riz cuit (test)','Poulet (test)','Pomme (test)'].filter(n=>n.toLowerCase().includes(String(q.q||'').toLowerCase()))};break;
  case 'aliments_perso': {
   const liste=['Riz cuit (test)','Poulet (test)','Pomme (test)'];
-  d.profilAliments ||= {favoris:[],utilises:[],recherches:[]};
+  d.profilAliments ||= {favoris:location.search.includes('lot=24')?[q.k===tokenA?'Riz cuit (test)':'Pomme (test)']:[],utilises:[],recherches:[]};
   if(q.operation==='chercher')out={res:liste.filter(n=>n.toLowerCase().includes(String(q.q||'').toLowerCase()))};
   else if(q.operation==='favori'){d.profilAliments.favoris=d.profilAliments.favoris.filter(n=>n!==q.aliment);if(q.actif)d.profilAliments.favoris.push(q.aliment);out={profil:d.profilAliments};}
   else out={profil:d.profilAliments};break;}
@@ -500,7 +501,7 @@ document.addEventListener('DOMContentLoaded',()=>{
  }
 
  const bar=document.createElement('aside');bar.style.cssText='background:#453718;color:#fff4cd;text-align:center;padding:8px;font:700 12px system-ui';bar.textContent='SANDBOX — données fictives · '+role.toUpperCase();document.body.prepend(bar);
- if(parcoursFini){bar.textContent='SANDBOX — parcours fictif de 24 semaines terminé';setTimeout(()=>window.NK_OUVRIR?.('roadmap'),400);}
+ if(parcoursFini){bar.textContent='SANDBOX — parcours fictif de 24 semaines terminé';if(!location.search.includes('lot=24'))setTimeout(()=>window.NK_OUVRIR?.('roadmap'),400);}
  const b=document.createElement('button');b.textContent='Connexion simulée : active';b.style.cssText='display:block;margin:4px auto;padding:8px';b.onclick=()=>{offline=!offline;b.textContent='Connexion simulée : '+(offline?'coupée':'active');if(!offline)window.dispatchEvent(new Event('online'));};bar.appendChild(b);
  if(location.search.includes('lot=16')){
  const f=document.createElement('button');f.id='qa-lot16-perte';f.textContent='Simuler une réponse d’écriture perdue';f.setAttribute('aria-pressed','false');f.style.cssText='display:block;margin:4px auto;padding:8px';f.onclick=()=>{perteReponse=true;f.setAttribute('aria-pressed','true');};bar.appendChild(f);
