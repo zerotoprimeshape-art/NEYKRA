@@ -15,7 +15,8 @@
 <link rel="icon" href="icon-coach-180.png?v=4" type="image/png">
 <link rel="apple-touch-icon" href="icon-coach-180.png?v=4">
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&family=Anton&family=Montserrat:wght@800&family=Roboto+Condensed:ital,wght@1,600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=ux-ne2"><style>.nk-coach-dashboard{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0 20px}.nk-coach-action{display:grid;gap:8px;min-height:100px;text-align:left;color:var(--txt);font:inherit;margin:0;cursor:pointer}.nk-coach-action strong{font-size:25px;color:var(--acc2)}.nk-coach-action small{color:var(--mut);font-size:12px}.nk-coach-action:focus-visible{outline:2px solid var(--acc2)}</style>
+<link rel="stylesheet" href="style.css?v=ux-ne2">
+<link rel="stylesheet" href="coach-aujourdhui.css?v=coach01a">
 <style>
 form[data-g-form] label{display:grid;gap:4px;margin:9px 0}
 form[data-g-form] input:not([type=checkbox]),form[data-g-form] select,form[data-g-form] textarea{box-sizing:border-box;width:100%;min-height:44px;font-size:16px}
@@ -88,10 +89,10 @@ body .org button[aria-pressed=true],
 body .ed button.on {color:#fff}
 </style>
 </head>
-<body>
-<header id="top"><span class="logo">NEYKRA</span><span class="pill">Coach</span><span id="sync" class="sync"></span></header>
-<main id="vue" style="padding-bottom:110px"></main>
-<nav id="tabs"></nav>
+<body class="nk-coach-v2">
+<header id="top"><span class="logo">NEYKRA</span><span class="pill">Coach</span><span id="sync" class="sync"></span><details id="nk-coach-compte" class="nk-coach-compte" hidden><summary>Compte</summary><button class="s" id="nk-coach-securite" type="button">Sécurité</button></details></header>
+<nav id="tabs" aria-label="Navigation coach"></nav>
+<main id="vue"></main>
 <div id="toast" class="toast" hidden></div>
 <script src="config.js"></script>
 <script src="video-coach.js?v=ux-ne1"></script>
@@ -99,14 +100,15 @@ body .ed button.on {color:#fff}
 <script src="sous-titres.js?v=fr4"></script>
 <script src="editeur.js?v=e24"></script>
 <script src="photos.js?v=ux-ne1"></script>
-<script src="gestion-coach.js?v=ux-ne1"></script>
+<script src="gestion-coach.js?v=coach01a"></script>
 <script src="admin-coach.js?v=ux-ne1"></script>
 <script src="recettes-partage.js?v=1"></script>
 <script src="organisation.js?v=clients-compacts1"></script>
-<script src="bilans-coach.js?v=ux-ne1"></script>
+<script src="bilans-coach.js?v=coach01a"></script>
 <script src="scribe-pilote.js?v=diagnostic3"></script>
 <script src="securite-coach.js?v=ux-ne1"></script>
-<script src="coach.js?v=lot10a"></script>
+<script src="coach-aujourdhui.js?v=coach01a"></script>
+<script src="coach.js?v=coach01a"></script>
 </body>
 </html>
 

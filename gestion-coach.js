@@ -30,8 +30,9 @@
     return !etat.dossiers.length && !Object.keys(etat.liens).length && !Object.keys(etat.envois).length;
   }
 
-  function connecter(api, dessiner) {
+  function connecter(api, dessiner, reessayer) {
     apiServeur = api;
+    if (reessayer && revision === undefined && erreur) charge = false;
     if (charge) return;
     charge = true;
     Promise.all([
@@ -39,6 +40,7 @@
       api({ a: 'coach_formulaires' }).catch(function () { return {}; })
     ]).then(async function (r) {
       revision = r[0].revision;
+      erreur = '';
       var local = etat, distant = r[0].etat;
       if (distant) etat = distant;
       else if (!vide(local)) await sauvegarder(local);
@@ -422,8 +424,10 @@
     if(revision===undefined)return null;
     var jour=dateLocale(), fin=new Date(jour+'T12:00:00');fin.setDate(fin.getDate()+6);
     var limite=fin.getFullYear()+'-'+String(fin.getMonth()+1).padStart(2,'0')+'-'+String(fin.getDate()).padStart(2,'0');
-    var actions=etat.dossiers.flatMap(function(d){return echeances(d,limite).filter(function(date){return date<=limite&&!d.paye[date];}).map(function(date){return {nom:nom(d),date:date,montant:d.montant};});});
-    return {paiements:actions.length,rappels:rappels(jour).length};
+    var actions=etat.dossiers.flatMap(function(d){return echeances(d,limite).filter(function(date){return date<=limite&&!d.paye[date];}).map(function(date){return {nom:nom(d),date:date,montant:d.montant/100,action:'Règlement attendu',statut:date<jour?'En retard':'À encaisser'};});});
+    const rappelsActions = rappels(jour).map(r=>({nom:nom(r.d),date:r.date,id:r.cle,
+      action:formulaires[r.type]?.nom || 'Relance formulaire',statut:'À envoyer'}));
+    return {paiements:actions.length,rappels:rappelsActions.length,paiementsActions:actions,rappelsActions};
   }, presentiel:presentielV2, clientsPresentiel:clientsPresentiel, erreurSuivi:function(){return erreur;}, modifierPresentiel:modifierPresentiel, encaisseHistorique:encaisseHistorique, connecter: connecter, entrainement: entrainement, paiements: paiements, messages: messages, questionnaire: questionnaire, lier: lier, nbRappels: function () { return rappels(dateLocale()).length; } };
 }());
 

@@ -70,6 +70,23 @@ function at10Sauver(){try{soutienStockage?.setItem(at10Key,JSON.stringify([...at
 if(parcoursFini){const d=accounts[tokenA];d.training.semaine=d.training.donnees[0].semaine=d.tracking.sem=d.repas.semaine=d.bilan.semaine=24;d.bilan.valide=true;}
 const clients=[{ref:'fake-alpha',nom:'Alpha Test'},{ref:'fake-bravo',nom:'Bravo Test'}];
 const coachBilans={ 'fake-alpha':[{semaine:8,statut:'a-faire',note:'',version:1,revision:1}], 'fake-bravo':[{semaine:8,statut:'en-cours',note:'',version:1,revision:1}]};
+const coach01 = role==='coach' && new URLSearchParams(location.search).get('lot')==='coach01';
+const coach01Mode = coach01 ? new URLSearchParams(location.search).get('etat') : null;
+const coach01Vide = coach01Mode==='vide';
+if(coach01 && !coach01Vide) {
+ for(const [ref,semaine] of [['fake-alpha',7],['fake-bravo',6]]) {
+   coachBilans[ref].push({semaine,statut:'a-faire',note:'',version:1,revision:1});
+ }
+}
+const coach01Videos = [
+  {id:'coach01-video-alpha',client:'Alpha Test',nom:'Squat · série 2',date:iso(new Date()),taille:1000,desc:'Contrôler la profondeur.',corr:false},
+  {id:'coach01-video-bravo',client:'Bravo Test',nom:'Rowing · série 1',date:iso(new Date()),taille:1000,desc:'Vérifier la trajectoire.',corr:false}
+];
+const coach01Dossiers = [{
+ id:'coach01-dossier',ref:'fake-alpha',prenom:'Alpha',nom:'Test',offre:'ligne',mode:'mensuel',
+ debut:'2026-09-01',duree:3,montant:15000,paye:{'2026-10-01':{montant:15000,date:'2026-10-01',moyen:'Virement'},'2026-11-01':{montant:15000,date:'2026-11-01',moyen:'Virement'}},seances:[]
+}];
+
 let delay=100,offline=false, journal=[];
 const soutien=new Map(), soutienCle='nk_qa_soutien_v1';
 function relireSoutien(){if(!soutienStockage)return;try{const r=JSON.parse(soutienStockage.getItem(soutienCle)||'[]');soutien.clear();r.forEach(([k,v])=>soutien.set(k,v));}catch(_){}}
@@ -171,11 +188,11 @@ function handle(q){
  case 'illustration_exercice':out={image:q.e===1?'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAFoAAACWCAIAAADR4AiaAAABc0lEQVR4nO3XsU3DUBRA0ThiAHagyAykT8sKmS0r0KaHGSiyAxt8KorrpKCwYqScU77i6+nqFfY0xtjwa7v2Av+LHCFHyBFyhBzxdD36Phzuv8cqns/n2cR1hBwhR8gRcoQcMS37R7t7fVvwtT/6+nxf6inXEXKEHCFHyBFyhBwhR8gRcoQcIUfIEXKEHCFHyBFyhBwhR8gRcoQcIUfIEXKEHCFHyBFyhBwhR8gRcoQcIUfIEXKEHCFHyBFyhBwhR8gRcoQcIUfIEXKEHCFHyBFyhBwhR8gRcoQcIUfIEXKEHCFHyBFyhBwhR8gRcoQcIUfIEXKEHCFHyBFyhBwhR8gRcoQcIUfIEXKEHCFHyBFyhBwhR8gRcoQcIUfIEXKEHCFHyBFyhBwhR8gRcoQcIUfIEXKEHCFHyBFyhBwhR8gRcoQcIUfIEdMYYzZ6+Tiussr9Xfan2cR1hBwhR8gRcoQcIUfc+O54ZK4j5Ag5Qo6QI34AoFkWH07/DMAAAAAASUVORK5CYII=':'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aKxkAAAAASUVORK5CYII='};break;
  case 'courses':out={cats:[{t:'Épicerie',items:[{n:'Riz fictif',l:''}]}]};break;
  case 'plan':if(lot11){out={micro:[],jours:jours.map((j,i)=>({...j,repas:q.k===tokenA?[{label:'Petit-déjeuner',items:[{n:'Skyr (test)',q:'150 g'},{n:'Banane (test)',q:'1 unité'}]},{label:'Déjeuner',items:[{n:'Poulet (test)',q:'120 g'},{n:'Riz cuit (test)',q:'100 g'}]},{label:'Dîner',items:[{n:'Poulet (test)',q:'80 g'},{n:'riz cuit (test)',q:i%2?'0,1 kg':'100 g'},{n:'Huile d’olive (test)',q:'10 ml'}]},{label:'Collation 3',supp:true,items:[{n:'Complément fictif',q:'1 gélule'}]}]:[{label:'Déjeuner',items:[{n:'Saumon Bravo (test)',q:'180 g'}]}],totaux:{},objectifs:{}}))};break;}out={micro:[],jours:jours.map(j=>({...j,repas:[{label:'Petit-déjeuner',items:[{n:'Aliment fictif',q:'100 g'}]},{label:'Déjeuner',items:[{n:'Aliment fictif B',q:'120 g'}]},{label:'Collation 1',items:[{n:'Aliment fictif C',q:'150 ml'}]},{label:'Dîner',items:[{n:'Aliment fictif D',q:'200 g'}]},{label:'Collation 3',items:[{n:'Complément fictif A',q:'1 gélule'},{n:'Complément fictif B',q:'3 capsules'},{n:'Aliment fictif E',q:'5 g'}]}],totaux:{kcal:500,p:25,g:60,l:20,f:5},objectifs:{kcal:2000},nutriments:[{titre:'Vitamines',lignes:[{nom:'Vitamine C',v:10}]}]}))};break;
- case 'coach_liste':out={videos:[]};break;
+ case 'coach_liste':out={videos:coach01&&!coach01Vide?coach01Videos:[]};break;
  case 'coach_clients':out={clients,aujourdhui:[],semaine:[]};break;
- case 'coach_gestion_lire':out={revision:1,etat:{dossiers:[],liens:{},envois:{}}};break;
+ case 'coach_gestion_lire':out={revision:1,etat:{dossiers:coach01&&!coach01Vide?coach01Dossiers:[],liens:{},envois:{}}};break;
  case 'coach_formulaires':out={formulaires:{}};break;
- case 'coach_bilans':if(!coachBilans[q.ref])return {ok:false,err:'ACCES'};if(q.op==='enregistrer'){let b=coachBilans[q.ref][0];if(q.revision!==b.revision)return {ok:false,err:'CONFLIT'};b.statut=q.statut;b.note=q.note;b.revision++;out={bilan:b}}else out={bilans:coachBilans[q.ref]};break;
+ case 'coach_bilans':if(coach01Mode==='partiel'&&q.ref==='fake-bravo')return {ok:false,err:'INDISPONIBLE'};if(coach01Vide&&coachBilans[q.ref]){out={bilans:[]};break;}if(!coachBilans[q.ref])return {ok:false,err:'ACCES'};if(q.op==='enregistrer'){let b=coachBilans[q.ref].find(x=>x.semaine===(q.semaine??8));if(!b||q.revision!==b.revision)return {ok:false,err:'CONFLIT'};b.statut=q.statut;b.note=q.note;b.revision++;out={bilan:b}}else out={bilans:coachBilans[q.ref]};break;
  case 'coach_profil':out={champs:[],maj:'',jour:''};break;
  case 'coach_admin_acces':out={classeur:'',actif:false};break;
  default: return {ok:false,err:'SANDBOX_NON_SIMULE'};
