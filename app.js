@@ -494,6 +494,7 @@
     }).catch(function(){}).finally(function(){ demandeEcran = false; });
   }
   document.addEventListener('visibilitychange', actualiserEcran);
+  window.addEventListener('pageshow',actualiserEcran);
   window.addEventListener('pagehide', function(){ if(verrouEcran) { verrouEcran.release().catch(function(){}); verrouEcran=null; } });
   function rendre() {
     var v = $('#vue'); v.setAttribute('data-tab', S.tab); actualiserEcran();
@@ -536,6 +537,32 @@
   }
 
   function fait(x) { return x.reps != null; }
+  function avancementSeance(D) {
+    var series = (D.exos || []).flatMap(function(e){return e.series || [];});
+    return {faites:series.filter(fait).length,total:series.length};
+  }
+  function valeurSerie(brut, c) {
+    var t=String(brut??'').trim();
+    if(!t)return null;
+    if(!(c==='reps'? /^\d+$/:/^\d+(?:[.,]\d+)?$/).test(t))return undefined;
+    var n=Number(t.replace(',','.'));
+    return Number.isFinite(n)&&n>=0&&(c!=='reps'||n<=200)?n:undefined;
+  }
+  function prochaineSerie(series,n) {
+    for(var i=1;i<series.length;i++){var q=(n+i)%series.length;if(!fait(series[q]))return q;}
+    return -1;
+  }
+  function annulationSerie(ex,n) {
+    if(!ex.series[n]||!fait(ex.series[n]))return null;
+    ex.series[n].reps=null;
+    return [{e:ex.e,n:n,c:'reps',v:''}];
+  }
+  function majAvancementSeance(v,D) {
+    var zone=v.querySelector('#log-avancement');if(!zone)return;
+    var a=avancementSeance(D);
+    zone.querySelector('output').textContent=a.faites+' / '+a.total;
+    var p=zone.querySelector('progress');p.max=a.total||1;p.value=a.faites;
+  }
 
   function etatSeances() {
     var par = {}, restantes = 0, liste = (S.etat && S.etat.seances) || [], total = liste.length;
@@ -824,7 +851,7 @@
     v.querySelectorAll('[data-prog]').forEach(function(el){
       var i=+el.dataset.prog,x=ex.series[i];
       var r=v.querySelector('[data-n="'+i+'"][data-c="reps"]'),k=v.querySelector('[data-n="'+i+'"][data-c="kg"]');
-      var a=P.advice(ex,r?.value,k?.value,x.cible);
+      var a=P.advice(ex,r?.value,k?.value?.replace(',','.'),x.cible);
       el.hidden=!a;
       el.textContent=!a?'':a.dir==='reps'?'→ Prochaine fois : progresser en répétitions'+(a.kg!=null?' · '+kg(a.kg):''):
         (a.dir==='up'?'↑ Prochaine fois : augmenter la charge':'↓ Prochaine fois : réduire la charge')+(a.kg!=null?' · '+kg(a.kg):'');
@@ -858,6 +885,7 @@
         return '<option value="' + seance.i + '"' + (+seance.i === S.s ? ' selected' : '') + '>' + NUM(+seance.i) + ' ' +
           esc(seance.titre || 'Séance ' + (+seance.i + 1)) + '</option>';
       }).join('') + '</select></label><button type="button" id="vue-seance" class="vue-b" aria-label="Voir toute la séance">🔍</button></div>';
+    h += '<div id="log-avancement" class="log-avancement"><div><span>Avancement de la séance</span><output aria-live="polite"></output></div><progress aria-label="Séries renseignées" max="1" value="0"></progress></div>';
     h += echauffementHtml();
     if (enPause()) h += '<div class="pause">Semaine clôturée. Ton coach prépare la suivante : la saisie reprendra dès son ouverture.</div>';
     var zn = LS.g('nk_zoom_n2', 11) || 11;
@@ -884,10 +912,10 @@
     h += '<details class="card" id="cr-menu" style="padding:10px 12px"' + (S.crOpen ? ' open' : '') + '><summary class="cr-resume">⏱ Chrono de repos <span id="cr-prevu-label" class="cr-prevu-label">' + esc(labelRepos(ex.series[crSerie])) + '</span></summary><div id="cr-choix" class="cr-choix">' + htmlRepos(ex.series[crSerie]) + '</div></details>';
     ex.series.forEach(function (x, n) {
       h += '<details class="card sr" data-sr="' + n + '"' + (ouvertes.has(String(n)) ? ' open' : '') + '><summary style="font-weight:700;cursor:pointer;min-height:24px">Série ' + x.n + (fait(x) ? ' ✓ · ' + x.reps + ' × ' + (x.kg == null ? '—' : x.kg + ' kg') : '') + '</summary><div class="serie' + (fait(x) ? ' ok' : '') + '"><div class="n">' + x.n + '</div>' +
-        '<label class="f"><span>Reps</span><input inputmode="numeric" type="number" min="0" max="200" data-n="' + n + '" data-c="reps" value="' + (x.reps == null ? '' : x.reps) + '"></label>' +
-        '<label class="f"><span>Poids (kg)</span><input inputmode="decimal" type="number" step="0.25" min="0" data-n="' + n + '" data-c="kg" value="' + (x.kg == null ? '' : x.kg) + '"></label>' +
+        '<label class="f"><span>Reps</span><input inputmode="numeric" type="text" enterkeyhint="next" autocomplete="off" pattern="[0-9]*" data-n="' + n + '" data-c="reps" value="' + (x.reps == null ? '' : x.reps) + '"></label>' +
+        '<label class="f"><span>Poids (kg)</span><input inputmode="decimal" type="text" enterkeyhint="done" autocomplete="off" data-n="' + n + '" data-c="kg" value="' + (x.kg == null ? '' : x.kg) + '"></label>' +
         '<div class="info">Objectif <b>' + esc(x.cible || '—') + '</b> · <b class="rir">' + esc(x.rir || '') + '</b> · repos ' + esc(x.repos || '—') + (enPause() && x.indic ? '<br>' + esc(x.indic) : '') + '<div class="lib" data-hs="' + n + '" style="margin-top:5px"></div><div class="lib" data-prog="' + n + '" style="font-weight:700;color:var(--txt);margin-top:5px" hidden></div></div></div>' +
-        '<button class="p" style="width:100%" data-ok="' + n + '">' + (fait(x) ? 'Relancer le repos' : 'Série terminée') + '</button><button class="s" style="width:100%;margin-top:8px" data-film="' + n + '">Envoyer une vidéo à mon coach</button></details>';
+        '<button class="p" style="width:100%" data-ok="' + n + '">' + (fait(x) ? 'Relancer le repos' : 'Série terminée') + '</button><button class="s" style="width:100%;margin-top:8px" data-film="' + n + '">Envoyer une vidéo à mon coach</button>'+(enPause()?'':'<button type="button" class="log-annuler-serie" data-annuler-sr="'+n+'"'+(fait(x)?'':' hidden')+'>Annuler cette série</button>')+'</details>';
     });
     h += '<div id="log-sync" class="nk-etat-saisie" role="status" hidden><span></span><button class="s" type="button" hidden>Réessayer</button></div>';
     h += '<details class="card sr" id="log-remarques"' + (remarques ? ' open' : '') + '><summary>Remarques pour ton coach</summary>' +
@@ -896,7 +924,7 @@
     h += '<div class="nav"><button class="s" id="prec"' + (S.e === 0 ? ' disabled' : '') + '>← Précédent</button><button class="p" id="suiv">' + (S.e >= D.exos.length - 1 ? 'Terminer' : 'Suivant →') + '</button></div>';
     v.innerHTML = h;
 
-    etatLogbook();
+    etatLogbook(); majAvancementSeance(v,D);
     function aller(i){if(!D.exos[i])return;S.e=i;LS.s('nk_e',S.e);S.vid=-1;rendre();scrollTo(0,0);}
     v.querySelector('#exo-avant').onclick=function(){aller(S.e-1);};
     v.querySelector('#exo-apres').onclick=function(){aller(S.e+1);};
@@ -935,48 +963,81 @@
       if (vd.open && !$('#vid-b').firstChild) $('#vid-b').innerHTML = videoHtml(ex.video, yid);
     });
     if (enPause()) v.querySelectorAll('input,textarea,[data-ok]').forEach(function (x) { x.disabled = true; });
+    function majSerie(n,forcerBouton) {
+      var x=ex.series[n], dt=v.querySelector('details[data-sr="'+n+'"]');
+      if(!dt)return;
+      dt.querySelector('.serie').classList.toggle('ok',fait(x));
+      dt.querySelector('summary').textContent='Série '+x.n+(fait(x)?' ✓ · '+x.reps+' × '+(x.kg==null?'—':x.kg+' kg'):'');
+      var b=dt.querySelector('[data-ok]'),a=dt.querySelector('[data-annuler-sr]');
+      if(b&&(forcerBouton||!fait(x)))b.textContent=fait(x)?'Relancer le repos':'Série terminée';
+      if(a)a.hidden=!fait(x);
+      majAvancementSeance(v,D);
+    }
+    function lireChamp(inp,signaler) {
+      var val=valeurSerie(inp.value,inp.dataset.c);
+      inp.setAttribute('aria-invalid',val===undefined?'true':'false');
+      if(val===undefined&&signaler)toast(inp.dataset.c==='reps'?'Saisis un nombre entier de répétitions (0–200).':'Saisis une charge positive ou nulle.');
+      return val;
+    }
     v.querySelectorAll('input[data-n][data-c]').forEach(function (inp) {
-      inp.oninput = function(){remplirHisto(v,ex);actualiserProgression(v,D,ex);if(ct&&inp.dataset.c==='kg'&&crSerie===+inp.dataset.n){ct.value=inp.value;chargeAffiche();}};
+      inp.oninput = function(){lireChamp(inp,false);remplirHisto(v,ex);actualiserProgression(v,D,ex);if(ct&&inp.dataset.c==='kg'&&crSerie===+inp.dataset.n){ct.value=inp.value.replace(',','.');chargeAffiche();}};
       inp.onchange = function () {
-        var n = +inp.dataset.n, c = inp.dataset.c, val = inp.value === '' ? '' : parseFloat(inp.value);
-        ex.series[n][c] = val === '' ? null : val;
-        sauver([{ e: ex.e, n: n, c: c, v: val }]);
-        remplirHisto(v,ex);actualiserProgression(v,D,ex);
-        if(ct&&c==='kg'&&crSerie===n){ct.value=inp.value;chargeAffiche();}
+        var n=+inp.dataset.n,c=inp.dataset.c,val=lireChamp(inp,true);
+        if(val===undefined)return;
+        if(ex.series[n][c]!==val){ex.series[n][c]=val;sauver([{e:ex.e,n:n,c:c,v:val===null?'':val}]);}
+        majSerie(n,false);remplirHisto(v,ex);actualiserProgression(v,D,ex);
+        if(ct&&c==='kg'&&crSerie===n){ct.value=inp.value.replace(',','.');chargeAffiche();}
+      };
+      inp.onkeydown=function(ev){
+        if(ev.key!=='Enter')return;
+        ev.preventDefault();if(lireChamp(inp,true)===undefined)return;
+        if(inp.dataset.c==='reps'){var k=v.querySelector('[data-n="'+inp.dataset.n+'"][data-c="kg"]');k?.focus();}
+        else inp.blur();
+      };
+    });
+    v.querySelectorAll('[data-annuler-sr]').forEach(function(b){
+      b.onclick=function(){
+        var n=+b.dataset.annulerSr;
+        if(enPause()||!fait(ex.series[n])||!confirm('Annuler cette série ? Les répétitions seront effacées, la charge restera renseignée.'))return;
+        var cells=annulationSerie(ex,n);if(!cells)return;
+        var r=v.querySelector('[data-n="'+n+'"][data-c="reps"]');r.value='';r.setAttribute('aria-invalid','false');
+        sauver(cells);
+        if(CR.serie===cleFiche+'|'+n)$('#cr-stop').click();
+        majSerie(n,true);remplirHisto(v,ex);actualiserProgression(v,D,ex);
+        window.NK_CIBLER_SAISIE?.(r);
+        toast('Série annulée. Charge conservée.');
       };
     });
     v.querySelectorAll('[data-ok]').forEach(function (b) {
       b.onclick = function () {
         var debut = performance.now(), n = +b.dataset.ok, x = ex.series[n], relance = b.textContent === 'Relancer le repos';
-        var r = v.querySelector('[data-n="' + n + '"][data-c="reps"]').value, k = v.querySelector('[data-n="' + n + '"][data-c="kg"]').value;
-        if (r === '') { toast('Renseigne les répétitions.'); return; }
-        x.reps = parseFloat(r); x.kg = k === '' ? null : parseFloat(k); marquerTemps();
-        sauver([{ e: ex.e, n: n, c: 'reps', v: x.reps }, { e: ex.e, n: n, c: 'kg', v: k === '' ? '' : x.kg }]);
+        var ri=v.querySelector('[data-n="'+n+'"][data-c="reps"]'),ki=v.querySelector('[data-n="'+n+'"][data-c="kg"]');
+        var r=lireChamp(ri,true),k=lireChamp(ki,true);
+        if(r===undefined||k===undefined)return;
+        if(r===null){toast('Renseigne les répétitions.');return;}
+        x.reps=r;x.kg=k;marquerTemps();
+        sauver([{ e: ex.e, n: n, c: 'reps', v: r }, { e: ex.e, n: n, c: 'kg', v: k===null?'':k }]);
         // Le repos de la série validée est toujours celui du carnet, y compris entre deux exercices.
         chrono(x.repos, x.repos);
+        if(parseRepos(x.repos))CR.serie=cleFiche+'|'+n;
         ciblerRepos(n);actualiserProgression(v,D,ex);
         // Mise à jour sur place (sans recharger l'écran, pour ne pas relancer la vidéo)
-        b.parentNode.querySelector('.serie').classList.add('ok');
-        b.textContent = 'Relancer le repos';
+        majSerie(n,true);
         window.NK_MESURE('logbook-serie-interface', debut);
         var dt = b.parentNode, sm = dt.querySelector('summary');
         if (sm) sm.textContent = 'Série ' + x.n + ' ✓ · ' + x.reps + ' × ' + (x.kg == null ? '—' : x.kg + ' kg');
         dt.open = false;
         if (relance) return; // Réouvrir un repos ne change pas la série ou l’exercice affiché.
-        var prochaine = -1;
-        for (var q = n + 1; q < ex.series.length; q++) {
-          if (!fait(ex.series[q])) {
-            prochaine = q;
-            var nx = v.querySelector('details.sr[data-sr="' + q + '"]');
-            if (nx) { nx.open = true; ciblerRepos(q); window.NK_CIBLER_SAISIE?.(nx.querySelector('.serie')); }
-            break;
-          }
+        var prochaine=prochaineSerie(ex.series,n);
+        if(prochaine>=0){
+          var nx=v.querySelector('details.sr[data-sr="'+prochaine+'"]');
+          if(nx){nx.open=true;ciblerRepos(prochaine);window.NK_CIBLER_SAISIE?.(nx.querySelector('[data-c="reps"]'));}
         }
         // Sur la dernière série, le prochain exercice s'ouvre sans interrompre le repos.
         if (prochaine < 0 && ex.series.every(fait)) {
           var suivant = D.exos.findIndex(function (e2, i) { return i > S.e && e2.series.some(function (s) { return !fait(s); }); });
           if(suivant<0) suivant=D.exos.findIndex(function(e2,i){return i<S.e && e2.series.some(function(s){return !fait(s);});});
-          if (suivant >= 0) { S.e = suivant; LS.s('nk_e', S.e); S.vid = -1; rendre(); window.NK_CIBLER_SAISIE?.(v.querySelector('details.sr[open] .serie')); }
+          if (suivant >= 0) { S.e = suivant; LS.s('nk_e', S.e); S.vid = -1; rendre(); window.NK_CIBLER_SAISIE?.(v.querySelector('details.sr[open] [data-c="reps"]')); }
           else if (D.exos.every(function(e2){return e2.series.every(fait);})) { S.tab='seance'; rendre(); scrollTo(0,0); }
         }
         if (D.exos.every(function (e2) { return e2.series.every(fait); })) setTimeout(function () { try { window.dispatchEvent(new CustomEvent('nk-fete', { detail: { type: 'seance' } })); } catch (e3) {} }, 700);
@@ -994,7 +1055,7 @@
             var ch = [];
             if (reps !== '' && reps != null && parseFloat(reps) !== x.reps) { x.reps = parseFloat(reps); ch.push({ e: ex.e, n: n, c: 'reps', v: x.reps }); var i1 = v.querySelector('[data-n="' + n + '"][data-c="reps"]'); if (i1) i1.value = x.reps; }
             if (kg !== '' && kg != null && parseFloat(kg) !== x.kg) { x.kg = parseFloat(kg); ch.push({ e: ex.e, n: n, c: 'kg', v: x.kg }); var i2 = v.querySelector('[data-n="' + n + '"][data-c="kg"]'); if (i2) i2.value = x.kg; }
-            if (ch.length) { sauver(ch); actualiserProgression(v,D,ex); }
+            if (ch.length) { sauver(ch); majSerie(n,true); remplirHisto(v,ex); actualiserProgression(v,D,ex); }
           },
           fin: function () { toast('Vidéo envoyée à ton coach.'); }
         });
@@ -1580,7 +1641,7 @@
   }
   function chrono(txt, txtPrevu) {
     var p = parseRepos(txt); if (!p) return;
-    CR.debut = Date.now(); CR.duree = p.s; CR.minimum = p.plus;
+    CR.serie=null; CR.debut = Date.now(); CR.duree = p.s; CR.minimum = p.plus;
     CR.reco = parseRepos(arguments.length > 1 ? txtPrevu : txt);
     $('#chrono').hidden = false; $('#chrono').classList.remove('fin');
     afficherOptionsRepos(false); majCibleRepos();
@@ -1616,7 +1677,7 @@
     }
   }
   $('#cr-stop').onclick = function () {
-    CR.actif = false; clearInterval(CR.iv); annulerSonRepos(); afficherOptionsRepos(false); $('#chrono').hidden = true;
+    CR.serie=null; CR.actif = false; clearInterval(CR.iv); annulerSonRepos(); afficherOptionsRepos(false); $('#chrono').hidden = true;
   };
   $('#cr-plus').onclick = function () {
     if ($('#chrono').hidden) return;
