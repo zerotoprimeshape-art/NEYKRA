@@ -54,7 +54,7 @@ async function lancer() {
     await page.getByRole('button',{name:'Retour au dossier'}).click();
     await titre('Alpha Test');
 
-    await raccourcis.getByRole('button',{name:'Programme'}).click();
+    await raccourcis.getByRole('button',{name:'Programme',exact:true}).click();
     await page.locator('[data-g-training] select[name=w]').waitFor();
     assert.equal(await page.locator('[data-g-training] select[name=w]').inputValue(),'7');
     await page.getByText('Exercice fake-alpha S7',{exact:true}).waitFor();
@@ -114,7 +114,7 @@ async function lancer() {
     await recherche.press('Enter');
     await titre('Célia Sans Classeur');
     assert.match(await hero.textContent(),/Sans classeur/);
-    assert.equal(await raccourcis.getByRole('button',{name:'Programme'}).count(),0);
+    assert.equal(await raccourcis.getByRole('button',{name:'Programme',exact:true}).count(),0);
     assert.equal(await raccourcis.getByRole('link',{name:'Ouvrir le classeur'}).count(),0);
     await raccourcis.getByRole('button',{name:'Paiements'}).click();
     await titre('Paiements 2027');
