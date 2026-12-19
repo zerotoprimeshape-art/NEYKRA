@@ -365,3 +365,5 @@ html.nk-nuit-actif :popover-open{filter:url(#nk-nuit-filtre)!important}
 #vue .serie input[aria-invalid=true]{outline:2px solid #e8a975}
 #vue .log-annuler-serie{background:transparent;color:var(--mut);border:0;display:block;margin:4px auto 0;padding:5px 10px;font-size:12px;min-height:44px}
 #vue .log-annuler-serie[hidden]{display:none}
+
+.log-fin-partielle{display:block;width:100%;margin:10px 0;min-height:44px;font-size:13px}#log-reprendre-partielle{width:100%;margin:8px 0}

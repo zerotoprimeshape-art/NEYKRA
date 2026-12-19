@@ -156,7 +156,7 @@
   function appliquerPending(c) {
     S.pending.forEach(function (p) {
       var D = c.donnees[p.s];
-      if (!D || p.sem !== c.semaine) return;
+      if (!D || D.cloturePartielle || p.sem !== c.semaine) return;
       p.cells.forEach(function (x) {
         var ex = D.exos.filter(function (q) { return q.e === x.e; })[0];
         if (!ex) return;
@@ -206,6 +206,7 @@
   }
   function vider() {
     if (enCours || !S.pending.length) return;
+    if(S.cache?.semaine===S.pending[0].sem && S.cache.donnees[S.pending[0].s]?.cloturePartielle)return;
     clearTimeout(repriseLog);
     if (navigator.onLine === false) {
       erreurLog = 'Saisies en attente de connexion.';
@@ -229,6 +230,8 @@
         erreurLog = 'La semaine a été clôturée avant l’enregistrement des séries.';
         toast(erreurLog);
         setTimeout(function () { charger(true); }, 1500);
+      } else if (e && e.err === 'SEANCE_CLOTUREE') {
+        erreurLog='Séance clôturée sur un autre appareil. Rouvre-la pour envoyer les saisies en attente.';toast(erreurLog);S.derniereMaj=0;charger(false);
       } else if (e && (e.err === 'ACCES' || e.err === 'CONFIG')) {
         setSync('Lien invalide', true);
         erreurLog = 'Envoi en attente. Vérifie ton accès.';
@@ -375,7 +378,7 @@
     if (S.s != null) seances.sort(function (a, b) { return Number(+b.i === S.s) - Number(+a.i === S.s); });
     for (var seance of seances) {
       var d = S.cache.donnees[seance.i];
-      if (!d || d.semaine !== S.etat.semaine) continue;
+      if (!d || d.semaine !== S.etat.semaine || d.cloturePartielle) continue;
       var series = d.exos.flatMap(function (ex) { return ex.series; });
       if (!series.some(fait) || series.every(fait)) continue;
       var incomplet = function (ex) { return ex && ex.series.some(function (x) { return !fait(x); }); };
@@ -432,7 +435,7 @@
     if (infos && window.rendreInfosAccueil) window.rendreInfosAccueil(infos, esc, ouvrirOnglet);
   }
   function choisirSeance(i, e) {
-    S.s = i; LS.s('nk_s', i); S.data = S.cache.donnees[i]; S.e = e || 0; LS.s('nk_e', S.e); S.vid = -1; S.tab = 'logbook'; rendre();
+    S.s = i; LS.s('nk_s', i); S.data = S.cache.donnees[i]; S.e = e || 0; LS.s('nk_e', S.e); S.vid = -1; S.tab = S.data?.cloturePartielle ? 'seance' : 'logbook'; rendre();
   }
 
   /* ---------- Rendu ---------- */
@@ -523,7 +526,7 @@
     if (S.tab === 'evolution') return window.rendreEvolution?.(v, api, esc, function () { return S.etat.seances; });
     if (S.tab === 'photos') return window.rendrePhotos ? window.rendrePhotos(v, api, esc, { scope: bilanLocal.cle, semaine: numSem(S.etat && S.etat.semaine), ancre: S.photoAncre, ouvrirMesures: ouvrirMesuresBilan }) : null;
     if (S.s == null || !S.data) return rendreChoix(v);
-    if (S.tab === 'seance') return rendreSeance(v);
+    if (S.tab === 'seance' || S.data.cloturePartielle) return rendreSeance(v);
     rendreExo(v);
   }
 
@@ -531,7 +534,7 @@
     var h = (enPause() ? '<div class="pause">Semaine clôturée. Ton coach prépare la suivante : la saisie reprendra dès son ouverture.</div>' : '') + '<h1>Choisis ta séance</h1>' + (enPause() ? '' : '<h2>Semaine ' + esc(S.etat.semaine) + '</h2>') + '<div class="seances">';
     var bs = etatSeances();
     h = h.replace('<div class="seances">', bs.html + '<div class="seances">');
-    S.etat.seances.forEach(function (x) { var st = bs.par[x.i]; h += '<button data-s="' + x.i + '">' + esc(x.titre || 'Séance ' + (x.i + 1)) + '<small>' + x.nbExo + ' exercices' + (st === 'faite' ? ' · ✓ Faite' : st === 'encours' ? ' · En cours' : '') + '</small></button>'; });
+    S.etat.seances.forEach(function (x) { var st = bs.par[x.i]; h += '<button data-s="' + x.i + '">' + esc(x.titre || 'Séance ' + (x.i + 1)) + '<small>' + x.nbExo + ' exercices' + (st === 'faite' ? ' · ✓ Faite' : st === 'partielle' ? ' · Clôturée partiellement' : st === 'encours' ? ' · En cours' : '') + '</small></button>'; });
     v.innerHTML = h + '</div>';
     v.querySelectorAll('[data-s]').forEach(function (b) { b.onclick = function () { choisirSeance(+b.dataset.s); }; });
   }
@@ -570,15 +573,15 @@
       var d = S.cache && S.cache.donnees && S.cache.donnees[x.i], st = 'afaire';
       if (d && d.semaine === S.etat.semaine && Array.isArray(d.exos)) {
         var series = d.exos.flatMap(function (ex) { return ex.series || []; });
-        if (series.length && series.every(fait)) st = 'faite'; else if (series.some(fait)) st = 'encours';
+        if (series.length && series.every(fait)) st = 'faite'; else if (series.some(fait)) st = d.cloturePartielle ? 'partielle' : 'encours';
       }
-      par[x.i] = st; if (st !== 'faite') restantes++;
+      par[x.i] = st; if (st !== 'faite' && st !== 'partielle') restantes++;
     });
     var html = '';
     if (!enPause() && total) {
       var reste = 6 - new Date().getDay();
       var fin = reste === 0 ? 'se termine aujourd’hui (samedi)' : 'se termine samedi (' + (reste === 1 ? 'demain' : 'dans ' + reste + ' jours') + ')';
-      var txt = restantes === 0 ? 'Toutes tes séances de la semaine sont faites. Bien joué !' :
+      var txt = restantes === 0 ? (Object.values(par).includes('partielle') ? 'Toutes tes séances sont clôturées cette semaine.' : 'Toutes tes séances de la semaine sont faites. Bien joué !') :
         'Il te reste ' + restantes + ' séance' + (restantes > 1 ? 's' : '') + ' sur ' + total + ' cette semaine. La semaine ' + fin + '.';
       html = '<div class="card" style="border-left:4px solid #0770F9;margin:10px 0;padding:12px 14px;font-weight:600">' + txt + '</div>';
     }
@@ -593,7 +596,7 @@
       var exercices = S.cache.donnees[s.i].exos || [];
       return total + exercices.flatMap(function (ex) { return ex.series || []; }).filter(fait).length;
     }, 0);
-    return { faites:etat.total-etat.restantes, prevues:etat.total, series:series };
+    return { faites:Object.values(etat.par).filter(function(x){return x==='faite';}).length, prevues:etat.total, series:series };
   }
 
   if (window.NK_SUCCES) window.NK_SUCCES.statsEntrainement = statsProfilEntrainement;
@@ -883,7 +886,7 @@
     var h = '<div class="row log-seance-ligne"><label class="log-choix grow"><select id="log-seance" aria-label="Séance" style="' + styleSel(S.s) + '">' +
       S.etat.seances.map(function (seance) {
         return '<option value="' + seance.i + '"' + (+seance.i === S.s ? ' selected' : '') + '>' + NUM(+seance.i) + ' ' +
-          esc(seance.titre || 'Séance ' + (+seance.i + 1)) + '</option>';
+          esc(seance.titre || 'Séance ' + (+seance.i + 1)) + (S.cache.donnees[seance.i]?.cloturePartielle?' · Partielle':'') + '</option>';
       }).join('') + '</select></label><button type="button" id="vue-seance" class="vue-b" aria-label="Voir toute la séance">🔍</button></div>';
     h += '<div id="log-avancement" class="log-avancement"><div><span>Avancement de la séance</span><output aria-live="polite"></output></div><progress aria-label="Séries renseignées" max="1" value="0"></progress></div>';
     h += echauffementHtml();
@@ -908,7 +911,7 @@
     var typeCharge=typeDisques(ex);
     if(typeCharge) h+='<details class="card" id="charge-disques"><summary>⚖️ Calculateur de chargement</summary><div class="charge-grille"><label class="charge-champ"><span>Charge totale (kg)</span><input id="charge-totale" inputmode="decimal" type="number" step="any" min="0" value="'+esc(ex.series[crSerie]?.kg??'')+'"></label><label class="charge-champ"><span>Type de chargement</span><select id="charge-type"><option value="machine"'+(typeCharge==='machine'?' selected':'')+'>Machine / Smith</option><option value="barre"'+(typeCharge==='barre'?' selected':'')+'>Barre libre · 20 kg</option></select></label></div><div class="lib" id="charge-resultat" role="status"></div></details>';
 
-    if (ex.historique) h += '<div class="lib">Semaine précédente : ' + esc(ex.historique) + '</div>';
+
     h += '<details class="card" id="cr-menu" style="padding:10px 12px"' + (S.crOpen ? ' open' : '') + '><summary class="cr-resume">⏱ Chrono de repos <span id="cr-prevu-label" class="cr-prevu-label">' + esc(labelRepos(ex.series[crSerie])) + '</span></summary><div id="cr-choix" class="cr-choix">' + htmlRepos(ex.series[crSerie]) + '</div></details>';
     ex.series.forEach(function (x, n) {
       h += '<details class="card sr" data-sr="' + n + '"' + (ouvertes.has(String(n)) ? ' open' : '') + '><summary style="font-weight:700;cursor:pointer;min-height:24px">Série ' + x.n + (fait(x) ? ' ✓ · ' + x.reps + ' × ' + (x.kg == null ? '—' : x.kg + ' kg') : '') + '</summary><div class="serie' + (fait(x) ? ' ok' : '') + '"><div class="n">' + x.n + '</div>' +
@@ -922,7 +925,10 @@
       '<label class="f"><textarea id="rem" aria-label="Remarques pour ton coach" placeholder="Ex. gêne, ressenti, question à ton coach…">' +
       esc(ex.remarque) + '</textarea></label></details>';
     h += '<div class="nav"><button class="s" id="prec"' + (S.e === 0 ? ' disabled' : '') + '>← Précédent</button><button class="p" id="suiv">' + (S.e >= D.exos.length - 1 ? 'Terminer' : 'Suivant →') + '</button></div>';
+    if(!enPause()) h += '<button class="s log-fin-partielle" id="log-fin-partielle" type="button">Terminer ma séance</button>';
     v.innerHTML = h;
+    var finPartielle=v.querySelector('#log-fin-partielle');
+    if(finPartielle)finPartielle.onclick=function(){S.tab='seance';rendre();scrollTo(0,0);};
 
     etatLogbook(); majAvancementSeance(v,D);
     function aller(i){if(!D.exos[i])return;S.e=i;LS.s('nk_e',S.e);S.vid=-1;rendre();scrollTo(0,0);}
@@ -1082,7 +1088,7 @@
       var fs = ex.series.filter(fait).map(function (x) { return { reps: x.reps, kg: x.kg }; });
       if (!fs.length) return;
       var L = histoExo(ex), p = L && L.length ? L[L.length - 1] : null, prev = null;
-      if (p && p.v) { prev = 0; for (var n = 0; n < 6; n++) { var r = parseFloat(p.v[2 * n]), k = parseFloat(p.v[2 * n + 1]); if (isFinite(r) && isFinite(k)) prev += r * k; } if (!(prev > 0)) prev = null; }
+      if (p && p.v && numSem(p.sem)===numSem(D.semaine)-1 && L.filter(x=>numSem(x.sem)===numSem(D.semaine)-1).length===1 && fs.length===ex.series.length && !p.v.slice(fs.length*2).some(x=>String(x??'').trim()!=='') && fs.every((x,n)=>Number.isFinite(x.kg)&&String(p.v[2*n]??'').trim()!==''&&String(p.v[2*n+1]??'').trim()!=='')) { prev=fs.reduce((t,x,n)=>t+Number(String(p.v[2*n]).replace(',','.'))*Number(String(p.v[2*n+1]).replace(',','.')),0); if(!(prev>0))prev=null; }
       exos.push({ nom: ex.nom, series: fs, prev: prev });
     });
     var d = new Date(), M = ['JANV.', 'FÉVR.', 'MARS', 'AVR.', 'MAI', 'JUIN', 'JUIL.', 'AOÛT', 'SEPT.', 'OCT.', 'NOV.', 'DÉC.'];
@@ -1092,20 +1098,48 @@
   }
 
   function rendreSeance(v) {
-    var D = S.data, ton = 0, tot = 0, fts = 0;
-    var h = '<h1>' + esc(D.titre || 'Ma séance') + '</h1><h2>Semaine ' + esc(D.semaine) + '</h2>';
+    var D = S.data, ton = 0, tot = 0, fts = 0, partielle=!!D.cloturePartielle;
+    var h = '<h1>' + esc(D.titre || 'Ma séance') + '</h1><h2>Semaine ' + esc(D.semaine) + '</h2>' + (partielle?'<div class="card lib">✓ Séance clôturée partiellement</div>':'');
     D.exos.forEach(function (ex, i) {
       var f = ex.series.filter(fait).length; tot += ex.series.length; fts += f;
       ex.series.forEach(function (x) { if (fait(x) && x.kg != null) ton += x.reps * x.kg; });
-      h += '<div class="card row" data-i="' + i + '" style="cursor:pointer"><div class="grow"><b>' + (i + 1) + '. ' + esc(ex.nom) + '</b><div class="lib">' + f + '/' + ex.series.length + ' séries</div></div><span class="tag">' + (f === ex.series.length ? 'Fait' : 'Ouvrir') + '</span></div>';
+      h += '<div class="card row" data-i="' + i + '" style="cursor:pointer"><div class="grow"><b>' + (i + 1) + '. ' + esc(ex.nom) + '</b><div class="lib">' + f + '/' + ex.series.length + ' séries' + (f<ex.series.length?' · '+(ex.series.length-f)+(partielle?' non réalisées':' à renseigner'):'') + '</div></div><span class="tag">' + (f === ex.series.length ? 'Fait' : partielle?'Non réalisées':'Ouvrir') + '</span></div>';
     });
+    h = '<label class="log-choix"><select id="log-seance-recap" aria-label="Choisir la séance">' + S.etat.seances.map(function(x){return '<option value="'+x.i+'"'+(+x.i===S.s?' selected':'')+'>'+NUM(+x.i)+' '+esc(x.titre||'Séance '+(+x.i+1))+'</option>';}).join('')+'</select></label>'+h;
     h += (tot && fts === tot ? '<p class="pill" style="color:#4ade80">✓ Séance terminée · Bravo !</p>' : '') + '<div class="card"><h2>Bilan de la séance</h2><div><b>' + fts + '</b> / ' + tot + ' séries · tonnage <b>' + Math.round(ton).toLocaleString('fr-FR') + ' kg</b></div><div id="log-tonnage-prev" class="lib"></div></div>';
+    if(!enPause() && fts<tot && !partielle)h += '<button class="p" id="log-continuer" type="button" style="width:100%;margin-bottom:8px">Continuer ma séance</button>';
+    if(!enPause() && fts<tot)h += partielle?'<button class="p" id="log-reprendre-partielle" type="button">Reprendre ma séance</button>':fts?'<button class="s log-fin-partielle" id="log-cloturer-partielle" type="button">Clôturer cette séance</button>':'';
     h += (fts ? '<button class="p" id="rcp" style="width:100%;margin-bottom:8px">📤 Partager ma séance</button>' : '') + '<button class="s" id="rl" style="width:100%">Actualiser depuis le serveur</button>';
     v.innerHTML = h;
-    v.querySelectorAll('[data-i]').forEach(function (c) { c.onclick = function () { S.e = +c.dataset.i; LS.s('nk_e', S.e); S.tab = 'logbook'; rendre(); scrollTo(0, 0); }; });
+    v.querySelector('#log-seance-recap').onchange=function(){choisirSeance(+this.value);scrollTo(0,0);};
+    if(!partielle)v.querySelectorAll('[data-i]').forEach(function (c) { c.onclick = function () { S.e = +c.dataset.i; LS.s('nk_e', S.e); S.tab = 'logbook'; rendre(); scrollTo(0, 0); }; });
+    var cloturer=v.querySelector('#log-cloturer-partielle'), reprendre=v.querySelector('#log-reprendre-partielle');
+    var continuer=v.querySelector('#log-continuer');if(continuer)continuer.onclick=function(){choisirSeance(S.s,Math.max(0,D.exos.findIndex(e=>e.series.some(x=>!fait(x)))));scrollTo(0,0);};
+    if(cloturer)cloturer.onclick=function(){if(confirm('Clôturer la séance ? '+(tot-fts)+' série(s) seront indiquées comme non réalisées. Tes performances restent enregistrées.')) changerCloture(D,true,cloturer);};
+    if(reprendre)reprendre.onclick=function(){changerCloture(D,false,reprendre);};
     majTonnage(v);
-    $('#rl').onclick = function () { charger(false); };
+    $('#rl').onclick = function () { S.derniereMaj=0; charger(false); };
     var bp = $('#rcp'); if (bp) bp.onclick = function () { if (!window.recapSeance) { toast('Recharge l’application.'); return; } window.recapSeance.ouvrir(donneesRecap()); };
+  }
+
+  async function changerCloture(D,fermer,b) {
+    if(S.clotureEnCours || enPause())return;
+    if(fermer && (S.pending.length || enCours)){vider();toast('Attends l’enregistrement de tes séries avant de clôturer.');return;}
+    if(navigator.onLine===false){toast('Connexion nécessaire pour modifier la clôture.');return;}
+    var idx=S.s,sem=D.semaine; S.clotureEnCours=true; b.disabled=true;
+    try{
+      var j=await api({a:'seance_cloture',s:idx,sem:sem,fermer:fermer},25000);
+      if(j.cloturePartielle!==fermer)throw new Error('État non confirmé');
+      // Annule une lecture antérieure qui pourrait écraser la confirmation.
+      S.lectureTout=(S.lectureTout||0)+1;S.chargementTout=null;
+      if(S.cache?.semaine===sem && S.cache.donnees[idx]){
+        var d=S.cache.donnees[idx];d.cloturePartielle=fermer;cacheSauve();
+        if(!fermer){appliquerPending(S.cache);cacheSauve();vider();}
+        if(S.s===idx && (S.tab==='logbook'||S.tab==='seance')){S.data=d;if(!fermer){S.e=Math.max(0,d.exos.findIndex(function(e){return e.series.some(function(x){return !fait(x);});}));LS.s('nk_e',S.e);S.tab='logbook';}else S.tab='seance';rendre();scrollTo(0,0);}
+      }
+      S.derniereMaj=0;toast(fermer?'Séance clôturée. Tes performances sont conservées.':'Séance rouverte.'); 
+    }catch(e){toast(e?.err==='SEMAINE'?'La semaine a changé. Actualise ton suivi.':'Clôture non confirmée. Réessaie après actualisation.');}
+    finally{S.clotureEnCours=false;b.disabled=false;}
   }
 
   // Comparaison seulement si les séries chargées sont toutes documentées et appariées.
@@ -1162,10 +1196,10 @@
       if(t){
         var r=v.querySelector('[data-n="'+n+'"][data-c="reps"]'), k=v.querySelector('[data-n="'+n+'"][data-c="kg"]');
         if(r) ajouter(r.value,prev.v[2*n],'reps');
-        if(k) ajouter(k.value,prev.v[2*n+1],'kg');
+        if(k && r && nombre(r.value)!==null && Number.isFinite(nombre(r.value))) ajouter(k.value,prev.v[2*n+1],'kg');
       }
       el.innerHTML=t?'S'+esc(numSem(prev.sem))+' : <b>'+t+'</b>'+(delta.length?' · <span style="color:var(--txt)">'+esc(delta.join(' · '))+'</span>':''):
-        cur<=1?'Première semaine · pas de comparaison':L===null?'Historique en cours de chargement…':candidates.length>1?'S'+(cur-1)+' · plusieurs performances, comparaison indisponible':'S'+(cur-1)+' · aucune performance enregistrée';
+        cur<=1?'Première semaine · pas de comparaison':L===null?'Historique en cours de chargement…':candidates.length>1?'S'+(cur-1)+' · plusieurs performances, comparaison indisponible':'S'+(cur-1)+' · aucune référence pour cette série';
     });
     var b = v.querySelector('#hx-b'); if (!b) return;
     if (L === null) { b.innerHTML = '<div class="lib">Chargement…</div>'; return; }
