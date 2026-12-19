@@ -65,14 +65,16 @@
     }).finally(function () { lectureServeur = false; dessiner(); });
   }
 
-  async function sauvegarder(suivant) {
-    var r = await apiServeur({ a: 'coach_gestion_ecrire', revision: revision, etat: suivant });
+  const finance=window.NK_COACH_PAIEMENTS;
+
+  async function sauvegarder(suivant,motif) {
+    var r = await apiServeur({ a: 'coach_gestion_ecrire', revision: revision, etat: suivant, ...(motif?{motifFinance:motif}:{}) });
     revision = r.revision;
     etat = suivant;
     try { localStorage.removeItem(CLE); } catch (e) {}
   }
 
-  async function enregistrer(changer) {
+  async function enregistrer(changer,motif) {
     if (revision === undefined || erreurConnexion || lectureServeur || enCours) {
       erreur = enCours ? 'Enregistrement en cours.' : 'Connexion au suivi indisponible.';
       return false;
@@ -81,7 +83,7 @@
     var suivant = JSON.parse(JSON.stringify(etat));
     try {
       changer(suivant);
-      await sauvegarder(suivant);
+      await sauvegarder(suivant,motif);
       erreur = '';
       return true;
     } catch (e) {
@@ -221,17 +223,15 @@
       });
     });
     const presentiel = presentielV2();
-    const usages = new Map();
     presentiel.seances.filter(s=>!refDossier||s.ref===refDossier).forEach(s => {
       const l = client(s.ref);
-      if (s.paiement === 'direct') recu(l,s.encaisse || s.date,s.prix);
-      if (s.paiement === 'credit') usages.set(s.avance,(usages.get(s.avance) || 0)+1);
+      if (s.paiement === 'direct') recu(l,s.encaisse || s.date,finance.montantDirect(s));
       if (!s.paiement) attendu(l,s.date,s.prix);
     });
     presentiel.avances.filter(a=>!refDossier||a.ref===refDossier).forEach(a => {
       const l = client(a.ref);
       recu(l,a.date,a.montant);
-      l.credit += Math.max(0,a.montant-(usages.get(a.id) || 0)*a.tarif);
+      l.credit += finance.reste(presentiel,a);
     });
     const total = m => m.recus.reduce((n,r) => n+r.montant,0);
     const chiffres = [...lignes.values()].flatMap(l => l.mois);
@@ -253,11 +253,88 @@
         ).join('')+'</tbody></table></div>' : '<p class="lib">Aucun suivi financier.</p>')+'</section>';
   }
 
-  function paiements(clients, esc, refDossier) {
-    var aujourd = dateLocale();
-    var h = titre('Paiements 2027') + '<div data-g-erreur class="lib" role="status">' + esc(erreur) + '</div>';
-    h += tableauAnnuel(clients, esc, refDossier);
-    h += '<details class="card ad" data-admin-finance'+(refDossier?' data-filtre-dossier="'+esc(refDossier)+'"':'')+'><summary>Séances et crédits · Historique</summary></details>';
+  function paiementsSemaine(clients, esc, ref, aujourd) {
+    if (revision === undefined) return '';
+    const {debut,fin}=finance.semaine(aujourd), pr=presentielV2();
+    const noms=new Map(clients.concat(clientsPresentiel()).map(c=>[c.ref,c.nom]));
+    const tous=[...finance.mouvements(etat).values()].filter(m=>!ref||m.ref===ref);
+    const dus=etat.dossiers.filter(d=>!ref||d.ref===ref).flatMap(d=>echeances(d,fin).filter(date=>!d.paye[date]).map(date=>
+      ({type:'echeance',ref:d.ref,nom:nom(d),dossier:d.id,echeance:date,date,montant:d.montant})));
+    for(const s of pr.seances){
+      if((!ref||s.ref===ref)&&!s.paiement&&s.prix>0&&s.date<=fin&&(s.realisee||s.date>=aujourd)){
+        dus.push({type:'seance',ref:s.ref,seance:s.id,date:s.date,montant:s.prix});
+      }
+    }
+    const retard=dus.filter(m=>m.date<aujourd).sort((a,b)=>a.date.localeCompare(b.date));
+    const semaine=dus.filter(m=>m.date>=aujourd).sort((a,b)=>a.date.localeCompare(b.date));
+    const encaisses=tous.filter(m=>m.paiement!=='credit'&&m.paiement!=='forfait').sort((a,b)=>b.date.localeCompare(a.date));
+    const somme=lignes=>lignes.reduce((n,m)=>n+m.montant,0);
+    const tuiles=[['En retard',somme(retard)],['À encaisser cette semaine',somme(semaine)],['Encaissé cette semaine',somme(encaisses.filter(m=>m.date>=debut&&m.date<=fin))],
+      ['Crédit utilisé',somme(tous.filter(m=>m.paiement==='credit'))],['Solde de crédit',finance.disponible(pr,ref)]];
+    function lignes(titre, liste, vide) {
+      function lignesHtml(items) {return items.map(m=>'<li><button class="s paie-lien" type="button" data-paie-cible="'+esc(JSON.stringify(m))+'">'+
+        '<span><b>'+esc(noms.get(m.ref)||m.nom||'Client')+'</b><small>'+dateFr(m.date)+' · '+({avance:'Crédit',seance:'Séance',echeance:'Échéance'}[m.type])+'</small></span><strong>'+euros(m.montant)+'</strong></button></li>').join('');}
+      return '<section class="card paie-file"><h2>'+titre+'</h2>'+(liste.length?'<ul>'+lignesHtml(liste.slice(0,4))+'</ul>':'<p class="lib">'+vide+'</p>')+
+        (liste.length>4?'<details><summary>Voir les '+(liste.length-4)+' autres</summary><ul>'+lignesHtml(liste.slice(4))+'</ul></details>':'')+'</section>';
+    }
+    return '<p class="lib paie-periode">Du '+dateFr(debut)+' au '+dateFr(fin)+'</p><dl class="paie-reperes">'+tuiles.map(([lib,m])=>
+      '<div><dt>'+lib+'</dt><dd>'+euros(m)+'</dd></div>').join('')+'</dl><div class="paie-grille">'+
+      lignes('Retards',retard,'Aucun retard.')+lignes('Attendus d’ici dimanche',semaine,'Aucun règlement attendu.')+lignes('Derniers encaissements',encaisses,'Aucun encaissement.')+'</div>'+
+      '<details class="card" data-paie-journal="'+esc(ref||'')+'"><summary>Journal des paiements</summary><p class="lib" role="status"></p><ol></ol><button class="s" type="button" hidden>Afficher la suite</button></details>';
+  }
+
+  function ouvrirEcriture(vue,m) {
+    if(m.type==='echeance'){
+      const f=[...vue.querySelectorAll('form[data-g-form="paiement"]')].find(x=>x.dataset.id===m.dossier&&x.dataset.date===m.echeance);
+      if(f){f.closest('details').open=true;f.scrollIntoView({block:'nearest'});}
+      return !!f;
+    }
+    const bloc=vue.querySelector('[data-admin-finance]');
+    return !!bloc?.ouvrirEcriture?.(m);
+  }
+
+  function lierPaiements(vue,clients,esc) {
+    const activer=b=>{b.onclick=()=>ouvrirEcriture(vue,JSON.parse(b.dataset.paieCible));};
+    vue.querySelectorAll('[data-paie-cible]').forEach(activer);
+    const bloc=vue.querySelector('[data-paie-journal]');
+    if(!bloc)return;
+    const statut=bloc.querySelector('[role=status]'), liste=bloc.querySelector('ol'), suite=bloc.querySelector('button');
+    const noms=new Map(clients.concat(clientsPresentiel()).map(c=>[c.ref,c.nom]));
+    const valeur=m=>m?euros(m.montant)+' · '+dateFr(m.date)+(m.moyen?' · '+esc(m.moyen):''):'—';
+    let curseur, initialise=false;
+    async function charger() {
+      suite.disabled=true;statut.textContent='Chargement…';
+      try{
+        const r=await apiServeur({a:'coach_paiements_journal',ref:bloc.dataset.paieJournal,...(curseur?{curseur}:{})});
+        for(const e of r.evenements){
+          const m=e.apres||e.avant, li=document.createElement('li');
+          const nature={avance:'Crédit',seance:'Séance',echeance:'Échéance'}[m.type];
+          const date=new Date(e.date).toLocaleString('fr-FR',{timeZone:'Europe/Paris',dateStyle:'short',timeStyle:'short'});
+          li.innerHTML='<strong>'+esc(e.operation)+' · '+nature+'</strong> <small>'+esc(date)+'</small><p class="lib">'+
+            esc(noms.get(m.ref)||m.nom||'Client')+' · '+valeur(e.avant)+' → '+valeur(e.apres)+
+            ' · '+esc(e.motif)+'</p>';
+          if(m.type==='seance'||e.apres){
+            const b=document.createElement('button');b.type='button';b.className='s';b.textContent='Ouvrir l’écriture';
+            b.onclick=()=>{if(!ouvrirEcriture(vue,m))statut.textContent='Cette écriture n’est plus dans le suivi courant.';};li.append(b);
+          }
+          liste.append(li);
+        }
+        curseur=r.curseur;
+        statut.textContent=liste.children.length?'':curseur?'Aucun mouvement sur cette page.':'Aucun mouvement journalisé.';
+        suite.hidden=!curseur;
+      }catch(e){statut.textContent='Le journal est temporairement indisponible.';suite.hidden=false;suite.textContent='Réessayer';}
+      finally{suite.disabled=false;}
+    }
+    suite.onclick=charger;
+    bloc.ontoggle=()=>{if(bloc.open&&!initialise){initialise=true;charger();}};
+  }
+
+  function paiements(clients, esc, refDossier, filtre) {
+    var aujourd = rappelsCoach.aujourdhui();
+    var h = titre('Paiements et crédits') + '<div data-g-erreur class="lib" role="status">' + esc(erreur) + '</div>';
+    h += paiementsSemaine(clients,esc,refDossier,aujourd);
+    h += '<details class="card ad" data-admin-finance'+(refDossier?' data-filtre-dossier="'+esc(refDossier)+'"':'')+(filtre?' data-filtre-initial="'+esc(filtre)+'"':'')+'><summary>Séances et crédits · Historique</summary></details>';
+    if (revision!==undefined) h += '<details class="card paie-archive"><summary>Paiements 2027 · Tableau annuel</summary>'+tableauAnnuel(clients,esc,refDossier)+'</details>';
     if (!refDossier) h += '<details class="card"><summary>Ajouter un suivi</summary><form data-g-form="dossier">' +
       '<label>Associer une fiche client<select name="ref">' + options([['', 'Saisie manuelle']].concat(clients.map(function (x) { return [x.ref, x.nom]; })), '', esc) + '</select></label>' +
       '<label>Prénom<input name="prenom" required maxlength="80"></label><label>Nom<input name="nom" maxlength="80"></label>' +
@@ -274,7 +351,7 @@
       h += '<h2>' + g[0] + '</h2>';
       if (!dossiers.length) h += '<p class="lib">Aucun suivi.</p>';
       dossiers.forEach(function (d) {
-        var dates = echeances(d, aujourd);
+        var dates = echeances(d, finance.semaine(aujourd).fin);
         var du = dates.filter(function (date) { return date <= aujourd && !d.paye[date]; }).length * d.montant;
         h += '<details class="card"><summary><b>' + esc(nom(d)) + '</b> · ' + euros(du) + ' à encaisser' + credit(d) + '</summary><p>' + esc(offres[d.offre].nom) + ' · ' + euros(d.montant) + (d.mode === 'mensuel' ? ' / mois' : ' · unique') + '</p><p class="lib">Début ' + dateFr(d.debut) + ' · ' + d.duree + ' mois' + (d.renouvelable ? ' · Renouvelable' : '') + '</p>';
         h += '<details><summary>Modifier les conditions</summary><form data-g-form="conditions" data-id="' + esc(d.id) + '"><label>Montant des échéances à pointer (€)<input name="montant" type="number" min="0" max="999999" step="0.01" value="' + (d.montant / 100) + '" required></label>' +
@@ -283,7 +360,12 @@
         dates.forEach(function (date) {
           var p = d.paye[date];
           h += '<form class="g-ligne" data-g-form="paiement" data-id="' + esc(d.id) + '" data-date="' + date + '"><strong>' + dateFr(date) + ' · ' + (p ? 'Payé' : date <= aujourd ? 'À encaisser' : 'À venir') + '</strong>';
-          if (p) h += '<span>' + euros(p.montant == null ? d.montant : p.montant) + ' · ' + esc(p.moyen) + ' · reçu le ' + dateFr(p.date) + '</span><button type="submit" class="s">Annuler le pointage</button>';
+          if (p) h += '<span>' + euros(p.montant ?? d.montant) + ' · ' + esc(p.moyen) + ' · reçu le ' + dateFr(p.date) + '</span>'+
+            '<button type="submit" class="s" value="annuler" formnovalidate>Annuler le pointage</button><details class="paie-correction"><summary>Corriger le paiement</summary>'+
+            '<label>Montant reçu (€)<input type="number" max="999999" min="0" step="0.01" name="montant" value="'+((p.montant??d.montant)/100)+'" required></label>'+
+            '<label>Moyen<select name="moyen" required>'+options([...new Set(moyens.concat(p.moyen))].map(m=>[m,m]),p.moyen,esc)+'</select></label>'+
+            '<label>Reçu le<input name="recu" type="date" value="'+esc(p.date||date)+'" max="'+aujourd+'" required></label>'+
+            '<label>Motif de la correction<input name="motif" maxlength="500" required></label><button class="s" value="corriger">Enregistrer la correction</button></details>';
           else h += '<label>Moyen<select name="moyen" required>' + options([['', 'Choisir']].concat(moyens.map(function (m) { return [m, m]; })), '', esc) + '</select></label><label>Reçu le<input name="recu" type="date" value="' + aujourd + '" required></label><label class="g-check"><input type="checkbox" name="paye" required> Paiement reçu</label><button class="s">Enregistrer</button>';
           h += '</form>';
         });
@@ -413,6 +495,7 @@
   }
 
   function lier(vue, clients, dessiner, esc, confirme) {
+    lierPaiements(vue,clients,esc);
     lierEntrainement(vue, esc);
     lierRappels(vue,dessiner,confirme);
     var nouveau = vue.querySelector('[data-g-form="dossier"]');
@@ -464,6 +547,10 @@
         }
         if (a === 'dossier' && !val('prenom')) { f.elements.prenom.reportValidity(); return; }
         var paiementExistant = a==='paiement' && !!etat.dossiers.find(d=>d.id===id)?.paye[date];
+        const act=ev.submitter?.value;
+        if(paiementExistant&&act!=='corriger'&&act!=='annuler')return;
+        if(paiementExistant&&act==='annuler'&&!window.confirm('Annuler le pointage de ce paiement ?'))return;
+        if(paiementExistant&&act==='corriger'&&!val('motif'))return;
         var ok = await enregistrer(function (s) {
           if (a === 'liens') { Object.keys(formulaires).forEach(function (k) { s.liens[k] = val(k); }); return; }
           if (a === 'dossier') {
@@ -472,17 +559,18 @@
           }
           var d = s.dossiers.find(function (item) { return item.id === id; });
           if (a === 'conditions') {
+            Object.values(d.paye).forEach(p=>{if(p.montant==null)p.montant=d.montant;});
             d.montant = Math.round(Number(val('montant')) * 100);
             d.renouvelable = d.mode === 'mensuel' && data.has('renouvelable');
           } else if (a === 'paiement') {
-            if (d.paye[date]) delete d.paye[date];
-            else d.paye[date] = { moyen: val('moyen'), date: val('recu'), montant: d.montant };
+            if (paiementExistant&&act==='annuler') delete d.paye[date];
+            else d.paye[date] = { moyen: val('moyen'), date: val('recu'), montant:paiementExistant?Math.round(Number(val('montant'))*100):d.montant };
           } else if (a === 'seance') {
             d.seances.push({ id: crypto.randomUUID(), date: val('date') });
           } else if (a === 'annuler-seance') {
             d.seances = d.seances.filter(function (item) { return item.id !== f.dataset.seance; });
           }
-        });
+        },paiementExistant?(act==='annuler'?'Annulation du pointage':val('motif')):undefined);
         if (ok && a==='paiement' && !paiementExistant) confirme?.('paiements',JSON.stringify([id,date]));
         dessiner();
         var suivi = vue.querySelector('[data-id="' + id + '"]');
@@ -571,19 +659,24 @@
   etat = lire();
   function presentielV2() { return revision === undefined ? null : etat.presentiel || {seances:[],avances:[]}; }
   function clientsPresentiel() { return presentielV2()?.clients || []; }
-  async function modifierPresentiel(fn) {
-    const ok=await enregistrer(function(e){if(!e.presentiel)e.presentiel={seances:[],avances:[]};fn(e.presentiel);});
+  async function modifierPresentiel(fn,motif) {
+    const ok=await enregistrer(function(e){if(!e.presentiel)e.presentiel={seances:[],avances:[]};fn(e.presentiel);},motif);
     if(!ok)throw Error(erreur);
   }
-  function encaisseHistorique(){return etat.dossiers.reduce((a,d)=>a+Object.values(d.paye||{}).reduce((n,p)=>n+(Number(p.montant)||0),0),0); }
+  function encaisseHistorique(){return etat.dossiers.reduce((a,d)=>a+Object.values(d.paye||{}).reduce((n,p)=>n+(p.montant??d.montant),0),0); }
   window.neykraGestionCoach = { resume:function(){
     if(revision===undefined)return null;
     var jour=dateLocale(), fin=new Date(jour+'T12:00:00');fin.setDate(fin.getDate()+6);
     var limite=fin.getFullYear()+'-'+String(fin.getMonth()+1).padStart(2,'0')+'-'+String(fin.getDate()).padStart(2,'0');
     var actions=etat.dossiers.flatMap(function(d){return echeances(d,limite).filter(function(date){return date<=limite&&!d.paye[date];}).map(function(date){return {nom:nom(d),ref:d.ref,dossier:d.id,id:JSON.stringify([d.id,date]),echeance:date,montant:d.montant/100,action:'Règlement attendu',statut:date<jour?'En retard':'À encaisser'};});});
+    for(const s of presentielV2().seances){
+      if(!s.realisee||s.paiement||!s.prix||s.date>jour)continue;
+      const c=clientsPresentiel().find(x=>x.ref===s.ref);
+      actions.push({nom:c?.nom||'',ref:s.ref,seance:s.id,id:'seance:'+s.id,echeance:s.date,montant:s.prix/100,action:'Séance à régler',statut:s.date<jour?'En retard':'À encaisser'});
+    }
     const rappelsActions = lignesAtraiter();
     return {paiements:actions.length,rappels:rappelsActions.length,paiementsActions:actions,rappelsActions,rappelsLocauxOK:!erreurRappels};
-  }, presentiel:presentielV2, clientsPresentiel:clientsPresentiel, erreurSuivi:function(){return erreur;}, erreurConnexion:function(){return erreurConnexion;}, modifierPresentiel:modifierPresentiel, encaisseHistorique:encaisseHistorique, connecter: connecter, entrainement: entrainement, paiements: paiements, messages: messages, questionnaire: questionnaire, lier: lier, nbRappels: function () { return lignesAtraiter().length; }, cleRappels:rappelsCoach.CLE, aujourdRappels:rappelsCoach.aujourdhui };
+  }, presentiel:presentielV2, clientsPresentiel:clientsPresentiel, erreurSuivi:function(){return erreur;}, erreurConnexion:function(){return erreurConnexion;}, modifierPresentiel:modifierPresentiel, encaisseHistorique:encaisseHistorique, connecter: connecter, entrainement: entrainement, paiements: paiements, messages: messages, questionnaire: questionnaire, lier: lier, ouvrirEcriture, nbRappels: function () { return lignesAtraiter().length; }, cleRappels:rappelsCoach.CLE, aujourdRappels:rappelsCoach.aujourdhui };
 }());
 
 

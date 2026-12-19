@@ -735,6 +735,10 @@
     if (!lien || T.cibleFile === lien) return;
     var cible;
     if (lien.type === 'messages') cible = [...vue.querySelectorAll('[data-rappel-id]')].find(f=>f.dataset.rappelId===lien.id && f.dataset.sourceRappel===lien.source);
+    if (lien.type === 'paiements'&&lien.seance) {
+      if(window.neykraGestionCoach.ouvrirEcriture(vue,{type:'seance',ref:lien.ref,seance:lien.seance}))T.cibleFile=lien;
+      return;
+    }
     if (lien.type === 'paiements') cible = [...vue.querySelectorAll('form[data-date]')].find(f=>f.dataset.id===lien.dossier && f.dataset.date===lien.echeance);
     if (lien.type === 'alertes') cible = [...vue.querySelectorAll('[data-alerte-file]')].find(f=>f.dataset.alerteFile===lien.cle);
     if (!cible) return;
@@ -1207,7 +1211,7 @@
     else if (o === 'alertes') h = '<h1>Alertes</h1><section id="nk-soutien" class="card"><h2>Signalements privés</h2><p class="lib" role="status">Chargement…</p><div data-alertes></div></section>'+
       '<section id="nk-alertes-training" class="card"><h2>Stagnations à vérifier</h2><p class="lib" role="status">Chargement…</p><div data-training-alertes></div><button class="s" type="button" data-actualiser-training>Actualiser</button></section>';
     else if (o === 'bilans') h = '<div class="bar"><h1>Bilans à réaliser</h1><button class="s" type="button" id="cl-retour">Retour aux clients</button></div><div id="nk-bilans-coach"></div>';
-    else if (o === 'paiements') h = window.neykraGestionCoach.paiements(contactsCoach(), esc,dossierRef);
+    else if (o === 'paiements') h = window.neykraGestionCoach.paiements(contactsCoach(), esc,dossierRef,T.paiementRef);
     else h += '<div class="bar"><h1>🎥 Corrections vidéo</h1>' + (T.ouvert ? '<button class="s" data-fermer="1" style="min-height:44px">← Retour</button>' : '') + '<button class="s" id="rafr" style="min-height:44px">Actualiser</button></div>';
     if (o !== 'corr') { /* autre onglet */ } else if (l == null) h += '<div class="vide">' + (T.charge ? 'Chargement…' : 'Liste indisponible.') + '</div>';
     else {
@@ -1312,12 +1316,15 @@
     }
     var clientsFinanciers = Array.from(new Map(clientsAdmin.concat(window.neykraGestionCoach.clientsPresentiel()).map(function (x) { return [x.ref,x]; })).values());
     vue.querySelectorAll("[data-admin-seances], [data-admin-finance]").forEach(function(bloc){
-      window.NK_ADMIN_COACH.lierPresentiel(bloc,o==='presentiel'?clientsPresentiel:clientsFinanciers,esc,o==='paiements'?function(ouvrir){
+      window.NK_ADMIN_COACH.lierPresentiel(bloc,o==='presentiel'?clientsPresentiel:clientsFinanciers,esc,o==='paiements'?function(ouvrir,ref,seance){
         if(T.onglet!=='paiements')return;
+        T.paiementRef=ref;
         dessiner();
         if(ouvrir)vue.querySelector('[data-admin-finance]').open=true;
+        if(seance)window.neykraGestionCoach.ouvrirEcriture(vue,{type:'seance',ref,seance});
       }:null);
     });
+    ouvrirCibleFile();
     var accesAdmin = vue.querySelector("[data-admin-acces]");
     if (accesAdmin) window.NK_ADMIN_COACH.lierAcces(accesAdmin,api,esc,function (info) {
       var url=window.NK_COACH_DOSSIER.urlClasseur(info.classeur);

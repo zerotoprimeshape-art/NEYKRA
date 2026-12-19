@@ -20,6 +20,7 @@ if(location.search.includes('lot=15')&&role!=='coach'){
 
 function qaP11(k){return lot11&&/^(nk_courses_v2:|nk_plan:)/.test(k)&&/^.*:TESTCLIENT[AB]+0+$/.test(k);}
 const lotCoach05=/(?:^|[?&])lot=coach05(?:&|$)/.test(location.search);
+const lotCoach11=/(?:^|[?&])lot=coach11(?:&|$)/.test(location.search);
 const lotCoach10=/(?:^|[?&])lot=coach10(?:&|$)/.test(location.search);
 const lotCoach09=/(?:^|[?&])lot=coach09(?:&|$)/.test(location.search);
 const lotCoach08=/(?:^|[?&])lot=coach08(?:&|$)/.test(location.search);
@@ -158,7 +159,7 @@ if(lotCoach05) {
   coachBilans['fake-bravo']=[];
 }
 const paramsCoach = role==='coach' ? new URLSearchParams(location.search) : null;
-const coach03 = lotCoach10 || lotCoach09 || lotCoach07 || lotCoach06 || lotCoach04 || lotCoach05&&role==='coach' || paramsCoach?.get('lot')==='coach03';
+const coach03 = lotCoach11 || lotCoach10 || lotCoach09 || lotCoach07 || lotCoach06 || lotCoach04 || lotCoach05&&role==='coach' || paramsCoach?.get('lot')==='coach03';
 const coach02 = coach03 || paramsCoach?.get('lot')==='coach02';
 const coach01 = coach02 || paramsCoach?.get('lot')==='coach01';
 const coach01Mode = coach01 ? paramsCoach.get('etat') : null;
@@ -191,17 +192,19 @@ if(coach02) {
 }
 let suiviCoachQA={dossiers:coach01&&!coach01Vide?coach01Dossiers:[],liens:coach02?{trois:'https://example.invalid/formulaire',fin:'https://example.invalid/formulaire'}:{},envois:{}};
 let revisionCoachQA=1;
-const cleGestionQA='nk_qa_coach04:gestion';
-if(lotCoach04){
- const sauve=JSON.parse(soutienStockage?.getItem(cleGestionQA)||'null');
- if(sauve){suiviCoachQA=sauve.etat;revisionCoachQA=sauve.revision;}
-}
+const cleGestionQA=lotCoach11?'nk_qa_coach11:gestion':'nk_qa_coach04:gestion';
+let financeJournalQA=[];
 const classeursCoach03={'fake-alpha':'1_ALPHA_FICTIF_NEYKRA_030000000','fake-bravo':'1_BRAVO_FICTIF_NEYKRA_030000000'};
 const accesCoach03={'fake-alpha':'gere','fake-bravo':'historique'};
 if(coach03) {
  clients[0].alias='Élan Bleu';
  clients[1].pseudo='Bêta';
  suiviCoachQA.presentiel={clients:[{ref:'fake-sans-sheet',nom:'Célia Sans Classeur',alias:'Horizon'}],seances:[],avances:[]};
+}
+
+if(lotCoach04||lotCoach11){
+ const sauve=JSON.parse(soutienStockage?.getItem(cleGestionQA)||'null');
+ if(sauve){suiviCoachQA=sauve.etat;revisionCoachQA=sauve.revision;financeJournalQA=sauve.journal||[];}
 }
 
 
@@ -441,7 +444,19 @@ function handle(q){
  case 'coach_liste':if(lotCoach08){out={videos:[{...videoCoach08,...etatCoach08()}]};break;}if(lotCoach05&&mfaCoach05==='expire')return {ok:false,err:'COACH_MFA_REQUISE'};out={videos:coach01&&!coach01Vide?(coach02?[...coach01Videos,coach01Videos[0]]:coach01Videos):[]};break;
  case 'coach_clients':out={clients,aujourdhui:[],semaine:[]};break;
  case 'coach_gestion_lire':out={revision:revisionCoachQA,etat:suiviCoachQA};break;
- case 'coach_gestion_ecrire':if(!coach02||q.revision!==revisionCoachQA)return {ok:false,err:'CONFLIT'};suiviCoachQA=structuredClone(q.etat);out={revision:++revisionCoachQA};if(lotCoach04)soutienStockage?.setItem(cleGestionQA,JSON.stringify({etat:suiviCoachQA,revision:revisionCoachQA}));break;
+ case 'coach_gestion_ecrire':
+  if(!coach02||q.revision!==revisionCoachQA)return {ok:false,err:'CONFLIT'};
+  if(lotCoach11)financeJournalQA.push(...window.NK_COACH_PAIEMENTS.journal(suiviCoachQA,q.etat,q.motifFinance,new Date().toISOString()));
+  suiviCoachQA=structuredClone(q.etat);out={revision:++revisionCoachQA};
+  if(lotCoach04||lotCoach11)soutienStockage?.setItem(cleGestionQA,JSON.stringify({etat:suiviCoachQA,revision:revisionCoachQA,journal:financeJournalQA}));
+  break;
+ case 'coach_paiements_journal': {
+  if(!lotCoach11)return {ok:false,err:'REQUETE'};
+  const lignes=financeJournalQA.slice().reverse().filter(e=>!q.ref||e.ref===q.ref);
+  const position=q.curseur||0;
+  out={evenements:lignes.slice(position,position+30),curseur:lignes.length>position+30?position+30:null};
+  break;
+ }
  case 'coach_formulaires':out={formulaires:{}};break;
  case 'coach_bilans':if(lotCoach05||lotCoach10){
   const liste=coachBilans[q.ref];if(!liste)return {ok:false,err:'ACCES'};
