@@ -6,11 +6,11 @@ const tab=(p,t)=>p.evaluate(t=>NK_OUVRIR(t),t);
 const noOverflow=async(p,t)=>assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'Débordement '+t);
 try{
  const p=await open('a');await tab(p,'logbook');await p.locator('[data-s="4"]').waitFor();assert.equal(await p.locator('.log28-choice').count(),5);assert.match(await p.locator('[data-s="0"]').textContent(),/Terminée/);
- await p.locator('[data-s="4"]').click();await p.locator('#log28-retour').click();await p.locator('[data-s="1"]').click();await p.locator('details[data-sr]').first().evaluate(el=>el.open=true);await p.locator('[data-c="reps"]').first().fill('11');await p.locator('[data-c="kg"]').first().fill('20');await p.locator('[data-ok]').first().click();
+ await p.locator('[data-s="4"]').click();await p.locator('#logbook-retour').click();await p.locator('[data-s="1"]').click();await p.locator('details[data-sr]').first().evaluate(el=>el.open=true);await p.locator('[data-c="reps"]').first().fill('11');await p.locator('[data-c="kg"]').first().fill('20');await p.locator('[data-ok]').first().click();
  await p.waitForFunction(()=>{const t=JSON.parse(localStorage.getItem('nk_token'));return NK_QA.accounts[t].training.donnees[1].exos[0].series[0].reps===11&&!JSON.parse(localStorage.getItem('nk_pending:'+t)||'[]').length});
- await p.locator('#log28-retour').click();assert.match(await p.locator('[data-s="1"]').textContent(),/Terminée/);
+ await p.locator('#logbook-retour').click();assert.match(await p.locator('[data-s="1"]').textContent(),/Terminée/);
  console.log('PASS 5 séances, retour, choix hors ordre, série confirmée, statut actualisé');
- await p.locator('[data-s="2"]').evaluate(e=>e.click());await p.locator('#suiv').evaluate(e=>e.click());await p.locator('#log28-retour').evaluate(e=>e.click());assert.equal(await p.locator('.log28-choice').count(),5);
+ await p.locator('[data-s="2"]').evaluate(e=>e.click());await p.locator('#suiv').evaluate(e=>e.click());await p.locator('#logbook-retour').evaluate(e=>e.click());assert.equal(await p.locator('.log28-choice').count(),5);
  console.log('PASS retour depuis récapitulatif');
  await tab(p,'roadmap');await p.locator('[data-rc-toggle]').waitFor();assert.equal(await p.locator('[data-rc-toggle]').getAttribute('aria-expanded'),'false');assert.match(await p.locator('.rc28-last').textContent(),/Pull/);await p.locator('[data-rc-toggle]').click();await p.locator('[data-rc-date="2026-12-19"]').waitFor({state:'visible'});assert.match(await p.locator('[data-rc-date="2026-12-19"]').textContent(),/2 ✓/);assert.equal(await p.locator('[data-rc-date="2026-12-20"]').getAttribute('data-rc-etat'),'futur');assert.equal(await p.locator('[data-rc-date="2026-12-18"]').getAttribute('data-rc-etat'),'inconnu');await noOverflow(p,'calendrier');
  await p.locator('[data-rc-prev]').click();assert.match(await p.locator('.rc-month strong').textContent(),/novembre/i);await p.locator('[data-rc-next]').click();
