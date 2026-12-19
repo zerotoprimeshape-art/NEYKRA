@@ -1160,9 +1160,8 @@
       file=LS.g(cle,{});delete file[id];LS.s(cle,file);
       majAccomplissements(a);
       if(n.length){
-        // IDs stables pour le futur moteur d'animations. Pas de points/coffres supplémentaires.
-        window.dispatchEvent(new CustomEvent('nk-accomplissements',{detail:{semaine:p.sem,seance:p.s,items:n}}));
-        if(n.some(x=>x.type==='seance_complete'))window.dispatchEvent(new CustomEvent('nk-fete',{detail:{type:'seance'}}));
+        // Une seule célébration : le moteur du lot 8 reçoit les nouveaux et le récap complet.
+        window.dispatchEvent(new CustomEvent('nk-accomplissements',{detail:{semaine:p.sem,seance:p.s,items:n,total:a}}));
       }
     }catch(_){/* garde l'intention ; réessai à la prochaine ouverture ou synchronisation */}
     finally{S.accEnCours=false;if(((S.accRevision||0)!==revision||TOKEN!==compte||S.data?.semaine+'|'+S.s!==id)&&!S.pending.length&&!enCours)traiterAccomplissements();}
