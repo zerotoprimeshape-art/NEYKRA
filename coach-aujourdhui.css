@@ -1,0 +1,39 @@
+body.nk-coach-v2 #top{position:relative;z-index:7}
+body.nk-coach-v2 #tabs{position:relative;inset:auto;display:flex;justify-content:center;align-items:center;gap:6px;min-height:44px;padding:4px 12px;background:var(--card);border-block:1px solid var(--line);overflow:auto}
+body.nk-coach-v2 #tabs:empty{display:none}
+body.nk-coach-v2 #tabs button{flex:0 0 auto;min-height:32px;padding:5px 12px;font-size:13px;border-radius:7px;white-space:nowrap}
+body.nk-coach-v2 #tabs button.on{background:var(--card2);box-shadow:inset 0 -2px var(--acc2)}
+body.nk-coach-v2 #vue{padding-bottom:32px!important}
+body.nk-coach-v2 #vue:has(.nk-jour){max-width:1260px}
+.nk-coach-compte{margin-inline-start:auto;position:relative}
+.nk-coach-compte summary{cursor:pointer;padding:5px 8px;white-space:nowrap}
+.nk-coach-compte button{position:absolute;inset-inline-end:0;top:100%;z-index:20;background:var(--card2)}
+.nk-coach-sousnav{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 12px}
+.nk-coach-sousnav button[aria-current=page]{box-shadow:inset 0 -2px var(--acc2)}
+.nk-jour{display:grid;gap:10px;font-size:14px}
+.nk-jour h1,.nk-jour h2,.nk-jour p{margin:0}
+.nk-jour h1{font-size:clamp(23px,3vw,34px)}
+.nk-jour h2{font:800 15px var(--font);text-transform:none}
+.nk-jour-entete,.nk-jour-file-entete{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.nk-jour-entete input{width:min(245px,100%);min-height:34px;padding:5px 9px}
+.nk-jour [data-clients]{display:flex;gap:6px;flex-wrap:wrap}
+.nk-jour [data-clients][hidden]{display:none}
+.nk-jour-tuiles{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px}
+.nk-jour-tuiles button{display:grid;text-align:left;justify-items:start;gap:2px;padding:6px 9px;color:var(--txt);background:var(--card);border:1px solid var(--line);border-radius:8px;min-height:54px}
+.nk-jour-tuiles strong{font-size:21px;color:var(--acc2);font-variant-numeric:tabular-nums}
+.nk-jour button[aria-pressed=true]:not([data-ligne]){border-color:var(--acc2)}
+.nk-jour-contenu{display:grid;grid-template-columns:minmax(0,2.4fr) minmax(205px,1fr);gap:10px;align-items:start}
+.nk-jour-file,.nk-jour aside{background:var(--card);border:1px solid var(--line);border-radius:8px;min-width:0}
+.nk-jour-file-entete,.nk-jour aside{padding:9px 11px}
+.nk-jour aside{display:grid;justify-items:start;gap:9px;overflow-wrap:anywhere}
+.nk-jour-table{max-height:min(56vh,480px);overflow:auto}
+.nk-jour table{width:100%;border-spacing:0;text-align:left;line-height:1.3}
+.nk-jour :is(td,th){padding:6px 8px;border-block-start:1px solid var(--line);overflow-wrap:anywhere}
+.nk-jour th{position:sticky;top:0;background:var(--card2);font-size:12px;z-index:1}
+.nk-jour tbody tr{cursor:pointer}
+.nk-jour tbody tr.nk-action-active{background:var(--card2)}
+.nk-jour [data-ligne]{font-weight:750;background:none;border:0;color:var(--txt);text-align:left;padding:2px 0}
+.nk-jour .nk-action-statut{font-size:12px;color:var(--acc2)}
+.nk-jour button:focus-visible,.nk-coach-sousnav button:focus-visible{outline:2px solid var(--acc2);outline-offset:-2px}
+@media(max-width:720px){body.nk-coach-v2 #tabs{justify-content:flex-start}.nk-jour-contenu{grid-template-columns:1fr}}
+@media(max-width:440px){body.nk-coach-v2 #tabs button{padding-inline:7px}.nk-jour-tuiles{grid-template-columns:repeat(3,minmax(0,1fr))}}

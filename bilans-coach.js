@@ -2,13 +2,14 @@
   'use strict';
   const groupes = [['a-faire','À faire'],['en-cours','En cours'],['termine','Terminés']];
 
-  function lier(zone,clients,api,esc) {
+  function lier(zone,clients,api,esc,ouverture) {
     if (!clients) { zone.textContent='Chargement des clients…'; return; }
     if (!clients.length) { zone.textContent='Aucun client.'; return; }
     const clientsTries = clients.slice().sort((a,b)=>a.nom.localeCompare(b.nom,'fr'));
     const resultats = new Map(), brouillons = new Map();
     const cle = (ref,semaine) => JSON.stringify([ref,semaine]);
-    let filtre='', lecture=false, economie=false;
+    let filtre=clientsTries.some(c=>c.ref===ouverture?.ref)?ouverture.ref:'', lecture=false, economie=false;
+    if (filtre && ouverture.semaine != null) brouillons.set(cle(filtre,ouverture.semaine),{ouvert:true});
     const lien = url => /^https:\/\/docs\.google\.com\/spreadsheets\/d\/[\w-]+\//.test(url||'')
       ? '<a class="s ad-lien" href="'+esc(url)+'" target="_blank" rel="noopener noreferrer">Ouvrir le Google Sheet</a>' : '';
 
