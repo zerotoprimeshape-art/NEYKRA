@@ -13,7 +13,7 @@
     '#vid,#exo-det{background:#212429!important;border:1px solid #2c3036!important;border-radius:12px!important;margin:0 0 6px!important;padding:0 12px!important}',
     '#exo-det[open]{padding:0 12px 10px!important}',
     '#vid>summary,#exo-det>summary{min-height:28px!important;display:flex;align-items:center;justify-content:space-between;font-size:12.5px!important;margin:0!important}',
-    '#exo-det>summary b{font-size:12.5px!important}',
+    '#exo-det>summary{min-height:44px!important;font-size:14px!important}',
     '#vue[data-tab=logbook] .exo-ligne{display:flex!important;gap:10px;align-items:flex-start;margin:0 0 8px!important}',
     '#vue[data-tab=logbook] .exo-im{flex:none}',
     '.exo-mus{flex:1;min-width:0;display:flex;flex-wrap:wrap;align-content:flex-start}',

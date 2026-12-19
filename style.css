@@ -377,3 +377,32 @@ html.nk-nuit-actif :popover-open{filter:url(#nk-nuit-filtre)!important}
 .nk-reglages textarea{resize:vertical;min-height:64px}
 .nk-reglages small{display:block;color:#b9c5d5;font-size:12px;margin:8px 0 0}
 .nk-reglages [data-reg-retry]{margin-top:5px}
+
+/* Lot 4 — deux accès indépendants, lecture technique centrée et sans édition. */
+#exo-det .exo-chv{color:var(--acc2);transition:transform .2s}
+#exo-det[open] .exo-chv{transform:rotate(180deg)}
+#exo-det>summary::-webkit-details-marker{display:none}
+#exo-det>summary{list-style:none;color:var(--txt)}
+#exo-det .nk-reglages{margin:4px 0 0;padding:0;background:transparent;border:0}
+#exo-det .nk-reg-row,#exo-det .nk-reg-add,#exo-det .nk-reg-note{font-size:14px;line-height:1.35;gap:10px}
+#exo-det .nk-reglages input,#exo-det .nk-reglages select,#exo-det .nk-reglages textarea{font-size:16px;min-height:44px}
+#exo-det .nk-reg-archive{margin-top:10px;border-top:1px solid var(--line)}
+#exo-det .nk-reg-archive summary{font-size:13px;color:var(--mut);min-height:38px}
+#exo-det .nk-reg-archive p{white-space:pre-wrap;overflow-wrap:anywhere}
+button.log-consignes-bouton{display:flex;width:100%;margin:0 0 6px;padding:0 12px;min-height:44px;align-items:center;justify-content:space-between;gap:8px;font-size:14px;background:#212429;color:var(--txt)}
+.log-consignes-bouton span{font-size:22px;color:var(--acc2);line-height:1}
+.nk-consignes-dialogue{position:fixed;inset:0;margin:auto;width:min(92vw,600px);max-width:92vw;height:66vh;height:66dvh;max-height:75vh;max-height:75dvh;padding:0;overflow:hidden;background:var(--card);color:var(--txt);border:1px solid var(--line);border-radius:16px;box-shadow:0 12px 40px #0008}
+.nk-consignes-dialogue[open]{display:flex;flex-direction:column}
+.nk-consignes-dialogue::backdrop{background:rgba(0,0,0,.7)}
+.nk-consignes-entete{position:static;flex:none;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 16px;background:var(--card);border-bottom:1px solid var(--line)}
+.nk-consignes-entete h2{color:#fff;font-size:17px;font-weight:800;line-height:1.3;margin:0}
+button.nk-consignes-fermer{flex:none;width:44px;min-height:44px;padding:0;font-size:24px;line-height:1}
+.nk-consignes-corps{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:16px;scrollbar-width:thin;-webkit-overflow-scrolling:touch}
+.nk-consignes-corps h3{margin:0 0 12px;font-size:15px;line-height:1.4;color:var(--acc2);overflow-wrap:anywhere}
+.nk-consignes-muscles{margin:0 0 10px}
+.nk-consignes-muscles .mus{font-size:12px}
+.nk-consignes-muscles .mus-leg{display:block;color:var(--mut);font-size:12px}
+.nk-consignes-zoom{display:flex;justify-content:flex-end;gap:6px;margin:0 0 10px}
+.nk-consignes-zoom button.s{font-size:14px;min-height:44px;min-width:44px;padding:0 8px}
+.nk-consignes-texte{white-space:pre-wrap;overflow-wrap:anywhere;font-size:18px;line-height:1.62;font-weight:500;color:#fff;padding:1px 0 16px}
+.nk-consignes-vide{font-size:16px;color:var(--mut);line-height:1.5}
