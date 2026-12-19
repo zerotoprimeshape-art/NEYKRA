@@ -618,19 +618,25 @@
     if (!etat) return '<h1>Présentiel</h1><p class="lib">' + esc(gestion.erreurSuivi() || 'Chargement…') + '</p>';
     var clients = gestion.clientsPresentiel();
     var x = clients.find(function (client) { return client.ref === T.prSel; });
-    var jour = new Intl.DateTimeFormat('fr-FR', { timeZone:'Europe/Paris', dateStyle:'full' }).format(new Date());
-    var h = '<div class="bar"><h1>Présentiel</h1><button type="button" class="s ad-pr-annuler" data-pr-annuler aria-label="Annuler la dernière action" title="Annuler la dernière action" disabled>↶</button></div><p class="lib ad-pr-jour">' + esc(jour) + '</p>' +
+    var aujourd=gestion.aujourdRappels();
+    var noms=new Map(clients.map(c=>[c.ref,c.nom]));
+    var proches=etat.seances.filter(s=>!s.realisee&&s.date>=aujourd).sort((a,b)=>(a.date+a.heure).localeCompare(b.date+b.heure));
+    var h = '<div class="bar"><h1>Présentiel</h1><button type="button" class="s ad-pr-annuler" data-pr-annuler aria-label="Annuler la dernière action" title="Annuler la dernière action" disabled>↶</button></div>'+
       '<div class="ad-actions"><button class="p" type="button" data-pr-ajouter="manuel">Ajouter une séance ponctuelle</button>' +
       '<button class="s" type="button" data-pr-ajouter="liaison">Rattacher un suivi Google Sheets</button></div>' +
-      '<section class="ad-pr-apercu">' + (clients.length ? '<p class="lib ad-pr-aide">+ Prix ajoute un crédit. + Horaire enregistre la séance du jour.</p>' : '') +
-      '<p class="lib" data-pr-statut role="status">' + esc(T.prMessage || '') + '</p><div data-admin-presentiel-rapide></div></section>';
-    if (!clients.length) return h;
-    h += '<h2>Suivi de séance</h2><label class="log-choix"><span>Client présentiel</span><select id="pr-sel"><option value="">Choisir un client</option>' +
-      clients.map(function (client) { return '<option value="' + esc(client.ref) + '"' + (client === x ? ' selected' : '') + '>' + esc(client.nom) + '</option>'; }).join('') + '</select></label>';
-    if (!x) return h;
-    return h + (x.classeur ? gestion.entrainement(x, esc, true) : '') +
-      '<details class="card ad" data-admin-seances="' + esc(x.ref) + '"><summary>Historique des séances et crédits</summary></details>';
+      '<p class="lib" data-pr-statut role="status">' + esc(T.prMessage || '') + '</p>'+
+      '<section class="card ad-pr-prochaines"><h2>Prochaines séances</h2>'+
+      (proches.length?'<div class="ad-pr-prochaines-liste">'+proches.slice(0,4).map(s=>
+        '<button class="s" type="button" data-pr-ouvrir="'+esc(s.id)+'" data-ref="'+esc(s.ref)+'"><b>'+esc(noms.get(s.ref)||'Client')+'</b><small>'+esc(s.date.split('-').reverse().join('/')+' · '+s.heure)+'</small></button>').join('')+'</div>':'<p class="lib">Aucune séance à venir.</p>')+'</section>';
+    if (clients.length) {
+      h += '<label class="log-choix"><span>Client présentiel</span><select id="pr-sel"><option value="">Choisir un client</option>' +
+        clients.map(c=>'<option value="'+esc(c.ref)+'"'+(c===x?' selected':'')+'>'+esc(c.nom)+'</option>').join('') + '</select></label>';
+    }
+    if(x)h += '<section class="card ad" data-pr-agenda data-admin-seances="'+esc(x.ref)+'"'+(T.prSeance?' data-ouvrir-seance="'+esc(T.prSeance)+'"':'')+'><h2>Séances en présentiel</h2></section>'+
+      (x.classeur ? gestion.entrainement(x, esc, true) : '');
+    return h+'<details class="card ad-pr-apercu"'+(T.prRapide?' open':'')+'><summary>Saisie rapide du jour</summary><div data-admin-presentiel-rapide></div></details>';
   }
+
   function chargerFiche(ref) {
     T.fiche = { ref: ref, txt: 'Chargement…' }; dessiner();
     api({ a: 'coach_profil', ref: ref }).then(function (r) { if (T.sel !== ref) return; T.fiche = { ref: ref, maj: r.maj, champs: r.champs, jour: r.jour }; dessiner(); })
@@ -647,7 +653,7 @@
   var parcoursFile = new Map(), idParcoursFile = 0;
   function naviguerCoach(route, option) {
     if (!routesCoach.includes(route)) return;
-    if (route !== T.onglet) {
+    if (route !== T.onglet || option?.seanceNav) {
       var etape = option ? ++idParcoursFile : null;
       if (etape) {
         parcoursFile.set(etape,option);
@@ -665,6 +671,7 @@
     T.seanceAlerte=null;
     T.lienFile = option?.origine ? option : null;
     T.lienDossier = option?.dossier ? option : null;
+    T.seanceNavigation=option?.seanceNav?option:null;
     T.ouvert = null;
     T.bilanLien = route === 'bilans' ? option : null;
     if (route === 'clients' && option?.ref && contactsCoach().some(c=>c.ref===option.ref)) {
@@ -675,7 +682,7 @@
       try { localStorage.setItem('nk_coach_sel',T.sel); } catch (_) {}
     }
     if (route==='photos' && T.cl?.clients?.some(c=>c.ref===option?.ref)) T.sel=option.ref;
-    if (route==='presentiel' && option?.dossier) T.prSel=option.ref;
+    if (route==='presentiel' && (option?.dossier||option?.seanceNav)) { T.prSel=option.ref; T.prSeance=option.seance; }
     if (route === 'corr' && option?.id && T.liste?.some(x=>x.id===option.id)) voir(option.id);
     else dessiner();
     window.scrollTo(0,0);
@@ -1211,7 +1218,7 @@
     else if (o === 'alertes') h = '<h1>Alertes</h1><section id="nk-soutien" class="card"><h2>Signalements privés</h2><p class="lib" role="status">Chargement…</p><div data-alertes></div></section>'+
       '<section id="nk-alertes-training" class="card"><h2>Stagnations à vérifier</h2><p class="lib" role="status">Chargement…</p><div data-training-alertes></div><button class="s" type="button" data-actualiser-training>Actualiser</button></section>';
     else if (o === 'bilans') h = '<div class="bar"><h1>Bilans à réaliser</h1><button class="s" type="button" id="cl-retour">Retour aux clients</button></div><div id="nk-bilans-coach"></div>';
-    else if (o === 'paiements') h = window.neykraGestionCoach.paiements(contactsCoach(), esc,dossierRef,T.paiementRef);
+    else if (o === 'paiements') h = window.neykraGestionCoach.paiements(contactsCoach(), esc,dossierRef,T.paiementRef,T.seanceNavigation?.journal?T.seanceNavigation:null);
     else h += '<div class="bar"><h1>🎥 Corrections vidéo</h1>' + (T.ouvert ? '<button class="s" data-fermer="1" style="min-height:44px">← Retour</button>' : '') + '<button class="s" id="rafr" style="min-height:44px">Actualiser</button></div>';
     if (o !== 'corr') { /* autre onglet */ } else if (l == null) h += '<div class="vide">' + (T.charge ? 'Chargement…' : 'Liste indisponible.') + '</div>';
     else {
@@ -1239,7 +1246,7 @@
       ? '<div class="cl-dossier-retour"><button class="s" type="button" data-retour-dossier>Retour au dossier</button><span class="lib">'+esc(cibleLiaison.nom)+'</span></div>' : '';
     vue.innerHTML = sousNavCoach(o) + repereDossier +
       (aDossier?'<button type="button" class="s nk-retour-file" data-dossier-depuis-action>Ouvrir la fiche client</button>':'') +
-      (T.lienFile?'<button type="button" class="s nk-retour-file" data-retour-file>Retour à la file</button>':'') + h;
+      (T.lienFile||T.seanceNavigation?'<button type="button" class="s nk-retour-file" data-retour-file>'+(T.seanceNavigation?'Retour':'Retour à la file')+'</button>':'') + h;
     var retourFile = vue.querySelector('[data-retour-file]');
     if (retourFile) retourFile.onclick = function () { history.back(); };
     var retourDossier=vue.querySelector('[data-retour-dossier]');
@@ -1298,15 +1305,14 @@
       T.prSaisie = T.prSaisie || new Map();
       T.prJournal = T.prJournal || {};
       var clientsPresentiel = window.neykraGestionCoach.clientsPresentiel();
-      function actualiserPresentiel(ref,ouvrir,message) {
+      function actualiserPresentiel(ref,ouvrir,message,seance) {
         if (T.onglet !== 'presentiel') return;
-        T.prSel=ref; T.prMessage=message||'';
+        T.prSel=ref; T.prMessage=message||''; T.prSeance=seance;
         dessiner();
-        if (ouvrir) {
-          var saisie=vue.querySelector('[data-g-training], [data-admin-seances]');
-          if (saisie) { saisie.open=true; saisie.scrollIntoView({block:'start'}); }
-        }
+        if(ouvrir&&seance)vue.querySelector('[data-pr-agenda]')?.ouvrirEcriture?.({ref,seance});
       }
+      vue.querySelectorAll('[data-pr-ouvrir]').forEach(b=>b.onclick=()=>actualiserPresentiel(b.dataset.ref,true,'',b.dataset.prOuvrir));
+      presentielRapide.closest('details').ontoggle=e=>{T.prRapide=e.currentTarget.open;};
       vue.querySelectorAll('[data-pr-ajouter]').forEach(function (b) {
         b.onclick = function () { window.NK_ADMIN_COACH.ajouterPresentiel(api,T.prJournal,actualiserPresentiel,b.dataset.prAjouter); };
       });
@@ -1314,16 +1320,45 @@
       if (choixPresentiel) choixPresentiel.onchange = function () { actualiserPresentiel(this.value,false,T.prMessage); };
       window.NK_ADMIN_COACH.lierPresentielRapide(presentielRapide,clientsPresentiel,esc,T.prSaisie,T.prJournal,actualiserPresentiel);
     }
+    vue.querySelectorAll('[data-pr-rappel-seance]').forEach(b=>b.onclick=()=>{
+      naviguerCoach('presentiel',{seanceNav:true,seance:b.dataset.prRappelSeance,ref:b.dataset.ref});
+    });
+    function raccourciSeance(action,s) {
+      if(action==='rappel')naviguerCoach('messages',{seanceNav:true,seance:s.id,ref:s.ref});
+      else naviguerCoach('paiements',{seanceNav:true,ref:s.ref,seance:s.id,journal:action==='journal'});
+    }
     var clientsFinanciers = Array.from(new Map(clientsAdmin.concat(window.neykraGestionCoach.clientsPresentiel()).map(function (x) { return [x.ref,x]; })).values());
     vue.querySelectorAll("[data-admin-seances], [data-admin-finance]").forEach(function(bloc){
       window.NK_ADMIN_COACH.lierPresentiel(bloc,o==='presentiel'?clientsPresentiel:clientsFinanciers,esc,o==='paiements'?function(ouvrir,ref,seance){
         if(T.onglet!=='paiements')return;
+        const s=seance&&window.neykraGestionCoach.presentiel()?.seances.find(s=>s.id===seance);
+        if(s?.paiement&&T.lienFile?.seance===seance&&T.lienFile.suivantes){
+          confirmerActionFile('paiements','seance:'+seance);
+          return;
+        }
         T.paiementRef=ref;
         dessiner();
         if(ouvrir)vue.querySelector('[data-admin-finance]').open=true;
         if(seance)window.neykraGestionCoach.ouvrirEcriture(vue,{type:'seance',ref,seance});
-      }:null);
+      }:o==='presentiel'?function(ouvrir,ref,seance){
+        if(T.onglet!=='presentiel')return;
+        T.prSel=ref; T.prSeance=seance;
+        dessiner();
+      }:null,raccourciSeance);
     });
+    if(T.seanceNavigation){
+      const navSeance=T.seanceNavigation;
+      const scroll=e=>{if(e)requestAnimationFrame(()=>e.isConnected&&e.scrollIntoView({block:'nearest'}));};
+      if(o==='messages'){
+        const carte=[...vue.querySelectorAll('[data-pr-rappel-seance]')].find(b=>b.dataset.prRappelSeance===navSeance.seance)?.closest('article');
+        const groupe=carte?.closest('details');
+        if(groupe)groupe.open=true;
+        scroll(carte);
+      }else if(o==='paiements'){
+        if(navSeance.journal)scroll(vue.querySelector('[data-paie-journal]'));
+        else if(vue.querySelector('[data-admin-finance]')?.ouvrirEcriture?.(navSeance))scroll(vue.querySelector('[data-admin-finance] details[open][data-seance]'));
+      }else if(o==='presentiel')scroll(vue.querySelector('[data-pr-agenda] details[open][data-seance]'));
+    }
     ouvrirCibleFile();
     var accesAdmin = vue.querySelector("[data-admin-acces]");
     if (accesAdmin) window.NK_ADMIN_COACH.lierAcces(accesAdmin,api,esc,function (info) {

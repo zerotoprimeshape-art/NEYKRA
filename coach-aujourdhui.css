@@ -223,3 +223,21 @@ body.nk-coach-v2 #vue:has(.nk-photos-entete){max-width:1260px}
 [data-paie-journal] li{margin-bottom:.55rem}
 @media(max-width:850px){.paie-reperes{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:650px){.paie-reperes{grid-template-columns:repeat(2,minmax(0,1fr))}.paie-grille{grid-template-columns:1fr}}
+
+.ad-pr-prochaines{padding:.65rem}
+.ad-pr-prochaines h2{margin:0 0 .4rem;font-size:1rem}
+.ad-pr-prochaines p{margin:0}
+.ad-pr-prochaines-liste{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:.35rem}
+.ad-pr-prochaines-liste button{text-align:left;min-height:36px;padding:.25rem .55rem}
+.ad-pr-prochaines-liste small{display:block;color:var(--mut)}
+[data-pr-statut]:empty,[data-pr-agenda] [role=status]:empty{display:none}
+[data-pr-agenda] .ad-actions{margin:.35rem 0}
+[data-pr-agenda] .ad-ligne{padding:.35rem .45rem;margin:.25rem 0}
+[data-pr-agenda] .ad-ligne>summary{display:flex;justify-content:space-between;align-items:center;gap:.45rem;flex-wrap:wrap}
+[data-pr-agenda] .ad-ligne>summary::before{content:'▸';margin-right:.15rem}
+[data-pr-agenda] .ad-ligne[open]>summary::before{content:'▾'}
+[data-pr-agenda] .ad-ligne>summary .lib{margin-left:auto}
+[data-pr-agenda] .ad-ligne>p{margin:.4rem 0}
+.ad-pr-champs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.55rem;border:0;padding:0}
+.ad-pr-champs label{min-width:0}
+.ad-pr-note{grid-column:1/-1}
