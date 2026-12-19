@@ -423,3 +423,8 @@ button.nk-consignes-fermer{flex:none;width:44px;min-height:44px;padding:0;font-s
 .log-ecart{font-size:12px;color:var(--txt);font-weight:600;overflow-wrap:anywhere}
 .log-ecart.hausse{color:#74d7aa}
 #vue #charge-disques .charge-note{font-size:12px;line-height:1.4;margin-top:3px}
+
+/* Lot 7 : récapitulatif sobre, avant les animations du lot 8. */
+#log-accomplissements .acc-ligne{padding:9px 0;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:4px;overflow-wrap:anywhere}
+#log-accomplissements .acc-ligne b{color:var(--txt);font-size:14px}
+#log-accomplissements .acc-ligne small{color:var(--mut);font-size:12px;line-height:1.4}
