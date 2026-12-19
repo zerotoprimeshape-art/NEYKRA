@@ -23,19 +23,39 @@
   codeDuLien = '';
 
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
-  function api(body) {
-    var compte = TOKEN, sessionEnvoyee = sessionCoach;
-    body.k = compte;
-    if (sessionEnvoyee) body.sessionCoach = sessionEnvoyee;
+  function requeteCoach(body) {
     return fetch(window.NEKRA_API, { method: 'POST', cache: 'no-store', credentials: 'omit', body: JSON.stringify(body), headers: { 'Content-Type': 'text/plain;charset=utf-8' }, redirect: 'follow' })
-      .then(function (r) { return r.json(); })
-      .then(function (j) {
-        if (j.err === 'COACH_MFA_REQUISE' && compte === TOKEN && sessionEnvoyee === sessionCoach) {
-          demanderSecondFacteur();
+      .then(function (r) { return r.json(); });
+  }
+  var verificationSessionCoach;
+  function verifierSessionCoach(compte, session) {
+    if (verificationSessionCoach?.compte===compte && verificationSessionCoach.session===session) return;
+    var verification={compte,session};
+    verificationSessionCoach=verification;
+    requeteCoach({a:'coach_liste',k:compte,...(session?{sessionCoach:session}:{})})
+      .then(function (r) {
+        if (TOKEN !== compte || sessionCoach !== session) return;
+        if (r.err==='COACH_MFA_REQUISE') demanderSecondFacteur();
+        else if (r.err==='ACCES') {
+          try { localStorage.removeItem(CLE); } catch (_) {}
+          TOKEN=''; acces();
         }
-        if (!j.ok) throw j;
-        return j;
+      }).catch(function () {}).finally(function () {
+        if (verificationSessionCoach===verification) verificationSessionCoach=null;
       });
+  }
+  function api(body) {
+    var compte=TOKEN, session=sessionCoach;
+    body.k=compte;
+    if (session) body.sessionCoach=session;
+    return requeteCoach(body).then(function (j) {
+      if (j.err==='COACH_MFA_REQUISE' && compte===TOKEN && session===sessionCoach) {
+        if (body.a==='coach_liste') demanderSecondFacteur();
+        else verifierSessionCoach(compte,session);
+      }
+      if (!j.ok) throw j;
+      return j;
+    });
   }
   function taille(n) { n = Number(n) || 0; return n >= 1048576 ? (n / 1048576).toFixed(n >= 10485760 ? 0 : 1).replace('.', ',') + ' Mo' : Math.max(1, Math.round(n / 1024)) + ' Ko'; }
   function quand(iso) { var d = new Date(iso); return isNaN(d) ? '' : d.toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' }) + ' · ' + d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }); }
@@ -950,7 +970,7 @@
         try {
           const retour = await api({a:'coach_bilans',op:'lire',ref:c.ref});
           if (!Array.isArray(retour.bilans)) { incomplet(c); continue; }
-          retour.bilans.filter(b=>b.statut!=='termine').forEach(b=>lignes.push(window.NK_COACH_AUJOURDHUI.ligneBilan(c,b)));
+          window.NK_BILANS_COACH.uniques(retour.bilans).filter(b=>b.statut!=='termine').forEach(b=>lignes.push(window.NK_COACH_AUJOURDHUI.ligneBilan(c,b)));
         } catch (_) { incomplet(c); }
       }
     }
@@ -1065,7 +1085,7 @@
     }
     if (o === 'bilans') {
       $('#cl-retour').onclick = function () { if (T.lienDossier) history.back(); else naviguerCoach('clients'); };
-      window.NK_BILANS_COACH.lier($('#nk-bilans-coach'),T.cl?.clients,api,esc,T.bilanLien,bilanConfirme);
+      window.NK_BILANS_COACH.lier($('#nk-bilans-coach'),T.cl?.clients,api,esc,T.bilanLien,bilanConfirme,T.brouillonsBilans ||= new Map());
     }
     var ouvrirBilans = $('#cl-ouvrir-bilans');
     if (ouvrirBilans) ouvrirBilans.onclick = function () { naviguerCoach('bilans',{dossier:true,ref:T.sel,semaine:periodesDossier.get(T.sel)}); };

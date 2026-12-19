@@ -18,6 +18,7 @@ if(location.search.includes('lot=15')&&role!=='coach'){
 }
 
 function qaP11(k){return lot11&&/^(nk_courses_v2:|nk_plan:)/.test(k)&&/^.*:TESTCLIENT[AB]+0+$/.test(k);}
+const lotCoach05=/(?:^|[?&])lot=coach05(?:&|$)/.test(location.search);
 const lotCoach04=role==='coach' && /(?:^|[?&])lot=coach04(?:&|$)/.test(location.search);
 function clePersistante(k){
  if(qaP11(k))return 'nk_qa_lot11:'+k;
@@ -121,19 +122,30 @@ function at10Sauver(){try{soutienStockage?.setItem(at10Key,JSON.stringify([...at
 if(parcoursFini){const d=accounts[tokenA];d.training.semaine=d.training.donnees[0].semaine=d.tracking.sem=d.repas.semaine=d.bilan.semaine=24;d.bilan.valide=true;}
 const clients=[{ref:'fake-alpha',nom:'Alpha Test'},{ref:'fake-bravo',nom:'Bravo Test'}];
 const coachBilans={ 'fake-alpha':[{semaine:8,statut:'a-faire',note:'',version:1,revision:1}], 'fake-bravo':[{semaine:8,statut:'en-cours',note:'',version:1,revision:1}]};
+const cleBilansCoach05='nk_qa_coach05:bilans';
+const reponsesCoach05=[{question:'Séances réalisées',valeur:'4'},{question:'Contexte',valeur:'Déplacement professionnel <test>'},{question:'Énergie',valeur:''}];
+let bilansSauvesCoach05={}, mfaCoach05='';
+if(lotCoach05) {
+  try { bilansSauvesCoach05=JSON.parse(soutienStockage?.getItem(cleBilansCoach05)||'{}'); } catch (_) {}
+  coachBilans['fake-alpha']=[
+    {semaine:8,statut:'a-faire',note:'',retour:'',version:'2026-12-19 10:00:00',envoyeLe:'2026-12-19 10:00:00',revision:1},
+    {semaine:7,statut:'a-faire',note:'',retour:'',version:'2026-12-12 10:00:00',envoyeLe:'2026-12-12 10:00:00',revision:1}
+  ].map(b=>bilansSauvesCoach05['fake-alpha:'+b.semaine]||b);
+  coachBilans['fake-bravo']=[];
+}
 const paramsCoach = role==='coach' ? new URLSearchParams(location.search) : null;
-const coach03 = lotCoach04 || paramsCoach?.get('lot')==='coach03';
+const coach03 = lotCoach04 || lotCoach05&&role==='coach' || paramsCoach?.get('lot')==='coach03';
 const coach02 = coach03 || paramsCoach?.get('lot')==='coach02';
 const coach01 = coach02 || paramsCoach?.get('lot')==='coach01';
 const coach01Mode = coach01 ? paramsCoach.get('etat') : null;
 let panneCoach02 = coach02 && coach01Mode==='partiel';
 let conflitCoach02 = coach02 && coach01Mode==='conflit';
 const coach01Vide = coach01Mode==='vide';
-if(coach02) {
+if(coach02&&!lotCoach05) {
  coachBilans['fake-alpha'][0].version='2026-12-18T10:00:00Z';
  coachBilans['fake-bravo'][0].version='2026-12-18T11:00:00Z';
 }
-if(coach01 && !coach01Vide) {
+if(coach01 && !coach01Vide && !lotCoach05) {
  for(const [ref,semaine] of [['fake-alpha',7],['fake-bravo',6]]) {
    coachBilans[ref].push({semaine,statut:'a-faire',note:'',version:1,revision:1});
  }
@@ -216,7 +228,7 @@ function handle(q){
   const ref=q.k===tokenA?'fake-alpha':'fake-bravo',id=ref+':'+iso(new Date());
   if(!soutien.has(id))soutien.set(id,{id,ref,nom:d.pseudo,date:iso(new Date()),statut:'a-traiter'});
   sauverSoutien();out={recu:true};break;}
- case 'coach_soutien_liste':out={alertes:(coach02&&!coach01Vide?[signalCoach02]:Array.from(soutien.values())).filter(x=>x.statut==='a-traiter')};break;
+ case 'coach_soutien_liste':if(lotCoach05&&mfaCoach05)return {ok:false,err:'COACH_MFA_REQUISE'};out={alertes:(coach02&&!coach01Vide?[signalCoach02]:Array.from(soutien.values())).filter(x=>x.statut==='a-traiter')};break;
  case 'coach_soutien_traiter':{const signal=coach02&&q.id===signalCoach02.id?signalCoach02:soutien.get(q.id);if(!signal)return {ok:false,err:'ACCES'};signal.statut='traite';if(!coach02)sauverSoutien();out={traite:true};break;}
  case 'tout':out=structuredClone(d.training);for(const sec of Object.values(out.donnees))for(const ex of sec.exos){const r=d.reglages?.[ex.nom.toLowerCase().trim()];if(r)ex.reglages=r;}break;
  case 'reglages_ecrire':{
@@ -239,7 +251,10 @@ function handle(q){
 
  case 'tracking':out=d.tracking;break;
  case 'repas':out=d.repas;break;
- case 'bilan':out=d.bilan;break;
+ case 'bilan':{
+  const dernier=lotCoach05&&q.k===tokenA?Object.values(bilansSauvesCoach05).filter(b=>b.valideLe).sort((a,b)=>b.revision-a.revision)[0]:null;
+  out={...d.bilan,retourCoach:dernier?{semaine:dernier.semaine,texte:dernier.retour,date:dernier.valideLe}:undefined};break;
+ }
  case 'ecrire':if(d.training.donnees[q.s]?.cloturePartielle)return {ok:false,err:'SEANCE_CLOTUREE'};for(const c of q.cells||[]){const e=d.training.donnees[q.s]?.exos.find(x=>x.e===c.e);if(!e)continue;if(c.c==='rem')e.remarque=c.v;else if(e.series[c.n])e.series[c.n][c.c]=c.v===''?null:c.v;}break;
  case 'tracking_ecrire':{let i=d.tracking.champs.findIndex(x=>x.c===q.c);if(i>=0){let ch=d.tracking.champs[i],v=q.v;if(ch.y==='num'&&v!=='')v=Number(v);if(ch.y==='time'&&typeof v==='string'&&v.includes(':')){let [h,m]=v.split(':').map(Number);v=(h*60+m)/1440;}d.tracking.v[q.j][i]=v;}out={jour:{v:d.tracking.v[q.j],a:d.tracking.a[q.j],kc:[0,0]}};break;}
  case 'suivi_validation':d.tracking.validations[q.j]=!!q.valide;out={valide:!!q.valide};break;
@@ -274,12 +289,26 @@ function handle(q){
  case 'illustration_exercice':out={image:q.e===1?'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAFoAAACWCAIAAADR4AiaAAABc0lEQVR4nO3XsU3DUBRA0ThiAHagyAykT8sKmS0r0KaHGSiyAxt8KorrpKCwYqScU77i6+nqFfY0xtjwa7v2Av+LHCFHyBFyhBzxdD36Phzuv8cqns/n2cR1hBwhR8gRcoQcMS37R7t7fVvwtT/6+nxf6inXEXKEHCFHyBFyhBwhR8gRcoQcIUfIEXKEHCFHyBFyhBwhR8gRcoQcIUfIEXKEHCFHyBFyhBwhR8gRcoQcIUfIEXKEHCFHyBFyhBwhR8gRcoQcIUfIEXKEHCFHyBFyhBwhR8gRcoQcIUfIEXKEHCFHyBFyhBwhR8gRcoQcIUfIEXKEHCFHyBFyhBwhR8gRcoQcIUfIEXKEHCFHyBFyhBwhR8gRcoQcIUfIEXKEHCFHyBFyhBwhR8gRcoQcIUfIEXKEHCFHyBFyhBwhR8gRcoQcIUfIEdMYYzZ6+Tiussr9Xfan2cR1hBwhR8gRcoQcIUfc+O54ZK4j5Ag5Qo6QI34AoFkWH07/DMAAAAAASUVORK5CYII=':'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aKxkAAAAASUVORK5CYII='};break;
  case 'courses':out={cats:[{t:'Épicerie',items:[{n:'Riz fictif',l:''}]}]};break;
  case 'plan':if(lot11){out={micro:[],jours:jours.map((j,i)=>({...j,repas:q.k===tokenA?[{label:'Petit-déjeuner',items:[{n:'Skyr (test)',q:'150 g'},{n:'Banane (test)',q:'1 unité'}]},{label:'Déjeuner',items:[{n:'Poulet (test)',q:'120 g'},{n:'Riz cuit (test)',q:'100 g'}]},{label:'Dîner',items:[{n:'Poulet (test)',q:'80 g'},{n:'riz cuit (test)',q:i%2?'0,1 kg':'100 g'},{n:'Huile d’olive (test)',q:'10 ml'}]},{label:'Collation 3',supp:true,items:[{n:'Complément fictif',q:'1 gélule'}]}]:[{label:'Déjeuner',items:[{n:'Saumon Bravo (test)',q:'180 g'}]}],totaux:{},objectifs:{}}))};break;}out={micro:[],jours:jours.map(j=>({...j,repas:[{label:'Petit-déjeuner',items:[{n:'Aliment fictif',q:'100 g'}]},{label:'Déjeuner',items:[{n:'Aliment fictif B',q:'120 g'}]},{label:'Collation 1',items:[{n:'Aliment fictif C',q:'150 ml'}]},{label:'Dîner',items:[{n:'Aliment fictif D',q:'200 g'}]},{label:'Collation 3',items:[{n:'Complément fictif A',q:'1 gélule'},{n:'Complément fictif B',q:'3 capsules'},{n:'Aliment fictif E',q:'5 g'}]}],totaux:{kcal:500,p:25,g:60,l:20,f:5},objectifs:{kcal:2000},nutriments:[{titre:'Vitamines',lignes:[{nom:'Vitamine C',v:10}]}]}))};break;
- case 'coach_liste':out={videos:coach01&&!coach01Vide?(coach02?[...coach01Videos,coach01Videos[0]]:coach01Videos):[]};break;
+ case 'coach_liste':if(lotCoach05&&mfaCoach05==='expire')return {ok:false,err:'COACH_MFA_REQUISE'};out={videos:coach01&&!coach01Vide?(coach02?[...coach01Videos,coach01Videos[0]]:coach01Videos):[]};break;
  case 'coach_clients':out={clients,aujourdhui:[],semaine:[]};break;
  case 'coach_gestion_lire':out={revision:revisionCoachQA,etat:suiviCoachQA};break;
  case 'coach_gestion_ecrire':if(!coach02||q.revision!==revisionCoachQA)return {ok:false,err:'CONFLIT'};suiviCoachQA=structuredClone(q.etat);out={revision:++revisionCoachQA};if(lotCoach04)soutienStockage?.setItem(cleGestionQA,JSON.stringify({etat:suiviCoachQA,revision:revisionCoachQA}));break;
  case 'coach_formulaires':out={formulaires:{}};break;
- case 'coach_bilans':if((panneCoach02||(!coach02&&coach01Mode==='partiel'))&&q.ref==='fake-bravo')return {ok:false,err:'INDISPONIBLE'};if(coach01Vide&&coachBilans[q.ref]){out={bilans:[]};break;}if(!coachBilans[q.ref])return {ok:false,err:'ACCES'};if(q.op==='enregistrer'){let b=coachBilans[q.ref].find(x=>x.semaine===(q.semaine??8));if(!b||q.revision!==b.revision||conflitCoach02)return {ok:false,err:'CONFLIT'};b.statut=q.statut;b.note=q.note;b.revision++;out={bilan:b}}else out={bilans:coachBilans[q.ref]};break;
+ case 'coach_bilans':if(lotCoach05){
+  const liste=coachBilans[q.ref];if(!liste)return {ok:false,err:'ACCES'};
+  if(q.op==='lire'){out={suiviBilans:2,attendus:q.ref==='fake-bravo'?[8]:[],bilans:liste.length?[...liste,liste[0]]:[]};break;}
+  const index=liste.findIndex(b=>b.semaine===q.semaine), b=liste[index];
+  if(!b||b.version!==q.version)return {ok:false,err:'CONFLIT'};
+  if(q.op==='detail'){out={bilan:{...b,reponses:reponsesCoach05}};break;}
+  if(b.revision!==q.revision||b.valideLe)return {ok:false,err:'CONFLIT'};
+  if(q.op==='valider'&&!q.retour?.trim())return {ok:false,err:'REQUETE'};
+  const suivant={...b,note:q.note,retour:q.retour,statut:q.op==='valider'?'termine':q.statut,revision:b.revision+1,
+    valideLe:q.op==='valider'?'2026-12-19T13:00:00Z':''};
+  liste[index]=suivant;bilansSauvesCoach05[q.ref+':'+q.semaine]=suivant;
+  soutienStockage?.setItem(cleBilansCoach05,JSON.stringify(bilansSauvesCoach05));
+  out={bilan:suivant};break;
+ }
+ else if((panneCoach02||(!coach02&&coach01Mode==='partiel'))&&q.ref==='fake-bravo')return {ok:false,err:'INDISPONIBLE'};if(coach01Vide&&coachBilans[q.ref]){out={bilans:[]};break;}if(!coachBilans[q.ref])return {ok:false,err:'ACCES'};if(q.op==='enregistrer'){let b=coachBilans[q.ref].find(x=>x.semaine===(q.semaine??8));if(!b||q.revision!==b.revision||conflitCoach02)return {ok:false,err:'CONFLIT'};b.statut=q.statut;b.note=q.note;b.revision++;out={bilan:b}}else out={bilans:coachBilans[q.ref]};break;
  case 'coach_profil':out={champs:[],maj:'',jour:''};break;
  case 'coach_admin_acces':{
   if(!coach03){out={classeur:'',actif:false};break;}
@@ -309,7 +338,7 @@ window.fetch=async function(url,init){
  if(perteReponse&&result.ok&&['repas_ecrire','repas_copie_jour','repas_recette','repas_vider'].includes(q.a)){perteReponse=false;document.getElementById?.('qa-lot16-perte')?.setAttribute('aria-pressed','false');throw new TypeError('Simulation : écriture réussie, réponse perdue');}
  return new Response(JSON.stringify(result),{headers:{'Content-Type':'application/json'}});
 };
-window.NK_QA={handle,accounts,clients,coachBilans,journal,setDelay:v=>delay=v,setOffline:v=>offline=v,reprendreCoach02:()=>{panneCoach02=false;conflitCoach02=false;}};
+window.NK_QA={handle,accounts,clients,coachBilans,journal,setDelay:v=>delay=v,setOffline:v=>offline=v,setMfaCoach05:v=>{if(lotCoach05)mfaCoach05=v;},reprendreCoach02:()=>{panneCoach02=false;conflitCoach02=false;}};
 document.addEventListener('DOMContentLoaded',()=>{
  if(location.search.includes('lot=13')){
    const observer=new MutationObserver(()=>{
