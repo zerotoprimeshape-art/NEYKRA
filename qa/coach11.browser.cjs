@@ -80,7 +80,7 @@ async function lancer() {
     await dlg.getByRole('button',{name:'Enregistrer'}).click();
     await dlg.waitFor({state:'hidden'});
     const seance=detail.locator('details[data-seance]');
-    await seance.locator('summary').click();
+    await seance.getByLabel('Réalisée',{exact:true}).waitFor();
     await seance.getByLabel('Réalisée',{exact:true}).check();
     await seance.getByRole('button',{name:'Utiliser un crédit'}).click();
     await seance.getByText(/Réglée par crédit/).waitFor();

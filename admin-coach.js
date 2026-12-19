@@ -42,6 +42,9 @@
 
   const heureParis = ()=>new Intl.DateTimeFormat('fr-FR',{timeZone:'Europe/Paris',hour:'2-digit',minute:'2-digit'}).format(new Date());
 
+  function saisirNote(note) {
+    return '<label class="ad-pr-note">Exercices et notes (facultatif)<textarea name="note" rows="2" maxlength="2000">'+note+'</textarea></label>';
+  }
   function ajouterPresentiel(api,journal,actualiser,mode) {
     if(journal.occupe||document.querySelector('[data-pr-dialogue]'))return;
     const ponctuelle=mode!=='liaison';
@@ -51,14 +54,19 @@
     d.setAttribute('aria-labelledby','pr-ajout-titre');
     d.innerHTML='<form class="ad-form"><header><h2 id="pr-ajout-titre">'+(ponctuelle?'Ajouter une séance ponctuelle':'Rattacher un suivi Google Sheets')+'</h2><button class="s" type="button" data-pr-fermer>Fermer</button></header>'+
       '<label>Nom du client<input name="nom" required maxlength="120"></label>'+
-      (ponctuelle?'<fieldset data-pr-manuel><label>Prix de la séance (€)<input name="prix" inputmode="decimal" value="50" required></label>'+
-        '<label>Horaire (facultatif)<input type="time" name="heure"></label>'+
-        '<label>Exercices et notes (facultatif)<textarea name="note" rows="3" maxlength="2000"></textarea></label>'+
-        '<label class="ad-check"><input type="checkbox" name="payee"> Séance déjà payée</label></fieldset>':
+      (ponctuelle?'<fieldset class="ad-pr-champs" data-pr-manuel><label>Date<input type="date" name="date" required value="'+aujourd()+'"></label>'+
+        '<label>Horaire<input type="time" name="heure" required value="'+heureParis()+'"></label>'+
+        '<label>Tarif (€)<input name="prix" inputmode="decimal" value="'+(store().tarifPonctuel()/100)+'" required></label>'+
+        '<label class="ad-check"><input type="checkbox" name="realisee" checked> Réalisée</label>'+
+        '<label class="ad-check"><input type="checkbox" name="payee"> Payée à l’unité</label>'+saisirNote('')+'</fieldset>':
         '<label>Lien ou identifiant Google Sheets<input name="classeur" required autocapitalize="off" spellcheck="false"></label>')+
       '<p class="lib" role="status"></p><button class="p" type="submit">'+(ponctuelle?'Enregistrer la séance':'Rattacher le suivi')+'</button></form>';
     const f=d.querySelector('form'), c=f.elements, b=f.querySelector('[type=submit]');
     const statut=f.querySelector('[role=status]');
+    if(ponctuelle)c.date.onchange=()=>{
+      c.realisee.disabled=c.date.value>aujourd();
+      if(c.realisee.disabled)c.realisee.checked=false;
+    };
     let occupe=false;
     const refManuel='pr_'+crypto.randomUUID();
     const idSeance=crypto.randomUUID();
@@ -75,9 +83,10 @@
       try{
         let fiche={ref:refManuel,nom}, seance;
         if(ponctuelle){
-          const date=aujourd(), prix=montant(c.prix.value), payee=prix>0&&c.payee.checked;
-          seance={id:idSeance,ref:refManuel,date,heure:c.heure.value||heureParis(),prix,realisee:true,auto:false,paiement:payee?'direct':'',note:c.note.value.trim()};
-          if(payee)seance.encaisse=date;
+          const date=c.date.value, prix=montant(c.prix.value), payee=c.payee.checked;
+          if(payee&&!prix)throw Error('Indique le montant du paiement.');
+          seance={id:idSeance,ref:refManuel,date,heure:c.heure.value,prix,realisee:c.realisee.checked,auto:false,paiement:payee?'direct':'',note:c.note.value.trim()};
+          if(payee)seance.encaisse=aujourd();
         }else{
           const classeur=idClasseur(c.classeur.value);
           if(!/^[a-z0-9_-]{20,}$/i.test(classeur)){statut.textContent=erreurs.CLASSEUR_FORMAT;c.classeur.focus();return;}
@@ -95,7 +104,7 @@
         if(seance&&ajoutee)journal.derniere={credit:false,apres:{...seance},fiche};
         occupe=journal.occupe=false;
         d.close();
-        actualiser(fiche.ref,false,seance?'Séance ponctuelle enregistrée.':ajoutee?'Suivi rattaché au présentiel.':'Ce suivi est déjà rattaché au présentiel.');
+        actualiser(fiche.ref,true,seance?'Séance ponctuelle enregistrée.':ajoutee?'Suivi rattaché au présentiel.':'Ce suivi est déjà rattaché au présentiel.',seance?.id);
       }catch(e2){statut.textContent=msg(e2);}
       finally{occupe=b.disabled=journal.occupe=false;}
     };
@@ -110,32 +119,29 @@
       return;
     }
     const ordre = clients.slice().sort((a,b)=>a.nom.localeCompare(b.nom,'fr'));
-    const prixRepere = 5000;
     zone.innerHTML = ordre.length ? ordre.map(c=>{
       const avances = etat.avances.filter(a=>a.ref===c.ref);
       const seances = etat.seances.filter(s=>s.ref===c.ref);
       const bilanClient = solde({avances,seances});
-      const dernierTarif = avances.map(a=>({date:a.date,prix:a.tarif}))
-        .concat(seances.map(s=>({date:s.date,prix:s.prix})))
-        .filter(l=>l.prix>0).reverse().sort((a,b)=>b.date.localeCompare(a.date))[0]?.prix;
+      const tarif=store().tarifPresentiel(c.ref);
       const brouillon = saisie.get(c.ref)||{};
       return '<article class="card ad-pr-ligne" data-pr-client="'+esc(c.ref)+'">'+
         '<div class="ad-pr-identite"><button type="button" class="s" data-pr-action="selection">'+esc(c.nom)+'</button>'+
         '<div class="ad-pr-solde"><span>Crédit</span> <strong>'+euros(bilanClient.disponible)+'</strong></div></div>'+
-        '<div class="ad-pr-controle"><label>Prix / séance (€)<input data-pr-prix inputmode="decimal" value="'+esc(brouillon.prix??((dernierTarif??prixRepere)/100))+'"></label>'+
+        '<div class="ad-pr-controle"><label>Prix / séance (€)<input data-pr-prix inputmode="decimal" value="'+esc(brouillon.prix??(tarif/100))+'"></label>'+
         '<button type="button" class="s" data-pr-action="credit" aria-label="Ajouter un crédit pour '+esc(c.nom)+'">+</button></div>'+
         '<div class="ad-pr-controle"><label>Horaire<input data-pr-heure type="time" value="'+esc(brouillon.heure||'')+'"></label>'+
         '<button type="button" class="p" data-pr-action="seance" aria-label="Enregistrer la séance du jour pour '+esc(c.nom)+'">+</button></div></article>';
     }).join(''):'<p class="lib">Aucun client présentiel ajouté.</p>';
 
-    const statut=zone.parentElement.querySelector('[data-pr-statut]');
+    const statut=zone.closest('#vue').querySelector('[data-pr-statut]');
     const annuler=zone.closest('#vue').querySelector('[data-pr-annuler]');
     function mettreEnAttente(occupe) {
       journal.occupe=occupe;
       zone.querySelectorAll('button').forEach(el=>{el.disabled=occupe;});
       annuler.disabled=occupe||!journal.derniere;
     }
-    const memeLigne=(a,b)=>a&&b&&[...new Set(Object.keys(a).concat(Object.keys(b)))].every(c=>a[c]===b[c]);
+    const memeLigne=(a,b)=>a&&b&&[...new Set(Object.keys(a).concat(Object.keys(b)))].every(c=>JSON.stringify(a[c])===JSON.stringify(b[c]));
     mettreEnAttente(Boolean(journal.occupe));
     annuler.onclick=async()=>{
       if(journal.occupe||!journal.derniere)return;
@@ -196,7 +202,7 @@
             if(prevue&&(prevue.paiement||prevue.prix!==tarif))throw Error('Vérifie le tarif ou le règlement de cette séance dans l’historique.');
             const avant=prevue?{...prevue}:null;
             const seance=prevue||{id,ref,date,heure:horaire,prix:tarif,auto:true,paiement:''};
-            if(!affecter(suivi,seance)&&clients.find(c=>c.ref===ref)?.classeur)throw Error('Aucun crédit disponible à '+euros(tarif)+' pour ce client.');
+            if(seance.auto)affecter(suivi,seance);
             seance.realisee=true;
             if(!prevue)suivi.seances.push(seance);
             annulation={credit:false,avant,apres:{...seance}};
@@ -215,7 +221,7 @@
     });
   }
 
-  function lierPresentiel(zone,clients,esc,actualiser) {
+  function lierPresentiel(zone,clients,esc,actualiser,naviguer) {
     let filtre=zone.dataset.adminSeances||zone.dataset.filtreDossier||zone.dataset.filtreInitial||'', message='', occupe=false, sessionOuverte=zone.dataset.ouvrirSeance||'';
     const vuePaiements=zone.hasAttribute('data-admin-finance');
     const ouvert=zone.tagName==='DETAILS' ? zone.open : true;
@@ -228,14 +234,14 @@
       }
       const courant=filtre?{seances:etat.seances.filter(s=>s.ref===filtre),avances:etat.avances.filter(a=>a.ref===filtre)}:etat;
       const x=solde(courant), nom=clients.find(c=>c.ref===filtre)?.nom;
-      let h=(vuePaiements?'<summary>Séances et crédits · Historique</summary>':'<summary>Séances en présentiel</summary>')+
+      let h=(zone.tagName==='DETAILS'?(vuePaiements?'<summary>Séances et crédits · Historique</summary>':'<summary>Séances en présentiel</summary>'):'')+
         '<div class="ad-interieur"><p class="lib" role="status">'+esc(message)+'</p>';
       if(vuePaiements && !zone.dataset.filtreDossier){
         h+='<label>Client <select data-filtre><option value="">Tous les clients</option>'+
           clients.map(c=>'<option value="'+esc(c.ref)+'"'+(c.ref===filtre?' selected':'')+'>'+esc(c.nom)+'</option>').join('')+'</select></label>';
         if(!filtre)h+='<p class="ad-total"><b>Total encaissé, tous suivis</b> '+euros(x.encaisses+store().encaisseHistorique())+'</p>';
       }
-      h+=bilan(x)+
+      if(!zone.hasAttribute('data-pr-agenda'))h+=bilan(x)+
         '<h3>Crédits prépayés</h3><dl class="ad-chiffres"><div><dt>Avances encaissées</dt><dd>'+euros(x.avance)+'</dd></div>'+
         '<div><dt>Crédit utilisé</dt><dd data-credit-utilise>'+euros(x.consomme)+'</dd></div><div><dt>Solde disponible</dt><dd data-credit-restant>'+euros(x.disponible)+'</dd></div></dl>';
       if(filtre)h+='<div class="ad-actions"><button class="p" data-nouveau>Programmer une séance</button><button class="s" data-avance>Enregistrer une avance</button></div>';
@@ -254,8 +260,9 @@
       if(!courant.seances.length)h+='<p class="lib">Aucune séance programmée.</p>';
       h+=courant.seances.slice().sort((a,b)=>(b.date+b.heure).localeCompare(a.date+a.heure)).map(s=>{
         const client=clients.find(c=>c.ref===s.ref)?.nom||'Client';
-        const statut=s.paiement==='credit'?'Réglée par crédit':s.paiement==='forfait'?'Réglée par forfait':s.paiement==='direct'?'Payée à l’unité':s.realisee&&s.prix?'À payer':'À régler';
-        const credit=Boolean(finance.repartition(etat,s));
+        const statut=s.paiement==='credit'?'Réglée par crédit':s.paiement==='forfait'?'Réglée par forfait':s.paiement==='direct'?'Payée à l’unité':!s.prix?'Sans règlement':s.realisee?'À payer':'À régler';
+        const credit=Boolean(!s.paiement&&s.realisee&&finance.repartition(etat,s));
+        const debits=finance.debits(s);
         return '<details class="ad-ligne" data-seance="'+esc(s.id)+'"'+(sessionOuverte===s.id?' open':'')+'><summary><b>'+(filtre?'':esc(client)+' · ')+dateFr(s.date)+' à '+esc(s.heure)+'</b> · '+euros(s.prix)+'<span class="lib">'+(s.realisee?'Réalisée':'Programmée')+' · '+statut+'</span></summary>'+
           (s.note?'<p style="white-space:pre-wrap;overflow-wrap:anywhere">'+esc(s.note)+'</p>':'')+
           '<label class="ad-check"><input type="checkbox" data-act="realisee"'+(s.realisee?' checked':'')+(s.date>aujourd()?' disabled':'')+'> Réalisée</label>'+
@@ -264,7 +271,12 @@
             '<label class="ad-check"><input type="checkbox" data-act="direct"'+(s.paiement==='direct'?' checked':'')+'> Payée à l’unité</label>')+
           (!s.paiement&&s.realisee&&credit?'<button class="s" data-act="credit">Utiliser un crédit</button>':'')+
           (!s.paiement?'<button class="s" data-act="forfait">Réglée via un forfait déjà payé</button>':'')+
+          (s.paiement==='direct'?'<p class="lib">Reçu le '+dateFr(s.encaisse||s.date)+' · '+euros(finance.montantDirect(s))+'</p>':'')+
+          (debits.length?'<div class="ad-actions">'+debits.map(d=>'<button class="s" type="button" data-pr-lien-avance="'+esc(d.avance)+'">Crédit utilisé · '+euros(d.montant)+'</button>').join('')+'</div>':'')+
           '<div class="ad-actions"><button class="s" data-act="modifier">Modifier</button>'+
+          (!vuePaiements&&s.prix?'<button class="s" data-act="paiement">Ouvrir le paiement</button>':'')+
+          (s.paiement&&s.paiement!=='forfait'?'<button class="s" data-act="journal">Historique du paiement</button>':'')+
+          (!s.realisee?'<button class="s" data-act="rappel">Ouvrir le rappel</button>':'')+
           (s.paiement==='direct'?'<button class="s" data-act="corriger-direct">Corriger l’encaissement</button>':'')+
           (!s.paiement&&!s.realisee?'<button class="s" data-act="annuler">Annuler la séance</button>':'')+'</div></details>';
       }).join('')+'</div>';
@@ -280,6 +292,11 @@
         const faire=()=>action(a,x,b.checked);
         if(b.type==='checkbox')b.onchange=faire;else b.onclick=faire;
       });
+      zone.querySelectorAll('[data-pr-lien-avance]').forEach(b=>b.onclick=()=>{
+        const id=b.closest('[data-seance]').dataset.seance;
+        const s=etat.seances.find(s=>s.id===id);
+        if(s)zone.ouvrirEcriture({ref:s.ref,avance:b.dataset.prLienAvance});
+      });
       zone.querySelectorAll('[data-modavance]').forEach(b=>b.onclick=()=>{
         const a=etat.avances.find(x=>x.id===b.dataset.modavance);
         if(a)editeur('avance',a);
@@ -293,7 +310,7 @@
           const a=etat.avances.find(x=>x.id===b.dataset.ravance);
           if(!a||utilise(etat,a))throw Error('Cette avance a déjà servi.');
           etat.avances=etat.avances.filter(x=>x.id!==a.id);
-        },'Annulation de l’avance').then(ok=>{if(ok&&actualiser)actualiser(true,filtre,x.id);});
+        },'Annulation de l’avance').then(ok=>{if(ok&&actualiser)actualiser(true,filtre);});
       });
       if(occupe)zone.querySelectorAll('button,input,select').forEach(el=>el.disabled=true);
     }
@@ -308,6 +325,7 @@
     }
     function action(a,x,val) {
       sessionOuverte=x.id;
+      if(['paiement','journal','rappel'].includes(a)){naviguer?.(a,x);return;}
       if(a==='corriger-direct'){editeur('encaissement',x);return;}
       if(a==='modifier'){editeur('seance',x);return;}
       if(a==='annuler'&&!window.confirm('Annuler cette séance programmée ?'))return;
@@ -336,15 +354,15 @@
       const estSeance=type==='seance', correctionDirecte=type==='encaissement', d=document.createElement('dialog'), id=x?.id||crypto.randomUUID();
       const soldeClient=store().presentiel().avances.filter(a=>a.ref===filtre&&finance.reste(store().presentiel(),a)>0);
       const tarifs=[...new Set(soldeClient.map(a=>a.tarif))];
-      const tarifParDefaut=tarifs.length===1 ? tarifs[0]/100 : '';
+      const tarifParDefaut=(estSeance||tarifs.length!==1?store().tarifPresentiel(filtre):tarifs[0])/100;
       d.className='ad-dialogue';
       const titre=estSeance?'Séance en présentiel':correctionDirecte?'Corriger l’encaissement':x?'Corriger l’avance':'Paiement anticipé';
       d.setAttribute('aria-label',titre);
       d.innerHTML='<form class="ad-form"><header><h2>'+titre+'</h2><button class="s" type="button" data-fermer>Fermer</button></header>'+
         '<label>'+(estSeance ? 'Date de la séance'+(rapide?' (facultative)':'') : 'Date d’encaissement')+'<input type="date" name="date"'+(rapide&&estSeance?'':' required')+' value="'+esc((correctionDirecte?x?.encaisse:x?.date)||(rapide&&estSeance?'':aujourd()))+'"'+(!estSeance||rapide?' max="'+aujourd()+'"':'')+'></label>'+
         (estSeance?
-          (rapide ? '<p class="lib">Si la date est vide, la séance est enregistrée à la date du jour.</p>' : '<label>Horaire<input type="time" required name="heure" value="'+esc(x?.heure||'')+'"></label>')+
-          '<label>Prix (€)<input name="prix" inputmode="decimal" required value="'+(x?x.prix/100:tarifParDefaut)+'"'+(x?.paiement?' readonly':'')+'></label>'+
+          (rapide ? '<p class="lib">Si la date est vide, la séance est enregistrée à la date du jour.</p>' : '<label>Horaire<input type="time" required name="heure" value="'+esc(x?.heure||heureParis())+'"></label>')+
+          '<label>Prix (€)<input name="prix" inputmode="decimal" required value="'+(x?x.prix/100:tarifParDefaut)+'"'+(x?.paiement?' readonly':'')+'></label>'+saisirNote(esc(x?.note||''))+
           (rapide ? '<label class="ad-check"><input type="checkbox" name="realisee" required> Séance réalisée · débiter le crédit disponible à ce tarif</label>' :
           '<label class="ad-check"><input type="checkbox" name="auto"'+(!x||x.auto?' checked':'')+'> Utiliser automatiquement un crédit au même tarif quand la séance est réalisée</label>'):
           '<label>Montant encaissé (€)<input name="montant" inputmode="decimal" value="'+esc(correctionDirecte?finance.montantDirect(x)/100:x?x.montant/100:'')+'" required></label>'+
@@ -369,7 +387,7 @@
         const a=f.elements, ref=filtre, date=a.date.value||aujourd();
         let ligne;
         try{
-          if(estSeance)ligne={id,ref,date,heure:a.heure?.value||'00:00',prix:montant(a.prix.value),auto:rapide||a.auto.checked,realisee:rapide,paiement:''};
+          if(estSeance)ligne={id,ref,date,heure:a.heure?.value||'00:00',prix:montant(a.prix.value),auto:rapide||a.auto.checked,realisee:rapide,paiement:'',note:a.note.value.trim()};
           else if(correctionDirecte) {
             const total=montant(a.montant.value);
             if(!total)throw Error('Indique un montant supérieur à zéro.');
@@ -384,8 +402,9 @@
         const ok=await sauver(etat=>{
           if(estSeance){
             const avant=etat.seances.find(s=>s.id===id);
+            if(etat.seances.some(s=>s.id!==id&&s.ref===ref&&s.date===ligne.date&&s.heure===ligne.heure))throw Error('Une séance existe déjà à cet horaire.');
             if(avant){
-              avant.date=ligne.date;avant.heure=ligne.heure;avant.auto=ligne.auto;
+              avant.date=ligne.date;avant.heure=ligne.heure;avant.auto=ligne.auto;avant.note=ligne.note;
               if(!avant.paiement)avant.prix=ligne.prix;
             }else {
               if(ligne.realisee&&ligne.prix>0&&!affecter(etat,ligne))throw Error('Aucun crédit disponible à ce tarif.');
@@ -403,14 +422,16 @@
             }else etat.avances.push(ligne);
           }
         }, a.motif?.value);
-        if(ok){d.close();if(actualiser)actualiser(true,filtre);}else {status.textContent=message;b.disabled=false;}
+        if(ok){d.close();if(estSeance)sessionOuverte=id; if(actualiser)actualiser(true,filtre,estSeance?id:correctionDirecte?x.id:sessionOuverte);else afficher();}else {status.textContent=message;b.disabled=false;}
       };
       d.showModal();
     }
     zone.ouvrirEcriture=m=>{
-      if(occupe||!m.ref||zone.dataset.filtreDossier&&zone.dataset.filtreDossier!==m.ref)return false;
+      const refVerrouille=zone.dataset.filtreDossier||zone.dataset.adminSeances;
+      if(occupe||!m.ref||refVerrouille&&refVerrouille!==m.ref)return false;
       filtre=m.ref;sessionOuverte=m.seance||'';
-      zone.open=true;afficher();
+      if(zone.tagName==='DETAILS')zone.open=true;
+      afficher();
       const cible=m.seance?[...zone.querySelectorAll('[data-seance]')].find(x=>x.dataset.seance===m.seance):
         [...zone.querySelectorAll('[data-avance-id]')].find(x=>x.dataset.avanceId===m.avance);
       if(!cible)return false;

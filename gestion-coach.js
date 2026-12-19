@@ -160,6 +160,10 @@
   function magasin() {
     return magasinRappels || (magasinRappels=rappelsCoach.ouvrir(window.localStorage,navigator.locks));
   }
+  function rappelSeance(s) {
+    return {id:'seance:'+s.id,source:'presentiel',seance:s.id,ref:s.ref,
+      nom:clientsPresentiel().find(c=>c.ref===s.ref)?.nom||'Client',action:'Séance en présentiel · '+s.heure,echeance:s.date};
+  }
   function listeRappels(refDossier) {
     const jour=rappelsCoach.aujourdhui();
     const envois=etat.envois || {};
@@ -175,6 +179,9 @@
       const dossier=etat.dossiers.find(d=>cleClient(d)===ref);
       rappels.set(id,{id,source:'messages',ref,nom:dossier?nom(dossier):'Suivi archivé',type,action:formulaires[type].nom});
     });
+    for(const s of presentielV2()?.seances||[]){
+      if(!s.realisee){const ligne=rappelSeance(s);rappels.set(ligne.id,ligne);}
+    }
     let local;
     try { local=magasin().lire(); erreurRappels=''; }
     catch (_) { local=rappelsCoach.vide(); erreurRappels='Stockage des tâches et reports indisponible sur cet appareil.'; }
@@ -253,7 +260,7 @@
         ).join('')+'</tbody></table></div>' : '<p class="lib">Aucun suivi financier.</p>')+'</section>';
   }
 
-  function paiementsSemaine(clients, esc, ref, aujourd) {
+  function paiementsSemaine(clients, esc, ref, aujourd, journal) {
     if (revision === undefined) return '';
     const {debut,fin}=finance.semaine(aujourd), pr=presentielV2();
     const noms=new Map(clients.concat(clientsPresentiel()).map(c=>[c.ref,c.nom]));
@@ -280,7 +287,7 @@
     return '<p class="lib paie-periode">Du '+dateFr(debut)+' au '+dateFr(fin)+'</p><dl class="paie-reperes">'+tuiles.map(([lib,m])=>
       '<div><dt>'+lib+'</dt><dd>'+euros(m)+'</dd></div>').join('')+'</dl><div class="paie-grille">'+
       lignes('Retards',retard,'Aucun retard.')+lignes('Attendus d’ici dimanche',semaine,'Aucun règlement attendu.')+lignes('Derniers encaissements',encaisses,'Aucun encaissement.')+'</div>'+
-      '<details class="card" data-paie-journal="'+esc(ref||'')+'"><summary>Journal des paiements</summary><p class="lib" role="status"></p><ol></ol><button class="s" type="button" hidden>Afficher la suite</button></details>';
+      '<details class="card" data-paie-journal="'+esc(journal?.ref||ref||'')+'"'+(journal?' open data-paie-seance="'+esc(journal.seance)+'"':'')+'><summary>'+(journal?'Historique du paiement de cette séance':'Journal des paiements')+'</summary><p class="lib" role="status"></p><ol></ol><button class="s" type="button" hidden>Afficher la suite</button></details>';
   }
 
   function ouvrirEcriture(vue,m) {
@@ -307,7 +314,9 @@
       try{
         const r=await apiServeur({a:'coach_paiements_journal',ref:bloc.dataset.paieJournal,...(curseur?{curseur}:{})});
         for(const e of r.evenements){
-          const m=e.apres||e.avant, li=document.createElement('li');
+          const m=e.apres||e.avant;
+          if(bloc.dataset.paieSeance&&m.seance!==bloc.dataset.paieSeance)continue;
+          const li=document.createElement('li');
           const nature={avance:'Crédit',seance:'Séance',echeance:'Échéance'}[m.type];
           const date=new Date(e.date).toLocaleString('fr-FR',{timeZone:'Europe/Paris',dateStyle:'short',timeStyle:'short'});
           li.innerHTML='<strong>'+esc(e.operation)+' · '+nature+'</strong> <small>'+esc(date)+'</small><p class="lib">'+
@@ -327,12 +336,13 @@
     }
     suite.onclick=charger;
     bloc.ontoggle=()=>{if(bloc.open&&!initialise){initialise=true;charger();}};
+    if(bloc.open)bloc.ontoggle();
   }
 
-  function paiements(clients, esc, refDossier, filtre) {
+  function paiements(clients, esc, refDossier, filtre, journal) {
     var aujourd = rappelsCoach.aujourdhui();
     var h = titre('Paiements et crédits') + '<div data-g-erreur class="lib" role="status">' + esc(erreur) + '</div>';
-    h += paiementsSemaine(clients,esc,refDossier,aujourd);
+    h += paiementsSemaine(clients,esc,refDossier,aujourd,journal);
     h += '<details class="card ad" data-admin-finance'+(refDossier?' data-filtre-dossier="'+esc(refDossier)+'"':'')+(filtre?' data-filtre-initial="'+esc(filtre)+'"':'')+'><summary>Séances et crédits · Historique</summary></details>';
     if (revision!==undefined) h += '<details class="card paie-archive"><summary>Paiements 2027 · Tableau annuel</summary>'+tableauAnnuel(clients,esc,refDossier)+'</details>';
     if (!refDossier) h += '<details class="card"><summary>Ajouter un suivi</summary><form data-g-form="dossier">' +
@@ -388,6 +398,9 @@
   }
 
   function carteRappel(l,esc,index) {
+    if(l.seance)return '<article class="nk-rappel-ligne" data-rappel-id="'+esc(l.id)+'" data-source-rappel="presentiel">'+
+      '<div><strong>'+esc(l.action)+'</strong><p class="lib">'+esc(l.nom)+' · '+dateFr(l.echeance)+'</p></div>'+
+      '<button class="s" type="button" data-pr-rappel-seance="'+esc(l.seance)+'" data-ref="'+esc(l.ref)+'">Ouvrir cette séance</button></article>';
     const url=l.type?raccourciFormulaire(l.type):'';
     const historique=l.groupe==='historique';
     const formulaire='nk-rappel-form-'+index;
@@ -458,7 +471,7 @@
         else avenirOuvert=details.open;
       };
     });
-    zone.querySelectorAll('[data-rappel-id]').forEach(carte=>{
+    zone.querySelectorAll('[data-suivi-rappel]').forEach(carte=>{
       const formulaire=carte.querySelector('[data-report]'), outil=carte.querySelector('[data-rappel-reporter]');
       const statut=carte.querySelector('[data-rappel-statut]');
       const boutons=[...carte.querySelectorAll('button')];
@@ -659,6 +672,18 @@
   etat = lire();
   function presentielV2() { return revision === undefined ? null : etat.presentiel || {seances:[],avances:[]}; }
   function clientsPresentiel() { return presentielV2()?.clients || []; }
+  function tarifPonctuel() { return offres.p1.prix*100; }
+  function tarifPresentiel(ref) {
+    const jour=rappelsCoach.aujourdhui();
+    const contrat=etat.dossiers.filter(d=>d.ref===ref&&presentiel(d)&&d.debut<=jour&&
+      (d.renouvelable||jour<=apresMois(d.debut,d.duree))).sort((a,b)=>b.debut.localeCompare(a.debut))[0];
+    if(contrat)return Math.round(contrat.montant/offres[contrat.offre].seances);
+    const suivi=presentielV2();
+    const avances=suivi?.avances.filter(a=>a.ref===ref).map(a=>({date:a.date,tarif:a.tarif}))||[];
+    const seances=suivi?.seances.filter(s=>s.ref===ref).map(s=>({date:s.date,tarif:s.prix}))||[];
+    return avances.concat(seances).sort((a,b)=>b.date.localeCompare(a.date))[0]?.tarif??5000;
+  }
+
   async function modifierPresentiel(fn,motif) {
     const ok=await enregistrer(function(e){if(!e.presentiel)e.presentiel={seances:[],avances:[]};fn(e.presentiel);},motif);
     if(!ok)throw Error(erreur);
@@ -676,7 +701,7 @@
     }
     const rappelsActions = lignesAtraiter();
     return {paiements:actions.length,rappels:rappelsActions.length,paiementsActions:actions,rappelsActions,rappelsLocauxOK:!erreurRappels};
-  }, presentiel:presentielV2, clientsPresentiel:clientsPresentiel, erreurSuivi:function(){return erreur;}, erreurConnexion:function(){return erreurConnexion;}, modifierPresentiel:modifierPresentiel, encaisseHistorique:encaisseHistorique, connecter: connecter, entrainement: entrainement, paiements: paiements, messages: messages, questionnaire: questionnaire, lier: lier, ouvrirEcriture, nbRappels: function () { return lignesAtraiter().length; }, cleRappels:rappelsCoach.CLE, aujourdRappels:rappelsCoach.aujourdhui };
+  }, presentiel:presentielV2, clientsPresentiel:clientsPresentiel, tarifPresentiel, tarifPonctuel, erreurSuivi:function(){return erreur;}, erreurConnexion:function(){return erreurConnexion;}, modifierPresentiel:modifierPresentiel, encaisseHistorique:encaisseHistorique, connecter: connecter, entrainement: entrainement, paiements: paiements, messages: messages, questionnaire: questionnaire, lier: lier, ouvrirEcriture, nbRappels: function () { return lignesAtraiter().length; }, cleRappels:rappelsCoach.CLE, aujourdRappels:rappelsCoach.aujourdhui };
 }());
 
 
