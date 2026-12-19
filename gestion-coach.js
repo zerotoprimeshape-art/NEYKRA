@@ -491,9 +491,10 @@
     });
   }
 
-  function entrainement(client, esc, presentiel, semaine) {
+  function entrainement(client, esc, presentiel, semaine, alerte) {
     return '<details class="card" data-cl-tuile="programme" data-g-training="' + esc(client.ref) + '"' +
-      (presentiel ? ' data-tr-presentiel' : '') + (semaine != null?' data-tr-semaine="'+esc(semaine)+'"':'') +
+      (presentiel ? ' data-tr-presentiel' : '') + ((alerte?.semaine ?? semaine) != null?' data-tr-semaine="'+esc(alerte?.semaine ?? semaine)+'"':'') +
+      (alerte?' data-tr-cible="'+esc(JSON.stringify(alerte))+'" open':'') +
       '><summary>Saisir une séance</summary><div data-tr-scope></div></details>';
   }
 
@@ -501,6 +502,7 @@
     var bloc = vue.querySelector('[data-g-training]');
     if (!bloc) return;
     var ref = bloc.dataset.gTraining, cible = bloc.querySelector('[data-tr-scope]'), charge = false;
+    var repere=bloc.dataset.trCible?JSON.parse(bloc.dataset.trCible):null;
     var presentiel = bloc.hasAttribute('data-tr-presentiel');
     async function ouvrir() {
       if (!bloc.open || charge) return;
@@ -508,6 +510,9 @@
       cible.textContent = 'Chargement des semaines…';
       try {
         var r = await apiServeur({ a: 'coach_training_semaines', ref: ref, presentiel: presentiel });
+        if (repere && !r.semaines.some(w=>Number(w)===repere.semaine)) {
+          cible.textContent='Semaine de référence indisponible dans le carnet.'; return;
+        }
         if (!r.semaines.length) { cible.textContent = 'Aucune semaine disponible.'; return; }
         var seances = Array.from({length:7}, function (_, i) {
           var s = r.seances.find(function (x) { return x.i === i; });
@@ -516,7 +521,7 @@
         const semaine = r.semaines.find(w=>String(w)===bloc.dataset.trSemaine) ?? r.active ?? r.semaines[0];
         cible.innerHTML = '<form data-g-form="training"><label>Semaine<select name="w">' +
           options(r.semaines.map(function (w) { return [String(w), 'Semaine ' + w + (w === r.active ? ' · en cours' : '')]; }), String(semaine), esc) +
-          '</select></label><label>Séance<select name="s">' + options(seances, '', esc) + '</select></label><div data-tr-exos></div></form>';
+          '</select></label><label>Séance<select name="s">' + options(seances, repere?String(repere.s):'', esc) + '</select></label><div data-tr-exos></div></form>';
         var f = cible.querySelector('form'), out = f.querySelector('[data-tr-exos]'), numero = 0, lecture;
         async function chargerSeance(garderMessage) {
           var id = ++numero;
@@ -528,15 +533,18 @@
             lecture = { w: w, s: s, seance: seance };
             if (!seance.exos.length) { out.textContent = 'Aucun exercice enregistré pour cette séance et cette semaine.'; return; }
             out.innerHTML = '<p class="lib" data-tr-msg role="status">' + esc(garderMessage || '') + '</p>' + seance.exos.map(function (x) {
-              return '<details><summary>' + esc(x.nom) + '</summary>' + x.series.map(function (serie, n) {
+              const normaliser=v=>String(v||'').trim().normalize('NFC').toLowerCase();
+              const attendu=repere && (repere.e==null || repere.e===x.e) && normaliser(x.nom)===normaliser(repere.exo);
+              return '<details'+(attendu?' open data-tr-exercice-cible':'')+'><summary>' + esc(x.nom) + '</summary>' + x.series.map(function (serie, n) {
                 return '<div class="g-ligne"><strong>Série ' + (n + 1) + '</strong>' + ['reps', 'kg'].map(function (k) {
                   return '<label>' + (k === 'reps' ? 'Répétitions' : 'Charge (kg)') + '<input data-e="' + x.e + '" data-n="' + n + '" data-c="' + k + '" type="number" min="0" max="' + (k === 'reps' ? 200 : 1000) + '" step="' + (k === 'reps' ? 1 : 'any') + '" value="' + esc(serie[k]) + '"></label>';
                 }).join('') + '</div>';
               }).join('') + '</details>';
             }).join('') + '<button type="submit" class="p">Enregistrer les performances</button>';
+            if (repere && !out.querySelector('[data-tr-exercice-cible]')) out.querySelector('[data-tr-msg]').textContent='Exercice de référence indisponible dans cette séance.';
           } catch (e) { if (id === numero) out.textContent = 'Séance indisponible pour cette semaine.'; }
         }
-        f.elements.w.onchange = f.elements.s.onchange = function () { chargerSeance(); };
+        f.elements.w.onchange = f.elements.s.onchange = function () { repere=null; chargerSeance(); };
         f.onsubmit = async function (ev) {
           ev.preventDefault();
           var message = out.querySelector('[data-tr-msg]'), bouton = out.querySelector('button');

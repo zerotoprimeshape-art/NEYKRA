@@ -1,0 +1,90 @@
+diff --git a/Code.gs b/Code.gs
+--- a/Code.gs
++++ b/Code.gs
+@@ -40,1 +40,1 @@
+-      case 'coach_soutien_traiter': rep = soutienAvecMaladie_(client, req); break;
++      case 'coach_soutien_traiter': rep = coachAlertesPrivees_(client, req); break;
+@@ -97,1 +97,1 @@
+-      case 'suivi_validation': rep = validSuiviEcrire_(id, req); break;
++      case 'suivi_validation': rep = coachSuiviValider_(client, req); break;
+@@ -4009,1 +4009,1 @@
+-  if (req.a === 'coach_training_semaines') return {ok:true,active:sem,seances:et.seances,semaines:Object.keys(semaines).map(Number).sort(function(a,b){return a-b;})};
++  if (req.a === 'coach_training_semaines') return {ok:true,active:sem,seances:et.seances,semaines:Array.from(new Set(Object.keys(semaines).map(Number).concat(sem>0?[sem]:[]))).sort(function(a,b){return a-b;})};
+@@ -4011,1 +4011,1 @@
+-  if (!Number.isInteger(s) || s<0 || s>=COACH_DEBUTS.length || !semaines[w]) return {ok:false,err:'SEANCE'};
++  if (!Number.isInteger(s) || s<0 || s>=COACH_DEBUTS.length || (w===sem ? !et.seances.some(x=>x.i===s) : !semaines[w])) return {ok:false,err:'SEANCE'};
+@@ -6070,4 +6070,9 @@
+   function vol(a){return a.reduce(function(n,x){return n+num(x.reps)*num(x.kg);},0);}
+   function prog(a,b){return hausse(meilleur(a).score,meilleur(b).score)||hausse(vol(a),vol(b))||a.some(function(x,i){return num(x.kg)>num(b[i].kg)&&num(x.reps)>=num(b[i].reps)||num(x.kg)===num(b[i].kg)&&num(x.reps)>num(b[i].reps);});}
++  function emplacement(l) {
++    var s=Number(l.s),e=Number(l.e),semaine=sem(l.sem);
++    return semaine&&Number.isInteger(s)&&s>=1&&s<=7&&Number.isInteger(e)&&e>=1&&e<=8?
++      {semaine:semaine,s:s-1,e:e-1}:null;
++  }
+   function calcul(t,h){
+     var w=sem(t&&t.semaine), out={};
+@@ -6077,5 +6082,5 @@
+       var d=t.donnees[idx],items=[];out[idx]=items;
+       if(sem(d.semaine)!==w||!fini(d)&&d.cloturePartielle!==true)return;
+-      (d.exos||[]).forEach(function(ex){
++      (d.exos||[]).forEach(function(ex,i){
+         var key=nom(ex.nom),s=ex.series||[];
+         if(!key||key.length>160||noms.filter(function(n){return n===key;}).length!==1||/assist[ée]|d[ée]lest|élastique/i.test(key))return;
+@@ -6083,6 +6088,10 @@
+         var hist=h.lignes.filter(function(l){return nom(l.nom)===key&&sem(l.sem)>0&&sem(l.sem)<w;});
+         if(hist.some(function(l){return historique(l)===null;})||new Set(hist.map(function(l){return sem(l.sem);})).size!==hist.length)return;
+-        var best=meilleur(s),old=meilleur(hist.flatMap(historique)),record=best&&old&&hausse(best.score,old.score);
+-        if(record){items.push({type:'record',exo:String(ex.nom).slice(0,160),avant:{reps:old.reps,kg:old.kg},actuel:{reps:best.reps,kg:best.kg}});return;}
++        var best=meilleur(s), source=null, old=null;
++        hist.forEach(function(l){var m=meilleur(historique(l));if(m&&(!old||m.score>old.score)){old=m;source=l;}});
++        var e=Number.isInteger(ex.e)?ex.e:i,courante={semaine:w,s:Number(idx),e:e};
++        if(best&&old&&hausse(best.score,old.score)){
++          items.push({type:'record',exo:String(ex.nom).slice(0,160),avant:{reps:old.reps,kg:old.kg},actuel:{reps:best.reps,kg:best.kg},courante:courante,references:[emplacement(source)].filter(Boolean)});return;
++        }
+         // Trois semaines consécutives, même nombre de séries réellement travaillées, 5–15 reps.
+         // Une absence, un exercice ambigu, un changement de position historique, une séance partielle
+@@ -6090,8 +6099,9 @@
+         if(!fini(d)||w<3)return;
+         var l1=hist.find(function(l){return sem(l.sem)===w-1;}),l2=hist.find(function(l){return sem(l.sem)===w-2;});
+-        if(!l1||!l2||vide(l1.s)||vide(l1.e)||vide(l2.s)||vide(l2.e)||String(l1.s)!==String(l2.s)||String(l1.e)!==String(l2.e))return;
++        var p1=l1&&emplacement(l1),p2=l2&&emplacement(l2);
++        if(!p1||!p2||p1.s!==courante.s||p2.s!==courante.s||p1.e!==e||p2.e!==e)return;
+         var a=historique(l2), b=historique(l1);
+         if(!comparable(b,a)||!comparable(s,b)||prog(b,a)||prog(s,b)||prog(s,a))return;
+-        items.push({type:'stagnation',exo:String(ex.nom).slice(0,160),depuis:w-2,avant:{reps:meilleur(a).reps,kg:meilleur(a).kg},actuel:{reps:best.reps,kg:best.kg}});
++        items.push({type:'stagnation',exo:String(ex.nom).slice(0,160),depuis:w-2,avant:{reps:meilleur(a).reps,kg:meilleur(a).kg},actuel:{reps:best.reps,kg:best.kg},courante:courante,references:[p2,p1]});
+       });
+     });
+@@ -6106,12 +6116,12 @@
+     return {semaine:semaine,maj:now,items:prochaine};
+   }
+-  function groupes(rows){
++  function groupes(rows,records){
+     var m={};rows.forEach(function(r){
+       if(!r||!Array.isArray(r.items))return;
+-      var k=r.ref+':'+r.semaine, nonlus=r.items.filter(function(x){return !x.lu;});
++      var k=r.ref+':'+r.semaine, nonlus=r.items.filter(function(x){return records?x.type==='record':!x.lu;});
+       if(!nonlus.length)return;
+       var g=m[k]||(m[k]={id:k,ref:r.ref,nom:r.nom,semaine:r.semaine,items:[],maj:0,versionParts:[]});
+-      g.maj=Math.max(g.maj,r.maj);g.versionParts.push([r.s,nonlus.map(signatureItem)]);
+-      nonlus.forEach(function(x){g.items.push({type:x.type,exo:x.exo,seance:r.titre,depuis:x.depuis,avant:x.avant,actuel:x.actuel});});
++      g.maj=Math.max(g.maj,r.maj);g.versionParts.push([r.s,nonlus.map(function(x){return [signatureItem(x),x.courante,x.references,x.avant,x.actuel];})]);
++      nonlus.forEach(function(x){g.items.push({type:x.type,exo:x.exo,seance:r.titre,depuis:x.depuis,avant:x.avant,actuel:x.actuel,courante:x.courante||{semaine:r.semaine,s:Number(r.s)},references:x.references||[]});});
+     });
+     return Object.values(m).map(function(g){g.versionParts.sort(function(a,b){return Number(a[0])-Number(b[0]);});g.version=JSON.stringify(g.versionParts);delete g.versionParts;return g;}).sort(function(a,b){return b.maj-a.maj||a.id.localeCompare(b.id);});
+@@ -6125,5 +6135,5 @@
+   if(!client||!!client.coach!==coach||(!coach&&!client.id))return {ok:false,err:'ACCES'};
+   if(a!=='alertes_training_sync'&&!coach)return {ok:false,err:'ACTION'};
+-  var allowed=a==='alertes_training_sync'?['a','k','sem']:a==='coach_alertes_training_traiter'?['a','k','id','version']:['a','k'];
++  var allowed=a==='alertes_training_sync'?['a','k','sem']:a==='coach_alertes_training_traiter'?['a','k','sessionCoach','id','version']:['a','k','sessionCoach'];
+   if(Object.keys(req).some(function(k){return allowed.indexOf(k)<0;}))return {ok:false,err:'REQUETE'};
+   var p=PropertiesService.getScriptProperties(),prefix='NK_AT10_', now=Date.now();
+@@ -6136,6 +6146,6 @@
+   // Une lecture coach ne lit pas les classeurs clients, seulement les alertes calculées.
+   if(a==='coach_alertes_training_liste'){
+-    var gs=NK_ALERTES_TRAINING.groupes(lire().filter(function(x){return now-x.data.maj<=60*86400000;}).map(function(x){return x.data;}));
+-    return {ok:true,groupes:gs};
++    var rows=lire().filter(function(x){return now-x.data.maj<=60*86400000;}).map(function(x){return x.data;});
++    return {ok:true,groupes:NK_ALERTES_TRAINING.groupes(rows),records:NK_ALERTES_TRAINING.groupes(rows,true)};
+   }
+   var lock=LockService.getScriptLock();

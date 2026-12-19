@@ -156,6 +156,7 @@
     Object.values(T.joints || {}).forEach(l => { if (l.url) URL.revokeObjectURL(l.url); });
     T.lecture={}; T.joints={}; T.pts={}; T.brouillonsVideo={}; T.brouillonsVideoReq=null; T.ouvert=null; T.retranscrit=''; T.occupe={}; T.envoyes={};
     window.viderPhotosCoach?.();
+    T.soutien=null; T.soutienTraites=null; T.at10=null; T.at10Records=null; T.at10Date=null; T.at10Traites=null;
     T.photosAccueil = null;
     T.photosResumeReq = null;
   }
@@ -436,9 +437,9 @@
   }
   function raccourcisDossier(x) {
     var info = etatDossier(x);
-    var routes = [['bilans','Bilans'],['semaines','Comparer les semaines'],['photos','Photos et mensurations'],['programme','Programme'],['corr','Corrections'],['messages','Formulaires'],['paiements','Paiements']];
+    var routes = [['bilans','Bilans'],['semaines','Comparer les semaines'],['photos','Photos et mensurations'],['programme','Programme'],['corr','Corrections'],['messages','Formulaires'],['progression','Alertes et progression'],['paiements','Paiements']];
     return routes.map(function ([route,lib]) {
-      var indisponible = (info.sansClasseur && ['bilans','semaines','photos','programme'].includes(route)) || (!x.enLigne && ['bilans','semaines','photos'].includes(route));
+      var indisponible = (info.sansClasseur && ['bilans','semaines','photos','programme'].includes(route)) || (!x.enLigne && ['bilans','semaines','photos','progression'].includes(route));
       if (indisponible) return '';
       return '<button class="s" type="button" data-dossier-route="'+route+'"'+(route==='semaines'?' aria-haspopup="dialog"':'')+(route==='programme'?' aria-expanded="'+(T.sectionDossier==='programme')+'"':'')+'>'+lib+'</button>';
     }).join('') + (info.url?'<a class="s ad-lien" href="'+esc(info.url)+'" target="_blank" rel="noopener noreferrer">Ouvrir le classeur</a>':'')+
@@ -465,6 +466,11 @@
         var route=b.dataset.dossierRoute, semaine=periodesDossier.get(x.ref);
         if (route==='semaines') {
           window.NK_COACH_SEMAINES.ouvrir(x,semaine,api,esc,b);
+          return;
+        }
+        if (route==='progression') {
+          const bloc=vue.querySelector('[data-dossier-alertes]');
+          if (bloc) { bloc.open=!bloc.open; if(bloc.open)bloc.scrollIntoView({block:'nearest'}); }
           return;
         }
         if (route==='acces'||route==='programme') {
@@ -510,8 +516,11 @@
         '<details class="card ad" data-cl-tuile="acces" data-dossier-acces'+(x.enLigne?' data-admin-acces="'+esc(x.ref)+'"':'')+'><summary>Classeur et accès client</summary>'+
           (x.enLigne?'<p role="status" class="lib">Chargement…</p>':(info.url?'<p class="lib">Suivi présentiel rattaché à Google Sheets.</p>':'<p class="lib">Suivi présentiel sans classeur. Les séances et paiements restent disponibles.</p>')+
             '<button class="s" type="button" data-dossier-rattacher>Options de rattachement</button>')+'</details>'+
-        ((!info.sansClasseur&&(x.enLigne||info.url))?window.neykraGestionCoach.entrainement(x,esc,!x.enLigne,periodesDossier.get(x.ref)):'');
+        ((!info.sansClasseur&&(x.enLigne||info.url))?window.neykraGestionCoach.entrainement(x,esc,!x.enLigne,periodesDossier.get(x.ref),T.seanceAlerte?.ref===x.ref?T.seanceAlerte:null):'');
       if (x.enLigne) {
+      h += '<details class="card" data-cl-tuile="alertes" data-dossier-alertes'+
+        (T.lienFile?.type==='alertes'&&T.lienFile.ref===x.ref?' open':'')+
+        '><summary>Alertes et progression</summary><div data-alertes-dossier></div></details>';
       h += '<details class="card" data-cl-tuile="profil"><summary>Profil</summary>';
       var F = (T.fiche && T.fiche.ref === x.ref) ? T.fiche : { txt: 'Chargement…' };
       h += '<div class="cv">';
@@ -624,6 +633,7 @@
     if (T.onglet==='corr') fermerCorrectionsPubliees();
     if (route==='corr') chargerBrouillonsVideo();
     T.onglet = route;
+    T.seanceAlerte=null;
     T.lienFile = option?.origine ? option : null;
     T.lienDossier = option?.dossier ? option : null;
     T.ouvert = null;
@@ -646,7 +656,7 @@
   });
   function nav() {
     var n = $('#tabs'), o = T.onglet || 'tableau';
-    var alertes = (T.soutien || []).length + (T.at10 || []).length;
+    var alertes = (T.soutien || []).length + (T.at10 || []).filter(g=>window.NK_COACH_ALERTES.trainingAction(g)).length;
     var contenu = groupesCoach.map(function (g) {
       var actif = g[2].includes(o);
       return '<button type="button" data-t="'+g[0]+'"'+(actif?' class="on" aria-current="page"':'')+'>'+g[1]+
@@ -1120,11 +1130,13 @@
     T.gestionErreur = gestion.erreurConnexion();
     accueil.lier(zone,modeleFile(),T,esc,function (ligne,suivantes) {
       T.messageFile = '';
-      if (ligne.cle) naviguerCoach(ligne.type,{...ligne,suivantes,origine:T.onglet});
+      if (ligne.type==='alertes' && T.cl?.clients?.some(c=>c.ref===ligne.ref)) {
+        naviguerCoach('clients',{...ligne,suivantes,origine:T.onglet});
+      } else if (ligne.cle) naviguerCoach(ligne.type,{...ligne,suivantes,origine:T.onglet});
       else naviguerCoach(ligne.type,ligne.depuisFile?{...ligne,origine:T.onglet}:ligne);
     },function () {
       if (T.bilansAccueil) T.bilansAccueil.date = 0;
-      charger(); chargerBilansAccueil(); chargerPhotosAccueil(true); actualiserAlertesTraining(true);
+      charger(); chargerBilansAccueil(); chargerPhotosAccueil(true); actualiserAlertesTraining(true); actualiserSoutien();
       gestion.connecter(api,dessiner,true);
     });
     gestion.connecter(api,dessiner);
@@ -1164,7 +1176,7 @@
     else if (o === 'messages') h = window.neykraGestionCoach.messages(esc,dossierRef)+
       (cibleLiaison?.enLigne?window.neykraGestionCoach.questionnaire(cibleLiaison,esc):'');
     else if (o === 'alertes') h = '<h1>Alertes</h1><section id="nk-soutien" class="card"><h2>Signalements privés</h2><p class="lib" role="status">Chargement…</p><div data-alertes></div></section>'+
-      '<section id="nk-alertes-training" class="card"><h2>Records et stagnations</h2><p class="lib" role="status">Chargement…</p><div data-training-alertes></div><button class="s" type="button" data-actualiser-training>Actualiser</button></section>';
+      '<section id="nk-alertes-training" class="card"><h2>Stagnations à vérifier</h2><p class="lib" role="status">Chargement…</p><div data-training-alertes></div><button class="s" type="button" data-actualiser-training>Actualiser</button></section>';
     else if (o === 'bilans') h = '<div class="bar"><h1>Bilans à réaliser</h1><button class="s" type="button" id="cl-retour">Retour aux clients</button></div><div id="nk-bilans-coach"></div>';
     else if (o === 'paiements') h = window.neykraGestionCoach.paiements(contactsCoach(), esc,dossierRef);
     else h += '<div class="bar"><h1>🎥 Corrections vidéo</h1>' + (T.ouvert ? '<button class="s" data-fermer="1" style="min-height:44px">← Retour</button>' : '') + '<button class="s" id="rafr" style="min-height:44px">Actualiser</button></div>';
@@ -1221,7 +1233,7 @@
     }
     if (o === 'alertes') {
       vue.querySelector('[data-actualiser-training]').onclick = function () { actualiserAlertesTraining(true); actualiserSoutien(); };
-      afficherSoutien(); actualiserSoutien(); afficherAlertesTraining(); actualiserAlertesTraining();
+      resumeAlertes(); actualiserSoutien(); actualiserAlertesTraining();
     }
     if (o === 'bilans') {
       $('#cl-retour').onclick = function () { if (T.lienDossier) history.back(); else naviguerCoach('clients'); };
@@ -1237,7 +1249,7 @@
     }
     ouvrirCibleFile();
     if ($('#rafr')) $('#rafr').onclick = charger;
-    if (o==='clients') { lierAnnuaire(); if (rechercheDossierActive) vue.querySelector('[data-dossier-recherche]')?.focus({preventScroll:true}); }
+    if (o==='clients') { lierAnnuaire(); afficherAlertesDossier(); if (rechercheDossierActive) vue.querySelector('[data-dossier-recherche]')?.focus({preventScroll:true}); }
     var retryClients=vue.querySelector('[data-reessayer-clients]'); if (retryClients) retryClients.onclick=chargerClients;
     var cs = $('#cl-sel'); if (cs && o!=='clients') cs.onchange = function () { T.sel = this.value; if (T.lienDossier?.ref!==T.sel) T.lienDossier=null; try { localStorage.setItem('nk_coach_sel', T.sel); } catch (e) {} dessiner(); };
     if (o === 'savoir' && $('#kn-f')) $('#kn-f').onchange = function () { T.knf = this.value; dessiner(); }; if (o === 'photos' && T.sel && $('#phc')) window.photosCoach(T.sel, $('#phc'), api, esc,T.lienDossier || T.lienFile);
@@ -1471,87 +1483,153 @@
       }
     } finally { T.pre = false; }
   }
-  function afficherSoutien(){
-    var bloc=$('#nk-soutien');if(!bloc||!T.soutien)return;
-    var etat=bloc.querySelector('[role=status]'),list=bloc.querySelector('[data-alertes]');
-    etat.textContent=T.soutien.length?T.soutien.length+' signalement(s) à lire':'Aucun signalement';
-    list.replaceChildren();
-    T.soutien.forEach(function(signal){
-      var ligne=document.createElement('div'),b=document.createElement('button');
-      ligne.className='an';ligne.dataset.alerteFile=window.NK_COACH_AUJOURDHUI.cle('soutien',signal.id);ligne.textContent=signal.nom+' · '+signal.date+' · '+(signal.type==='maladie_debut'?'Épisode de maladie':signal.type==='maladie_fin'?'Rétablissement':'Demande de contact')+' ';
-      b.className='s';b.textContent='Marquer traité';ligne.append(b);list.append(ligne);
-      b.onclick=async function(){var compte=TOKEN;b.disabled=true;
-        try{var r=await api({a:'coach_soutien_traiter',id:signal.id});if(!r.traite)throw Error();if(compte!==TOKEN)return;
-          T.soutienTraites=T.soutienTraites||new Set();T.soutienTraites.add(signal.id);T.soutien=T.soutien.filter(x=>x.id!==signal.id);afficherSoutien();nav();confirmerActionFile('soutien',signal.id);await actualiserSoutien();
-        }catch(_){b.disabled=false;etat.textContent='Impossible de traiter, réessaie.';}
-      };
+  function ouvrirDossierAlerte(e,source) {
+    if (!T.cl?.clients?.some(c=>c.ref===e.ref)) return;
+    naviguerCoach('clients',{...e,type:'alertes',source,cle:window.NK_COACH_AUJOURDHUI.cle(source,e.id),
+      origine:T.onglet,suivantes:modeleFile().lignes.map(l=>l.cle)});
+  }
+  function resumeAlertes() {
+    const sites=[
+      ['#nk-soutien','[data-alertes]',T.soutien,T.soutienErreur,'soutien'],
+      ['#nk-alertes-training','[data-training-alertes]',T.at10?.filter(window.NK_COACH_ALERTES.trainingAction),T.at10Erreur,'training']
+    ];
+    for (const [selecteur,liste,entries,erreur,source] of sites) {
+      const bloc=$(selecteur);
+      if (!bloc) continue;
+      bloc.querySelector('[role=status]').textContent=erreur?'Source indisponible. Réessaie.':
+        entries ? (entries.length ? entries.length+' dossier(s) à consulter' : 'Aucune alerte à traiter') : 'Chargement…';
+      const zone=bloc.querySelector(liste);
+      zone.innerHTML=(entries||[]).map((e,i)=>'<div class="an"><span>'+esc(e.nom)+
+        (source==='training'?' · S'+esc(e.semaine):'')+'</span><button type="button" class="s" data-voir-alerte="'+i+'">Ouvrir le dossier</button></div>').join('');
+      zone.querySelectorAll('button').forEach(b=>b.onclick=()=>ouvrirDossierAlerte(entries[b.dataset.voirAlerte],source));
+    }
+  }
+
+  function afficherAlertesDossier() {
+    const zone=vue.querySelector('[data-alertes-dossier]'), client=contactCourant();
+    if (!zone || !client?.enLigne) return;
+    const resultat=window.NK_COACH_ALERTES.dossier(client.ref,T.soutien,T.at10,T.at10Records);
+    const liens=[], acquitter=[], ouverts=new Set([...zone.querySelectorAll('details[open]')].map(e=>e.dataset.alerteFile||e.dataset.progression));
+    const marque=(item, source)=> {
+      const i=acquitter.push({item,source})-1;
+      return '<button type="button" class="s" data-acquitter-alerte="'+i+'">Marquer traité</button>';
+    };
+    function seance(ref,exo,lib) {
+      if (!ref || !Number.isInteger(ref.semaine) || !Number.isInteger(ref.s) || ref.s<0 || ref.s>6) {
+        return '<span class="lib">Référence de séance indisponible</span>';
+      }
+      const i=liens.push({...ref,ref:client.ref,exo})-1;
+      return '<button type="button" class="s" data-seance-alerte="'+i+'">'+lib+' S'+esc(ref.semaine)+' · séance '+(ref.s+1)+'</button>';
+    }
+    function training(g,record) {
+      const cle=window.NK_COACH_AUJOURDHUI.cle('training',g.id), attr=record?'data-progression':'data-alerte-file';
+      return '<details '+attr+'="'+esc(cle)+'"'+(ouverts.has(cle)?' open':'')+'><summary>S'+esc(g.semaine)+
+        ' · '+g.items.length+(record?' record(s)':' stagnation(s) à vérifier')+'</summary>'+
+        g.items.map(x=>{
+          const perf=v=>v?esc(v.reps)+' × '+esc(v.kg)+' kg':'—';
+          const refs=x.references||[];
+          return '<section><h4>'+esc(x.exo)+'</h4><p class="lib">'+esc(x.seance||'')+' · '+perf(x.avant)+' → '+perf(x.actuel)+
+            (record?' · estimation Epley':' · Depuis S'+esc(x.depuis))+'</p>'+
+            '<div class="nk-alerte-liens">'+seance(x.courante,x.exo,'Ouvrir')+
+            (refs.length?refs.map(r=>seance(r,x.exo,'Référence')).join(''):'<span class="lib">Séance historique non référencée</span>')+'</div></section>';
+        }).join('')+(record?'':marque(g,'training'))+'</details>';
+    }
+    const a=window.NK_COACH_ALERTES;
+    zone.innerHTML='<section><h3>Signalements privés</h3>'+
+      (resultat.prives.length ? resultat.prives.map(s=>{
+        const cle=window.NK_COACH_AUJOURDHUI.cle('soutien',s.id);
+        return '<details data-alerte-file="'+esc(cle)+'"'+(ouverts.has(cle)?' open':'')+'><summary>'+
+          esc(a.libelle(s))+' · '+esc(s.date)+'</summary>'+
+          (s.type==='recuperation'?'<p class="lib">'+esc((s.indicateurs||[]).join(', '))+' · jours validés depuis le '+esc(s.depuis)+'</p>':'')+
+          '<p>'+esc(a.orienter(s))+'</p>'+marque(s,'soutien')+'</details>';
+      }).join(''):'<p class="lib">'+(T.soutienErreur?'Signalements indisponibles.':T.soutien?'Aucun signalement en attente.':'Chargement…')+'</p>')+
+      '</section><section><h3>Stagnations</h3>'+
+      (resultat.stagnations.length?resultat.stagnations.map(g=>training(g,false)).join(''):
+        '<p class="lib">'+(T.at10Erreur?'Training indisponible.':T.at10?'Aucune stagnation à vérifier.':'Chargement…')+'</p>')+
+      '</section><section><h3>Progression · records</h3>'+
+      (resultat.records.length?resultat.records.map(g=>training(g,true)).join(''):'<p class="lib">Aucun record récent disponible.</p>')+
+      '</section><p role="status" class="lib" data-retour-alerte></p>';
+    zone.querySelectorAll('[data-seance-alerte]').forEach(b=>b.onclick=()=>{
+      T.seanceAlerte=liens[b.dataset.seanceAlerte];
+      dessiner();
+      const programme=vue.querySelector('[data-g-training]');
+      if (programme) { programme.open=true; programme.scrollIntoView({block:'nearest'}); }
+    });
+    zone.querySelectorAll('[data-acquitter-alerte]').forEach(b=>b.onclick=async()=>{
+      const {item,source}=acquitter[b.dataset.acquitterAlerte], compte=TOKEN,session=sessionCoach;
+      const training=source==='training';
+      b.disabled=true;
+      try {
+        const r=await api(training?{a:'coach_alertes_training_traiter',id:item.id,version:item.version}:
+          {a:'coach_soutien_traiter',id:item.id});
+        if (compte!==TOKEN || session!==sessionCoach || !accesVerifie) return;
+        if (!r.traite) throw Error();
+        if (training) {
+          (T.at10Traites ||= new Map()).set(item.id,item.version);
+          T.at10=T.at10.filter(g=>g.id!==item.id||g.version!==item.version);
+        }
+        else { (T.soutienTraites ||= new Set()).add(item.id); T.soutien=T.soutien.filter(s=>s.id!==item.id); }
+        afficherAlertesDossier(); nav(); confirmerActionFile(source,item.id);
+        if (training) actualiserAlertesTraining(true);
+        else actualiserSoutien();
+      } catch (e) {
+        b.disabled=false;
+        if(zone.isConnected)zone.querySelector('[data-retour-alerte]').textContent=
+          e?.err==='CONFLIT'?'Le suivi a changé. Actualise les alertes.':'Action non confirmée. Réessaie.';
+      }
     });
     ouvrirCibleFile();
   }
-  async function actualiserSoutien(){
+
+  async function actualiserSoutien() {
     if(!TOKEN||!accesVerifie||document.hidden||T.soutienReq)return;
-    var compte=TOKEN;T.soutienReq=true;
-    try{var r=await api({a:'coach_soutien_liste'});if(compte!==TOKEN||!accesVerifie)return;if(!Array.isArray(r.alertes))throw Error();
-      r.alertes=r.alertes.filter(x=>!T.soutienTraites?.has(x.id));var avant=T.soutien||[],nouveau=r.alertes.filter(x=>!avant.some(y=>y.id===x.id));
-      T.soutien=r.alertes; T.soutienErreur=false;
+    const compte=TOKEN,session=sessionCoach;
+    T.soutienReq=true;
+    try {
+      const r=await api({a:'coach_soutien_liste'});
+      if(compte!==TOKEN||session!==sessionCoach||!accesVerifie)return;
+      if(!Array.isArray(r.alertes))throw Error();
+      const recues=[...new Map(r.alertes.filter(s=>s?.id&&!T.soutienTraites?.has(s.id)).map(s=>[s.id,s])).values()];
+      const nouveau=recues.filter(s=>!T.soutien?.some(x=>x.id===s.id));
+      T.soutien=recues; T.soutienErreur=false;
       if(nouveau.length)toast('🔔 '+nouveau.length+' nouveau(x) signalement(s) privé(s)');
-      afficherSoutien();nav();
-    }catch(_){T.soutienErreur=true;var el=$('#nk-soutien [role=status]');if(el)el.textContent='Demandes indisponibles · nouvelle tentative automatique.';}
-    finally{T.soutienReq=false; if (compte===TOKEN && vueFile()) dessiner();}
+      nav();
+    } catch (_) { if(compte===TOKEN&&session===sessionCoach)T.soutienErreur=true; }
+    finally {
+      T.soutienReq=false;
+      if(compte===TOKEN&&session===sessionCoach&&accesVerifie){
+        if(vueFile())dessiner(); else {resumeAlertes(); afficherAlertesDossier();}
+      }
+    }
   }
   setInterval(actualiserSoutien,30000);
-  document.addEventListener('visibilitychange',function(){if(!document.hidden)actualiserSoutien();});
-  /* Lot 10 : le registre est réservé au coach, jamais chargé avant validation de son accès. */
-  function afficherAlertesTraining(){
-    var bloc=$('#nk-alertes-training');if(!bloc||!accesVerifie||!TOKEN||!T.at10)return;
-    var status=bloc.querySelector('[role=status]'),list=bloc.querySelector('[data-training-alertes]');
-    var ouverts=new Set(Array.from(list.querySelectorAll('details[open]')).map(function(x){return x.dataset.id;}));
-    status.textContent=T.at10.length?T.at10.length+' groupe(s) à traiter':'Aucune nouvelle alerte';
-    list.replaceChildren();
-    function perf(x){return x?x.reps+' × '+x.kg+' kg':'—';}
-    T.at10.forEach(function(g){
-      var d=document.createElement('details'),head=document.createElement('summary'),ul=document.createElement('ul'),b=document.createElement('button');
-      d.dataset.id=g.id;d.dataset.alerteFile=window.NK_COACH_AUJOURDHUI.cle('training',g.id);d.open=ouverts.has(g.id);d.style.cssText='padding:10px 0;border-top:1px solid var(--border,#334155)';
-      var records=g.items.filter(function(i){return i.type==='record';}).length;
-      head.style.cssText='cursor:pointer;min-height:44px;font-weight:700';
-      head.textContent=g.nom+' · S'+g.semaine+' · '+g.items.length+' alerte(s) ('+records+' record(s), '+(g.items.length-records)+' à vérifier)';
-      ul.style.cssText='padding-left:20px;margin:6px 0 12px';
-      g.items.forEach(function(x){
-        var li=document.createElement('li'),tit=document.createElement('strong'),p=document.createElement('p');
-        tit.textContent=(x.type==='record'?'🏆 Record : ':'⚠ Stagnation à vérifier : ')+x.exo;
-        p.className='lib';p.textContent=x.seance+' · '+perf(x.avant)+' → '+perf(x.actuel)+(x.type==='stagnation'?' · Depuis S'+x.depuis:' · 1RM estimé (Epley)');
-        li.append(tit,p);ul.append(li);
-      });
-      b.className='s';b.style.minHeight='44px';b.textContent='Marquer traité';
-      b.onclick=async function(){
-        var compte=TOKEN;if(!compte||!accesVerifie||T.at10Write||T.at10Req)return;b.disabled=true;T.at10Write=true;
-        try{
-          var r=await api({a:'coach_alertes_training_traiter',id:g.id,version:g.version});if(compte!==TOKEN||!accesVerifie)return;
-          if(!r.traite)throw Error();
-          T.at10=T.at10.filter(function(x){return x.id!==g.id||x.version!==g.version;});afficherAlertesTraining();nav();confirmerActionFile('training',g.id);
-        }catch(e){if(compte===TOKEN&&accesVerifie){b.disabled=false;status.textContent=e?.err==='CONFLIT'?'Alertes modifiées : actualisation nécessaire.':'Non confirmé · réessaie.';}}
-        finally{T.at10Write=false;actualiserAlertesTraining(true);}
-      };
-      d.append(head,ul,b);list.append(d);
-    });
-    ouvrirCibleFile();
-  }
-  async function actualiserAlertesTraining(force){
-    if(!TOKEN||!accesVerifie||document.hidden||T.at10Req||T.at10Write||navigator.onLine===false)return;
-    if(!force&&T.at10Date&&Date.now()-T.at10Date<15000)return;
-    var compte=TOKEN;T.at10Req=true;
-    try{
-      var r=await api({a:'coach_alertes_training_liste'});if(compte!==TOKEN||!accesVerifie)return;if(!Array.isArray(r.groupes))throw Error();
-      var avant=T.at10||[],nouveau=r.groupes.filter(function(x){return !avant.some(function(y){return y.id===x.id&&y.version===x.version;});});
-      T.at10=r.groupes;T.at10Erreur=false;T.at10Date=Date.now();
-      if(nouveau.length)toast('🏋 '+nouveau.length+' groupe(s) de nouvelles alertes training');
-      afficherAlertesTraining();nav();
-    }catch(_){T.at10Erreur=true;var el=$('#nk-alertes-training [role=status]');if(el)el.textContent='Alertes indisponibles · réessaie ou attends l’actualisation.';}
-    finally{T.at10Req=false; if (compte===TOKEN && vueFile()) dessiner();}
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)actualiserSoutien();});
+
+  async function actualiserAlertesTraining(force) {
+    if(!TOKEN||!accesVerifie||document.hidden||T.at10Req||navigator.onLine===false)return;
+    if(force!==true&&T.at10Date&&Date.now()-T.at10Date<15000)return;
+    const compte=TOKEN,session=sessionCoach;
+    T.at10Req=true;
+    try {
+      const r=await api({a:'coach_alertes_training_liste'});
+      if(compte!==TOKEN||session!==sessionCoach||!accesVerifie)return;
+      if(!Array.isArray(r.groupes))throw Error();
+      const groupes=r.groupes.filter(g=>T.at10Traites?.get(g.id)!==g.version&&window.NK_COACH_ALERTES.trainingAction(g));
+      const nouveau=groupes.filter(g=>!T.at10?.some(x=>x.id===g.id&&x.version===g.version));
+      T.at10=groupes; T.at10Records=r.records||[]; T.at10Erreur=false; T.at10Date=Date.now();
+      if(nouveau.length)toast('🏋 '+nouveau.length+' groupe(s) de stagnations à vérifier');
+      nav();
+    } catch (_) { if(compte===TOKEN&&session===sessionCoach)T.at10Erreur=true; }
+    finally {
+      T.at10Req=false;
+      if(compte===TOKEN&&session===sessionCoach&&accesVerifie){
+        if(vueFile())dessiner(); else {resumeAlertes(); afficherAlertesDossier();}
+      }
+    }
   }
   setInterval(actualiserAlertesTraining,30000);
-  document.addEventListener('visibilitychange',function(){if(!document.hidden)actualiserAlertesTraining(true);});
-  window.addEventListener('online',function(){actualiserAlertesTraining(true);});
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)actualiserAlertesTraining(true);});
+  window.addEventListener('online',()=>actualiserAlertesTraining(true));
   function rafraichir() {
     if (!TOKEN || T.ouvert || document.visibilityState !== 'visible') return;
     api({ a: 'coach_liste' }).then(function (r) {

@@ -178,3 +178,14 @@ body.nk-coach-v2 #vue:has(.nk-photos-entete){max-width:1260px}
 .nk-corr-groupes:has(.cv [data-fermer])>section:not(:has([data-fermer])){display:none}
 .nk-corr-groupes button:is(.p,.s){min-height:32px!important;padding:5px 8px}
 @media(max-width:820px){.nk-corr-groupes{grid-template-columns:1fr}}
+
+#cl-tuiles [data-dossier-alertes]{grid-column:1/-1}
+[data-alertes-dossier]{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+[data-alertes-dossier] section{min-width:0}
+[data-alertes-dossier] :is(h3,h4,p){margin:4px 0}
+[data-alertes-dossier] h3{font-size:14px}
+[data-alertes-dossier] details{padding:5px 6px;margin-bottom:4px;background:var(--card2);border-radius:6px;overflow-wrap:anywhere}
+[data-alertes-dossier] details summary{cursor:pointer}
+.nk-alerte-liens{display:flex;flex-wrap:wrap;gap:4px;margin:6px 0}
+[data-alertes-dossier] .s,#nk-soutien .s,#nk-alertes-training .s{min-height:32px;padding:4px 7px;font-size:12px}
+@media(max-width:760px){[data-alertes-dossier]{grid-template-columns:1fr}}

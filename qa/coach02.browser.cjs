@@ -83,7 +83,7 @@ async function lancer() {
     assert.equal(await lignes.count(),paiements-1);
     await page.locator('[data-filtre=alertes]').click();
     await detail.getByRole('button',{name:'Ouvrir l’alerte'}).click();
-    await page.locator('#nk-soutien').getByRole('button',{name:'Marquer traité'}).click();
+    await page.locator('[data-alertes-dossier]').getByRole('button',{name:'Marquer traité'}).click();
     await titre('File de suivi');
     assert.equal(await page.getByRole('button',{name:'Bravo Test · Demande de contact'}).count(),0);
     await page.getByRole('button',{name:'Actualiser les sources'}).click();
