@@ -93,7 +93,8 @@ const coach = fs.readFileSync(path.join(__dirname, '../coach.js'), 'utf8');
 const segment = (debut, fin) => coach.slice(coach.indexOf(debut), coach.indexOf(fin));
 const ui = vm.createContext({ Promise, setTimeout, clearTimeout });
 let interfaceActive;
-const stockage = new Map(), requetes = [];
+const stockage = new Map(), persistant = new Map([['coach-test', 'fictif']]), requetes = [];
+const interfaceStockage = carte => ({ getItem: k => carte.get(k) ?? null, setItem: (k,v) => carte.set(k,v), removeItem: k => carte.delete(k) });
 const creerElement = () => ({ value: '', hidden: false, disabled: false, textContent: '', focus() {} });
 const champ = creerElement(), bouton = creerElement();
 const elements = {
@@ -103,17 +104,17 @@ const elements = {
 };
 let response = { ok: false, err: 'COACH_MFA_REQUISE' }, charge = 0;
 Object.assign(ui, {
-  TOKEN: 'fictif', accesVerifie: true, verificationCoachAffichee: false,
+  CLE: 'coach-test', TOKEN: 'fictif', accesVerifie: true, verificationCoachAffichee: false,
   vue: { innerHTML: '' }, $: id => elements[id], charger: () => charge++,
   acces() {}, window: { NEKRA_API: 'sandbox' },
-  sessionStorage: { setItem: (k,v) => stockage.set(k,v), removeItem: k => stockage.delete(k) },
+  sessionStorage: interfaceStockage(stockage), localStorage: interfaceStockage(persistant),
   fetch: async (url, opts) => { requetes.push(JSON.parse(opts.body)); return { json: async () => response }; }
 });
 vm.runInContext(
   segment("  var CLE_SESSION_COACH", "  var codeDuLien") +
   segment("  function requeteCoach(body)", "  function taille(") +
   segment("  function demanderSecondFacteur()", "  async function deconnecter(") +
-  '\ninterfaceActive = { api };',
+  '\ninterfaceActive = { api, lireJetonCoach };',
   Object.assign(ui,{interfaceActive})
 );
 interfaceActive = ui.interfaceActive;
@@ -143,6 +144,13 @@ interfaceActive = ui.interfaceActive;
   elements['#coach-mfa'].onsubmit({preventDefault() {}});
   await attendre();
   assert.equal(charge, 1);
+  assert.equal(stockage.get('nk_coach_mfa_token'), 'fictif');
+  assert.equal(persistant.has('coach-test'), false);
+  assert.equal(interfaceActive.lireJetonCoach(), 'fictif');
+  const stockageOnglet = ui.sessionStorage;
+  ui.sessionStorage = interfaceStockage(new Map());
+  assert.equal(interfaceActive.lireJetonCoach(), '');
+  ui.sessionStorage = stockageOnglet;
   assert.equal(stockage.get('nk_coach_mfa_session'), 'a'.repeat(64));
   terminerLecture({json:async()=>({ok:false, err:'COACH_MFA_REQUISE'})});
   await lectureRetardee;
@@ -154,7 +162,10 @@ interfaceActive = ui.interfaceActive;
 
   response = {ok:false, err:'COACH_MFA_REQUISE'};
   await assert.rejects(interfaceActive.api({a:'coach_liste'}));
-  assert.equal(stockage.size, 0);
+  assert.equal(stockage.has('nk_coach_mfa_session'), false);
+  assert.equal(interfaceActive.lireJetonCoach(), 'fictif');
   assert.match(ui.vue.innerHTML, /Code de ton application/);
+  elements['#coach-mfa-retour'].onclick();
+  assert.equal(interfaceActive.lireJetonCoach(), '');
   console.log('PASS : le formulaire coach traite l’échec, la validation et la nouvelle vérification');
 })().catch(err => { console.error(err); process.exitCode = 1; });
