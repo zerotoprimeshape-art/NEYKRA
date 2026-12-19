@@ -294,7 +294,21 @@ body:has(#chrono:not([hidden])) .signature-client{padding-bottom:calc(180px + en
 #tk-parcours [data-tk-compteur]{font-size:13px}
 #tk-parcours progress{height:8px;margin:4px 0}
 #tk-parcours .tk-validation-haut:not([hidden]){margin-top:5px;border-top:1px solid #416b9a;padding-top:5px;min-height:44px}
-html.nk-nuit-actif{filter:url(#nk-nuit-filtre)}
+/* WebKit peut composer séparément les calques fixes/sticky et les dialogues :
+   filtrer chaque surface de l'application, jamais html/body (conteneurs de positionnement). */
+html.nk-nuit-actif,html.nk-nuit-actif body{background:var(--nk-nuit-fond,#140202)}
+html.nk-nuit-actif body > :not(#vue,script,style,link,template,svg,#nk-nuit-animation),
+html.nk-nuit-actif #vue > :not(script,style,link,template,svg){filter:url(#nk-nuit-filtre)!important}
+html.nk-nuit-actif dialog:modal{filter:url(#nk-nuit-filtre)!important}
+html.nk-nuit-actif :popover-open{filter:url(#nk-nuit-filtre)!important}
+/* La surface de contenu elle-même reste sans filtre pour ne pas déplacer les modales fixes. */
+#nk-nuit-animation{position:fixed;inset:0;display:grid;place-items:center;pointer-events:none;z-index:2147483647;overflow:hidden;background:transparent;animation:nk-nuit-voile .82s ease both}
+.nk-nuit-lunettes{display:flex;align-items:center;width:min(78vw,360px);height:auto;gap:0;filter:drop-shadow(0 10px 24px #000b);animation:nk-nuit-lunettes .82s cubic-bezier(.22,.7,.21,1) both}
+.nk-nuit-lunettes i{display:block;width:46%;aspect-ratio:1.55;border:clamp(5px,1.8vw,9px) solid #2a0808;border-radius:20% 20% 42% 42%;background:linear-gradient(145deg,#af1515a8,#410707de);box-shadow:inset 0 0 0 2px #a54040,inset 0 10px 20px #cf303033}
+.nk-nuit-lunettes b{display:block;width:8%;height:14px;border-top:6px solid #2a0808;border-radius:55% 55% 0 0}
+@keyframes nk-nuit-lunettes{0%{transform:translateY(-13vh) scale(.14);opacity:0}25%{opacity:1}55%{transform:translateY(0) scale(1.05);opacity:1}83%{transform:scale(3.2);opacity:.78}100%{transform:scale(5.2);opacity:0}}
+@keyframes nk-nuit-voile{0%,100%{background:transparent}56%{background:#17000018}80%{background:#17000030}}
+@media(prefers-reduced-motion:reduce){#nk-nuit-animation{display:none}}
 #nk-nuit{position:fixed;right:12px;bottom:196px;width:38px;height:38px;min-height:0;border-radius:50%;border:1px solid #55585f;background:rgba(20,22,24,.92);color:#e8eefb;font-size:19px;z-index:9990;padding:0;display:grid;place-items:center;cursor:pointer}
 #nk-nuit[aria-pressed=true]{border-color:#f5a6a6;background:#572a2a}
 #nk-nuit-reglages{position:fixed;z-index:100010;width:min(245px,calc(100vw - 76px));right:62px;bottom:196px;background:#232426;color:#fff;border:1px solid #888;border-radius:14px;padding:13px;box-shadow:0 6px 25px #0009}
