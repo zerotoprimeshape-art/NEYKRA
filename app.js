@@ -803,6 +803,26 @@
     if(/barre/.test(t)&&!/poulie|guidée|guidée|ez|haltère/.test(t))return 'barre';
     return '';
   }
+  function actualiserProgression(v,D,ex) {
+    var P=window.NK_TRAINING_PROGRESSION;
+    if(!P||enPause())return;
+    function kg(n){return n.toLocaleString('fr-FR')+' kg';}
+    v.querySelectorAll('[data-prog]').forEach(function(el){
+      var i=+el.dataset.prog,x=ex.series[i];
+      var r=v.querySelector('[data-n="'+i+'"][data-c="reps"]'),k=v.querySelector('[data-n="'+i+'"][data-c="kg"]');
+      var a=P.advice(ex,r?.value,k?.value,x.cible);
+      el.hidden=!a;
+      el.textContent=!a?'':a.dir==='reps'?'→ Prochaine fois : progresser en répétitions'+(a.kg!=null?' · '+kg(a.kg):''):
+        (a.dir==='up'?'↑ Prochaine fois : augmenter la charge':'↓ Prochaine fois : réduire la charge')+(a.kg!=null?' · '+kg(a.kg):'');
+    });
+    var meg=v.querySelector('#nk-meg');if(!meg)return;
+    var m=P.warmup(D.exos,S.e);
+    meg.hidden=!m;if(!m)return;
+    var b=meg.querySelector('[data-meg-body]');
+    b.innerHTML=(m.previous?'<div class="lib">Famille déjà travaillée : '+esc(m.previous)+'. À refaire si nécessaire.</div>':'')+
+      '<div class="lib">Charge de référence : '+kg(m.kg)+'</div>'+
+      m.sets.map(function(x){return '<div class="row" style="justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--line)"><span>'+x.pct+' % · '+esc(x.reps)+' reps</span><b>'+kg(x.kg)+'</b></div>';}).join('');
+  }
   function rendreExo(v) {
     var D = S.data, ex = D.exos[S.e]; if (!ex) { S.e = 0; ex = D.exos[0]; }
     if (!ex) return rendreChoix(v);
@@ -842,6 +862,11 @@
     }
     h += '<details class="exo-nt card" id="exo-det"' + (window.__nkRegl ? ' open' : '') + ' style="margin:10px 0 0;padding:12px"><summary style="cursor:pointer;list-style:none;display:flex;align-items:center;justify-content:space-between;gap:6px;font-weight:700;font-size:14px;min-height:34px"><b style="font-size:14px">Réglages et consignes</b><span class="exo-chv">▾</span></summary><div class="exo-muscles-consignes">' + musHtml(ex) + '</div><div style="display:flex;align-items:center;justify-content:flex-end;gap:6px;margin:6px 0"><span style="display:flex;gap:4px"><button class="s" type="button" data-nx hidden aria-label="Effacer tout le texte" style="min-height:34px;padding:0 12px;font-size:16px">✕</button><button class="s" type="button" data-zn="-1" style="min-height:34px;padding:0 10px">A-</button><button class="s" type="button" data-zn="1" style="min-height:34px;padding:0 10px">A+</button></span></div><textarea class="notes" id="exo-notes" maxlength="900" rows="4" placeholder="Touche ici pour noter tes réglages (hauteur de poulie, siège, position…)" aria-label="Réglages et consignes" style="display:block;width:100%;box-sizing:border-box;font-size:' + zn + 'px;line-height:1.45;background:transparent;color:inherit;border:0;outline:0;resize:none;padding:4px 5px;margin:0;overflow:hidden;font-family:inherit">' + esc(ex.notes || '') + '</textarea><small id="exo-nst" style="display:block;min-height:14px;margin-top:4px;color:#9fb0c2;font-size:11.5px"></small></details>';
     h += '<div id="corr-ex"></div>';
+    if(!enPause()) {
+      var mInit=window.NK_TRAINING_PROGRESSION?.warmup(D.exos,S.e);
+      var megOpen=memeFiche?!!v.querySelector('#nk-meg[open]'):!!(mInit&&!mInit.previous);
+      h+='<details class="card" id="nk-meg"'+(megOpen?' open':'')+' hidden><summary>🔥 Montée en gamme</summary><div data-meg-body></div></details>';
+    }
     var typeCharge=typeDisques(ex);
     if(typeCharge) h+='<details class="card" id="charge-disques"><summary>⚖️ Calculateur de chargement</summary><label class="f"><span>Charge totale (kg)</span><input id="charge-totale" inputmode="decimal" type="number" step="any" min="0" value="'+esc(ex.series[crSerie]?.kg??'')+'"></label><label class="f"><span>Type de chargement</span><select id="charge-type"><option value="machine"'+(typeCharge==='machine'?' selected':'')+'>Machine / Smith · 2 côtés</option><option value="barre"'+(typeCharge==='barre'?' selected':'')+'>Barre libre olympique · 20 kg</option></select></label><div class="lib" id="charge-resultat" role="status"></div></details>';
 
@@ -851,7 +876,7 @@
       h += '<details class="card sr" data-sr="' + n + '"' + (ouvertes.has(String(n)) ? ' open' : '') + '><summary style="font-weight:700;cursor:pointer;min-height:24px">Série ' + x.n + (fait(x) ? ' ✓ · ' + x.reps + ' × ' + (x.kg == null ? '—' : x.kg + ' kg') : '') + '</summary><div class="serie' + (fait(x) ? ' ok' : '') + '"><div class="n">' + x.n + '</div>' +
         '<label class="f"><span>Reps</span><input inputmode="numeric" type="number" min="0" max="200" data-n="' + n + '" data-c="reps" value="' + (x.reps == null ? '' : x.reps) + '"></label>' +
         '<label class="f"><span>Poids (kg)</span><input inputmode="decimal" type="number" step="0.25" min="0" data-n="' + n + '" data-c="kg" value="' + (x.kg == null ? '' : x.kg) + '"></label>' +
-        '<div class="info">Objectif <b>' + esc(x.cible || '—') + '</b> · <b class="rir">' + esc(x.rir || '') + '</b> · repos ' + esc(x.repos || '—') + (x.indic ? '<br>' + esc(x.indic) : '') + '<div class="lib" data-hs="' + n + '"></div></div></div>' +
+        '<div class="info">Objectif <b>' + esc(x.cible || '—') + '</b> · <b class="rir">' + esc(x.rir || '') + '</b> · repos ' + esc(x.repos || '—') + (enPause() && x.indic ? '<br>' + esc(x.indic) : '') + '<div class="lib" data-prog="' + n + '" style="font-weight:700;color:var(--txt);margin-top:5px" hidden></div><div class="lib" data-hs="' + n + '"></div></div></div>' +
         '<button class="p" style="width:100%" data-ok="' + n + '">' + (fait(x) ? 'Relancer le repos' : 'Série terminée') + '</button><button class="s" style="width:100%;margin-top:8px" data-film="' + n + '">Envoyer une vidéo à mon coach</button></details>';
     });
     h += '<div id="log-sync" class="nk-etat-saisie" role="status" hidden><span></span><button class="s" type="button" hidden>Réessayer</button></div>';
@@ -867,6 +892,7 @@
     v.querySelector('#exo-avant').onclick=function(){aller(S.e-1);};
     v.querySelector('#exo-apres').onclick=function(){aller(S.e+1);};
     remplirHisto(v, ex);
+    actualiserProgression(v,D,ex);
     var ct=v.querySelector('#charge-totale'),cmode=v.querySelector('#charge-type'),cres=v.querySelector('#charge-resultat');
     function chargeAffiche(){if(!ct)return;var r=repartitionDisques(ct.value,cmode.value);cres.textContent=r?(r.cote.toLocaleString('fr-FR')+' kg à gauche · '+r.cote.toLocaleString('fr-FR')+' kg à droite')+(r.barre?' (+ barre de 20 kg)':''):'Indique une charge compatible avec le matériel.';}
     if(ct){ct.oninput=cmode.onchange=chargeAffiche;chargeAffiche();}
@@ -904,12 +930,12 @@
     });
     if (enPause()) v.querySelectorAll('input,textarea,[data-ok]').forEach(function (x) { x.disabled = true; });
     v.querySelectorAll('input[data-n][data-c]').forEach(function (inp) {
-      inp.oninput = function(){remplirHisto(v,ex);};
+      inp.oninput = function(){remplirHisto(v,ex);actualiserProgression(v,D,ex);};
       inp.onchange = function () {
         var n = +inp.dataset.n, c = inp.dataset.c, val = inp.value === '' ? '' : parseFloat(inp.value);
         ex.series[n][c] = val === '' ? null : val;
         sauver([{ e: ex.e, n: n, c: c, v: val }]);
-        remplirHisto(v,ex);
+        remplirHisto(v,ex);actualiserProgression(v,D,ex);
         if(ct&&c==='kg'&&crSerie===n){ct.value=inp.value;chargeAffiche();}
       };
     });
@@ -922,7 +948,7 @@
         sauver([{ e: ex.e, n: n, c: 'reps', v: x.reps }, { e: ex.e, n: n, c: 'kg', v: k === '' ? '' : x.kg }]);
         // Le repos de la série validée est toujours celui du carnet, y compris entre deux exercices.
         chrono(x.repos, x.repos);
-        ciblerRepos(n);
+        ciblerRepos(n);actualiserProgression(v,D,ex);
         // Mise à jour sur place (sans recharger l'écran, pour ne pas relancer la vidéo)
         b.parentNode.querySelector('.serie').classList.add('ok');
         b.textContent = 'Relancer le repos';
@@ -962,7 +988,7 @@
             var ch = [];
             if (reps !== '' && reps != null && parseFloat(reps) !== x.reps) { x.reps = parseFloat(reps); ch.push({ e: ex.e, n: n, c: 'reps', v: x.reps }); var i1 = v.querySelector('[data-n="' + n + '"][data-c="reps"]'); if (i1) i1.value = x.reps; }
             if (kg !== '' && kg != null && parseFloat(kg) !== x.kg) { x.kg = parseFloat(kg); ch.push({ e: ex.e, n: n, c: 'kg', v: x.kg }); var i2 = v.querySelector('[data-n="' + n + '"][data-c="kg"]'); if (i2) i2.value = x.kg; }
-            if (ch.length) sauver(ch);
+            if (ch.length) { sauver(ch); actualiserProgression(v,D,ex); }
           },
           fin: function () { toast('Vidéo envoyée à ton coach.'); }
         });
