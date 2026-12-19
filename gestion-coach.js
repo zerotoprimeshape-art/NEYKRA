@@ -127,7 +127,7 @@
     return dates;
   }
 
-  function rappels(aujourd) {
+  function rappelsPlanifies(aujourd) {
     var dates = [];
     var seances = {};
     etat.dossiers.forEach(function (d) {
@@ -138,15 +138,52 @@
       }
       if (d.offre !== 'ligne') return;
       var trois = apresMois(d.debut, 3);
-      if ((d.duree >= 3 || d.renouvelable) && trois <= aujourd) dates.push({ d: d, type: 'trois', date: trois, cle: cleRappel(client, 'trois', d.id) });
+      if (d.duree >= 3 || d.renouvelable) dates.push({ d: d, type: 'trois', date: trois, cle: cleRappel(client, 'trois', d.id) });
       var fin = apresMois(d.debut, d.duree);
-      if (!d.renouvelable && fin <= aujourd) dates.push({ d: d, type: 'fin', date: fin, cle: cleRappel(client, 'fin', d.id) });
+      if (!d.renouvelable) dates.push({ d: d, type: 'fin', date: fin, cle: cleRappel(client, 'fin', d.id) });
     });
     Object.keys(seances).forEach(function (client) {
       var item = seances[client], date = item.dates.sort()[2];
       if (date) dates.push({ d: item.d, type: 'presentiel', date: date, cle: cleRappel(client, 'presentiel', '3-seances') });
     });
-    return dates.filter(function (r) { return !statutEnvoi(r.cle); }).sort(function (a, b) { return a.date.localeCompare(b.date); });
+    return dates.sort(function (a,b) { return a.date.localeCompare(b.date); });
+  }
+
+  const rappelsCoach = window.NK_COACH_RAPPELS;
+  let magasinRappels;
+  let erreurRappels = '';
+  let retourRappels = '';
+  let historiqueOuvert = false;
+  let avenirOuvert = false;
+  function magasin() {
+    return magasinRappels || (magasinRappels=rappelsCoach.ouvrir(window.localStorage,navigator.locks));
+  }
+  function listeRappels(refDossier) {
+    const jour=rappelsCoach.aujourdhui();
+    const envois=etat.envois || {};
+    const planifies=rappelsPlanifies(jour);
+    const rappels=new Map(planifies.map(r=>[r.cle,{
+      id:r.cle,source:'messages',ref:cleClient(r.d),nom:nom(r.d),type:r.type,
+      action:formulaires[r.type].nom,echeance:r.date
+    }]));
+    Object.keys(envois).forEach(id=>{
+      if (rappels.has(id)) return;
+      const [ref,type]=id.split('|');
+      if (!ref||!Object.hasOwn(formulaires,type)||!rappelsCoach.dateValide(envois[id])) return;
+      const dossier=etat.dossiers.find(d=>cleClient(d)===ref);
+      rappels.set(id,{id,source:'messages',ref,nom:dossier?nom(dossier):'Suivi archivé',type,action:formulaires[type].nom});
+    });
+    let local;
+    try { local=magasin().lire(); erreurRappels=''; }
+    catch (_) { local=rappelsCoach.vide(); erreurRappels='Stockage des tâches et reports indisponible sur cet appareil.'; }
+    return rappelsCoach.lister(local,[...rappels.values()],envois,jour).filter(l=>!refDossier||l.ref===refDossier);
+  }
+  function raccourciFormulaire(type) {
+    const lien=etat.liens[type] || liensGoogle[type];
+    return typeof lien==='string' && /^https:\/\//i.test(lien) ? lien : '';
+  }
+  function lignesAtraiter() {
+    return listeRappels().filter(l=>l.groupe!=='avenir'&&l.groupe!=='historique');
   }
 
   function titre(s) { return '<h1>' + s + '</h1><p class="lib">' + (revision === undefined ? 'Chargement du suivi synchronisé…' : 'Suivi synchronisé sur ton compte coach.') + '</p>'; }
@@ -268,12 +305,37 @@
       '<label>Questionnaire<select name="type">' + options(Object.keys(formulaires).map(function (k) { return [k, formulaires[k].nom]; }), '', esc) + '</select></label><button class="p">Préparer le message</button><div data-g-message></div></form></details>';
   }
 
+  function carteRappel(l,esc,index) {
+    const url=l.type?raccourciFormulaire(l.type):'';
+    const historique=l.groupe==='historique';
+    const formulaire='nk-rappel-form-'+index;
+    return '<article class="nk-rappel-ligne" data-rappel-id="'+esc(l.id)+'" data-source-rappel="'+l.source+'" data-suivi-rappel="'+esc(JSON.stringify(l.suivi))+'">'+
+      '<div><strong>'+esc(l.action)+'</strong><span class="nk-rappel-pill" data-etat="'+esc(l.statut)+'">'+esc(l.statut)+'</span>'+
+      '<p class="lib">'+esc(l.nom)+(l.faitLe?' · '+esc(dateFr(l.faitLe)):l.echeance?' · dû le '+esc(dateFr(l.echeance)):'')+'</p></div>'+
+      '<div class="nk-rappel-actions">'+(url?'<a class="s ad-lien" href="'+esc(url)+'" target="_blank" rel="noopener noreferrer">Ouvrir le formulaire</a>':'')+
+      (!historique?'<button type="button" class="s" data-rappel-op="fait">Fait</button><button type="button" class="s" data-rappel-reporter>Reporter</button>':'')+
+      (l.annulable?'<button type="button" class="s" data-rappel-op="annuler">'+(historique?'Annuler Fait':'Annuler le report')+'</button>':'')+
+      (l.type&&!historique?'<button class="s" type="submit" form="'+formulaire+'">Préparer le message</button>':'')+'</div>'+
+      (!historique?'<form data-report hidden><label>Nouvelle échéance <input type="date" name="date" required></label> <button class="s" type="submit">Confirmer le report</button> <button class="s" type="button" data-fermer-report>Fermer</button></form>':'')+
+      (l.type?'<form id="'+formulaire+'" data-g-form="questionnaire" data-client="'+esc(l.ref)+'" data-nom="'+esc(l.nom)+'" data-cle="'+esc(l.id)+'">'+
+        '<input type="hidden" name="type" value="'+esc(l.type)+'"><div data-g-message></div></form>':'')+
+      '<p class="lib" data-rappel-statut role="status"></p></article>';
+  }
+
   function messages(esc,refDossier) {
-    var a = rappels(dateLocale()).filter(r=>!refDossier||cleClient(r.d)===refDossier);
-    return titre('Formulaires') + '<div data-g-erreur class="lib" role="status">' + esc(erreur) + '</div><h2>Questionnaires à envoyer</h2>' +
-      (a.length ? a.map(function (r) {
-        return '<form class="card" data-g-form="questionnaire" data-client="' + esc(cleClient(r.d)) + '" data-nom="' + esc(nom(r.d)) + '" data-cle="' + esc(r.cle) + '"><b>' + esc(nom(r.d)) + '</b><p>' + formulaires[r.type].nom + ' · ' + dateFr(r.date) + '</p><input type="hidden" name="type" value="' + r.type + '"><button class="p">Préparer le message</button><div data-g-message></div></form>';
-      }).join('') : '<p class="lib">Aucun rappel à traiter.</p>') +
+    var lignes=listeRappels(refDossier), index=0;
+    return titre('Formulaires') + '<div data-g-erreur class="lib" role="status">'+esc(erreur)+'</div><div class="nk-rappels">'+
+      (!refDossier?'<div class="nk-rappels-barre"><button class="s" type="button" data-ouvrir-tache>Ajouter une tâche ou un achat</button>'+
+        '<form class="nk-rappel-creer" data-creer-tache hidden><label>Intitulé <input name="titre" required maxlength="120"></label>'+
+        '<label>Type <select name="type"><option value="tache">Tâche</option><option value="achat">Achat</option></select></label>'+
+        '<label>Échéance <input name="date" type="date"></label><button class="s">Ajouter</button><button class="s" type="button" data-fermer-tache>Fermer</button></form></div>':'')+
+      '<p class="lib" data-rappels-etat role="status">'+esc(erreurRappels||retourRappels)+'</p>'+
+      Object.entries(rappelsCoach.familles).map(([id,titre])=>{
+        const groupe=lignes.filter(l=>l.groupe===id);
+        const contenu=groupe.map(l=>carteRappel(l,esc,index++)).join('') || '<p class="lib">Aucune action.</p>';
+        if (id==='historique'||id==='avenir') return '<details class="card" data-rappels-groupe="'+id+'"'+((id==='historique'?historiqueOuvert:avenirOuvert)?' open':'')+'><summary>'+titre+' ('+groupe.length+')</summary>'+contenu+'</details>';
+        return '<section class="card" aria-label="'+titre+'"><h2>'+titre+' ('+groupe.length+')</h2>'+contenu+'</section>';
+      }).join('')+'</div><p class="lib">Tâches, achats et reports enregistrés sur cet appareil. Les envois confirmés restent dans le suivi synchronisé.</p>'+
       '<details class="card"><summary>Configurer les formulaires</summary><form data-g-form="liens">' +
       Object.keys(formulaires).map(function (k) {
         var f = formulaires[k];
@@ -283,8 +345,76 @@
       }).join('') + '<button class="p">Enregistrer les liens</button></form></details>';
   }
 
+  function lierRappels(vue,dessiner,confirme) {
+    const zone=vue.querySelector('.nk-rappels');
+    if (!zone) return;
+    const ouverture=zone.querySelector('[data-ouvrir-tache]');
+    if (ouverture) {
+      const formulaire=zone.querySelector('[data-creer-tache]'), bouton=formulaire.querySelector('button[type=submit],button:not([type])');
+      const fermer=formulaire.querySelector('[data-fermer-tache]');
+      ouverture.onclick=()=>{formulaire.hidden=false; ouverture.hidden=true; formulaire.elements.titre.focus();};
+      fermer.onclick=()=>{formulaire.hidden=true; ouverture.hidden=false; ouverture.focus();};
+      let id;
+      formulaire.onsubmit=async e=>{
+        e.preventDefault();
+        if (bouton.disabled) return;
+        bouton.disabled=fermer.disabled=true;
+        id ||= crypto.randomUUID();
+        try {
+          await magasin().creer(id,formulaire.elements.titre.value,formulaire.elements.type.value,formulaire.elements.date.value);
+          retourRappels='Action ajoutée.';
+          dessiner();
+        } catch (err) {
+          zone.querySelector('[data-rappels-etat]').textContent=err.message || 'Enregistrement impossible.';
+          bouton.disabled=fermer.disabled=false;
+        }
+      };
+    }
+    zone.querySelectorAll('details[data-rappels-groupe]').forEach(details=>{
+      details.ontoggle=()=>{
+        if (details.dataset.rappelsGroupe==='historique') historiqueOuvert=details.open;
+        else avenirOuvert=details.open;
+      };
+    });
+    zone.querySelectorAll('[data-rappel-id]').forEach(carte=>{
+      const formulaire=carte.querySelector('[data-report]'), outil=carte.querySelector('[data-rappel-reporter]');
+      const statut=carte.querySelector('[data-rappel-statut]');
+      const boutons=[...carte.querySelectorAll('button')];
+      const id=carte.dataset.rappelId, source=carte.dataset.sourceRappel;
+      let enCours=false;
+      async function appliquer(op,date) {
+        if (enCours) return;
+        enCours=true;
+        boutons.forEach(b=>b.disabled=true);
+        try {
+          await magasin().modifier(source,id,op,rappelsCoach.aujourdhui(),date,carte.dataset.suiviRappel);
+          retourRappels=op==='reporter'?'Reporté au '+dateFr(date)+'.':op==='fait'?'Action marquée faite.':'Action annulée.';
+          if (op==='fait') historiqueOuvert=true;
+          if (op==='reporter') avenirOuvert=true;
+          if (op!=='annuler') confirme?.(source,id,retourRappels);
+          dessiner();
+        } catch (err) {
+          statut.textContent=err.message || 'Enregistrement impossible.';
+          boutons.forEach(b=>b.disabled=false);
+          enCours=false;
+        }
+      }
+      carte.querySelectorAll('[data-rappel-op]').forEach(b=>b.onclick=()=>appliquer(b.dataset.rappelOp));
+      if (outil && formulaire) {
+        const date=formulaire.elements.date;
+        const demain=new Date(rappelsCoach.aujourdhui()+'T00:00:00Z');
+        demain.setUTCDate(demain.getUTCDate()+1);
+        date.min=demain.toISOString().slice(0,10);
+        outil.onclick=()=>{formulaire.hidden=false; date.focus();};
+        formulaire.querySelector('[data-fermer-report]').onclick=()=>{formulaire.hidden=true; outil.focus();};
+        formulaire.onsubmit=e=>{e.preventDefault();appliquer('reporter',date.value);};
+      }
+    });
+  }
+
   function lier(vue, clients, dessiner, esc, confirme) {
     lierEntrainement(vue, esc);
+    lierRappels(vue,dessiner,confirme);
     var nouveau = vue.querySelector('[data-g-form="dossier"]');
     if (nouveau) {
       var champs = nouveau.elements;
@@ -306,9 +436,9 @@
         var data = new FormData(f), a = f.dataset.gForm, id = f.dataset.id, date = f.dataset.date;
         function val(k) { return String(data.get(k) || '').trim(); }
         if (a === 'questionnaire') {
-          var type = val('type'), url = etat.liens[type] || liensGoogle[type], box = f.querySelector('[data-g-message]');
+          var type = val('type'), url = raccourciFormulaire(type), box = f.querySelector('[data-g-message]');
           if (!url) { box.textContent = 'Renseigne le lien dans Messages → Configurer les formulaires.'; return; }
-          var rappel = rappels(dateLocale()).find(function (r) { return r.type === type && cleClient(r.d) === f.dataset.client; });
+          var rappel = rappelsPlanifies(rappelsCoach.aujourdhui()).find(function (r) { return r.type === type && cleClient(r.d) === f.dataset.client && !statutEnvoi(r.cle); });
           var cle = f.dataset.cle || (rappel && rappel.cle) || cleRappel(f.dataset.client, type);
           var msg = 'Bonjour ' + f.dataset.nom.split(' ')[0] + ', j’aimerais avoir ton retour sur ton expérience NEYKRA. Tu peux répondre ici : ' + url + ' Merci !';
           box.innerHTML = '<label>Message à transmettre<textarea rows="4" readonly>' + esc(msg) + '</textarea></label><button type="button" class="s" data-g-copier>Copier</button> <button type="button" class="s" data-g-envoye>Marquer envoyé</button><p class="lib" role="status">' + (statutEnvoi(cle) ? 'Dernier envoi noté le ' + dateFr(statutEnvoi(cle)) : '') + '</p>';
@@ -319,6 +449,7 @@
           box.querySelector('[data-g-envoye]').onclick = async function () {
             this.disabled = true;
             if (await enregistrer(function (s) { s.envois[cle] = dateLocale(); })) {
+              historiqueOuvert=true;
               confirme?.('messages',cle);
               dessiner();
             } else {
@@ -442,10 +573,9 @@
     var jour=dateLocale(), fin=new Date(jour+'T12:00:00');fin.setDate(fin.getDate()+6);
     var limite=fin.getFullYear()+'-'+String(fin.getMonth()+1).padStart(2,'0')+'-'+String(fin.getDate()).padStart(2,'0');
     var actions=etat.dossiers.flatMap(function(d){return echeances(d,limite).filter(function(date){return date<=limite&&!d.paye[date];}).map(function(date){return {nom:nom(d),ref:d.ref,dossier:d.id,id:JSON.stringify([d.id,date]),echeance:date,montant:d.montant/100,action:'Règlement attendu',statut:date<jour?'En retard':'À encaisser'};});});
-    const rappelsActions = rappels(jour).map(r=>({nom:nom(r.d),ref:r.d.ref,echeance:r.date,id:r.cle,
-      action:formulaires[r.type]?.nom || 'Relance formulaire',statut:'À envoyer'}));
-    return {paiements:actions.length,rappels:rappelsActions.length,paiementsActions:actions,rappelsActions};
-  }, presentiel:presentielV2, clientsPresentiel:clientsPresentiel, erreurSuivi:function(){return erreur;}, erreurConnexion:function(){return erreurConnexion;}, modifierPresentiel:modifierPresentiel, encaisseHistorique:encaisseHistorique, connecter: connecter, entrainement: entrainement, paiements: paiements, messages: messages, questionnaire: questionnaire, lier: lier, nbRappels: function () { return rappels(dateLocale()).length; } };
+    const rappelsActions = lignesAtraiter();
+    return {paiements:actions.length,rappels:rappelsActions.length,paiementsActions:actions,rappelsActions,rappelsLocauxOK:!erreurRappels};
+  }, presentiel:presentielV2, clientsPresentiel:clientsPresentiel, erreurSuivi:function(){return erreur;}, erreurConnexion:function(){return erreurConnexion;}, modifierPresentiel:modifierPresentiel, encaisseHistorique:encaisseHistorique, connecter: connecter, entrainement: entrainement, paiements: paiements, messages: messages, questionnaire: questionnaire, lier: lier, nbRappels: function () { return lignesAtraiter().length; }, cleRappels:rappelsCoach.CLE, aujourdRappels:rappelsCoach.aujourdhui };
 }());
 
 

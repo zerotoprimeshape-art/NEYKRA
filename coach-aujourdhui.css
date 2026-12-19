@@ -65,3 +65,28 @@ body.nk-coach-v2 #vue:has(.cl-dossier-grille){max-width:1260px}
 .cl-dossier-grille #cl-tuiles>details{margin:0}
 .cl-dossier-grille #cl-tuiles>details[open]{grid-column:1/-1}
 @media(max-width:720px){.cl-dossier-grille,.cl-dossier-grille #cl-tuiles{grid-template-columns:minmax(0,1fr)}}
+body.nk-coach-v2 #vue:has(.nk-rappels){max-width:1260px}
+.nk-rappels{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-block:8px}
+.nk-rappels > .nk-rappels-barre,.nk-rappels > [data-rappels-etat]{grid-column:1/-1}
+.nk-rappels-barre,.nk-rappel-ligne,.nk-rappel-actions,.nk-rappel-creer{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.nk-rappels .card{padding:9px 10px;margin:0}
+.nk-rappels h2{margin-block:0 6px}
+.nk-rappel-ligne{justify-content:space-between;border-top:1px solid var(--line);padding-block:4px;overflow-wrap:anywhere}
+.nk-rappel-ligne > div:first-child{min-width:0}
+.nk-rappels .s,.nk-rappels a{min-height:30px;font-size:12px;padding:4px 8px}
+.nk-rappels a{display:inline-flex;align-items:center}
+.nk-rappels input:not([type=hidden]),.nk-rappels select{padding:4px 7px;min-height:30px;color:var(--txt);font-size:13px}
+.nk-rappels .nk-rappel-pill{display:inline-block;background:var(--card2);border:1px solid var(--line);border-radius:999px;color:var(--acc2);font-size:11px;padding:1px 6px;margin-inline:4px}
+.nk-rappels .nk-rappel-pill[data-etat="Fait"],.nk-rappels .nk-rappel-pill[data-etat="Envoyé"],.nk-rappels .nk-rappel-pill[data-etat="Acheté"]{color:#8ce5b5}
+.nk-rappels [data-report]{flex-basis:100%}
+.nk-rappels form[data-g-form="questionnaire"]{flex-basis:100%;margin:4px 0 0}
+.nk-rappels [data-g-message]:empty,.nk-rappels [data-rappels-etat]:empty{display:none}
+.nk-rappels [data-g-message] textarea{width:100%;margin-block:4px}
+@media(max-width:850px){.nk-rappels{grid-template-columns:minmax(0,1fr)}}
+
+.nk-rappels [hidden]{display:none!important}
+.nk-file-actions{display:flex;flex-wrap:wrap;gap:6px}
+.nk-file-actions .s{min-height:32px;font-size:13px;padding:4px 8px}
+
+.nk-rappels form[data-g-form="questionnaire"]:has([data-g-message]:empty),.nk-rappels [data-rappel-statut]:empty{display:none}
+.nk-rappels [data-rappel-statut]{flex-basis:100%}

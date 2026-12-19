@@ -18,7 +18,18 @@ if(location.search.includes('lot=15')&&role!=='coach'){
 }
 
 function qaP11(k){return lot11&&/^(nk_courses_v2:|nk_plan:)/.test(k)&&/^.*:TESTCLIENT[AB]+0+$/.test(k);}
-const mem={getItem:k=>storage.has(k)?storage.get(k):qaP11(k)?soutienStockage?.getItem('nk_qa_lot11:'+k)||null:null,setItem:(k,v)=>{storage.set(String(k),String(v));if(qaP11(k))try{soutienStockage?.setItem('nk_qa_lot11:'+k,String(v));}catch(_){}},removeItem:k=>{storage.delete(k);if(qaP11(k))try{soutienStockage?.removeItem('nk_qa_lot11:'+k);}catch(_){}},clear:()=>storage.clear(),key:i=>Array.from(storage.keys())[i]??null,get length(){return storage.size}};
+const lotCoach04=role==='coach' && /(?:^|[?&])lot=coach04(?:&|$)/.test(location.search);
+function clePersistante(k){
+ if(qaP11(k))return 'nk_qa_lot11:'+k;
+ if(lotCoach04&&k==='nk_coach_rappels_v1')return 'nk_qa_coach04:'+k;
+ return null;
+}
+const mem={
+ getItem:k=>storage.has(k)?storage.get(k):clePersistante(k)?soutienStockage?.getItem(clePersistante(k))||null:null,
+ setItem:(k,v)=>{storage.set(String(k),String(v));const cle=clePersistante(k);if(cle)soutienStockage?.setItem(cle,String(v));},
+ removeItem:k=>{storage.delete(k);const cle=clePersistante(k);if(cle)soutienStockage?.removeItem(cle);},
+ clear:()=>storage.clear(),key:i=>Array.from(storage.keys())[i]??null,get length(){return storage.size}
+};
 Object.defineProperty(window,'localStorage',{value:mem,configurable:true});
 Object.defineProperty(window,'sessionStorage',{value:mem,configurable:true});
 try{Object.defineProperty(window,'caches',{value:undefined});}catch(_){}
@@ -105,7 +116,7 @@ if(parcoursFini){const d=accounts[tokenA];d.training.semaine=d.training.donnees[
 const clients=[{ref:'fake-alpha',nom:'Alpha Test'},{ref:'fake-bravo',nom:'Bravo Test'}];
 const coachBilans={ 'fake-alpha':[{semaine:8,statut:'a-faire',note:'',version:1,revision:1}], 'fake-bravo':[{semaine:8,statut:'en-cours',note:'',version:1,revision:1}]};
 const paramsCoach = role==='coach' ? new URLSearchParams(location.search) : null;
-const coach03 = paramsCoach?.get('lot')==='coach03';
+const coach03 = lotCoach04 || paramsCoach?.get('lot')==='coach03';
 const coach02 = coach03 || paramsCoach?.get('lot')==='coach02';
 const coach01 = coach02 || paramsCoach?.get('lot')==='coach01';
 const coach01Mode = coach01 ? paramsCoach.get('etat') : null;
@@ -138,6 +149,11 @@ if(coach02) {
 }
 let suiviCoachQA={dossiers:coach01&&!coach01Vide?coach01Dossiers:[],liens:coach02?{trois:'https://example.invalid/formulaire',fin:'https://example.invalid/formulaire'}:{},envois:{}};
 let revisionCoachQA=1;
+const cleGestionQA='nk_qa_coach04:gestion';
+if(lotCoach04){
+ const sauve=JSON.parse(soutienStockage?.getItem(cleGestionQA)||'null');
+ if(sauve){suiviCoachQA=sauve.etat;revisionCoachQA=sauve.revision;}
+}
 const classeursCoach03={'fake-alpha':'1_ALPHA_FICTIF_NEYKRA_030000000','fake-bravo':'1_BRAVO_FICTIF_NEYKRA_030000000'};
 const accesCoach03={'fake-alpha':'gere','fake-bravo':'historique'};
 if(coach03) {
@@ -255,7 +271,7 @@ function handle(q){
  case 'coach_liste':out={videos:coach01&&!coach01Vide?(coach02?[...coach01Videos,coach01Videos[0]]:coach01Videos):[]};break;
  case 'coach_clients':out={clients,aujourdhui:[],semaine:[]};break;
  case 'coach_gestion_lire':out={revision:revisionCoachQA,etat:suiviCoachQA};break;
- case 'coach_gestion_ecrire':if(!coach02||q.revision!==revisionCoachQA)return {ok:false,err:'CONFLIT'};suiviCoachQA=structuredClone(q.etat);out={revision:++revisionCoachQA};break;
+ case 'coach_gestion_ecrire':if(!coach02||q.revision!==revisionCoachQA)return {ok:false,err:'CONFLIT'};suiviCoachQA=structuredClone(q.etat);out={revision:++revisionCoachQA};if(lotCoach04)soutienStockage?.setItem(cleGestionQA,JSON.stringify({etat:suiviCoachQA,revision:revisionCoachQA}));break;
  case 'coach_formulaires':out={formulaires:{}};break;
  case 'coach_bilans':if((panneCoach02||(!coach02&&coach01Mode==='partiel'))&&q.ref==='fake-bravo')return {ok:false,err:'INDISPONIBLE'};if(coach01Vide&&coachBilans[q.ref]){out={bilans:[]};break;}if(!coachBilans[q.ref])return {ok:false,err:'ACCES'};if(q.op==='enregistrer'){let b=coachBilans[q.ref].find(x=>x.semaine===(q.semaine??8));if(!b||q.revision!==b.revision||conflitCoach02)return {ok:false,err:'CONFLIT'};b.statut=q.statut;b.note=q.note;b.revision++;out={bilan:b}}else out={bilans:coachBilans[q.ref]};break;
  case 'coach_profil':out={champs:[],maj:'',jour:''};break;

@@ -553,13 +553,13 @@
     var cl=(T.cl||contacts.length)?{...T.cl,clients:contacts}:null;
     return window.NK_COACH_AUJOURDHUI.donnees({...T,cl},gestion.resume());
   }
-  function confirmerActionFile(source,id) {
+  function confirmerActionFile(source,id,message) {
     var lien = T.lienFile;
     if (!lien || lien.cle !== window.NK_COACH_AUJOURDHUI.cle(source,id)) return;
     parcoursFile.delete(history.state?.etape);
     var restantes = new Set(modeleFile().lignes.map(l=>l.cle));
     T.selection = lien.suivantes.find(cle=>restantes.has(cle));
-    T.messageFile = T.selection ? 'Action traitée. Action suivante sélectionnée.' : 'Action traitée.';
+    T.messageFile = (message || 'Action traitée.') + (T.selection?' Action suivante sélectionnée.':'');
     T.lienFile = null;
     history.back();
   }
@@ -567,12 +567,13 @@
     var lien = T.lienFile;
     if (!lien || T.cibleFile === lien) return;
     var cible;
-    if (lien.type === 'messages') cible = [...vue.querySelectorAll('form[data-cle]')].find(f=>f.dataset.cle===lien.id);
+    if (lien.type === 'messages') cible = [...vue.querySelectorAll('[data-rappel-id]')].find(f=>f.dataset.rappelId===lien.id && f.dataset.sourceRappel===lien.source);
     if (lien.type === 'paiements') cible = [...vue.querySelectorAll('form[data-date]')].find(f=>f.dataset.id===lien.dossier && f.dataset.date===lien.echeance);
     if (lien.type === 'alertes') cible = [...vue.querySelectorAll('[data-alerte-file]')].find(f=>f.dataset.alerteFile===lien.cle);
     if (!cible) return;
     T.cibleFile = lien;
     if (cible.matches('details')) cible.open = true;
+    var groupeRappel=cible.closest('details[data-rappels-groupe]'); if (groupeRappel) groupeRappel.open=true;
     var parent = cible.closest('details.card');
     if (parent) parent.open = true;
     requestAnimationFrame(function () { if (cible.isConnected) cible.scrollIntoView({block:'nearest'}); });
@@ -927,7 +928,7 @@
       '<label>Rechercher un client <input type="search" placeholder="Nom du client"></label></header>'+
       '<div data-clients hidden></div><div class="nk-jour-tuiles" data-tuiles aria-label="Filtrer les actions"></div>'+
       '<div class="nk-jour-contenu"><section class="nk-jour-file" aria-label="Actions à traiter">'+
-      '<header class="nk-jour-file-entete"><h2>À traiter <span data-total></span></h2><button class="s" type="button" data-tout>Tout afficher</button></header>'+
+      '<header class="nk-jour-file-entete"><h2>À traiter <span data-total></span></h2><div class="nk-file-actions"><button class="s" type="button" data-rappels-file>Tâches et formulaires</button><button class="s" type="button" data-tout>Tout afficher</button></div></header>'+
       '<div class="nk-jour-table"><table><thead><tr><th scope="col">Client</th><th scope="col">Action</th><th scope="col">Priorité</th><th scope="col">Statut</th></tr></thead><tbody></tbody></table></div></section>'+
       '<aside data-action-detail aria-label="Détail de l’action" aria-live="polite"></aside></div>'+
       '<div class="nk-sources"><p class="lib" data-etat-jour role="status"></p><details data-etat-sources><summary>État des sources</summary><ul data-sources></ul></details>'+
@@ -1046,6 +1047,7 @@
     if (boutonActif) vue.querySelector('[data-coach-route="'+boutonActif+'"]')?.focus({preventScroll:true});
     if (vueFile()) {
       lierTableau();
+      vue.querySelector('[data-rappels-file]').onclick=function () { naviguerCoach('messages',{origine:T.onglet}); };
       vue.querySelector('[data-etat-sources]').open = !!T.sourcesOuvertes;
       var table = vue.querySelector('.nk-jour-table');
       table.scrollTop = T.positionFile || 0;
@@ -1590,6 +1592,16 @@
     } finally { T.occupe[src] = false; T.pct[src] = null; dessiner(); }
   }
 
+  var jourAffiche=window.neykraGestionCoach.aujourdRappels();
+  setInterval(function () {
+    var jour=window.neykraGestionCoach.aujourdRappels();
+    if (jour===jourAffiche) return;
+    jourAffiche=jour;
+    if (accesVerifie&&(vueFile()||T.onglet==='messages')) dessiner();
+  },30000);
+  window.addEventListener('storage',function (e) {
+    if (e.key===window.neykraGestionCoach.cleRappels&&accesVerifie&&(vueFile()||T.onglet==='messages')) dessiner();
+  });
   if (TOKEN) charger(); else acces();
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {});
 })();
