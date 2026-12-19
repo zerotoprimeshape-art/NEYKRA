@@ -1,5 +1,5 @@
 // Cache de l'enveloppe de l'application (jamais des données client).
-var V = 'neykra-lot28a';
+var V = 'neykra-lot28-pin1';
 var PORTEE = new URL(self.registration.scope).pathname;
 var FICHIERS = ['./', 'index.html', 'style.css?v=lot28a', 'organisation.js?v=organisation-feu1', 'communaute.js?v=profil2', 'succes.js?v=lot27a', 'reprise.js?v=lot21a', 'autonomie.js?v=lot27a', 'aujourdhui.js?v=lot27a', 'bilan-story.js?v=ux-ne4', 'confort.js?v=4', 'training-progression.js?v=lot7a', 'reglages.js?v=lot4a', 'accomplissements.js?v=lot7a', 'bilan-evenements.js?v=lot19a', 'synchronisation.js?v=lot25a', 'brouillons.js?v=lot26a', 'app.js?v=lot28a', 'intro.js?v=lot27a', 'sons.js?v=lot8a','animations-seance.js?v=lot9a','selecteur.js?v=seances1', 'compact.js?v=lot4a', 'guides.js?v=aventure1', 'evolution.js?v=coherence1', 'photos.js?v=lot26a', 'recap.js?v=lot9a', 'tutoriel-bilan.js?v=ux-mobile3', 'messagerie.js?v=lot23a', 'connaissances.json?v=k2', 'nutrition.js?v=nutrition7', 'plan.js?v=lot24a', 'courses.js?v=lot11a', 'equiv.js?v=lot11a', 'portions.js?v=lot16a', 'aliments.js?v=lot26a', 'vendor/lecture-code-barres.js?v=1', 'repas-securite.js?v=lot16a', 'repas.js?v=lot28a', 'recettes-partage.js?v=1', 'recette-import.js?v=lot12a', 'recette-images.js?v=lot13a', 'cuisine.js?v=lot14a', 'recettes.js?v=lot27a', 'maladie.js?v=lot20a', 'tracking.js?v=lot26a', 'physio.js?v=hygiene1', 'parcours-story.js?v=lot86b', 'regularite.js?v=lot28a', 'mensuel.js?v=lot23a', 'roadmap.js?v=lot28a', 'echauffement.js?v=ech1', 'envoi.js?v=son14', 'sous-titres.js?v=fr4', 'media.js?v=lot28a', 'config.js?v=cfg2', 'manifest.webmanifest', 'icon.svg', 'images/logo-neykra.png', 'startup/1125x2436.png?v=2', 'startup/1170x2532.png?v=2', 'startup/1179x2556.png?v=2', 'startup/1206x2622.png?v=2', 'startup/1242x2208.png?v=2', 'startup/1242x2688.png?v=2', 'startup/1284x2778.png?v=2', 'startup/1290x2796.png?v=2', 'startup/1320x2868.png?v=2', 'startup/640x1136.png?v=2', 'startup/750x1334.png?v=2', 'startup/828x1792.png?v=2'];
 self.addEventListener('install', function (e) { e.waitUntil(caches.open(V).then(function (c) { return c.addAll(FICHIERS.map(function (f) { return new Request(f, { cache: 'reload' }); })); })); self.skipWaiting(); });
@@ -7,6 +7,8 @@ self.addEventListener('activate', function (e) { e.waitUntil(caches.keys().then(
 self.addEventListener('fetch', function (e) {
   var u = new URL(e.request.url);
   if (e.request.method !== 'GET' || u.origin !== location.origin || !u.pathname.startsWith(PORTEE)) return;
+  // Le portail coach et ses scripts de sécurité ne doivent jamais reprendre une version obsolète du cache.
+  if (/\/(coach\.html|coach\.js|coach-pin-[^/]+\.js|video-coach\.js|gestion-coach\.js|securite-coach\.js|coach-rappels\.js)$/.test(u.pathname)) { e.respondWith(fetch(e.request,{cache:'no-store'})); return; }
   // Lecture en streaming : ne jamais mettre en cache une réponse partielle (Range/206)
   // ni télécharger les médias lors de l'installation de la PWA.
   if (e.request.destination === 'video' || e.request.headers.has('range') || /\/videos\//.test(u.pathname)) return;

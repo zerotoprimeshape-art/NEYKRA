@@ -1,6 +1,7 @@
 (function () {
   'use strict';
   var CLE = 'nk_coach_gestion_v1';
+  var coachLocal=window.NK_COACH_VAULT?.local||localStorage;
   var offres = {
     ligne: { nom: 'Accompagnement en ligne', mode: 'mensuel', duree: 6 },
     p1: { nom: 'Présentiel · séance à l’unité', mode: 'unique', duree: 1, seances: 1, prix: 70 },
@@ -19,7 +20,7 @@
 
   function lire() {
     try {
-      return JSON.parse(localStorage.getItem(CLE) || 'null') || { dossiers: [], liens: {}, envois: {} };
+      return JSON.parse(coachLocal.getItem(CLE) || 'null') || { dossiers: [], liens: {}, envois: {} };
     } catch (e) {
       erreur = 'Les données locales sont illisibles ou le stockage est indisponible.';
       return { dossiers: [], liens: {}, envois: {} };
@@ -34,6 +35,7 @@
     apiServeur = api;
     if (lectureServeur || enCours || (charge && !reessayer)) return;
     const importerLocal = revision === undefined;
+    if(importerLocal)etat=lire();
     charge = true; lectureServeur = true;
     Promise.all([
       api({ a: 'coach_gestion_lire' }),
@@ -71,7 +73,7 @@
     var r = await apiServeur({ a: 'coach_gestion_ecrire', revision: revision, etat: suivant, ...(motif?{motifFinance:motif}:{}) });
     revision = r.revision;
     etat = suivant;
-    try { localStorage.removeItem(CLE); } catch (e) {}
+    try { await coachLocal.removeItem(CLE); } catch (e) {}
   }
 
   async function enregistrer(changer,motif) {
@@ -158,7 +160,7 @@
   let historiqueOuvert = false;
   let avenirOuvert = false;
   function magasin() {
-    return magasinRappels || (magasinRappels=rappelsCoach.ouvrir(window.localStorage,navigator.locks));
+    return magasinRappels || (magasinRappels=rappelsCoach.ouvrir(coachLocal,navigator.locks));
   }
   function rappelSeance(s) {
     return {id:'seance:'+s.id,source:'presentiel',seance:s.id,ref:s.ref,
@@ -711,6 +713,7 @@
     return {paiements:actions.length,rappels:rappelsActions.length,paiementsActions:actions,rappelsActions,rappelsLocauxOK:!erreurRappels};
   }, presentiel:presentielV2, clientsPresentiel:clientsPresentiel, conseils, modifierConseils, tarifPresentiel, tarifPonctuel, erreurSuivi:function(){return erreur;}, erreurConnexion:function(){return erreurConnexion;}, modifierPresentiel:modifierPresentiel, encaisseHistorique:encaisseHistorique, connecter: connecter, entrainement: entrainement, paiements: paiements, messages: messages, questionnaire: questionnaire, lier: lier, ouvrirEcriture, nbRappels: function () { return lignesAtraiter().length; }, cleRappels:rappelsCoach.CLE, aujourdRappels:rappelsCoach.aujourdhui };
 }());
+
 
 
 

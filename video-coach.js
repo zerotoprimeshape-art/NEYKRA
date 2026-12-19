@@ -29,65 +29,57 @@
     });
   }
   function bornes(id) { return IDBKeyRange.bound([id, 0], [id, Number.MAX_SAFE_INTEGER]); }
+  const vault=()=>window.NK_COACH_VAULT;
+  const context=(store,key)=>'idb:'+store+':'+JSON.stringify(key);
+  function guard(){if(vault()?.required()&&!vault().ready())throw Error('Coffre verrouillé');}
+  async function pack(store,key,value){guard();return vault()?.required()?vault().seal(value,context(store,key)):value;}
+  async function unpack(store,key,value){guard();return vault()?.encrypted(value)?vault().unseal(value,context(store,key)):value;}
+  async function put(store,key,value){const data=await pack(store,key,value);guard();return transaction([store],'readwrite',t=>t.objectStore(store).put(data,key));}
+  async function get(store,key){guard();const r=await transaction([store],'readonly',t=>t.objectStore(store).get(key));return unpack(store,key,r);}
+  async function migrerChiffrement(){
+    guard();if(!vault()?.required())return;
+    for(const store of ['prises','morceaux','saisies','fichiers']){
+      const keys=await transaction([store],'readonly',t=>t.objectStore(store).getAllKeys());
+      for(const k of keys){
+        const value=await transaction([store],'readonly',t=>t.objectStore(store).get(k));
+        if(value===undefined||vault().encrypted(value))continue;
+        const sealed=await pack(store,k,value);
+        await vault().unseal(sealed,context(store,k)); // verify AEAD before replacing original
+        await transaction([store],'readwrite',t=>t.objectStore(store).put(sealed,k));
+      }
+    }
+  }
   function supprimer(id) {
-    return transaction(['prises', 'morceaux'], 'readwrite', function (t) {
-      t.objectStore('prises').delete(id);
-      t.objectStore('morceaux').delete(bornes(id));
+    guard();return transaction(['prises', 'morceaux'], 'readwrite', function (t) {
+      t.objectStore('prises').delete(id);t.objectStore('morceaux').delete(bornes(id));
     });
   }
-  function debut(id, type) {
-    return transaction(['prises', 'morceaux'], 'readwrite', function (t) {
-      t.objectStore('morceaux').delete(bornes(id));
-      t.objectStore('prises').put({ type: type, fini: false }, id);
-    });
+  async function debut(id,type){
+    const data=await pack('prises',id,{type,fini:false});guard();
+    return transaction(['prises','morceaux'],'readwrite',t=>{t.objectStore('morceaux').delete(bornes(id));t.objectStore('prises').put(data,id);});
   }
-  function morceau(id, n, blob) {
-    return transaction(['morceaux'], 'readwrite', function (t) {
-      return t.objectStore('morceaux').put(blob, [id, n]);
-    });
+  function morceau(id,n,blob){return put('morceaux',[id,n],blob);}
+  function fin(id,type,fini,secondes){return put('prises',id,{type,fini,secondes});}
+  async function lire(id){
+    const m=await get('prises',id);if(!m)return null;
+    const keys=await transaction(['morceaux'],'readonly',t=>t.objectStore('morceaux').getAllKeys(bornes(id)));
+    const parts=await Promise.all(keys.map(k=>get('morceaux',k)));
+    if(!parts.length)return null;return {blob:new Blob(parts,{type:m.type}),fini:m.fini,secondes:m.secondes||0};
   }
-  function fin(id, type, fini, secondes) {
-    return transaction(['prises'], 'readwrite', function (t) {
-      return t.objectStore('prises').put({ type: type, fini: fini, secondes: secondes }, id);
-    });
+  function sauvegarderSaisie(id,points){
+    guard();const vide=!points?.p?.some(x=>x.trim())&&!points?.r?.trim();
+    return vide?transaction(['saisies'],'readwrite',t=>t.objectStore('saisies').delete(id)):put('saisies',id,points);
   }
-  async function lire(id) {
-    var m = await transaction(['prises'], 'readonly', function (t) { return t.objectStore('prises').get(id); });
-    if (!m) return null;
-    var parts = await transaction(['morceaux'], 'readonly', function (t) { return t.objectStore('morceaux').getAll(bornes(id)); });
-    if (!parts.length) return null;
-    return { blob: new Blob(parts, { type: m.type }), fini: m.fini, secondes: m.secondes || 0 };
-  }
-
-  function sauvegarderSaisie(id, points) {
-    return transaction(['saisies'], 'readwrite', t => {
-      const store=t.objectStore('saisies'), vide=!points?.p?.some(x=>x.trim()) && !points?.r?.trim();
-      return vide ? store.delete(id) : store.put(points,id);
-    });
-  }
-  function sauvegarderFichier(id, fichier) {
-    return transaction(['fichiers'], 'readwrite', t => t.objectStore('fichiers').put(fichier,id));
-  }
-  function effacerSaisie(id) {
-    return transaction(['saisies','fichiers'], 'readwrite', t => {
-      t.objectStore('saisies').delete(id);
-      t.objectStore('fichiers').delete(id);
-    });
-  }
-  async function lireSaisie(id) {
-    const [points,fichier] = await Promise.all([
-      transaction(['saisies'],'readonly',t=>t.objectStore('saisies').get(id)),
-      transaction(['fichiers'],'readonly',t=>t.objectStore('fichiers').get(id))
-    ]);
-    return points || fichier ? {points,fichier} : undefined;
-  }
-  async function brouillons() {
-    const [prises,saisies,fichiers] = await Promise.all([
+  function sauvegarderFichier(id,fichier){return put('fichiers',id,fichier);}
+  function effacerSaisie(id){guard();return transaction(['saisies','fichiers'],'readwrite',t=>{t.objectStore('saisies').delete(id);t.objectStore('fichiers').delete(id);});}
+  async function lireSaisie(id){const [points,fichier]=await Promise.all([get('saisies',id),get('fichiers',id)]);return points||fichier?{points,fichier}:undefined;}
+  async function brouillons(){
+    guard();
+    const [prises,saisies,fichiers]=await Promise.all([
       transaction(['morceaux'],'readonly',t=>t.objectStore('morceaux').getAllKeys()),
       transaction(['saisies'],'readonly',t=>t.objectStore('saisies').getAllKeys()),
       transaction(['fichiers'],'readonly',t=>t.objectStore('fichiers').getAllKeys())
-    ]);
-    return new Set([...prises.map(k=>k[0]),...saisies,...fichiers]);
+    ]);return new Set([...prises.map(k=>k[0]),...saisies,...fichiers]);
   }
 
   function requete(url, type, plage, blob, progress) {
@@ -148,5 +140,5 @@
     return r.id;
   }
 
-  window.neykraVideoCoach = { sauvegarderSaisie, sauvegarderFichier, effacerSaisie, lireSaisie, brouillons, transfererSimple: transfererSimple, debut: debut, morceau: morceau, fin: fin, lire: lire, supprimer: supprimer, transferer: transferer };
+  window.neykraVideoCoach = { migrerChiffrement, sauvegarderSaisie, sauvegarderFichier, effacerSaisie, lireSaisie, brouillons, transfererSimple: transfererSimple, debut: debut, morceau: morceau, fin: fin, lire: lire, supprimer: supprimer, transferer: transferer };
 }());

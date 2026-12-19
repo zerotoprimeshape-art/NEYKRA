@@ -8,10 +8,54 @@
   var T = { liste: null, charge: false, ouvert: null, lecture: {}, msg: {}, pct: {}, occupe: {}, pts: {}, joints: {}, envoyes: {} };
   var TOKEN = '', accesVerifie = false, verificationCoachAffichee = false;
   var CLE_SESSION_COACH = 'nk_coach_mfa_session', sessionCoach = '';
+  var pinMode=false, pinFull=false, pinLast=0, pinLocking=false;
+  var coachLocal=window.NK_COACH_VAULT?.local||localStorage;
+  var pinVaultReady=false;
+  function protectedDevice(){return !!window.NK_COACH_VAULT?.required();}
+  async function activateVault(key){
+    if(!key)throw Error('Clé du coffre absente');
+    await window.NK_COACH_VAULT.unlock(key);
+    await window.neykraVideoCoach.migrerChiffrement();
+    if(window.caches)await caches.delete(CACHE);
+    pinVaultReady=true;pinLast=Date.now();
+    sessionStorage.removeItem(CLE_SESSION_COACH);sessionStorage.removeItem(CLE_JETON_SESSION_COACH);
+    localStorage.removeItem(CLE);
+  }
+  function pinEnabled(){return window.NK_COACH_PIN_ENABLED===true && !!window.NK_COACH_PIN;}
+  function pinComplete(){
+    if(accesVerifie||pinMode||pinVaultReady){
+      sessionStorage.setItem('nk_pin_full_next','1');pinLock(false);return;
+    }
+    pinFull=true; pinMode=false; TOKEN=''; oublierJetonCoach(); memoriserSessionCoach('');
+    acces();
+  }
+  function pinLogin(){
+    window.NK_COACH_PIN.unlock(vue,{send:requeteCoach,full:pinComplete,open:async function(device,session,key){
+      await activateVault(key);oublierJetonCoach();pinMode=true;pinFull=false;TOKEN=device;memoriserSessionCoach(session);pinLast=Date.now();charger();
+    }});
+  }
+  function pinLock(revoke){
+    if(!(pinEnabled()||protectedDevice())||pinLocking||!TOKEN)return;
+    pinLocking=true;
+    var k=TOKEN, ss=sessionCoach, isPin=pinMode;
+    TOKEN='';sessionCoach='';accesVerifie=false;viderPhotosSession();
+    vue.replaceChildren();$('#tabs').replaceChildren();$('#nk-coach-compte').hidden=true;
+    try{if(revoke)window.NK_COACH_PIN.forget();oublierJetonCoach();sessionStorage.removeItem(CLE_SESSION_COACH);}catch(e){}
+    // Immediate local lock, best-effort remote revocation; server expiry remains enforced.
+    requeteCoach({a:isPin?'coach_pin_lock':'coach_mfa_sortir',k,sessionCoach:ss},true).catch(()=>{});
+    window.NK_COACH_VAULT.flush().catch(()=>{}).finally(()=>{
+      window.NK_COACH_VAULT.lock();location.reload();
+    });
+  }
+  ['pointerdown','keydown','touchstart'].forEach(e=>document.addEventListener(e,()=>{if(protectedDevice()&&accesVerifie)pinLast=Date.now()},{passive:true}));
+  setInterval(()=>{if(protectedDevice()&&accesVerifie&&Date.now()-pinLast>=600000)pinLock(false)},1000);
+  document.addEventListener('visibilitychange',()=>{if(protectedDevice()&&accesVerifie&&!document.hidden&&Date.now()-pinLast>=600000)pinLock(false)});
+  window.addEventListener('pageshow',e=>{if(e.persisted&&protectedDevice()&&accesVerifie)pinLock(false);});
   var CLE_JETON_SESSION_COACH = 'nk_coach_mfa_token';
   try { sessionCoach = sessionStorage.getItem(CLE_SESSION_COACH) || ''; } catch (e) {}
   function memoriserSessionCoach(session) {
     sessionCoach = session || '';
+    if(pinMode||protectedDevice()) return;
     try {
       if (sessionCoach) sessionStorage.setItem(CLE_SESSION_COACH, sessionCoach);
       else sessionStorage.removeItem(CLE_SESSION_COACH);
@@ -26,6 +70,7 @@
   }
 
   function enregistrerJetonCoach(code) {
+    if(pinMode||protectedDevice()) return;
     try {
       if (sessionCoach || sessionStorage.getItem(CLE_JETON_SESSION_COACH) === code) {
         sessionStorage.setItem(CLE_JETON_SESSION_COACH, code);
@@ -56,8 +101,8 @@
   codeDuLien = '';
 
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
-  function requeteCoach(body) {
-    return fetch(window.NEKRA_API, { method: 'POST', cache: 'no-store', credentials: 'omit', body: JSON.stringify(body), headers: { 'Content-Type': 'text/plain;charset=utf-8' }, redirect: 'follow' })
+  function requeteCoach(body,keepalive) {
+    return fetch(window.NEKRA_API, { method: 'POST', cache: 'no-store', credentials: 'omit', keepalive:!!keepalive, body: JSON.stringify(body), headers: { 'Content-Type': 'text/plain;charset=utf-8' }, redirect: 'follow' })
       .then(function (r) { return r.json(); });
   }
   var verificationSessionCoach;
@@ -82,6 +127,11 @@
     body.k=compte;
     if (session) body.sessionCoach=session;
     return requeteCoach(body).then(function (j) {
+      if(pinMode&&compte===TOKEN&&session===sessionCoach){
+        if(j.err==='COACH_PIN_REQUISE'||j.err==='COACH_PIN_APPAREIL'||j.err==='ACCES')pinLock(j.err==='COACH_PIN_APPAREIL');
+        if(j.err==='COACH_PIN_AUTH_FORTE')toast('Cette action demande une connexion complète.');
+      }
+      if(protectedDevice()&&pinVaultReady&&!pinMode&&compte===TOKEN&&session===sessionCoach&&['COACH_MFA_REQUISE','ACCES'].includes(j.err))pinLock(false);
       if (j.err==='COACH_MFA_REQUISE' && compte===TOKEN && session===sessionCoach) {
         if (body.a==='coach_liste') demanderSecondFacteur();
         else verifierSessionCoach(compte,session);
@@ -99,6 +149,7 @@
   var transfertsSources = new Map(), preparees = new Set();
   function cleC(id, n) { return '/nk-video/' + encodeURIComponent(id) + '-' + (Number(n) || 0); }
   function lireCache(id, n) {
+    if(pinEnabled()||protectedDevice())return Promise.resolve(null);
     if (!window.caches) return Promise.resolve(null);
     return caches.open(CACHE).then(function (c) {
       return c.match(cleC(id, n)).then(function (r) {
@@ -125,13 +176,14 @@
     });
   }
   function ecrireCache(id, n, blob, compte) {
+    if(pinEnabled())return Promise.resolve(false);
     if (!compte || compte !== TOKEN || !window.caches) return Promise.resolve(false);
     return caches.open(CACHE).then(function (c) {
       if (TOKEN !== compte || !(T.liste || []).some(function (x) { return x.id === id; })) return false;
       return c.put(cleC(id, n), new Response(blob, { headers: { 'Content-Type': blob.type || 'video/mp4', 'X-NK-Date': String(Date.now()) } })).then(function () { return menage(c); }).then(function () { return true; });
     }).catch(function () { return false; });
   }
-  try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); if (window.caches) caches.open(CACHE).then(menage).catch(function () {}); } catch (e) {}
+  try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); if (window.caches) (pinEnabled()?caches.delete(CACHE):caches.open(CACHE).then(menage)).catch(function () {}); } catch (e) {}
 
   var st = document.createElement('style');
   st.textContent =
@@ -170,6 +222,7 @@
     memoriserSessionCoach('');
     $('#tabs').replaceChildren();
     $('#nk-coach-compte').hidden = true;
+    if(pinEnabled()&&!pinFull&&window.NK_COACH_PIN.read()){pinLogin();return;}
     vue.innerHTML = '<h1>Espace coach</h1><div class="card"><div class="lib" style="margin-bottom:10px">Colle ton code coach pour te connecter.</div>' +
       '<input id="cd" type="password" autocomplete="off" style="padding:12px" placeholder="Code coach"><button class="p" id="cd-ok" style="width:100%;margin-top:10px">Entrer</button></div>';
     $('#cd-ok').onclick = function () {
@@ -231,6 +284,7 @@
   }
 
   async function deconnecter(event) {
+    if(protectedDevice()){pinLock(false);return;}
     viderPhotosSession();
     window.NK_COACH_SEMAINES?.fermer();
     var bouton = event.currentTarget;
@@ -242,7 +296,7 @@
       TOKEN = '';
       if (window.caches) await caches.delete(CACHE);
       oublierJetonCoach();
-      localStorage.removeItem(CLE_DIAGNOSTICS);
+      coachLocal.removeItem(CLE_DIAGNOSTICS);
     } catch (e) {
       TOKEN = code;
       bouton.disabled = false;
@@ -331,18 +385,18 @@
   var CLE_DIAGNOSTICS = 'nk_coach_diagnostics_scribe';
   function diagnosticStocke(id) {
     try {
-      var entree = JSON.parse(localStorage.getItem(CLE_DIAGNOSTICS) || '{}')[id];
+      var entree = JSON.parse(coachLocal.getItem(CLE_DIAGNOSTICS) || '{}')[id];
       return entree?.fin > Date.now() ? window.NK_SCRIBE_PILOTE.erreur({err:entree.code}) : '';
     } catch (e) { return ''; }
   }
   function retenirDiagnostic(id, code) {
     if (!id) return;
     try {
-      var diagnostics = JSON.parse(localStorage.getItem(CLE_DIAGNOSTICS) || '{}'), maintenant = Date.now();
+      var diagnostics = JSON.parse(coachLocal.getItem(CLE_DIAGNOSTICS) || '{}'), maintenant = Date.now();
       Object.keys(diagnostics).forEach(function (cle) { if (diagnostics[cle].fin <= maintenant) delete diagnostics[cle]; });
       if (code) diagnostics[id] = {code:code,fin:maintenant+DUREE};
       else delete diagnostics[id];
-      localStorage.setItem(CLE_DIAGNOSTICS, JSON.stringify(diagnostics));
+      coachLocal.setItem(CLE_DIAGNOSTICS, JSON.stringify(diagnostics));
     } catch (e) {}
   }
 
@@ -400,7 +454,7 @@
     var C = T.cl;
     if (!C || !(C.clients || []).length) return '<div class="lib">Aucun client trouvé.</div>';
     if (!T.sel || !C.clients.some(function (x) { return x.ref === T.sel; })) {
-      var m = ''; try { m = localStorage.getItem('nk_coach_sel') || ''; } catch (e) {}
+      var m = ''; try { m = coachLocal.getItem('nk_coach_sel') || ''; } catch (e) {}
       T.sel = C.clients.some(function (x) { return x.ref === m; }) ? m : C.clients[0].ref;
     }
     return (action ? '<div class="cl-choix"><div class="cl-select-entete"><label for="cl-sel">Client</label>' + action + '</div>' : '<label class="log-choix"><span>Client</span>') + '<select id="cl-sel">' + C.clients.map(function (x) { return '<option value="' + esc(x.ref) + '"' + (x.ref === T.sel ? ' selected' : '') + '>' + esc(x.nom) + '</option>'; }).join('') + '</select>' + (action ? '</div>' : '</label>');
@@ -516,7 +570,7 @@
     if (!C && !contacts.length) return '<h1>👤 Clients</h1><p class="lib">'+(T.clErreur?'Annuaire indisponible.':'Chargement…')+'</p>'+
       (T.clErreur?'<button class="s" type="button" data-reessayer-clients>Réessayer</button>':'');
     if (!contacts.some(c=>c.ref===T.sel)) {
-      var memo=''; try { memo=localStorage.getItem('nk_coach_sel') || ''; } catch (_) {}
+      var memo=''; try { memo=coachLocal.getItem('nk_coach_sel') || ''; } catch (_) {}
       T.sel=contacts.find(c=>c.ref===memo)?.ref || contacts[0]?.ref;
     }
     var h = '<div class="cl-dossier-entete"><h1>👤 Clients</h1><button class="s" type="button" id="cl-nouveau" aria-haspopup="dialog">Créer ou rattacher un suivi client</button></div>';
@@ -680,7 +734,7 @@
       T.sel=option.ref; T.dossierMasque=false;
       var semaine=window.NK_COACH_DOSSIER.semaine(option.semaine);
       if (semaine!=null) periodesDossier.set(option.ref,semaine);
-      try { localStorage.setItem('nk_coach_sel',T.sel); } catch (_) {}
+      try { coachLocal.setItem('nk_coach_sel',T.sel); } catch (_) {}
     }
     if (route==='photos' && T.cl?.clients?.some(c=>c.ref===option?.ref)) T.sel=option.ref;
     if (route==='presentiel' && (option?.dossier||option?.seanceNav)) { T.prSel=option.ref; T.prSeance=option.seance; }
@@ -1275,7 +1329,7 @@
     if (vueFile()) h=blocTableau(o); else if (o === 'photos') h = blocPhotos(); else if (o === 'clients') h = blocClients(); else if (o === 'savoir') h = blocSavoir();
     else if (o === 'recettes') h = '<h1>Recettes de la communauté</h1><div id="nk-rc-coach"></div>';
     else if (o === 'presentiel') h = blocPresentiel();
-    else if (o === 'securite') h = window.NK_SECURITE_COACH.afficher(accesVerifie);
+    else if (o === 'securite') h = (pinEnabled()?'<div id="nk-pin-management"></div>':'')+window.NK_SECURITE_COACH.afficher(accesVerifie);
     else if (o === 'messages') h = window.neykraGestionCoach.messages(esc,dossierRef)+
       (cibleLiaison?.enLigne?window.neykraGestionCoach.questionnaire(cibleLiaison,esc):'');
     else if (o === 'alertes') h = '<h1>Alertes</h1><section id="nk-soutien" class="card"><h2>Signalements privés</h2><p class="lib" role="status">Chargement…</p><div data-alertes></div></section>'+
@@ -1344,7 +1398,10 @@
     }
     var ouvrirBilans = $('#cl-ouvrir-bilans');
     if (ouvrirBilans) ouvrirBilans.onclick = function () { naviguerCoach('bilans',{dossier:true,ref:T.sel,semaine:periodesDossier.get(T.sel)}); };
-    if (o === 'securite' && accesVerifie) window.NK_SECURITE_COACH.lier(vue, deconnecter);
+    if (o === 'securite' && accesVerifie) {
+      window.NK_SECURITE_COACH.lier(vue, deconnecter);
+      if(pinEnabled())window.NK_COACH_PIN.manage($('#nk-pin-management'),{api,locked:pinMode,activate:activateVault,full:pinComplete});
+    }
     if (o === 'recettes') window.NK_RCP_PARTAGE.moderation($('#nk-rc-coach'),api);
     if (o === 'clients' || o === 'presentiel' || o === 'messages' || o === 'paiements' || o === 'savoir') {
       window.neykraGestionCoach.connecter(api, dessiner);
@@ -1367,7 +1424,7 @@
       });
       if (rechercheDossierActive) vue.querySelector('[data-dossier-recherche]')?.focus({preventScroll:true}); }
     var retryClients=vue.querySelector('[data-reessayer-clients]'); if (retryClients) retryClients.onclick=chargerClients;
-    var cs = $('#cl-sel'); if (cs && o!=='clients') cs.onchange = function () { T.sel = this.value; if (T.lienDossier?.ref!==T.sel) T.lienDossier=null; try { localStorage.setItem('nk_coach_sel', T.sel); } catch (e) {} dessiner(); };
+    var cs = $('#cl-sel'); if (cs && o!=='clients') cs.onchange = function () { T.sel = this.value; if (T.lienDossier?.ref!==T.sel) T.lienDossier=null; try { coachLocal.setItem('nk_coach_sel', T.sel); } catch (e) {} dessiner(); };
     if (o === 'savoir' && $('#kn-f')) $('#kn-f').onchange = function () { T.knf = this.value; dessiner(); }; if (o === 'photos' && T.sel && $('#phc')) window.photosCoach(T.sel, $('#phc'), api, esc,T.lienDossier || T.lienFile);
     var clientsAdmin = contactsCoach();
     var presentielRapide = vue.querySelector('[data-admin-presentiel-rapide]');
@@ -1444,7 +1501,7 @@
       $('#cl-nouveau-fermer').onclick = function () { nouveauAdmin.close(); };
       window.NK_ADMIN_COACH.lierNouveau(nouveauAdmin,api,function(ref){
         nouveauAdmin.close();T.sel=ref;T.dossierMasque=false;fichesAcces.delete(ref);
-        try{localStorage.setItem("nk_coach_sel",ref);}catch(e){}
+        try{coachLocal.setItem("nk_coach_sel",ref);}catch(e){}
         chargerClients();
       });
     }
@@ -1585,8 +1642,15 @@
     if (!accesVerifie) { $('#tabs').replaceChildren(); vue.innerHTML='<h1>Espace coach</h1><p role="status">Vérification de ton accès…</p>'; }
     else if (T.liste == null) dessiner();
     var code = TOKEN;
-    api({ a: 'coach_liste' }).then(function (r) {
+    api({ a: 'coach_liste' }).then(async function (r) {
       if (code !== TOKEN) return;
+      if((pinEnabled()||protectedDevice())&&!pinMode&&!pinVaultReady){
+        const vault=await api({a:'coach_pin_vault'});
+        if(code!==TOKEN)return;
+        if(vault.vaultKey)await activateVault(vault.vaultKey);
+        else if(protectedDevice())throw Error('Coffre indisponible');
+      }
+      if(code!==TOKEN)return;
       if (!accesVerifie) history.replaceState({coachRoute:'tableau'}, '');
       accesVerifie = true;
       if (!Array.isArray(r.videos)) throw Error();
@@ -1614,6 +1678,7 @@
 
   // Les vidéos restent sur l’appareil qui ouvre l’espace coach, sous le plafond du cache existant.
   async function precharger() {
+    if(pinEnabled())return;
     if (T.pre || !accesVerifie || !TOKEN || !window.caches || document.hidden || navigator.onLine === false ||
         navigator.connection?.saveData || document.querySelector('.ed')) return;
     var compte = TOKEN;
@@ -2061,7 +2126,9 @@
   window.addEventListener('storage',function (e) {
     if (e.key===window.neykraGestionCoach.cleRappels&&accesVerifie&&(vueFile()||T.onglet==='messages')) dessiner();
   });
-  if (TOKEN) charger(); else acces();
+  try{pinFull=sessionStorage.getItem('nk_pin_full_next')==='1';sessionStorage.removeItem('nk_pin_full_next');}catch(e){}
+  if(protectedDevice()||(pinEnabled()&&window.NK_COACH_PIN.read())){TOKEN='';oublierJetonCoach();memoriserSessionCoach('');acces();}
+  else if (TOKEN) charger(); else acces();
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {});
 })();
 
@@ -2326,8 +2393,8 @@
       return ok ? ok[0] : null;
     }
     function optsPoseMes() { return communes().map(function (p) { return [p[0], p[1]]; }).concat([['non', 'Aucune (sans page mensurations)']]); }
-    function lirePins(id) { try { return JSON.parse(localStorage.getItem('nk_rep_' + id) || 'null'); } catch (e) { return null; } }
-    function ecrirePins(id, p) { try { if (p) localStorage.setItem('nk_rep_' + id, JSON.stringify(p)); else localStorage.removeItem('nk_rep_' + id); } catch (e) {} }
+    function lirePins(id) { try { return JSON.parse(coachLocal.getItem('nk_rep_' + id) || 'null'); } catch (e) { return null; } }
+    function ecrirePins(id, p) { try { if (p) coachLocal.setItem('nk_rep_' + id, JSON.stringify(p)); else coachLocal.removeItem('nk_rep_' + id); } catch (e) {} }
     function jalonDe(g) { var r = null; Object.keys(g.poses).forEach(function (k) { if (r == null && g.poses[k].jalon != null) r = g.poses[k].jalon; }); return r; }
     function majPoses() {
       var s = box.querySelector('#phc-p'); if (!s) return;
@@ -2479,6 +2546,7 @@
     S.actualiser();
   };
 })();
+
 
 
 
