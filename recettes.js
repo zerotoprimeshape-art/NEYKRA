@@ -102,6 +102,7 @@ function nkBm(on) { return '<svg viewBox="0 0 24 24" width="20" height="20" fill
     h += '<div class="rc-puces">' + [['tous', 'Toutes'], ['pd', 'Petit-déj / collation'], ['dj', 'Déj / dîner'], ['dv', 'Divers'], ['fav', '🔖 Favoris'], ['perso', 'Mes recettes']].map(function (p) { return '<button data-fl="' + p[0] + '" class="' + (S.filtre === p[0] ? 'on' : '') + '">' + p[1] + '</button>'; }).join('') + '</div>';
     h += '<button class="p" id="rc-nouv" style="width:100%"' + (libres ? '' : ' disabled') + '>＋ Ajouter ma recette</button>';
     h += '<button class="s" id="rc-import" style="width:100%;margin-top:8px"'+(libres?'':' disabled')+'>Importer une recette</button>';
+    h += '<button class="s" id="rc-import-images" style="width:100%;margin-top:8px"'+(libres?'':' disabled')+'>Importer depuis des images</button>';
     h += '<div class="lib" style="margin:6px 0 0">' + (max ? (max - libres) + ' / ' + max + ' emplacements utilisés' : '') + '</div>';
     h += '<button class="s nk-rc-vert" id="rc-communaute" style="width:100%;margin-top:10px">Recettes de la communauté</button>';
     var v = visibles();
@@ -123,6 +124,7 @@ function nkBm(on) { return '<svg viewBox="0 0 24 24" width="20" height="20" fill
     });
     e.querySelectorAll('.rc-carte').forEach(function (c) { c.onclick = function () { ouvrirFiche(c.dataset.n); }; });
     e.querySelector('#rc-import').onclick = ouvrirImport;
+    e.querySelector('#rc-import-images').onclick = ouvrirImportImages;
     e.querySelector('#rc-nouv').onclick = function () { ouvrirForm(null); };
   }
 
@@ -261,6 +263,92 @@ function nkBm(on) { return '<svg viewBox="0 0 24 24" width="20" height="20" fill
         var errors={IMPORT_URL:'Lien non pris en charge.',IMPORT_FORMAT:'Aucune recette structurée trouvée. Tu peux la saisir manuellement.',IMPORT_LIMITE:'Recette trop volumineuse. Saisis-la manuellement.',IMPORT_SITE:'Le site ne répond pas ou refuse les imports.',IMPORT_ATTENTE:'Attends une minute avant de réessayer.'};
         status.textContent=errors[err&&err.err]||'Import impossible. Essaie un autre lien ou ajoute ta recette manuellement.';b.disabled=false;
       }
+    };
+  }
+  /* ---------- Import de captures, séparé du lien Internet ---------- */
+  function ouvrirImportImages(){
+    var job={o:S.o,images:[],consent:false,kind:'images'}; S.import=job; dessinerImportImages(job);
+  }
+  function importActif(job){return S.import===job&&S.o===job.o&&(!job.o.actif||job.o.actif());}
+  function dessinerImportImages(job){
+    if(!importActif(job))return;
+    var e=ecran();
+    e.innerHTML='<div class="rc-tete"><h1>Importer des images</h1><button class="s" id="ri-x">Annuler</button></div><p class="lib">Sélectionne 1 à 4 captures de la même recette, dans l’ordre de lecture. Recadre les informations privées avant l’import.</p><label class="rc-champ" for="ri-files">Captures de la recette</label><input id="ri-files" type="file" accept="image/*" multiple>'+job.images.map(function(b,i){return '<div class="rc-ing"><div class="rc-2"><img alt="Capture '+(i+1)+'" style="width:100%;max-height:160px;object-fit:contain" src="data:image/jpeg;base64,'+b+'"><div><p>Capture '+(i+1)+'</p><button class="s" data-ri-up="'+i+'" '+(i===0?'disabled':'')+'>↑</button> <button class="s" data-ri-down="'+i+'" '+(i===job.images.length-1?'disabled':'')+'>↓</button><button class="s" data-ri-remove="'+i+'" style="display:block;margin-top:8px">Retirer</button></div></div></div>';}).join('')+'<label class="rc-ing" style="display:block"><input id="ri-consent" type="checkbox" '+(job.consent?'checked':'')+'> J’accepte que ces captures soient envoyées au service de reconnaissance Anthropic pour cet import (3 analyses par jour maximum).</label><button class="p" id="ri-go" style="width:100%" '+(!job.images.length||!job.consent?'disabled':'')+'>Analyser les captures</button><p class="lib" id="ri-status" role="status">'+esc(job.error||'')+'</p>';
+    var status=e.querySelector('#ri-status'),b=e.querySelector('#ri-go'),file=e.querySelector('#ri-files');
+    e.querySelector('#ri-x').onclick=function(){S.import=null;dessinerListe();};
+    e.querySelector('#ri-consent').onchange=function(){job.consent=this.checked;b.disabled=!job.images.length||!job.consent||!!job.busy;};
+    function reorder(i,j){if(job.busy||j<0||j>=job.images.length)return;var temp=job.images[i];job.images[i]=job.images[j];job.images[j]=temp;dessinerImportImages(job);}
+    e.querySelectorAll('[data-ri-up]').forEach(function(x){x.onclick=function(){var i=+x.dataset.riUp;reorder(i,i-1);};});
+    e.querySelectorAll('[data-ri-down]').forEach(function(x){x.onclick=function(){var i=+x.dataset.riDown;reorder(i,i+1);};});
+    e.querySelectorAll('[data-ri-remove]').forEach(function(x){x.onclick=function(){if(job.busy)return;job.images.splice(+x.dataset.riRemove,1);dessinerImportImages(job);};});
+    file.onchange=async function(){
+      if(job.busy)return;
+      var files=Array.from(file.files||[]);
+      if(!files.length)return;
+      if(job.images.length+files.length>4){status.textContent='Maximum 4 captures. Retire une image avant d’en ajouter.';file.value='';return;}
+      b.disabled=true;file.disabled=true;job.busy=true;status.textContent='Préparation des captures…';
+      try{
+        var all=[];for(var i=0;i<files.length;i++){all.push(await window.NK_RECETTE_IMAGES.compress(files[i]));if(!importActif(job))return;}
+        job.images=job.images.concat(all);job.error='';
+      }catch(_){job.error='Image illisible ou trop volumineuse. Essaie une capture JPEG ou PNG nette.';}
+      finally{job.busy=false;if(importActif(job))dessinerImportImages(job);}
+    };
+    b.onclick=async function(){
+      if(!job.consent||!job.images.length||job.busy)return;
+      job.busy=true;b.disabled=true;file.disabled=true;e.querySelector('#ri-consent').disabled=true;status.textContent='Reconnaissance des captures…';
+      try{
+        var r=await job.o.api({a:'recette_images',images:job.images,consent:true},90000);
+        if(!importActif(job))return;
+        var pages=window.NK_RECETTE_IMAGES.sanitize(r.pages,job.images.length),d=window.NK_RECETTE_IMAGES.merge(pages,window.NK_RECETTE_IMPORT);
+        if(!d.rows.length){throw {err:'IMAGE_VIDE'};}
+        job.data=d;job.rows=d.rows;job.source='Captures importées';
+        status.textContent='Recherche dans le catalogue alimentaire…';
+        // Recherche bornée, indépendante des captures supplémentaires.
+        var cache=new Map(),queries=0;
+        for(var i=0;i<job.rows.length;i++){
+          if(!importActif(job))return;
+          var row=job.rows[i];
+          if(row.nom.length<2)continue;
+          if(cache.has(row.nom)){row.al=cache.get(row.nom);continue;}
+          if(queries>=12)continue;queries++;
+          try{var a=await job.o.api({a:'aliments',q:row.nom});row.al=window.NK_RECETTE_IMPORT.match(row.nom,a.res);cache.set(row.nom,row.al);}catch(_){}
+        }
+        if(importActif(job))aperçuImportImages(job);
+      }catch(err){
+        if(!importActif(job))return;
+        var errors={QUOTA:'Limite d’analyses atteinte aujourd’hui. Essaie demain ou saisis la recette manuellement.',CLE:'Reconnaissance indisponible : configuration IA manquante ou refusée.',IMAGE:'Captures invalides ou trop volumineuses.',IMAGE_VIDE:'Aucun ingrédient lisible. Essaie des captures plus nettes.',IMAGE_LIMITE:'Trop de texte pour une seule analyse. Réduis le nombre de captures.',OCCUPE:'Service occupé. Réessaie plus tard.'};
+        job.error=errors[err&&(err.err||err.message)]||'Reconnaissance indisponible. Réessaie ou saisis la recette manuellement.';
+        job.busy=false;dessinerImportImages(job);
+      }
+    };
+  }
+  function aperçuImportImages(job){
+    var d=job.data,e=ecran();
+    var h='<div class="rc-tete"><h1>Aperçu des captures</h1><button class="s" id="ri-x">Annuler</button></div><p class="lib">'+job.images.length+' capture(s) · '+d.dups+' ingrédient(s) identique(s) détecté(s) · '+d.stepsDups+' étape(s) identique(s) regroupée(s).</p>';
+    if(d.titles.length>1)h+='<div class="rc-ing"><strong>Titres différents détectés</strong><p>'+esc(d.titles.join(' / '))+'</p><label><input id="ri-same" type="checkbox"> Je confirme qu’il s’agit de la même recette.</label></div>';
+    h+='<label class="rc-champ" for="ri-title">Nom de recette</label><input id="ri-title" class="rc-in" value="'+esc(d.titre)+'" maxlength="60"><label class="rc-champ" for="ri-po">Portions des captures</label><input class="rc-in" id="ri-po" type="number" min="1" max="12" step="1" value="'+esc(d.po||'')+'"><p class="lib">'+esc(d.yieldText||'Portions à renseigner')+'</p><h2>Ingrédients</h2><p class="lib">Décoche ou rétablis les doublons. Les quantités contradictoires sont décochées : choisis les lignes correctes. Maximum 9 ingrédients.</p>';
+    h+=job.rows.map(function(r,i){return '<label class="rc-ing" style="display:block"><input type="checkbox" data-ri="'+i+'" '+(r.selected&&job.rows.filter(function(x){return x.selected;}).length<=9?'checked':'')+'> '+esc(r.raw)+'<div class="lib">Capture '+r.page+(r.duplicate?' · Doublon de la capture '+r.duplicateOf:'')+(r.conflict?' · Quantité contradictoire':'')+(r.al?' · Catalogue : '+esc(r.al):' · Aliment à vérifier')+(r.unit!=='g'||r.total==null?' · Quantité à vérifier':'')+'</div></label>';}).join('');
+    h+='<label class="rc-champ" for="ri-steps">Étapes regroupées (modifiables)</label><textarea class="rc-in" id="ri-steps" rows="8" style="width:100%;min-height:130px">'+esc(d.prep)+'</textarea><label class="rc-champ">Photo de la recette (facultative)</label><p class="lib">Choisis une capture seulement si elle présente le plat. Tu peux aussi ajouter une autre photo dans l’éditeur.</p><label class="rc-ing" style="display:block"><input type="radio" name="ri-photo" value="" checked> Aucune photo</label>'+job.images.map(function(b,i){return '<label class="rc-ing" style="display:block"><input type="radio" name="ri-photo" value="'+i+'"> Capture '+(i+1)+'<img alt="Aperçu de la capture '+(i+1)+'" style="display:block;width:100%;max-height:115px;object-fit:contain" src="data:image/jpeg;base64,'+b+'"></label>';}).join('')+'<p class="lib" id="ri-status" role="status"></p><button class="p" id="ri-next" style="width:100%">Vérifier et modifier</button>';
+    e.innerHTML=h;e.querySelector('#ri-x').onclick=function(){S.import=null;dessinerListe();};
+    e.querySelector('#ri-next').onclick=async function(){
+      if(!importActif(job))return;
+      var status=e.querySelector('#ri-status'),po=Number(e.querySelector('#ri-po').value),selected=Array.from(e.querySelectorAll('[data-ri]:checked')).map(function(x){return job.rows[+x.dataset.ri];}),libre=(S.liste&&S.liste.libres||[])[0];
+      if(d.titles.length>1&&!e.querySelector('#ri-same').checked){status.textContent='Confirme que les captures appartiennent à la même recette.';return;}
+      if(!Number.isInteger(po)||po<1||po>12){status.textContent='Indique de 1 à 12 portions.';return;}
+      if(!selected.length||selected.length>9){status.textContent='Sélectionne entre 1 et 9 ingrédients.';return;}
+      if(libre==null){status.textContent='Aucun emplacement libre.';return;}
+      var photo=e.querySelector('[name="ri-photo"]:checked').value,F={s:libre,titre:e.querySelector('#ri-title').value,t:'dj',po:po,tp:d.tp,tc:d.tc,prep:e.querySelector('#ri-steps').value,importe:true,ing:selected.map(function(r){return {al:r.al||'',ok:!!r.al,q:window.NK_RECETTE_IMPORT.quantity(r,po),source:r.raw};})};
+      if(photo!==''){
+        var b=e.querySelector('#ri-next');b.disabled=true;status.textContent='Préparation de la photo…';
+        try{
+          var raw=atob(job.images[+photo]),bytes=Uint8Array.from(raw,function(c){return c.charCodeAt(0);});
+          F.photo=await window.NK_RCP_PARTAGE.compresser(new File([bytes],'recette.jpg',{type:'image/jpeg'}));
+          if(!F.photo||F.photo.length>420000)throw Error('PHOTO');
+          F.photoSrc='data:image/jpeg;base64,'+F.photo;
+        }catch(_){if(importActif(job)){status.textContent='Photo trop volumineuse ou illisible. Choisis Aucune photo ou une autre capture.';b.disabled=false;}return;}
+        if(!importActif(job))return;
+      }
+      S.form=F;S.import=null;dessinerForm();
     };
   }
   function aperçuImport(job){

@@ -152,6 +152,7 @@ function handle(q){
   else if(q.operation==='favori'){d.profilAliments.favoris=d.profilAliments.favoris.filter(n=>n!==q.aliment);if(q.actif)d.profilAliments.favoris.push(q.aliment);out={profil:d.profilAliments};}
   else out={profil:d.profilAliments};break;}
  case 'recettes_liste':out={fiches:(d.recipe12||[]),libres:[1,2,3].filter(s=>!(d.recipe12||[]).some(r=>r.s===s)),max:3};break;
+ case 'recette_images':if(!q.consent||!Array.isArray(q.images)||q.images.length<1||q.images.length>4)return {ok:false,err:'IMAGE'};out={pages:[{page:1,titre:'Gratin fictif '+d.pseudo,portions:'4 portions',ingredients:['400 g Poulet (test)','600 g Riz cuit (test)','1 Pomme (test)'],etapes:['Cuire le riz.','Préparer le poulet.'],tp:10,tc:15},...(q.images.length>1?[{page:2,titre:'Gratin fictif '+d.pseudo,portions:'4 portions',ingredients:['600 g Riz cuit (test)','800 g Poulet (test)'],etapes:['Préparer le poulet.','Assembler.'],tp:10,tc:15}]:[])]};break;
  case 'recette_importer':if(!/^https:\/\/www\.marmiton\.org\//.test(q.url))return {ok:false,err:'IMPORT_URL'};out={source:q.url,recette:{titre:'Bowl importé '+d.pseudo,po:4,yieldText:'4 personnes',tp:10,tc:15,ingredients:['400 g Poulet (test)','600 g Riz cuit (test)','1 Pomme (test)'],prep:'1. Cuire le riz.\n2. Assembler.'}};break;
  case 'recette_perso':if(!q.ing?.length||q.ing.some(r=>!['Riz cuit (test)','Poulet (test)','Pomme (test)'].includes(r.al)||!(r.q>0)))return {ok:false,err:'ALIMENT'};d.recipe12 ||= [];if(d.recipe12.some(r=>r.s===q.s))return {ok:false,err:'OCCUPE'};{const n='⭐ '+q.titre;d.recipe12.push({n,titre:q.titre,t:q.t,po:q.po,s:q.s,pe:true,tp:q.tp,tc:q.tc,prep:q.prep,ing:q.ing,edit:true,k:420,p:30,g:50,l:12});out={n,liste:{fiches:d.recipe12,libres:[1,2,3].filter(s=>!d.recipe12.some(r=>r.s===s)),max:3}};}break;
  case 'recette_fiche':{const r=(d.recipe12||[]).find(r=>r.n===q.n);if(!r)return {ok:false,err:'RECETTE'};out=r;break;}
@@ -181,6 +182,17 @@ window.fetch=async function(url,init){
 };
 window.NK_QA={handle,accounts,clients,coachBilans,journal,setDelay:v=>delay=v,setOffline:v=>offline=v};
 document.addEventListener('DOMContentLoaded',()=>{
+ if(location.search.includes('lot=13')){
+   const observer=new MutationObserver(()=>{
+     const input=document.querySelector('#ri-files');if(!input||document.querySelector('#qa-ri-fixtures'))return;
+     const b=document.createElement('button');b.id='qa-ri-fixtures';b.type='button';b.className='s';b.textContent='Sandbox : charger deux captures fictives';input.after(b);
+     b.onclick=async()=>{const transfer=new DataTransfer();for(const [i,lines] of [[1,['Gratin fictif','4 portions','400 g Poulet (test)','600 g Riz cuit (test)','1 Pomme (test)','Cuire le riz.','Préparer le poulet.']],[2,['Gratin fictif','4 portions','600 g Riz cuit (test)','800 g Poulet (test)','Préparer le poulet.','Assembler.']]]){
+       const c=document.createElement('canvas');c.width=800;c.height=1000;const ctx=c.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,800,1000);ctx.fillStyle='#000';ctx.font='34px Arial';lines.forEach((l,j)=>ctx.fillText(l,32,70+j*60));
+       const blob=await new Promise(r=>c.toBlob(r,'image/png'));transfer.items.add(new File([blob],'capture-test-'+i+'.png',{type:'image/png'}));
+     }input.files=transfer.files;input.dispatchEvent(new Event('change',{bubbles:true}));};
+   });observer.observe(document.body,{childList:true,subtree:true});
+ }
+
  const bar=document.createElement('aside');bar.style.cssText='background:#453718;color:#fff4cd;text-align:center;padding:8px;font:700 12px system-ui';bar.textContent='SANDBOX — données fictives · '+role.toUpperCase();document.body.prepend(bar);
  if(parcoursFini){bar.textContent='SANDBOX — parcours fictif de 24 semaines terminé';setTimeout(()=>window.NK_OUVRIR?.('roadmap'),400);}
  const b=document.createElement('button');b.textContent='Connexion simulée : active';b.style.cssText='display:block;margin:4px auto;padding:8px';b.onclick=()=>{offline=!offline;b.textContent='Connexion simulée : '+(offline?'coupée':'active');if(!offline)window.dispatchEvent(new Event('online'));};bar.appendChild(b);
