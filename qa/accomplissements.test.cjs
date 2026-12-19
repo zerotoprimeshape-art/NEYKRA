@@ -1,0 +1,32 @@
+const assert=require('node:assert/strict'),vm=require('node:vm'),fs=require('node:fs');
+const src=f=>fs.readFileSync(__dirname+'/../'+f,'utf8');
+const store=new Map(),storage={getItem:k=>store.get(k),setItem:(k,v)=>store.set(k,v)};
+const box={localStorage:storage,window:null};box.window=box;vm.createContext(box);vm.runInContext(src('accomplissements.js'),box);
+const A=box.NK_ACCOMPLISSEMENTS;
+const s=(reps,kg)=>({reps,kg}), e=(nom,...series)=>({nom,series}), d=(...exos)=>({semaine:8,exos}), h=(...lignes)=>({lignes}), l=(sem,nom,...v)=>({sem,nom,v});
+const types=(...args)=>Array.from(A.detecter(...args),x=>x.type);
+let n=0;function test(label,fn){fn();n++;console.log('PASS '+label)}
+test('Epley : 5 à 15 reps, charge positive, virgule française',()=>{assert.equal(A.mesure(5,60).score,70);assert.equal(A.mesure(15,60).score,90);assert.equal(A.mesure(10,'75,0').score,100);for(const r of [0,4,16,NaN,null,'',10.2])assert.equal(A.mesure(r,60),null);for(const k of [0,-5,Infinity,'',null,'abc'])assert.equal(A.mesure(10,k),null)});
+test('première performance, S1, historique absent : aucun record',()=>{let x=d(e('Test',s(12,80)));assert.deepEqual(types(x,0,h()),['seance_complete']);assert.deepEqual(types({...x,semaine:1},0,h(l(0,'Test',10,40))),['seance_complete']);assert.deepEqual(types(x,0,null),['seance_complete']);});
+test('record strict, toutes semaines et une seule fois par exercice',()=>{let x=d(e('Test',s(12,75),s(15,70)));assert.deepEqual(types(x,0,h(l(7,'Test',10,70,10,70))),['seance_complete','record','volume']);assert(!types(x,0,h(l(3,'Test',15,100),l(7,'Test',10,70,10,70))).includes('record'));});
+test('égalité même score y compris avec charge supérieure : pas de PR',()=>{assert(!types(d(e('Test',s(6,100))),0,h(l(7,'Test',15,80))).includes('record'))});
+test('historique futur et courant exclus',()=>assert.deepEqual(types(d(e('Test',s(10,75))),0,h(l(8,'Test',5,5),l(9,'Test',5,5))),['seance_complete']));
+test('identités ambiguës, assistées et autre exercice : pas de record',()=>{let x=d(e('Test',s(10,70)));let b=h(l(7,'Test',10,50));assert(!types(x,0,h(l(7,'Test',10,50),l(7,'Test',10,40))).includes('record'));assert(!types(x,0,b,{0:x,1:d(e('Test',s(10,30)))}).includes('record'));assert(!types(d(e('Traction assistée',s(10,70))),0,h(l(7,'Traction assistée',10,30))).includes('record'));assert.deepEqual(types(x,0,h(l(7,'Autre',10,50))),['seance_complete']);});
+test('progressions S−1 indépendantes du record historique',()=>{let prev=h(l(3,'Test',15,100),l(7,'Test',10,60));assert.deepEqual(types(d(e('Test',s(12,60))),0,prev),['seance_complete','repetitions','volume']);assert.deepEqual(types(d(e('Test',s(10,65))),0,prev),['seance_complete','charge','volume']);assert.deepEqual(types(d(e('Test',s(8,65))),0,prev),['seance_complete']);});
+test('volume comparable avec cellules vides, pas de séries manquantes',()=>{let x=d(e('Test',s(12,60)));assert(types(x,0,h(l(7,'Test',10,60,'','',null,null))).includes('volume'));assert(!types(x,0,h(l(7,'Test',10,60,10,60))).includes('volume'));assert(!types(x,0,h(l(6,'Test',10,60))).includes('volume'));});
+test('séance inachevée, partielle et zéro',()=>{let x=d(e('Test',s(12,60),s(null,60)));assert.deepEqual(types(x,0,h()),[]);assert.deepEqual(types({...x,cloturePartielle:true},0,h(l(7,'Test',10,50,10,50))),['seance_partielle','record']);assert.deepEqual(types(d(e('Test',s(0,60))),0,h()),[]);assert.deepEqual(types(x,null,h()),[]);});
+test('déduplication persistante et isolation comptes, échec stockage fermé',()=>{let items=A.detecter(d(e('Test',s(12,70))),0,h(l(7,'Test',10,60)));assert.equal(A.nouveaux(storage,'A',items).length,3);assert.equal(A.nouveaux(storage,'A',items).length,0);assert.equal(A.nouveaux(storage,'B',items).length,3);assert.equal(A.nouveaux({getItem(){throw Error()}},'A',items).length,0)});
+(async()=>{
+ let x=d(e('Test',s(12,75))), history=h(l(7,'Test',10,60)), events=[],calls=0,mode='ok',el={};
+ const C={TOKEN:'C',S:{data:x,s:0,tab:'seance',accueilVerifie:true,pending:[],cache:{donnees:{0:x}}},navigator:{onLine:true},enCours:false,localStorage:storage,window:null,CustomEvent:class{constructor(type,opts){this.type=type;this.detail=opts.detail;}},$:()=>el,esc:String,LS:{g:(k,f)=>JSON.parse(store.get(k)||JSON.stringify(f)),s:(k,v)=>store.set(k,JSON.stringify(v))},api:async ({a})=>{calls++;if(mode==='fail')throw Error();if(mode==='change')C.TOKEN='D';return a==='tout'?{semaine:8,donnees:{0:mode==='incomplete'?d(e('Test',s(null,75))):x}}:history},dispatchEvent:e=>events.push(e)};
+ C.window=C;vm.createContext(C);vm.runInContext(src('accomplissements.js'),C);
+ const app=src('app.js');vm.runInContext(app.slice(app.indexOf('  function cleAccomplissements()'),app.indexOf('  function rendreSeance(v)')),C);
+ const tick=()=>new Promise(r=>setImmediate(r));
+ C.S.pending.push({});C.planifierAccomplissements(x,0);assert.equal(calls,0);assert.equal(events.length,0);C.S.pending=[];mode='fail';await C.traiterAccomplissements();assert.equal(events.length,0);assert(C.LS.g(C.cleAccomplissements(),{})['8|0']);
+ mode='ok';await C.traiterAccomplissements();assert.equal(events.filter(e=>e.type==='nk-accomplissements').length,1);assert.equal(events[0].detail.items.length,3);assert(el.innerHTML.includes('Record personnel'));assert(!C.LS.g(C.cleAccomplissements(),{})['8|0']);
+ C.planifierAccomplissements(x,0);await tick();assert.equal(events.length,2);
+ C.TOKEN='E';mode='incomplete';C.planifierAccomplissements(x,0);await tick();assert.equal(events.length,2);
+ C.TOKEN='F';mode='change';C.planifierAccomplissements(x,0);await tick();assert.equal(events.length,2);
+ console.log('PASS intégration : attente écriture, erreur API, confirmation, rendu, déduplication, séance rouverte, changement de compte');
+ console.log('OK '+(n+1)+' groupes de tests lot 7');
+})().catch(e=>{console.error(e);process.exitCode=1});
