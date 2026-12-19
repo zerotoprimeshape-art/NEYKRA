@@ -19,6 +19,7 @@ if(location.search.includes('lot=15')&&role!=='coach'){
 
 function qaP11(k){return lot11&&/^(nk_courses_v2:|nk_plan:)/.test(k)&&/^.*:TESTCLIENT[AB]+0+$/.test(k);}
 const lotCoach05=/(?:^|[?&])lot=coach05(?:&|$)/.test(location.search);
+const lotCoach09=/(?:^|[?&])lot=coach09(?:&|$)/.test(location.search);
 const lotCoach08=/(?:^|[?&])lot=coach08(?:&|$)/.test(location.search);
 const lotCoach07=/(?:^|[?&])lot=coach07(?:&|$)/.test(location.search);
 const lotCoach06=/(?:^|[?&])lot=coach06(?:&|$)/.test(location.search);
@@ -134,7 +135,7 @@ if(lot10){
   Object.assign(ex[0].series[0],{reps:12,kg:75});Object.assign(ex[0].series[1],{reps:10,kg:70});
   Object.assign(ex[1].series[0],{reps:10,kg:45});
 }
-function at10Historique(d){return [6,7].flatMap(sem=>d.training.donnees[0].exos.map((e,i)=>({sem,s:0,e:i,nom:e.nom,v:i?[10,45]:[10,70,10,70]})));}
+function at10Historique(d){return [6,7].flatMap(sem=>d.training.donnees[0].exos.map((e,i)=>({sem,s:1,e:i+1,nom:e.nom,v:i?[10,45]:[10,70,10,70]})));}
 const at10Rows=new Map(),at10Key='nk_qa_at10_v1';
 function at10Relire(){try{if(soutienStockage){const v=JSON.parse(soutienStockage.getItem(at10Key)||'[]');at10Rows.clear();v.forEach(([k,r])=>at10Rows.set(k,r));}}catch(_){}}
 function at10Sauver(){try{soutienStockage?.setItem(at10Key,JSON.stringify([...at10Rows]));}catch(_){}}
@@ -153,7 +154,7 @@ if(lotCoach05) {
   coachBilans['fake-bravo']=[];
 }
 const paramsCoach = role==='coach' ? new URLSearchParams(location.search) : null;
-const coach03 = lotCoach07 || lotCoach06 || lotCoach04 || lotCoach05&&role==='coach' || paramsCoach?.get('lot')==='coach03';
+const coach03 = lotCoach09 || lotCoach07 || lotCoach06 || lotCoach04 || lotCoach05&&role==='coach' || paramsCoach?.get('lot')==='coach03';
 const coach02 = coach03 || paramsCoach?.get('lot')==='coach02';
 const coach01 = coach02 || paramsCoach?.get('lot')==='coach01';
 const coach01Mode = coach01 ? paramsCoach.get('etat') : null;
@@ -250,6 +251,7 @@ if(lotCoach08 && role==='coach') {
  };
 }
 let delay=100,offline=false, journal=[];
+let recupCoach09={id:'recup-fixture',ref:'fake-alpha',nom:'Alpha Test',type:'recuperation',depuis:'2026-12-17',date:'2026-12-18',indicateurs:['Qualité du sommeil']};
 const soutien=new Map(), soutienCle='nk_qa_soutien_v1';
 const signalCoach02 = {id:'coach02-contact-bravo',ref:'fake-bravo',nom:'Bravo Test',date:iso(date),statut:'a-traiter'};
 function relireSoutien(){if(!soutienStockage)return;try{const r=JSON.parse(soutienStockage.getItem(soutienCle)||'[]');soutien.clear();r.forEach(([k,v])=>soutien.set(k,v));}catch(_){}}
@@ -284,11 +286,20 @@ function handle(q){
   at10Sauver();out={synchronise:true};break;
  }
  case 'coach_alertes_training_liste':{
-  if(Object.keys(q).some(k=>!['a','k'].includes(k)))return {ok:false,err:'REQUETE'};
-  at10Relire();out={groupes:window.NK_ALERTES_TRAINING.groupes([...at10Rows.values()])};break;
+  if(Object.keys(q).some(k=>!['a','k','sessionCoach'].includes(k)))return {ok:false,err:'REQUETE'};
+  at10Relire();
+  if(lotCoach09&&!at10Rows.has('fake-alpha:8:demo')) {
+   const ref=(semaine)=>({semaine,s:0,e:0});
+   at10Rows.set('fake-alpha:8:demo',{ref:'fake-alpha',nom:'Alpha Test',semaine:8,s:0,titre:'Tirage',maj:Date.now(),items:[
+    {type:'stagnation',exo:'Rowing Alpha',depuis:6,avant:{reps:10,kg:35},actuel:{reps:10,kg:35},courante:ref(8),references:[ref(6),ref(7)]},
+    {type:'record',exo:'Développé Alpha',avant:{reps:10,kg:40},actuel:{reps:10,kg:45},courante:ref(8),references:[ref(7)]}
+   ]});
+   at10Sauver();
+  }
+  out={groupes:window.NK_ALERTES_TRAINING.groupes([...at10Rows.values()]),records:window.NK_ALERTES_TRAINING.groupes([...at10Rows.values()],true)};break;
  }
  case 'coach_alertes_training_traiter':{
-  if(Object.keys(q).some(k=>!['a','k','id','version'].includes(k)))return {ok:false,err:'REQUETE'};
+  if(Object.keys(q).some(k=>!['a','k','sessionCoach','id','version'].includes(k)))return {ok:false,err:'REQUETE'};
   at10Relire();const g=window.NK_ALERTES_TRAINING.groupes([...at10Rows.values()]).find(x=>x.id===q.id);
   if(!g||g.version!==q.version)return {ok:false,err:'CONFLIT'};
   for(const r of at10Rows.values())if(r.ref+':'+r.semaine===g.id)r.items.forEach(x=>x.lu=true);
@@ -301,6 +312,7 @@ function handle(q){
   if(q.revision!==st.revision)return {ok:false,err:'CONFLIT'};
   const active=a==='maladie_debut',date=iso(new Date()),id='maladie-'+ref+'-'+(st.revision+1);
   out={active,revision:st.revision+1,depuis:active?date:null};maladieQA.set(ref,out);
+  for(const [k,v] of maladieQA)if(v.type&&v.ref===ref)maladieQA.delete(k);
   maladieQA.set(id,{id,ref,nom:d.pseudo,date,type:a});sauverMaladie();break;
  }
  case 'soutien_etat':out={recu:soutien.has((q.k===tokenA?'fake-alpha':'fake-bravo')+':'+iso(new Date()))};break;
@@ -309,8 +321,8 @@ function handle(q){
   const ref=q.k===tokenA?'fake-alpha':'fake-bravo',id=ref+':'+iso(new Date());
   if(!soutien.has(id))soutien.set(id,{id,ref,nom:d.pseudo,date:iso(new Date()),statut:'a-traiter'});
   sauverSoutien();out={recu:true};break;}
- case 'coach_soutien_liste':if(lotCoach05&&mfaCoach05)return {ok:false,err:'COACH_MFA_REQUISE'};out={alertes:(coach02&&!coach01Vide?[signalCoach02]:Array.from(soutien.values())).filter(x=>x.statut==='a-traiter').concat([...maladieQA.values()].filter(x=>x.type))};break;
- case 'coach_soutien_traiter':{if(String(q.id).startsWith('maladie-')){maladieQA.delete(q.id);sauverMaladie();out={traite:true};break;}const signal=coach02&&q.id===signalCoach02.id?signalCoach02:soutien.get(q.id);if(!signal)return {ok:false,err:'ACCES'};signal.statut='traite';if(!coach02)sauverSoutien();out={traite:true};break;}
+ case 'coach_soutien_liste':if(lotCoach05&&mfaCoach05)return {ok:false,err:'COACH_MFA_REQUISE'};out={alertes:(coach02&&!coach01Vide&&!lotCoach09?[signalCoach02]:Array.from(soutien.values())).filter(x=>x.statut==='a-traiter').concat([...maladieQA.values()].filter(x=>x.type),lotCoach09&&recupCoach09?[recupCoach09]:[])};break;
+ case 'coach_soutien_traiter':{if(lotCoach09&&q.id===recupCoach09?.id){recupCoach09=null;out={traite:true};break;}if(String(q.id).startsWith('maladie-')){maladieQA.delete(q.id);sauverMaladie();out={traite:true};break;}const signal=coach02&&q.id===signalCoach02.id?signalCoach02:soutien.get(q.id);if(!signal)return {ok:false,err:'ACCES'};signal.statut='traite';if(!coach02)sauverSoutien();out={traite:true};break;}
  case 'tout':out=structuredClone(d.training);for(const sec of Object.values(out.donnees))for(const ex of sec.exos){const r=d.reglages?.[ex.nom.toLowerCase().trim()];if(r)ex.reglages=r;}break;
  case 'reglages_ecrire':{
   if(q.id||q.ref)return {ok:false,err:'ACCES'};
@@ -459,7 +471,7 @@ function handle(q){
  }
  case 'coach_photos':if(!coach03||!classeursCoach03[q.ref])return {ok:false,err:'CLIENT'};out={photos:lotCoach07?accounts[q.ref==='fake-alpha'?tokenA:tokenB].photos:[],prenom:clients.find(c=>c.ref===q.ref).nom};break;
  case 'coach_training_semaines':if(!coach03||!classeursCoach03[q.ref])return {ok:false,err:'CLIENT'};out={semaines:[6,7,8],active:8,seances:[{i:0,titre:'Séance test '+q.ref}]};break;
- case 'coach_training_lire':if(!coach03||!classeursCoach03[q.ref])return {ok:false,err:'CLIENT'};out={exos:[{e:0,nom:'Exercice '+q.ref+' S'+q.w,series:[{reps:12,kg:35}]}]};break;
+ case 'coach_training_lire':if(!coach03||!classeursCoach03[q.ref])return {ok:false,err:'CLIENT'};out={exos:[{e:0,nom:lotCoach09&&q.ref==='fake-alpha'?'Rowing Alpha':'Exercice '+q.ref+' S'+q.w,series:[{reps:12,kg:35}]}]};break;
  default: return {ok:false,err:'SANDBOX_NON_SIMULE'};
  }
  return Object.assign({ok:true},structuredClone(out));

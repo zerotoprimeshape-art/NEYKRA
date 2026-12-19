@@ -62,8 +62,11 @@
       paiements:gestion?.paiementsActions,
       photos:donneesSources.photos,
       alertes:donneesSources.soutien || donneesSources.training ? [
-        ...(etat.soutien || []).map(x => ({source:'soutien',nom:x.nom,ref:x.ref,reception:x.date,action:x.type==='maladie_debut'?'Épisode de maladie':x.type==='maladie_fin'?'Rétablissement':'Demande de contact',statut:'À lire',id:x.id})),
-        ...(etat.at10 || []).map(x => ({source:'training',nom:x.nom,ref:x.ref,reception:x.date,action:'Alertes training · S'+x.semaine,statut:'À vérifier',id:x.id}))
+        ...(etat.soutien || []).map(x => ({source:'soutien',nom:x.nom,ref:x.ref,reception:x.date,
+          action:x.type?'Signalement privé':'Demande de contact',statut:'À lire',id:x.id})),
+        ...(etat.at10 || []).filter(g=>root.NK_COACH_ALERTES?.trainingAction(g) ?? true)
+          .map(x => ({source:'training',nom:x.nom,ref:x.ref,semaine:x.semaine,reception:new Date(x.maj || 0).toISOString(),
+            action:'Stagnation à vérifier · S'+x.semaine,statut:'À vérifier',id:x.id}))
       ] : undefined
     };
     const uniques = new Map();

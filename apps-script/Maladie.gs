@@ -18,7 +18,15 @@ function maladieRoute_(client, req) {
     if(traite){
       if(!/^maladie-[a-f0-9-]{36}$/i.test(String(req.id)))return {ok:false,err:'ACCES'};
       var eventKey=epref+req.id;
-      if(p.getProperty(eventKey))p.deleteProperty(eventKey);
+      var courant=JSON.parse(p.getProperty(eventKey)||'null');
+      if(courant) {
+        var all=p.getProperties();
+        Object.keys(all).filter(function(k){return k.indexOf(epref)===0;}).forEach(function(k) {
+          var ancien=JSON.parse(all[k]);
+          if(ancien.ref===courant.ref && (k===eventKey || ancien.date<courant.date ||
+              (ancien.date===courant.date && courant.type==='maladie_fin' && ancien.type==='maladie_debut'))) p.deleteProperty(k);
+        });
+      }
       return {ok:true,traite:true};
     }
     if(['maladie_etat','maladie_debut','maladie_fin'].indexOf(a)<0)return {ok:false,err:'ACTION'};
@@ -31,9 +39,15 @@ function maladieRoute_(client, req) {
     var date=Utilities.formatDate(new Date(),'Europe/Paris','yyyy-MM-dd'), id='maladie-'+Utilities.getUuid();
     var next={active:active,revision:state.revision+1};
     if(active)next.depuis=date;
+    else next.termineLe=date;
     var props={};props[key]=JSON.stringify(next);
     props[epref+id]=JSON.stringify({id:id,ref:ref.slice(0,12),nom:String(client.nom||'Client').slice(0,160),date:date,type:active?'maladie_debut':'maladie_fin'});
+    var avant=p.getProperties();
     p.setProperties(props);
+    Object.keys(avant).filter(function(k){return k.indexOf(epref)===0;}).forEach(function(k) {
+      if(JSON.parse(avant[k]).ref===ref.slice(0,12))p.deleteProperty(k);
+    });
+    p.deleteProperty('NK_COACH_RECUP_'+ref.slice(0,12));
     return {ok:true,active:next.active,revision:next.revision,depuis:next.depuis||null};
   }finally{lock.releaseLock();}
 }
