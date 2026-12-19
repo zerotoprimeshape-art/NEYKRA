@@ -1,0 +1,95 @@
+/* Lot 12 : import structuré, sans estimation de poids ni de macros. */
+(function(root){
+  'use strict';
+  var hosts=['marmiton.org','www.marmiton.org','750g.com','www.750g.com','cuisineaz.com','www.cuisineaz.com','cuisineactuelle.fr','www.cuisineactuelle.fr','ricardocuisine.com','www.ricardocuisine.com','allrecipes.com','www.allrecipes.com','bbcgoodfood.com','www.bbcgoodfood.com','ptitchef.com','www.ptitchef.com','jow.fr','www.jow.fr'];
+  function url(s){
+    var m=String(s||'').trim().match(/^https:\/\/([a-z0-9.-]+)(\/[^\s\\#?]*)(?:\?[^\s\\#]*)?(?:#[^\s\\]*)?$/i);
+    if(!m||hosts.indexOf(m[1].toLowerCase())<0||m[0].length>1500||/[<>"'\u0000-\u0020]/.test(m[0])||m[2]==='/')return null;
+    return 'https://'+m[1].toLowerCase()+m[2];
+  }
+  function clean(s){
+    return String(s==null?'':s).replace(/<[^>]*>/g,' ').replace(/&(#x[0-9a-f]+|#\d+|amp|lt|gt|quot|apos|nbsp|eacute|egrave|agrave|ccedil);/gi,function(_,v){
+      var a={amp:'&',lt:'<',gt:'>',quot:'"',apos:"'",nbsp:' ',eacute:'é',egrave:'è',agrave:'à',ccedil:'ç'};
+      if(v[0]==='#'){var n=v[1].toLowerCase()==='x'?parseInt(v.slice(2),16):+v.slice(1);return n>0&&n<=0x10ffff?String.fromCodePoint(n):' ';}
+      return a[v.toLowerCase()]||' ';
+    }).replace(/\s+/g,' ').trim();
+  }
+  function portions(v){
+    if(Array.isArray(v)){var results=v.map(portions).filter(Boolean);return results.length&&results.every(function(n){return n===results[0];})?results[0]:null;}
+    var m=clean(v).match(/^(\d{1,2})(?:\s*(?:personnes?|portions?|servings?|parts?))?$/i);
+    return m&&+m[1]>=1&&+m[1]<=12?+m[1]:null;
+  }
+  function minutes(s){var m=String(s||'').match(/^PT(?:(\d+)H)?(?:(\d+)M)?$/i);if(!m||(!m[1]&&!m[2]))return '';var n=+(m[1]||0)*60+ +(m[2]||0);return n<=600?n:'';}
+  function steps(v,out,depth){
+    if(depth>10||out.length>100)return;
+    if(Array.isArray(v))v.forEach(function(x){steps(x,out,depth+1);});
+    else if(typeof v==='string'){var s=clean(v);if(s)out.push(s);}
+    else if(v&&typeof v==='object'){if(v.itemListElement)steps(v.itemListElement,out,depth+1);else if(v.text)steps(v.text,out,depth+1);}
+  }
+  function extract(html){
+    if(typeof html!=='string'||html.length>2000000)throw Error('IMPORT_FORMAT');
+    var re=/<script\b[^>]*\btype\s*=\s*(?:"application\/ld\+json"|'application\/ld\+json'|application\/ld\+json)[^>]*>([\s\S]*?)<\/script\s*>/gi,m,n=0,found=null;
+    function inspect(v,d){
+      if(found||d>10||!v||typeof v!=='object')return;
+      if(Array.isArray(v)){v.slice(0,100).forEach(function(x){inspect(x,d+1);});return;}
+      var types=Array.isArray(v['@type'])?v['@type']:[v['@type']];
+      if(types.some(function(t){return /(?:^|\/)Recipe$/.test(String(t));})&&typeof v.name==='string'&&Array.isArray(v.recipeIngredient)){
+        var ing=v.recipeIngredient.map(clean).filter(Boolean),et=[];steps(v.recipeInstructions,et,0);
+        if(ing.length&&et.length&&clean(v.name)){
+          if(ing.length>40||et.length>100||ing.some(function(x){return x.length>500;})||et.join(' ').length>15000)throw Error('IMPORT_LIMITE');
+          found={titre:clean(v.name),ingredients:ing,po:portions(v.recipeYield),yieldText:clean(Array.isArray(v.recipeYield)?v.recipeYield.join(' / '):v.recipeYield),tp:minutes(v.prepTime),tc:minutes(v.cookTime),prep:et.map(function(x,i){return (i+1)+'. '+x;}).join('\n')};
+        }
+      }
+      if(v['@graph'])inspect(v['@graph'],d+1);
+      if(v.mainEntity)inspect(v.mainEntity,d+1);
+    }
+    while(!found&&(m=re.exec(html))&&n++<100){var obj;try{obj=JSON.parse(m[1]);}catch(e){continue;}inspect(obj,0);}
+    if(!found)throw Error('IMPORT_FORMAT');return found;
+  }
+  function ingredient(raw){
+    var s=String(raw||'').trim().replace(/([½¼¾⅓⅔⅛]) /g,'$1 ').replace(/([0-9])([½¼¾⅓⅔⅛])/g,'$1 $2').replace(/[½¼¾⅓⅔⅛]/g,function(c){return { '½':'1/2','¼':'1/4','¾':'3/4','⅓':'1/3','⅔':'2/3','⅛':'1/8'}[c];});
+    var m=s.match(/^(\d+(?:[.,]\d+)?(?:\s+\d+\/\d+|\/\d+)?)\s*(kg|g|mg|ml|cl|dl|l)\s+(?:d['’]\s*|de\s+|du\s+|des\s+)?(.+)$/i);
+    if(!m)return {raw:raw,nom:s.replace(/^\d+(?:[.,]\d+|\/\d+)?\s*/,'').trim(),total:null,unit:null};
+    var parts=m[1].split(/\s+/),value=0;
+    for(var i=0;i<parts.length;i++){var p=parts[i].split('/');value+=p.length===2?+p[0]/+p[1]:+p[0].replace(',','.');}
+    var unit=m[2].toLowerCase(),factor={kg:1000,g:1,mg:0.001,ml:1,cl:10,dl:100,l:1000}[unit],total=value*factor;
+    return {raw:raw,nom:m[3].trim(),total:isFinite(total)&&total>0&&total<=60000?total:null,unit:/^(kg|g|mg)$/.test(unit)?'g':'ml'};
+  }
+  function normalize(s){return String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toLowerCase().replace(/\s+/g,' ');}
+  function match(n,results){var a=(Array.isArray(results)?results:[]).filter(function(x){return typeof x==='string'&&!/1\s*=\s*1/.test(x)&&normalize(x)===normalize(n);});return a.length===1?a[0]:null;}
+  function quantity(row,po){return row.total!=null&&row.unit==='g'&&Number.isInteger(po)&&po>=1&&po<=12&&row.total/po<=5000?Math.round(row.total/po*1000)/1000:'';}
+  var api={url:url,extract:extract,ingredient:ingredient,match:match,quantity:quantity,portions:portions};
+  if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.NK_RECETTE_IMPORT=api;
+})(typeof globalThis!=='undefined'?globalThis:this);
+
+// Appelé après la vérification du jeton client, sans écriture sur les classeurs.
+function recetteImporter_(client,req){
+  if(!client||!client.id||client.coach||req.ref!==undefined||req.id!==undefined)return {ok:false,err:'ACCES'};
+  var url=NK_RECETTE_IMPORT.url(req.url);
+  if(!url)return {ok:false,err:'IMPORT_URL'};
+  var cache=CacheService.getScriptCache(), key='NK_RI12_'+hash_(String(client.id)), lock=LockService.getScriptLock();
+  if(!lock.tryLock(2000))return {ok:false,err:'OCCUPE'};
+  try{
+    var count=Number(cache.get(key)||0);
+    if(count>=4)return {ok:false,err:'IMPORT_ATTENTE'};
+    cache.put(key,String(count+1),60);
+  }finally{lock.releaseLock();}
+  try{
+    for(var i=0;i<4;i++){
+      var r=UrlFetchApp.fetch(url,{method:'get',followRedirects:false,muteHttpExceptions:true,validateHttpsCertificates:true,headers:{Accept:'text/html,application/xhtml+xml'}});
+      var status=r.getResponseCode(),h=r.getHeaders();
+      if([301,302,303,307,308].indexOf(status)>=0){
+        var next=String(h.Location||h.location||'');
+        if(/^\/(?!\/)/.test(next))next=url.match(/^https:\/\/[^/]+/)[0]+next;
+        url=NK_RECETTE_IMPORT.url(next);
+        if(!url)return {ok:false,err:'IMPORT_URL'};
+        continue;
+      }
+      if(status!==200||!/^\s*(?:text\/html|application\/xhtml\+xml)\b/i.test(String(h['Content-Type']||h['content-type']||'')))return {ok:false,err:'IMPORT_SITE'};
+      if(r.getContent().length>2000000)return {ok:false,err:'IMPORT_LIMITE'};
+      var data=NK_RECETTE_IMPORT.extract(r.getContentText());
+      return {ok:true,recette:data,source:url};
+    }
+    return {ok:false,err:'IMPORT_SITE'};
+  }catch(e){return {ok:false,err:['IMPORT_FORMAT','IMPORT_LIMITE'].indexOf(e.message)>=0?e.message:'IMPORT_SITE'};}
+}

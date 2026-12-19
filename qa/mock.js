@@ -151,6 +151,10 @@ function handle(q){
   if(q.operation==='chercher')out={res:liste.filter(n=>n.toLowerCase().includes(String(q.q||'').toLowerCase()))};
   else if(q.operation==='favori'){d.profilAliments.favoris=d.profilAliments.favoris.filter(n=>n!==q.aliment);if(q.actif)d.profilAliments.favoris.push(q.aliment);out={profil:d.profilAliments};}
   else out={profil:d.profilAliments};break;}
+ case 'recettes_liste':out={fiches:(d.recipe12||[]),libres:[1,2,3].filter(s=>!(d.recipe12||[]).some(r=>r.s===s)),max:3};break;
+ case 'recette_importer':if(!/^https:\/\/www\.marmiton\.org\//.test(q.url))return {ok:false,err:'IMPORT_URL'};out={source:q.url,recette:{titre:'Bowl importé '+d.pseudo,po:4,yieldText:'4 personnes',tp:10,tc:15,ingredients:['400 g Poulet (test)','600 g Riz cuit (test)','1 Pomme (test)'],prep:'1. Cuire le riz.\n2. Assembler.'}};break;
+ case 'recette_perso':if(!q.ing?.length||q.ing.some(r=>!['Riz cuit (test)','Poulet (test)','Pomme (test)'].includes(r.al)||!(r.q>0)))return {ok:false,err:'ALIMENT'};d.recipe12 ||= [];if(d.recipe12.some(r=>r.s===q.s))return {ok:false,err:'OCCUPE'};{const n='⭐ '+q.titre;d.recipe12.push({n,titre:q.titre,t:q.t,po:q.po,s:q.s,pe:true,tp:q.tp,tc:q.tc,prep:q.prep,ing:q.ing,edit:true,k:420,p:30,g:50,l:12});out={n,liste:{fiches:d.recipe12,libres:[1,2,3].filter(s=>!d.recipe12.some(r=>r.s===s)),max:3}};}break;
+ case 'recette_fiche':{const r=(d.recipe12||[]).find(r=>r.n===q.n);if(!r)return {ok:false,err:'RECETTE'};out=r;break;}
  case 'recettes':out={recettes:['Bowl test '+d.pseudo]};break;
  case 'repas_recette':{const s=d.repas.jours[q.j]?.sections[q.m];if(!s||q.recette!=='Bowl test '+d.pseudo)return {ok:false,err:'RECETTE'};s.recette=q.recette;s.items=[{n:0,a:'Riz cuit (test)',q:150},{n:1,a:'Poulet (test)',q:100}];s.libre=2;out={jour:d.repas.jours[q.j]};break;}
  case 'repas_vider':{const s=d.repas.jours[q.j]?.sections[q.m];if(!s)return {ok:false,err:'SEMAINE'};s.items=[];s.recette='';s.libre=0;out={jour:d.repas.jours[q.j]};break;}
