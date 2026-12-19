@@ -21,6 +21,7 @@ if(location.search.includes('lot=15')&&role!=='coach'){
 
 function qaP11(k){return lot11&&/^(nk_courses_v2:|nk_plan:)/.test(k)&&/^.*:TESTCLIENT[AB]+0+$/.test(k);}
 const lotCoach05=/(?:^|[?&])lot=coach05(?:&|$)/.test(location.search);
+const lotCoach14=/(?:^|[?&])lot=coach14(?:&|$)/.test(location.search);
 const lotCoach12=/(?:^|[?&])lot=coach12(?:&|$)/.test(location.search);
 const lotCoach11=/(?:^|[?&])lot=coach11(?:&|$)/.test(location.search);
 const lotCoach10=/(?:^|[?&])lot=coach10(?:&|$)/.test(location.search);
@@ -175,7 +176,7 @@ if(lotCoach05) {
   coachBilans['fake-bravo']=[];
 }
 const paramsCoach = role==='coach' ? new URLSearchParams(location.search) : null;
-const coach03 = lotCoach12 || lotCoach11 || lotCoach10 || lotCoach09 || lotCoach07 || lotCoach06 || lotCoach04 || lotCoach05&&role==='coach' || paramsCoach?.get('lot')==='coach03';
+const coach03 = lotCoach14 || lotCoach12 || lotCoach11 || lotCoach10 || lotCoach09 || lotCoach07 || lotCoach06 || lotCoach04 || lotCoach05&&role==='coach' || paramsCoach?.get('lot')==='coach03';
 const coach02 = coach03 || paramsCoach?.get('lot')==='coach02';
 const coach01 = coach02 || paramsCoach?.get('lot')==='coach01';
 const coach01Mode = coach01 ? paramsCoach.get('etat') : null;
@@ -210,7 +211,7 @@ if(lotCoach12)coach01Dossiers.push({id:'coach12-formule',ref:'fake-lie-coach12',
   mode:'mensuel',debut:iso(date),duree:1,montant:12000,paye:{},seances:[]});
 let suiviCoachQA={dossiers:coach01&&!coach01Vide?coach01Dossiers:[],liens:coach02?{trois:'https://example.invalid/formulaire',fin:'https://example.invalid/formulaire'}:{},envois:{}};
 let revisionCoachQA=1;
-const cleGestionQA=lotCoach12?'nk_qa_coach12:gestion':lotCoach11?'nk_qa_coach11:gestion':'nk_qa_coach04:gestion';
+const cleGestionQA=lotCoach14?'nk_qa_coach14:gestion':lotCoach12?'nk_qa_coach12:gestion':lotCoach11?'nk_qa_coach11:gestion':'nk_qa_coach04:gestion';
 let financeJournalQA=[];
 const classeursCoach03={...(lotCoach12?{'fake-lie-coach12':'1_COACH12_TEST_SHEETS_00000000'}:{}),'fake-alpha':'1_ALPHA_FICTIF_NEYKRA_030000000','fake-bravo':'1_BRAVO_FICTIF_NEYKRA_030000000'};
 const accesCoach03={'fake-alpha':'gere','fake-bravo':'historique'};
@@ -220,7 +221,7 @@ if(coach03) {
  suiviCoachQA.presentiel={clients:[{ref:'fake-sans-sheet',nom:'Célia Sans Classeur',alias:'Horizon'}],seances:[],avances:[]};
 }
 
-if(lotCoach04||lotCoach11||lotCoach12){
+if(lotCoach04||lotCoach11||lotCoach12||lotCoach14){
  const sauve=JSON.parse(soutienStockage?.getItem(cleGestionQA)||'null');
  if(sauve){suiviCoachQA=sauve.etat;revisionCoachQA=sauve.revision;financeJournalQA=sauve.journal||[];}
 }
@@ -470,12 +471,25 @@ function handle(q){
  }
  case 'coach_liste':if(lotCoach08){out={videos:[{...videoCoach08,...etatCoach08()}]};break;}if(lotCoach05&&mfaCoach05==='expire')return {ok:false,err:'COACH_MFA_REQUISE'};out={videos:coach01&&!coach01Vide?(coach02?[...coach01Videos,coach01Videos[0]]:coach01Videos):[]};break;
  case 'coach_clients':out={clients,aujourdhui:[],semaine:[]};break;
+ case 'coach_kn_get': {
+  if(!lotCoach14)return {ok:false,err:'REQUETE'};
+  const d=JSON.parse(soutienStockage.getItem('nk_qa_coach14:savoir')||'null');
+  out={d:d||{K005:{st:'m',n:'Note confidentielle de démonstration'},K008:{st:'g'}}};
+  break;
+ }
+ case 'coach_kn_set': {
+  if(!lotCoach14)return {ok:false,err:'REQUETE'};
+  const d=handle({a:'coach_kn_get',k:q.k}).d;
+  if(q.e)d[q.id]=q.e;else delete d[q.id];
+  soutienStockage.setItem('nk_qa_coach14:savoir',JSON.stringify(d));
+  out={};break;
+ }
  case 'coach_gestion_lire':out={revision:revisionCoachQA,etat:suiviCoachQA};break;
  case 'coach_gestion_ecrire':
   if(!coach02||q.revision!==revisionCoachQA)return {ok:false,err:'CONFLIT'};
   if(lotCoach11||lotCoach12)financeJournalQA.push(...window.NK_COACH_PAIEMENTS.journal(suiviCoachQA,q.etat,q.motifFinance,new Date().toISOString()));
   suiviCoachQA=structuredClone(q.etat);out={revision:++revisionCoachQA};
-  if(lotCoach04||lotCoach11||lotCoach12)soutienStockage?.setItem(cleGestionQA,JSON.stringify({etat:suiviCoachQA,revision:revisionCoachQA,journal:financeJournalQA}));
+  if(lotCoach04||lotCoach11||lotCoach12||lotCoach14)soutienStockage?.setItem(cleGestionQA,JSON.stringify({etat:suiviCoachQA,revision:revisionCoachQA,journal:financeJournalQA}));
   break;
  case 'coach_paiements_journal': {
   if(!lotCoach11&&!lotCoach12)return {ok:false,err:'REQUETE'};
@@ -576,7 +590,12 @@ let perteReponse=false,perte25='',attente25=0;
 if(lot25){try{const saved=JSON.parse(soutienStockage?.getItem('nk_qa_lot25:serveur')||'null');if(saved)for(const k of [tokenA,tokenB])if(saved[k])Object.assign(accounts[k],saved[k]);}catch(_){}}
 function sauverServeur25(){if(lot25)try{const d={};for(const k of [tokenA,tokenB])d[k]={training:accounts[k].training,tracking:accounts[k].tracking,repas:accounts[k].repas};soutienStockage?.setItem('nk_qa_lot25:serveur',JSON.stringify(d));}catch(_){}}
 
+const fetchOrigine=window.fetch?.bind(window);
 window.fetch=async function(url,init){
+ if(lotCoach14&&role==='coach'&&fetchOrigine&&(!init?.method||init.method==='GET')){
+  const cible=new URL(url,document.baseURI);
+  if(cible.origin===location.origin&&cible.pathname===new URL('connaissances.json',document.baseURI).pathname)return fetchOrigine(cible,init);
+ }
  if(String(url)!==window.NEKRA_API)return Promise.reject(new Error('Réseau externe bloqué dans la sandbox'));
  let q;try{q=JSON.parse(init?.body||'{}')}catch(e){return new Response(JSON.stringify({ok:false,err:'FORMAT'}))}
  journal.push({action:q.a,role:q.k===tokenCoach?'coach':q.k===tokenA?'alpha':q.k===tokenB?'bravo':'inconnu'});
