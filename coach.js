@@ -8,6 +8,7 @@
   var T = { liste: null, charge: false, ouvert: null, lecture: {}, msg: {}, pct: {}, occupe: {}, pts: {}, joints: {}, envoyes: {} };
   var TOKEN = '', accesVerifie = false, verificationCoachAffichee = false;
   var CLE_SESSION_COACH = 'nk_coach_mfa_session', sessionCoach = '';
+  var CLE_JETON_SESSION_COACH = 'nk_coach_mfa_token';
   try { sessionCoach = sessionStorage.getItem(CLE_SESSION_COACH) || ''; } catch (e) {}
   function memoriserSessionCoach(session) {
     sessionCoach = session || '';
@@ -16,10 +17,42 @@
       else sessionStorage.removeItem(CLE_SESSION_COACH);
     } catch (e) {}
   }
+  function lireJetonCoach() {
+    try {
+      var code = sessionStorage.getItem(CLE_JETON_SESSION_COACH);
+      if (code) return code;
+    } catch (e) {}
+    try { return localStorage.getItem(CLE) || ''; } catch (e) { return ''; }
+  }
+
+  function enregistrerJetonCoach(code) {
+    try {
+      if (sessionCoach || sessionStorage.getItem(CLE_JETON_SESSION_COACH) === code) {
+        sessionStorage.setItem(CLE_JETON_SESSION_COACH, code);
+        if (localStorage.getItem(CLE) === code) localStorage.removeItem(CLE);
+        return;
+      }
+    } catch (e) {
+      if (sessionCoach) return;
+    }
+    try { localStorage.setItem(CLE, code); } catch (e) {}
+  }
+
+  function oublierJetonCoach(code) {
+    try {
+      if (!code || sessionStorage.getItem(CLE_JETON_SESSION_COACH) === code) sessionStorage.removeItem(CLE_JETON_SESSION_COACH);
+    } catch (e) {}
+    if (!code || localStorage.getItem(CLE) === code) localStorage.removeItem(CLE);
+  }
+
   var codeDuLien = new URLSearchParams(location.search).get('k');
   if (codeDuLien !== null) history.replaceState(null, '', location.pathname);
-  try { TOKEN = codeDuLien || localStorage.getItem(CLE) || ''; }
-  catch (e) { TOKEN = codeDuLien || ''; }
+  TOKEN = lireJetonCoach();
+  if (codeDuLien && codeDuLien !== TOKEN) {
+    memoriserSessionCoach('');
+    try { sessionStorage.removeItem(CLE_JETON_SESSION_COACH); } catch (e) {}
+    TOKEN = codeDuLien;
+  }
   codeDuLien = '';
 
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
@@ -37,7 +70,7 @@
         if (TOKEN !== compte || sessionCoach !== session) return;
         if (r.err==='COACH_MFA_REQUISE') demanderSecondFacteur();
         else if (r.err==='ACCES') {
-          try { localStorage.removeItem(CLE); } catch (_) {}
+          try { oublierJetonCoach(compte); } catch (_) {}
           TOKEN=''; acces();
         }
       }).catch(function () {}).finally(function () {
@@ -123,15 +156,15 @@
     memoriserSessionCoach('');
     $('#tabs').replaceChildren();
     $('#nk-coach-compte').hidden = true;
-    vue.innerHTML = '<h1>Espace coach</h1><div class="card"><div class="lib" style="margin-bottom:10px">Colle ton code coach (il ne sera demandé qu’une fois sur cet appareil).</div>' +
+    vue.innerHTML = '<h1>Espace coach</h1><div class="card"><div class="lib" style="margin-bottom:10px">Colle ton code coach pour te connecter.</div>' +
       '<input id="cd" type="password" autocomplete="off" style="padding:12px" placeholder="Code coach"><button class="p" id="cd-ok" style="width:100%;margin-top:10px">Entrer</button></div>';
     $('#cd-ok').onclick = function () {
       var c = ($('#cd').value || '').trim();
       if (!c) return;
       TOKEN = c;
-      api({ a: 'coach_liste' }).then(function () { try { localStorage.setItem(CLE, c); } catch (e) {} charger(); })
+      api({ a: 'coach_liste' }).then(function () { if (c === TOKEN) charger(); })
         .catch(function (e) {
-          if (e && e.err === 'COACH_MFA_REQUISE') return;
+          if (c !== TOKEN || (e && e.err === 'COACH_MFA_REQUISE')) return;
           TOKEN = '';
           toast(e && e.err === 'COACH_MFA_NON_CONFIGUREE' ? 'La vérification de cet accès doit être activée.' : 'Code refusé.');
         });
@@ -152,7 +185,10 @@
       '<p class="lib" id="coach-mfa-etat" role="status"></p></form>';
     var formulaire = $('#coach-mfa');
     var statut = $('#coach-mfa-etat');
-    $('#coach-mfa-retour').onclick = function () { TOKEN = ''; acces(); };
+    $('#coach-mfa-retour').onclick = function () {
+      try { oublierJetonCoach(TOKEN); } catch (e) {}
+      TOKEN = ''; acces();
+    };
     formulaire.onsubmit = function (event) {
       event.preventDefault();
       var compte = TOKEN;
@@ -164,6 +200,7 @@
         if (compte !== TOKEN || !verificationCoachAffichee) return;
         if (!/^[a-f0-9]{64}$/.test(r.sessionCoach || '')) throw new Error('Session non reçue');
         memoriserSessionCoach(r.sessionCoach);
+        enregistrerJetonCoach(compte);
         verificationCoachAffichee = false;
         charger();
       }).catch(function (e) {
@@ -186,7 +223,7 @@
       memoriserSessionCoach('');
       TOKEN = '';
       if (window.caches) await caches.delete(CACHE);
-      localStorage.removeItem(CLE);
+      oublierJetonCoach();
       localStorage.removeItem(CLE_DIAGNOSTICS);
     } catch (e) {
       TOKEN = code;
@@ -1280,15 +1317,15 @@
       if (code !== TOKEN) return;
       if (!accesVerifie) history.replaceState({coachRoute:'tableau'}, '');
       accesVerifie = true;
-      try { localStorage.setItem(CLE, code); } catch (e) {}
       if (!Array.isArray(r.videos)) throw Error();
+      enregistrerJetonCoach(code);
       T.charge = false; T.listeErreur = false; T.liste = r.videos; dessiner(); chargerClients(); precharger(); actualiserSoutien(); actualiserAlertesTraining();
     }).catch(function (e) {
       if (code !== TOKEN) return;
       T.charge = false; T.listeErreur = true;
       if (e && e.err === 'COACH_MFA_REQUISE') return;
       if (e && e.err === 'ACCES') {
-        try { if (localStorage.getItem(CLE) === code) localStorage.removeItem(CLE); } catch (x) {}
+        try { oublierJetonCoach(code); } catch (x) {}
         TOKEN = ''; acces();
       } else {
         if (!accesVerifie) { vue.innerHTML='<h1>Espace coach</h1><p role="status">Vérification indisponible.</p><button class="s" id="coach-retry">Réessayer</button>'; $('#coach-retry').onclick=charger; } else dessiner(); toast('Liste indisponible. Vérifie ta connexion.');
