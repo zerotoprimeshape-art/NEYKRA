@@ -166,7 +166,7 @@
     var debutAPI=performance.now();
     var requete = fetch(window.NEKRA_API, { signal: controle ? controle.signal : undefined, method: 'POST', body: JSON.stringify(body), cache: body.a === 'ma_communaute' ? 'no-store' : 'default', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, redirect: 'follow' })
       .then(function (r) { return r.json(); })
-      .then(function (j) { if (!j.ok) throw j; if(accesRefuse && action!=='tout')throw {err:'ACCES'}; if(regSeq && body.k===TOKEN)window.NK_REGULARITE?.observer(body.k,body,j,regSeq); if(action==='tout'&&body.k===TOKEN){accesRefuse=false;accesIncertain=false;LS.s('nk_acces_refuse:'+TOKEN,false);}
+      .then(function (j) { if (!j.ok) throw j; if(accesRefuse && action!=='tout')throw {err:'ACCES'}; if(regSeq && body.k===TOKEN)window.NK_REGULARITE?.observer(body.k,body,j,regSeq); if(action==='tout'&&body.k===TOKEN){window.NK_REGULARITE?.observerTraining(body.k,j);accesRefuse=false;accesIncertain=false;LS.s('nk_acces_refuse:'+TOKEN,false);}
         if(body.k===TOKEN&&!accesRefuse){
           if(action==='plan')window.NK_PLAN_CACHE?.sauver(body.k,j);
           if(action==='repas'||action==='tracking')stockerSuivi(action,j);
@@ -260,7 +260,7 @@
   function sauver(cells) {
     if (enPause()) { toast('Semaine clôturée : saisie en pause jusqu’à l’ouverture de la suivante.'); return; }
     S.accRevision=(S.accRevision||0)+1;
-    var sem = S.data.semaine, seance = S.s;
+    var sem = S.data.semaine, seance = S.s, dateTraining=window.NK_REGULARITE?.aujourdHui(),heureTraining=Date.now();
     cells.forEach(function(x){var ex=S.data.exos.find(function(e){return e.e===x.e;});if(ex){x.nom=ex.nom;if(x.c!=='rem')x.serie=ex.series[x.n]?.n;}});
     var memeCellule = function (a, b) { return a.e === b.e && a.n === b.n && a.c === b.c; };
     var envois = S.pending.filter(function (p) { return p.sem === sem && p.s === seance; });
@@ -273,12 +273,13 @@
     });
     if (nouveaux.length) {
       var dernier = S.pending[S.pending.length - 1];
-      if (dernier && dernier.sem === sem && dernier.s === seance && !dernier.started && !dernier.bloque && (!enCours || S.pending.length > 1)) {
+      if (dernier && dernier.sem === sem && dernier.s === seance && dernier.dateTraining===dateTraining && !dernier.started && !dernier.bloque && (!enCours || S.pending.length > 1)) {
         nouveaux.forEach(function(x){var old=dernier.cells.find(function(y){return memeCellule(x,y);});if(old&&Object.prototype.hasOwnProperty.call(old,'avant'))x.avant=old.avant;});
+        dernier.heureTraining=heureTraining;
         dernier.cells = dernier.cells.filter(function (p) {
           return !nouveaux.some(function (x) { return memeCellule(p, x); });
         }).concat(nouveaux);
-      } else S.pending.push({ sem: sem, s: seance, cells: nouveaux });
+      } else S.pending.push({ sem: sem, s: seance, dateTraining:dateTraining, heureTraining:heureTraining, cells: nouveaux });
       if(!garderLog()){toast('Stockage local indisponible : garde l’application ouverte.');return;}
     }
     cells.forEach(function(x){var ex=S.data.exos.find(function(z){return z.e===x.e;});if(ex)window.NK_DRAFT?.remove('logbook',idBrouillonLog(seance,ex,x.n,x.c));});
@@ -337,7 +338,8 @@
         if(window.NK_SYNC.training(distant,p).state!=='done')throw {err:'CONFLIT'};
       }
       return distant;
-    }).then(function (distant) {
+    }).then(async function (distant) {
+      await window.NK_REGULARITE?.noterTraining(TOKEN,distant,p);
       window.NK_MESURE('logbook-serie-serveur', debut);
       S.pending.shift(); if(!garderLog()){S.pending.unshift(p);throw {err:'STOCKAGE'};} enCours = false; logEchecs = 0;
       // Réconcilier la copie locale avec la lecture distante, puis rejouer les saisies suivantes.
@@ -771,11 +773,23 @@
     rendreExo(v);
   }
 
+  function retourChoix(){
+    // Les brouillons et la file permanente appartiennent à leur séance, pas à l'écran.
+    S.s=null;S.data=null;S.e=0;S.vid=-1;S.tab='logbook';LS.s('nk_s:'+TOKEN,null);
+    noterReprise();rendre();scrollTo(0,0);
+  }
+  var boutonChoix28='<button class="s log28-retour" type="button" id="log28-retour">‹ Toutes mes séances</button>';
+
   function rendreChoix(v) {
     var h = (enPause() ? '<div class="pause">Semaine clôturée. Ton coach prépare la suivante : la saisie reprendra dès son ouverture.</div>' : '') + '<h1>Choisis ta séance</h1>' + (enPause() ? '' : '<h2>Semaine ' + esc(S.etat.semaine) + '</h2>') + '<div class="seances">';
     var bs = etatSeances();
     h = h.replace('<div class="seances">', bs.html + '<div class="seances">');
-    S.etat.seances.forEach(function (x) { var st = bs.par[x.i]; h += '<button data-s="' + x.i + '">' + esc(x.titre || 'Séance ' + (x.i + 1)) + '<small>' + x.nbExo + ' exercices' + (st === 'faite' ? ' · ✓ Faite' : st === 'partielle' ? ' · Clôturée partiellement' : st === 'encours' ? ' · En cours' : '') + '</small></button>'; });
+    var prochaine=S.etat.seances.find(x=>bs.par[x.i]==='encours')||S.etat.seances.find(x=>bs.par[x.i]==='afaire');
+    S.etat.seances.forEach(function(x,i){var st=bs.par[x.i],d=S.cache?.donnees?.[x.i],a=d?avancementSeance(d):null;
+      var label=({faite:'✓ Terminée',partielle:'◐ Partielle',encours:'◐ En cours',afaire:'À faire'})[st];
+      if(!S.accueilVerifie||S.pending.some(p=>p.s===+x.i&&p.sem===S.etat.semaine)) label+=' · à synchroniser';
+      h+='<button type="button" class="log28-choice" data-state="'+st+'" data-s="'+x.i+'"><span><b>'+NUM(i)+' '+esc(x.titre||'Séance '+(i+1))+'</b><small>'+x.nbExo+' exercices'+(a?.total?' · '+a.faites+'/'+a.total+' séries':'')+(prochaine===x?' · À reprendre en priorité':'')+'</small></span><span class="log28-state">'+label+'</span></button>';
+    });
     v.innerHTML = h + '</div>';
     v.querySelectorAll('[data-s]').forEach(function (b) { b.onclick = function () { choisirSeance(+b.dataset.s); }; });
   }
@@ -927,14 +941,18 @@
   }
 
   window.NK_CORR_EXERCICE = function(semaine,seance,nom){
-    var norm=x=>String(x||'').trim().toLowerCase();
-    var sc=(S.etat?.seances||[]).filter(x=>norm(x.titre)===norm(seance));
-    if(sc.length!==1)return null;
-    var d=S.cache?.donnees?.[sc[0].i];
-    if(!d||numSem(d.semaine)!==Number(semaine))return null;
-    var ex=d.exos.map((e,i)=>({e:e,i:i})).filter(x=>norm(x.e.nom)===norm(nom));
-    if(ex.length!==1)return null;
-    return {seance:NUM(+sc[0].i),exercice:ex[0].i+1,source:()=>illustrationPour(d,+sc[0].i,ex[0].e)};
+    if(!window.NK_ACCESS_READY?.() || !nom || !S.cache)return null;
+    var norm=x=>String(x||'').normalize('NFC').trim().replace(/\s+/g,' ').toLocaleLowerCase('fr-FR');
+    var matches=[];
+    (S.etat?.seances||[]).forEach(sc=>{
+      var d=S.cache.donnees?.[sc.i];if(!d||d.semaine!==S.cache.semaine)return;
+      (d.exos||[]).forEach((ex,i)=>{if(norm(ex.nom)===norm(nom))matches.push({sc,d,ex,i});});
+    });
+    var same=matches.filter(x=>norm(x.sc.titre||x.d.titre)===norm(seance));
+    var chosen=same.length===1?same[0]:same.length===0&&matches.length===1?matches[0]:null;
+    if(!chosen)return null;
+    var current=numSem(chosen.d.semaine)===Number(semaine),sameSession=same.length===1;
+    return {seance:current&&sameSession?NUM(+chosen.sc.i):'',exercice:current&&sameSession?chosen.i+1:'',source:()=>illustrationPour(chosen.d,+chosen.sc.i,chosen.ex)};
   };
 
   function prechargerIllustration(onglet, d, seance, ex, delai) {
@@ -1141,7 +1159,7 @@
     if (!ex.series[crSerie]) crSerie = ex.series.findIndex(function (x) { return !fait(x); });
     if (crSerie < 0 && ex.series.length) crSerie = ex.series.length - 1;
     v.dataset.logFiche = cleFiche; v.dataset.crSerie = crSerie;
-    var h = '<div class="row log-seance-ligne"><label class="log-choix grow"><select id="log-seance" aria-label="Séance" style="' + styleSel(S.s) + '">' +
+    var h = boutonChoix28+'<div class="row log-seance-ligne"><label class="log-choix grow"><select id="log-seance" aria-label="Séance" style="' + styleSel(S.s) + '">' +
       S.etat.seances.map(function (seance) {
         return '<option value="' + seance.i + '"' + (+seance.i === S.s ? ' selected' : '') + '>' + NUM(+seance.i) + ' ' +
           esc(seance.titre || 'Séance ' + (+seance.i + 1)) + (S.cache.donnees[seance.i]?.cloturePartielle?' · Partielle':'') + '</option>';
@@ -1224,6 +1242,7 @@
     afficherIllustration(v.querySelector('#illustration-exercice'), D, S.s, ex);
     if (prochainExo) afficherIllustration(v.querySelector('#illustration-suivante'), D, S.s, prochainExo);
     afficherCorrection(v, ex);
+    v.querySelector('#log28-retour').onclick=retourChoix;
     $('#log-seance').onchange = function () { choisirSeance(+this.value); scrollTo(0, 0); };
     var cm = $('#cr-menu');
     if (cm) cm.addEventListener('toggle', function () { S.crOpen = cm.open; });
@@ -1431,12 +1450,13 @@
       ex.series.forEach(function (x) { if (fait(x) && x.kg != null) ton += x.reps * x.kg; });
       h += '<div class="card row" data-i="' + i + '" style="cursor:pointer"><div class="grow"><b>' + (i + 1) + '. ' + esc(ex.nom) + '</b><div class="lib">' + f + '/' + ex.series.length + ' séries' + (f<ex.series.length?' · '+(ex.series.length-f)+(partielle?' non réalisées':' à renseigner'):'') + '</div></div><span class="tag">' + (f === ex.series.length ? 'Fait' : partielle?'Non réalisées':'Ouvrir') + '</span></div>';
     });
-    h = '<label class="log-choix"><select id="log-seance-recap" aria-label="Choisir la séance">' + S.etat.seances.map(function(x){return '<option value="'+x.i+'"'+(+x.i===S.s?' selected':'')+'>'+NUM(+x.i)+' '+esc(x.titre||'Séance '+(+x.i+1))+'</option>';}).join('')+'</select></label>'+h;
+    h = boutonChoix28+'<label class="log-choix"><select id="log-seance-recap" aria-label="Choisir la séance">' + S.etat.seances.map(function(x){return '<option value="'+x.i+'"'+(+x.i===S.s?' selected':'')+'>'+NUM(+x.i)+' '+esc(x.titre||'Séance '+(+x.i+1))+'</option>';}).join('')+'</select></label>'+h;
     h += (tot && fts === tot ? '<p class="pill" style="color:#4ade80">✓ Séance terminée · Bravo !</p>' : '') + '<div class="card"><h2>Bilan de la séance</h2><div><b>' + fts + '</b> / ' + tot + ' séries · tonnage <b>' + Math.round(ton).toLocaleString('fr-FR') + ' kg</b></div><div id="log-tonnage-prev" class="lib"></div></div><div id="log-accomplissements" class="card" hidden></div>';
     if(!enPause() && fts<tot && !partielle)h += '<button class="p" id="log-continuer" type="button" style="width:100%;margin-bottom:8px">Continuer ma séance</button>';
     if(!enPause() && fts<tot)h += partielle?'<button class="p" id="log-reprendre-partielle" type="button">Reprendre ma séance</button>':fts?'<button class="s log-fin-partielle" id="log-cloturer-partielle" type="button">Clôturer cette séance</button>':'';
     h += (fts ? '<button class="p" id="rcp" style="width:100%;margin-bottom:8px">📤 Partager ma séance</button>' : '') + '<button class="s" id="rl" style="width:100%">Actualiser depuis le serveur</button>';
     v.innerHTML = h;
+    v.querySelector('#log28-retour').onclick=retourChoix;
     v.querySelector('#log-seance-recap').onchange=function(){choisirSeance(+this.value);scrollTo(0,0);};
     if(!partielle)v.querySelectorAll('[data-i]').forEach(function (c) { c.onclick = function () { S.e = +c.dataset.i; LS.s('nk_e:'+TOKEN, S.e); S.tab = 'logbook'; rendre(); scrollTo(0, 0); }; });
     var cloturer=v.querySelector('#log-cloturer-partielle'), reprendre=v.querySelector('#log-reprendre-partielle');

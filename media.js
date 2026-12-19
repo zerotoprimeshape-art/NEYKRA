@@ -76,8 +76,8 @@
         : '<div class="md-bas md-attente">En attente de la correction de ton coach</div>';
       var m=metaVideo(x);
       return '<div class="md-ligne"><div class="md-nom"><b>'+ (m.semaine?'Semaine '+m.semaine:'Vidéo envoyée')+'</b>'+
-        (m.seance?'<span>'+esc((m.lie?m.lie.seance+' ':'')+m.seance)+'</span>':'')+
-        '<span>'+esc((m.lie?m.lie.exercice+'. ':'')+(m.exo||'Exercice non renseigné'))+'</span>'+
+        (m.seance?'<span>'+esc((m.lie?.seance?m.lie.seance+' ':'')+m.seance)+'</span>':'')+
+        '<span>'+esc((m.lie?.exercice?m.lie.exercice+'. ':'')+(m.exo||'Exercice non renseigné'))+'</span>'+
         (m.serie?'<span class="md-serie">Série '+esc(m.serie)+'</span>':'')+'</div>'+
         '<div class="md-mini"><span aria-hidden="true">🎥</span><img hidden alt="" data-md-thumb="'+esc(x.id)+'"></div>'+
         (conf ? '<span class="md-act"><button class="s" data-non="1">Annuler</button><button class="p" data-oui="' + esc(x.id) + '">Retirer</button></span>'
@@ -88,7 +88,7 @@
 
     v.querySelectorAll('[data-md-thumb]').forEach(function(img){
       var x=(M.liste||[]).find(x=>String(x.id)===img.dataset.mdThumb), m=x&&metaVideo(x);
-      if(m?.lie)m.lie.source().then(function(src){if(src&&img.isConnected){img.onload=()=>{img.hidden=false;};img.onerror=()=>{img.hidden=true;};img.src=src;}});
+      if(m?.lie)m.lie.source().then(function(src){if(src&&img.isConnected){img.onload=()=>{img.hidden=false;img.previousElementSibling.hidden=true;};img.onerror=()=>{img.hidden=true;img.previousElementSibling.hidden=false;};img.decoding='async';img.src=src;if(img.complete&&img.naturalWidth)img.onload();}});
     });
     v.querySelectorAll('[data-corr]').forEach(function (b) { b.onclick = function () { lire(b.dataset.corr, b.dataset.src, v, esc, api); }; });
     v.querySelectorAll('[data-x]').forEach(function (b) { b.onclick = function () { M.conf = b.dataset.x; dessiner(v, esc, api); }; });

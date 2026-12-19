@@ -40,6 +40,24 @@ test('simulateur Alpha et Bravo proposent des validations différentes',()=>{
  let box={location:{pathname:'/qa/client.html',search:'?lot=18'},document:{addEventListener(){}},navigator:{},structuredClone,Date,Map,Response,setTimeout};box.window=box;vm.createContext(box);vm.runInContext(src('qa/mock.js'),box);
  let api=box.NK_QA,k=Object.keys(api.accounts);let a=api.handle({a:'tracking',k:k[0]}),b=api.handle({a:'tracking',k:k[1]});assert.equal(a.validations[0],true);assert.equal(b.validations[0],false);assert.equal(a.v[2][6],'Repos');assert.equal(b.v[1][6],'Repos');
 });
-test('intégration QA uniquement, versions concordantes et requêtes en lecture',()=>{for(const f of ['index.html','qa/client.html','sw.js'])for(const j of ['regularite','roadmap','app'])assert(src(f).includes(j+'.js?v='+(j==='app'?'lot27a':'lot23a')));assert(!src('index.html').includes('qa/mock'));assert(!src('sw.js').includes('qa/mock'));assert(src('app.js').includes('regSeq && body.k===TOKEN'));assert(src('roadmap.js').includes('NK_REGULARITE?.mount'));assert(src('regularite.js').includes("['tracking','repas'].map"));assert(!src('regularite.js').includes('photo_'));});
+test('intégration QA uniquement, versions concordantes et requêtes en lecture',()=>{for(const f of ['index.html','qa/client.html','sw.js'])for(const j of ['regularite','roadmap','app'])assert(src(f).includes(j+'.js?v='+'lot28a'));assert(!src('index.html').includes('qa/mock'));assert(!src('sw.js').includes('qa/mock'));assert(src('app.js').includes('regSeq && body.k===TOKEN'));assert(src('roadmap.js').includes('NK_REGULARITE?.mountTraining'));assert(src('regularite.js').includes("['tracking','repas'].map"));assert(!src('regularite.js').includes('photo_'));});
+test('calendrier training : date de saisie confirmée, statut, multi-séances, isolation, futur et repos distingués',async()=>{
+ const {r,mem}=runtime();const d={semaine:8,seances:[{i:0,titre:'Push'},{i:1,titre:'Pull'}],donnees:{0:{exos:[{series:[{reps:10},{reps:null}]}]},1:{exos:[{series:[{reps:null}]}]}}};
+ const p={s:0,sem:8,dateTraining:R.ajoute(today,-1),cells:[{c:'reps',v:10,avant:''}]};
+ await r.noterTraining('A',d,p);let c=r.compte('A');let j=r.lireTraining(c);
+ assert.equal(r.trainingDay(j,p.dateTraining,today).state,'partiel');
+ d.donnees[0].exos[0].series[1].reps=12;await r.noterTraining('A',d,{...p,dateTraining:today});
+ d.donnees[1].exos[0].series[0].reps=9;await r.noterTraining('A',d,{...p,s:1,dateTraining:today});
+ j=r.lireTraining(c);assert.equal(r.trainingDay(j,today,today).list.length,2);
+ assert.equal(r.trainingDay(j,p.dateTraining,today).state,'partiel');
+ assert.equal(Object.values(j.events).filter(e=>e.status==='complet').length,2);
+ assert.equal(r.trainingDay(j,R.ajoute(today,1),today).state,'futur');
+ assert.equal(r.trainingDay(j,R.ajoute(today,-2),today).state,'inconnu');
+ assert.equal(r.trainingDay({events:{},observed:{[p.dateTraining]:true}},p.dateTraining,today).state,'repos');
+ await r.compte('B').ready;assert.equal(Object.keys(r.lireTraining(r.compte('B')).events).length,0);
+ const restored=runtime(mem).r;await restored.compte('A').ready;assert.equal(restored.trainingDay(restored.lireTraining(restored.compte('A')),today,today).list.length,2);
+ d.donnees[1].exos[0].series[0].reps=null;await r.noterTraining('A',d,{...p,s:1,dateTraining:today,cells:[{c:'reps',v:'',avant:9}]});
+ assert.equal(r.trainingDay(r.lireTraining(c),today,today).list.length,1);
+});
 (async()=>{for(const [n,f] of tests){await f();console.log('PASS '+n);}console.log('TOTAL '+tests.length+' PASS')})().catch(e=>{console.error(e);process.exitCode=1;});
 

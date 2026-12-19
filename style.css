@@ -487,3 +487,23 @@ button.nk-consignes-fermer{flex:none;width:44px;min-height:44px;padding:0;font-s
 @keyframes nk-acc-texte{from{opacity:0;translate:0 6px}to{opacity:1;translate:0 0}}
 @keyframes nk-acc-rail{from{transform:scaleX(0)}to{transform:scaleX(1)}}
 @media(prefers-reduced-motion:reduce){.nk-acc-dialog *, .nk-acc-dialog *::after{animation:none!important;transition:none!important}}
+
+/* Lot 28 : le calendrier reprend les états de Repas / Tracking. */
+.rc28-toggle{min-height:48px;width:100%;display:flex;align-items:center;justify-content:space-between;text-align:left;gap:8px;background:transparent;color:var(--txt);border:0;padding:2px 0;font:inherit}
+.rc28-toggle strong{font-size:clamp(13px,3.8vw,16px);display:block}.rc28-toggle small{display:block;color:var(--acc2);font-size:12px;margin-top:3px}.rc28-toggle b{font-size:22px;color:var(--acc2)}
+.rc28-last{font-size:12px;color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin:5px 0 8px}
+.rc-grid.rc28-grid button[data-rc-etat]{background:var(--card);border:1px solid var(--line);border-radius:12px;color:var(--txt);min-height:48px;padding:4px 0}
+.rc-grid.rc28-grid button[data-rc-etat=complet],.rc-grid.rc28-grid button[data-rc-etat=partiel]{background:var(--card2);border-color:var(--line)}
+.rc-grid.rc28-grid button[data-rc-etat=repos]{background:#36393d;border-color:#494d52;color:#c5c8cd}
+.rc-grid.rc28-grid button[data-rc-etat=futur]{background:transparent;color:var(--mut);border-style:dashed}
+.rc-grid.rc28-grid button[data-rc-etat=inconnu]{color:var(--mut);opacity:.8}
+.rc-grid.rc28-grid button[aria-pressed=true]{background:var(--btn);color:#fff;border-color:var(--acc);outline:none}
+.rc-grid.rc28-grid button[aria-current=date]{border:2px solid #0770F9;box-shadow:0 0 0 2px rgba(7,112,249,.28),0 0 14px rgba(7,112,249,.35);font-weight:800}
+.rc-grid.rc28-grid button[aria-current=date]:not([aria-pressed=true]){color:#8fbdff;background:rgba(7,112,249,.14)}
+.rc28-check{color:#8fbdff;font-weight:800}.rc28-part{color:#a7bacd}.rc28-num{white-space:nowrap;font-size:10px;display:inline-block;margin:0 1px}
+.rc28-session{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:13px;padding:4px 0}.rc28-session span{color:var(--acc2);flex:none}.rc28-toggle:focus-visible,.rc-grid.rc28-grid button:focus-visible{outline:2px solid var(--acc2);outline-offset:2px}
+.log28-retour{min-height:44px;margin:0 0 8px;width:100%;text-align:left}.log28-choice{display:flex;align-items:center;gap:9px;text-align:left}.log28-choice>span:first-child{min-width:0;flex:1}.log28-choice .log28-state{flex:none;color:var(--acc2);font-weight:800}.log28-choice small{display:block}.log28-choice[data-state=faite]{border-color:#6385ab}.log28-choice[data-state=partielle] .log28-state,.log28-choice[data-state=encours] .log28-state{color:#b4c6dc}
+.rp28-copie{display:grid;gap:6px;border:1px solid var(--line);border-radius:12px;padding:10px 12px;color:var(--acc2);margin:8px 0;font-size:13px;background:var(--card)}
+.rp28-copie progress{width:100%;height:8px;accent-color:var(--acc2);border-radius:999px}.rp28-copie span{color:var(--mut);font-size:12px}
+#vue .md-mini span[hidden]{display:none}
+#vue .log28-choice{display:flex;align-items:center;text-align:left;gap:8px}.log28-choice .log28-state{font-size:12px;max-width:42%;text-align:right}
