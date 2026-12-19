@@ -99,7 +99,7 @@
     if (!window.NEKRA_API) return Promise.reject({ err: 'CONFIG' });
     body.k = TOKEN;
     var action = String(body.a || '');
-    var modifie = /^repas_(?:ecrire|validation|vider|recette|choix)/.test(action) ? 'repas' :
+    var modifie = /^repas_(?:ecrire|validation|vider|recette|choix|copie_jour)/.test(action) ? 'repas' :
       /^(?:tracking_ecrire|tracking_pas_confirmer)$/.test(action) ||
       (action === 'suivi_validation' && body.type === 'tracking') ? 'tracking' : '';
     if (modifie) lecturesSuivi.delete(modifie);
@@ -110,7 +110,7 @@
     var debutAPI=performance.now();
     var requete = fetch(window.NEKRA_API, { signal: controle ? controle.signal : undefined, method: 'POST', body: JSON.stringify(body), cache: body.a === 'ma_communaute' ? 'no-store' : 'default', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, redirect: 'follow' })
       .then(function (r) { return r.json(); })
-      .then(function (j) { if (!j.ok) throw j; return j; })
+      .then(function (j) { if (!j.ok) throw j; if(action==='plan')window.NK_PLAN_CACHE?.sauver(body.k,j); return j; })
       .finally(function () {
         window.NK_MESURE('api-' + action,debutAPI);
         if (expiration) clearTimeout(expiration);
@@ -510,7 +510,7 @@
     if (S.tab === 'communaute') return window.NK_COMMUNAUTE.ouvrir(v, api, esc);
     if (S.tab === 'bilan') return rendreBilan(v);
     if (S.tab === 'medias') return window.rendreMedias ? window.rendreMedias(v, api, esc) : rendreAcademie(v);
-    if (S.tab === 'plan') return window.rendrePlan ? window.rendrePlan(v, api, esc, lireSuivi) : null;
+    if (S.tab === 'plan') return window.rendrePlan ? window.rendrePlan(v, api, esc, lireSuivi, TOKEN) : null;
     if (S.tab === 'repas') return window.rendreRepas ? window.rendreRepas(v, api, esc, entreeSuivi('repas', entree), TOKEN, S.etat.semaine, lireSuivi) : null;
     if (S.tab === 'tracking') return window.rendreTracking ? window.rendreTracking(v, api, esc, entreeSuivi('tracking', entree), TOKEN, S.etat.semaine, lireSuivi) : null;
     if (S.tab === 'physio') return window.rendrePhysio ? window.rendrePhysio(v, api, esc) : null;
@@ -799,10 +799,13 @@
   window.NK_REPARTITION_DISQUES=repartitionDisques;
   function typeDisques(ex){
     var t=String(ex.nom||'').toLowerCase();
-    if(/smith|plate.?loaded|\[pl\]|pendulum|hack squat|presse à cuisses/.test(t))return 'machine';
+    if(/\[(?:pin-l|poulie|h|pdc[^\]]*|élastique)\]/.test(t))return '';
+    if(/\[bl\]/.test(t))return 'barre';
+    if(/\[sm\]|smith|plate.?loaded|\[pl\]|pendulum|hack squat|presse à cuisses/.test(t))return 'machine';
     if(/barre/.test(t)&&!/poulie|guidée|guidée|ez|haltère/.test(t))return 'barre';
     return '';
   }
+  window.NK_TYPE_DISQUES=typeDisques;
   function actualiserProgression(v,D,ex) {
     var P=window.NK_TRAINING_PROGRESSION;
     if(!P||enPause())return;
@@ -876,7 +879,7 @@
       h += '<details class="card sr" data-sr="' + n + '"' + (ouvertes.has(String(n)) ? ' open' : '') + '><summary style="font-weight:700;cursor:pointer;min-height:24px">Série ' + x.n + (fait(x) ? ' ✓ · ' + x.reps + ' × ' + (x.kg == null ? '—' : x.kg + ' kg') : '') + '</summary><div class="serie' + (fait(x) ? ' ok' : '') + '"><div class="n">' + x.n + '</div>' +
         '<label class="f"><span>Reps</span><input inputmode="numeric" type="number" min="0" max="200" data-n="' + n + '" data-c="reps" value="' + (x.reps == null ? '' : x.reps) + '"></label>' +
         '<label class="f"><span>Poids (kg)</span><input inputmode="decimal" type="number" step="0.25" min="0" data-n="' + n + '" data-c="kg" value="' + (x.kg == null ? '' : x.kg) + '"></label>' +
-        '<div class="info">Objectif <b>' + esc(x.cible || '—') + '</b> · <b class="rir">' + esc(x.rir || '') + '</b> · repos ' + esc(x.repos || '—') + (enPause() && x.indic ? '<br>' + esc(x.indic) : '') + '<div class="lib" data-prog="' + n + '" style="font-weight:700;color:var(--txt);margin-top:5px" hidden></div><div class="lib" data-hs="' + n + '"></div></div></div>' +
+        '<div class="info">Objectif <b>' + esc(x.cible || '—') + '</b> · <b class="rir">' + esc(x.rir || '') + '</b> · repos ' + esc(x.repos || '—') + (enPause() && x.indic ? '<br>' + esc(x.indic) : '') + '<div class="lib" data-hs="' + n + '" style="margin-top:5px"></div><div class="lib" data-prog="' + n + '" style="font-weight:700;color:var(--txt);margin-top:5px" hidden></div></div></div>' +
         '<button class="p" style="width:100%" data-ok="' + n + '">' + (fait(x) ? 'Relancer le repos' : 'Série terminée') + '</button><button class="s" style="width:100%;margin-top:8px" data-film="' + n + '">Envoyer une vidéo à mon coach</button></details>';
     });
     h += '<div id="log-sync" class="nk-etat-saisie" role="status" hidden><span></span><button class="s" type="button" hidden>Réessayer</button></div>';
@@ -930,7 +933,7 @@
     });
     if (enPause()) v.querySelectorAll('input,textarea,[data-ok]').forEach(function (x) { x.disabled = true; });
     v.querySelectorAll('input[data-n][data-c]').forEach(function (inp) {
-      inp.oninput = function(){remplirHisto(v,ex);actualiserProgression(v,D,ex);};
+      inp.oninput = function(){remplirHisto(v,ex);actualiserProgression(v,D,ex);if(ct&&inp.dataset.c==='kg'&&crSerie===+inp.dataset.n){ct.value=inp.value;chargeAffiche();}};
       inp.onchange = function () {
         var n = +inp.dataset.n, c = inp.dataset.c, val = inp.value === '' ? '' : parseFloat(inp.value);
         ex.series[n][c] = val === '' ? null : val;
@@ -1072,7 +1075,8 @@
         if(r) ajouter(r.value,prev.v[2*n],'reps');
         if(k) ajouter(k.value,prev.v[2*n+1],'kg');
       }
-      el.innerHTML=t?'S'+esc(numSem(prev.sem))+' : <b>'+t+'</b>'+(delta.length?' · <span style="color:var(--txt)">'+esc(delta.join(' · '))+'</span>':''):'';
+      el.innerHTML=t?'S'+esc(numSem(prev.sem))+' : <b>'+t+'</b>'+(delta.length?' · <span style="color:var(--txt)">'+esc(delta.join(' · '))+'</span>':''):
+        cur<=1?'Première semaine · pas de comparaison':L===null?'Historique en cours de chargement…':candidates.length>1?'S'+(cur-1)+' · plusieurs performances, voir historique':'S'+(cur-1)+' · aucune performance enregistrée';
     });
     var b = v.querySelector('#hx-b'); if (!b) return;
     if (L === null) { b.innerHTML = '<div class="lib">Chargement…</div>'; return; }

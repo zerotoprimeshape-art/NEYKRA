@@ -11,9 +11,13 @@
     '.sp-a{display:inline-block;margin-top:8px;padding:9px 14px;border:1px solid var(--line);border-radius:12px;color:var(--acc2);text-decoration:none;font:700 13px var(--font);background:var(--card2)}.sp-b{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:9px;background:var(--card2);color:var(--acc2);font-size:11px;font-weight:700}' +
     '.mc-fr{margin:8px 0;padding:8px 12px}.mc-fr h2{margin:0 0 4px;font-size:16px}.sp-l{padding:9px 0;border-top:1px solid var(--line)}.mc-fr h2+.sp-l{border-top:0}.sp-row{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}.sp-n{font-size:15px;line-height:1.25;min-width:0}.sp-q{flex:none;background:var(--card2);border-radius:10px;padding:3px 10px;font-weight:800;font-size:15px;white-space:nowrap}.sp-q small{color:var(--mut);font-weight:600;font-size:11px;margin-right:3px}.sp-sub{margin-top:3px;font-size:12px;line-height:1.35;color:var(--mut)}.sp-m{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:6px}.sp-m .sp-a{margin:0;padding:4px 10px;min-height:0;font-size:12px;border-radius:10px;display:inline-flex;align-items:center}.sp-m .sp-d{margin:0}.sp-m .sp-d summary{list-style:none;min-height:0;padding:4px 10px;font-size:12px;border:1px solid var(--line);border-radius:10px;color:var(--acc2);display:inline-flex;align-items:center}.sp-m .sp-d summary::-webkit-details-marker{display:none}.sp-m .sp-d[open]{flex-basis:100%}.sp-m .sp-d[open] summary{display:inline-flex}';
   document.head.appendChild(st);
-  try { P.data = JSON.parse(localStorage.getItem(CLE) || 'null'); } catch (e) {}
+  // Chaque plan est privé et appartient au compte qui l'a téléchargé.
+  window.NK_PLAN_CACHE = {
+    lire:function(scope,maxAge){if(!scope)return null;try{var c=JSON.parse(localStorage.getItem(CLE+':'+scope)||'null');return c&&Array.isArray(c.data?.jours)&&Date.now()-c.date<maxAge?c.data:null;}catch(e){return null;}},
+    sauver:function(scope,data){if(scope&&Array.isArray(data?.jours))try{localStorage.setItem(CLE+':'+scope,JSON.stringify({date:Date.now(),data:data}));}catch(e){}}
+  };
   try { P.mode = JSON.parse(localStorage.getItem(CLE_M) || '"jour"'); } catch (e) {}
-  try { SP.data = JSON.parse(localStorage.getItem(CLE_S) || 'null'); } catch (e) {}
+  
   if (P.mode !== 'jour' && P.mode !== 'supp') P.mode = 'jour';
 
   function maj(s) { s = String(s || ''); return s.charAt(0).toUpperCase() + s.slice(1).toLowerCase(); }
@@ -104,7 +108,7 @@
     api({ a: 'supplementation' }).then(function (j) {
       var avant = JSON.stringify(SP.data);
       SP.data = j; SP.charge = false;
-      try { localStorage.setItem(CLE_S, JSON.stringify(j)); } catch (e) {}
+      try { localStorage.setItem(CLE_S+':'+P.scope, JSON.stringify(j)); } catch (e) {}
       var b = document.querySelector('#tabs button.on');
       if (JSON.stringify(j) !== avant && b && b.dataset.t === 'plan' && P.mode === 'supp') dessiner(document.querySelector('#vue'), esc, api);
     }).catch(function () {
@@ -146,7 +150,7 @@
     (lireSuivi ? lireSuivi('plan') : api({ a: 'plan' })).then(function (j) {
       var avant = JSON.stringify(P.data);
       P.data = j; P.charge = false;
-      try { localStorage.setItem(CLE, JSON.stringify(j)); } catch (e) {}
+      window.NK_PLAN_CACHE.sauver(P.scope,j);
       if (JSON.stringify(j) !== avant && document.querySelector('#tabs button.on') && document.querySelector('#tabs button.on').dataset.t === 'plan') dessiner(document.querySelector('#vue'), esc, api);
     }).catch(function () {
       P.charge = false;
@@ -161,7 +165,9 @@
       chargerPlan(suiviPlan.api, suiviPlan.esc);
     }
   }
-  window.rendrePlan = function (v, api, esc, lireSuivi) {
+  window.rendrePlan = function (v, api, esc, lireSuivi, scope) {
+    if(P.scope!==scope){P.scope=scope;P.data=window.NK_PLAN_CACHE.lire(scope,86400000);P.jour=null;SP.data=null;try{SP.data=JSON.parse(localStorage.getItem(CLE_S+':'+scope)||'null');}catch(e){}}
+
     suiviPlan = {api:api, esc:esc};
     chargerPlan(api, esc, lireSuivi);
     dessiner(v, esc, api);
