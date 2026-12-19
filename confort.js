@@ -6,6 +6,10 @@
     var a=intensite(v)/100, b=1-a;
     return [b+.2126*a,.7152*a,.0722*a,0,0, 0,b,0,0,0, 0,0,b,0,0, 0,0,0,1,0].join(' ');
   }
+  function fondNuit(v) {
+    var a=intensite(v)/100,b=1-a;
+    return 'rgb('+Math.round(20*b+a*(20*.2126+21*.7152+22*.0722))+','+Math.round(21*b)+','+Math.round(22*b)+')';
+  }
   function positionSaisie(el) {
     if(!el||!el.isConnected||!el.getClientRects().length)return;
     var vv=window.visualViewport, haut=vv?vv.offsetTop:0, bas=haut+(vv?vv.height:innerHeight);
@@ -21,7 +25,7 @@
     var id=++cibleId;
     requestAnimationFrame(function(){requestAnimationFrame(function(){if(id===cibleId)positionSaisie(el);});});
   };
-  window.NK_CONFORT={intensite:intensite,matrice:matrice};
+  window.NK_CONFORT={intensite:intensite,matrice:matrice,fondNuit:fondNuit};
   function init(){
     var actif=false,niveau=90;
     try{var p=JSON.parse(localStorage.getItem('nk_confort_nuit')||'null');if(p){actif=p.actif===true;niveau=intensite(p.niveau);}}catch(e){}
@@ -32,9 +36,32 @@
     var b=document.createElement('button');b.id='nk-nuit';b.type='button';b.textContent='👓';b.setAttribute('aria-label','Mode nocturne');b.setAttribute('aria-expanded','false');document.body.appendChild(b);
     var p=document.createElement('div');p.id='nk-nuit-reglages';p.hidden=true;p.innerHTML='<div class="nk-nuit-titre"><strong>Mode nocturne</strong><button type="button" data-nuit-fermer aria-label="Fermer les réglages">×</button></div><label for="nk-nuit-force">Intensité du filtre <output>90 %</output></label><input id="nk-nuit-force" type="range" min="50" max="100" step="1" value="90"><div class="nk-nuit-bornes"><span>50 %</span><span>100 %</span></div><button type="button" data-nuit-toggle>Désactiver le filtre</button><small>Filtre visuel de l’application uniquement.</small>';document.body.appendChild(p);
     var curseur=p.querySelector('input'),sortie=p.querySelector('output'),toggle=p.querySelector('[data-nuit-toggle]');
+    var theme=document.querySelector('meta[name="theme-color"]'),themeNormal=theme?.content||'#141516';
+    var animation=null,tAnimation=0,tTeinte=0,enApproche=false;
+    function nettoyerAnimation(){
+      clearTimeout(tAnimation);clearTimeout(tTeinte);tAnimation=0;tTeinte=0;enApproche=false;
+      if(animation){animation.remove();animation=null;}
+      appliquer();
+    }
+    function activerAnime(){
+      if(actif)return;
+      nettoyerAnimation();
+      actif=true;sauver();
+      if(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches){appliquer();return;}
+      // L'écran prend sa teinte quand les lunettes arrivent, sans flash.
+      enApproche=true;appliquer();
+      var o=document.createElement('div');o.id='nk-nuit-animation';o.setAttribute('aria-hidden','true');
+      o.innerHTML='<div class="nk-nuit-lunettes"><i></i><b></b><i></i></div>';
+      animation=o;document.body.appendChild(o);
+      tTeinte=setTimeout(function(){enApproche=false;appliquer();},450);
+      o.addEventListener('animationend',function(e){if(e.target===o)nettoyerAnimation();});
+      tAnimation=setTimeout(nettoyerAnimation,1050);
+    }
     function sauver(){try{localStorage.setItem('nk_confort_nuit',JSON.stringify({actif:actif,niveau:niveau}));}catch(e){}}
     function appliquer(){
-      matrix.setAttribute('values',matrice(niveau));document.documentElement.classList.toggle('nk-nuit-actif',actif);
+      matrix.setAttribute('values',matrice(niveau));document.documentElement.style.setProperty('--nk-nuit-fond',fondNuit(niveau));
+      document.documentElement.classList.toggle('nk-nuit-actif',actif&&!enApproche);
+      if(theme)theme.content=actif&&!enApproche?fondNuit(niveau):themeNormal;
       b.setAttribute('aria-pressed',String(actif));curseur.value=niveau;sortie.textContent=niveau+' %';toggle.textContent=actif?'Désactiver le filtre':'Activer le filtre';
     }
     function placer(){
@@ -46,9 +73,9 @@
       if(!p.hidden){var q=b.getBoundingClientRect();p.style.bottom=Math.max(8,innerHeight-q.bottom)+'px';p.style.right=Math.max(8,innerWidth-q.left+8)+'px';}
     }
     function fermer(){p.hidden=true;b.setAttribute('aria-expanded','false');}
-    b.onclick=function(){if(!p.hidden){fermer();return;}if(!actif){actif=true;appliquer();sauver();}p.hidden=false;b.setAttribute('aria-expanded','true');placer();};
+    b.onclick=function(){if(!p.hidden){fermer();return;}if(!actif)activerAnime();p.hidden=false;b.setAttribute('aria-expanded','true');placer();};
     curseur.oninput=function(){niveau=intensite(curseur.value);appliquer();sauver();};
-    toggle.onclick=function(){actif=!actif;appliquer();sauver();};
+    toggle.onclick=function(){if(!actif){activerAnime();return;}actif=false;nettoyerAnimation();sauver();};
     p.querySelector('[data-nuit-fermer]').onclick=fermer;
     document.addEventListener('click',function(e){if(!p.hidden&&!p.contains(e.target)&&!b.contains(e.target))fermer();});
     document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!p.hidden){fermer();b.focus();}});
