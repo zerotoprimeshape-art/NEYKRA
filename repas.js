@@ -253,19 +253,27 @@
   }
   window.NK_REPAS_JOUR=function(){return R.jour;};
   function dessiner(v, esc, api) {
-    var copieOuverte=!!v.querySelector('#rp28-copy-panel')?.open;
+    var copieOuverte=v.querySelector('#rp-copy-toggle')?.getAttribute('aria-expanded')==='true';
     var d = R.data;
-    if (!d || !d.jours || !d.jours.length) { v.innerHTML = '<h1>Mes repas</h1><button class="s" id="rp-cour" style="width:100%;min-height:44px">🛒 Ma liste de courses</button><div class="vide">' + (R.charge ? 'Chargement…' : 'Repas indisponibles hors ligne.') + '</div>'; v.querySelector('#rp-cour').onclick=function(){var compte=R.scope;window.NK_EQ?.courses(api,compte,function(){return R.scope===compte;});}; return; }
+    if (!d || !d.jours || !d.jours.length) { v.innerHTML = '<button class="s" id="rp-cour" style="width:100%;min-height:44px">🛒 Ma liste de courses</button><div class="vide">' + (R.charge ? 'Chargement…' : 'Repas indisponibles hors ligne.') + '</div>'; v.querySelector('#rp-cour').onclick=function(){var compte=R.scope;window.NK_EQ?.courses(api,compte,function(){return R.scope===compte;});}; return; }
     if (R.jour == null || R.jour >= d.jours.length) { R.jour = parseInt(localStorage.getItem(CLE_J+':'+R.scope+':'+R.semaine), 10); if (isNaN(R.jour) || R.jour >= d.jours.length) R.jour = aujourdhui(d.jours); }
     var pause = !d.semaine;
-    var h = '<div class="rp-tete"><h1>Mes repas</h1><button class="s" id="rp-maj" style="min-height:40px;padding:0 14px" aria-label="Actualiser">↻</button></div>';
+    var h = '<button class="s" id="rp-maj" hidden aria-label="Actualiser">↻</button>';
     if(undoVisible()){
       var u=R.undo,lib=u.kind==='ajout'?'Aliment ajouté':u.kind==='suppression'?'Aliment supprimé':'Recette insérée';
       h+='<div class="rp-conf" role="status"><div>'+esc(u.erreur||lib+' · '+String(d.jours[u.j]?.nom||''))+'</div><div class="rp-act"><button class="s" id="rp-undo"'+(R.undoBusy||R.file.length||R.edit||R.validation||(!u.started&&R.occupe)?' disabled':'')+'>'+(R.undoBusy?'Annulation…':u.started?'Réessayer la restauration':'Annuler')+'</button><button class="s" id="rp-undo-dismiss"'+(R.undoBusy?' disabled':'')+'>'+(u.started?'Abandonner':'Fermer')+'</button></div></div>';
     }
-    h += '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0"><button class="s" id="rp-rec" style="min-height:44px">📖 Mes recettes</button><button class="s" id="rp-cour" style="min-height:44px">🛒 Ma liste de courses</button></div>';
-    if (!pause) h += '<button class="s" id="rp-ph" style="width:100%;min-height:44px;margin-bottom:8px"' + (R.occupe ? ' disabled' : '') + '>📷 Photo du plat</button><input type="file" id="rp-phf" accept="image/*" hidden>';
+    h += '<div class="rp-outils" role="group" aria-label="Outils repas"><button type="button" class="s" id="rp-rec">📖 Mes recettes</button><button type="button" class="s" id="rp-cour">🛒 Ma liste de courses</button>'+
+      '<button type="button" class="s" id="rp-ph"'+(pause||R.occupe?' disabled':'')+'>📷 Photo du plat</button>'+
+      '<button type="button" class="s" id="rp-copy-toggle" aria-expanded="'+(!pause&&copieOuverte)+'"'+(pause?' disabled':' aria-controls="rp28-copy-panel"')+'>📋 Copier des repas</button></div>';
+    if(!pause)h+='<input type="file" id="rp-phf" accept="image/*" hidden>';
     if (pause) h += '<div class="pause">Semaine clôturée. Ton coach prépare la suivante.</div>';
+    var copie=R.file.find(x=>x.copie&&x.lot&&Array.isArray(x.copieJours));
+    if(copie){var totalCopie=copie.copieJours.length,confirmeCopie=(copie.copieConfirmes||[]).length;
+      h+='<div class="rp28-copie" role="status"><b>Copie des repas : '+confirmeCopie+'/'+totalCopie+' jours confirmés</b><progress max="'+totalCopie+'" value="'+confirmeCopie+'"></progress><span>'+esc(R.file[0].etat==='erreur'?'Copie interrompue · '+(R.file[0].message||'À vérifier'):'Traitement : '+(d.jours[R.file[0].edit.j]?.nom||'jour suivant'))+'</span></div>';
+    }else if(R.copieFin)h+='<div class="rp28-copie" role="status">✓ '+R.copieFin+' jours copiés et confirmés</div>';
+    if(R.file.length) h+='<div class="lib" role="status">'+R.file.length+' aliment(s) en cours de synchronisation · tu peux changer d’onglet'+(R.file[0].etat==='erreur'?' · '+esc(R.file[0].message||'Envoi interrompu'):'')+'</div>';
+    if(!pause) h+='<section class="card" id="rp28-copy-panel" aria-label="Copier des repas"'+(copieOuverte?'':' hidden')+'><div class="rp-act">'+(R.jour>0?'<button class="s" data-copy="veille"'+(R.occupe?' disabled':'')+'>Journée de la veille</button>':'')+'<button class="s" data-copy="plan"'+(R.occupe?' disabled':'')+'>Plan de ce jour</button><button class="s" data-copy="semaine"'+(R.occupe?' disabled':'')+'>Plan des 7 jours</button></div><small class="lib">Uniquement les repas vides. Les journées restent à valider.</small></section>';
     h += '<div class="rp-jours" aria-label="Jours">' + d.jours.map(function (j, i) {
       var actif = i === R.jour, auj = i === aujourdhui(d.jours);
       var st = (actif ? 'background:var(--btn);color:#fff;' : '') + (auj ? 'border:2px solid #0770F9;box-shadow:0 0 0 2px rgba(7,112,249,.28),0 0 14px rgba(7,112,249,.45);font-weight:800;font-size:1.18em;' + (actif ? '' : 'color:#4d9bff;background:rgba(7,112,249,.14);') : '');
@@ -278,12 +286,6 @@
     var prochain=j.sections.find(function(s){return s.m!==0 && s.libre>=0 && !s.items.length && !s.recette;});
     if(!pause && !d.validations?.[R.jour] && prochain && !R.occupe) h+='<button type="button" class="p" id="rp-reprendre" data-rp-section="'+prochain.m+'" style="width:100%;margin:8px 0;min-height:44px">+ Renseigner '+esc(prochain.label||'un repas')+'</button>';
 
-    var copie=R.file.find(x=>x.copie&&x.lot&&Array.isArray(x.copieJours));
-    if(copie){var totalCopie=copie.copieJours.length,confirmeCopie=(copie.copieConfirmes||[]).length;
-      h+='<div class="rp28-copie" role="status"><b>Copie des repas : '+confirmeCopie+'/'+totalCopie+' jours confirmés</b><progress max="'+totalCopie+'" value="'+confirmeCopie+'"></progress><span>'+esc(R.file[0].etat==='erreur'?'Copie interrompue · '+(R.file[0].message||'À vérifier'):'Traitement : '+(d.jours[R.file[0].edit.j]?.nom||'jour suivant'))+'</span></div>';
-    }else if(R.copieFin)h+='<div class="rp28-copie" role="status">✓ '+R.copieFin+' jours copiés et confirmés</div>';
-    if(R.file.length) h+='<div class="lib" role="status">'+R.file.length+' aliment(s) en cours de synchronisation · tu peux changer d’onglet'+(R.file[0].etat==='erreur'?' · '+esc(R.file[0].message||'Envoi interrompu'):'')+'</div>';
-    if(!pause) h+='<details class="card" id="rp28-copy-panel"'+(copieOuverte?' open':'')+'><summary>Copier des repas</summary><div class="rp-act">'+(R.jour>0?'<button class="s" data-copy="veille"'+(R.occupe?' disabled':'')+'>Journée de la veille</button>':'')+'<button class="s" data-copy="plan"'+(R.occupe?' disabled':'')+'>Plan de ce jour</button><button class="s" data-copy="semaine"'+(R.occupe?' disabled':'')+'>Plan des 7 jours</button></div><small class="lib">Uniquement les repas vides. Les journées restent à valider.</small></details>';
     j.sections.forEach(function (s) {
       if (s.m === 0) { if (s.items.length) h += '<details class="card"><summary>Compléments (lecture seule)</summary>' + carte(esc, s, true).replace('<div class="card">', '<div>') + '</details>'; }
       else h += carte(esc, s, pause);
@@ -300,6 +302,10 @@
     var undo=v.querySelector('#rp-undo'),dismiss=v.querySelector('#rp-undo-dismiss');
     if(undo)undo.onclick=function(){annulerRepas(v,esc,api);};
     if(dismiss)dismiss.onclick=function(){if(R.undoBusy)return;if(R.undo?.started&&!window.confirm('Abandonner la restauration ? Les lignes déjà restaurées restent en place. Vérifie le repas après actualisation.'))return;R.undo=null;garderUndo(null);R.occupe=!!R.file.length;charger(esc,api,true);relire(v,esc,api);};
+    var copieToggle=v.querySelector('#rp-copy-toggle'),copiePanel=v.querySelector('#rp28-copy-panel');
+    if(copieToggle&&copiePanel)copieToggle.onclick=function(){
+      var ouvrir=copiePanel.hidden;copiePanel.hidden=!ouvrir;copieToggle.setAttribute('aria-expanded',String(ouvrir));
+    };
     v.querySelectorAll('[data-copy]').forEach(function(b){b.onclick=function(){copier(v,esc,api,b.dataset.copy,b.dataset.copyM==null?null:Number(b.dataset.copyM));};});
 
     v.querySelectorAll('[data-file]').forEach(function (b) {
