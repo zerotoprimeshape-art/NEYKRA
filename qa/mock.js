@@ -5,6 +5,7 @@ const role=location.pathname.endsWith('coach.html')?'coach':location.search.incl
 const parcoursFini=role==='a'&&location.search.includes('parcours=termine');
 const tokenA='TESTCLIENTAAAA00000000000000000000',tokenB='TESTCLIENTBBBB00000000000000000000',tokenCoach='TESTCOACHFAKE000000000000000000000';
 let soutienStockage;try{soutienStockage=window.localStorage;}catch(_){}
+const lot25=/(?:^|[?&])lot=25(?:&|$)/.test(location.search);
 const lot11=location.search.includes('lot=11');
 const storage=new Map([['nk_token',JSON.stringify(role==='b'?tokenB:tokenA)],['nk_splash_v2','1'],['nk_tuto','1'],['nk_son','0']]);
 if(role==='coach')storage.set('nk_coach_token',tokenCoach);
@@ -26,6 +27,7 @@ const lotCoach07=/(?:^|[?&])lot=coach07(?:&|$)/.test(location.search);
 const lotCoach06=/(?:^|[?&])lot=coach06(?:&|$)/.test(location.search);
 const lotCoach04=role==='coach' && /(?:^|[?&])lot=coach04(?:&|$)/.test(location.search);
 function clePersistante(k){
+ if(lot25&&/^(nk_cache|nk_plan|nk_trk|nk_repas|nk_pending|nk_aliments_profil|nk_acces_refuse)(:envois)?:TESTCLIENT[AB]+0+(:[0-9]+|:conflits|:cloture(:[0-9]+)?)*$/.test(k))return 'nk_qa_lot25:'+k;
  if(/(?:^|[?&])lot=24(?:&|$)/.test(location.search)&&/^(nk_cache|nk_plan|nk_trk|nk_repas|nk_pending|nk_aliments_profil|nk_acces_refuse)(:envois)?:TESTCLIENT[AB]+0+(:[0-9]+)?$/.test(k))return 'nk_qa_lot24:'+k;
  if(qaP11(k))return 'nk_qa_lot11:'+k;
  if(lotCoach04&&k==='nk_coach_rappels_v1')return 'nk_qa_coach04:'+k;
@@ -389,7 +391,7 @@ function handle(q){
  case 'aliments':out={res:['Riz cuit (test)','Poulet (test)','Pomme (test)'].filter(n=>n.toLowerCase().includes(String(q.q||'').toLowerCase()))};break;
  case 'aliments_perso': {
   const liste=['Riz cuit (test)','Poulet (test)','Pomme (test)'];
-  d.profilAliments ||= {favoris:location.search.includes('lot=24')?[q.k===tokenA?'Riz cuit (test)':'Pomme (test)']:[],utilises:[],recherches:[]};
+  d.profilAliments ||= {favoris:(location.search.includes('lot=24')||lot25)?[q.k===tokenA?'Riz cuit (test)':'Pomme (test)']:[],utilises:[],recherches:[]};
   if(q.operation==='chercher')out={res:liste.filter(n=>n.toLowerCase().includes(String(q.q||'').toLowerCase()))};
   else if(q.operation==='favori'){d.profilAliments.favoris=d.profilAliments.favoris.filter(n=>n!==q.aliment);if(q.actif)d.profilAliments.favoris.push(q.aliment);out={profil:d.profilAliments};}
   else out={profil:d.profilAliments};break;}
@@ -525,17 +527,24 @@ function handle(q){
  }
  return Object.assign({ok:true},structuredClone(out));
 }
-let perteReponse=false;
+let perteReponse=false,perte25='',attente25=0;
+if(lot25){try{const saved=JSON.parse(soutienStockage?.getItem('nk_qa_lot25:serveur')||'null');if(saved)for(const k of [tokenA,tokenB])if(saved[k])Object.assign(accounts[k],saved[k]);}catch(_){}}
+function sauverServeur25(){if(lot25)try{const d={};for(const k of [tokenA,tokenB])d[k]={training:accounts[k].training,tracking:accounts[k].tracking,repas:accounts[k].repas};soutienStockage?.setItem('nk_qa_lot25:serveur',JSON.stringify(d));}catch(_){}}
+
 window.fetch=async function(url,init){
  if(String(url)!==window.NEKRA_API)return Promise.reject(new Error('Réseau externe bloqué dans la sandbox'));
  let q;try{q=JSON.parse(init?.body||'{}')}catch(e){return new Response(JSON.stringify({ok:false,err:'FORMAT'}))}
  journal.push({action:q.a,role:q.k===tokenCoach?'coach':q.k===tokenA?'alpha':q.k===tokenB?'bravo':'inconnu'});
  await new Promise(r=>setTimeout(r,delay));if(offline)throw new TypeError('Simulation connexion perdue');
  const result=handle(q);
+ if(lot25&&result.ok&&['ecrire','tracking_ecrire','repas_ecrire','repas_copie_jour'].includes(q.a)){
+  sauverServeur25();
+  if(perte25===q.a){perte25='';if(attente25)await new Promise(r=>setTimeout(r,attente25));throw new TypeError('Lot25 : réponse perdue après écriture');}
+ }
  if(perteReponse&&result.ok&&['repas_ecrire','repas_copie_jour','repas_recette','repas_vider'].includes(q.a)){perteReponse=false;document.getElementById?.('qa-lot16-perte')?.setAttribute('aria-pressed','false');throw new TypeError('Simulation : écriture réussie, réponse perdue');}
  return new Response(JSON.stringify(result),{headers:{'Content-Type':'application/json'}});
 };
-window.NK_QA={handle,accounts,clients,coachBilans,journal,setDelay:v=>delay=v,setOffline:v=>offline=v,ajusterProgramme10:v=>{if(lotCoach10)soutienStockage?.setItem(clePrg10+'-cible',String(v));},setScribeCoach08:v=>{if(lotCoach08)scribeCoach08=v;},setMfaCoach06:v=>{if(lotCoach06)mfaCoach06=v;},setMfaCoach05:v=>{if(lotCoach05)mfaCoach05=v;},reprendreCoach02:()=>{panneCoach02=false;conflitCoach02=false;}};
+window.NK_QA={handle,accounts,clients,coachBilans,journal,setDelay:v=>delay=v,setOffline:v=>offline=v,perdre25:(a,ms=0)=>{if(lot25){perte25=a;attente25=ms;}},sauverServeur25,ajusterProgramme10:v=>{if(lotCoach10)soutienStockage?.setItem(clePrg10+'-cible',String(v));},setScribeCoach08:v=>{if(lotCoach08)scribeCoach08=v;},setMfaCoach06:v=>{if(lotCoach06)mfaCoach06=v;},setMfaCoach05:v=>{if(lotCoach05)mfaCoach05=v;},reprendreCoach02:()=>{panneCoach02=false;conflitCoach02=false;}};
 document.addEventListener('DOMContentLoaded',()=>{
  if(location.search.includes('lot=13')){
    const observer=new MutationObserver(()=>{
@@ -549,7 +558,7 @@ document.addEventListener('DOMContentLoaded',()=>{
  }
 
  const bar=document.createElement('aside');bar.style.cssText='background:#453718;color:#fff4cd;text-align:center;padding:8px;font:700 12px system-ui';bar.textContent='SANDBOX — données fictives · '+role.toUpperCase();document.body.prepend(bar);
- if(parcoursFini){bar.textContent='SANDBOX — parcours fictif de 24 semaines terminé';if(!location.search.includes('lot=24'))setTimeout(()=>window.NK_OUVRIR?.('roadmap'),400);}
+ if(parcoursFini){bar.textContent='SANDBOX — parcours fictif de 24 semaines terminé';if(!location.search.includes('lot=24')&&!lot25)setTimeout(()=>window.NK_OUVRIR?.('roadmap'),400);}
  const b=document.createElement('button');b.textContent='Connexion simulée : active';b.style.cssText='display:block;margin:4px auto;padding:8px';b.onclick=()=>{offline=!offline;b.textContent='Connexion simulée : '+(offline?'coupée':'active');if(!offline)window.dispatchEvent(new Event('online'));};bar.appendChild(b);
  if(location.search.includes('lot=16')){
  const f=document.createElement('button');f.id='qa-lot16-perte';f.textContent='Simuler une réponse d’écriture perdue';f.setAttribute('aria-pressed','false');f.style.cssText='display:block;margin:4px auto;padding:8px';f.onclick=()=>{perteReponse=true;f.setAttribute('aria-pressed','true');};bar.appendChild(f);

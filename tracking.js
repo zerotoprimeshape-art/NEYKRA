@@ -38,12 +38,11 @@
   function numeroSemaine(s) { return Number(String(s || '').match(/\d+/)?.[0] || 0); }
   function cleSaisies() { return T.scope && T.semaine ? CLE + ':envois:' + T.scope + ':' + T.semaine : ''; }
   function garderSaisies() {
-    var cle = cleSaisies();
-    if (!cle) return;
-    try {
-      if (Object.keys(T.pend).length) localStorage.setItem(cle, JSON.stringify(T.pend));
-      else localStorage.removeItem(cle);
-    } catch (e) { toast('Stockage local indisponible. Attends la confirmation avant de fermer l’application.'); }
+    var cle=cleSaisies();
+    if(!cle)return false;
+    var ok=window.NK_SYNC.durable(localStorage,cle,T.pend,!Object.keys(T.pend).length);
+    if(!ok)toast('Stockage local indisponible. Garde l’application ouverte.');
+    if(ok)window.NK_SYNC_REFRESH?.();return ok;
   }
   function restaurerJour(j) {
     if (!T.data?.v?.[j] || numeroSemaine(T.data.sem) !== T.semaine) return;
@@ -60,7 +59,7 @@
     var enAttente = Object.values(T.pend);
     var echec = enAttente.some(function (p) { return p.echec; });
     var message = zone.querySelector('span'), bouton = zone.querySelector('button');
-    message.textContent = echec ? 'Saisies en attente de synchronisation.' :
+    message.textContent = enAttente.some(function(p){return p.bloque;}) ? 'Conflit : saisie conservée, vérifie la version distante.' : echec ? 'Saisies en attente de synchronisation.' :
       enAttente.length ? 'Enregistrement des saisies…' : (T.validation ? 'Validation en cours…' : T.confirmation || '');
     message.dataset.etat = echec ? 'attente' : '';
     bouton.hidden = !echec;
@@ -320,7 +319,16 @@
     }
     if(prochain){prochain.onclick=function(){actualiserParcours(true);};actualiserParcours(!!T.guideOuverture);T.guideOuverture=false;}
 
-    var rt = v.querySelector('#tk-retry'); if (rt) rt.onclick = function () { reessayer(esc, api); };
+    var rt = v.querySelector('#tk-retry'); if (rt) rt.onclick = function () {
+      var bloc=Object.entries(T.pend).filter(function(x){return x[1].bloque;});
+      if(bloc.length){
+        if(!confirm('Conserver la version distante et archiver les saisies locales en conflit ?'))return;
+        if(!window.NK_SYNC.archive(localStorage,cleSaisies()+':conflits',bloc.map(function(x){return x[1];}))){toast('Archivage impossible : saisies conservées.');return;}
+        bloc.forEach(function(x){delete T.pend[x[0]];});if(!garderSaisies()){bloc.forEach(function(x){T.pend[x[0]]=x[1];});return;}
+        charger(esc,api,true);
+      }
+      reessayer(esc, api);
+    };
     var validations=Array.from(v.querySelectorAll('[data-tk-validation]'));
     validations.forEach(function(val){val.onchange = async function () {
       if(T.validation)return;
@@ -435,18 +443,20 @@
     var ch = d.champs[i];
     if (ch.y === 'time' && typeof val === 'string' && val !== '') valeurBrute = minutes(val) / 1440;
     var eauAv = ch.y === 'bool' && /hydrat/i.test(ch.g || '') ? eauOk(j) : true;
-    var pasAvant=c==='P'?totalPasTracking(d):null;
+    var pasAvant=c==='P'?totalPasTracking(d):null, precedent=T.pend[cle], avant=d.v[j][i]??'';
+    var bases=precedent?(precedent.bases||[]).slice():[avant];
+    if(precedent?.started&&!precedent.bloque)bases.push(precedent.brute);
     d.v[j][i] = (ch.y === 'num' && val !== '' && !isNaN(parseFloat(val))) ? parseFloat(val) : (ch.y === 'list' && ch.n && val !== '' ? parseFloat(val) : valeurBrute);
-    var p = { j: j, c: c, sem: d.sem, val: val, brute: d.v[j][i], pasAvant:pasAvant };
+    var p = { j: j, c: c, sem: d.sem, val: val, brute: d.v[j][i], pasAvant:pasAvant, bases:bases, type:ch.y, bloque:!!precedent?.bloque, echec:!!precedent?.bloque };
     T.version++; T.pend[cle] = p; T.confirmation = '';
-    garderSaisies(); sauve(); etatTracking();
+    if(!garderSaisies()){p.echec=true;etatTracking();return;} sauve(); etatTracking();
     if (!eauAv && eauOk(j)) setTimeout(function () { feteNk('eau'); }, 1100);
     return envoyerSaisie(p, esc, api);
   }
 
   function envoyerSaisie(p, esc, api) {
     var cle = p.j + '|' + p.c;
-    if (p.envoi) return T.chaine;
+    if (p.envoi||p.bloque) return T.chaine;
     p.envoi = true;
     var scope=T.scope;
     T.chaine = T.chaine.then(async function () {
@@ -454,22 +464,35 @@
       p.echec = false; etatTracking();
       try {
         if (navigator.onLine === false) throw { err: 'RESEAU' };
-        var r = await api({ a: 'tracking_ecrire', sem: p.sem, j: p.j, c: p.c, v: p.val }, 18000);
+        p.started=true;if(!garderSaisies())throw {err:'STOCKAGE'};
+        var d=await window.NK_SYNC.locked(scope,async function(){
+          var remote=await api({a:'tracking'},18000),check=window.NK_SYNC.tracking(remote,p);
+          if(check.state==='closed')throw {err:'SEMAINE'};
+          if(check.state==='conflict')throw {err:'CONFLIT',remote:check.remote,local:check.local};
+          if(check.state==='write'){
+            await api({a:'tracking_ecrire',sem:p.sem,j:p.j,c:p.c,v:p.val},18000);
+            remote=await api({a:'tracking'},18000);
+            if(window.NK_SYNC.tracking(remote,p).state!=='done')throw {err:'CONFLIT'};
+          }
+          return remote;
+        });
         if (T.scope!==scope || T.data?.sem !== p.sem) return false;
-        T.version++; if (T.pend[cle] === p) delete T.pend[cle];
-        garderSaisies();
-        appliquerJour(p.j, r.jour);
+        T.version++;
+        if(T.pend[cle]===p){delete T.pend[cle];if(!garderSaisies()){T.pend[cle]=p;throw {err:'STOCKAGE'};}}
+        appliquerJour(p.j,{v:d.v[p.j],a:d.a?.[p.j],kc:d.kc?.[p.j],pasActivites:d.pasActivites?.[p.j],poidsActivite:d.poidsActivite});
         if(p.c==='P' && T.pend[cle]===undefined) verifierReperePas(p,api,scope);
         if (p.c === 'AK' || p.c === 'AL') setTimeout(function () { if (!Object.keys(T.pend).length && actif()) charger(esc, api, true); }, 2500);
         return true;
       } catch (er) {
         if (T.scope===scope && T.pend[cle] === p && T.data?.sem === p.sem) {
           var code = er?.err;
-          if (ERREURS[code]) {
-            delete T.pend[cle];
-            toast(ERREURS[code]);
-            charger(esc, api, true);
-          } else p.echec = true;
+          p.echec=true;
+          if(code==='CONFLIT'||ERREURS[code]||code==='ACCES'){
+            p.bloque=true;p.conflit={remote:er.remote,local:er.local,code:code};
+            toast(ERREURS[code]||'Conflit : saisie locale conservée.');
+          } else if(navigator.onLine!==false&&(p.essais=(p.essais||0)+1)<=3){
+            setTimeout(function(){if(T.scope===scope&&T.pend[cle]===p)envoyerSaisie(p,esc,api);},3000*p.essais);
+          }
           garderSaisies();
         }
         return false;
