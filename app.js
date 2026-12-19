@@ -21,7 +21,7 @@
     LS.s(cleFileLogbook(), pending);
   }
 
-  var S = { vid: -1, tab: 'aujourdhui', etat: null, data: null, s: LS.g('nk_s:'+TOKEN, TOKEN===tokenPrecedent?LS.g('nk_s',null):null), e: LS.g('nk_e:'+TOKEN,TOKEN===tokenPrecedent?LS.g('nk_e',0):0), histo: null, pending: pending || [] };
+  var S = { vid: -1, tab: 'aujourdhui', etat: null, data: null, s: LS.g('nk_s:'+TOKEN, TOKEN===tokenPrecedent?LS.g('nk_s',null):null), e: LS.g('nk_e:'+TOKEN,TOKEN===tokenPrecedent?LS.g('nk_e',0):0), histo: null, pending: Array.isArray(pending)?pending:[] };
 
   /* ---------- Réseau ---------- */
   // Les instantanés proviennent exclusivement de lectures serveur réussies.
@@ -162,7 +162,22 @@
     if (body.a === 'bilan') bilanLecture = { token: TOKEN, requete: requete };
     return requete;
   }
-  function setSyncBrut(t, ko) { var el = $('#sync'); el.textContent = t; el.className = 'sync' + (ko ? ' ko' : ''); }
+  function setSyncBrut(t, ko) {
+    var el=$('#sync'),alertes=TOKEN&&!accesRefuse?window.NK_SYNC.collect(localStorage,TOKEN,numSem(S.etat?.semaine)):[];
+    el.textContent=t;el.className='sync'+(ko?' ko':'');
+    if(alertes.length&&!ko){el.textContent=alertes.some(function(x){return x.etat==='conflit';})?'Saisies à vérifier':'Archives locales';el.setAttribute('role','button');el.tabIndex=0;el.style.cursor='pointer';el.title='Consulter les saisies conservées';el.onclick=ouvrirJournalSync;el.onkeydown=function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();ouvrirJournalSync();}};}
+    else{el.removeAttribute('role');el.removeAttribute('tabindex');el.style.cursor='';el.title='';el.onclick=null;el.onkeydown=null;}
+  }
+  function ouvrirJournalSync(){
+    if(!TOKEN||accesRefuse)return;
+    var a=window.NK_SYNC.collect(localStorage,TOKEN,numSem(S.etat?.semaine));if(!a.length)return;
+    var d=document.createElement('dialog');d.style.cssText='max-width:min(92vw,480px);width:100%;background:var(--card);color:var(--txt);border:1px solid var(--line);border-radius:16px;padding:16px';
+    d.innerHTML='<h2>Saisies conservées</h2><p class="lib">Les conflits et anciennes semaines ne sont pas renvoyés automatiquement. Ouvre l’onglet concerné pour traiter une saisie actuelle.</p>'+a.map(function(x){return '<div class="card"><b>'+esc(x.type)+'</b> · S'+esc(x.semaine||'—')+'<div class="lib">'+esc(x.etat)+'</div></div>';}).join('')+'<button class="s" data-sync-export style="width:100%">Exporter les saisies locales (JSON)</button><button class="p" data-sync-close style="width:100%;margin-top:8px">Fermer</button>';
+    document.body.appendChild(d);d.addEventListener('close',function(){d.remove();});
+    d.querySelector('[data-sync-close]').onclick=function(){d.close();};
+    d.querySelector('[data-sync-export]').onclick=function(){var url=URL.createObjectURL(new Blob([JSON.stringify(a,null,2)],{type:'application/json'})),l=document.createElement('a');l.href=url;l.download='NEYKRA-saisies-conservees.json';l.click();setTimeout(function(){URL.revokeObjectURL(url);},1000);};
+    d.showModal();
+  }
   /* « À jour » n'apparaît que lorsque plus aucune requête vers le serveur n'est en cours (tâches, succès, etc.). */
   var NB = 0, tCalme = 0, veutOk = false;
   (function () {
@@ -180,6 +195,7 @@
     tCalme = setTimeout(function () {
       if (!veutOk) return;
       if(navigator.onLine===false){veutOk=false;setSyncBrut('Hors connexion');return;}
+      if(window.NK_SYNC.collect(localStorage,TOKEN,numSem(S.etat?.semaine)).some(function(x){return x.etat==='conflit';})){veutOk=false;setSyncBrut('Saisies à vérifier');return;}
       if (NB > 0 || S.pending.length || window.NK_REPAS_PENDING?.() || window.NK_TRACKING_PENDING?.() || window.NK_ACC === false) { attendreCalme(); return; }
       veutOk = false; window.NK_PRET2 = true; setSyncBrut('À jour ✓');
     }, 1500);
@@ -190,6 +206,12 @@
     veutOk = false; setSyncBrut(t, ko);
     if (ko) window.NK_PRET2 = true;
   }
+  window.NK_SYNC_REFRESH=function(){
+    if(!TOKEN||accesRefuse)return;
+    if(navigator.onLine===false){setSync('Hors connexion');return;}
+    if(S.pending.length||window.NK_REPAS_PENDING?.()||window.NK_TRACKING_PENDING?.()){setSync('Saisies en attente');return;}
+    if(S.accueilVerifie)setSync('À jour ✓');
+  };
   function toast(t) { var el = $('#toast'); el.textContent = t; el.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(function () { el.hidden = true; }, 3500); }
 
   /* ---------- Mémoire locale : affichage instantané, mise à jour en arrière-plan ---------- */
@@ -201,9 +223,9 @@
       if (!D || D.cloturePartielle || p.sem !== c.semaine) return;
       p.cells.forEach(function (x) {
         var ex = D.exos.filter(function (q) { return q.e === x.e; })[0];
-        if (!ex) return;
+        if (!ex || x.nom!=null&&ex.nom!==x.nom) return;
         if (x.c === 'rem') { ex.remarque = String(x.v); return; }
-        var sr = ex.series[x.n]; if (!sr) return;
+        var sr = ex.series[x.n]; if (!sr || x.serie!=null&&sr.n!==x.serie) return;
         sr[x.c] = x.v === '' ? null : x.v;
       });
     });
@@ -215,6 +237,7 @@
     if (enPause()) { toast('Semaine clôturée : saisie en pause jusqu’à l’ouverture de la suivante.'); return; }
     S.accRevision=(S.accRevision||0)+1;
     var sem = S.data.semaine, seance = S.s;
+    cells.forEach(function(x){var ex=S.data.exos.find(function(e){return e.e===x.e;});if(ex){x.nom=ex.nom;if(x.c!=='rem')x.serie=ex.series[x.n]?.n;}});
     var memeCellule = function (a, b) { return a.e === b.e && a.n === b.n && a.c === b.c; };
     var envois = S.pending.filter(function (p) { return p.sem === sem && p.s === seance; });
     var nouveaux = cells.filter(function (x) {
@@ -226,16 +249,18 @@
     });
     if (nouveaux.length) {
       var dernier = S.pending[S.pending.length - 1];
-      if (dernier && dernier.sem === sem && dernier.s === seance && (!enCours || S.pending.length > 1)) {
+      if (dernier && dernier.sem === sem && dernier.s === seance && !dernier.started && !dernier.bloque && (!enCours || S.pending.length > 1)) {
+        nouveaux.forEach(function(x){var old=dernier.cells.find(function(y){return memeCellule(x,y);});if(old&&Object.prototype.hasOwnProperty.call(old,'avant'))x.avant=old.avant;});
         dernier.cells = dernier.cells.filter(function (p) {
           return !nouveaux.some(function (x) { return memeCellule(p, x); });
         }).concat(nouveaux);
       } else S.pending.push({ sem: sem, s: seance, cells: nouveaux });
-      LS.s(cleFileLogbook(), S.pending);
+      if(!garderLog()){toast('Stockage local indisponible : garde l’application ouverte.');return;}
     }
     cacheSauve();
     vider();
   }
+  function garderLog(){return window.NK_SYNC.durable(localStorage,cleFileLogbook(),S.pending,false);}
   var enCours = false, erreurLog = '', repriseLog, logEchecs = 0;
   function etatLogbook() {
     var zone = $('#log-sync');
@@ -245,10 +270,27 @@
     texte.dataset.etat = erreurLog ? 'attente' : '';
     bouton.hidden = !erreurLog || !S.pending.length || enCours;
     zone.hidden = !texte.textContent;
-    bouton.onclick = function () { logEchecs = 0; vider(); };
+    bouton.onclick = function () {
+      var p=S.pending[0];
+      if(p?.bloque){
+        if(!confirm('Une valeur a changé dans ton suivi distant.'+(p.conflit?.remote!==undefined?'\nServeur : '+p.conflit.remote+'\nSaisie locale : '+p.conflit.local:'')+'\nConserver la version serveur et archiver ta saisie locale ?'))return;
+        if(!window.NK_SYNC.archive(localStorage,cleFileLogbook()+':conflits', [p])){toast('Archivage impossible : saisie conservée.');return;}
+        S.pending.shift();if(!garderLog()){S.pending.unshift(p);return;}erreurLog='';S.derniereMaj=0;charger(false);return;
+      }
+      logEchecs = 0; vider();
+    };
   }
   function vider() {
     if (enCours || !S.pending.length) return;
+    // Une ancienne saisie bloquée ne doit jamais bloquer les saisies de la nouvelle semaine.
+    if(S.accueilVerifie&&S.etat?.semaine&&S.pending[0].sem!==S.etat.semaine){
+      var ancien=S.pending[0].sem,files=S.pending.filter(function(x){return x.sem===ancien;});
+      if(!window.NK_SYNC.archive(localStorage,cleFileLogbook()+':cloture:'+ancien,files)){erreurLog='Archivage impossible : saisies conservées.';etatLogbook();return;}
+      var precedente=S.pending;S.pending=S.pending.filter(function(x){return x.sem!==ancien;});
+      if(!garderLog()){S.pending=precedente;erreurLog='Stockage indisponible : saisies conservées.';etatLogbook();return;}
+      erreurLog='Ancienne semaine : saisies archivées.';setSync('Archives locales');etatLogbook();vider();return;
+    }
+    if(S.pending[0].bloque){erreurLog='Conflit de synchronisation : vérifie la saisie.';etatLogbook();setSync('Saisies à vérifier');return;}
     if(S.cache?.semaine===S.pending[0].sem && S.cache.donnees[S.pending[0].s]?.cloturePartielle)return;
     clearTimeout(repriseLog);
     if (navigator.onLine === false) {
@@ -258,21 +300,37 @@
     }
     enCours = true; erreurLog = ''; etatLogbook(); setSync('Envoi…');
     var p = S.pending[0], debut = performance.now();
-    api({ a: 'ecrire', sem: p.sem, s: p.s, cells: p.cells }, 18000).then(function () {
+    p.started=true;
+    if(!garderLog()){enCours=false;erreurLog='Stockage local indisponible : garde l’application ouverte.';etatLogbook();return;}
+    window.NK_SYNC.locked(TOKEN,async function(){
+      var distant=await api({a:'tout'},18000),controle=window.NK_SYNC.training(distant,p);
+      if(controle.state==='closed')throw {err:'SEMAINE'};
+      if(controle.state==='conflict')throw {err:'CONFLIT',remote:controle.remote,local:controle.local};
+      if(controle.state==='write'){
+        await api({a:'ecrire',sem:p.sem,s:p.s,cells:controle.items},18000);
+        distant=await api({a:'tout'},18000);
+        if(window.NK_SYNC.training(distant,p).state!=='done')throw {err:'CONFLIT'};
+      }
+      return distant;
+    }).then(function (distant) {
       window.NK_MESURE('logbook-serie-serveur', debut);
-      S.pending.shift(); LS.s(cleFileLogbook(), S.pending); enCours = false; logEchecs = 0;
+      S.pending.shift(); if(!garderLog()){S.pending.unshift(p);throw {err:'STOCKAGE'};} enCours = false; logEchecs = 0;
+      // Réconcilier la copie locale avec la lecture distante, puis rejouer les saisies suivantes.
+      if(S.cache?.semaine===distant.semaine)cacheSauve();
       if (S.pending.length) vider(); else { setSync('Enregistré ✓'); etatLogbook(); majAccomplissements(); traiterAccomplissements(); at10Planifier(); }
     }).catch(function (e) {
       enCours = false;
       if (e && (e.err === 'SEMAINE' || e.err === 'PAUSE')) {
         var archivage = cleFileLogbook() + ':cloture:' + p.sem;
         var aConserver = S.pending.filter(function (x) { return x.sem === p.sem; });
-        LS.s(archivage, LS.g(archivage, []).concat(aConserver));
+        if(!window.NK_SYNC.archive(localStorage,archivage,aConserver)){erreurLog='Archivage impossible : saisies conservées.';etatLogbook();return;}
         S.pending = S.pending.filter(function (x) { return x.sem !== p.sem; });
-        LS.s(cleFileLogbook(), S.pending);
+        if(!garderLog()){S.pending=aConserver.concat(S.pending);return;}
         erreurLog = 'La semaine a été clôturée avant l’enregistrement des séries.';
         toast(erreurLog);
         setTimeout(function () { charger(true); }, 1500);
+      } else if(e?.err==='CONFLIT'){
+        p.bloque=true;p.conflit={remote:e.remote,local:e.local};garderLog();erreurLog='Conflit : valeur distante différente. Saisie locale conservée.';setSync('Saisies à vérifier');toast(erreurLog);
       } else if (e && e.err === 'SEANCE_CLOTUREE') {
         erreurLog='Séance clôturée sur un autre appareil. Rouvre-la pour envoyer les saisies en attente.';toast(erreurLog);S.derniereMaj=0;charger(false);
       } else if (e && (e.err === 'ACCES' || e.err === 'CONFIG')) {
@@ -1106,7 +1164,7 @@
       inp.onchange = function () {
         var n=+inp.dataset.n,c=inp.dataset.c,val=lireChamp(inp,true);
         if(val===undefined)return;
-        if(ex.series[n][c]!==val){ex.series[n][c]=val;sauver([{e:ex.e,n:n,c:c,v:val===null?'':val}]);}
+        if(ex.series[n][c]!==val){var avant=ex.series[n][c]??'';ex.series[n][c]=val;sauver([{e:ex.e,n:n,c:c,v:val===null?'':val,avant:avant}]);}
         majSerie(n,false);remplirHisto(v,ex);actualiserProgression(v,D,ex);
         if(ct&&c==='kg'&&crSerie===n){ct.value=inp.value.replace(',','.');chargeAffiche();}
       };
@@ -1121,7 +1179,7 @@
       b.onclick=function(){
         var n=+b.dataset.annulerSr;
         if(enPause()||!fait(ex.series[n])||!confirm('Annuler cette série ? Les répétitions seront effacées, la charge restera renseignée.'))return;
-        var cells=annulationSerie(ex,n);if(!cells)return;
+        var avant=ex.series[n].reps??'';var cells=annulationSerie(ex,n);if(!cells)return;cells[0].avant=avant;
         var r=v.querySelector('[data-n="'+n+'"][data-c="reps"]');r.value='';r.setAttribute('aria-invalid','false');
         sauver(cells);
         if(CR.serie===cleFiche+'|'+n)$('#cr-stop').click();
@@ -1137,8 +1195,8 @@
         var r=lireChamp(ri,true),k=lireChamp(ki,true);
         if(r===undefined||k===undefined)return;
         if(r===null){toast('Renseigne les répétitions.');return;}
-        x.reps=r;x.kg=k;marquerTemps();
-        sauver([{ e: ex.e, n: n, c: 'reps', v: r }, { e: ex.e, n: n, c: 'kg', v: k===null?'':k }]);
+        var avantR=x.reps??'',avantK=x.kg??'';x.reps=r;x.kg=k;marquerTemps();
+        sauver([{ e: ex.e, n: n, c: 'reps', v: r, avant:avantR }, { e: ex.e, n: n, c: 'kg', v: k===null?'':k, avant:avantK }]);
         // Le repos de la série validée est toujours celui du carnet, y compris entre deux exercices.
         chrono(x.repos, x.repos);
         if(parseRepos(x.repos))CR.serie=cleFiche+'|'+n;
@@ -1175,15 +1233,15 @@
           info: function () { return { exo: ex.nom, seance: sc.titre || D.titre || 'Séance ' + (S.s + 1), serie: x.n, kg: x.kg == null ? '' : x.kg, reps: x.reps == null ? '' : x.reps, cible: x.cible || '', rir: x.rir || '', remarque: ex.remarque || '' }; },
           maj: function (kg, reps) {
             var ch = [];
-            if (reps !== '' && reps != null && parseFloat(reps) !== x.reps) { x.reps = parseFloat(reps); ch.push({ e: ex.e, n: n, c: 'reps', v: x.reps }); var i1 = v.querySelector('[data-n="' + n + '"][data-c="reps"]'); if (i1) i1.value = x.reps; }
-            if (kg !== '' && kg != null && parseFloat(kg) !== x.kg) { x.kg = parseFloat(kg); ch.push({ e: ex.e, n: n, c: 'kg', v: x.kg }); var i2 = v.querySelector('[data-n="' + n + '"][data-c="kg"]'); if (i2) i2.value = x.kg; }
+            if (reps !== '' && reps != null && parseFloat(reps) !== x.reps) { var av=x.reps??'';x.reps = parseFloat(reps); ch.push({ e: ex.e, n: n, c: 'reps', v: x.reps, avant:av }); var i1 = v.querySelector('[data-n="' + n + '"][data-c="reps"]'); if (i1) i1.value = x.reps; }
+            if (kg !== '' && kg != null && parseFloat(kg) !== x.kg) { var av=x.kg??'';x.kg = parseFloat(kg); ch.push({ e: ex.e, n: n, c: 'kg', v: x.kg, avant:av }); var i2 = v.querySelector('[data-n="' + n + '"][data-c="kg"]'); if (i2) i2.value = x.kg; }
             if (ch.length) { sauver(ch); majSerie(n,true); remplirHisto(v,ex); actualiserProgression(v,D,ex); }
           },
           fin: function () { toast('Vidéo envoyée à ton coach.'); }
         });
       };
     });
-    $('#rem').onchange = function () { ex.remarque = this.value; sauver([{ e: ex.e, c: 'rem', v: this.value }]); };
+    $('#rem').onchange = function () { var av=ex.remarque??'';ex.remarque = this.value; sauver([{ e: ex.e, c: 'rem', v: this.value, avant:av }]); };
     $('#prec').onclick = function () { S.e--; LS.s('nk_e:'+TOKEN, S.e); rendre(); scrollTo(0, 0); };
     $('#suiv').onclick = function () {
       if (S.e >= D.exos.length - 1) { S.tab = 'seance'; rendre(); if(D.exos.every(e=>e.series.every(fait)))planifierAccomplissements(D,S.s); } else { S.e++; LS.s('nk_e:'+TOKEN, S.e); rendre(); scrollTo(0, 0); }

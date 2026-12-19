@@ -50,7 +50,7 @@
     try {
       if (R.file.length) localStorage.setItem(cle, JSON.stringify(R.file));
       else localStorage.removeItem(cle);
-      return true;
+      window.NK_SYNC_REFRESH?.();return true;
     } catch (e) { toast('Stockage local indisponible. Envoi non confirmé : garde l’application ouverte.');return false; }
   }
   function cleUndo(){return R.scope&&R.semaine?'nk_repas_undo_v1:'+R.scope+':'+R.semaine:'';}
@@ -77,6 +77,10 @@
       R.undo=null;garderUndo(null);R.occupe=false;toast('Annulation enregistrée');
     }catch(e){if(!actifUndo())return;u.erreur=e?.err==='ANNULATION_CONFLIT'?'Le repas a changé ou la journée est validée. Aucune nouvelle écriture sans vérification.':e?.err==='ANNULATION_STOCKAGE'?'Journal local indisponible.':'Annulation interrompue : réessaie pour vérifier et reprendre.';garderUndo(u);toast(u.erreur);}
     finally{if(R.scope===scope){R.undoBusy=false;R.version++;relire(v,esc,api);}}
+  }
+  function programmerReprise(p,esc,api){
+    if(p.bloque||navigator.onLine===false||(p.essais=(p.essais||0)+1)>3)return;
+    garderFile();setTimeout(function(){if(R.file[0]===p)reprendreFile(esc,api);},3000*p.essais);
   }
   function reprendreFile(esc, api) {
     var p = R.file[0];
@@ -277,6 +281,7 @@
         var p = R.file[0];
         if (!p || p.etat !== 'erreur') return;
         if (b.dataset.file === 'retirer') {
+          if(p.bloque&&!window.NK_SYNC.archive(localStorage,cleFile()+':conflits',[p])){toast('Archivage impossible : saisie conservée.');return;}
           if(p.copie)R.file=R.file.filter(function(q){return !(q.copie&&q.edit.j===p.edit.j&&(p.lot||q.edit.m===p.edit.m));});else R.file.shift();
           R.occupe = !!R.file.length;
           if (R.file.length) R.file[0].verifier = true;
@@ -442,9 +447,9 @@
     for(var x of R.file){if(!x.copie||!x.lot||x.sem!==p.sem||x.edit.j!==j)break;groupe.push(x);}
     groupe.forEach(function(x){var b=blocs.find(function(b){return b.m===x.edit.m;});if(!b){b={m:x.edit.m,items:[]};blocs.push(b);}b.items.push({aliment:x.edit.aliment,q:x.edit.q,note:x.edit.note});});
     function courant(){return R.scope===scope&&R.data?.semaine===p.sem&&R.file[0]===p;}
-    function confirmer(jour){if(!courant())return;R.version++;R.data.jours[j]=jour;sauve();R.file.splice(0,groupe.length);R.occupe=!!R.file.length;garderFile();relire(v,esc,api);viderFile(v,esc,api);}
-    p.etat='envoi';R.occupe=true;R.version++;garderFile();relire(v,esc,api);
-    api({a:'repas'},18000).then(function(d){
+    function confirmer(jour){if(!courant())return;R.version++;R.data.jours[j]=jour;sauve();R.file.splice(0,groupe.length);R.occupe=!!R.file.length;if(!garderFile()){R.file.unshift.apply(R.file,groupe);p.etat='erreur';p.message='Confirmation distante reçue, stockage indisponible';R.occupe=true;relire(v,esc,api);return;}relire(v,esc,api);viderFile(v,esc,api);}
+    p.etat='envoi';R.occupe=true;R.version++;if(!garderFile()){p.etat='erreur';p.message='Stockage indisponible';relire(v,esc,api);return;}relire(v,esc,api);
+    window.NK_SYNC.locked(scope,function(){return api({a:'repas'},18000).then(function(d){
       if(!courant())return;if(d.semaine!==p.sem)throw {err:'SEMAINE'};
       var etat=safe.copyState(d,j,blocs);if(!etat)throw {err:'COPIE_CONFLIT'};
       if(!etat.pending.length){confirmer(d.jours[j]);return;}
@@ -453,12 +458,12 @@
         if(!courant())return;var controle=safe.copyState({jours:{[j]:r.jour}},j,blocs);
         if(!controle||controle.pending.length)throw {err:'COPIE_CONFLIT'};confirmer(r.jour);
       });
-    }).catch(function(er){
+    });}).catch(function(er){
       if(!courant())return;
       // Pas de repli aveugle vers plusieurs écritures : ancienne API ou état ambigu => arrêt sûr.
       p.etat='erreur';p.bloque=er?.err==='ACTION'||er?.err==='COPIE_CONFLIT'||(er?.err!=='STOCKAGE'&&!!ERREURS[er?.err]);
       p.message=er?.err==='ACTION'?'Copie groupée indisponible sur ce serveur.':er?.err==='COPIE_CONFLIT'?'Un repas a changé depuis la copie. Actualise avant de réessayer.':ERREURS[er?.err]||'Synchronisation interrompue';
-      garderFile();toast(p.message);relire(v,esc,api);
+      garderFile();toast(p.message);relire(v,esc,api);programmerReprise(p,esc,api);
     });
   }
   function viderFile(v, esc, api) {
@@ -480,7 +485,7 @@
     function courant(){return R.scope===scope&&R.data?.semaine===p.sem&&R.file[0]===p;}
     var debutServeur = performance.now();
     p.etat = 'envoi';
-    garderFile();
+    if(!garderFile()){p.etat='erreur';p.message='Stockage indisponible';relire(v,esc,api);return;}
     R.occupe = true;
     R.version++;
     if (!R.edit) relire(v, esc, api);
@@ -492,11 +497,12 @@
       sauve();
       if(!p.copie&&!p.photo)portionConfirmee(scope,p.sem,e,jour,!!p.modification);
       var ss=window.NK_REPAS_SAFE,apres=ss.snap(jour.sections[e.m]);
+      if(p.modification&&!e.aliment&&p.avant&&ss.sameOther(p.avant,apres,e.n)){var u=memoriserUndo(p.sem,e.j,e.m,p.avant,apres,'suppression');if(u&&p.observation){u.observations=[p.observation];garderUndo(u);}}
       if(!p.copie&&!p.modification&&p.avant&&ss.target(apres,e.n,e.aliment,e.q,e.note)&&ss.sameOther(p.avant,apres,e.n)){var u=memoriserUndo(p.sem,e.j,e.m,p.avant,apres,'ajout');if(u){u.ajoutN=e.n;garderUndo(u);}}
       if(e.aliment)window.NK_ALIMENTS?.memoriserUtilise?.(api, e.aliment, e.recherche);
       if (e.recherche) R.recherches.add(e.recherche);
       R.file.shift();
-      garderFile();
+      if(!garderFile()){R.file.unshift(p);p.etat='erreur';p.message='Confirmation distante reçue, stockage indisponible';relire(v,esc,api);return;}
       R.occupe = !!R.file.length;
       window.NK_MESURE?.('repas-aliment-serveur', debutServeur);
       afficherConfirmation(e, p.sem);
@@ -504,12 +510,12 @@
       if (!R.edit) relire(v, esc, api);
     }
 
-    api({ a: 'repas' }, 18000).then(function (donnees) {
+    window.NK_SYNC.locked(scope,function(){return api({ a: 'repas' }, 18000).then(function (donnees) {
       if(!courant())return;
       if (donnees.semaine !== p.sem || R.data.semaine !== p.sem) throw { err: 'SEMAINE' };
       var jour=donnees.jours[e.j],sec=jour?.sections?.[e.m],safe=window.NK_REPAS_SAFE;
       if(!sec)throw {err:'SEMAINE'};
-      if((p.copie||p.modification)&&donnees.validations?.[e.j])throw {err:'COPIE_CONFLIT'};
+      if(donnees.validations?.[e.j])throw {err:'COPIE_CONFLIT'};
       var snap=safe.snap(sec),decision;
       if(p.modification){
         if(!snap||!p.avant)throw {err:'COPIE_CONFLIT'};
@@ -527,7 +533,7 @@
         if(!safe.target(safe.snap(r.jour?.sections?.[e.m]),e.n,e.aliment,e.q,e.note))throw {err:'COPIE_CONFLIT'};
         confirmer(r.jour);
       });
-    }).catch(function (er) {
+    });}).catch(function (er) {
       if(!courant())return;
       R.version++;
       p.etat = 'erreur';
@@ -535,7 +541,7 @@
       p.message = er?.err === 'COPIE_CONFLIT' ? 'Repas modifié entre-temps. Retire cette copie.' : er?.err === 'PLEIN' ? 'Repas plein' : (ERREURS[er?.err] || 'Envoi en attente');
       garderFile();
       toast(p.message);
-      if (!R.edit) relire(v, esc, api);
+      if (!R.edit) relire(v, esc, api);programmerReprise(p,esc,api);
     });
   }
 
@@ -561,49 +567,12 @@
 
     if (R.occupe) return;
     var safe=window.NK_REPAS_SAFE,avant=safe.section(R.data,e.j,e.m);
-    if(navigator.onLine===false){
-      if(!avant){toast('Repas à actualiser avant modification.');return;}
-      var draft=Object.assign({},e,{aliment:aliment,q:aliment?String(qte):'',note:note});
-      R.file.push({edit:draft,sem:sem,etat:'attente',modification:true,n:e.n,avant:avant});
-      if(!garderFile()){R.file.pop();return;}
-      R.occupe=true;R.edit=null;viderFile(v,esc,api);relire(v,esc,api);return;
-    }
-    R.version++;
-    R.occupe = true;
-    e.aliment = aliment || e.aliment;
-    if (aliment) { e.q = String(qte); e.note = note; }
-    relire(v, esc, api);
-    api({a:'repas'},18000).then(function(d){
-      if(R.scope!==scope||d.semaine!==sem||R.data.semaine!==sem||!safe.equal(safe.section(d,e.j,e.m),avant))throw {err:'COPIE_CONFLIT'};
-      return api({a:'repas_ecrire',sem:sem,j:e.j,m:e.m,n:e.n,aliment:aliment,q:qte,note:note},18000);
-    }).then(function (r) {
-      if(R.scope!==scope)return;
-      R.version++;
-      R.occupe = false;
-      if (R.data.semaine !== sem) { relire(v, esc, api); return; }
-      var apres=safe.snap(r.jour.sections[e.m]);
-      if(!safe.target(apres,e.n,aliment,qte,note))throw {err:'COPIE_CONFLIT'};
-      if(!aliment&&safe.sameOther(avant,apres,e.n)){
-        var u=memoriserUndo(sem,e.j,e.m,avant,apres,'suppression');
-        var obs=portionsCompte(scope)?.observation(window.NK_PORTIONS.identite(sem,R.data.jours[e.j],e.m,e.n,e.j));
-        if(obs&&u){u.observations=[obs];garderUndo(u);}
-      }
-      portionConfirmee(scope,sem,Object.assign({},e,{aliment:aliment}),r.jour,true);
-      R.data.jours[e.j] = r.jour;
-      sauve();
-      if (aliment && e.recherche) api({ a: 'aliments_perso', operation: 'recherche', q: e.recherche }).catch(function () {});
-      if (R.edit === e) R.edit = null;
-      toast(aliment ? 'Aliment enregistré' : 'Aliment supprimé');
-      relire(v, esc, api);
-    }).catch(function (er) {
-      if(R.scope!==scope)return;
-      R.version++;
-      R.occupe = false;
-      var code = er && er.err;
-      toast(ERREURS[code] || 'Enregistrement impossible. Réessaie.');
-      if (code === 'SEMAINE' || code === 'PAUSE' || code==='COPIE_CONFLIT') { R.edit = null; charger(esc, api, true); }
-      else relire(v, esc, api);
-    });
+    if(!avant){toast('Repas à actualiser avant modification.');return;}
+    var draft=Object.assign({},e,{aliment:aliment,q:aliment?String(qte):'',note:note});
+    var obs=!aliment?portionsCompte(scope)?.observation(window.NK_PORTIONS.identite(sem,R.data.jours[e.j],e.m,e.n,e.j)):null;
+    R.file.push({edit:draft,sem:sem,etat:'attente',modification:true,n:e.n,avant:avant,observation:obs||null});
+    if(!garderFile()){R.file.pop();return;}
+    R.occupe=true;R.edit=null;viderFile(v,esc,api);relire(v,esc,api);
   }
 
   function appliquer(v, esc, api, action, m, nom) {
