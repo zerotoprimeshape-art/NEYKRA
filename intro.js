@@ -294,7 +294,7 @@
   var aventure = null;
   try { aventure = JSON.parse(localStorage.getItem(cleEssai)); } catch (e) {}
   function compteEssai() {
-    return Date.now() < finEssai && window.NK_SUCCES?.profilScore()?.pseudo?.toLowerCase() === 'zerotoprimeshape';
+    return window.NK_ACCESS_READY?.() === true && Date.now() < finEssai && window.NK_SUCCES?.profilScore()?.pseudo?.toLowerCase() === 'zerotoprimeshape';
   }
   function guidesEssai() { return compteEssai() ? aventure : null; }
   window.NK_AVENTURE = {
@@ -304,7 +304,8 @@
       if (!el) return;
       var proposer = compteEssai() && !aventure;
       el.hidden = !proposer;
-      if (!proposer || el.firstElementChild) return;
+      if (!proposer) { el.replaceChildren(); return; }
+      if (el.firstElementChild) return;
       var bt = document.createElement('button');
       bt.className = 's'; bt.type = 'button'; bt.textContent = 'Relancer mon aventure';
       bt.onclick = function () {

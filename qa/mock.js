@@ -396,7 +396,7 @@ function handle(q){
  case 'mesures_s0_lire':out={ok:true,sexe:'H',champs:[{titre:'Tour de taille',valeur:80},{titre:'Bras',valeur:35}]};break;
  case 'mesures_s0_ecrire':out={ok:true,sexe:'H',champs:[{titre:'Tour de taille',valeur:q.mesures[0]},{titre:'Bras',valeur:q.mesures[1]}]};break;
  case 'photo_mesures':out={jalons:[0,8,16,24],lignes:[]};break;
- case 'succes':out={pseudo:d.pseudo,score:105,succes:[],besoinPseudo:false};break;
+ case 'succes':out={pseudo:d.pseudo,score:d.score??105,succes:[],besoinPseudo:false};break;
  case 'physio':out={absent:true};break;
  case 'roadmap':{const fin=parcoursFini&&q.k===tokenA;out={tailleCm:q.k===tokenA?155:185,semaines:Array.from({length:24},(_,i)=>({s:i+1,st:fin||i<7?'TERMINÉ':i===7?'EN COURS':'À VENIR',ch:[['Phase',fin?(i<4?'PRIMING':i<16?'PERTE DE GRAS':'MAINTIEN'):'PRIMING']]})),cartes:[],strat:['╰➤ OPTION 1/ "PAS" : 70 000 pas/sem, ou 10 000 pas/j','╰➤ OPTION 2/ "NEAT" : 5 000 pas/j + brûler '+(q.k===tokenA?'139':'169')+' kcal/j'],poids:[{s:fin?24:8,p:q.k===tokenA?74:90}],macros:{}};break;}
  case 'evolution':out={seances:[{i:0,nom:'Séance test '+d.pseudo,tot:parcoursFini&&q.k===tokenA?Array.from({length:24},(_,i)=>[i+1,4000+i*125]):[[7,400],[8,525]],exos:[]}]};break;

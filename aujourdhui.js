@@ -64,7 +64,7 @@
 
   var stAj = document.createElement('style');
   stAj.textContent = ':root{--aj-bleu-correction:#0770f9;--aj-fond-correction:#0770f926}.aj-st{display:inline-block;font-style:normal;font-size:12px;font-weight:800;padding:2px 10px;border-radius:999px;border:1px solid;margin-right:4px}.aj-st.fait{--aj-st:#4ade80}.aj-st.encours{--aj-st:#facc15}.aj-st.afaire{--aj-st:var(--aj-bleu-correction);color:#a5ceff}.aj-st{color:var(--aj-st);background:color-mix(in srgb,var(--aj-st) 13%,transparent);border-color:color-mix(in srgb,var(--aj-st) 45%,transparent)}.aj-serie{display:flex;align-items:center;gap:12px;margin:0 0 12px;padding:12px 14px;border-radius:14px;background:#0770F91a;border:1px solid #0770F955}.aj-serie b{display:block;font-size:19px}.aj-serie small{display:block;color:#9fb0c2;font-size:12.5px;margin-top:2px}.aj-flamme{font-size:30px;line-height:1}.aj-serie.zero .aj-flamme{filter:grayscale(1);opacity:.55}.aj-serie.fait .aj-flamme{animation:ajFlamme 1.6s ease-in-out infinite}@keyframes ajFlamme{50%{transform:scale(1.12) rotate(-3deg)}}@media (prefers-reduced-motion:reduce){.aj-serie.fait .aj-flamme{animation:none}}.aj-action[data-aj]{border:1px solid transparent;background:var(--card)}.aj-action[data-aj][data-st=afaire]{--aj-accent:var(--aj-bleu-correction);border-color:var(--aj-bleu-correction);background:var(--aj-fond-correction)}.aj-action[data-aj=logbook]{--aj-accent:#0770F9}.aj-action[data-aj=repas]{--aj-accent:#2dd4bf}.aj-action[data-aj=tracking]{--aj-accent:#a78bfa}.aj-action[data-aj=messages]{--aj-accent:#5aa2ff}.aj-action[data-aj=organisation]{--aj-accent:#94a3b8}.aj-action[data-aj=photos]{--aj-accent:#f472b6}.aj-action[data-aj=plan]{--aj-accent:#fbbf24}.aj-action[data-aj=physio]{--aj-accent:#f87171}.aj-action[data-aj=protocole]{--aj-accent:#84cc16}.aj-action[data-aj=sante]{--aj-accent:#22c55e}.aj-action[data-aj=outils]{--aj-accent:#f97316}.aj-action[data-aj=roadmap]{--aj-accent:#38bdf8}.aj-action[data-aj=bilan]{--aj-accent:#e879f9}.aj-action[data-aj=evolution]{--aj-accent:#facc15}.aj-action[data-aj=medias]{--aj-accent:#06b6d4}.aj-action[data-aj=communaute],.aj-action[data-aj=espace]{--aj-accent:#4cc38a}.aj-action[data-aj]>span:first-child{background:color-mix(in srgb,var(--aj-accent,var(--acc2)) 18%,var(--card))}.aj-action[data-aj]>span:last-child{color:var(--aj-accent,var(--acc2))}.aj-infos{margin:0 0 14px}.aj-savoir.card{border:1px solid #a78bfa;background:color-mix(in srgb,#a78bfa 13%,var(--card))}.aj-savoir>summary{cursor:pointer;color:var(--txt);line-height:1.55}.aj-savoir>summary strong{color:#c4b5fd}.aj-savoir>summary small{display:block;color:var(--mut);margin-top:3px}';
-  stAj.textContent += '#vue[data-tab=aujourdhui][data-aj-score=masque] #aj-serie,#vue[data-tab=aujourdhui][data-aj-score=masque] #aj-avancement,#vue[data-tab=aujourdhui][data-aj-score=masque] #aj-compteur,#vue[data-tab=aujourdhui][data-aj-score=masque] #aj-aventure,[data-nk-maladie-accueil]:not([hidden]) ~ #aj-encouragement{display:none!important}.aj-preferences label{display:block;margin:10px 0}.aj-preferences select{display:block;width:100%;margin-top:4px}.aj-preferences input{width:auto}.aj-preferences summary{cursor:pointer}';
+  stAj.textContent += '#vue[data-tab=aujourdhui][data-aj-score=masque] #aj-serie,#vue[data-tab=aujourdhui][data-aj-score=masque] #aj-avancement,#vue[data-tab=aujourdhui][data-aj-score=masque] #aj-compteur,#vue[data-tab=aujourdhui][data-aj-score=masque] #aj-aventure,[data-nk-maladie-accueil]:not([hidden]) ~ #aj-encouragement{display:none!important}';
   document.head.appendChild(stAj);
   var libelles = {
     logbook: 'Ouvrir mon Logbook', photos: 'Voir mes photos', plan: 'Consulter mon plan alimentaire',
@@ -164,23 +164,9 @@
       }).join('') + '</nav><div class="aj-liens"><button class="s" data-aj-lien="messages">🔔 Rappels</button><button class="s" data-aj-lien="communaute">👥 Communauté</button></div><div id="aj-aventure" hidden></div>' + premiersPas;
     if(contexte.verifie)window.NK_MALADIE?.accueil(v,lire);
     v.querySelectorAll('[data-aj-lien]').forEach(function(b){b.onclick=function(){contexte.naviguer?.(b.dataset.ajLien,jour);};});
-    var autonomie=window.NK_AUTONOMIE, preference=autonomie?.lire(contexte.scopeRetour,contexte.verifie)||{ton:'guide',score:true,focus:''};
+    var autonomie=window.NK_AUTONOMIE, preference={ton:'guide',score:true,focus:''};
     var encouragement=document.createElement('p');encouragement.className='card';encouragement.id='aj-encouragement';encouragement.hidden=true;
     v.querySelector('.aj-journee').before(encouragement);
-    var options=null;
-    if(autonomie?.cle(contexte.scopeRetour,contexte.verifie)){
-      options=document.createElement('details');options.className='card aj-preferences';options.id='aj-preferences';
-      options.innerHTML='<summary>Personnaliser mon accueil</summary><label>Messages <select data-aj-ton><option value="guide">Encouragements adaptés</option><option value="factuel">Informations factuelles uniquement</option></select></label><label>Mon action à privilégier <select data-aj-focus><option value="">Priorités proposées</option><option value="logbook">Entraînement</option><option value="repas">Repas</option><option value="tracking">Tracking</option><option value="bilan">Bilan</option></select></label><label><input type="checkbox" data-aj-score> Afficher le score et les compteurs</label><p class="lib">Préférences sur cet appareil. Tes données, tes succès et les consignes du coach restent inchangés.</p><button class="s" type="button" data-aj-succes>Consulter mes succès</button><p class="lib" data-aj-pref-etat role="status"></p>';
-      v.querySelector('.aj-liens').after(options);
-      function remplirPreferences(){options.querySelector('[data-aj-ton]').value=preference.ton;options.querySelector('[data-aj-focus]').value=preference.focus;options.querySelector('[data-aj-score]').checked=preference.score;}
-      remplirPreferences();
-      options.addEventListener('change',function(){
-        var choix={ton:options.querySelector('[data-aj-ton]').value,focus:options.querySelector('[data-aj-focus]').value,score:options.querySelector('[data-aj-score]').checked};
-        if(!autonomie.sauver(contexte.scopeRetour,contexte.verifie,choix)){remplirPreferences();options.querySelector('[data-aj-pref-etat]').textContent='Préférences non enregistrées sur cet appareil.';return;}
-        preference=choix;options.querySelector('[data-aj-pref-etat]').textContent='Préférences enregistrées.';mettreAJour();
-      });
-      options.querySelector('[data-aj-succes]').onclick=function(){window.NK_SUCCES?.ouvrir();};
-    }
     var reprise=window.NK_REPRISE?.enAttente(contexte.scopeRetour,contexte.verifie), retour=null, repriseAction=null;
     if(reprise){
       retour=document.createElement('section');retour.className='card';retour.id='aj-reprise';
@@ -329,7 +315,7 @@
       var aFaire = boutons.filter(function(b){return ['afaire','encours'].includes(b.dataset.st);});
       var actions=boutons.map(function(b){return {id:b.dataset.aj,statut:b.dataset.st,element:b};});
       if(window.NK_REPRISE) aFaire=window.NK_REPRISE.prioriser(actions,reprise,sem).map(function(x){return x.element;});
-      if(autonomie) aFaire=autonomie.prioriser(aFaire.map(function(b){return {id:b.dataset.aj,statut:b.dataset.st,element:b};}),preference,reprise).map(function(x){return x.element;});
+
       var cible=window.NK_REPRISE?.cible(reprise,sem,actions);
       repriseAction=cible?boutons.find(function(b){return b.dataset.aj===cible;}):null;
       if(retour&&reprise){
@@ -374,10 +360,13 @@
     window.NK_ACC = true;
     if (!lire || contexte.verifie === false) return;
     if (frais) { if (contexte.notifier) contexte.notifier(suivi, lectures, jour); return; }
+    var raf=0;
+    function planifierMaj(){if(!raf)raf=requestAnimationFrame(function(){raf=0;mettreAJour();});}
     Promise.all(sources.map(function (a) {
-      return lire({ a: a }).then(function (d) { lectures[a] = { donnees: d }; LC[a] = { l: lectures[a], t: Date.now() }; })
-        .catch(function (e) { if (!(lectures[a] && lectures[a].donnees)) lectures[a] = { erreur: e?.err || 'RESEAU' }; }).finally(mettreAJour);
+      return lire({ a: a }).then(function (d) { lectures[a] = { donnees: d }; if(rendu===montage) LC[a] = { l: lectures[a], t: Date.now() }; })
+        .catch(function (e) { if (!(lectures[a] && lectures[a].donnees)) lectures[a] = { erreur: e?.err || 'RESEAU' }; }).finally(planifierMaj);
     })).then(function () {
+      if(raf){cancelAnimationFrame(raf);raf=0;mettreAJour();}
       if (rendu === montage && liste.isConnected && contexte.notifier) contexte.notifier(suivi, lectures, jour);
     });
   }

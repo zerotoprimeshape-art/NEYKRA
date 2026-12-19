@@ -236,7 +236,10 @@ nav#tabs.nk-client-tabs [hidden],#vue [hidden]{display:none!important}
 .aj-journee-titre{display:flex;justify-content:space-between;align-items:center;gap:12px}
 .aj-journee-titre h2{margin:0;font-size:17px}
 #aj-compteur{color:var(--acc2);font-size:13px;text-align:right}
-#aj-avancement{display:block;width:100%;height:8px;accent-color:#0770f9;margin:9px 0;border:none}
+#aj-avancement{display:block;width:100%;height:8px;appearance:none;-webkit-appearance:none;margin:9px 0;border:none;border-radius:999px;overflow:hidden;background:#343a43}
+#aj-avancement::-webkit-progress-bar{background:#343a43;border-radius:999px}
+#aj-avancement::-webkit-progress-value{background:#0770f9;border-radius:999px}
+#aj-avancement::-moz-progress-bar{background:#0770f9;border-radius:999px}
 #aj-etat{margin:3px 0}
 .aj-action[data-aj].aj-principale{background:#086ff9!important;border-color:#509bff!important;color:#fff}
 .aj-action[data-aj].aj-principale small,.aj-action[data-aj].aj-principale>span:last-child{color:#fff}

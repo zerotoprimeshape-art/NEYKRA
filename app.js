@@ -53,16 +53,17 @@
     window.NK_SUCCES?.verrouiller();
     window.NK_DRAFT?.context('',0);accesRefuse = true; LS.s('nk_acces_refuse:' + TOKEN, true);
     ['nk_cache','nk_repas','nk_trk','nk_plan','nk_aliments_profil'].forEach(function(k){try{localStorage.removeItem(k+':'+TOKEN);}catch(_){}});
-    lecturesSuivi.clear(); S.cache=null; S.etat=null; S.data=null; S.accueilVerifie=false; S.histo=null;
+    accueilEnCours?.clear(); lecturesSuivi.clear(); S.cache=null; S.etat=null; S.data=null; S.accueilVerifie=false; S.histo=null;
     setSync('Lien invalide',true);
     ecranAcces();
   }
   function verifierAccesSecondaire(){
     // Une route facultative peut refuser une opération sans invalider le compte. Ne jamais autoriser cette opération ; confirmer avec la lecture principale.
     if(accesRefuse||verificationAcces||S.chargementTout===TOKEN)return;
+    accueilEnCours?.clear();
     verificationAcces=api({a:'tout'},15000).catch(function(e){if(e?.err!=='ACCES'){accesRefuse=true;accesIncertain=true;LS.s('nk_acces_refuse:'+TOKEN,true);S.accueilVerifie=false;window.NK_DRAFT?.context('',0);window.NK_SUCCES?.verrouiller();setSync('Accès à vérifier',true);ecranAcces();}}).finally(function(){verificationAcces=null;});
   }
-  var bilanLecture = null, lecturesSuivi = new Map(), compteDemarrage = '';
+  var bilanLecture = null, lecturesSuivi = new Map(), accueilEnCours = new Map(), compteDemarrage = '';
   var delaiSuivi = 45000;
   var demarrage = window.NK_DEMARRAGE = { avecCode: !!TOKEN, training: 'attente', repas: 'attente', tracking: 'attente' };
 
@@ -152,6 +153,7 @@
     }
     body.k = TOKEN;
     var action = String(body.a || '');
+    if (/^(photo_|soutien_|maladie_)/.test(action) && !['photo_liste','photo_donnee','soutien_etat','maladie_etat'].includes(action)) accueilEnCours?.clear();
     var regSeq = window.NK_REGULARITE?.debut(body) || 0;
     var modifie = /^repas_(?:ecrire|validation|vider|recette|choix|copie_jour)/.test(action) ? 'repas' :
       /^(?:tracking_ecrire|tracking_pas_confirmer)$/.test(action) ||
@@ -615,6 +617,16 @@
     items.forEach(function(x){var b=document.createElement('button');b.type='button';b.className='s';b.style.cssText='width:100%;margin-top:6px;min-height:44px;text-align:left';b.textContent=x.label;b.onclick=function(){reprendrePosition(x.where,x.draft);};bloc.append(b);if(x.draft){var ign=document.createElement('button');ign.type='button';ign.className='s';ign.textContent='Ignorer ce brouillon';ign.onclick=function(){if(confirm('Supprimer cette saisie locale non enregistrée ?')){window.NK_DRAFT.remove(x.draft.kind,x.draft.id);afficherReprise26(v);}};bloc.append(ign);}});
     (v.querySelector('.aj-journee')||v.firstElementChild)?.before(bloc);
   }
+  // Dédupliquer seulement les lectures identiques en cours, jamais les écritures.
+  function lireAccueil(req) {
+    if(req.a==='repas'||req.a==='tracking') return lireSuivi(req.a);
+    if(!window.NK_ACCESS_READY?.() || !['photo_liste','soutien_etat','maladie_etat'].includes(req.a) || Object.keys(req).length!==1) return api(req,18000);
+    var cle=TOKEN+':'+req.a, existant=accueilEnCours.get(cle);
+    if(existant)return existant;
+    var promesse=api(req,18000).finally(function(){if(accueilEnCours.get(cle)===promesse)accueilEnCours.delete(cle);});
+    accueilEnCours.set(cle,promesse);
+    return promesse;
+  }
   function rendreAujourdhui(v) {
     if (!S.etat || S.accueilErreur) {
       v.innerHTML = '<h1>Aujourd’hui</h1><p class="notes" role="status">' +
@@ -629,7 +641,7 @@
     var exercice = donneesSeance?.exos[reprise?.e ?? (seance === S.s ? S.e : 0)] || donneesSeance?.exos[0];
     prechargerIllustration('aujourdhui', donneesSeance, seance, exercice, 1200);
     window.NK_AUJOURDHUI.ouvrir(v, function (req) {
-      return req.a === 'repas' || req.a === 'tracking' ? lireSuivi(req.a) : api(req, 18000);
+      return lireAccueil(req);
     }, esc, {
       verifie: S.accueilVerifie,
       scopeRetour: bilanLocal.cle,
