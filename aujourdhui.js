@@ -160,8 +160,8 @@
       titres.map(function (o) {
         return '<button type="button" class="aj-action" data-aj="' + esc(o.id) + '"><span aria-hidden="true">' +
           esc(o.icone) + '</span><span><strong>' + esc(libelles[o.id] || o.nom) +
-          '</strong><small hidden></small></span><span aria-hidden="true">›</span></button>';
-      }).join('') + '</nav><div class="aj-liens"><button class="s" data-aj-lien="messages">🔔 Rappels</button><button class="s" data-aj-lien="communaute">👥 Communauté</button></div><div id="aj-aventure" hidden></div>' + premiersPas;
+          '</strong></span><span class="aj-st-slot" hidden></span><span class="aj-chevron" aria-hidden="true">›</span><small hidden></small></button>';
+      }).join('') + '</nav><div class="aj-liens"><button class="s" data-aj-lien="communaute">👥 Communauté</button><button class="s" data-aj-lien="messages">🔔 Rappels</button></div><div id="aj-aventure" hidden></div>' + premiersPas;
     if(contexte.verifie)window.NK_MALADIE?.accueil(v,lire);
     v.querySelectorAll('[data-aj-lien]').forEach(function(b){b.onclick=function(){contexte.naviguer?.(b.dataset.ajLien,jour);};});
     var autonomie=window.NK_AUTONOMIE, preference={ton:'guide',score:true,focus:''};
@@ -211,14 +211,14 @@
       if (id === 'logbook' && suivi.pause) return ['Entraînement en pause'];
       if (id === 'logbook' && suivi.seance) return ['Reprendre ma séance', suivi.seance.titre, 'seance'];
       if (id === 'logbook' && typeof suivi.restantes === 'number' && suivi.total) {
-        return [libelles.logbook, suivi.restantes === 0 ? 'Toutes les séances de la semaine sont faites' : suivi.restantes + ' séance' + (suivi.restantes > 1 ? 's' : '') + ' restante' + (suivi.restantes > 1 ? 's' : '') + ' cette semaine'];
+        return [libelles.logbook, suivi.restantes === 0 ? 'Toutes les séances de la semaine sont faites' : suivi.restantes + ' séance' + (suivi.restantes > 1 ? 's' : '') + ' restante' + (suivi.restantes > 1 ? 's' : '')];
       }
       if (id === 'repas' && etatRepas(donnees('repas'), jour, sem)?.valide === false) return ['Compléter mes repas'];
       if (id === 'bilan') {
         var b = donnees('bilan');
         var brouillon = b?.reponses?.some(function (r) { return String(r ?? '').trim(); });
         if (b?.valide === false && semaine(b.semaine) === sem && (jour.nom === 'samedi' || brouillon)) {
-          return [brouillon ? 'Reprendre mon bilan' : 'Faire mon bilan'];
+          return [brouillon ? 'Reprendre mon bilan' : 'Faire mon bilan', 'Vérifie que tes journées de la semaine sont remplies, puis complète le questionnaire.'];
         }
       }
       if (id === 'mesures' && JALONS.includes(sem)) return ['Renseigner mes mensurations','Semaine '+sem];
@@ -302,10 +302,10 @@
         var erreur = lectures[sourcesParOnglet[id]]?.erreur;
         b.querySelector('strong').textContent = a[0];
         var st = statut(id), txt = a[1] || (erreur === 'RESEAU' ? 'Données non chargées' : '');
-        detail.textContent = '';
-        if (st) { var p = document.createElement('span'); p.className = 'aj-st ' + st.c; p.textContent = st.t; detail.appendChild(p); }
-        if (txt) detail.appendChild(document.createTextNode((st ? ' ' : '') + txt));
-        detail.hidden = !detail.childNodes.length;
+        detail.textContent = txt;
+        detail.hidden = !txt;
+        var slot=b.querySelector('.aj-st-slot');slot.replaceChildren();slot.hidden=!st;
+        if (st) { var p = document.createElement('span'); p.className = 'aj-st ' + st.c; p.textContent = st.t; slot.appendChild(p); }
         b.dataset.st = st ? st.c : '';
         b.onclick = function () {
           if (contexte.naviguer && (id !== 'photos' || JALONS.includes(sem))) contexte.naviguer(a[2] || id, jour, donnees(id));

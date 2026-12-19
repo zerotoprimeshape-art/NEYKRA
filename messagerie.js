@@ -34,6 +34,21 @@
     }
   };
 
+  function guideVideo() {
+    return '<div class="nk-video-guide"><p>Filme en 1080p (Full HD) à 30 i/s, pas en 4K ni en 60 i/s.</p><label>Marque de ton téléphone<select data-video-phone><option value="">Choisir un téléphone</option>'+
+      Object.keys(TELEPHONES).map(function(k){return '<option value="'+k+'">'+TELEPHONES[k].nom+'</option>';}).join('')+
+      '</select></label><div data-video-help aria-live="polite"></div></div>';
+  }
+  function brancherGuideVideo(v,esc) {
+    v.querySelectorAll('[data-video-phone]').forEach(function(select){
+      select.onchange=function(){
+        var t=TELEPHONES[select.value], c=select.closest('.nk-video-guide').querySelector('[data-video-help]');
+        c.innerHTML=t?'<ol><li>'+esc(t.camera)+'</li><li>'+esc(t.coupe)+'</li></ol><p><a href="'+esc(t.lien)+'" rel="noopener noreferrer" target="_blank">Voir l’aide du fabricant</a></p>':'';
+      };
+    });
+  }
+  window.NK_VIDEO_GUIDE={html:guideVideo,brancher:brancherGuideVideo};
+
   function boutonOnglet(onglet, texte) {
     return '<button type="button" class="s" style="min-height:44px;margin-top:8px" data-msg-onglet="'+onglet+'">'+texte+'</button>';
   }
@@ -51,11 +66,7 @@
       '<li><b>Semaines 8, 16 et 24</b> · Ajoute tes quatre photos dans Photos et saisis tes mensurations dans Bilan.</li></ol>'+
       boutonOnglet('bilan','Accéder à mon bilan')+bilan+'</details>'+
       '<details class="card"><summary>🎥 Vidéos d’exécution</summary>'+
-      '<p class="notes">Pour l’envoi, privilégie le 1080p (Full HD) à 30 images/s.</p>'+
-      '<label for="msg-telephone">Choisis la marque de ton téléphone</label>'+
-      '<select id="msg-telephone"><option value="">Choisir un téléphone</option>'+
-      Object.keys(TELEPHONES).map(function(k){return '<option value="'+k+'">'+TELEPHONES[k].nom+'</option>';}).join('')+
-      '</select><div id="msg-camera" aria-live="polite"></div>'+
+      guideVideo() +
       '<p>Dans Corrections, touche « Envoyer une vidéo à mon coach » et sélectionne ta vidéo.</p><p class="notes">Les corrections restent disponibles pendant 7 jours. Enregistre une copie dans tes fichiers si tu veux la garder.</p>'+boutonOnglet('medias','Ouvrir Corrections')+'</details>'+
       '<details class="card"><summary>📸 Photos et mensurations — Semaines 8, 16 et 24 — Environ 1 min</summary><ol>'+
       '<li>Fais-les le vendredi matin, à jeun et après être passé aux toilettes. Si tu oublies, le samedi est le dernier délai.</li>'+
@@ -319,11 +330,13 @@
     var ms = messages(), fiche = ms.find(function (x) { return x.kn; });
     v._rafraichir = function () { window.rendreInfosAccueil(v, esc, ouvrirOnglet); };
     v.innerHTML = ms.length ? '<section class="aj-infos" aria-label="Rappels et fiche du jour">' +
-      ms.filter(function (x) { return !x.kn && !(x.bilan && window.NK_ST?.bilan==='fait') && !(!x.bilan && window.NK_ST?.photos==='fait' && window.NK_ST?.mesures==='fait'); }).map(function (x) {
+      ms.filter(function (x) { return !x.kn && !x.bilan && !(!x.bilan && window.NK_ST?.photos==='fait' && window.NK_ST?.mesures==='fait'); }).map(function (x) {
         return '<article class="card" data-rappel="' + esc(x.id) + '"><strong>' + esc(x.t) + '</strong><p class="notes">' + esc(x.x) + '</p>' +
           (x.bilan ? boutonOnglet('bilan','Accéder à mon bilan') : boutonOnglet('photos','Ouvrir mes photos')) + '</article>';
       }).join('') + (fiche ? '<details class="card aj-savoir"><summary><strong>📚 Fiche Savoir du jour</strong><small>' +
         esc(fiche.t) + '</small></summary><div data-aj-fiche></div></details>' : '') + '</section>' : '';
+    v.insertAdjacentHTML('beforeend','<details class="card nk-video-alerte"><summary>⚠️ Vidéos : filmer en 1080p</summary>'+guideVideo()+'</details>');
+    brancherGuideVideo(v,esc);
     v.querySelectorAll('[data-msg-onglet]').forEach(function (b) {
       b.onclick = function () { noterLecture(b.closest('[data-rappel]').dataset.rappel); ouvrirOnglet(b.dataset.msgOnglet); };
     });
@@ -347,11 +360,7 @@
     v.querySelectorAll('[data-msg-onglet]').forEach(function (b) {
       b.onclick = function () { if (navigation) navigation.naviguer(b.dataset.msgOnglet); };
     });
-    var select = v.querySelector('#msg-telephone');
-    select.onchange = function () {
-      var t = TELEPHONES[select.value], c = v.querySelector('#msg-camera');
-      c.innerHTML = t ? '<ol><li>'+esc(t.camera)+'</li><li>'+esc(t.coupe)+'</li></ol><p><a href="'+esc(t.lien)+'" rel="noopener noreferrer" target="_blank">Voir l’aide du fabricant</a></p>' : '';
-    };
+    brancherGuideVideo(v,esc);
     brancherBib(v);
   };
 

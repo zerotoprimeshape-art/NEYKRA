@@ -56,13 +56,20 @@
     var serie=x.serie|| (/série\s*(\d+)/i.exec(parties[3]||'')||[])[1]||'';
     return {semaine:semaine,seance:seance,exo:exo,serie:serie,lie:window.NK_CORR_EXERCICE?.(semaine,seance,exo)};
   }
+  function hydraterMiniatures(v){
+    v.querySelectorAll('[data-md-thumb]').forEach(function(img){
+      var x=(M.liste||[]).find(x=>String(x.id)===img.dataset.mdThumb), m=x&&metaVideo(x);
+      if(img.hidden&&m?.lie)m.lie.source().then(function(src){if(src&&img.isConnected){img.onload=()=>{img.hidden=false;img.previousElementSibling.hidden=true;};img.onerror=()=>{img.hidden=true;img.previousElementSibling.hidden=false;};img.decoding='async';img.src=src;if(img.complete&&img.naturalWidth)img.onload();}}).catch(function(){});
+    });
+  }
+  window.NK_CORR_MINIATURES=hydraterMiniatures;
   function dessiner(v, esc, api) {
     if (!actif()) return;
     var h = '<h1>Corrections</h1>';
     var consignes = v.querySelector('#md-consignes');
-    h += '<details class="card" id="md-consignes"' + (consignes && consignes.open ? ' open' : '') + '><summary>Consignes pour envoyer tes vidéos à ton coach</summary>' +
+    h += '<details class="card nk-video-alerte" id="md-consignes"' + (consignes && consignes.open ? ' open' : '') + '><summary>⚠️ Consignes vidéo · 1080p</summary>' +
       '<div class="lib">Pour envoyer une série à ton coach, utilise le bouton « Envoyer une vidéo à mon coach » dans ton logbook. Tes vidéos envoyées et les corrections de ton coach apparaissent ici.</div>' +
-      '<div class="lib" style="margin-top:8px"><b>Format vidéo.</b> Filme-toi en 1080p à 30 i/s (pas en 4K ni en 60 i/s). Sur iPhone : Réglages › Caméra › Enregistrer une vidéo, puis choisis « 1080p HD à 30 i/s ».</div>' +
+      (window.NK_VIDEO_GUIDE?.html() || '<p>Filme en 1080p à 30 i/s.</p>') +
       '<div class="lib" style="margin-top:8px"><b>Placement du téléphone.</b> Dans la mesure du possible, place ton téléphone à hauteur de ton nombril (pas posé au sol) et garde-le fixe.</div>' +
       '<div class="lib" style="margin-top:8px">Les vidéos corrigées restent consultables pendant 7 jours après la correction. Enregistre une copie dans tes fichiers si tu veux la garder.</div></details>';
     if (M.msg) h += '<div class="' + (M.ko ? 'md-ko ' : '') + 'lib" style="margin-top:6px">' + esc(M.msg) + '</div>';
@@ -79,17 +86,17 @@
         (m.seance?'<span>'+esc((m.lie?.seance?m.lie.seance+' ':'')+m.seance)+'</span>':'')+
         '<span>'+esc((m.lie?.exercice?m.lie.exercice+'. ':'')+(m.exo||'Exercice non renseigné'))+'</span>'+
         (m.serie?'<span class="md-serie">Série '+esc(m.serie)+'</span>':'')+'</div>'+
-        '<div class="md-mini"><span aria-hidden="true">🎥</span><img hidden alt="" data-md-thumb="'+esc(x.id)+'"></div>'+
+        '<div class="md-mini"><span class="md-mini-absente">Image indisponible</span><img hidden alt="Illustration de l’exercice" data-md-thumb="'+esc(x.id)+'"></div>'+
         (conf ? '<span class="md-act"><button class="s" data-non="1">Annuler</button><button class="p" data-oui="' + esc(x.id) + '">Retirer</button></span>'
           : '<button class="md-x" data-x="' + esc(x.id) + '" aria-label="Retirer cette vidéo" title="Retirer cette vidéo">✕</button>') + bas + (x.corr ? blocHtml(x, esc) : '') + '</div>';
     }).join('');
     h += '</div>';
+    var tel=consignes?.querySelector('[data-video-phone]')?.value;
     v.innerHTML = h;
+    window.NK_VIDEO_GUIDE?.brancher(v,esc);
+    var select=v.querySelector('[data-video-phone]');if(select&&tel){select.value=tel;select.onchange();}
 
-    v.querySelectorAll('[data-md-thumb]').forEach(function(img){
-      var x=(M.liste||[]).find(x=>String(x.id)===img.dataset.mdThumb), m=x&&metaVideo(x);
-      if(m?.lie)m.lie.source().then(function(src){if(src&&img.isConnected){img.onload=()=>{img.hidden=false;img.previousElementSibling.hidden=true;};img.onerror=()=>{img.hidden=true;img.previousElementSibling.hidden=false;};img.decoding='async';img.src=src;if(img.complete&&img.naturalWidth)img.onload();}});
-    });
+    hydraterMiniatures(v);
     v.querySelectorAll('[data-corr]').forEach(function (b) { b.onclick = function () { lire(b.dataset.corr, b.dataset.src, v, esc, api); }; });
     v.querySelectorAll('[data-x]').forEach(function (b) { b.onclick = function () { M.conf = b.dataset.x; dessiner(v, esc, api); }; });
     v.querySelectorAll('[data-non]').forEach(function (b) { b.onclick = function () { M.conf = null; dessiner(v, esc, api); }; });

@@ -520,6 +520,7 @@
       if (S.tab === 'logbook' || S.tab === 'seance') chargerHisto().then(majHisto).catch(majHisto);
       if (reset || S.tab === 'aujourdhui') signalerBilan();
       majCorr(true);
+      if(S.tab==='medias')window.NK_CORR_MINIATURES?.($('#vue'));
       window.NK_SUCCES?.charger(false);
       var ae = document.activeElement;
       var saisie = ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA');
@@ -607,12 +608,11 @@
   function afficherReprise26(v){
     if(!S.etat?.semaine||accesRefuse||S.tab!=='aujourdhui')return;
     v.querySelector('#aj-brouillons26')?.remove();
-    var drafts=window.NK_DRAFT?.list()||[],nav=window.NK_DRAFT?.nav();
+    var drafts=window.NK_DRAFT?.list()||[];
     var labels={logbook:'Training',tracking:'Tracking',repas:'Repas',recette:'Recette',organisation:'Organisation',mesures:'Mensurations S0',bilan:'Bilan',photos:'Photos',plan:'Plan alimentaire',seance:'Séance',roadmap:'Roadmap',communaute:'Communauté',messages:'Rappels'};
     var items=[],vus=new Set();
     drafts.forEach(function(d){var k=d.kind+'|'+JSON.stringify(d.where);if(!vus.has(k)&&items.length<4){items.push({label:'Reprendre · '+(d.kind==='mesures'&&d.where?.special==='mesures'?'Mensurations S'+numSem(S.etat.semaine):labels[d.kind]||d.kind),where:d.where,draft:d});vus.add(k);}});
     if(S.bilan&&!S.bilan.valide&&Number.isInteger(bilanLocal.dernier)&&items.length<4){items.push({label:'Reprendre mon bilan',where:{tab:'bilan'}});}
-    if(nav&&items.length<4&&!items.some(function(x){return x.where.tab===nav.tab;})){items.push({label:'Dernier écran · '+(labels[nav.tab]||nav.tab),where:nav});}
     if(!items.length)return;
     var bloc=document.createElement('section');bloc.id='aj-brouillons26';bloc.className='card';bloc.style.cssText='margin-top:8px';
     var h=document.createElement('h2');h.textContent=drafts.length?'Saisies à reprendre':'Reprendre mon suivi';bloc.append(h);
@@ -778,10 +778,10 @@
     S.s=null;S.data=null;S.e=0;S.vid=-1;S.tab='logbook';LS.s('nk_s:'+TOKEN,null);
     noterReprise();rendre();scrollTo(0,0);
   }
-  var boutonChoix28='<button class="s log28-retour" type="button" id="log28-retour">‹ Toutes mes séances</button>';
+  var boutonChoix28='<button class="s log28-retour" type="button" id="log28-retour">‹ Retour à l’accueil</button>';
 
   function rendreChoix(v) {
-    var h = (enPause() ? '<div class="pause">Semaine clôturée. Ton coach prépare la suivante : la saisie reprendra dès son ouverture.</div>' : '') + '<h1>Choisis ta séance</h1>' + (enPause() ? '' : '<h2>Semaine ' + esc(S.etat.semaine) + '</h2>') + '<div class="seances">';
+    var h = (enPause() ? '<div class="pause">Semaine clôturée. Ton coach prépare la suivante : la saisie reprendra dès son ouverture.</div>' : '') + '<h1 class="log29-accueil">Accueil du Logbook</h1>' + (enPause() ? '' : '<h2>Semaine ' + esc(S.etat.semaine) + '</h2>') + '<div class="seances">';
     var bs = etatSeances();
     h = h.replace('<div class="seances">', bs.html + '<div class="seances">');
     var prochaine=S.etat.seances.find(x=>bs.par[x.i]==='encours')||S.etat.seances.find(x=>bs.par[x.i]==='afaire');
@@ -819,7 +819,7 @@
   function majAvancementSeance(v,D) {
     var zone=v.querySelector('#log-avancement');if(!zone)return;
     var a=avancementSeance(D);
-    zone.querySelector('output').textContent=a.faites+' / '+a.total;
+    zone.querySelector('output').textContent=a.faites+' / '+a.total+' séries';
     var p=zone.querySelector('progress');p.max=a.total||1;p.value=a.faites;
   }
 
@@ -930,7 +930,9 @@
     var chargement = illustrationsExercice.get(cle);
     if (!chargement) {
       chargement = api({ a: 'illustration_exercice', s: seance, e: ex.e }, 25000).then(function (rep) {
-        return /^data:image\/(?:png|jpeg|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(rep.image) ? rep.image : '';
+        if (/^data:image\/(?:png|jpeg|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(rep.image)) return rep.image;
+        if (illustrationsExercice.get(cle) === chargement) illustrationsExercice.delete(cle);
+        return '';
       }).catch(function () {
         if (illustrationsExercice.get(cle) === chargement) illustrationsExercice.delete(cle);
         return '';
@@ -943,7 +945,7 @@
 
   window.NK_CORR_EXERCICE = function(semaine,seance,nom){
     if(!window.NK_ACCESS_READY?.() || !nom || !S.cache)return null;
-    var norm=x=>String(x||'').normalize('NFC').trim().replace(/\s+/g,' ').toLocaleLowerCase('fr-FR');
+    var norm=x=>String(x||'').normalize('NFKC').replace(/^[0-9]\ufe0f?\u20e3\s*|^\d+[.)]\s+/u,'').trim().replace(/\s+/g,' ').replace(/\s*([/,])\s*/g,'$1').toLocaleLowerCase('fr-FR');
     var matches=[];
     (S.etat?.seances||[]).forEach(sc=>{
       var d=S.cache.donnees?.[sc.i];if(!d||d.semaine!==S.cache.semaine)return;
