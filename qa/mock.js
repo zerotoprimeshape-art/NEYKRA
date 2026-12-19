@@ -46,10 +46,20 @@ function handle(q){
  case 'coach_soutien_liste':out={alertes:Array.from(soutien.values()).filter(x=>x.statut==='a-traiter')};break;
  case 'coach_soutien_traiter':{const signal=soutien.get(q.id);if(!signal)return {ok:false,err:'ACCES'};signal.statut='traite';sauverSoutien();out={traite:true};break;}
  case 'tout':out=d.training;break;
+ case 'seance_cloture':{
+  const x=d.training.donnees[q.s];
+  if(q.id||q.ref)return {ok:false,err:'ACCES'};
+  if(!x||typeof q.fermer!=='boolean'||!Number.isInteger(q.s))return {ok:false,err:'REQUETE'};
+  if(String(q.sem)!==String(d.training.semaine))return {ok:false,err:'SEMAINE'};
+  const series=x.exos.flatMap(e=>e.series),faites=series.filter(s=>s.reps!=null).length;
+  if(q.fermer&&(!faites||faites===series.length))return {ok:false,err:'SEANCE_ETAT'};
+  x.cloturePartielle=q.fermer;out={cloturePartielle:q.fermer,faites,total:series.length};break;
+ }
+
  case 'tracking':out=d.tracking;break;
  case 'repas':out=d.repas;break;
  case 'bilan':out=d.bilan;break;
- case 'ecrire':for(const c of q.cells||[]){const e=d.training.donnees[q.s]?.exos.find(x=>x.e===c.e);if(!e)continue;if(c.c==='rem')e.remarque=c.v;else if(e.series[c.n])e.series[c.n][c.c]=c.v===''?null:c.v;}break;
+ case 'ecrire':if(d.training.donnees[q.s]?.cloturePartielle)return {ok:false,err:'SEANCE_CLOTUREE'};for(const c of q.cells||[]){const e=d.training.donnees[q.s]?.exos.find(x=>x.e===c.e);if(!e)continue;if(c.c==='rem')e.remarque=c.v;else if(e.series[c.n])e.series[c.n][c.c]=c.v===''?null:c.v;}break;
  case 'tracking_ecrire':{let i=d.tracking.champs.findIndex(x=>x.c===q.c);if(i>=0){let ch=d.tracking.champs[i],v=q.v;if(ch.y==='num'&&v!=='')v=Number(v);if(ch.y==='time'&&typeof v==='string'&&v.includes(':')){let [h,m]=v.split(':').map(Number);v=(h*60+m)/1440;}d.tracking.v[q.j][i]=v;}out={jour:{v:d.tracking.v[q.j],a:d.tracking.a[q.j],kc:[0,0]}};break;}
  case 'suivi_validation':d.tracking.validations[q.j]=!!q.valide;out={valide:!!q.valide};break;
  case 'repas_validation':d.repas.validations[q.j]=!!q.valide;out={valide:!!q.valide};break;

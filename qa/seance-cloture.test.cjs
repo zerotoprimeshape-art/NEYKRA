@@ -1,0 +1,16 @@
+const assert=require('node:assert/strict'),vm=require('node:vm'),fs=require('node:fs'),crypto=require('node:crypto');
+const props=new Map();let locked=false;
+const data={A:{ok:true,s:0,semaine:'8',exos:[{e:0,nom:'Test',series:[{reps:12,kg:20},{reps:null,kg:20}]}]},B:{ok:true,s:0,semaine:'8',exos:[{e:0,nom:'Test',series:[{reps:15,kg:30},{reps:null,kg:30}]}]}};
+const ctx={hash_:s=>crypto.createHash('sha256').update(s).digest('hex'),COACH_DEBUTS:[0,1,2,3,4,5,6],seance_:(id,s)=>structuredClone(data[id]),PropertiesService:{getScriptProperties:()=>({getProperty:k=>props.get(k),setProperty:(k,v)=>props.set(k,v),deleteProperty:k=>props.delete(k)})},LockService:{getScriptLock:()=>({waitLock(){assert(!locked);locked=true},releaseLock(){locked=false}})}};
+vm.createContext(ctx);vm.runInContext(fs.readFileSync(__dirname+'/../apps-script/SeanceCloture.gs','utf8'),ctx);
+let mod=(id,fermer,plus={})=>ctx.sc2Modifier_({id},{s:0,sem:'8',fermer,...plus});
+const original=JSON.stringify(data);
+assert.equal(mod('A',true).cloturePartielle,true);assert.equal(mod('A',true).cloturePartielle,true);assert.equal(JSON.stringify(data),original);
+assert.equal(ctx.sc2Lire_('A',structuredClone(data.A)).cloturePartielle,true);assert.equal(ctx.sc2Lire_('B',structuredClone(data.B)).cloturePartielle,false);
+assert.equal(ctx.sc2Modifier_({id:'A',coach:true},{s:0,sem:'8',fermer:true}).err,'ACCES');
+assert.equal(ctx.sc2Modifier_(null,{}).err,'ACCES');assert.equal(mod('A',true,{id:'B'}).err,'ACCES');
+assert.equal(mod('A',true,{sem:'9'}).err,'SEMAINE');assert.equal(mod('A',true,{s:0.1}).err,'REQUETE');
+assert.equal(mod('A',false).cloturePartielle,false);assert.equal(ctx.sc2Lire_('A',structuredClone(data.A)).cloturePartielle,false);
+assert.equal(mod('B',true).ok,true);data.B.exos[0].series[1].reps=9;assert.equal(ctx.sc2Lire_('B',structuredClone(data.B)).cloturePartielle,false);assert.equal(mod('B',true).err,'SEANCE_ETAT');
+data.A.exos[0].series[0].reps=null;assert.equal(mod('A',true).err,'SEANCE_ETAT');assert(!locked);
+console.log('PASS clôture serveur : données intactes, isolation A/B/coach, idempotence, reprise, semaine et état invalides');
