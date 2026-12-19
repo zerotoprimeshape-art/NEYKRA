@@ -61,7 +61,7 @@
       messages:gestion?.rappelsActions,
       paiements:gestion?.paiementsActions,
       alertes:donneesSources.soutien || donneesSources.training ? [
-        ...(etat.soutien || []).map(x => ({source:'soutien',nom:x.nom,ref:x.ref,reception:x.date,action:'Demande de contact',statut:'À lire',id:x.id})),
+        ...(etat.soutien || []).map(x => ({source:'soutien',nom:x.nom,ref:x.ref,reception:x.date,action:x.type==='maladie_debut'?'Épisode de maladie':x.type==='maladie_fin'?'Rétablissement':'Demande de contact',statut:'À lire',id:x.id})),
         ...(etat.at10 || []).map(x => ({source:'training',nom:x.nom,ref:x.ref,reception:x.date,action:'Alertes training · S'+x.semaine,statut:'À vérifier',id:x.id}))
       ] : undefined
     };
@@ -147,3 +147,4 @@
   }
   root.NK_COACH_AUJOURDHUI = {donnees,lier,ligneBilan,cle};
 })(typeof window === 'undefined' ? globalThis : window);
+

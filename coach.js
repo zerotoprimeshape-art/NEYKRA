@@ -1027,7 +1027,7 @@
     else if (o === 'securite') h = window.NK_SECURITE_COACH.afficher(accesVerifie);
     else if (o === 'messages') h = window.neykraGestionCoach.messages(esc,dossierRef)+
       (cibleLiaison?.enLigne?window.neykraGestionCoach.questionnaire(cibleLiaison,esc):'');
-    else if (o === 'alertes') h = '<h1>Alertes</h1><section id="nk-soutien" class="card"><h2>Journées compliquées</h2><p class="lib" role="status">Chargement…</p><div data-alertes></div></section>'+
+    else if (o === 'alertes') h = '<h1>Alertes</h1><section id="nk-soutien" class="card"><h2>Signalements privés</h2><p class="lib" role="status">Chargement…</p><div data-alertes></div></section>'+
       '<section id="nk-alertes-training" class="card"><h2>Records et stagnations</h2><p class="lib" role="status">Chargement…</p><div data-training-alertes></div><button class="s" type="button" data-actualiser-training>Actualiser</button></section>';
     else if (o === 'bilans') h = '<div class="bar"><h1>Bilans à réaliser</h1><button class="s" type="button" id="cl-retour">Retour aux clients</button></div><div id="nk-bilans-coach"></div>';
     else if (o === 'paiements') h = window.neykraGestionCoach.paiements(contactsCoach(), esc,dossierRef);
@@ -1324,11 +1324,11 @@
   function afficherSoutien(){
     var bloc=$('#nk-soutien');if(!bloc||!T.soutien)return;
     var etat=bloc.querySelector('[role=status]'),list=bloc.querySelector('[data-alertes]');
-    etat.textContent=T.soutien.length?T.soutien.length+' demande(s) de contact':'Aucune demande';
+    etat.textContent=T.soutien.length?T.soutien.length+' signalement(s) à lire':'Aucun signalement';
     list.replaceChildren();
     T.soutien.forEach(function(signal){
       var ligne=document.createElement('div'),b=document.createElement('button');
-      ligne.className='an';ligne.dataset.alerteFile=window.NK_COACH_AUJOURDHUI.cle('soutien',signal.id);ligne.textContent=signal.nom+' · '+signal.date+' ';
+      ligne.className='an';ligne.dataset.alerteFile=window.NK_COACH_AUJOURDHUI.cle('soutien',signal.id);ligne.textContent=signal.nom+' · '+signal.date+' · '+(signal.type==='maladie_debut'?'Épisode de maladie':signal.type==='maladie_fin'?'Rétablissement':'Demande de contact')+' ';
       b.className='s';b.textContent='Marquer traité';ligne.append(b);list.append(ligne);
       b.onclick=async function(){var compte=TOKEN;b.disabled=true;
         try{var r=await api({a:'coach_soutien_traiter',id:signal.id});if(!r.traite)throw Error();if(compte!==TOKEN)return;
@@ -1344,7 +1344,7 @@
     try{var r=await api({a:'coach_soutien_liste'});if(compte!==TOKEN||!accesVerifie)return;if(!Array.isArray(r.alertes))throw Error();
       r.alertes=r.alertes.filter(x=>!T.soutienTraites?.has(x.id));var avant=T.soutien||[],nouveau=r.alertes.filter(x=>!avant.some(y=>y.id===x.id));
       T.soutien=r.alertes; T.soutienErreur=false;
-      if(nouveau.length)toast('🔔 '+nouveau.length+' nouvelle(s) demande(s) de contact');
+      if(nouveau.length)toast('🔔 '+nouveau.length+' nouveau(x) signalement(s) privé(s)');
       afficherSoutien();nav();
     }catch(_){T.soutienErreur=true;var el=$('#nk-soutien [role=status]');if(el)el.textContent='Demandes indisponibles · nouvelle tentative automatique.';}
     finally{T.soutienReq=false; if (compte===TOKEN && vueFile()) dessiner();}
@@ -1995,6 +1995,7 @@
     }
   };
 })();
+
 
 
 

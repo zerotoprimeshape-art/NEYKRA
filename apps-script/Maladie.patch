@@ -1,0 +1,12 @@
+--- a/Code.gs
++++ b/Code.gs
+@@ -35,6 +35,9 @@
+       case 'soutien_etat':
+       case 'soutien_signaler':
+       case 'coach_soutien_liste':
+-      case 'coach_soutien_traiter': rep = soutienJournee_(client, req); break;
++      case 'coach_soutien_traiter': rep = soutienAvecMaladie_(client, req); break;
++      case 'maladie_etat':
++      case 'maladie_debut':
++      case 'maladie_fin': rep = maladieRoute_(client, req); break;
+       case 'etat':       rep = etat_(id); break;

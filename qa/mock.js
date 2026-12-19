@@ -188,6 +188,9 @@ function relireSoutien(){if(!soutienStockage)return;try{const r=JSON.parse(souti
 function sauverSoutien(){try{soutienStockage?.setItem(soutienCle,JSON.stringify([...soutien]));}catch(_){}}
 
 
+const maladieQA=new Map(), maladieCle='nk_qa_maladie_v1';
+function relireMaladie(){try{if(soutienStockage){const l=JSON.parse(soutienStockage.getItem(maladieCle)||'[]');maladieQA.clear();l.forEach(([k,v])=>maladieQA.set(k,v));}}catch(_){}}
+function sauverMaladie(){try{soutienStockage?.setItem(maladieCle,JSON.stringify([...maladieQA]));}catch(_){}}
 function handle(q){
  let d=accounts[q.k],coach=q.k===tokenCoach,a=q.a;
  if(a.startsWith('coach_')&&!coach)return {ok:false,err:'ACCES'};
@@ -195,6 +198,7 @@ function handle(q){
  if(coach&&!a.startsWith('coach_'))return {ok:false,err:'ACCES'};
  if(q.ref&&!clients.some(c=>c.ref===q.ref))return {ok:false,err:'ACCES'};
  if(a.includes('soutien_'))relireSoutien();
+ if(a.includes('maladie_')||a.includes('soutien_'))relireMaladie();
  let out={};
  switch(a){
  case 'alertes_training_sync': {
@@ -222,14 +226,23 @@ function handle(q){
   for(const r of at10Rows.values())if(r.ref+':'+r.semaine===g.id)r.items.forEach(x=>x.lu=true);
   at10Sauver();out={traite:true};break;
  }
+ case 'maladie_etat':case 'maladie_debut':case 'maladie_fin':{
+  if(Object.keys(q).some(k=>!['a','k','revision'].includes(k)))return {ok:false,err:'REQUETE'};
+  const ref=q.k===tokenA?'fake-alpha':'fake-bravo',st=maladieQA.get(ref)||{active:false,revision:0,depuis:null};
+  if(a==='maladie_etat'||st.active===(a==='maladie_debut')){out=st;break;}
+  if(q.revision!==st.revision)return {ok:false,err:'CONFLIT'};
+  const active=a==='maladie_debut',date=iso(new Date()),id='maladie-'+ref+'-'+(st.revision+1);
+  out={active,revision:st.revision+1,depuis:active?date:null};maladieQA.set(ref,out);
+  maladieQA.set(id,{id,ref,nom:d.pseudo,date,type:a});sauverMaladie();break;
+ }
  case 'soutien_etat':out={recu:soutien.has((q.k===tokenA?'fake-alpha':'fake-bravo')+':'+iso(new Date()))};break;
  case 'soutien_signaler':{
   if(q.ref)return {ok:false,err:'ACCES'};
   const ref=q.k===tokenA?'fake-alpha':'fake-bravo',id=ref+':'+iso(new Date());
   if(!soutien.has(id))soutien.set(id,{id,ref,nom:d.pseudo,date:iso(new Date()),statut:'a-traiter'});
   sauverSoutien();out={recu:true};break;}
- case 'coach_soutien_liste':if(lotCoach05&&mfaCoach05)return {ok:false,err:'COACH_MFA_REQUISE'};out={alertes:(coach02&&!coach01Vide?[signalCoach02]:Array.from(soutien.values())).filter(x=>x.statut==='a-traiter')};break;
- case 'coach_soutien_traiter':{const signal=coach02&&q.id===signalCoach02.id?signalCoach02:soutien.get(q.id);if(!signal)return {ok:false,err:'ACCES'};signal.statut='traite';if(!coach02)sauverSoutien();out={traite:true};break;}
+ case 'coach_soutien_liste':if(lotCoach05&&mfaCoach05)return {ok:false,err:'COACH_MFA_REQUISE'};out={alertes:(coach02&&!coach01Vide?[signalCoach02]:Array.from(soutien.values())).filter(x=>x.statut==='a-traiter').concat([...maladieQA.values()].filter(x=>x.type))};break;
+ case 'coach_soutien_traiter':{if(String(q.id).startsWith('maladie-')){maladieQA.delete(q.id);sauverMaladie();out={traite:true};break;}const signal=coach02&&q.id===signalCoach02.id?signalCoach02:soutien.get(q.id);if(!signal)return {ok:false,err:'ACCES'};signal.statut='traite';if(!coach02)sauverSoutien();out={traite:true};break;}
  case 'tout':out=structuredClone(d.training);for(const sec of Object.values(out.donnees))for(const ex of sec.exos){const r=d.reglages?.[ex.nom.toLowerCase().trim()];if(r)ex.reglages=r;}break;
  case 'reglages_ecrire':{
   if(q.id||q.ref)return {ok:false,err:'ACCES'};
@@ -360,6 +373,7 @@ document.addEventListener('DOMContentLoaded',()=>{
  const status=document.createElement('p');status.style.margin='4px';status.textContent='Isolation des rôles : '+(handle({a:'coach_liste',k:tokenA}).err==='ACCES'&&handle({a:'tout',k:tokenCoach}).err==='ACCES'&&handle({a:'tout',k:tokenA}).donnees[0].titre!==handle({a:'tout',k:tokenB}).donnees[0].titre?'OK':'ÉCHEC');bar.appendChild(status);
 });
 })();
+
 
 
 
