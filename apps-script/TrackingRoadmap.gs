@@ -82,10 +82,36 @@ function tracking17Confirmer_(id, req) {
   } finally { lock.releaseLock(); }
 }
 
-/* CALCU!F50 et Tracking!BO utilisent poids × 0,75/1000 × 0,5 par pas.
-   Le même poids de référence sert aux pas constatés et aux deux objectifs. */
-function rm17Energie_(jours, confirmees, poids, pasObj, pasPlan, cibleActiviteExplicite) {
-  const facteur = poids > 0 ? poids * 0.75 / 1000 * 0.5 : null;
+/* La taille initiale (cm ou m) est lue uniquement dans le classeur du client authentifié. */
+function rm17TailleCm_(v) {
+  const x = String(v == null ? '' : v).trim().toLowerCase().replace(',', '.');
+  const m = /^(\d)[m ](\d{2})$/.exec(x);
+  const n = m ? Number(m[1])*100+Number(m[2]) : Number(x.replace(/\s*(cm|m)$/, ''));
+  const cm = n>=1.2 && n<=2.3 ? n*100 : n;
+  return cm>=120 && cm<=230 ? cm : null;
+}
+function rm17TailleInitiale_(id, valeurCalcu) {
+  // CALCU!C18 est la taille individualisée ; sinon questionnaire initial (même client, dernier renseignement valide).
+  const calcu = rm17TailleCm_(valeurCalcu);
+  if(calcu != null) return calcu;
+  try {
+    const v=lire_(id,[q_('BILAN')+'C5',q_('Réponses au formulaire 6')+'A2:C',q_('Réponses au formulaire 6')+'K2:K',q_('Réponses au formulaire 5')+'A2:C',q_('Réponses au formulaire 5')+'K2:K'],false);
+    const normal=x=>String(x||'').trim().toLowerCase().replace(/\s+/g,' ');
+    const nom=normal(cell_(v[0],0,0)); if(!nom)return null;
+    const choix=[];
+    [1,3].forEach(i=>(v[i]||[]).forEach((r,j)=>{
+      const taille=rm17TailleCm_(cell_(v[i+1],j,0));
+      if(taille!=null&&(normal(r[1]+' '+r[2])===nom||normal(r[2]+' '+r[1])===nom))choix.push({taille,date:Number(r[0])||0});
+    }));
+    choix.sort((a,b)=>b.date-a.date);return choix.length?choix[0].taille:null;
+  }catch(e){return null;}
+}
+function rm17LongueurPas_(tailleCm){const h=rm17TailleCm_(tailleCm);return h==null?null:h*.413/100;}
+
+/* Même modèle de longueur de pas dans le calculateur et le récapitulatif Roadmap. */
+function rm17Energie_(jours, confirmees, poids, pasObj, pasPlan, cibleActiviteExplicite, tailleCm) {
+  const longueurPasM=rm17LongueurPas_(tailleCm);
+  const facteur = poids > 0 ? poids * (longueurPasM || 0.75) / 1000 * 0.5 : null;
   let pas = 0, kcalPas = 0, activites = 0, reserve = 0, aVerifier = 0, incomplet = false, plat = false;
   let nombreJoursPas = 0;
   const detail = Object.fromEntries(TRK17_ACTIVITES.map(a => [a.id, { brut:0, inclus:0 }]));
@@ -113,7 +139,7 @@ function rm17Energie_(jours, confirmees, poids, pasObj, pasPlan, cibleActiviteEx
   const inclus = activites - reserve;
   return { pas:[nombreJoursPas ? pas : null,pasCible], act:[activites,cibleAct],
     energie:[pasEnergie == null && !inclus ? null : (pasEnergie || 0) + inclus,cible], kcalPas:pasEnergie,
-    pasIncomplets:pas > 0 && facteur == null, actIncompl:incomplet, detail, reserve, aVerifier, plat, refPoids:poids };
+    pasIncomplets:pas > 0 && facteur == null, actIncompl:incomplet, detail, reserve, aVerifier, plat, refPoids:poids, longueurPasM };
 }
 
 function roadmap17_(id) {
@@ -121,22 +147,24 @@ function roadmap17_(id) {
   const sems = rep.semaines.filter(w => w.mesures && trkLigne0_(w.s));
   if (!sems.length) return rep;
   const t = q_(nomFeuille_(id,'TRACKING 7J')), c = q_('CALCU ');
-  const ranges = [c+'C50',c+'F8',c+'K50:K51',c+'F52'];
+  const ranges = [c+'C50',c+'F8',c+'K50:K51',c+'F52',c+'C18'];
   sems.forEach(w => {
     const r = trkLigne0_(w.s);
     ranges.push(t+'P'+(r+4)+':AC'+(r+10),t+'I'+(r+12));
   });
   const v = lire_(id,ranges,false);
+  rep.tailleCm=rm17TailleInitiale_(id,cell_(v[4],0,0));
   const poidsRef = trk17Nombre_(cell_(v[0],0,0)), pasPlan = trk17Nombre_(cell_(v[1],0,0));
   const programmeActivite = [0,1].some(j => cell_(v[2],j,0) !== '' && cell_(v[2],j,0) != null);
   const actJour = programmeActivite ? trk17Nombre_(cell_(v[3],0,0)) : null;
   sems.forEach((w,i) => {
     const actif = /^en cours/.test(norm_(w.st));
-    const poidsSemaine = trk17Nombre_(cell_(v[5+2*i],0,0));
+    const poidsSemaine = trk17Nombre_(cell_(v[6+2*i],0,0));
     const poids = poidsSemaine > 0 ? poidsSemaine : actif && poidsRef > 0 ? poidsRef : null;
-    const energie = rm17Energie_(v[4+2*i],trk17Confirmees_(id,w.s),poids,w.mesures.pas[1],actif && !programmeActivite ? pasPlan : null,
-      actif && actJour != null ? actJour * 7 : null);
+    const energie = rm17Energie_(v[5+2*i],trk17Confirmees_(id,w.s),poids,w.mesures.pas[1],actif && !programmeActivite ? pasPlan : null,
+      actif && actJour != null ? actJour * 7 : null,rep.tailleCm);
     Object.assign(w.mesures,energie);
   });
   return rep;
 }
+
