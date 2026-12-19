@@ -406,3 +406,13 @@ button.nk-consignes-fermer{flex:none;width:44px;min-height:44px;padding:0;font-s
 .nk-consignes-zoom button.s{font-size:14px;min-height:44px;min-width:44px;padding:0 8px}
 .nk-consignes-texte{white-space:pre-wrap;overflow-wrap:anywhere;font-size:18px;line-height:1.62;font-weight:500;color:#fff;padding:1px 0 16px}
 .nk-consignes-vide{font-size:16px;color:var(--mut);line-height:1.5}
+
+/* Lot 5 — bouton discret, charges et répétitions lisibles. */
+#vue #nk-meg{padding:7px 12px!important;margin:6px 0!important}
+#vue #nk-meg>summary{min-height:44px!important;display:flex;align-items:center;font-size:14px!important;padding:0!important;line-height:1.2;color:var(--txt)}
+#vue #nk-meg>summary:before{content:"▸";margin-right:6px;color:var(--acc2)}
+#vue #nk-meg[open]>summary:before{content:"▾"}
+#vue #nk-meg .meg-note{font-size:13px;line-height:1.45;margin:5px 0;color:var(--txt)}
+#vue #nk-meg .meg-ligne{display:grid;grid-template-columns:26px minmax(0,1fr) auto;align-items:center;gap:8px;min-height:36px;border-top:1px solid var(--line);font-size:14px;color:var(--txt)}
+#vue #nk-meg .meg-num{font-size:12px;text-align:center;border-radius:20px;background:#303b49;padding:3px}
+#vue #nk-meg small{color:var(--mut);font-size:12px}
