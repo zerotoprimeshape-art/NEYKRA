@@ -227,7 +227,7 @@
   }
 
   function lierPresentiel(zone,clients,esc,actualiser) {
-    let filtre=zone.dataset.adminSeances||'', message='', occupe=false, sessionOuverte='';
+    let filtre=zone.dataset.adminSeances||zone.dataset.filtreDossier||'', message='', occupe=false, sessionOuverte='';
     const vuePaiements=zone.hasAttribute('data-admin-finance');
     const ouvert=zone.tagName==='DETAILS' ? zone.open : true;
     function afficher() {
@@ -241,7 +241,7 @@
       const x=solde(courant), nom=clients.find(c=>c.ref===filtre)?.nom;
       let h=(vuePaiements?'<summary>Séances et crédits · Historique</summary>':'<summary>Séances en présentiel</summary>')+
         '<div class="ad-interieur"><p class="lib" role="status">'+esc(message)+'</p>';
-      if(vuePaiements){
+      if(vuePaiements && !zone.dataset.filtreDossier){
         h+='<label>Client <select data-filtre><option value="">Tous les clients</option>'+
           clients.map(c=>'<option value="'+esc(c.ref)+'"'+(c.ref===filtre?' selected':'')+'>'+esc(c.nom)+'</option>').join('')+'</select></label>';
         if(!filtre)h+='<p class="ad-total"><b>Total encaissé, tous suivis</b> '+euros(x.encaisses+store().encaisseHistorique())+'</p>';
@@ -395,7 +395,7 @@
     afficher();
   }
 
-  function lierAcces(zone,api,esc) {
+  function lierAcces(zone,api,esc,confirme) {
     const ref=zone.dataset.adminAcces;
     const acces=(op,data)=>api(Object.assign({a:'coach_admin_acces',op,ref},data));
     const lib={gere:'Actif · lien récupérable',historique:'Actif · ancien accès',revoque:'Révoqué',absent:'Aucun accès'};
@@ -404,18 +404,23 @@
     function masquerInactif(){if(document.hidden)cacher();}
     async function lire(){
       try{info=await acces('lire');afficher();}
-      catch(e){if(zone.isConnected)zone.querySelector('[role=status]').textContent=msg(e);}
+      catch(e){
+        if(!zone.isConnected)return;
+        zone.innerHTML='<summary>Classeur et accès client</summary><p role="status" class="lib">'+esc(msg(e))+'</p><button class="s" type="button" data-reessayer-acces>Réessayer</button>';
+        zone.querySelector('[data-reessayer-acces]').onclick=function () { this.disabled=true;lire(); };
+      }
     }
     function afficher(){
       if(!zone.isConnected)return;
       cacher();
-      const p=info.statut;
-      zone.innerHTML='<summary>Classeur et accès client</summary><div class="ad-interieur"><p><b>'+esc(info.nom)+'</b> · '+esc(lib[p])+'</p>'+
-        '<p><a class="s ad-lien" href="'+esc(info.classeur)+'" target="_blank" rel="noopener noreferrer">Ouvrir le classeur</a></p>'+
+      const p=info.statut, lien=window.NK_COACH_DOSSIER.urlClasseur(info.classeur);
+      zone.innerHTML='<summary>Classeur et accès client</summary><div class="ad-interieur"><p><b>'+esc(info.nom)+'</b> · '+esc(lib[p]||'État de l’accès indisponible')+'</p>'+
+        (lien?'<p><a class="s ad-lien" href="'+esc(lien)+'" target="_blank" rel="noopener noreferrer">Ouvrir le classeur</a></p>':'<p class="lib">Classeur indisponible. Vérifie le rattachement et le partage avec NEYKRA.</p>')+
         (p==='gere'?'<p class="lib">Jeton masqué</p><div class="ad-actions"><button class="p" data-copier>Copier le lien personnel</button><button class="s" data-reveler>Afficher le jeton</button></div>':
-        (p==='historique'?'<p class="lib">L’ancien accès reste utilisable. Génère un deuxième lien pour pouvoir le retrouver ici.</p>':'')+'<button class="p" data-op="generer">Générer un lien personnel</button>')+
+        (p==='historique'?'<p class="lib">L’ancien accès reste utilisable. Génère un deuxième lien pour pouvoir le retrouver ici.</p>':'')+(['historique','absent','revoque'].includes(p)&&lien?'<button class="p" data-op="generer">Générer un lien personnel</button>':''))+
         '<div data-secret></div><p class="lib" role="status"></p>'+
         (p==='gere'||p==='historique'?'<details><summary>Gérer un accès compromis</summary><div class="ad-actions"><button class="s" data-op="rotation">Régénérer et invalider les anciens liens</button><button class="s" data-op="revoquer">Révoquer tous les liens</button></div></details>':'')+'</div>';
+      confirme?.({classeur:lien,statut:p,alias:info.alias,pseudo:info.pseudo});
       const status=zone.querySelector('[role=status]');
       const copier=zone.querySelector('[data-copier]'), reveler=zone.querySelector('[data-reveler]');
       function montrer(token,url) {
@@ -446,7 +451,7 @@
         const op=b.dataset.op;
         if(op!=='generer'&&!window.confirm(op==='rotation'?'Remplacer l’accès ? Tous les anciens liens de ce client cesseront de fonctionner.':'Révoquer l’accès ? Tous les liens de ce client cesseront de fonctionner.'))return;
         cacher();zone.querySelectorAll('button').forEach(x=>x.disabled=true);
-        try{info=await acces(op);afficher();zone.querySelector('[role=status]').textContent='Accès mis à jour.';}
+        try{info=await acces(op);afficher();if(zone.isConnected)zone.querySelector('[role=status]').textContent='Accès mis à jour.';}
         catch(e){status.textContent=msg(e);zone.querySelectorAll('button').forEach(x=>x.disabled=false);}
       });
     }
@@ -454,6 +459,7 @@
     zone.ontoggle=()=>{
       if(zone.open&&!charge){charge=true;lire();}else if(!zone.open)cacher();
     };
+    zone.ontoggle();
   }
 
   function idClasseur(lien) {

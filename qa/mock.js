@@ -105,7 +105,8 @@ if(parcoursFini){const d=accounts[tokenA];d.training.semaine=d.training.donnees[
 const clients=[{ref:'fake-alpha',nom:'Alpha Test'},{ref:'fake-bravo',nom:'Bravo Test'}];
 const coachBilans={ 'fake-alpha':[{semaine:8,statut:'a-faire',note:'',version:1,revision:1}], 'fake-bravo':[{semaine:8,statut:'en-cours',note:'',version:1,revision:1}]};
 const paramsCoach = role==='coach' ? new URLSearchParams(location.search) : null;
-const coach02 = paramsCoach?.get('lot')==='coach02';
+const coach03 = paramsCoach?.get('lot')==='coach03';
+const coach02 = coach03 || paramsCoach?.get('lot')==='coach02';
 const coach01 = coach02 || paramsCoach?.get('lot')==='coach01';
 const coach01Mode = coach01 ? paramsCoach.get('etat') : null;
 let panneCoach02 = coach02 && coach01Mode==='partiel';
@@ -137,6 +138,13 @@ if(coach02) {
 }
 let suiviCoachQA={dossiers:coach01&&!coach01Vide?coach01Dossiers:[],liens:coach02?{trois:'https://example.invalid/formulaire',fin:'https://example.invalid/formulaire'}:{},envois:{}};
 let revisionCoachQA=1;
+const classeursCoach03={'fake-alpha':'1_ALPHA_FICTIF_NEYKRA_030000000','fake-bravo':'1_BRAVO_FICTIF_NEYKRA_030000000'};
+const accesCoach03={'fake-alpha':'gere','fake-bravo':'historique'};
+if(coach03) {
+ clients[0].alias='Élan Bleu';
+ clients[1].pseudo='Bêta';
+ suiviCoachQA.presentiel={clients:[{ref:'fake-sans-sheet',nom:'Célia Sans Classeur',alias:'Horizon'}],seances:[],avances:[]};
+}
 
 
 let delay=100,offline=false, journal=[];
@@ -251,7 +259,20 @@ function handle(q){
  case 'coach_formulaires':out={formulaires:{}};break;
  case 'coach_bilans':if((panneCoach02||(!coach02&&coach01Mode==='partiel'))&&q.ref==='fake-bravo')return {ok:false,err:'INDISPONIBLE'};if(coach01Vide&&coachBilans[q.ref]){out={bilans:[]};break;}if(!coachBilans[q.ref])return {ok:false,err:'ACCES'};if(q.op==='enregistrer'){let b=coachBilans[q.ref].find(x=>x.semaine===(q.semaine??8));if(!b||q.revision!==b.revision||conflitCoach02)return {ok:false,err:'CONFLIT'};b.statut=q.statut;b.note=q.note;b.revision++;out={bilan:b}}else out={bilans:coachBilans[q.ref]};break;
  case 'coach_profil':out={champs:[],maj:'',jour:''};break;
- case 'coach_admin_acces':out={classeur:'',actif:false};break;
+ case 'coach_admin_acces':{
+  if(!coach03){out={classeur:'',actif:false};break;}
+  if(!classeursCoach03[q.ref])return {ok:false,err:'CLIENT'};
+  if(q.op==='reveler'){
+   if(accesCoach03[q.ref]!=='gere')return {ok:false,err:'LIEN_INDISPONIBLE'};
+   out={token:'JETON_FICTIF_COACH03',url:'https://example.invalid/lien-client'};break;
+  }
+  if(q.op==='revoquer')accesCoach03[q.ref]='revoque';
+  if(q.op==='rotation'||q.op==='generer')accesCoach03[q.ref]='gere';
+  out={nom:clients.find(c=>c.ref===q.ref).nom,classeur:'https://docs.google.com/spreadsheets/d/'+classeursCoach03[q.ref]+'/edit',statut:accesCoach03[q.ref]};break;
+ }
+ case 'coach_photos':if(!coach03||!classeursCoach03[q.ref])return {ok:false,err:'CLIENT'};out={photos:[],prenom:clients.find(c=>c.ref===q.ref).nom};break;
+ case 'coach_training_semaines':if(!coach03||!classeursCoach03[q.ref])return {ok:false,err:'CLIENT'};out={semaines:[6,7,8],active:8,seances:[{i:0,titre:'Séance test '+q.ref}]};break;
+ case 'coach_training_lire':if(!coach03||!classeursCoach03[q.ref])return {ok:false,err:'CLIENT'};out={exos:[{e:0,nom:'Exercice '+q.ref+' S'+q.w,series:[{reps:12,kg:35}]}]};break;
  default: return {ok:false,err:'SANDBOX_NON_SIMULE'};
  }
  return Object.assign({ok:true},structuredClone(out));

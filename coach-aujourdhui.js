@@ -55,7 +55,7 @@
     const groupes = {
       bilans:donneesSources.bilans,
       corr:donneesSources.videos?.filter(x => !videosTraitees.has(x.id) && !etat.correctionsConfirmees?.has(x.id)).map(x => ({
-        nom:x.client, ref:x.ref, action:x.nom || 'Correction vidéo', reception:x.date,
+        nom:x.client, ref:x.ref, semaine:x.semaine??x.sem, action:x.nom || 'Correction vidéo', reception:x.date,
         statut:'À corriger', id:x.id, contexte:'Ouvrir la vidéo dans Corrections.'
       })),
       messages:gestion?.rappelsActions,
@@ -115,12 +115,15 @@
         || '<tr><td colspan="4">'+(model.fichiers.some(s=>s.etat==='Chargement') && !model.lignes.length ? 'En attente des sources de suivi.' : 'Aucune action dans cette vue.')+'</td></tr>';
       selection.innerHTML = ligne ? '<h2>Aperçu</h2><strong>'+esc(ligne.nom)+'</strong><p>'+esc(ligne.action)+' · '+esc(ligne.statut)+'</p>'+
         '<p class="lib">'+esc(ligne.priorite)+'</p>'+(ligne.contexte ? '<p class="lib">'+esc(ligne.contexte)+'</p>' : '')+
-        '<button type="button" class="p" data-ouvrir>Ouvrir '+esc({bilans:'le bilan',corr:'la vidéo',messages:'le rappel',paiements:'le règlement',alertes:'l’alerte'}[ligne.type])+'</button>'
+        '<button type="button" class="p" data-ouvrir>Ouvrir '+esc({bilans:'le bilan',corr:'la vidéo',messages:'le rappel',paiements:'le règlement',alertes:'l’alerte'}[ligne.type])+'</button>'+
+        (ligne.ref&&model.clients.some(c=>c.ref===ligne.ref)?'<button type="button" class="s" data-ouvrir-dossier>Fiche client</button>':'')
         : '<h2>Aperçu</h2><p class="lib">Sélectionne une action dans la liste.</p>';
-      if (ligne) selection.querySelector('button').onclick = () => {
+      if (ligne) selection.querySelector('[data-ouvrir]').onclick = () => {
         const index = visibles.indexOf(ligne);
         ouvrir(ligne,visibles.slice(index+1).concat(visibles.slice(0,index)).map(l=>l.cle));
       };
+      const dossier=selection.querySelector('[data-ouvrir-dossier]');
+      if (dossier) dossier.onclick = () => ouvrir({type:'clients',ref:ligne.ref,semaine:ligne.semaine,depuisFile:true});
       liste.querySelectorAll('[data-ligne]').forEach(b => {
         b.closest('tr').onclick = () => {
           etat.selection = visibles[Number(b.dataset.ligne)].cle;
@@ -128,7 +131,7 @@
           liste.querySelector('[aria-pressed=true]')?.focus({preventScroll:true});
         };
       });
-      const clients = q ? model.clients.filter(c => normaliser(c.nom).includes(q)).slice(0,8) : [];
+      const clients = q ? model.clients.filter(c => root.NK_COACH_DOSSIER?.correspond(c,q) ?? normaliser(c.nom).includes(q)).slice(0,8) : [];
       resultats.hidden = !q;
       resultats.innerHTML = clients.length ? clients.map((c,i) => '<button class="s" type="button" data-client="'+i+'">'+esc(c.nom)+'</button>').join('')
         : (q ? '<span role="status">'+(model.clients.length ? 'Aucun client trouvé.' : 'Liste des clients vide ou indisponible.')+'</span>' : '');

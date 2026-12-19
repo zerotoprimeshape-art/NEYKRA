@@ -154,7 +154,7 @@
     return liste.map(function (item) { return '<option value="' + esc(item[0]) + '"' + (item[0] === valeur ? ' selected' : '') + '>' + esc(item[1]) + '</option>'; }).join('');
   }
 
-  function tableauAnnuel(clients, esc) {
+  function tableauAnnuel(clients, esc, refDossier) {
     if (revision === undefined) return '';
     const annee = '2027';
     const mois = ['Janvier','Février','Mars','Avril','Mai','Juin','Juillet','Août','Septembre','Octobre','Novembre','Décembre'];
@@ -174,8 +174,8 @@
       const m = indexMois(date);
       if (m >= 0) l.mois[m].reste += montant;
     }
-    clients.forEach(c => client(c.ref));
-    etat.dossiers.forEach(d => {
+    clients.filter(c=>!refDossier||c.ref===refDossier).forEach(c => client(c.ref));
+    etat.dossiers.filter(d=>!refDossier||d.ref===refDossier).forEach(d => {
       const l = d.ref ? client(d.ref) : ligne('dossier:'+d.id, nom(d), '');
       if (l.nom === 'Ancien client') l.nom = nom(d);
       Object.entries(d.paye || {}).forEach(([date,p]) => recu(l,p.date || date,p.montant ?? d.montant));
@@ -185,13 +185,13 @@
     });
     const presentiel = presentielV2();
     const usages = new Map();
-    presentiel.seances.forEach(s => {
+    presentiel.seances.filter(s=>!refDossier||s.ref===refDossier).forEach(s => {
       const l = client(s.ref);
       if (s.paiement === 'direct') recu(l,s.encaisse || s.date,s.prix);
       if (s.paiement === 'credit') usages.set(s.avance,(usages.get(s.avance) || 0)+1);
       if (!s.paiement) attendu(l,s.date,s.prix);
     });
-    presentiel.avances.forEach(a => {
+    presentiel.avances.filter(a=>!refDossier||a.ref===refDossier).forEach(a => {
       const l = client(a.ref);
       recu(l,a.date,a.montant);
       l.credit += Math.max(0,a.montant-(usages.get(a.id) || 0)*a.tarif);
@@ -216,12 +216,12 @@
         ).join('')+'</tbody></table></div>' : '<p class="lib">Aucun suivi financier.</p>')+'</section>';
   }
 
-  function paiements(clients, esc) {
+  function paiements(clients, esc, refDossier) {
     var aujourd = dateLocale();
     var h = titre('Paiements 2027') + '<div data-g-erreur class="lib" role="status">' + esc(erreur) + '</div>';
-    h += tableauAnnuel(clients, esc);
-    h += '<details class="card ad" data-admin-finance><summary>Séances et crédits · Historique</summary></details>';
-    h += '<details class="card"><summary>Ajouter un suivi</summary><form data-g-form="dossier">' +
+    h += tableauAnnuel(clients, esc, refDossier);
+    h += '<details class="card ad" data-admin-finance'+(refDossier?' data-filtre-dossier="'+esc(refDossier)+'"':'')+'><summary>Séances et crédits · Historique</summary></details>';
+    if (!refDossier) h += '<details class="card"><summary>Ajouter un suivi</summary><form data-g-form="dossier">' +
       '<label>Associer une fiche client<select name="ref">' + options([['', 'Saisie manuelle']].concat(clients.map(function (x) { return [x.ref, x.nom]; })), '', esc) + '</select></label>' +
       '<label>Prénom<input name="prenom" required maxlength="80"></label><label>Nom<input name="nom" maxlength="80"></label>' +
       '<label>Formule<select name="offre">' + options(Object.keys(offres).map(function (k) { return [k, offres[k].nom]; }), 'ligne', esc) + '</select></label>' +
@@ -233,7 +233,7 @@
       '<button class="p">Ajouter le suivi</button></form></details>';
 
     [['Présentiel', function (d) { return presentiel(d); }], ['Accompagnements en ligne', function (d) { return d.offre === 'ligne'; }], ['Prestations seules', function (d) { return !presentiel(d) && d.offre !== 'ligne'; }]].forEach(function (g) {
-      var dossiers = etat.dossiers.filter(g[1]);
+      var dossiers = etat.dossiers.filter(d=>(!refDossier||d.ref===refDossier)&&g[1](d));
       h += '<h2>' + g[0] + '</h2>';
       if (!dossiers.length) h += '<p class="lib">Aucun suivi.</p>';
       dossiers.forEach(function (d) {
@@ -268,8 +268,8 @@
       '<label>Questionnaire<select name="type">' + options(Object.keys(formulaires).map(function (k) { return [k, formulaires[k].nom]; }), '', esc) + '</select></label><button class="p">Préparer le message</button><div data-g-message></div></form></details>';
   }
 
-  function messages(esc) {
-    var a = rappels(dateLocale());
+  function messages(esc,refDossier) {
+    var a = rappels(dateLocale()).filter(r=>!refDossier||cleClient(r.d)===refDossier);
     return titre('Formulaires') + '<div data-g-erreur class="lib" role="status">' + esc(erreur) + '</div><h2>Questionnaires à envoyer</h2>' +
       (a.length ? a.map(function (r) {
         return '<form class="card" data-g-form="questionnaire" data-client="' + esc(cleClient(r.d)) + '" data-nom="' + esc(nom(r.d)) + '" data-cle="' + esc(r.cle) + '"><b>' + esc(nom(r.d)) + '</b><p>' + formulaires[r.type].nom + ' · ' + dateFr(r.date) + '</p><input type="hidden" name="type" value="' + r.type + '"><button class="p">Préparer le message</button><div data-g-message></div></form>';
@@ -360,8 +360,10 @@
     });
   }
 
-  function entrainement(client, esc, presentiel) {
-    return '<details class="card" data-g-training="' + esc(client.ref) + '"' + (presentiel ? ' data-tr-presentiel' : '') + '><summary>Saisir une séance</summary><div data-tr-scope></div></details>';
+  function entrainement(client, esc, presentiel, semaine) {
+    return '<details class="card" data-cl-tuile="programme" data-g-training="' + esc(client.ref) + '"' +
+      (presentiel ? ' data-tr-presentiel' : '') + (semaine != null?' data-tr-semaine="'+esc(semaine)+'"':'') +
+      '><summary>Saisir une séance</summary><div data-tr-scope></div></details>';
   }
 
   function lierEntrainement(vue, esc) {
@@ -369,7 +371,7 @@
     if (!bloc) return;
     var ref = bloc.dataset.gTraining, cible = bloc.querySelector('[data-tr-scope]'), charge = false;
     var presentiel = bloc.hasAttribute('data-tr-presentiel');
-    bloc.ontoggle = async function () {
+    async function ouvrir() {
       if (!bloc.open || charge) return;
       charge = true;
       cible.textContent = 'Chargement des semaines…';
@@ -380,8 +382,9 @@
           var s = r.seances.find(function (x) { return x.i === i; });
           return [String(i), s && s.titre ? s.titre : 'Séance ' + (i + 1)];
         });
+        const semaine = r.semaines.find(w=>String(w)===bloc.dataset.trSemaine) ?? r.active ?? r.semaines[0];
         cible.innerHTML = '<form data-g-form="training"><label>Semaine<select name="w">' +
-          options(r.semaines.map(function (w) { return [String(w), 'Semaine ' + w + (w === r.active ? ' · en cours' : '')]; }), String(r.active || r.semaines[0]), esc) +
+          options(r.semaines.map(function (w) { return [String(w), 'Semaine ' + w + (w === r.active ? ' · en cours' : '')]; }), String(semaine), esc) +
           '</select></label><label>Séance<select name="s">' + options(seances, '', esc) + '</select></label><div data-tr-exos></div></form>';
         var f = cible.querySelector('form'), out = f.querySelector('[data-tr-exos]'), numero = 0, lecture;
         async function chargerSeance(garderMessage) {
@@ -421,7 +424,9 @@
         };
         await chargerSeance();
       } catch (e) { charge = false; cible.textContent = 'Suivi des séances indisponible.'; }
-    };
+    }
+    bloc.addEventListener('toggle',ouvrir);
+    ouvrir();
   }
 
   etat = lire();

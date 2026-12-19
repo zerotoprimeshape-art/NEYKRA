@@ -224,10 +224,84 @@
     if (!T.cl) return '<h1>📸 Photos</h1><div class="vide">Chargement…</div>';
     return '<h1>📸 Photos</h1>' + selClient() + '<div id="phc"></div>';
   }
+  var fichesAcces = new Map(), periodesDossier = new Map();
+  function contactsCoach() {
+    return window.NK_COACH_DOSSIER.clients(T.cl?.clients,window.neykraGestionCoach.clientsPresentiel());
+  }
+  function contactCourant() { return contactsCoach().find(c=>c.ref===T.sel); }
+  function etatDossier(client) {
+    if (!client) return {};
+    if (!client.enLigne && !client.classeur) return {etat:'Sans classeur',sansClasseur:true};
+    var acces = fichesAcces.get(client.ref);
+    if (!client.enLigne && client.classeur) return {etat:'Présentiel · classeur rattaché',url:window.NK_COACH_DOSSIER.urlClasseur(client.classeur)};
+    return acces || {etat:'Rattachement à vérifier'};
+  }
+  function lectureAcces(client) {
+    if (!client?.enLigne || fichesAcces.has(client.ref)) return;
+    var compte=TOKEN;
+    fichesAcces.set(client.ref,{etat:'Rattachement à vérifier'});
+    api({a:'coach_admin_acces',op:'lire',ref:client.ref}).then(function (info) {
+      if (compte!==TOKEN) return;
+      var url=window.NK_COACH_DOSSIER.urlClasseur(info.classeur);
+      fichesAcces.set(client.ref,{url,etat:url?'Classeur rattaché':'Sans classeur',sansClasseur:!url,alias:info.alias || info.pseudo});
+      if (T.onglet==='clients' && T.sel===client.ref) actualiserReperesDossier();
+    }).catch(function () {
+      if (compte!==TOKEN) return;
+      fichesAcces.set(client.ref,{etat:'Rattachement indisponible',erreur:true});
+      if (T.onglet==='clients' && T.sel===client.ref) actualiserReperesDossier();
+    });
+  }
+  function raccourcisDossier(x) {
+    var info = etatDossier(x);
+    var routes = [['bilans','Bilans'],['photos','Photos'],['programme','Programme'],['corr','Corrections'],['messages','Formulaires'],['paiements','Paiements']];
+    return routes.map(function ([route,lib]) {
+      var indisponible = (info.sansClasseur && ['bilans','photos','programme'].includes(route)) || (!x.enLigne && ['bilans','photos'].includes(route));
+      if (indisponible) return '';
+      return '<button class="s" type="button" data-dossier-route="'+route+'"'+(route==='programme'?' aria-expanded="'+(T.sectionDossier==='programme')+'"':'')+'>'+lib+'</button>';
+    }).join('') + (info.url?'<a class="s ad-lien" href="'+esc(info.url)+'" target="_blank" rel="noopener noreferrer">Ouvrir le classeur</a>':'')+
+      '<button class="s" type="button" data-dossier-route="acces" aria-expanded="'+(T.sectionDossier==='acces')+'">Accès et rattachement</button>';
+  }
+  function reperesDossier(x) {
+    var info=etatDossier(x), semaine=periodesDossier.get(x.ref);
+    return '<span>'+ (x.enLigne&&x.presentiel?'En ligne et présentiel':x.enLigne?'En ligne':'Présentiel')+'</span>'+
+      '<span>'+esc(info.etat)+'</span>'+ (semaine != null?'<span>Contexte · semaine '+esc(semaine)+'</span>':'')+
+      ((x.alias||x.pseudo||info.alias)?'<span>Alias · '+esc(x.alias||x.pseudo||info.alias)+'</span>':'');
+  }
+  function actualiserReperesDossier() {
+    var x=contactCourant(), rep=vue.querySelector('[data-dossier-reperes]'), boutons=vue.querySelector('[data-dossier-actions]');
+    if (!x || !rep || !boutons) return;
+    rep.innerHTML=reperesDossier(x);
+    boutons.innerHTML=raccourcisDossier(x);
+    var programme=vue.querySelector('[data-g-training]');
+    if (programme) programme.hidden=!!etatDossier(x).sansClasseur;
+    lierRaccourcis(x);
+  }
+  function lierRaccourcis(x) {
+    vue.querySelectorAll('[data-dossier-route]').forEach(function (b) {
+      b.onclick=function () {
+        var route=b.dataset.dossierRoute, semaine=periodesDossier.get(x.ref);
+        if (route==='acces'||route==='programme') {
+          var bloc=route==='programme'?vue.querySelector('[data-g-training]'):vue.querySelector('[data-dossier-acces]');
+          if (!bloc) return;
+          bloc.open=!bloc.open; T.sectionDossier=bloc.open?route:'';
+          b.setAttribute('aria-expanded',String(bloc.open));
+          if (bloc.open) bloc.scrollIntoView({block:'nearest'});
+          return;
+        }
+        naviguerCoach(route,{dossier:true,ref:x.ref,semaine});
+      };
+    });
+  }
   function blocClients() {
-    var C = T.cl;
-    if (!C) return '<h1>👤 Clients</h1><div class="vide">Chargement…</div>';
-    var h = '<h1>👤 Clients</h1>';
+    var C = T.cl, contacts = contactsCoach();
+    if (!C && !contacts.length) return '<h1>👤 Clients</h1><p class="lib">'+(T.clErreur?'Annuaire indisponible.':'Chargement…')+'</p>'+
+      (T.clErreur?'<button class="s" type="button" data-reessayer-clients>Réessayer</button>':'');
+    if (!contacts.some(c=>c.ref===T.sel)) {
+      var memo=''; try { memo=localStorage.getItem('nk_coach_sel') || ''; } catch (_) {}
+      T.sel=contacts.find(c=>c.ref===memo)?.ref || contacts[0]?.ref;
+    }
+    var h = '<div class="cl-dossier-entete"><h1>👤 Clients</h1><button class="s" type="button" id="cl-nouveau" aria-haspopup="dialog">Créer ou rattacher un suivi client</button></div>';
+    C=C||{};
     var n = (C.aujourdhui || []).length + (C.semaine || []).length;
     if (!n) h += '<p class="lib cl-anniv">Aucun anniversaire aujourd’hui ni dans les 7 prochains jours.</p>';
     else {
@@ -236,14 +310,22 @@
       (C.semaine || []).forEach(function (x) { h += '<div class="an"><span>🎂 ' + esc(x.nom) + ' (' + x.age + ' ans)</span><span>' + jourTxt(x) + '</span></div>'; });
       h += '</div>';
     }
-    var nouveau = '<button class="s" type="button" id="cl-nouveau" aria-haspopup="dialog">Créer ou rattacher un suivi client</button>';
-    h += (C.clients?.length ? selClient(nouveau) : '<div class="cl-select-entete"><span>Client</span>' + nouveau + '</div>' + selClient()) +
-      '<dialog id="ad-nouveau" class="ad-dialogue" aria-labelledby="cl-nouveau-titre"><header><h2 id="cl-nouveau-titre">Créer ou rattacher un suivi client</h2><button class="s" type="button" id="cl-nouveau-fermer">Fermer</button></header>' + window.NK_ADMIN_COACH.nouveau() + '</dialog>';
-    var x = (C.clients || []).find(function (y) { return y.ref === T.sel; });
-    if (x) {
-      h += '<div id="cl-tuiles" data-ref="' + esc(x.ref) + '">' +
-        '<details class="card ad" data-cl-tuile="acces" data-admin-acces="'+esc(x.ref)+'"><summary>Classeur et accès client</summary><p role="status" class="lib">Chargement…</p></details>' +
-        '<details class="card" data-cl-tuile="profil"><summary>Profil</summary>';
+    h += '<dialog id="ad-nouveau" class="ad-dialogue" aria-labelledby="cl-nouveau-titre"><header><h2 id="cl-nouveau-titre">Créer ou rattacher un suivi client</h2><button class="s" type="button" id="cl-nouveau-fermer">Fermer</button></header>' + window.NK_ADMIN_COACH.nouveau() + '</dialog>'+
+      '<div class="cl-dossier-grille"><aside class="card cl-annuaire" aria-label="Annuaire des clients"><label>Nom ou alias<input type="search" data-dossier-recherche placeholder="Rechercher un client" value="'+esc(T.rechercheDossier || '')+'"></label>'+
+      '<label>Type de suivi<select data-dossier-filtre><option value="">Tous les suivis</option><option value="enLigne">En ligne</option><option value="presentiel">Présentiel</option></select></label>'+
+      '<label for="cl-sel">Clients</label><select size="5" id="cl-sel"></select><p class="lib" data-dossier-resultats role="status"></p></aside><section aria-label="Dossier client">';
+    var x = contactCourant();
+    if (x && !T.dossierMasque) {
+      var info = etatDossier(x);
+      h += '<section class="card cl-dossier-hero"><button class="s" type="button" data-retour-annuaire>Retour à la liste</button><h2>'+esc(x.nom)+'</h2>'+
+        '<div class="cl-dossier-reperes" data-dossier-reperes>'+reperesDossier(x)+'</div><div class="cl-dossier-actions" data-dossier-actions>'+raccourcisDossier(x)+'</div></section>'+
+        '<div id="cl-tuiles" data-ref="' + esc(x.ref) + '">'+
+        '<details class="card ad" data-cl-tuile="acces" data-dossier-acces'+(x.enLigne?' data-admin-acces="'+esc(x.ref)+'"':'')+'><summary>Classeur et accès client</summary>'+
+          (x.enLigne?'<p role="status" class="lib">Chargement…</p>':(info.url?'<p class="lib">Suivi présentiel rattaché à Google Sheets.</p>':'<p class="lib">Suivi présentiel sans classeur. Les séances et paiements restent disponibles.</p>')+
+            '<button class="s" type="button" data-dossier-rattacher>Options de rattachement</button>')+'</details>'+
+        ((!info.sansClasseur&&(x.enLigne||info.url))?window.neykraGestionCoach.entrainement(x,esc,!x.enLigne,periodesDossier.get(x.ref)):'');
+      if (x.enLigne) {
+      h += '<details class="card" data-cl-tuile="profil"><summary>Profil</summary>';
       var F = (T.fiche && T.fiche.ref === x.ref) ? T.fiche : { txt: 'Chargement…' };
       h += '<div class="cv">';
       if (F.txt) h += '<div class="lib">' + esc(F.txt) + '</div>';
@@ -269,9 +351,42 @@
         '<details class="card ad" data-cl-tuile="objectifs" data-obj-coach="'+esc(x.ref)+'"><summary>Objectifs et points</summary><p role="status" class="lib">Chargement…</p></details>' +
         '<details class="card" data-cl-tuile="competition"><summary>Espace compétition</summary><div class="org-coach" data-compet-client="' + esc(x.ref) + '"></div></details>' +
         '<details class="card ad" data-cl-tuile="achats" data-achats-coach="' + esc(x.ref) + '"></details>' +
-        window.neykraGestionCoach.questionnaire(x, esc) + '</div>';
+        window.neykraGestionCoach.questionnaire(x, esc);
+      }
+      if (x.presentiel) h += '<details class="card ad" data-cl-tuile="seances" data-admin-seances="'+esc(x.ref)+'"></details>';
+      h += '</div>';
+    } else h += '<p class="lib">Sélectionne un client dans l’annuaire.</p>';
+    return h + '</section></div>';
+  }
+  function lierAnnuaire() {
+    var recherche=vue.querySelector('[data-dossier-recherche]'), filtre=vue.querySelector('[data-dossier-filtre]'), choix=$('#cl-sel');
+    if (!recherche || !filtre || !choix) return;
+    filtre.value=T.filtreDossier || '';
+    function afficher() {
+      T.rechercheDossier=recherche.value; T.filtreDossier=filtre.value;
+      var visibles=contactsCoach().filter(c=>(!filtre.value||c[filtre.value])&&window.NK_COACH_DOSSIER.correspond({...c,alias:c.alias||fichesAcces.get(c.ref)?.alias||(T.fiche?.ref===c.ref?T.fiche.champs?.find(f=>/^(alias|pseudo|pseudonyme)$/i.test(f.l))?.v:null)},recherche.value));
+      choix.innerHTML=visibles.map(c=>'<option value="'+esc(c.ref)+'">'+esc(c.nom)+'</option>').join('');
+      choix.value=T.sel || '';
+      if (T.dossierMasque) choix.selectedIndex=-1;
+      vue.querySelector('[data-dossier-resultats]').textContent=visibles.length ? visibles.length+' suivi(s)' : 'Aucun client trouvé.';
     }
-    return h;
+    function choisir() {
+      if (!choix.value) return;
+      naviguerCoach('clients',{ref:choix.value});
+    }
+    recherche.oninput=filtre.onchange=afficher;
+    recherche.onkeydown=function (e) {
+      if (e.key==='Enter' && choix.options.length===1) { e.preventDefault(); choix.selectedIndex=0; choisir(); }
+    };
+    choix.onchange=choisir;
+    choix.onclick=function () { if (T.dossierMasque) choisir(); };
+    afficher();
+    var retour=vue.querySelector('[data-retour-annuaire]');
+    if (retour) retour.onclick=function () { T.dossierMasque=true; dessiner(); vue.querySelector('[data-dossier-recherche]')?.focus(); };
+    var x=contactCourant();
+    if (x && !T.dossierMasque) { lierRaccourcis(x); lectureAcces(x); }
+    var rattacher=vue.querySelector('[data-dossier-rattacher]');
+    if (rattacher) rattacher.onclick=function () { naviguerCoach('presentiel',{dossier:true,ref:x.ref}); };
   }
   function blocPresentiel() {
     var gestion = window.neykraGestionCoach, etat = gestion.presentiel();
@@ -320,9 +435,18 @@
   function afficherRouteCoach(route, option) {
     T.onglet = route;
     T.lienFile = option?.origine ? option : null;
+    T.lienDossier = option?.dossier ? option : null;
     T.ouvert = null;
     T.bilanLien = route === 'bilans' ? option : null;
-    if (route === 'clients' && option?.ref && T.cl?.clients?.some(c=>c.ref===option.ref)) T.sel = option.ref;
+    if (route === 'clients' && option?.ref && contactsCoach().some(c=>c.ref===option.ref)) {
+      if (T.sel!==option.ref) { T.fiche=null; T.ong='profil'; T.sectionDossier=''; }
+      T.sel=option.ref; T.dossierMasque=false;
+      var semaine=window.NK_COACH_DOSSIER.semaine(option.semaine);
+      if (semaine!=null) periodesDossier.set(option.ref,semaine);
+      try { localStorage.setItem('nk_coach_sel',T.sel); } catch (_) {}
+    }
+    if (route==='photos' && option?.dossier && T.cl?.clients?.some(c=>c.ref===option.ref)) T.sel=option.ref;
+    if (route==='presentiel' && option?.dossier) T.prSel=option.ref;
     if (route === 'corr' && option?.id && T.liste?.some(x=>x.id===option.id)) voir(option.id);
     else dessiner();
     window.scrollTo(0,0);
@@ -358,12 +482,14 @@
       if (compte !== TOKEN) return;
       if (!Array.isArray(r.clients)) throw Error();
       T.cl = r; T.clErreur = false; dessiner();
-    }).catch(function () { if (compte === TOKEN) { T.clErreur = true; if (vueFile()) dessiner(); } });
+    }).catch(function () { if (compte === TOKEN) { T.clErreur = true; if (vueFile() || T.onglet==='clients') dessiner(); } });
   }
   function vueFile() { return T.onglet === 'tableau' || T.onglet === 'suivi'; }
   function modeleFile() {
     var gestion = window.neykraGestionCoach;
-    return window.NK_COACH_AUJOURDHUI.donnees(T,gestion.resume());
+    var contacts=contactsCoach();
+    var cl=(T.cl||contacts.length)?{...T.cl,clients:contacts}:null;
+    return window.NK_COACH_AUJOURDHUI.donnees({...T,cl},gestion.resume());
   }
   function confirmerActionFile(source,id) {
     var lien = T.lienFile;
@@ -776,7 +902,7 @@
     accueil.lier(zone,modeleFile(),T,esc,function (ligne,suivantes) {
       T.messageFile = '';
       if (ligne.cle) naviguerCoach(ligne.type,{...ligne,suivantes,origine:T.onglet});
-      else naviguerCoach(ligne.type,ligne);
+      else naviguerCoach(ligne.type,ligne.depuisFile?{...ligne,origine:T.onglet}:ligne);
     },function () {
       if (T.bilansAccueil) T.bilansAccueil.date = 0;
       charger(); chargerBilansAccueil(); actualiserAlertesTraining(true);
@@ -806,16 +932,20 @@
   function dessiner() {
     if (!TOKEN || !accesVerifie) return;
     var l = T.liste;
+    var dossierRef=T.lienDossier?.ref;
+    var cibleLiaison=contactsCoach().find(c=>c.ref===dossierRef);
+    if (T.onglet==='corr' && dossierRef && l) l=l.filter(v=>window.NK_COACH_DOSSIER.refVideo(v,contactsCoach())===dossierRef);
     var o = T.onglet || (T.onglet = 'tableau'), h = '';
     if (vueFile()) h=blocTableau(o); else if (o === 'photos') h = blocPhotos(); else if (o === 'clients') h = blocClients(); else if (o === 'savoir') h = blocSavoir();
     else if (o === 'recettes') h = '<h1>Recettes de la communauté</h1><div id="nk-rc-coach"></div>';
     else if (o === 'presentiel') h = blocPresentiel();
     else if (o === 'securite') h = window.NK_SECURITE_COACH.afficher(accesVerifie);
-    else if (o === 'messages') h = window.neykraGestionCoach.messages(esc);
+    else if (o === 'messages') h = window.neykraGestionCoach.messages(esc,dossierRef)+
+      (cibleLiaison?.enLigne?window.neykraGestionCoach.questionnaire(cibleLiaison,esc):'');
     else if (o === 'alertes') h = '<h1>Alertes</h1><section id="nk-soutien" class="card"><h2>Journées compliquées</h2><p class="lib" role="status">Chargement…</p><div data-alertes></div></section>'+
       '<section id="nk-alertes-training" class="card"><h2>Records et stagnations</h2><p class="lib" role="status">Chargement…</p><div data-training-alertes></div><button class="s" type="button" data-actualiser-training>Actualiser</button></section>';
     else if (o === 'bilans') h = '<div class="bar"><h1>Bilans à réaliser</h1><button class="s" type="button" id="cl-retour">Retour aux clients</button></div><div id="nk-bilans-coach"></div>';
-    else if (o === 'paiements') h = window.neykraGestionCoach.paiements((T.cl && T.cl.clients) || [], esc);
+    else if (o === 'paiements') h = window.neykraGestionCoach.paiements(contactsCoach(), esc,dossierRef);
     else h += '<div class="bar"><h1>🎥 Corrections vidéo</h1>' + (T.ouvert ? '<button class="s" data-fermer="1" style="min-height:44px">← Retour</button>' : '') + '<button class="s" id="rafr" style="min-height:44px">Actualiser</button></div>';
     if (o !== 'corr') { /* autre onglet */ } else if (l == null) h += '<div class="vide">' + (T.charge ? 'Chargement…' : 'Liste indisponible.') + '</div>';
     else {
@@ -829,13 +959,23 @@
       : [];
     var boutonActif = vue.contains(document.activeElement) ? document.activeElement?.dataset.coachRoute : null;
     var champActif = document.activeElement?.matches('.nk-jour input[type=search]');
+    var rechercheDossierActive=document.activeElement?.matches('[data-dossier-recherche]');
     var tableAvant = vue.querySelector('.nk-jour-table');
     if (tableAvant) T.positionFile = tableAvant.scrollTop;
     var sourcesOuvertes = vue.querySelector('[data-etat-sources]')?.open;
     if (sourcesOuvertes !== undefined) T.sourcesOuvertes = sourcesOuvertes;
-    vue.innerHTML = sousNavCoach(o) + (T.lienFile?'<button type="button" class="s nk-retour-file" data-retour-file>Retour à la file</button>':'') + h;
+    var aDossier = T.lienFile?.ref && o!=='clients' && contactsCoach().some(c=>c.ref===T.lienFile.ref);
+    var repereDossier = T.lienDossier && cibleLiaison
+      ? '<div class="cl-dossier-retour"><button class="s" type="button" data-retour-dossier>Retour au dossier</button><span class="lib">'+esc(cibleLiaison.nom)+'</span></div>' : '';
+    vue.innerHTML = sousNavCoach(o) + repereDossier +
+      (aDossier?'<button type="button" class="s nk-retour-file" data-dossier-depuis-action>Ouvrir la fiche client</button>':'') +
+      (T.lienFile?'<button type="button" class="s nk-retour-file" data-retour-file>Retour à la file</button>':'') + h;
     var retourFile = vue.querySelector('[data-retour-file]');
     if (retourFile) retourFile.onclick = function () { history.back(); };
+    var retourDossier=vue.querySelector('[data-retour-dossier]');
+    if (retourDossier) retourDossier.onclick=function () { history.back(); };
+    var ficheAction=vue.querySelector('[data-dossier-depuis-action]');
+    if (ficheAction) ficheAction.onclick=function () { naviguerCoach('clients',{ref:T.lienFile.ref,semaine:T.lienFile.semaine,origine:T.onglet}); };
     vue.querySelectorAll('#cl-tuiles > details[data-cl-tuile]').forEach(function (d) {
       if (ouvertes.includes(d.dataset.clTuile)) d.open = true;
     });
@@ -858,11 +998,11 @@
       afficherSoutien(); actualiserSoutien(); afficherAlertesTraining(); actualiserAlertesTraining();
     }
     if (o === 'bilans') {
-      $('#cl-retour').onclick = function () { naviguerCoach('clients'); };
+      $('#cl-retour').onclick = function () { if (T.lienDossier) history.back(); else naviguerCoach('clients'); };
       window.NK_BILANS_COACH.lier($('#nk-bilans-coach'),T.cl?.clients,api,esc,T.bilanLien,bilanConfirme);
     }
     var ouvrirBilans = $('#cl-ouvrir-bilans');
-    if (ouvrirBilans) ouvrirBilans.onclick = function () { naviguerCoach('bilans'); };
+    if (ouvrirBilans) ouvrirBilans.onclick = function () { naviguerCoach('bilans',{dossier:true,ref:T.sel,semaine:periodesDossier.get(T.sel)}); };
     if (o === 'securite' && accesVerifie) window.NK_SECURITE_COACH.lier(vue, deconnecter);
     if (o === 'recettes') window.NK_RCP_PARTAGE.moderation($('#nk-rc-coach'),api);
     if (o === 'clients' || o === 'presentiel' || o === 'messages' || o === 'paiements') {
@@ -871,9 +1011,11 @@
     }
     ouvrirCibleFile();
     if ($('#rafr')) $('#rafr').onclick = charger;
-    var cs = $('#cl-sel'); if (cs) cs.onchange = function () { T.sel = this.value; try { localStorage.setItem('nk_coach_sel', T.sel); } catch (e) {} dessiner(); };
-    if (o === 'savoir' && $('#kn-f')) $('#kn-f').onchange = function () { T.knf = this.value; dessiner(); }; if (o === 'photos' && T.sel && $('#phc')) window.photosCoach(T.sel, $('#phc'), api, esc);
-    var clientsAdmin = (T.cl && T.cl.clients) || [];
+    if (o==='clients') { lierAnnuaire(); if (rechercheDossierActive) vue.querySelector('[data-dossier-recherche]')?.focus({preventScroll:true}); }
+    var retryClients=vue.querySelector('[data-reessayer-clients]'); if (retryClients) retryClients.onclick=chargerClients;
+    var cs = $('#cl-sel'); if (cs && o!=='clients') cs.onchange = function () { T.sel = this.value; if (T.lienDossier?.ref!==T.sel) T.lienDossier=null; try { localStorage.setItem('nk_coach_sel', T.sel); } catch (e) {} dessiner(); };
+    if (o === 'savoir' && $('#kn-f')) $('#kn-f').onchange = function () { T.knf = this.value; dessiner(); }; if (o === 'photos' && T.sel && $('#phc')) window.photosCoach(T.sel, $('#phc'), api, esc,T.lienDossier);
+    var clientsAdmin = contactsCoach();
     var presentielRapide = vue.querySelector('[data-admin-presentiel-rapide]');
     if (presentielRapide) {
       T.prSaisie = T.prSaisie || new Map();
@@ -904,7 +1046,11 @@
       }:null);
     });
     var accesAdmin = vue.querySelector("[data-admin-acces]");
-    if (accesAdmin) window.NK_ADMIN_COACH.lierAcces(accesAdmin,api,esc);
+    if (accesAdmin) window.NK_ADMIN_COACH.lierAcces(accesAdmin,api,esc,function (info) {
+      var url=window.NK_COACH_DOSSIER.urlClasseur(info.classeur);
+      fichesAcces.set(accesAdmin.dataset.adminAcces,{url,etat:url?'Classeur rattaché':'Sans classeur',sansClasseur:!url,alias:info.alias||info.pseudo});
+      if (T.onglet==='clients'&&T.sel===accesAdmin.dataset.adminAcces) actualiserReperesDossier();
+    });
     var objCoach = vue.querySelector("[data-obj-coach]");
     if (objCoach && window.NK_OBJ_COACH) window.NK_OBJ_COACH.lier(objCoach,api,esc);
     var nouveauAdmin = $("#ad-nouveau");
@@ -912,7 +1058,7 @@
       $('#cl-nouveau').onclick = function () { nouveauAdmin.showModal(); };
       $('#cl-nouveau-fermer').onclick = function () { nouveauAdmin.close(); };
       window.NK_ADMIN_COACH.lierNouveau(nouveauAdmin,api,function(ref){
-        nouveauAdmin.close();T.sel=ref;
+        nouveauAdmin.close();T.sel=ref;T.dossierMasque=false;fichesAcces.delete(ref);
         try{localStorage.setItem("nk_coach_sel",ref);}catch(e){}
         chargerClients();
       });
@@ -1443,8 +1589,12 @@
     return image(c.toDataURL('image/jpeg', 0.92));
   }
 
-  window.photosCoach = function (ref, box, api, esc) {
+  window.photosCoach = function (ref, box, api, esc, origineDossier) {
     var S = ST[ref] || (ST[ref] = { fmt: 'carrousel', cadre: 'remplir', flou: '0', taille: '1', vis: [], msg: '' });
+    var semaineCible=window.NK_COACH_DOSSIER.semaine(origineDossier?.semaine);
+    if (semaineCible!=null && S.cible!==origineDossier) {
+      S.cible=origineDossier; S.ouv={...S.ouv,[semaineCible]:true};
+    }
     function sel(id, val, opts) { return '<select id="' + id + '" class="ph-sel">' + opts.map(function (o) { return '<option value="' + esc(o[0]) + '"' + (String(val) === String(o[0]) ? ' selected' : '') + '>' + esc(o[1]) + '</option>'; }).join('') + '</select>'; }
     function lab(t, h) { return '<label class="log-choix"><span>' + t + '</span>' + h + '</label>'; }
     function galerie() {
