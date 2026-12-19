@@ -578,6 +578,7 @@
         '<details class="card ad" data-cl-tuile="achats" data-achats-coach="' + esc(x.ref) + '"></details>' +
         window.neykraGestionCoach.questionnaire(x, esc);
       }
+      h += '<details class="card" data-cl-tuile="conseils"><summary>Conseils réutilisables</summary>'+window.NK_COACH_CONSEILS.afficher(esc,x.ref)+'</details>';
       if (x.presentiel) h += '<details class="card ad" data-cl-tuile="seances" data-admin-seances="'+esc(x.ref)+'"></details>';
       h += '</div>';
     } else h += '<p class="lib">Sélectionne un client dans l’annuaire.</p>';
@@ -787,7 +788,7 @@
         T.kn = T.kn.filter(function (fiche) { return T.knS[fiche.id]?.st !== 'd'; });
       }).catch(function () { T.knErr = true; }).then(function () { T.knCharge = false; dessiner(); });
     }
-    var LAB = { g: '✅ Garder', m: '✏️ Modifier', s: '🗑️ Supprimer' }, COUL = { g: '#22c55e', m: '#f59e0b', s: '#e5484d' };
+    var LAB = { g: 'Publié', m: 'À modifier', s: 'Corbeille' }, COUL = { g: '#22c55e', m: '#f59e0b', s: '#e5484d' };
     function Sx(id) { return (T.knS || {})[id] || {}; }
     function eff(x) { var e = Sx(x.id).ed; if (!e) return x; var o = {}, k; for (k in x) o[k] = x[k]; for (k in e) o[k] = e[k]; return o; }
     function msg(t) { var m = document.getElementById('kn-m'); if (m) m.textContent = t; }
@@ -819,9 +820,11 @@
         var on = b.dataset.s === st;
         b.style.background = on ? COUL[b.dataset.s] : '';
         b.style.color = on ? '#000' : '';
+        b.setAttribute('aria-pressed',String(on));
         if (b.dataset.s === 's') b.textContent = libelleSuppression(st);
+        if (b.dataset.s === 'g') b.textContent = on?'Retirer de la publication':'Publier';
       });
-      var p = d.querySelector('[data-pt]'); if (p) p.textContent = st ? LAB[st] : '⚪ Pas encore trié';
+      var p = d.querySelector('[data-pt]'); if (p) p.textContent = st ? LAB[st] : 'À trier';
       var e = d.querySelector('[data-env]'); if (e) e.textContent = st === 'g' ? '· 🟢 envoyé aux clients' : '· non envoyé';
     }
     function majCompteur() { var c = { g: 0, m: 0, s: 0 }, n = (T.kn || []).length; (T.kn || []).forEach(function (x) { var s = Sx(x.id).st; if (c[s] != null) c[s]++; }); var e = document.getElementById('kn-cpt'); if (e) e.textContent = '✅ ' + c.g + ' · ✏️ ' + c.m + ' · 🗑️ ' + c.s + ' · ⚪ ' + (n - c.g - c.m - c.s) + ' non triés'; }
@@ -851,7 +854,8 @@
           return;
         }
         if (d && d.isConnected) {
-          if (!dansFiltre(apres, T.kns || '')) d.remove();
+          if (apres==='m'||avant==='m') {T.knO=d.open?id:null;dessiner();}
+          else if (!dansFiltre(apres, T.kns || '')) d.remove();
           else majBoutons(d, apres);
           majCompteur();
           majCorbeille();
@@ -973,14 +977,24 @@
       });
       if (mauvais) { msg('Un lien doit commencer par https://'); return; }
       ed.lk = lk;
-      var e = T.knS[id] = T.knS[id] || {}; if (e.ed && e.ed.iv) ed.iv = e.ed.iv; e.ed = ed; if (e.st !== 'g') e.st = 'm';
-      T.knE = null; sauver(id); dessiner();
+      var e = T.knS[id] = T.knS[id] || {};
+      const avantEd=e.ed, avantSt=e.st;
+      if (e.ed && e.ed.iv) ed.iv = e.ed.iv;
+      e.ed = ed;
+      if (e.st !== 'g') e.st = 'm';
+      const boutons=f.querySelectorAll('button');
+      boutons.forEach(b=>b.disabled=true);
+      sauver(id).then(function(ok){
+        boutons.forEach(b=>b.disabled=false);
+        if(ok){T.knE=null;dessiner();msg('Fiche enregistrée.');}
+        else { e.ed=avantEd; e.st=avantSt; }
+      });
     };
     T.imgC = T.imgC || {}; T.imgL = T.imgL || {};
     function setImg(id) {
       var s = T.imgC[id]; if (!s) return;
       var l = document.querySelectorAll('img[data-cimg="' + id + '"]');
-      for (var i = 0; i < l.length; i++) { l[i].src = s; l[i].style.display = 'block'; }
+      for (var i = 0; i < l.length; i++) { l[i].src = s; l[i].hidden=false; l[i].style.display = 'block'; }
     }
     window.nkImgShow = function (id, d) {
       if (d && !d.open) return; if (!Sx(id).im) return;
@@ -1036,6 +1050,35 @@
       (x.lk || []).forEach(function (l) { s += '<p class="lib" style="margin:6px 0 0">🛒 ' + esc(l.l || 'Acheter') + ' : <a href="' + esc(l.u) + '" target="_blank" rel="noopener noreferrer">' + esc(l.u) + '</a></p>'; });
       return s;
     }
+    function apercuMobile(id) {
+      const b=T.kn.find(x=>x.id===id);
+      if(!b)return;
+      const x=eff(b), photo=Sx(id).im?'<img data-cimg="'+esc(id)+'" alt="" hidden>':illustration(b,320);
+      const etiquette={quiz:'Mini-quiz',citation:'Mindset',astuce:'Astuce',produit:x.r==='Nutrition'?'Complément':'Accessoire'}[x.type];
+      const ent='<span class="ck-apercu-rubrique">'+esc(x.r)+(etiquette?' · '+esc(etiquette):'')+'</span>';
+      const p=texte=>texte?'<p>'+esc(texte)+'</p>':'';
+      const liens=(x.lk||[]).filter(l=>/^https?:\/\//i.test(l?.u||''));
+      const achat=liens.map(l=>'<span class="ck-apercu-lien">'+esc(l.l||'Acheter')+'</span>').join('');
+      let contenu;
+      if(x.type==='quiz'){
+        contenu=ent+'<h3>'+esc(x.q)+'</h3>'+x.o.map(o=>'<div class="ck-apercu-reponse">'+esc(o)+'</div>').join('');
+      }else if(x.type==='citation'){
+        contenu=ent+'<h3>'+esc(x.p[0]||'')+'</h3>'+p(x.a?'— '+x.a:'')+p(x.vo)+p(x.c);
+      }else{
+        contenu=ent+photo+'<h3>'+esc(x.t)+'</h3><span class="lib">Lecture '+esc(x.min||1)+' min</span>'+x.p.map(p).join('')+achat;
+      }
+      const dialogue=document.createElement('dialog');
+      dialogue.className='ck-apercu-dialogue ad-dialogue';
+      dialogue.setAttribute('aria-label','Aperçu mobile');
+      dialogue.innerHTML='<header><h2>Aperçu mobile</h2><button class="s" type="button">Fermer</button></header>'+
+        '<article class="ck-apercu-mobile">'+contenu+'</article>';
+      document.getElementById('vue').append(dialogue);
+      const fermer=dialogue.querySelector('button');
+      fermer.onclick=()=>dialogue.close();
+      dialogue.addEventListener('close',()=>dialogue.remove(),{once:true});
+      dialogue.showModal();
+      window.nkImgShow(id,dialogue);
+    }
     window.nkCopier = function () {
       var L = [];
       (T.kn || []).forEach(function (x) { var q = Sx(x.id); if (q.st || q.n) L.push(x.id + ' : ' + ({ g: 'GARDER', m: 'MODIFIER', s: 'SUPPRIMER' }[q.st] || 'non trié') + (q.n ? ' — ' + q.n : '')); });
@@ -1045,22 +1088,25 @@
       if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(ok).catch(function () { window.prompt('Copie ce texte :', txt); });
       else window.prompt('Copie ce texte :', txt);
     };
-    var h = '<div class="bar"><h1>📚 Savoir (contenu du jour des clients)</h1></div>';
+    var h = '<div class="bar"><h1>Savoir</h1></div>';
     if (!T.kn) return h + '<p class="lib">' + (T.knErr ? 'Contenus indisponibles.' : 'Chargement…') + '</p>';
     var rub = {};
     T.kn.forEach(function (x) { rub[x.r] = (rub[x.r] || 0) + 1; });
     var f = T.knf || '', fs = T.kns || '', ty = { citation: '🧠 Citation', article: '📖 Article', quiz: '❓ Quiz', astuce: '💡 Astuce', produit: '🛒 Accessoire' };
-    var nv = T.kn.filter(function (x) { return Sx(x.id).st === 'g'; }).length;
-    h += (T.knSErr ? '<p class="lib" style="color:#e5484d;font-weight:700">⚠️ Le serveur ne répond pas : ton tri ne peut pas être enregistré. Recharge la page.</p>' : '') +
-      '<p class="lib">' + T.kn.length + ' contenus, dont ' + nv + ' validé(s) (✅ Garder) et envoyé(s) aux clients. Tout le reste n’est envoyé à personne. Ton tri et tes modifications sont enregistrés sur le serveur : tu les retrouves sur tous tes appareils.</p>' +
-      '<p class="lib" id="kn-cpt" style="font-weight:700"></p>' +
-      '<select id="kn-f" class="ph-sel" style="margin:6px 0">' + '<option value="">Toutes les rubriques (' + T.kn.length + ')</option>' + Object.keys(rub).sort().map(function (r) { return '<option value="' + esc(r) + '"' + (f === r ? ' selected' : '') + '>' + esc(r) + ' (' + rub[r] + ')</option>'; }).join('') + '</select>' +
-      '<select class="ph-sel" style="margin:6px 0" onchange="window.nkFiltre(this.value)">' + [['', 'Fiches actives'], ['-', 'Pas encore triés'], ['g', 'À garder'], ['m', 'À modifier / modifiés'], ['s', 'Corbeille']].map(function (o) { return '<option value="' + o[0] + '"' + (fs === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select>' +
-      '<div style="display:flex;flex-wrap:wrap;gap:8px;margin:6px 0">' +
-      '<button type="button" class="s" data-kn-corbeille aria-pressed="' + (fs === 's') + '" style="min-height:44px">🗑️ Corbeille</button>' +
-      (fs === 's' ? '<button type="button" class="s" data-kn-vider style="min-height:44px;border-color:#e5484d">Vider la corbeille</button>' : '') + '</div>' +
-      '<button class="p" style="width:100%;margin:6px 0 4px" onclick="window.nkCopier()">📋 Copier mon tri</button><p class="lib" id="kn-m" style="margin:0 0 10px"></p>';
-    T.kn.filter(function (x) { var s = Sx(x.id).st || ''; return (!f || x.r === f) && dansFiltre(s, fs); }).forEach(function (b) {
+    h += '<div class="ck-savoir"><section class="ck-fiches" aria-label="Fiches Savoir">'+
+      (T.knSErr?'<p class="lib">Le serveur ne répond pas. Recharge la page pour modifier les fiches.</p>':'')+
+      '<div class="ck-barre"><label>Chercher une fiche<input type="search" data-kn-recherche placeholder="Titre ou rubrique" value="'+esc(T.knRecherche||'')+'"></label>'+
+      '<label>Rubrique<select id="kn-f" class="ph-sel"><option value="">Toutes ('+T.kn.length+')</option>'+
+      Object.keys(rub).sort().map(r=>'<option value="'+esc(r)+'"'+(f===r?' selected':'')+'>'+esc(r)+' ('+rub[r]+')</option>').join('')+
+      '</select></label><label>Statut<select class="ph-sel" onchange="window.nkFiltre(this.value)">'+
+      [['','Fiches actives'],['m','À modifier'],['-','À trier'],['g','Publiées'],['s','Corbeille']].map(o=>'<option value="'+o[0]+'"'+(fs===o[0]?' selected':'')+'>'+o[1]+'</option>').join('')+
+      '</select></label></div><div class="ck-toolbar"><p class="lib" id="kn-cpt"></p>'+
+      '<button type="button" class="s" data-kn-corbeille aria-pressed="'+(fs==='s')+'">Corbeille</button>'+
+      (fs==='s'?'<button type="button" class="s" data-kn-vider>Vider la corbeille</button>':'')+
+      '<button class="s" onclick="window.nkCopier()">Copier mon tri</button></div><p class="lib" id="kn-m" role="status"></p>'+
+      '<div class="ck-fiches-liste" role="region" aria-label="Liste des fiches" tabindex="0"><p class="lib" data-kn-vide hidden>Aucune fiche trouvée.</p>';
+    T.kn.filter(x=>(!f||x.r===f)&&dansFiltre(Sx(x.id).st||'',fs))
+      .sort((a,b)=>Number(Sx(b.id).st==='m')-Number(Sx(a.id).st==='m')).forEach(function(b){
       var x = eff(b), q = Sx(b.id), ouvert = T.knO === b.id, edition = T.knE === b.id, corps;
       if (edition) {
         var lf = 'width:100%;box-sizing:border-box;margin:4px 0';
@@ -1082,14 +1128,31 @@
       }
       if (!edition) corps = (q.im ? '' : illustration(b, 480)) + corps + vueExtra(b, x);
       var src = (b.s || []).length ? '<p class="lib" style="margin:10px 0 0">Sources (non visibles par les clients) : ' + b.s.map(esc).join(' · ') + '</p>' : '';
-      var btn = '<button class="s" data-s="g" onclick="window.nkTri(\'' + esc(b.id) + '\',\'g\',this)" style="flex:1;min-height:44px;padding:4px' + (q.st === 'g' ? ';background:' + COUL.g + ';color:#000' : '') + '">' + LAB.g + '</button>' +
+      var btn = '<button type="button" class="s" data-kn-apercu="'+esc(b.id)+'">Aperçu mobile</button>'+
+        '<button class="s" data-s="g" onclick="window.nkTri(\'' + esc(b.id) + '\',\'g\',this)" style="flex:1;min-height:44px;padding:4px' + (q.st === 'g' ? ';background:' + COUL.g + ';color:#000' : '') + '">' + (q.st==='g'?'Retirer de la publication':'Publier') + '</button>' +
         '<button class="s" onclick="window.nkEd(\'' + esc(b.id) + '\')" style="flex:1;min-height:44px;padding:4px">✏️ Modifier</button>' +
         '<button class="s" data-s="s" onclick="window.nkTri(\'' + esc(b.id) + '\',\'s\',this)" style="flex:1;min-height:44px;padding:4px' + (q.st === 's' ? ';background:' + COUL.s + ';color:#000' : '') + '">' + libelleSuppression(q.st) + '</button>';
+      if(q.st!=='g'&&q.st!=='s')btn+='<button type="button" class="s" data-s="m" onclick="window.nkTri(\''+esc(b.id)+'\',\'m\',this)">'+(q.st==='m'?'Enlever la priorité':'Marquer à modifier')+'</button>';
       if (q.st === 's') btn += '<button type="button" class="s" data-kn-def="' + esc(b.id) + '" style="min-height:44px;color:#ff9999;border-color:#e5484d">Supprimer définitivement</button>';
-      h += '<details data-kid="' + esc(b.id) + '" ontoggle="window.nkImgShow(\'' + esc(b.id) + '\',this)"' + (ouvert ? ' open' : '') + ' style="background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:8px 0"><summary style="font-weight:700;font-size:15px">N° ' + esc(b.id) + ' · ' + esc(b.r) + ' · ' + (b.type === 'produit' && b.r === 'Nutrition' ? '🛒 Complément' : (ty[b.type] || esc(b.type))) + '<br><span style="font-weight:400">' + esc(x.t) + '</span><br><span class="lib" data-pt>' + (q.st ? LAB[q.st] : '⚪ Pas encore trié') + '</span> <span class="lib" data-env>' + (q.st === 'g' ? '· 🟢 envoyé aux clients' : '· non envoyé') + '</span>' + (q.ed ? ' <span class="lib">· ✏️ texte modifié</span>' : '') + '</summary>' + corps + (edition ? '' : src +
+      h += '<details class="ck-fiche" data-kid="'+esc(b.id)+'" data-kn-index="'+esc(x.t+' '+b.r)+'" ontoggle="window.nkImgShow(\''+esc(b.id)+'\',this)"'+(ouvert?' open':'')+
+        '><summary><strong>'+esc(x.t)+'</strong><span class="lib">'+esc(b.r)+' · '+(ty[b.type]||esc(b.type))+'</span><span class="ck-etat" data-pt>'+esc(q.st?LAB[q.st]:'À trier')+'</span></summary>'+corps + (edition ? '' : src +
         '<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:12px">' + btn + '</div><textarea rows="2" placeholder="Ta remarque (ce qui ne va pas, ce qu’il faut changer)" oninput="window.nkNote(\'' + esc(b.id) + '\',this.value)" style="width:100%;margin-top:8px;box-sizing:border-box">' + esc(q.n || '') + '</textarea>') + '</details>';
     });
+    h+='</div></section><aside class="card ck-modeles"><h2>Conseils réutilisables</h2>'+window.NK_COACH_CONSEILS.afficher(esc)+'</aside></div>';
     setTimeout(function () {
+      const liste=document.querySelector('.ck-fiches-liste');
+      const recherche=document.querySelector('[data-kn-recherche]');
+      if(!liste||!recherche)return;
+      function filtrer(){
+        const cle=t=>t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+        const q=cle(recherche.value.trim());
+        let trouves=0;
+        liste.querySelectorAll('[data-kn-index]').forEach(f=>{f.hidden=!cle(f.dataset.knIndex).includes(q);if(!f.hidden)trouves++;});
+        liste.querySelector('[data-kn-vide]').hidden=trouves>0;
+      }
+      recherche.oninput=()=>{T.knRecherche=recherche.value;filtrer();};
+      filtrer();
+      liste.querySelectorAll('[data-kn-apercu]').forEach(b=>{b.onclick=()=>apercuMobile(b.dataset.knApercu);});
       majCompteur();
       majCorbeille();
       var acces = document.querySelector('[data-kn-corbeille]');
@@ -1283,9 +1346,16 @@
     if (ouvrirBilans) ouvrirBilans.onclick = function () { naviguerCoach('bilans',{dossier:true,ref:T.sel,semaine:periodesDossier.get(T.sel)}); };
     if (o === 'securite' && accesVerifie) window.NK_SECURITE_COACH.lier(vue, deconnecter);
     if (o === 'recettes') window.NK_RCP_PARTAGE.moderation($('#nk-rc-coach'),api);
-    if (o === 'clients' || o === 'presentiel' || o === 'messages' || o === 'paiements') {
+    if (o === 'clients' || o === 'presentiel' || o === 'messages' || o === 'paiements' || o === 'savoir') {
       window.neykraGestionCoach.connecter(api, dessiner);
       window.neykraGestionCoach.lier(vue, (T.cl && T.cl.clients) || [], dessiner, esc, confirmerActionFile);
+    }
+    const conseils=vue.querySelector('[data-conseils]');
+    if(conseils){
+      const cle=conseils.dataset.ref||'modeles';
+      const vues=T.conseilsUI||(T.conseilsUI=new Map());
+      if(!vues.has(cle))vues.set(cle,{recherche:'',message:'',edition:null,attente:false});
+      window.NK_COACH_CONSEILS.lier(conseils,window.neykraGestionCoach,esc,vues.get(cle));
     }
     ouvrirCibleFile();
     if ($('#rafr')) $('#rafr').onclick = charger;

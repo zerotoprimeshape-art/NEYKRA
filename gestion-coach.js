@@ -671,6 +671,14 @@
 
   etat = lire();
   function presentielV2() { return revision === undefined ? null : etat.presentiel || {seances:[],avances:[]}; }
+  function conseils() { return revision===undefined?null:etat.conseils||{modeles:[],brouillons:[]}; }
+  async function modifierConseils(fn) {
+    const ok=await enregistrer(s=>{
+      s.conseils ||= {modeles:[],brouillons:[]};
+      fn(s.conseils);
+    });
+    if(!ok)throw Error(erreur);
+  }
   function clientsPresentiel() { return presentielV2()?.clients || []; }
   function tarifPonctuel() { return offres.p1.prix*100; }
   function tarifPresentiel(ref) {
@@ -701,7 +709,7 @@
     }
     const rappelsActions = lignesAtraiter();
     return {paiements:actions.length,rappels:rappelsActions.length,paiementsActions:actions,rappelsActions,rappelsLocauxOK:!erreurRappels};
-  }, presentiel:presentielV2, clientsPresentiel:clientsPresentiel, tarifPresentiel, tarifPonctuel, erreurSuivi:function(){return erreur;}, erreurConnexion:function(){return erreurConnexion;}, modifierPresentiel:modifierPresentiel, encaisseHistorique:encaisseHistorique, connecter: connecter, entrainement: entrainement, paiements: paiements, messages: messages, questionnaire: questionnaire, lier: lier, ouvrirEcriture, nbRappels: function () { return lignesAtraiter().length; }, cleRappels:rappelsCoach.CLE, aujourdRappels:rappelsCoach.aujourdhui };
+  }, presentiel:presentielV2, clientsPresentiel:clientsPresentiel, conseils, modifierConseils, tarifPresentiel, tarifPonctuel, erreurSuivi:function(){return erreur;}, erreurConnexion:function(){return erreurConnexion;}, modifierPresentiel:modifierPresentiel, encaisseHistorique:encaisseHistorique, connecter: connecter, entrainement: entrainement, paiements: paiements, messages: messages, questionnaire: questionnaire, lier: lier, ouvrirEcriture, nbRappels: function () { return lignesAtraiter().length; }, cleRappels:rappelsCoach.CLE, aujourdRappels:rappelsCoach.aujourdhui };
 }());
 
 
