@@ -157,6 +157,7 @@
     T.lecture={}; T.joints={}; T.pts={}; T.brouillonsVideo={}; T.brouillonsVideoReq=null; T.ouvert=null; T.retranscrit=''; T.occupe={}; T.envoyes={};
     window.viderPhotosCoach?.();
     T.soutien=null; T.soutienTraites=null; T.at10=null; T.at10Records=null; T.at10Date=null; T.at10Traites=null;
+    T.programmesUI=null;
     T.photosAccueil = null;
     T.photosResumeReq = null;
   }
@@ -437,9 +438,9 @@
   }
   function raccourcisDossier(x) {
     var info = etatDossier(x);
-    var routes = [['bilans','Bilans'],['semaines','Comparer les semaines'],['photos','Photos et mensurations'],['programme','Programme'],['corr','Corrections'],['messages','Formulaires'],['progression','Alertes et progression'],['paiements','Paiements']];
+    var routes = [['bilans','Bilans'],['semaines','Comparer les semaines'],['photos','Photos et mensurations'],['programme','Programme'],['historiqueProgramme','Historique du programme'],['corr','Corrections'],['messages','Formulaires'],['progression','Alertes et progression'],['paiements','Paiements']];
     return routes.map(function ([route,lib]) {
-      var indisponible = (info.sansClasseur && ['bilans','semaines','photos','programme'].includes(route)) || (!x.enLigne && ['bilans','semaines','photos','progression'].includes(route));
+      var indisponible = (info.sansClasseur && ['bilans','semaines','photos','programme','historiqueProgramme'].includes(route)) || (!x.enLigne && ['bilans','semaines','photos','progression'].includes(route));
       if (indisponible) return '';
       return '<button class="s" type="button" data-dossier-route="'+route+'"'+(route==='semaines'?' aria-haspopup="dialog"':'')+(route==='programme'?' aria-expanded="'+(T.sectionDossier==='programme')+'"':'')+'>'+lib+'</button>';
     }).join('') + (info.url?'<a class="s ad-lien" href="'+esc(info.url)+'" target="_blank" rel="noopener noreferrer">Ouvrir le classeur</a>':'')+
@@ -458,6 +459,8 @@
     boutons.innerHTML=raccourcisDossier(x);
     var programme=vue.querySelector('[data-g-training]');
     if (programme) programme.hidden=!!etatDossier(x).sansClasseur;
+    const historique=vue.querySelector('[data-programme-historique]');
+    if (historique) historique.hidden=!!etatDossier(x).sansClasseur;
     lierRaccourcis(x);
   }
   function lierRaccourcis(x) {
@@ -473,6 +476,11 @@
           if (bloc) { bloc.open=!bloc.open; if(bloc.open)bloc.scrollIntoView({block:'nearest'}); }
           return;
         }
+        if (route==='historiqueProgramme') {
+          const bloc=vue.querySelector('[data-programme-historique]');
+          if (bloc) { bloc.open=!bloc.open; if(bloc.open)bloc.scrollIntoView({block:'nearest'}); }
+          return;
+        }
         if (route==='acces'||route==='programme') {
           var bloc=route==='programme'?vue.querySelector('[data-g-training]'):vue.querySelector('[data-dossier-acces]');
           if (!bloc) return;
@@ -484,6 +492,24 @@
         naviguerCoach(route,{dossier:true,ref:x.ref,semaine});
       };
     });
+  }
+  function uiProgramme(ref) {
+    const m=T.programmesUI ||= new Map();
+    if(!m.has(ref))m.set(ref,{});
+    return m.get(ref);
+  }
+  function decisionDepuis(ref,source) {
+    if(!contactsCoach().some(c=>c.ref===ref))return;
+    const ui=uiProgramme(ref);
+    ui.sourceDemandee=source;ui.ouvert=true;
+    if(ui.draft&&ui.reponse?.sources.some(x=>x.id===source))ui.draft.source=source;
+    if(T.onglet==='clients'&&T.sel===ref) {
+      dessiner();
+      const bloc=vue.querySelector('[data-programme-historique]');
+      if(bloc)bloc.scrollIntoView({block:'nearest'});
+      return;
+    }
+    naviguerCoach('clients',{ref,origine:T.onglet});
   }
   function blocClients() {
     var C = T.cl, contacts = contactsCoach();
@@ -516,7 +542,10 @@
         '<details class="card ad" data-cl-tuile="acces" data-dossier-acces'+(x.enLigne?' data-admin-acces="'+esc(x.ref)+'"':'')+'><summary>Classeur et accès client</summary>'+
           (x.enLigne?'<p role="status" class="lib">Chargement…</p>':(info.url?'<p class="lib">Suivi présentiel rattaché à Google Sheets.</p>':'<p class="lib">Suivi présentiel sans classeur. Les séances et paiements restent disponibles.</p>')+
             '<button class="s" type="button" data-dossier-rattacher>Options de rattachement</button>')+'</details>'+
-        ((!info.sansClasseur&&(x.enLigne||info.url))?window.neykraGestionCoach.entrainement(x,esc,!x.enLigne,periodesDossier.get(x.ref),T.seanceAlerte?.ref===x.ref?T.seanceAlerte:null):'');
+        ((!info.sansClasseur&&(x.enLigne||info.url))?
+          window.neykraGestionCoach.entrainement(x,esc,!x.enLigne,periodesDossier.get(x.ref),T.seanceAlerte?.ref===x.ref?T.seanceAlerte:null)+
+          '<details class="card" data-cl-tuile="historiqueProgramme" data-programme-historique'+
+          (uiProgramme(x.ref).sourceDemandee?' open':'')+'><summary>Historique du programme</summary><div data-programme-zone></div></details>':'');
       if (x.enLigne) {
       h += '<details class="card" data-cl-tuile="alertes" data-dossier-alertes'+
         (T.lienFile?.type==='alertes'&&T.lienFile.ref===x.ref?' open':'')+
@@ -1237,7 +1266,7 @@
     }
     if (o === 'bilans') {
       $('#cl-retour').onclick = function () { if (T.lienDossier) history.back(); else naviguerCoach('clients'); };
-      window.NK_BILANS_COACH.lier($('#nk-bilans-coach'),T.cl?.clients,api,esc,T.bilanLien,bilanConfirme,T.brouillonsBilans ||= new Map());
+      window.NK_BILANS_COACH.lier($('#nk-bilans-coach'),T.cl?.clients,api,esc,T.bilanLien,bilanConfirme,T.brouillonsBilans ||= new Map(),decisionDepuis);
     }
     var ouvrirBilans = $('#cl-ouvrir-bilans');
     if (ouvrirBilans) ouvrirBilans.onclick = function () { naviguerCoach('bilans',{dossier:true,ref:T.sel,semaine:periodesDossier.get(T.sel)}); };
@@ -1249,7 +1278,13 @@
     }
     ouvrirCibleFile();
     if ($('#rafr')) $('#rafr').onclick = charger;
-    if (o==='clients') { lierAnnuaire(); afficherAlertesDossier(); if (rechercheDossierActive) vue.querySelector('[data-dossier-recherche]')?.focus({preventScroll:true}); }
+    if (o==='clients') {
+      lierAnnuaire(); afficherAlertesDossier();
+      const historique=vue.querySelector('[data-programme-historique]'),client=contactCourant();
+      if(historique&&client)window.NK_PROGRAMMES.lier(historique,client,api,esc,uiProgramme(client.ref),source=>{
+        naviguerCoach('bilans',{dossier:true,ref:client.ref,semaine:source.semaine});
+      });
+      if (rechercheDossierActive) vue.querySelector('[data-dossier-recherche]')?.focus({preventScroll:true}); }
     var retryClients=vue.querySelector('[data-reessayer-clients]'); if (retryClients) retryClients.onclick=chargerClients;
     var cs = $('#cl-sel'); if (cs && o!=='clients') cs.onchange = function () { T.sel = this.value; if (T.lienDossier?.ref!==T.sel) T.lienDossier=null; try { localStorage.setItem('nk_coach_sel', T.sel); } catch (e) {} dessiner(); };
     if (o === 'savoir' && $('#kn-f')) $('#kn-f').onchange = function () { T.knf = this.value; dessiner(); }; if (o === 'photos' && T.sel && $('#phc')) window.photosCoach(T.sel, $('#phc'), api, esc,T.lienDossier || T.lienFile);
@@ -1509,7 +1544,7 @@
     const zone=vue.querySelector('[data-alertes-dossier]'), client=contactCourant();
     if (!zone || !client?.enLigne) return;
     const resultat=window.NK_COACH_ALERTES.dossier(client.ref,T.soutien,T.at10,T.at10Records);
-    const liens=[], acquitter=[], ouverts=new Set([...zone.querySelectorAll('details[open]')].map(e=>e.dataset.alerteFile||e.dataset.progression));
+    const liens=[], acquitter=[], decisions=[], ouverts=new Set([...zone.querySelectorAll('details[open]')].map(e=>e.dataset.alerteFile||e.dataset.progression));
     const marque=(item, source)=> {
       const i=acquitter.push({item,source})-1;
       return '<button type="button" class="s" data-acquitter-alerte="'+i+'">Marquer traité</button>';
@@ -1520,6 +1555,10 @@
       }
       const i=liens.push({...ref,ref:client.ref,exo})-1;
       return '<button type="button" class="s" data-seance-alerte="'+i+'">'+lib+' S'+esc(ref.semaine)+' · séance '+(ref.s+1)+'</button>';
+    }
+    function decision(source) {
+      const n=decisions.push(source)-1;
+      return '<button type="button" class="s" data-decision-alerte="'+n+'">Consigner une décision</button>';
     }
     function training(g,record) {
       const cle=window.NK_COACH_AUJOURDHUI.cle('training',g.id), attr=record?'data-progression':'data-alerte-file';
@@ -1532,7 +1571,7 @@
             (record?' · estimation Epley':' · Depuis S'+esc(x.depuis))+'</p>'+
             '<div class="nk-alerte-liens">'+seance(x.courante,x.exo,'Ouvrir')+
             (refs.length?refs.map(r=>seance(r,x.exo,'Référence')).join(''):'<span class="lib">Séance historique non référencée</span>')+'</div></section>';
-        }).join('')+(record?'':marque(g,'training'))+'</details>';
+        }).join('')+(record?'':decision('training:'+g.id)+marque(g,'training'))+'</details>';
     }
     const a=window.NK_COACH_ALERTES;
     zone.innerHTML='<section><h3>Signalements privés</h3>'+
@@ -1541,7 +1580,7 @@
         return '<details data-alerte-file="'+esc(cle)+'"'+(ouverts.has(cle)?' open':'')+'><summary>'+
           esc(a.libelle(s))+' · '+esc(s.date)+'</summary>'+
           (s.type==='recuperation'?'<p class="lib">'+esc((s.indicateurs||[]).join(', '))+' · jours validés depuis le '+esc(s.depuis)+'</p>':'')+
-          '<p>'+esc(a.orienter(s))+'</p>'+marque(s,'soutien')+'</details>';
+          '<p>'+esc(a.orienter(s))+'</p>'+decision('soutien:'+s.id)+marque(s,'soutien')+'</details>';
       }).join(''):'<p class="lib">'+(T.soutienErreur?'Signalements indisponibles.':T.soutien?'Aucun signalement en attente.':'Chargement…')+'</p>')+
       '</section><section><h3>Stagnations</h3>'+
       (resultat.stagnations.length?resultat.stagnations.map(g=>training(g,false)).join(''):
@@ -1549,6 +1588,7 @@
       '</section><section><h3>Progression · records</h3>'+
       (resultat.records.length?resultat.records.map(g=>training(g,true)).join(''):'<p class="lib">Aucun record récent disponible.</p>')+
       '</section><p role="status" class="lib" data-retour-alerte></p>';
+    zone.querySelectorAll('[data-decision-alerte]').forEach(b=>b.onclick=()=>decisionDepuis(client.ref,decisions[b.dataset.decisionAlerte]));
     zone.querySelectorAll('[data-seance-alerte]').forEach(b=>b.onclick=()=>{
       T.seanceAlerte=liens[b.dataset.seanceAlerte];
       dessiner();
