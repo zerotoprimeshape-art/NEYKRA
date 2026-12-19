@@ -166,6 +166,7 @@
           esc(o.icone) + '</span><span><strong>' + esc(libelles[o.id] || o.nom) +
           '</strong><small hidden></small></span><span aria-hidden="true">›</span></button>';
       }).join('') + '</nav><div class="aj-liens"><button class="s" data-aj-lien="messages">🔔 Rappels</button><button class="s" data-aj-lien="communaute">👥 Communauté</button></div><div id="aj-aventure" hidden></div>' + premiersPas;
+    if(contexte.verifie)window.NK_MALADIE?.accueil(v,lire);
     v.querySelectorAll('[data-aj-lien]').forEach(function(b){b.onclick=function(){contexte.naviguer?.(b.dataset.ajLien,jour);};});
     if(retourLocal(contexte.scopeRetour,contexte.verifie))retourAffiche=contexte.scopeRetour;
     if(contexte.scopeRetour&&retourAffiche===contexte.scopeRetour&&contexte.verifie){

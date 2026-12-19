@@ -246,8 +246,8 @@
     var d = T.data;
     if (!v) v = document.querySelector('#vue');
     if (!v || !actif()) return;
-    if (!d) { v.innerHTML = '<div class="vide">' + (T.charge ? 'Chargement…' : 'Tracking indisponible pour le moment.') + '</div>'; return; }
-    if (d.pause || !d.sem) { v.innerHTML = '<div class="pause">Semaine clôturée. Ton coach prépare la suivante : la saisie reprendra dès son ouverture.</div>'; return; }
+    if (!d) { v.innerHTML = '<div class="vide">' + (T.charge ? 'Chargement…' : 'Tracking indisponible pour le moment.') + '</div>'; if(!T.charge)window.NK_MALADIE?.carte(v,api); return; }
+    if (d.pause || !d.sem) { v.innerHTML = '<div class="pause">Semaine clôturée. Ton coach prépare la suivante : la saisie reprendra dès son ouverture.</div>'; window.NK_MALADIE?.carte(v,api); return; }
     if (T.j == null || T.j >= d.jours.length) T.j = aujourdhui(d.jours);
     var j = T.j;
     var h = (window.nkBandeau ? window.nkBandeau(d.sem) : '');
@@ -289,6 +289,7 @@
     etatTracking();
     mettreAJourCalcules(v, d, j);
     liaison(v, esc, api);
+    window.NK_MALADIE?.carte(v,api);
   }
 
   function mettreAJourCalcules(v, d, j) {
