@@ -1578,7 +1578,7 @@
       if (reessayer) reessayer.onclick = function () { signalerBilan(); };
       return;
     }
-    var html = '<style>#bilan-form ::placeholder{color:#8a93a3;opacity:1}#bilan-form select.ph{color:#8a93a3}</style><h1>📝 Bilan hebdomadaire</h1><p class="pill bilan-etat" id="bilan-etat"></p><p class="notes" id="bilan-sync" role="status"></p>' +
+    var html = '<style>#bilan-form ::placeholder{color:#8a93a3;opacity:1}#bilan-form select.ph{color:#8a93a3}.nk-bilan-evenements{min-width:0;border:1px solid var(--line);margin:0 0 12px}.nk-bilan-evenements legend{font-weight:700;padding:0 6px;max-width:100%;white-space:normal}.nk-evenements-choix{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:7px;margin:12px 0}.nk-evenement{display:flex;align-items:center;gap:10px;min-height:44px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--card2);cursor:pointer}.nk-evenement input{width:20px;height:20px;flex:none;accent-color:#70a9ff;margin:0}.nk-evenement-detail{display:block;margin:10px 0 6px;font-weight:600}.nk-bilan-evenements textarea{width:100%;min-height:88px}</style><h1>📝 Bilan hebdomadaire</h1><p class="pill bilan-etat" id="bilan-etat"></p><p class="notes" id="bilan-sync" role="status"></p>' +
       '<button class="s" id="bilan-sync-retry" type="button" hidden>Réessayer la synchronisation</button>';
     if (window.NK_TUTORIEL_BILAN) html += window.NK_TUTORIEL_BILAN.carte();
     if (!b.valide && bilanLocal.dernier != null) html += '<button class="s" id="bilan-reprendre" type="button">Reprendre au dernier champ</button>';
@@ -1590,7 +1590,9 @@
     if (b.valide) html += '<button class="p" id="bilan-story-ouvrir" type="button">Voir mon récapitulatif</button>';
     html += (b.valide ? '<details><summary>Revoir mes réponses</summary>' : '') + '<form id="bilan-form">';
     var disabled = b.valide ? ' disabled' : '';
+    var evenements = window.NK_BILAN_EVENEMENTS, indexEvenements = evenements ? evenements.index(b.questions) : -1;
     b.questions.forEach(function (q, i) {
+      if (i === indexEvenements) { html += evenements.rendu(q,i,b.reponses[i],b.valide,esc); return; }
       var value = texteBilan(b.reponses[i]);
       html += '<div class="card bilan-question"><label for="bilan-' + i + '">' + esc(q) + '</label>';
       if (i === 1) {
@@ -1627,12 +1629,31 @@
     var form = v.querySelector('#bilan-form');
     form.oninput = function (e) {
       if (e.target.tagName === 'SELECT') e.target.className = e.target.value ? '' : 'ph';
-      var i = Number(e.target.dataset.bilan);
+      var i = Number(e.target.dataset.bilan), valeur = e.target.value;
+      var bloc = e.target.closest('[data-evenements]');
+      if (bloc && !b.valide) {
+        i = Number(bloc.dataset.evenements);
+        var etat = evenements.lire(b.reponses[i]);
+        var choix = e.target.dataset.evenement !== undefined
+          ? evenements.modifier(etat.choix,e.target.dataset.evenement,e.target.checked) : etat.choix;
+        var detail = bloc.querySelector('[data-evenement-detail]');
+        valeur = evenements.ecrire(choix,detail.value);
+        if (valeur.length > 2000) {
+          bloc.querySelector('[data-evenement-erreur]').textContent = 'Réduis la précision pour conserver une réponse de 2 000 caractères maximum.';
+          detail.setCustomValidity(detail.value === etat.detail ? '' : 'Réduis la précision.');
+          bloc.querySelectorAll('[data-evenement]').forEach(function(el){el.checked=etat.choix.includes(el.dataset.evenement);});
+          return;
+        }
+        detail.setCustomValidity('');
+        detail.maxLength = evenements.limite(choix);
+        bloc.querySelector('[data-evenement-erreur]').textContent = '';
+        bloc.querySelectorAll('[data-evenement]').forEach(function(el){el.checked=choix.includes(el.dataset.evenement);});
+      }
       if (!Number.isInteger(i) || b.valide) return;
-      b.reponses[i] = e.target.value;
+      b.reponses[i] = valeur;
       bilanLocal.dernier = i;
       if (bilanLocal.conflit) {
-        bilanLocal.conflit.brouillon.reponses[i] = e.target.value;
+        bilanLocal.conflit.brouillon.reponses[i] = valeur;
         bilanLocal.conflit.brouillon.dernier = i;
       }
       bilanLocal.erreur = '';
