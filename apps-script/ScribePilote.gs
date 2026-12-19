@@ -10,6 +10,7 @@ function coachScribePilote_(client, req) {
   var dossier = (src.parents || [])[0], sp = src.appProperties || {}, cp = corr.appProperties || {};
   if (src.trashed || corr.trashed || !mediaDossiers_()[dossier] || (corr.parents || [])[0] !== dossier ||
       cp.role !== 'correction' || cp.src !== src.id || (!sousTitres && sp.corr !== corr.id)) return {ok:false, err:'REQUETE'};
+  if (correctionExpiration_(corr) <= Date.now()) return {ok:false, err:'EXPIREE'};
   var code = req.audio;
   if (typeof code !== 'string' || code.length > 4 * Math.ceil((44 + 32000 * maxSecondes) / 3) || !/^[A-Za-z0-9+/]+={0,2}$/.test(code)) return {ok:false, err:'AUDIO'};
   var octets;

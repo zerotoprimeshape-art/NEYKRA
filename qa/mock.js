@@ -19,6 +19,7 @@ if(location.search.includes('lot=15')&&role!=='coach'){
 
 function qaP11(k){return lot11&&/^(nk_courses_v2:|nk_plan:)/.test(k)&&/^.*:TESTCLIENT[AB]+0+$/.test(k);}
 const lotCoach05=/(?:^|[?&])lot=coach05(?:&|$)/.test(location.search);
+const lotCoach08=/(?:^|[?&])lot=coach08(?:&|$)/.test(location.search);
 const lotCoach07=/(?:^|[?&])lot=coach07(?:&|$)/.test(location.search);
 const lotCoach06=/(?:^|[?&])lot=coach06(?:&|$)/.test(location.search);
 const lotCoach04=role==='coach' && /(?:^|[?&])lot=coach04(?:&|$)/.test(location.search);
@@ -224,6 +225,30 @@ function semainesCoach06(ref) {
    bilan:null}
  ];
 }
+// Vidéo de couleur unie et piste sinusoïdale, générées pour la sandbox.
+const mediaCoach08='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';
+const cleMedia08='nk_qa_coach08:correction';
+const dureeCoach08=7*86400000;
+let scribeCoach08='';
+const videoCoach08={id:'coach08-video-alpha',ref:'fake-alpha',client:'Alpha Test',
+ nom:'S8 · Haut du corps · Rowing · série 2 · démo.webm',exo:'Rowing',seance:'Haut du corps',serie:2,
+ date:new Date(Date.now()-86400000).toISOString(),mime:'video/webm',taille:lotCoach08?atob(mediaCoach08).length:0};
+const etatCoach08=()=>JSON.parse(soutienStockage?.getItem(cleMedia08)||'null');
+if(lotCoach08 && role==='coach') {
+ // La sandbox n’autorise aucun appel réseau. Seul le PUT fictif est remplacé ici.
+ const transport=window.XMLHttpRequest;
+ window.XMLHttpRequest=class extends transport {
+  open(methode,url,...reste) {
+   this.fictif=methode==='PUT'&&url==='https://sandbox.invalid/coach08-upload';
+   if(!this.fictif)super.open(methode,url,...reste);
+  }
+  setRequestHeader(...args){if(!this.fictif)super.setRequestHeader(...args);}
+  getResponseHeader(...args){return this.fictif?null:super.getResponseHeader(...args);}
+  get status(){return this.fictif?201:super.status;}
+  get responseText(){return this.fictif?'{"id":"coach08-correction-alpha"}':super.responseText;}
+  send(blob){if(this.fictif)setTimeout(()=>this.onload?.(),20);else super.send(blob);}
+ };
+}
 let delay=100,offline=false, journal=[];
 const soutien=new Map(), soutienCle='nk_qa_soutien_v1';
 const signalCoach02 = {id:'coach02-contact-bravo',ref:'fake-bravo',nom:'Bravo Test',date:iso(date),statut:'a-traiter'};
@@ -345,7 +370,39 @@ function handle(q){
  case 'illustration_exercice':out={image:q.e===1?'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAFoAAACWCAIAAADR4AiaAAABc0lEQVR4nO3XsU3DUBRA0ThiAHagyAykT8sKmS0r0KaHGSiyAxt8KorrpKCwYqScU77i6+nqFfY0xtjwa7v2Av+LHCFHyBFyhBzxdD36Phzuv8cqns/n2cR1hBwhR8gRcoQcMS37R7t7fVvwtT/6+nxf6inXEXKEHCFHyBFyhBwhR8gRcoQcIUfIEXKEHCFHyBFyhBwhR8gRcoQcIUfIEXKEHCFHyBFyhBwhR8gRcoQcIUfIEXKEHCFHyBFyhBwhR8gRcoQcIUfIEXKEHCFHyBFyhBwhR8gRcoQcIUfIEXKEHCFHyBFyhBwhR8gRcoQcIUfIEXKEHCFHyBFyhBwhR8gRcoQcIUfIEXKEHCFHyBFyhBwhR8gRcoQcIUfIEXKEHCFHyBFyhBwhR8gRcoQcIUfIEXKEHCFHyBFyhBwhR8gRcoQcIUfIEdMYYzZ6+Tiussr9Xfan2cR1hBwhR8gRcoQcIUfc+O54ZK4j5Ag5Qo6QI34AoFkWH07/DMAAAAAASUVORK5CYII=':'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aKxkAAAAASUVORK5CYII='};break;
  case 'courses':out={cats:[{t:'Épicerie',items:[{n:'Riz fictif',l:''}]}]};break;
  case 'plan':if(lot11){out={micro:[],jours:jours.map((j,i)=>({...j,repas:q.k===tokenA?[{label:'Petit-déjeuner',items:[{n:'Skyr (test)',q:'150 g'},{n:'Banane (test)',q:'1 unité'}]},{label:'Déjeuner',items:[{n:'Poulet (test)',q:'120 g'},{n:'Riz cuit (test)',q:'100 g'}]},{label:'Dîner',items:[{n:'Poulet (test)',q:'80 g'},{n:'riz cuit (test)',q:i%2?'0,1 kg':'100 g'},{n:'Huile d’olive (test)',q:'10 ml'}]},{label:'Collation 3',supp:true,items:[{n:'Complément fictif',q:'1 gélule'}]}]:[{label:'Déjeuner',items:[{n:'Saumon Bravo (test)',q:'180 g'}]}],totaux:{},objectifs:{}}))};break;}out={micro:[],jours:jours.map(j=>({...j,repas:[{label:'Petit-déjeuner',items:[{n:'Aliment fictif',q:'100 g'}]},{label:'Déjeuner',items:[{n:'Aliment fictif B',q:'120 g'}]},{label:'Collation 1',items:[{n:'Aliment fictif C',q:'150 ml'}]},{label:'Dîner',items:[{n:'Aliment fictif D',q:'200 g'}]},{label:'Collation 3',items:[{n:'Complément fictif A',q:'1 gélule'},{n:'Complément fictif B',q:'3 capsules'},{n:'Aliment fictif E',q:'5 g'}]}],totaux:{kcal:500,p:25,g:60,l:20,f:5},objectifs:{kcal:2000},nutriments:[{titre:'Vitamines',lignes:[{nom:'Vitamine C',v:10}]}]}))};break;
- case 'coach_liste':if(lotCoach05&&mfaCoach05==='expire')return {ok:false,err:'COACH_MFA_REQUISE'};out={videos:coach01&&!coach01Vide?(coach02?[...coach01Videos,coach01Videos[0]]:coach01Videos):[]};break;
+ case 'media_liste':{
+  const c=lotCoach08&&q.k===tokenA?etatCoach08():null;
+  out={videos:c?[{...videoCoach08,...c}]:[]};break;
+ }
+ case 'correction_vue':out={};break;
+ case 'coach_corr_init':
+  if(!lotCoach08||q.src!==videoCoach08.id)return {ok:false,err:'REQUETE'};
+  out={url:'https://sandbox.invalid/coach08-upload'};break;
+ case 'coach_tuto':out={liens:[]};break;
+ case 'coach_scribe_pilote':
+  if(!lotCoach08)return {ok:false,err:'REQUETE'};
+  if(scribeCoach08)return {ok:false,err:scribeCoach08};
+  if(q.verifier){out={};break;}
+  if(q.src!==videoCoach08.id||q.corr!=='coach08-correction-alpha'||!q.audio)return {ok:false,err:'REQUETE'};
+  out={mots:[{text:'Consigne',timestamp:[0.1,0.5]},{text:'fictive',timestamp:[0.5,1.05]}]};break;
+ case 'coach_corr_fin':{
+  if(!lotCoach08||q.src!==videoCoach08.id||q.corr!=='coach08-correction-alpha')return {ok:false,err:'REQUETE'};
+  const actuel=etatCoach08();
+  if(q.transcriptionSeule&&(!actuel||actuel.exp<=Date.now()))return {ok:false,err:'EXPIREE'};
+  const suivant={corr:q.corr,exp:actuel?.exp||Date.now()+dureeCoach08,pts:q.pts||actuel?.pts,rem:q.rem||actuel?.rem};
+  soutienStockage?.setItem(cleMedia08,JSON.stringify(suivant));
+  out={transcrit:Boolean(q.transcription?.segments?.length)};break;
+ }
+ case 'coach_morceau':
+ case 'correction_morceau':{
+  const c=etatCoach08(), correction=q.id==='coach08-correction-alpha';
+  if(!lotCoach08||!correction&&(a==='correction_morceau'||q.id!==videoCoach08.id)||
+     a==='correction_morceau'&&q.k!==tokenA||correction&&!c)return {ok:false,err:'REQUETE'};
+  if(correction&&c.exp<=Date.now())return {ok:false,err:'EXPIREE'};
+  const total=atob(mediaCoach08).length;
+  out={d:mediaCoach08,total,mime:'video/webm',exp:correction?c.exp:null};break;
+ }
+ case 'coach_liste':if(lotCoach08){out={videos:[{...videoCoach08,...etatCoach08()}]};break;}if(lotCoach05&&mfaCoach05==='expire')return {ok:false,err:'COACH_MFA_REQUISE'};out={videos:coach01&&!coach01Vide?(coach02?[...coach01Videos,coach01Videos[0]]:coach01Videos):[]};break;
  case 'coach_clients':out={clients,aujourdhui:[],semaine:[]};break;
  case 'coach_gestion_lire':out={revision:revisionCoachQA,etat:suiviCoachQA};break;
  case 'coach_gestion_ecrire':if(!coach02||q.revision!==revisionCoachQA)return {ok:false,err:'CONFLIT'};suiviCoachQA=structuredClone(q.etat);out={revision:++revisionCoachQA};if(lotCoach04)soutienStockage?.setItem(cleGestionQA,JSON.stringify({etat:suiviCoachQA,revision:revisionCoachQA}));break;
@@ -417,7 +474,7 @@ window.fetch=async function(url,init){
  if(perteReponse&&result.ok&&['repas_ecrire','repas_copie_jour','repas_recette','repas_vider'].includes(q.a)){perteReponse=false;document.getElementById?.('qa-lot16-perte')?.setAttribute('aria-pressed','false');throw new TypeError('Simulation : écriture réussie, réponse perdue');}
  return new Response(JSON.stringify(result),{headers:{'Content-Type':'application/json'}});
 };
-window.NK_QA={handle,accounts,clients,coachBilans,journal,setDelay:v=>delay=v,setOffline:v=>offline=v,setMfaCoach06:v=>{if(lotCoach06)mfaCoach06=v;},setMfaCoach05:v=>{if(lotCoach05)mfaCoach05=v;},reprendreCoach02:()=>{panneCoach02=false;conflitCoach02=false;}};
+window.NK_QA={handle,accounts,clients,coachBilans,journal,setDelay:v=>delay=v,setOffline:v=>offline=v,setScribeCoach08:v=>{if(lotCoach08)scribeCoach08=v;},setMfaCoach06:v=>{if(lotCoach06)mfaCoach06=v;},setMfaCoach05:v=>{if(lotCoach05)mfaCoach05=v;},reprendreCoach02:()=>{panneCoach02=false;conflitCoach02=false;}};
 document.addEventListener('DOMContentLoaded',()=>{
  if(location.search.includes('lot=13')){
    const observer=new MutationObserver(()=>{

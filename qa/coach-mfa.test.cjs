@@ -113,6 +113,7 @@ Object.assign(ui, {
 vm.runInContext(
   segment("  var CLE_SESSION_COACH", "  var codeDuLien") +
   segment("  function requeteCoach(body)", "  function taille(") +
+  segment("  function fermerCorrectionsPubliees()", "  function visibleSource") +
   segment("  function viderPhotosSession()", "  function acces()") +
   segment("  function demanderSecondFacteur()", "  async function deconnecter(") +
   '\ninterfaceActive = { api, lireJetonCoach };',

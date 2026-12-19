@@ -16,6 +16,7 @@
     SCRIBE_TRANSPORT: 'La demande de transcription s’est interrompue. Vérifie l’historique ElevenLabs avant de relancer.',
     SCRIBE_AUDIO: 'Impossible d’extraire une piste audio lisible de cette correction. Aucun audio n’a été envoyé à ElevenLabs.',
     SCRIBE_SILENCE: 'Le son de la correction est absent ou presque inaudible. Aucun audio n’a été envoyé à ElevenLabs.',
+    EXPIREE: 'Cette correction a expiré après son délai de disponibilité.',
     EXTRAIT: 'Choisis un début qui laisse au moins une seconde avant la fin de la vidéo.'
   };
   function creerWav(piste, debut, secondes) {

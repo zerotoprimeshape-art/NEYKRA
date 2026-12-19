@@ -55,7 +55,7 @@
     const groupes = {
       bilans:donneesSources.bilans,
       corr:donneesSources.videos?.filter(x => !videosTraitees.has(x.id) && !etat.correctionsConfirmees?.has(x.id)).map(x => ({
-        nom:x.client, ref:x.ref, semaine:x.semaine??x.sem, action:x.nom || 'Correction vidéo', reception:x.date,
+        nom:x.client, ref:x.ref, semaine:root.NK_COACH_CORRECTIONS?.contexte(x).semaine ?? x.semaine ?? x.sem, action:x.nom || 'Correction vidéo', reception:x.date,
         statut:'À corriger', id:x.id, contexte:'Ouvrir la vidéo dans Corrections.'
       })),
       messages:gestion?.rappelsActions,

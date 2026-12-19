@@ -167,3 +167,14 @@ body.nk-coach-v2 #vue:has(.nk-photos-entete){max-width:1260px}
 .nk-photos-entete .log-choix select{min-height:32px;padding:4px 8px;font-size:13px;width:auto;max-width:65vw}
 .nk-photos header{position:static;padding:0;border:0;background:transparent}
 .nk-photos figcaption{min-height:36px}
+
+.nk-corr-groupes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.nk-corr-groupes h2{margin:0 0 6px;font-size:15px}
+.nk-corr-groupes .cv{margin:0 0 7px;padding:8px}
+.nk-corr-groupes .cv-act{margin-top:5px}
+.nk-corr-groupes .nk-corr-contexte,.nk-corr-delai{margin:3px 0;font-size:12px}
+.nk-corr-groupes:has(.cv [data-fermer]){grid-template-columns:1fr}
+.nk-corr-groupes:has(.cv [data-fermer]) .cv:not(:has([data-fermer])){display:none}
+.nk-corr-groupes:has(.cv [data-fermer])>section:not(:has([data-fermer])){display:none}
+.nk-corr-groupes button:is(.p,.s){min-height:32px!important;padding:5px 8px}
+@media(max-width:820px){.nk-corr-groupes{grid-template-columns:1fr}}
