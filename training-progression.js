@@ -34,21 +34,26 @@
     }
     return {dir:dir,kg:next==null?null:fixed(next),pct:dir==='down'?5:c?.pct??null,step:c?.step??null};
   }
-  function candidate(ex){
+  // AP du carnet : maximum des six premières séries, seuil O, famille N et palier L.
+  function warmupState(ex, performedOnly){
     var c=rule(ex);if(!c||!c.family||!(c.threshold>0)||!(c.step>0))return null;
     var series=(ex.series||[]).slice(0,6);if(!series.some(s=>range(s.cible)))return null;
-    var k=Math.max(0,...series.map(s=>number(s.kg)||0));if(k<c.threshold)return null;
+    if(performedOnly)series=series.filter(s=>Number.isInteger(number(s.reps))&&number(s.reps)>0);
+    var k=Math.max(0,...series.map(s=>number(s.kg)||0));
+    var base={family:c.family,kg:k,threshold:c.threshold,step:c.step};
+    if(k<=0)return {...base,status:'missing'};
+    if(k<c.threshold)return {...base,status:'below'};
     var sets=[[.5,'6'],[.7,'3–5'],[.9,'1–2']].map(([p,reps])=>({kg:fixed(round(k*p,c.step)),reps:reps,pct:p*100}));
-    if(sets.some(s=>s.kg<=0||s.kg>=k)||sets.some((s,i)=>i>0&&s.kg<=sets[i-1].kg))return null;
-    return {family:c.family,kg:k,sets:sets};
+    if(sets.some(s=>s.kg<=0||s.kg>=k)||sets.some((s,i)=>i>0&&s.kg<=sets[i-1].kg))return {...base,status:'incompatible'};
+    return {...base,status:'ready',sets:sets};
   }
   function warmup(exos,index){
-    var c=candidate(exos[index]);if(!c)return null;
-    // Le même groupe ne dispense de montée en gamme que si un exercice admissible
-    // précédent a effectivement été renseigné. Un exercice sauté n'échauffe personne.
-    var previous=exos.slice(0,index).find(ex=>{var p=candidate(ex);return p&&p.family===c.family&&(ex.series||[]).some(s=>number(s.reps)>0&&number(s.kg)>0);});
+    var c=warmupState(exos[index]);if(!c||c.status!=='ready')return null;
+    // Un exercice déjà réalisé de la même famille (même hors ordre) peut être pris
+    // en compte ; une charge prévue mais non réalisée ne suffit pas.
+    var previous=exos.find((ex,i)=>{if(i===index)return false;var p=warmupState(ex,true);return p&&p.status==='ready'&&p.family===c.family;});
     return {...c,previous:previous?.nom||null};
   }
-  window.NK_TRAINING_PROGRESSION={range,rule,advice,warmup};
+  window.NK_TRAINING_PROGRESSION={range,rule,advice,warmup,warmupState};
 })();
 
