@@ -304,10 +304,10 @@
       ['photos', '📸', 'Photos'], ['messages', '💬', 'Formulaires'], ['presentiel', '🏋️', 'Présentiel'],
       ['recettes', '🍽️', 'Recettes'], ['savoir', '📚', 'Savoir'], ['securite', '🔒', 'Sécurité']];
     n.innerHTML = onglets.map(function (t) {
-      var nombre = t[0] === 'messages' ? rappels : t[0] === 'tableau' ? (T.soutien || []).length : 0;
+      var nombre = t[0] === 'messages' ? rappels : t[0] === 'tableau' ? ((T.soutien || []).length+(T.at10 || []).length) : 0;
       var actif = o === t[0] || (o === 'bilans' && t[0] === 'clients');
       return '<button data-t="' + t[0] + '"' + (actif ? ' class="on"' : '') +
-        (nombre ? ' aria-label="' + (t[0] === 'tableau' ? 'À traiter · ' + nombre + ' demandes de contact' : 'Formulaires · ' + nombre + ' rappels') + '"' : '') +
+        (nombre ? ' aria-label="' + (t[0] === 'tableau' ? 'À traiter · ' + nombre + ' alertes à traiter' : 'Formulaires · ' + nombre + ' rappels') + '"' : '') +
         '><span class="ic"><span>' + t[1] + '</span>' +
         (nombre ? '<span class="cl-nav-badge" aria-hidden="true">' + nombre + '</span>' : '') +
         '</span>' + t[2] + '</button>';
@@ -711,6 +711,10 @@
       window.neykraGestionCoach.connecter(api,dessiner);
       var bloc=document.createElement('section');bloc.id='nk-soutien';bloc.className='card';bloc.innerHTML='<h2>🔔 Journées compliquées</h2><p class="lib" role="status">Chargement…</p><div data-alertes></div>';vue.querySelector('.nk-coach-dashboard').after(bloc);
       afficherSoutien(); actualiserSoutien();
+      var training=document.createElement('section');training.id='nk-alertes-training';training.className='card';
+      training.innerHTML='<h2>Records et stagnations</h2><p class="lib" role="status">Chargement…</p><div data-training-alertes></div><button class="s" data-actualiser-training style="margin-top:8px;min-height:44px">Actualiser</button>';
+      bloc.after(training);training.querySelector('[data-actualiser-training]').onclick=function(){actualiserAlertesTraining(true);};
+      afficherAlertesTraining();actualiserAlertesTraining();
       vue.querySelectorAll('[data-coach-dest]').forEach(function(b){b.onclick=function(){T.onglet=b.dataset.coachDest;dessiner();scrollTo(0,0);};});
       vue.querySelectorAll('[data-coach-client]').forEach(function(b){b.onclick=function(){T.sel=b.dataset.coachClient;T.onglet='clients';dessiner();chargerFiche(T.sel);scrollTo(0,0);};});
       var recherche=$('#nk-coach-recherche');
@@ -922,7 +926,7 @@
       if (code !== TOKEN) return;
       accesVerifie = true;
       try { localStorage.setItem(CLE, code); } catch (e) {}
-      T.charge = false; T.liste = r.videos || []; dessiner(); chargerClients(); precharger(); actualiserSoutien();
+      T.charge = false; T.liste = r.videos || []; dessiner(); chargerClients(); precharger(); actualiserSoutien(); actualiserAlertesTraining();
     }).catch(function (e) {
       if (code !== TOKEN) return;
       T.charge = false;
@@ -989,6 +993,56 @@
   }
   setInterval(actualiserSoutien,30000);
   document.addEventListener('visibilitychange',function(){if(!document.hidden)actualiserSoutien();});
+  /* Lot 10 : le registre est réservé au coach, jamais chargé avant validation de son accès. */
+  function afficherAlertesTraining(){
+    var bloc=$('#nk-alertes-training');if(!bloc||!accesVerifie||!TOKEN||!T.at10)return;
+    var status=bloc.querySelector('[role=status]'),list=bloc.querySelector('[data-training-alertes]');
+    var ouverts=new Set(Array.from(list.querySelectorAll('details[open]')).map(function(x){return x.dataset.id;}));
+    status.textContent=T.at10.length?T.at10.length+' groupe(s) à traiter':'Aucune nouvelle alerte';
+    list.replaceChildren();
+    function perf(x){return x?x.reps+' × '+x.kg+' kg':'—';}
+    T.at10.forEach(function(g){
+      var d=document.createElement('details'),head=document.createElement('summary'),ul=document.createElement('ul'),b=document.createElement('button');
+      d.dataset.id=g.id;d.open=ouverts.has(g.id);d.style.cssText='padding:10px 0;border-top:1px solid var(--border,#334155)';
+      var records=g.items.filter(function(i){return i.type==='record';}).length;
+      head.style.cssText='cursor:pointer;min-height:44px;font-weight:700';
+      head.textContent=g.nom+' · S'+g.semaine+' · '+g.items.length+' alerte(s) ('+records+' record(s), '+(g.items.length-records)+' à vérifier)';
+      ul.style.cssText='padding-left:20px;margin:6px 0 12px';
+      g.items.forEach(function(x){
+        var li=document.createElement('li'),tit=document.createElement('strong'),p=document.createElement('p');
+        tit.textContent=(x.type==='record'?'🏆 Record : ':'⚠ Stagnation à vérifier : ')+x.exo;
+        p.className='lib';p.textContent=x.seance+' · '+perf(x.avant)+' → '+perf(x.actuel)+(x.type==='stagnation'?' · Depuis S'+x.depuis:' · 1RM estimé (Epley)');
+        li.append(tit,p);ul.append(li);
+      });
+      b.className='s';b.style.minHeight='44px';b.textContent='Marquer traité';
+      b.onclick=async function(){
+        var compte=TOKEN;if(!compte||!accesVerifie||T.at10Write||T.at10Req)return;b.disabled=true;T.at10Write=true;
+        try{
+          var r=await api({a:'coach_alertes_training_traiter',id:g.id,version:g.version});if(compte!==TOKEN||!accesVerifie)return;
+          if(!r.traite)throw Error();
+          T.at10=T.at10.filter(function(x){return x.id!==g.id||x.version!==g.version;});afficherAlertesTraining();nav();
+        }catch(e){if(compte===TOKEN&&accesVerifie){b.disabled=false;status.textContent=e?.err==='CONFLIT'?'Alertes modifiées : actualisation nécessaire.':'Non confirmé · réessaie.';}}
+        finally{T.at10Write=false;actualiserAlertesTraining(true);}
+      };
+      d.append(head,ul,b);list.append(d);
+    });
+  }
+  async function actualiserAlertesTraining(force){
+    if(!TOKEN||!accesVerifie||document.hidden||T.at10Req||T.at10Write||navigator.onLine===false)return;
+    if(!force&&T.at10Date&&Date.now()-T.at10Date<15000)return;
+    var compte=TOKEN;T.at10Req=true;
+    try{
+      var r=await api({a:'coach_alertes_training_liste'});if(compte!==TOKEN||!accesVerifie||!Array.isArray(r.groupes))return;
+      var avant=T.at10||[],nouveau=r.groupes.filter(function(x){return !avant.some(function(y){return y.id===x.id&&y.version===x.version;});});
+      T.at10=r.groupes;T.at10Date=Date.now();
+      if(nouveau.length)toast('🏋 '+nouveau.length+' groupe(s) de nouvelles alertes training');
+      afficherAlertesTraining();nav();
+    }catch(_){var el=$('#nk-alertes-training [role=status]');if(el)el.textContent='Alertes indisponibles · réessaie ou attends l’actualisation.';}
+    finally{T.at10Req=false;}
+  }
+  setInterval(actualiserAlertesTraining,30000);
+  document.addEventListener('visibilitychange',function(){if(!document.hidden)actualiserAlertesTraining(true);});
+  window.addEventListener('online',function(){actualiserAlertesTraining(true);});
   function rafraichir() {
     if (!TOKEN || T.ouvert || document.visibilityState !== 'visible') return;
     api({ a: 'coach_liste' }).then(function (r) {
