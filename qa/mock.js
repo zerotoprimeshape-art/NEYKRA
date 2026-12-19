@@ -28,6 +28,13 @@ if(location.search.includes('lot=4')){
   const e2=accounts[tokenA].training.donnees[0].exos[1];
   e2.notesBase=e2.notes;
 }
+// Lot 5 : charges prévues fictives et famille commune pour tester la montée en gamme.
+if(location.search.includes('lot=5')){
+  const exos=accounts[tokenA].training.donnees[0].exos;
+  exos[0].series[0].kg=100;
+  exos[1].series[0].kg=100;
+  exos[1].progression={pct:5,step:1.25,family:'TEST-POUSSÉE',threshold:80};
+}
 if(parcoursFini){const d=accounts[tokenA];d.training.semaine=d.training.donnees[0].semaine=d.tracking.sem=d.repas.semaine=d.bilan.semaine=24;d.bilan.valide=true;}
 const clients=[{ref:'fake-alpha',nom:'Alpha Test'},{ref:'fake-bravo',nom:'Bravo Test'}];
 const coachBilans={ 'fake-alpha':[{semaine:8,statut:'a-faire',note:'',version:1,revision:1}], 'fake-bravo':[{semaine:8,statut:'en-cours',note:'',version:1,revision:1}]};
