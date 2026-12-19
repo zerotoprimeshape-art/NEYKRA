@@ -304,10 +304,10 @@
       ['photos', '📸', 'Photos'], ['messages', '💬', 'Formulaires'], ['presentiel', '🏋️', 'Présentiel'],
       ['recettes', '🍽️', 'Recettes'], ['savoir', '📚', 'Savoir'], ['securite', '🔒', 'Sécurité']];
     n.innerHTML = onglets.map(function (t) {
-      var nombre = t[0] === 'messages' ? rappels : 0;
+      var nombre = t[0] === 'messages' ? rappels : t[0] === 'tableau' ? (T.soutien || []).length : 0;
       var actif = o === t[0] || (o === 'bilans' && t[0] === 'clients');
       return '<button data-t="' + t[0] + '"' + (actif ? ' class="on"' : '') +
-        (nombre ? ' aria-label="Formulaires · ' + nombre + ' rappels"' : '') +
+        (nombre ? ' aria-label="' + (t[0] === 'tableau' ? 'À traiter · ' + nombre + ' demandes de contact' : 'Formulaires · ' + nombre + ' rappels') + '"' : '') +
         '><span class="ic"><span>' + t[1] + '</span>' +
         (nombre ? '<span class="cl-nav-badge" aria-hidden="true">' + nombre + '</span>' : '') +
         '</span>' + t[2] + '</button>';
@@ -709,10 +709,8 @@
     nav();
     if(o==='tableau'){
       window.neykraGestionCoach.connecter(api,dessiner);
-      if(window.NK_QA){
-        var bloc=document.createElement('section');bloc.className='card';bloc.innerHTML='<h2>Journées compliquées · sandbox</h2><p class="lib" role="status">Chargement…</p>';vue.querySelector('.nk-coach-dashboard').after(bloc);
-        (async function(){try{var r=await api({a:'coach_soutien_liste'});if(!bloc.isConnected)return;var etat=bloc.querySelector('[role=status]');etat.textContent=r.alertes.length?'Demandes de contact':'Aucune demande';for(const signal of r.alertes){var ligne=document.createElement('div'),b=document.createElement('button');ligne.textContent=signal.nom+' · '+signal.date+' ';b.className='s';b.textContent='Marquer traité';ligne.append(b);bloc.append(ligne);b.onclick=async()=>{b.disabled=true;try{var rep=await api({a:'coach_soutien_traiter',id:signal.id});if(!rep.traite)throw Error();ligne.remove();}catch(_){b.disabled=false;etat.textContent='Impossible de traiter, réessaie.';}};}}catch(_){if(bloc.isConnected)bloc.querySelector('[role=status]').textContent='Demandes indisponibles.';}})();
-      }
+      var bloc=document.createElement('section');bloc.id='nk-soutien';bloc.className='card';bloc.innerHTML='<h2>🔔 Journées compliquées</h2><p class="lib" role="status">Chargement…</p><div data-alertes></div>';vue.querySelector('.nk-coach-dashboard').after(bloc);
+      afficherSoutien(); actualiserSoutien();
       vue.querySelectorAll('[data-coach-dest]').forEach(function(b){b.onclick=function(){T.onglet=b.dataset.coachDest;dessiner();scrollTo(0,0);};});
       vue.querySelectorAll('[data-coach-client]').forEach(function(b){b.onclick=function(){T.sel=b.dataset.coachClient;T.onglet='clients';dessiner();chargerFiche(T.sel);scrollTo(0,0);};});
       var recherche=$('#nk-coach-recherche');
@@ -924,7 +922,7 @@
       if (code !== TOKEN) return;
       accesVerifie = true;
       try { localStorage.setItem(CLE, code); } catch (e) {}
-      T.charge = false; T.liste = r.videos || []; dessiner(); chargerClients(); precharger();
+      T.charge = false; T.liste = r.videos || []; dessiner(); chargerClients(); precharger(); actualiserSoutien();
     }).catch(function (e) {
       if (code !== TOKEN) return;
       T.charge = false;
@@ -962,6 +960,35 @@
       }
     } finally { T.pre = false; }
   }
+  function afficherSoutien(){
+    var bloc=$('#nk-soutien');if(!bloc||!T.soutien)return;
+    var etat=bloc.querySelector('[role=status]'),list=bloc.querySelector('[data-alertes]');
+    etat.textContent=T.soutien.length?T.soutien.length+' demande(s) de contact':'Aucune demande';
+    list.replaceChildren();
+    T.soutien.forEach(function(signal){
+      var ligne=document.createElement('div'),b=document.createElement('button');
+      ligne.className='an';ligne.textContent=signal.nom+' · '+signal.date+' ';
+      b.className='s';b.textContent='Marquer traité';ligne.append(b);list.append(ligne);
+      b.onclick=async function(){var compte=TOKEN;b.disabled=true;
+        try{var r=await api({a:'coach_soutien_traiter',id:signal.id});if(!r.traite)throw Error();if(compte!==TOKEN)return;
+          T.soutienTraites=T.soutienTraites||new Set();T.soutienTraites.add(signal.id);T.soutien=T.soutien.filter(x=>x.id!==signal.id);afficherSoutien();nav();await actualiserSoutien();
+        }catch(_){b.disabled=false;etat.textContent='Impossible de traiter, réessaie.';}
+      };
+    });
+  }
+  async function actualiserSoutien(){
+    if(!TOKEN||!accesVerifie||document.hidden||T.soutienReq)return;
+    var compte=TOKEN;T.soutienReq=true;
+    try{var r=await api({a:'coach_soutien_liste'});if(compte!==TOKEN||!accesVerifie||!Array.isArray(r.alertes))return;
+      r.alertes=r.alertes.filter(x=>!T.soutienTraites?.has(x.id));var avant=T.soutien||[],nouveau=r.alertes.filter(x=>!avant.some(y=>y.id===x.id));
+      T.soutien=r.alertes;
+      if(nouveau.length)toast('🔔 '+nouveau.length+' nouvelle(s) demande(s) de contact');
+      afficherSoutien();nav();
+    }catch(_){var el=$('#nk-soutien [role=status]');if(el)el.textContent='Demandes indisponibles · nouvelle tentative automatique.';}
+    finally{T.soutienReq=false;}
+  }
+  setInterval(actualiserSoutien,30000);
+  document.addEventListener('visibilitychange',function(){if(!document.hidden)actualiserSoutien();});
   function rafraichir() {
     if (!TOKEN || T.ouvert || document.visibilityState !== 'visible') return;
     api({ a: 'coach_liste' }).then(function (r) {

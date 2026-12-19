@@ -32,6 +32,7 @@ function handle(q){
  if(q.ref&&!clients.some(c=>c.ref===q.ref))return {ok:false,err:'ACCES'};
  let out={};
  switch(a){
+ case 'soutien_etat':out={recu:soutien.has((q.k===tokenA?'fake-alpha':'fake-bravo')+':'+iso(new Date()))};break;
  case 'soutien_signaler':{
   if(q.ref)return {ok:false,err:'ACCES'};
   const ref=q.k===tokenA?'fake-alpha':'fake-bravo',id=ref+':'+iso(new Date());

@@ -171,9 +171,12 @@
     if(contexte.scopeRetour&&retourAffiche===contexte.scopeRetour&&contexte.verifie){
       var retour=document.createElement('section');retour.className='card';retour.innerHTML='<h2>Bon retour 👋</h2><p>Chaque reprise compte. Reprends ton programme à ton rythme.</p><button class="s" type="button">Continuer</button>';v.querySelector('.aj-entete').after(retour);retour.querySelector('button').onclick=()=>{retourAffiche=null;retour.remove();};
     }
-    if(window.NK_QA&&contexte.verifie){
-      var soutien=document.createElement('details');soutien.className='card';soutien.innerHTML='<summary>Une journée compliquée ?</summary><p>Tu peux demander à ton coach de prendre contact, sans expliquer pourquoi.</p><button class="s" type="button">Prévenir mon coach</button><p class="lib" role="status"></p>';v.querySelector('.aj-liens').after(soutien);
-      var envoyer=soutien.querySelector('button'),etat=soutien.querySelector('[role=status]');envoyer.onclick=async function(){envoyer.disabled=true;etat.textContent='Envoi…';try{var r=await lire({a:'soutien_signaler'});if(!r?.recu)throw Error();etat.textContent='Signalement reçu dans la sandbox. Tu peux reprendre à ton rythme.';}catch(_){etat.textContent='Signalement non envoyé. Réessaie.';envoyer.disabled=false;}};
+    if(contexte.verifie){
+      var soutien=document.createElement('details');soutien.className='card';soutien.hidden=true;soutien.innerHTML='<summary>Une journée compliquée ?</summary><p>Tu peux demander à ton coach de prendre contact, sans expliquer pourquoi.</p><button class="s" type="button">Prévenir mon coach</button><p class="lib" role="status"></p>';v.querySelector('.aj-liens').after(soutien);
+      var envoyer=soutien.querySelector('button'),etat=soutien.querySelector('[role=status]');
+      function recu(){envoyer.disabled=true;etat.textContent='Ton signalement a été transmis à ton coach. Tu peux reprendre à ton rythme.';}
+      Promise.resolve().then(()=>lire({a:'soutien_etat'})).then(r=>{if(r?.ok&&soutien.isConnected&&rendu===montage){soutien.hidden=false;if(r.recu)recu();}}).catch(()=>{});
+      envoyer.onclick=async function(){envoyer.disabled=true;etat.textContent='Envoi…';try{var r=await lire({a:'soutien_signaler'});if(!r?.recu)throw Error();recu();}catch(_){etat.textContent='Signalement non envoyé. Réessaie.';envoyer.disabled=false;}};
     }
     var aide = v.querySelector('.nk-premiers-pas');
     if (aide) {
