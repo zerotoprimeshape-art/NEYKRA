@@ -79,7 +79,7 @@
     function fermer(){p.hidden=true;b.setAttribute('aria-expanded','false');}
     b.onclick=function(){if(!disponible())return;if(!p.hidden){fermer();return;}if(!actif)activerAnime();p.hidden=false;b.setAttribute('aria-expanded','true');placer();};
     curseur.oninput=function(){niveau=intensite(curseur.value);appliquer();sauver();};
-    toggle.onclick=function(){if(!actif){activerAnime();return;}actif=false;nettoyerAnimation();sauver();};
+    toggle.onclick=function(){if(!actif){activerAnime();return;}actif=false;nettoyerAnimation();sauver();fermer();b.focus();};
     p.querySelector('[data-nuit-fermer]').onclick=fermer;
     document.addEventListener('click',function(e){if(!p.hidden&&!p.contains(e.target)&&!b.contains(e.target))fermer();});
     document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!p.hidden){fermer();b.focus();}});
