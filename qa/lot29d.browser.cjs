@@ -12,10 +12,10 @@ try{
  }
  assert.equal(await p.locator('#aj-infos .nk-video-alerte').count(),0);
  await p.evaluate(()=>NK_OUVRIR('communaute'));await p.locator('.nk-video-alerte').waitFor();
- await p.evaluate(()=>NK_OUVRIR('logbook'));await p.locator('[data-s="1"]').click();
+ await p.evaluate(()=>NK_OUVRIR('logbook'));await p.locator('[data-vue-seance="1"]').waitFor();
  // Simuler des illustrations lentes et un échec transitoire, sans aucun réseau réel.
  await p.evaluate(()=>{let f=window.fetch,active=0,max=0,calls=0,fail=true;window.imgStats=()=>({max,calls});window.fetch=async (u,i)=>{let q=JSON.parse(i?.body||'{}');if(q.a!=='illustration_exercice')return f(u,i);calls++;active++;max=Math.max(max,active);try{await new Promise(r=>setTimeout(r,350));if(fail){fail=false;throw new TypeError('transient');}const j=await f(u,i);return j;}finally{active--;}};});
- await p.locator('#vue-seance').click();await p.locator('#nk-vs .vs-e').first().waitFor();
+ await p.locator('[data-vue-seance="1"]').click();await p.locator('#nk-vs .vs-e').first().waitFor();
  assert(await p.locator('#nk-vs .vs-im[data-image-etat=chargement]').count()>0);
  await p.waitForFunction(()=>![...document.querySelectorAll('#nk-vs .vs-im')].some(e=>e.dataset.imageEtat==='chargement'),null,{timeout:20000});
  assert((await p.evaluate(()=>imgStats())).max<=2);assert(await p.locator('#nk-vs .vs-im[data-image-etat=prete]').count()>0);

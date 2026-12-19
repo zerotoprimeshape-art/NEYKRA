@@ -724,6 +724,11 @@
   function majSousOnglets(v) {
     var bar = document.getElementById('st-bar');
     if (!bar) { bar = document.createElement('div'); bar.id = 'st-bar'; v.parentNode.insertBefore(bar, v); }
+    if ((S.tab === 'logbook' || S.tab === 'seance') && S.s != null && S.data && !accesRefuse) {
+      bar.innerHTML = '<div class="seances log29-bar-retour"><button type="button" class="on" data-st="logbook" id="logbook-retour" aria-label="Retour au Logbook"><span aria-hidden="true">←</span> Logbook</button></div>';
+      bar.querySelector('button').onclick = retourChoix;
+      return;
+    }
     var gk = groupeDe(S.tab), liste = SO[gk] ? SO[gk].filter(function (x) { return gk !== 'chimie' || ongletDispo(x[0]); }) : [];
     var ok = liste.length > 1, solo = false;
     if (!gk && S.tab === 'tracking') { liste = [[S.tab, S.tab === 'tracking' ? 'Tracking' : 'Organisation']]; ok = true; solo = true; }
@@ -797,10 +802,9 @@
     S.s=null;S.data=null;S.e=0;S.vid=-1;S.tab='logbook';LS.s('nk_s:'+TOKEN,null);
     noterReprise();rendre();scrollTo(0,0);
   }
-  var boutonChoix28='<button class="s log28-retour" type="button" id="log28-retour">‹ Retour à l’accueil</button>';
 
   function rendreChoix(v) {
-    var h = (enPause() ? '<div class="pause">Semaine clôturée. Ton coach prépare la suivante : la saisie reprendra dès son ouverture.</div>' : '') + '<h1 class="log29-accueil">Accueil du Logbook</h1>' + (enPause() ? '' : '<h2>Semaine ' + esc(S.etat.semaine) + '</h2>') + '<div class="seances">';
+    var h = (enPause() ? '<div class="pause">Semaine clôturée. Ton coach prépare la suivante : la saisie reprendra dès son ouverture.</div>' : '') + '<div class="seances">';
     var bs = etatSeances();
     h = h.replace('<div class="seances">', bs.html + '<div class="seances">');
     var prochaine=S.etat.seances.find(x=>bs.par[x.i]==='encours')||S.etat.seances.find(x=>bs.par[x.i]==='afaire');
@@ -808,7 +812,7 @@
       var label=({faite:'✓ Terminée',partielle:'◐ Partielle',encours:'◐ En cours',afaire:'À faire'})[st];
       if(!S.accueilVerifie||S.pending.some(p=>p.s===+x.i&&p.sem===S.etat.semaine)) label+=' · à synchroniser';
       var titre=x.titre||'Séance '+(i+1), detail=x.nbExo+' exercices'+(a?.total?' · '+a.faites+'/'+a.total+' séries':'')+(prochaine===x?' · Priorité':'');
-      h+='<button type="button" class="log28-choice" data-state="'+st+'" data-s="'+x.i+'" aria-label="'+esc(NUM(i)+' '+titre+' · '+detail+' · '+label)+'"><span class="log29-titre"><span aria-hidden="true">'+NUM(i)+'</span><b title="'+esc(titre)+'">'+esc(titre)+'</b></span><small>'+esc(detail)+'</small><span class="log28-state">'+esc(label)+'</span></button>';
+      h+='<div class="log29-choix-ligne"><button type="button" class="log28-choice" data-state="'+st+'" data-s="'+x.i+'" aria-label="'+esc(NUM(i)+' '+titre+' · '+detail+' · '+label)+'"><span class="log29-titre"><span aria-hidden="true">'+NUM(i)+'</span><b title="'+esc(titre)+'">'+esc(titre)+'</b></span><small>'+esc(detail)+'</small><span class="log28-state">'+esc(label)+'</span></button><button type="button" class="log29-apercu" data-vue-seance="'+x.i+'" aria-label="'+esc('Voir les exercices de '+titre)+'"'+(!d?.exos?.length?' disabled':'')+'>🔍</button></div>';
     });
     v.innerHTML = h + '</div>';
     v.querySelectorAll('[data-s]').forEach(function (b) { b.onclick = function () { choisirSeance(+b.dataset.s); }; });
@@ -838,7 +842,7 @@
   function majAvancementSeance(v,D) {
     var zone=v.querySelector('#log-avancement');if(!zone)return;
     var a=avancementSeance(D);
-    zone.querySelector('output').textContent=a.faites+' / '+a.total+' séries';
+    zone.querySelector('output').innerHTML='<b class="log29-nombre">'+a.faites+'</b> / '+a.total+' séries';
     var p=zone.querySelector('progress');p.max=a.total||1;p.value=a.faites;
   }
 
@@ -855,10 +859,8 @@
     var html = '';
     if (!enPause() && total) {
       var reste = 6 - new Date().getDay();
-      var fin = reste === 0 ? 'se termine aujourd’hui (samedi)' : 'se termine samedi (' + (reste === 1 ? 'demain' : 'dans ' + reste + ' jours') + ')';
-      var txt = restantes === 0 ? (Object.values(par).includes('partielle') ? 'Toutes tes séances sont clôturées cette semaine.' : 'Toutes tes séances de la semaine sont faites. Bien joué !') :
-        'Il te reste ' + restantes + ' séance' + (restantes > 1 ? 's' : '') + ' sur ' + total + ' cette semaine. La semaine ' + fin + '.';
-      html = '<div class="card log29-resume"><b>'+restantes+' / '+total+' séances restantes</b><span>'+esc(restantes===0?txt:'Semaine : '+fin.replace('se termine ','fin '))+'</span></div>';
+      var fin = 'fin samedi (' + (reste === 0 ? 'aujourd’hui' : reste === 1 ? 'demain' : 'dans ' + reste + ' jours') + ')';
+      html = '<div class="card log29-resume"><b>'+restantes+' / '+total+' séances restantes</b><span>'+esc(fin)+'</span></div>';
     }
     return { par: par, html: html, restantes: restantes, total: total };
   }
@@ -909,7 +911,7 @@
 
   function echauffementHtml() {
     return '<div class="log-echauffements" aria-label="Échauffements">' + titresEchauffement.map(function (titre, i) {
-      return '<button type="button" class="s" data-log-echauffement="' + i + '">Échauffement ' + esc(titre.toLowerCase().replace(" du corps","")) + '</button>';
+      return '<button type="button" class="s" data-log-echauffement="' + i + '">Échauffement ' + esc(titre.toLowerCase().replace(" du corps","")) + ' <span aria-hidden="true">›</span></button>';
     }).join('') + '</div>';
   }
 
@@ -1060,7 +1062,6 @@
 
   var PT = ['🔵', '🟣', '🟠', '🟢', '🔴', '🟡', '🟤', '⚪'], PC = ['#4d9bff', '#a78bfa', '#fb923c', '#4ade80', '#f87171', '#facc15', '#c08a5a', '#cbd5e1'];
   function NUM(i) { return i < 9 ? (i + 1) + '\uFE0F\u20E3' : i === 9 ? '\uD83D\uDD1F' : (i + 1) + '.'; }
-  function styleSel(i) { var c = PC[(+i || 0) % PC.length]; return 'border-left:8px solid ' + c + ';background:linear-gradient(90deg,color-mix(in srgb,' + c + ' 30%,#23262b),#23262b 85%);font-weight:700'; }
   function avantSemaine(d) { var t = new Date(d); if (isNaN(t)) return true; var n = new Date(); n.setHours(0, 0, 0, 0); n.setDate(n.getDate() - ((n.getDay() + 6) % 7)); return t < n; }
   // L'état du volet personnel est indépendant de la fenêtre technique.
   document.addEventListener('toggle', function (e) {
@@ -1124,15 +1125,22 @@
     if (l.length > 1) h += '<small class="mus-leg">1 = muscle principal · 2 à 5 = muscles sollicités ensuite</small>';
     return h;
   }
-  function ouvrirVueSeance() {
-    var D = S.data; if (!D || !D.exos || !D.exos.length) return;
+  function titreSeanceHtml(D) {
+    var seance = S.etat.seances.find(function(x){return +x.i===S.s;});
+    var titre = seance?.titre || D.titre || 'Séance '+(S.s+1);
+    return '<div class="log29-titre-detail"><h1 id="log-seance-titre"><span aria-hidden="true">'+NUM(S.s)+'</span><b>'+esc(titre).replace(/\//g,'/<wbr>')+'</b></h1><button type="button" id="vue-seance" class="vue-b" aria-label="Voir toute la séance">🔍</button></div>';
+  }
+  function ouvrirVueSeance(index) {
+    if (accesRefuse || !TOKEN) return;
+    var seance = index == null ? S.s : index;
+    var D = S.cache?.donnees?.[seance]; if (!D || !D.exos || !D.exos.length) return;
     var vieux = document.getElementById('nk-vs'); if (vieux) vieux.remove();
     var r = document.createElement('div'); r.id = 'nk-vs';
     var h = '<div class="vs-b"></div><div class="vs-x"><div class="vs-h"><b>' + esc(D.titre || 'Séance') + '</b><button type="button" class="vs-f">Fermer</button></div><div class="vs-l">';
     D.exos.forEach(function (ex, i) {
       var vus = [];
       ex.series.forEach(function (x) { if (x.cible && vus.indexOf(x.cible) < 0) vus.push(x.cible); });
-      h += '<button type="button" class="vs-e' + (i === S.e ? ' cur' : '') + '" data-vi="' + i + '"><span class="vs-im"><img hidden alt=""><span class="exo-photo-absente">Chargement…</span></span><span class="vs-t"><b>' + (i + 1) + '. ' + esc(ex.nom) + '</b><em>' + ex.series.length + ' × ' + esc(vus.length ? vus.join(' / ') : '—') + '</em></span></button>';
+      h += '<button type="button" class="vs-e' + (seance === S.s && i === S.e ? ' cur' : '') + '" data-vi="' + i + '"><span class="vs-im"><img hidden alt=""><span class="exo-photo-absente">Chargement…</span></span><span class="vs-t"><b>' + (i + 1) + '. ' + esc(ex.nom) + '</b><em>' + ex.series.length + ' × ' + esc(vus.length ? vus.join(' / ') : '—') + '</em></span></button>';
     });
     r.innerHTML = h + '</div></div>';
     document.body.appendChild(r);
@@ -1140,11 +1148,11 @@
     r.querySelector('.vs-b').onclick = fermer; r.querySelector('.vs-f').onclick = fermer;
     [].forEach.call(r.querySelectorAll('.vs-e'), function (bt) {
       var i = +bt.dataset.vi, ex = D.exos[i], im = bt.querySelector('img');
-      bt.onclick = function () { fermer(); if (i === S.e) return; S.e = i; LS.s('nk_e:'+TOKEN, S.e); S.vid = -1; rendre(); scrollTo(0, 0); };
-      afficherIllustration(im, D, S.s, ex, false);
+      bt.onclick = function () { fermer(); if (seance === S.s && i === S.e && S.tab==='logbook') return; choisirSeance(seance,i); scrollTo(0, 0); };
+      afficherIllustration(im, D, seance, ex, false);
     });
   }
-  document.addEventListener('click', function (e) { var b = e.target && e.target.closest ? e.target.closest('#vue-seance') : null; if (b) ouvrirVueSeance(); });
+  document.addEventListener('click', function (e) { var b = e.target && e.target.closest ? e.target.closest('#vue-seance,[data-vue-seance]') : null; if (b&&!b.disabled) ouvrirVueSeance(b.hasAttribute('data-vue-seance')?+b.dataset.vueSeance:undefined); });
   function repartitionDisques(total,mode){
     total=valeurSerie(total,'kg');
     if(total==null)return null;
@@ -1209,11 +1217,7 @@
     if (!ex.series[crSerie]) crSerie = ex.series.findIndex(function (x) { return !fait(x); });
     if (crSerie < 0 && ex.series.length) crSerie = ex.series.length - 1;
     v.dataset.logFiche = cleFiche; v.dataset.crSerie = crSerie;
-    var h = boutonChoix28+'<div class="row log-seance-ligne"><label class="log-choix grow"><select id="log-seance" aria-label="Séance" style="' + styleSel(S.s) + '">' +
-      S.etat.seances.map(function (seance) {
-        return '<option value="' + seance.i + '"' + (+seance.i === S.s ? ' selected' : '') + '>' + NUM(+seance.i) + ' ' +
-          esc(seance.titre || 'Séance ' + (+seance.i + 1)) + (S.cache.donnees[seance.i]?.cloturePartielle?' · Partielle':'') + '</option>';
-      }).join('') + '</select></label><button type="button" id="vue-seance" class="vue-b" aria-label="Voir toute la séance">🔍</button></div>';
+    var h = titreSeanceHtml(D);
     h += '<div id="log-avancement" class="log-avancement"><div><span>Avancement de la séance</span><output aria-live="polite"></output></div><progress aria-label="Séries renseignées" max="1" value="0"></progress></div>';
     h += echauffementHtml();
     if (enPause()) h += '<div class="pause">Semaine clôturée. Ton coach prépare la suivante : la saisie reprendra dès son ouverture.</div>';
@@ -1293,8 +1297,6 @@
     if (prochainExo) afficherIllustration(v.querySelector('#illustration-suivante'), D, S.s, prochainExo);
     prechargerIllustration('logbook',D,S.s,D.exos[S.e+2],600);
     afficherCorrection(v, ex);
-    v.querySelector('#log28-retour').onclick=retourChoix;
-    $('#log-seance').onchange = function () { choisirSeance(+this.value); scrollTo(0, 0); };
     var cm = $('#cr-menu');
     if (cm) cm.addEventListener('toggle', function () { S.crOpen = cm.open; });
     var vd = $('#vid');
@@ -1495,20 +1497,18 @@
 
   function rendreSeance(v) {
     var D = S.data, ton = 0, tot = 0, fts = 0, partielle=!!D.cloturePartielle;
-    var h = '<h1>' + esc(D.titre || 'Ma séance') + '</h1><h2>Semaine ' + esc(D.semaine) + '</h2>' + (partielle?'<div class="card lib">✓ Séance clôturée partiellement</div>':'');
+    var h = titreSeanceHtml(D) + (partielle?'<div class="card lib">✓ Séance clôturée partiellement</div>':'');
     D.exos.forEach(function (ex, i) {
       var f = ex.series.filter(fait).length; tot += ex.series.length; fts += f;
       ex.series.forEach(function (x) { if (fait(x) && x.kg != null) ton += x.reps * x.kg; });
       h += '<div class="card row" data-i="' + i + '" style="cursor:pointer"><div class="grow"><b>' + (i + 1) + '. ' + esc(ex.nom) + '</b><div class="lib">' + f + '/' + ex.series.length + ' séries' + (f<ex.series.length?' · '+(ex.series.length-f)+(partielle?' non réalisées':' à renseigner'):'') + '</div></div><span class="tag">' + (f === ex.series.length ? 'Fait' : partielle?'Non réalisées':'Ouvrir') + '</span></div>';
     });
-    h = boutonChoix28+'<label class="log-choix"><select id="log-seance-recap" aria-label="Choisir la séance">' + S.etat.seances.map(function(x){return '<option value="'+x.i+'"'+(+x.i===S.s?' selected':'')+'>'+NUM(+x.i)+' '+esc(x.titre||'Séance '+(+x.i+1))+'</option>';}).join('')+'</select></label>'+h;
+
     h += (tot && fts === tot ? '<p class="pill" style="color:#4ade80">✓ Séance terminée · Bravo !</p>' : '') + '<div class="card"><h2>Bilan de la séance</h2><div><b>' + fts + '</b> / ' + tot + ' séries · tonnage <b>' + Math.round(ton).toLocaleString('fr-FR') + ' kg</b></div><div id="log-tonnage-prev" class="lib"></div></div><div id="log-accomplissements" class="card" hidden></div>';
     if(!enPause() && fts<tot && !partielle)h += '<button class="p" id="log-continuer" type="button" style="width:100%;margin-bottom:8px">Continuer ma séance</button>';
     if(!enPause() && fts<tot)h += partielle?'<button class="p" id="log-reprendre-partielle" type="button">Reprendre ma séance</button>':fts?'<button class="s log-fin-partielle" id="log-cloturer-partielle" type="button">Clôturer cette séance</button>':'';
     h += (fts ? '<button class="p" id="rcp" style="width:100%;margin-bottom:8px">📤 Partager ma séance</button>' : '') + '<button class="s" id="rl" style="width:100%">Actualiser depuis le serveur</button>';
     v.innerHTML = h;
-    v.querySelector('#log28-retour').onclick=retourChoix;
-    v.querySelector('#log-seance-recap').onchange=function(){choisirSeance(+this.value);scrollTo(0,0);};
     if(!partielle)v.querySelectorAll('[data-i]').forEach(function (c) { c.onclick = function () { S.e = +c.dataset.i; LS.s('nk_e:'+TOKEN, S.e); S.tab = 'logbook'; rendre(); scrollTo(0, 0); }; });
     var cloturer=v.querySelector('#log-cloturer-partielle'), reprendre=v.querySelector('#log-reprendre-partielle');
     var continuer=v.querySelector('#log-continuer');if(continuer)continuer.onclick=function(){choisirSeance(S.s,Math.max(0,D.exos.findIndex(e=>e.series.some(x=>!fait(x)))));scrollTo(0,0);};
