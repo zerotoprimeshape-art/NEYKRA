@@ -1,0 +1,20 @@
+const assert=require('node:assert/strict'),fs=require('fs'),c=require('../cuisine.js');
+const tests=[];function test(n,f){tests.push([n,f]);}
+const f={po:4,ing:[{al:'Riz',q:150},{al:'Oeuf 1=1 unité',q:0.5}],et:['Cuire 10 min.','Repos 30 secondes.']};
+test('quantités par portion et unité existante',()=>{let s=c.session(f);assert.equal(c.quantity(s.ing[0],s.po),600);assert.equal(c.quantity(s.ing[1],s.po),2);assert.equal(c.unit(s.ing[1].al),'');assert.equal(c.unit('Riz'),' g');});
+test('changer portions remet les coches à zéro sans modifier la fiche',()=>{let s=c.session(f);s.checked.add(0);assert(c.change(s,2));assert.equal(s.checked.size,0);assert.equal(c.quantity(s.ing[0],s.po),300);assert.equal(f.po,4);assert.equal(f.ing[0].q,150);});
+test('bornes portions et valeurs invalides',()=>{let s=c.session(f);for(const n of [0,13,1.5,null,'abc'])assert.equal(c.change(s,n),false);assert(c.change(s,12));assert(c.change(s,1));});
+test('quantités manquantes non assimilées à zéro',()=>{for(const q of [null,'',' ',undefined,'abc',-1,Infinity])assert.equal(c.quantity({q},4),null);assert.equal(c.quantity({q:'2,5'},2),5);});
+test('étapes importées sans source ni numérotation',()=>assert.deepEqual(c.steps({prep:'👨‍🍳 Préparation :\n1. Cuire.\n2) Servir.\nSource : https://exemple.fr'}),['Cuire.','Servir.']));
+test('pas d’instructions inventées',()=>assert.deepEqual(c.steps({et:[],prep:''}),[]));
+test('durées explicites y compris heures et secondes',()=>assert.deepEqual(c.durations('Cuire 1 h 20 min puis 30 secondes et 5 min à 180 °C.'),[4800,30,300]));
+test('plages ambiguës exclues et température ignorée',()=>assert.deepEqual(c.durations('10 à 12 min, 5-7 minutes à 180 °C'),[]));
+test('timer sur deadline après suspension',()=>{let s=c.session(f),t=c.add(s,'Cuisson',10,1000);assert.equal(c.remaining(t,4500),6500);assert.deepEqual(c.tick(s,12000),[t]);assert.equal(t.state,'done');assert.deepEqual(c.tick(s,13000),[]);});
+test('pause reprise reset',()=>{let s=c.session(f),t=c.add(s,'Étape',10,1000);c.pause(t,4000);assert.equal(c.remaining(t,100000),7000);c.resume(t,100000);assert.equal(c.remaining(t,104000),3000);c.reset(t);assert.equal(c.remaining(t),10000);assert.equal(t.state,'paused');});
+test('minuteurs indépendants et changement de portions',()=>{let s=c.session(f),a=c.add(s,'A',5,0),b=c.add(s,'B',10,0);c.change(s,7);assert.deepEqual(c.tick(s,5000),[a]);assert.equal(c.remaining(b,5000),5000);});
+test('limites et sessions indépendantes',()=>{let a=c.session(f),b=c.session(f);for(let i=0;i<8;i++)assert(c.add(a,'A',1,0));assert.equal(c.add(a,'A',1),null);for(const n of [0,1.5,43201,NaN])assert.equal(c.add(b,'B',n),null);assert.equal(b.timers.length,0);assert.equal(b.checked.size,0);});
+test('wake lock non supporté',async()=>{let message;let w=c.wake({},()=>true,x=>message=x);await w.start();assert.match(message,/non pris en charge/);w.stop();});
+test('wake lock libéré après fermeture pendant acquisition',async()=>{let resolve,released=0;let w=c.wake({wakeLock:{request:()=>new Promise(r=>resolve=r)}},()=>true,()=>{});let p=w.start();w.stop();resolve({release:async()=>released++});await p;assert.equal(released,1);});
+test('wake lock relâché sur invisibilité et repris à visibilité',async()=>{let visible=true,req=0,rel=0;let w=c.wake({wakeLock:{request:async()=>({release:async()=>{rel++},addEventListener(){}})}},()=>visible,()=>{});await w.start();visible=false;w.sync();assert.equal(rel,1);visible=true;await w.sync();w.stop();assert.equal(rel,2);});
+test('versions et branchement, pas d’appel réseau cuisine',()=>{for(const n of ['index.html','qa/client.html','sw.js'])assert(fs.readFileSync(n,'utf8').includes('cuisine.js?v=lot14a'));let s=fs.readFileSync('cuisine.js','utf8');assert(!/fetch\(|localStorage|\.api\(/.test(s));assert(fs.readFileSync('recettes.js','utf8').includes('window.NK_CUISINE.ouvrir'));});
+(async()=>{for(const [n,f] of tests){await f();console.log('PASS '+n);}})().catch(e=>{console.error(e);process.exitCode=1;});
