@@ -225,7 +225,7 @@
     Array.prototype.forEach.call(bloc.querySelectorAll('[data-qi]'), function (b) {
       b.onclick = function () {
         var i = +b.dataset.qi;
-        if (i === it.ok || tent() != null) { var r = lsj('nk_kn_rep', {}); r[it.id] = i; lssS('nk_kn_rep', r); fin(i); }
+        if (i === it.ok || tent() != null) { if(i===it.ok)window.NK_MENSUEL?.savoir(it.id,'quiz'); var r = lsj('nk_kn_rep', {}); r[it.id] = i; lssS('nk_kn_rep', r); fin(i); }
         else { var t = lsj('nk_kn_try', {}); t[it.id] = i; lssS('nk_kn_try', t); erreur1(i); sonQ('err'); }
       };
     });
@@ -290,7 +290,7 @@
     v.addEventListener('toggle', function (e) { var d = e.target; if (d && d.dataset && d.dataset.kid && d.open) { marqueLu(d.dataset.kid); majBibBtn(v); } }, true);
     v.addEventListener('click', function (e) {
       var t = e.target.closest ? e.target.closest('[data-lu],[data-bib-r],#kn-bib-btn,[data-relire]') : null; if (!t) return;
-      if (t.dataset.lu) { marqueLu(t.dataset.lu); t.outerHTML = '<p class="notes" style="margin:10px 0 0">✓ Rangée dans la bibliothèque</p>'; majBibBtn(v); }
+      if (t.dataset.lu) { window.NK_MENSUEL?.savoir(t.dataset.lu,'lu'); marqueLu(t.dataset.lu); t.outerHTML = '<p class="notes" style="margin:10px 0 0">✓ Rangée dans la bibliothèque</p>'; majBibBtn(v); }
       else if (t.id === 'kn-bib-btn') { var b = v.querySelector('#kn-bib'); if (b.style.display === 'none') { b.style.display = 'block'; rendreBib(v, ''); } else b.style.display = 'none'; t.setAttribute('aria-expanded', b.style.display === 'block' ? 'true' : 'false'); }
       else if (t.hasAttribute('data-bib-r')) rendreBib(v, t.dataset.bibR);
       else if (t.hasAttribute('data-relire')) { var it = itemParId(t.dataset.relire), w = t.closest('[data-wrap]'); if (it && w) { w.innerHTML = carteKn(it, ESC); brancherQuiz(w, it); } }
