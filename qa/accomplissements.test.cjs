@@ -23,10 +23,10 @@ test('déduplication persistante et isolation comptes, échec stockage fermé',(
  const app=src('app.js');vm.runInContext(app.slice(app.indexOf('  function cleAccomplissements()'),app.indexOf('  function rendreSeance(v)')),C);
  const tick=()=>new Promise(r=>setImmediate(r));
  C.S.pending.push({});C.planifierAccomplissements(x,0);assert.equal(calls,0);assert.equal(events.length,0);C.S.pending=[];mode='fail';await C.traiterAccomplissements();assert.equal(events.length,0);assert(C.LS.g(C.cleAccomplissements(),{})['8|0']);
- mode='ok';await C.traiterAccomplissements();assert.equal(events.filter(e=>e.type==='nk-accomplissements').length,1);assert.equal(events[0].detail.items.length,3);assert(el.innerHTML.includes('Record personnel'));assert(!C.LS.g(C.cleAccomplissements(),{})['8|0']);
- C.planifierAccomplissements(x,0);await tick();assert.equal(events.length,2);
- C.TOKEN='E';mode='incomplete';C.planifierAccomplissements(x,0);await tick();assert.equal(events.length,2);
- C.TOKEN='F';mode='change';C.planifierAccomplissements(x,0);await tick();assert.equal(events.length,2);
+ mode='ok';await C.traiterAccomplissements();assert.equal(events.filter(e=>e.type==='nk-accomplissements').length,1);assert.equal(events[0].detail.items.length,3);assert.equal(events[0].detail.total.length,3);assert(el.innerHTML.includes('Record personnel'));assert(!C.LS.g(C.cleAccomplissements(),{})['8|0']);
+ C.planifierAccomplissements(x,0);await tick();assert.equal(events.length,1);
+ C.TOKEN='E';mode='incomplete';C.planifierAccomplissements(x,0);await tick();assert.equal(events.length,1);
+ C.TOKEN='F';mode='change';C.planifierAccomplissements(x,0);await tick();assert.equal(events.length,1);
  console.log('PASS intégration : attente écriture, erreur API, confirmation, rendu, déduplication, séance rouverte, changement de compte');
  console.log('OK '+(n+1)+' groupes de tests lot 7');
 })().catch(e=>{console.error(e);process.exitCode=1});
