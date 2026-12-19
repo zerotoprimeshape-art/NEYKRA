@@ -37,3 +37,13 @@ body.nk-coach-v2 #vue:has(.nk-jour){max-width:1260px}
 .nk-jour button:focus-visible,.nk-coach-sousnav button:focus-visible{outline:2px solid var(--acc2);outline-offset:-2px}
 @media(max-width:720px){body.nk-coach-v2 #tabs{justify-content:flex-start}.nk-jour-contenu{grid-template-columns:1fr}}
 @media(max-width:440px){body.nk-coach-v2 #tabs button{padding-inline:7px}.nk-jour-tuiles{grid-template-columns:repeat(3,minmax(0,1fr))}}
+
+.nk-sources{display:flex;align-items:flex-start;gap:8px;flex-wrap:wrap}
+.nk-sources .lib:empty{display:none}
+.nk-sources details{flex:1;min-width:140px;font-size:13px}
+.nk-sources summary{cursor:pointer;padding:5px 0}
+.nk-sources ul{display:flex;gap:6px;flex-wrap:wrap;list-style:none;padding:0;margin:6px 0}
+.nk-sources li{border:1px solid var(--line);border-radius:6px;padding:4px 7px;color:var(--mut)}
+.nk-sources strong{color:var(--txt);margin-inline-start:.35em}
+.nk-sources button.s,.nk-retour-file{min-height:32px;font-size:13px;padding:4px 9px}
+.nk-retour-file{margin-bottom:8px}

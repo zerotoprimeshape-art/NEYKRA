@@ -1,41 +1,91 @@
-/* Aperçu en lecture seule des files existantes du portail coach. */
+/* File commune d’Aujourd’hui et de Suivi, à partir des sources coach existantes. */
 (function (root) {
   'use strict';
   const categories = [
     ['bilans', 'Bilans'], ['corr', 'Vidéos'], ['messages', 'Rappels'],
     ['paiements', 'À encaisser'], ['alertes', 'Alertes']
   ];
-  const formatDate = new Intl.DateTimeFormat('fr-FR', {day:'numeric', month:'short'});
-  const euros = new Intl.NumberFormat('fr-FR', {style:'currency', currency:'EUR', maximumFractionDigits:2});
+  const sources = [
+    ['clients','Clients'], ['bilans','Bilans'], ['videos','Vidéos'],
+    ['gestion','Rappels et règlements'], ['soutien','Demandes de contact'], ['training','Alertes training']
+  ];
+  const calendrier = new Intl.DateTimeFormat('sv-SE', {timeZone:'Europe/Paris', year:'numeric', month:'2-digit', day:'2-digit'});
+  const formatDate = new Intl.DateTimeFormat('fr-FR', {timeZone:'Europe/Paris', day:'numeric', month:'short', year:'numeric'});
+  const euros = new Intl.NumberFormat('fr-FR', {style:'currency', currency:'EUR'});
   const normaliser = valeur => String(valeur || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('fr');
-  const dateCourte = date => {
-    const d = new Date(/^\d{4}-\d{2}-\d{2}$/.test(date) ? date+'T12:00:00' : date);
-    return Number.isNaN(d.getTime()) ? '—' : formatDate.format(d);
-  };
+  const jour = valeur => /^\d{4}-\d{2}-\d{2}$/.test(valeur) ? valeur : (instant(valeur) ? calendrier.format(new Date(valeur)) : '');
+  function instant(valeur) {
+    return typeof valeur === 'string' && /^\d{4}-\d{2}-\d{2}(?:T.*)?$/.test(valeur) && !Number.isNaN(Date.parse(valeur)) ? Date.parse(valeur) || 1 : 0;
+  }
+  const dateCourte = date => instant(date) ? formatDate.format(new Date(date)) : '—';
+  const cle = (source, id) => JSON.stringify([source, id]);
+  const identifiantBilan = (ref, semaine) => JSON.stringify([ref, semaine]);
 
-  function donnees(etat, gestion) {
+  function ligneBilan(client, bilan) {
+    return {
+      ref:client.ref, nom:client.nom, semaine:bilan.semaine, id:identifiantBilan(client.ref,bilan.semaine),
+      action:'Bilan · S'+bilan.semaine, reception:bilan.version, statut:bilan.statut==='en-cours'?'En cours':'À faire'
+    };
+  }
+
+  function priorite(ligne, date) {
+    if (!ligne.echeance) return [3,0,ligne.reception?'Sans échéance · reçu le '+dateCourte(ligne.reception):'Sans échéance · réception inconnue'];
+    if (ligne.echeance < date) return [0,instant(ligne.echeance),'En retard · dû le '+dateCourte(ligne.echeance)];
+    if (ligne.echeance === date) return [1,instant(ligne.echeance),'À traiter aujourd’hui'];
+    return [2,instant(ligne.echeance),'À venir · dû le '+dateCourte(ligne.echeance)];
+  }
+
+  function donnees(etat, gestion, date = calendrier.format(new Date())) {
     const clients = etat.cl?.clients || [];
+    const noms = new Map();
+    clients.forEach(c => {
+      const nom = normaliser(c.nom).trim();
+      noms.set(nom,noms.has(nom)?null:c.ref);
+    });
+    const donneesSources = {
+      clients:etat.cl?.clients, bilans:etat.bilansAccueil?.lignes, videos:etat.liste,
+      gestion:gestion, soutien:etat.soutien, training:etat.at10
+    };
+    const erreurs = {
+      clients:etat.clErreur, bilans:etat.bilansAccueil?.partiel || (etat.clErreur && !etat.cl?.clients), videos:etat.listeErreur,
+      gestion:etat.gestionErreur, soutien:etat.soutienErreur, training:etat.at10Erreur
+    };
+    const fichiers = sources.map(([id,label]) => ({id,label,etat:erreurs[id]?(donneesSources[id]?'Partiel ou non actualisé':'Indisponible'):donneesSources[id]?'Disponible':'Chargement'}));
+    const videosTraitees = new Set((etat.liste || []).filter(x=>x.corr).map(x=>x.id));
     const groupes = {
-      bilans: etat.bilansAccueil?.lignes,
-      corr: etat.liste?.filter(x => !x.corr).map(x => ({
-        nom:x.client, action:x.nom || 'Correction vidéo', date:x.date, statut:'À corriger', id:x.id,
-        contexte:'Ouvrir la vidéo dans Corrections.'
+      bilans:donneesSources.bilans,
+      corr:donneesSources.videos?.filter(x => !videosTraitees.has(x.id) && !etat.correctionsConfirmees?.has(x.id)).map(x => ({
+        nom:x.client, ref:x.ref, action:x.nom || 'Correction vidéo', reception:x.date,
+        statut:'À corriger', id:x.id, contexte:'Ouvrir la vidéo dans Corrections.'
       })),
-      messages: gestion?.rappelsActions,
-      paiements: gestion?.paiementsActions,
-      alertes: (etat.soutien || etat.at10) ? [
-        ...(etat.soutien || []).map(x => ({nom:x.nom, date:x.date, action:'Demande de contact', statut:'À lire', id:x.id})),
-        ...(etat.at10 || []).map(x => ({nom:x.nom, action:'Alertes training · S'+x.semaine, statut:'À vérifier', id:x.id}))
+      messages:gestion?.rappelsActions,
+      paiements:gestion?.paiementsActions,
+      alertes:donneesSources.soutien || donneesSources.training ? [
+        ...(etat.soutien || []).map(x => ({source:'soutien',nom:x.nom,ref:x.ref,reception:x.date,action:'Demande de contact',statut:'À lire',id:x.id})),
+        ...(etat.at10 || []).map(x => ({source:'training',nom:x.nom,ref:x.ref,reception:x.date,action:'Alertes training · S'+x.semaine,statut:'À vérifier',id:x.id}))
       ] : undefined
     };
-    const lignes = categories.flatMap(([type]) => (groupes[type] || []).map((ligne,index) => ({
-      ...ligne, type, cle:JSON.stringify([type,ligne.ref,ligne.id,ligne.semaine,index])
-    })));
-    return {
-      clients, lignes, groupes,
-      incomplet:Object.values(groupes).some(x => !x) || !!etat.bilansAccueil?.partiel || !etat.soutien || !etat.at10,
-      erreur:!!(etat.clErreur || etat.listeErreur || etat.bilansAccueil?.partiel || etat.soutienErreur || etat.at10Erreur)
-    };
+    const uniques = new Map();
+    categories.forEach(([type]) => (groupes[type] || []).forEach(l => {
+      if (!l.id) return;
+      const source = l.source || type, id = cle(source,l.id);
+      if (uniques.has(id)) return;
+      const echeance = jour(l.echeance), reception = instant(l.reception)?l.reception:'';
+      uniques.set(id,{...l,type,source,cle:id,echeance,reception,ref:l.ref || noms.get(normaliser(l.nom).trim()) || null});
+    }));
+    const analyse = ligne => priorite(ligne,date);
+    const lignes = Array.from(uniques.values()).sort((a,b) => {
+      const [pa,da]=analyse(a), [pb,db]=analyse(b);
+      return pa-pb || (pa===3 ? instant(b.reception)-instant(a.reception) : da-db)
+        || String(a.nom).localeCompare(String(b.nom),'fr') || a.cle.localeCompare(b.cle);
+    }).map(l => ({...l,priorite:analyse(l)[2]}));
+    const etatsGroupes = {bilans:['bilans'],corr:['videos'],messages:['gestion'],paiements:['gestion'],alertes:['soutien','training']};
+    const tuiles = categories.map(([type,label]) => {
+      const groupe = lignes.filter(l=>l.type===type);
+      const incomplet = fichiers.some(s=>etatsGroupes[type].includes(s.id)&&s.etat!=='Disponible');
+      return {type,label,valeur:!groupes[type]?'—':(type==='paiements'?euros.format(groupe.reduce((s,x)=>s+(Number(x.montant)||0),0)):groupe.length)+(incomplet?'+':'')};
+    });
+    return {clients,lignes,tuiles,fichiers,erreur:Object.values(erreurs).some(Boolean)};
   }
 
   function lier(zone, model, etat, esc, ouvrir, reessayer) {
@@ -46,14 +96,13 @@
     const tuiles = zone.querySelector('[data-tuiles]');
     const filtres = [zone.querySelector('[data-tout]')];
     champ.value = etat.recherche || '';
-    tuiles.innerHTML = categories.map(([type, label]) => {
-      const groupe = model.groupes[type];
-      const valeur = !groupe ? '—' : type === 'paiements'
-        ? euros.format(groupe.reduce((s,x) => s+(Number(x.montant)||0),0))
-        : groupe.length + ((type === 'bilans' && etat.bilansAccueil?.partiel) || (type === 'alertes' && (!etat.soutien || !etat.at10)) ? '+' : '');
-      return '<button type="button" data-filtre="'+type+'" aria-pressed="false"><strong>'+esc(valeur)+'</strong><span>'+esc(label)+'</span></button>';
-    }).join('');
+    tuiles.innerHTML = model.tuiles.map(({type,label,valeur}) =>
+      '<button type="button" data-filtre="'+type+'" aria-pressed="false"><strong>'+esc(valeur)+'</strong><span>'+esc(label)+'</span></button>').join('');
     filtres.push(...tuiles.querySelectorAll('button'));
+    zone.querySelector('[data-sources]').innerHTML = model.fichiers.map(s=>
+      '<li>'+esc(s.label)+' <strong>'+esc(s.etat)+'</strong></li>').join('');
+    zone.querySelector('[data-etat-jour]').textContent = model.erreur ? 'Certaines données sont indisponibles.'
+      : model.fichiers.some(s=>s.etat==='Chargement') ? 'Chargement des sources…' : etat.messageFile || '';
 
     function afficher() {
       const q = normaliser(champ.value.trim());
@@ -62,13 +111,16 @@
       etat.selection = ligne?.cle;
       zone.querySelector('[data-total]').textContent = '('+visibles.length+')';
       filtres.forEach(b => b.setAttribute('aria-pressed',String((b.dataset.filtre || '') === (etat.filtre || ''))));
-      liste.innerHTML = visibles.map((l,i) => '<tr'+(l===ligne?' class="nk-action-active"':'')+'><td><button type="button" data-ligne="'+i+'" aria-pressed="'+(l===ligne)+'" aria-label="'+esc(l.nom+' · '+l.action)+'">'+esc(l.nom)+'</button></td><td>'+esc(l.action)+'</td><td>'+esc(dateCourte(l.date))+'</td><td><span class="nk-action-statut">'+esc(l.statut)+'</span></td></tr>').join('')
-        || '<tr><td colspan="4">'+(model.incomplet && !model.lignes.length ? 'En attente des sources de suivi.' : 'Aucune action dans cette vue.')+'</td></tr>';
+      liste.innerHTML = visibles.map((l,i) => '<tr'+(l===ligne?' class="nk-action-active"':'')+'><td><button type="button" data-ligne="'+i+'" aria-pressed="'+(l===ligne)+'" aria-label="'+esc(l.nom+' · '+l.action)+'">'+esc(l.nom)+'</button></td><td>'+esc(l.action)+'</td><td>'+esc(l.priorite)+'</td><td><span class="nk-action-statut">'+esc(l.statut)+'</span></td></tr>').join('')
+        || '<tr><td colspan="4">'+(model.fichiers.some(s=>s.etat==='Chargement') && !model.lignes.length ? 'En attente des sources de suivi.' : 'Aucune action dans cette vue.')+'</td></tr>';
       selection.innerHTML = ligne ? '<h2>Aperçu</h2><strong>'+esc(ligne.nom)+'</strong><p>'+esc(ligne.action)+' · '+esc(ligne.statut)+'</p>'+
-        (ligne.contexte ? '<p class="lib">'+esc(ligne.contexte)+'</p>' : '')+
-        '<button type="button" class="p" data-ouvrir>Ouvrir '+esc({bilans:'le bilan',corr:'la vidéo',messages:'les formulaires',paiements:'les paiements',alertes:'les alertes'}[ligne.type])+'</button>'
+        '<p class="lib">'+esc(ligne.priorite)+'</p>'+(ligne.contexte ? '<p class="lib">'+esc(ligne.contexte)+'</p>' : '')+
+        '<button type="button" class="p" data-ouvrir>Ouvrir '+esc({bilans:'le bilan',corr:'la vidéo',messages:'le rappel',paiements:'le règlement',alertes:'l’alerte'}[ligne.type])+'</button>'
         : '<h2>Aperçu</h2><p class="lib">Sélectionne une action dans la liste.</p>';
-      if (ligne) selection.querySelector('button').onclick = () => ouvrir(ligne);
+      if (ligne) selection.querySelector('button').onclick = () => {
+        const index = visibles.indexOf(ligne);
+        ouvrir(ligne,visibles.slice(index+1).concat(visibles.slice(0,index)).map(l=>l.cle));
+      };
       liste.querySelectorAll('[data-ligne]').forEach(b => {
         b.closest('tr').onclick = () => {
           etat.selection = visibles[Number(b.dataset.ligne)].cle;
@@ -90,5 +142,5 @@
     zone.querySelector('[data-reessayer]').onclick = reessayer;
     afficher();
   }
-  root.NK_COACH_AUJOURDHUI = {donnees, lier};
+  root.NK_COACH_AUJOURDHUI = {donnees,lier,ligneBilan,cle};
 })(typeof window === 'undefined' ? globalThis : window);
