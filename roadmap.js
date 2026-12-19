@@ -21,6 +21,7 @@
     '.rm-box[data-rm=mensurations]{border-color:color-mix(in srgb,#1b5ead 72%,var(--line));border-left-color:#1b5ead;background:color-mix(in srgb,#1b5ead 13%,var(--card))}.rm-box[data-rm=mensurations]>h2{color:#a7cdff}';
   st.textContent += '.rm-act-custom{display:grid;grid-template-columns:1fr 1fr;gap:8px}.rm-act-dialog [hidden]{display:none!important}.rm-act-open{display:block;width:100%;margin-top:12px;padding:12px;min-height:44px;background:linear-gradient(110deg,#3b3261,var(--card2));color:#fff;border:1px solid #ad96ff;border-radius:12px;font:inherit;font-weight:700;cursor:pointer}.rm-act-dialog{box-sizing:border-box;width:min(92vw,460px);max-height:76vh;max-height:76dvh;padding:16px;background:var(--card);color:var(--txt);border:1px solid #ad96ff;border-radius:18px;overflow:auto;margin:auto}.rm-act-dialog::backdrop{background:rgba(0,0,0,.7)}.rm-act-dialog header{display:flex;align-items:center;justify-content:space-between;gap:8px}.rm-act-dialog h2{font-size:19px;margin:0;color:#fff}.rm-act-close{width:44px;height:44px;border:1px solid var(--line);border-radius:11px;background:var(--card2);color:#fff;font-size:25px;flex-shrink:0}.rm-act-ref{font-size:13px;color:var(--mut);margin:4px 0}.rm-act-tabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:12px 0}.rm-act-tabs button{min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--card2);color:#fff;padding:6px;font:inherit;font-size:13px}.rm-act-tabs button[aria-pressed=true]{background:#403269;border-color:#ad96ff}.rm-act-dialog label{display:block;font-size:13px;font-weight:650;margin:10px 0;color:#fff}.rm-act-dialog label[hidden]{display:none}.rm-act-dialog input,.rm-act-dialog select{display:block;width:100%;box-sizing:border-box;margin-top:5px;min-height:44px;padding:10px;background:var(--card2);color:var(--txt);border:1px solid var(--line);border-radius:10px;font-size:16px}.rm-act-result{padding:13px;background:linear-gradient(115deg,#263a58,var(--card2));border:1px solid #8eadd6;border-radius:12px;text-align:center;color:#fff;font-size:14px}.rm-act-result strong{display:block;font-size:23px;margin:4px 0}.rm-act-result small{display:block;font-size:12px;color:#d5e0ef}.rm-act-note{font-size:11px;color:var(--mut);line-height:1.45;margin:10px 0 0}';
   st.textContent += '.rm-act-picker{margin:10px 0}.rm-act-picker label{margin-bottom:5px}.rm-act-picker button{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;text-align:left;color:#fff;background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:10px;min-height:44px;font:inherit;font-size:14px;cursor:pointer}.rm-act-picker [data-act]{font-size:16px}.rm-act-picker [data-act-search]{margin:8px 0}.rm-act-picker [data-act-list]{max-height:min(34dvh,260px);overflow:auto;overscroll-behavior:contain;display:grid;gap:5px}.rm-act-picker h3{margin:7px 0 2px;color:#d0c0ff;font-size:13px}.rm-act-picker .rm-act-group:nth-child(-n+3){border-color:#ad96ff;background:#403269}.rm-act-picker .rm-act-option[aria-pressed=true]{border-color:#ad96ff;background:#403269}.rm-act-picker [hidden]{display:none}.rm-act-picker .rm-act-back{color:#d0c0ff}';
+  st.textContent+='.rm-labo{text-align:center;font-size:48px;padding:12px}.rm-box[open]>.rm-labo{animation:rm-labo 1.15s ease-out both}@keyframes rm-labo{0%{opacity:.35;transform:translateY(12px) rotate(-12deg)}65%{transform:translateY(-3px) rotate(7deg)}100%{opacity:1;transform:none}}@media(prefers-reduced-motion:reduce){.rm-box[open]>.rm-labo{animation:none}}';
   document.head.appendChild(st);
   // Pas de cache non cloisonné entre les comptes.
 
@@ -267,6 +268,27 @@
     return { ph: ph, pos: cur - a + 1, tot: b - a + 1 };
   }
 
+  // Comparaison des objectifs effectivement enregistrés, jamais une prescription.
+  function changementsProgramme(a,b){
+    if(!a||!b||!/TERMIN/i.test(a.st)||!/COURS/i.test(b.st)||numero(b.s)!==numero(a.s)+1)return [];
+    var out=[];
+    function ajout(nom,x,y,unite){if(x!=null&&y!=null&&x>0&&y>0&&x!==y)out.push({nom:nom,avant:x,apres:y,unite:unite});}
+    macros.forEach(function(m,i){ajout(m[0],nombre(a.mesures?.nut?.[i]?.[1]),nombre(b.mesures?.nut?.[i]?.[1]),i===0?'kcal/j':'g/j');});
+    ajout('Pas',nombre(a.mesures?.pas?.[1]),nombre(b.mesures?.pas?.[1]),'pas/sem');
+    return out;
+  }
+  function heureSommeil(v){
+    if(typeof v==='number'&&v>=0&&v<1)return v*1440;
+    var m=/^([01]?\d|2[0-3]):([0-5]\d)$/.exec(String(v??'').trim());return m?+m[1]*60+ +m[2]:null;
+  }
+  function tendanceSommeil(d){
+    var a=d?.champs?.findIndex(c=>/^coucher$/i.test(c.t)),b=d?.champs?.findIndex(c=>/^lever$/i.test(c.t));if(!(a>=0&&b>=0))return null;
+    var valeurs=(d.v||[]).slice(0,7).map(function(r,i){var x=heureSommeil(r[a]),y=heureSommeil(r[b]);if(!d.validations?.[i]||x==null||y==null)return null;var n=(y-x+1440)%1440;return n>0&&n<=1080?n:null;});
+    var debut=valeurs.slice(0,3).filter(x=>x!=null),fin=valeurs.slice(4,7).filter(x=>x!=null);if(debut.length<2||fin.length<2)return null;
+    var moy=x=>x.reduce((a,b)=>a+b,0)/x.length;
+    return {debut:Math.round(moy(debut)),fin:Math.round(moy(fin)),n:debut.length+fin.length};
+  }
+  window.NK_ROADMAP_SUIVI={changementsProgramme,tendanceSommeil};
   function dessiner(v, esc, api, scope) {
     var d = R.data;
     if (!d) { v.innerHTML = '<h1>Roadmap</h1><div class="vide">Chargement…</div>'; return; }
@@ -293,6 +315,9 @@
       }
       h+='</section>';
     }
+    var changements=changementsProgramme(recent,courante);
+    if(changements.length)h+='<details class="rm-box" data-rm-programme><summary>🧪 Mon programme actualisé</summary><div class="rm-labo" aria-hidden="true">⚗️</div><h2>Semaine '+numero(recent.s)+' → '+numero(courante.s)+'</h2><p>Ton programme contient '+changements.length+' objectif(s) modifié(s). Voici les nouveaux repères enregistrés.</p><div class="lib">Synthèse automatique · objectifs du programme</div>'+changements.map(c=>cellule(esc,c.nom,format(c.avant,c.unite)+' → '+format(c.apres,c.unite))).join('')+'</details>';
+    if(courante)h+='<details class="rm-box" data-rm-bio><summary>🌙 Mes tendances de récupération</summary><p class="lib" data-rm-bio-texte role="status">Ouvre pour consulter les horaires renseignés cette semaine.</p></details>';
     var strategie = (d.strat || []).filter(function (l) {
       return l && !/^(?:perdre|prendre|gagner|maintenir)\b/i.test(l.trim()) && !/poids de r[ée]f[ée]rence/i.test(l);
     });
@@ -305,6 +330,8 @@
       if (!/^(?:poids|activit[ée]|nutrition)\b/i.test(c.t)) h += cartes(esc,c.t,c.champs || []);
     });
     v.innerHTML = h;
+    var bio=v.querySelector('[data-rm-bio]');
+    if(bio)bio.addEventListener('toggle',async function(){if(!bio.open)return;var p=bio.querySelector('[data-rm-bio-texte]');p.textContent='Chargement…';try{var t=await api({a:'tracking'});if(!bio.isConnected||R.scope!==scope)return;var r=numero(t.sem??t.semaine)===numero(courante.s)?tendanceSommeil(t):null;var fmt=n=>Math.floor(n/60)+' h '+String(n%60).padStart(2,'0');p.textContent=r?'Temps entre coucher et lever : '+fmt(r.debut)+' en début de semaine → '+fmt(r.fin)+' en fin de semaine ('+r.n+' jours validés). Ce n’est pas une mesure du sommeil.':'Il manque des horaires validés en début et en fin de semaine.';}catch(_){if(bio.isConnected)p.textContent='Données indisponibles pour le moment.';}});
     v.querySelector('[data-rm-activite]')?.addEventListener('click',function(e){if(R.scope===scope && v.dataset.tab==='roadmap')ouvrirActivite(planAct,poidsSemaine(d,numero(courante.s)),numero(courante.s),esc,e.currentTarget,d.tailleCm);});
     v.querySelectorAll?.('[data-rm-mois]')?.forEach(function(b){b.onclick=function(){var end=+b.dataset.rmMois;if(R.scope===scope)window.NK_PARCOURS_STORY?.ouvrir({roadmap:d,api,periode:{start:end-3,end:end},isCurrent:()=>R.scope===scope&&v.isConnected&&v.dataset.tab==='roadmap'});};});
     v.querySelector('[data-rm-story]')?.addEventListener('click',function(){if(R.scope===scope)window.NK_PARCOURS_STORY?.ouvrir({roadmap:d,api,isCurrent:()=>R.scope===scope&&v.isConnected&&v.dataset.tab==='roadmap'});});

@@ -403,6 +403,7 @@
       return req.a === 'repas' || req.a === 'tracking' ? lireSuivi(req.a) : api(req, 18000);
     }, esc, {
       verifie: S.accueilVerifie,
+      scopeRetour: bilanLocal.cle,
       suivi: function () { var bs = etatSeances(); return { semaine: S.etat.semaine, seance: seanceAReprendre(), restantes: bs.total ? bs.restantes : null, total: bs.total, pause: enPause() }; },
       actualiser: function () { S.derniereMaj = 0; charger(false); },
       bilanValide: function () { return S.bilan?.valide ? S.bilan : null; },
@@ -791,8 +792,8 @@
   function repartitionDisques(total,mode){
     if(total==null||String(total).trim()==='')return null;
     total=Number(String(total).replace(',','.'));
-    var barre=mode==='barre'?20:0,nb=mode==='unique'?1:2;
-    if(!['barre','machine','unique'].includes(mode)||!Number.isFinite(total)||total<barre)return null;
+    var barre=mode==='barre'?20:0,nb=2;
+    if(!['barre','machine'].includes(mode)||!Number.isFinite(total)||total<barre)return null;
     return {barre:barre,cote:(total-barre)/nb,nb:nb};
   }
   window.NK_REPARTITION_DISQUES=repartitionDisques;
@@ -842,7 +843,7 @@
     h += '<details class="exo-nt card" id="exo-det"' + (window.__nkRegl ? ' open' : '') + ' style="margin:10px 0 0;padding:12px"><summary style="cursor:pointer;list-style:none;display:flex;align-items:center;justify-content:space-between;gap:6px;font-weight:700;font-size:14px;min-height:34px"><b style="font-size:14px">Réglages et consignes</b><span class="exo-chv">▾</span></summary><div class="exo-muscles-consignes">' + musHtml(ex) + '</div><div style="display:flex;align-items:center;justify-content:flex-end;gap:6px;margin:6px 0"><span style="display:flex;gap:4px"><button class="s" type="button" data-nx hidden aria-label="Effacer tout le texte" style="min-height:34px;padding:0 12px;font-size:16px">✕</button><button class="s" type="button" data-zn="-1" style="min-height:34px;padding:0 10px">A-</button><button class="s" type="button" data-zn="1" style="min-height:34px;padding:0 10px">A+</button></span></div><textarea class="notes" id="exo-notes" maxlength="900" rows="4" placeholder="Touche ici pour noter tes réglages (hauteur de poulie, siège, position…)" aria-label="Réglages et consignes" style="display:block;width:100%;box-sizing:border-box;font-size:' + zn + 'px;line-height:1.45;background:transparent;color:inherit;border:0;outline:0;resize:none;padding:4px 5px;margin:0;overflow:hidden;font-family:inherit">' + esc(ex.notes || '') + '</textarea><small id="exo-nst" style="display:block;min-height:14px;margin-top:4px;color:#9fb0c2;font-size:11.5px"></small></details>';
     h += '<div id="corr-ex"></div>';
     var typeCharge=typeDisques(ex);
-    if(typeCharge) h+='<details class="card" id="charge-disques"><summary>Répartition des disques</summary><label class="f"><span>Charge totale (kg)</span><input id="charge-totale" inputmode="decimal" type="number" step="any" min="0" value="'+esc(ex.series[crSerie]?.kg??'')+'"></label><label class="f"><span>Type de chargement</span><select id="charge-type"><option value="machine"'+(typeCharge==='machine'?' selected':'')+'>Machine / Smith · 2 côtés</option><option value="unique">Machine · 1 seul support</option><option value="barre"'+(typeCharge==='barre'?' selected':'')+'>Barre libre olympique · 20 kg</option></select></label><div class="lib" id="charge-resultat" role="status"></div></details>';
+    if(typeCharge) h+='<details class="card" id="charge-disques"><summary>⚖️ Calculateur de chargement</summary><label class="f"><span>Charge totale (kg)</span><input id="charge-totale" inputmode="decimal" type="number" step="any" min="0" value="'+esc(ex.series[crSerie]?.kg??'')+'"></label><label class="f"><span>Type de chargement</span><select id="charge-type"><option value="machine"'+(typeCharge==='machine'?' selected':'')+'>Machine / Smith · 2 côtés</option><option value="barre"'+(typeCharge==='barre'?' selected':'')+'>Barre libre olympique · 20 kg</option></select></label><div class="lib" id="charge-resultat" role="status"></div></details>';
 
     if (ex.historique) h += '<div class="lib">Semaine précédente : ' + esc(ex.historique) + '</div>';
     h += '<details class="card" id="cr-menu" style="padding:10px 12px"' + (S.crOpen ? ' open' : '') + '><summary class="cr-resume">⏱ Chrono de repos <span id="cr-prevu-label" class="cr-prevu-label">' + esc(labelRepos(ex.series[crSerie])) + '</span></summary><div id="cr-choix" class="cr-choix">' + htmlRepos(ex.series[crSerie]) + '</div></details>';
@@ -867,7 +868,7 @@
     v.querySelector('#exo-apres').onclick=function(){aller(S.e+1);};
     remplirHisto(v, ex);
     var ct=v.querySelector('#charge-totale'),cmode=v.querySelector('#charge-type'),cres=v.querySelector('#charge-resultat');
-    function chargeAffiche(){if(!ct)return;var r=repartitionDisques(ct.value,cmode.value);cres.textContent=r?(r.nb===1?r.cote.toLocaleString('fr-FR')+' kg sur le support':r.cote.toLocaleString('fr-FR')+' kg à gauche · '+r.cote.toLocaleString('fr-FR')+' kg à droite')+(r.barre?' (+ barre de 20 kg)':''):'Indique une charge compatible avec le matériel.';}
+    function chargeAffiche(){if(!ct)return;var r=repartitionDisques(ct.value,cmode.value);cres.textContent=r?(r.cote.toLocaleString('fr-FR')+' kg à gauche · '+r.cote.toLocaleString('fr-FR')+' kg à droite')+(r.barre?' (+ barre de 20 kg)':''):'Indique une charge compatible avec le matériel.';}
     if(ct){ct.oninput=cmode.onchange=chargeAffiche;chargeAffiche();}
     connecterEchauffement(v);
     var crChoix = v.querySelector('#cr-choix');

@@ -20,3 +20,13 @@
 7. Pas d'agrandissement général des commandes sans validation ; conserver l'interface actuelle.
 8. Assistant IA coach : projet ultérieur, base documentaire des formations autorisées, réponses avec sources, brouillons envoyés seulement après validation du coach au départ, confidentialité et transparence sur le rôle de l'IA. Aucun envoi autonome par défaut.
 9. Principes UX transverses : divulgation progressive, contrôle/annulation, prévention des erreurs, reconnaissance plutôt que mémorisation, état système, effort minimal, priorisation Pareto, déclencheurs contextuels non coercitifs. Audit par parcours ; ne pas ajouter d'onglet fixe.
+
+## Deuxième tranche
+- Chargement : deux choix uniquement — machine/Smith (poids des disques) ou barre libre olympique 20 kg ; menu facultatif replié.
+- Recette : photo locale de balance, lecture facultative uniquement si le navigateur expose le détecteur de texte, unité explicite et confirmation requise. Sinon transcription manuelle avec aperçu. Aucune photo envoyée ni stockée.
+- Récapitulatif : compte des séances dont le volume est renseigné, volume enregistré, phases, semaines terminées. Aucun service d'IA ni génération distante. Export dépend des capacités du navigateur.
+- Programme actualisé : comparaison de cibles explicites de deux semaines adjacentes, note automatique sans prétendre être un texte personnel du coach, petite animation de fiole, respect du mouvement réduit. Pas d'historique de versions ni de modification des objectifs.
+- Récupération : comparaison du temps entre coucher et lever, début/fin de semaine, seulement avec au moins deux jours validés par période. Pas une mesure de sommeil ; pas encore d'alerte coach ni historique intersemaines.
+- Retour : message après 72 heures sans ouverture de l'accueil sur cet appareil, compte vérifié et empreinte locale. Ne pénalise pas, n'infère pas une absence d'entraînement. 
+- Photos : protocole existant vidéo et captures, cadrage du corps entier, distance, hauteur du nombril et éclairage stables ; pas d'assistant supplémentaire.
+- Reste à réaliser avec le véritable backend : signalement journée compliquée dans À traiter côté coach, journal des versions du programme, objectifs horaires, tendances biofeedback historiques ; règles originales de progression et montée en gamme à récupérer sans les réinventer.

@@ -19,8 +19,9 @@ function preparer(roadmap,evolution,mesures,photos,pseudo,include=false){
  for(let i=0;i<phases.length;i+=4)scenes.push({type:'phases',title:'Les étapes franchies',rows:phases.slice(i,i+4)});
  const milestones=[...weeks].filter(n=>n%8===0);
  if(milestones.length)scenes.push({type:'milestones',title:'Les grands rendez-vous',rows:milestones.map(n=>'S'+n),sub:'Les semaines clés terminées'});
- let volume=0;const tracked=new Set();
- for(const s of evolution?.seances||[])for(const p of s.tot||[]){const n=week(p[0]),v=number(p[1]);if(weeks.has(n)&&v>0){tracked.add(n);volume+=v;}}
+ let volume=0, sessions=0;const tracked=new Set();
+ for(const s of evolution?.seances||[])for(const p of s.tot||[]){const n=week(p[0]),v=number(p[1]);if(weeks.has(n)&&v>0){tracked.add(n);volume+=v;sessions++;}}
+ if(tracked.size)scenes.push({type:'number',title:'Ta régularité à la salle',value:fmt(sessions),sub:'Séances avec volume renseigné'});
  if(tracked.size)scenes.push({type:'number',title:'Le travail à la salle',value:fmt(volume)+' kg',sub:'Volume d’entraînement renseigné',foot:fmt(tracked.size)+' semaines avec un volume enregistré'});
  if(include){
   const js=(mesures?.jalons||[]).map(week),a=js.indexOf(0),b=js.indexOf(last);

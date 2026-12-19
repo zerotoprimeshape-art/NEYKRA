@@ -129,6 +129,11 @@
     });
   }
 
+  var retourAffiche = null;
+  function retourLocal(scope,verifie,now=Date.now()){
+    if(!scope||!verifie)return false;
+    try{var key=scope+':visite',last=Number(localStorage.getItem(key));localStorage.setItem(key,String(now));return last>0&&now-last>=3*86400000;}catch(_){return false;}
+  }
   function ouvrir(v, lire, esc, contexte) {
     var rendu = ++montage, jour = calendrier(new Date()), lectures = {}, suivi = typeof contexte.suivi === 'function' ? contexte.suivi() : contexte.suivi, sem = semaine(suivi.semaine);
     var sources = ['bilan'];
@@ -162,6 +167,10 @@
           '</strong><small hidden></small></span><span aria-hidden="true">›</span></button>';
       }).join('') + '</nav><div class="aj-liens"><button class="s" data-aj-lien="messages">🔔 Rappels</button><button class="s" data-aj-lien="communaute">👥 Communauté</button></div><div id="aj-aventure" hidden></div>' + premiersPas;
     v.querySelectorAll('[data-aj-lien]').forEach(function(b){b.onclick=function(){contexte.naviguer?.(b.dataset.ajLien,jour);};});
+    if(retourLocal(contexte.scopeRetour,contexte.verifie))retourAffiche=contexte.scopeRetour;
+    if(contexte.scopeRetour&&retourAffiche===contexte.scopeRetour&&contexte.verifie){
+      var retour=document.createElement('section');retour.className='card';retour.innerHTML='<h2>Bon retour 👋</h2><p>Chaque reprise compte. Reprends ton programme à ton rythme.</p><button class="s" type="button">Continuer</button>';v.querySelector('.aj-entete').after(retour);retour.querySelector('button').onclick=()=>{retourAffiche=null;retour.remove();};
+    }
     var aide = v.querySelector('.nk-premiers-pas');
     if (aide) {
       // La prise en main reste à portée immédiate et peut être réduite.
@@ -323,7 +332,7 @@
     });
   }
 
-  window.NK_AUJOURDHUI = { ouvrir: ouvrir, calendrier: calendrier, semaine: semaine, indiceJour: indiceJour,
+  window.NK_AUJOURDHUI = { retourLocal: retourLocal, ouvrir: ouvrir, calendrier: calendrier, semaine: semaine, indiceJour: indiceJour,
     etatRepas: etatRepas, etatTracking: etatTracking, etatJalon: etatJalon };
 })();
 
