@@ -66,9 +66,10 @@
     return '<div class="seances" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0">' + m.map(function (x) {
       var col = { jour: '#5b9cff', semaine: '#a78bfa', supp: '#f5a623' }[x[0]], on = P.mode === x[0];
       return '<button data-mode="' + x[0] + '" class="' + (on ? 'on' : '') + '" style="min-height:40px;padding:6px;font-size:14px;text-align:center;font-weight:700;color:' + col + ';border:1.5px solid ' + col + (on ? '' : '66') + ';background:' + (on ? col + '30' : 'var(--card)') + '">' + x[1] + '</button>';
-    }).join('') + '</div>';
+    }).join('') + '</div><button class="s" id="pl-courses" style="width:100%;min-height:44px;margin-bottom:8px">🛒 Ma liste de courses</button>';
   }
   function lier(v, esc, api) {
+    var courses=v.querySelector('#pl-courses');if(courses)courses.onclick=function(){var compte=P.scope;window.NK_EQ?.courses(api,compte,function(){return P.scope===compte;});};
     v.querySelectorAll('[data-mode]').forEach(function (b) {
       b.onclick = function () {
         P.mode = b.dataset.mode; try { localStorage.setItem(CLE_M, JSON.stringify(P.mode)); } catch (e) {}

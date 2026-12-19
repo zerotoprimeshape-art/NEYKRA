@@ -140,14 +140,19 @@
       charger(o.api, CE, 'equivalences', function (d) { if (fen.el.parentNode) rendu(d); });
     },
 
-    courses: function (api) {
-      var fen = ouvre('<h1>Ma liste de courses</h1>' + sectionAutoroute() +
-        '<div data-courses><div class="lib">Chargement…</div></div>');
-      var rayon = fen.el.querySelector('[data-courses]');
-      charger(api, CC, 'courses', function (d) {
-        if (!fen.el.parentNode) return;
-        rayon.innerHTML = d ? sectionsCourses(d.cats) : '<div class="lib">Les autres rayons sont indisponibles pour le moment.</div>';
-      });
+    courses: function (api, scope, actif) {
+      if(!scope||!window.NK_COURSES)return;
+      var fen = ouvre('<h1>Ma liste de courses</h1><div data-liste-pers></div>' +
+        '<details class="nk-courses-catalogue"><summary>Catalogue et liens d’achat</summary>'+sectionAutoroute()+
+        '<div data-courses><div class="lib">Chargement…</div></div></details>');
+      window.NK_COURSES.ouvrir(fen,api,scope,actif);
+      var rayon = fen.el.querySelector('[data-courses]'), catalogue=fen.el.querySelector('.nk-courses-catalogue'), charge=false;
+      catalogue.ontoggle=function(){if(!catalogue.open||charge||!fen.el.isConnected||(actif&&!actif()))return;charge=true;
+        charger(api, CC+':'+scope, 'courses', function (d) {
+          if (!fen.el.isConnected||(actif&&!actif())) return;
+          rayon.innerHTML = d ? sectionsCourses(d.cats) : '<div class="lib">Les autres rayons sont indisponibles pour le moment.</div>';
+        });
+      };
     }
   };
 })();

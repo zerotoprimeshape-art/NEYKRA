@@ -202,7 +202,7 @@
 
   function dessiner(v, esc, api) {
     var d = R.data;
-    if (!d || !d.jours || !d.jours.length) { v.innerHTML = '<h1>Mes repas</h1><div class="vide">' + (R.charge ? 'Chargement…' : 'Repas indisponibles hors ligne.') + '</div>'; return; }
+    if (!d || !d.jours || !d.jours.length) { v.innerHTML = '<h1>Mes repas</h1><button class="s" id="rp-cour" style="width:100%;min-height:44px">🛒 Ma liste de courses</button><div class="vide">' + (R.charge ? 'Chargement…' : 'Repas indisponibles hors ligne.') + '</div>'; v.querySelector('#rp-cour').onclick=function(){var compte=R.scope;window.NK_EQ?.courses(api,compte,function(){return R.scope===compte;});}; return; }
     if (R.jour == null || R.jour >= d.jours.length) { R.jour = parseInt(localStorage.getItem(CLE_J), 10); if (isNaN(R.jour) || R.jour >= d.jours.length) R.jour = aujourdhui(d.jours); }
     var pause = !d.semaine;
     var h = '<div class="rp-tete"><h1>Mes repas</h1><button class="s" id="rp-maj" style="min-height:40px;padding:0 14px" aria-label="Actualiser">↻</button></div>';
@@ -296,7 +296,7 @@
       };
     });
     var btnRc = v.querySelector('#rp-rec'); if (btnRc) btnRc.onclick = function () { if (window.NK_RCP) window.NK_RCP.ouvrir({ api: api, toast: toast, maj: function () { relire(v, esc, api); chargerRecettes(api, esc); } }); };
-    var btnCo = v.querySelector('#rp-cour'); if (btnCo) btnCo.onclick = function () { if (window.NK_EQ) window.NK_EQ.courses(api); };
+    var btnCo = v.querySelector('#rp-cour'); if (btnCo) btnCo.onclick = function () { if (window.NK_EQ) { var compte=R.scope; window.NK_EQ.courses(api,compte,function(){return R.scope===compte;}); } };
     var bph = v.querySelector('#rp-ph'), fph = v.querySelector('#rp-phf');
     if (bph && fph) { bph.onclick = function () { fph.value = ''; fph.click(); }; fph.onchange = function () { var f = fph.files && fph.files[0]; if (f) phOuvre(f, esc, api); }; }
     var btnMaj = v.querySelector('#rp-maj'); if (btnMaj) btnMaj.onclick = function () { charger(esc, api, true); toast('Actualisation…'); };
