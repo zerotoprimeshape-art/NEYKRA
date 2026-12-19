@@ -6,7 +6,16 @@
   var $ = function (s) { return document.querySelector(s); };
   var vue = $('#vue');
   var T = { liste: null, charge: false, ouvert: null, lecture: {}, msg: {}, pct: {}, occupe: {}, pts: {}, joints: {}, envoyes: {} };
-  var TOKEN = '', accesVerifie = false;
+  var TOKEN = '', accesVerifie = false, verificationCoachAffichee = false;
+  var CLE_SESSION_COACH = 'nk_coach_mfa_session', sessionCoach = '';
+  try { sessionCoach = sessionStorage.getItem(CLE_SESSION_COACH) || ''; } catch (e) {}
+  function memoriserSessionCoach(session) {
+    sessionCoach = session || '';
+    try {
+      if (sessionCoach) sessionStorage.setItem(CLE_SESSION_COACH, sessionCoach);
+      else sessionStorage.removeItem(CLE_SESSION_COACH);
+    } catch (e) {}
+  }
   var codeDuLien = new URLSearchParams(location.search).get('k');
   if (codeDuLien !== null) history.replaceState(null, '', location.pathname);
   try { TOKEN = codeDuLien || localStorage.getItem(CLE) || ''; }
@@ -15,10 +24,16 @@
 
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function api(body) {
-    body.k = TOKEN;
+    var compte = TOKEN;
+    body.k = compte;
+    if (sessionCoach) body.sessionCoach = sessionCoach;
     return fetch(window.NEKRA_API, { method: 'POST', cache: 'no-store', credentials: 'omit', body: JSON.stringify(body), headers: { 'Content-Type': 'text/plain;charset=utf-8' }, redirect: 'follow' })
       .then(function (r) { return r.json(); })
-      .then(function (j) { if (!j.ok) throw j; return j; });
+      .then(function (j) {
+        if (j.err === 'COACH_MFA_REQUISE' && compte === TOKEN) demanderSecondFacteur();
+        if (!j.ok) throw j;
+        return j;
+      });
   }
   function taille(n) { n = Number(n) || 0; return n >= 1048576 ? (n / 1048576).toFixed(n >= 10485760 ? 0 : 1).replace('.', ',') + ' Mo' : Math.max(1, Math.round(n / 1024)) + ' Ko'; }
   function quand(iso) { var d = new Date(iso); return isNaN(d) ? '' : d.toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' }) + ' · ' + d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }); }
@@ -82,6 +97,8 @@
 
   function acces() {
     accesVerifie = false;
+    verificationCoachAffichee = false;
+    memoriserSessionCoach('');
     $('#tabs').replaceChildren();
     $('#nk-coach-compte').hidden = true;
     vue.innerHTML = '<h1>Espace coach</h1><div class="card"><div class="lib" style="margin-bottom:10px">Colle ton code coach (il ne sera demandé qu’une fois sur cet appareil).</div>' +
@@ -91,16 +108,61 @@
       if (!c) return;
       TOKEN = c;
       api({ a: 'coach_liste' }).then(function () { try { localStorage.setItem(CLE, c); } catch (e) {} charger(); })
-        .catch(function () { TOKEN = ''; toast('Code refusé.'); });
+        .catch(function (e) {
+          if (e && e.err === 'COACH_MFA_REQUISE') return;
+          TOKEN = '';
+          toast(e && e.err === 'COACH_MFA_NON_CONFIGUREE' ? 'La vérification de cet accès doit être activée.' : 'Code refusé.');
+        });
     };
+  }
+
+  function demanderSecondFacteur() {
+    if (verificationCoachAffichee) return;
+    verificationCoachAffichee = true;
+    accesVerifie = false;
+    memoriserSessionCoach('');
+    $('#tabs').replaceChildren();
+    $('#nk-coach-compte').hidden = true;
+    vue.innerHTML = '<h1>Espace coach</h1><form class="card nk-sec" id="coach-mfa">' +
+      '<label>Code de ton application d’authentification' +
+      '<input class="md-champ" name="otp" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required></label>' +
+      '<button class="p" type="submit">Vérifier</button><button class="s" type="button" id="coach-mfa-retour">Changer de jeton</button>' +
+      '<p class="lib" id="coach-mfa-etat" role="status"></p></form>';
+    var formulaire = $('#coach-mfa');
+    var statut = $('#coach-mfa-etat');
+    $('#coach-mfa-retour').onclick = function () { TOKEN = ''; acces(); };
+    formulaire.onsubmit = function (event) {
+      event.preventDefault();
+      var compte = TOKEN;
+      var champ = formulaire.elements.namedItem('otp');
+      var otp = champ.value;
+      var bouton = formulaire.querySelector('button[type=submit]');
+      bouton.disabled = true;
+      api({ a: 'coach_mfa_verifier', codeMfa: otp }).then(function (r) {
+        if (compte !== TOKEN || !verificationCoachAffichee) return;
+        if (!/^[a-f0-9]{64}$/.test(r.sessionCoach || '')) throw new Error('Session non reçue');
+        memoriserSessionCoach(r.sessionCoach);
+        verificationCoachAffichee = false;
+        charger();
+      }).catch(function (e) {
+        champ.value = '';
+        statut.textContent = e && e.err === 'COACH_MFA_LIMITE' ?
+          'Attends quelques minutes avant de réessayer.' :
+          e && e.err === 'COACH_MFA_CODE' ? 'Code incorrect ou expiré. Essaie le prochain code de l’application.' :
+          'Vérification indisponible. Réessaie dans un instant.';
+      }).finally(function () { bouton.disabled = false; });
+    };
+    formulaire.elements.namedItem('otp').focus();
   }
 
   async function deconnecter(event) {
     var bouton = event.currentTarget;
     bouton.disabled = true;
     var code = TOKEN;
-    TOKEN = '';
     try {
+      if (sessionCoach) await api({ a: 'coach_mfa_sortir' });
+      memoriserSessionCoach('');
+      TOKEN = '';
       if (window.caches) await caches.delete(CACHE);
       localStorage.removeItem(CLE);
       localStorage.removeItem(CLE_DIAGNOSTICS);
@@ -1200,6 +1262,7 @@
     }).catch(function (e) {
       if (code !== TOKEN) return;
       T.charge = false; T.listeErreur = true;
+      if (e && e.err === 'COACH_MFA_REQUISE') return;
       if (e && e.err === 'ACCES') {
         try { if (localStorage.getItem(CLE) === code) localStorage.removeItem(CLE); } catch (x) {}
         TOKEN = ''; acces();
