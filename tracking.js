@@ -405,6 +405,25 @@
     if (v) mettreAJourCalcules(v, T.data, j);
   }
 
+  function totalPasTracking(d){
+    if(!d?.v)return 0;
+    return d.v.reduce((total,row,j)=>{var n=Number(brut(d,j,'P'));return total+(Number.isFinite(n)&&n>=0?n:0);},0);
+  }
+  async function verifierReperePas(p,api,scope){
+    if(p.c!=='P'||!scope||!actif()||T.scope!==scope||!Number.isFinite(p.pasAvant))return;
+    var sem=numeroSemaine(p.sem), cle=CLE+':pas-valide:'+scope+':'+sem;
+    try{
+      if(localStorage.getItem(cle))return;
+      var d=await api({a:'roadmap'});
+      if(T.scope!==scope||T.semaine!==sem||!actif()||localStorage.getItem(cle))return;
+      var m=window.NK_REPERE_PAS?.(d,sem);
+      if(m?.ciblePas>0&&p.pasAvant<m.ciblePas&&m.pas>=m.ciblePas){
+        localStorage.setItem(cle,'1');
+        feteNk('pas');
+      }
+    }catch(_){}
+  }
+
   function envoyer(c, val, esc, api) {
     var d = T.data, j = T.j, i = indice(c);
     if (!d || i < 0 || numeroSemaine(d.sem) !== T.semaine) return;
@@ -415,8 +434,9 @@
     var ch = d.champs[i];
     if (ch.y === 'time' && typeof val === 'string' && val !== '') valeurBrute = minutes(val) / 1440;
     var eauAv = ch.y === 'bool' && /hydrat/i.test(ch.g || '') ? eauOk(j) : true;
+    var pasAvant=c==='P'?totalPasTracking(d):null;
     d.v[j][i] = (ch.y === 'num' && val !== '' && !isNaN(parseFloat(val))) ? parseFloat(val) : (ch.y === 'list' && ch.n && val !== '' ? parseFloat(val) : valeurBrute);
-    var p = { j: j, c: c, sem: d.sem, val: val, brute: d.v[j][i] };
+    var p = { j: j, c: c, sem: d.sem, val: val, brute: d.v[j][i], pasAvant:pasAvant };
     T.version++; T.pend[cle] = p; T.confirmation = '';
     garderSaisies(); sauve(); etatTracking();
     if (!eauAv && eauOk(j)) setTimeout(function () { feteNk('eau'); }, 1100);
@@ -427,20 +447,22 @@
     var cle = p.j + '|' + p.c;
     if (p.envoi) return T.chaine;
     p.envoi = true;
+    var scope=T.scope;
     T.chaine = T.chaine.then(async function () {
-      if (T.pend[cle] !== p || T.data?.sem !== p.sem) return false;
+      if (T.scope!==scope || T.pend[cle] !== p || T.data?.sem !== p.sem) return false;
       p.echec = false; etatTracking();
       try {
         if (navigator.onLine === false) throw { err: 'RESEAU' };
         var r = await api({ a: 'tracking_ecrire', sem: p.sem, j: p.j, c: p.c, v: p.val }, 18000);
-        if (T.data?.sem !== p.sem) return false;
+        if (T.scope!==scope || T.data?.sem !== p.sem) return false;
         T.version++; if (T.pend[cle] === p) delete T.pend[cle];
         garderSaisies();
         appliquerJour(p.j, r.jour);
+        if(p.c==='P' && T.pend[cle]===undefined) verifierReperePas(p,api,scope);
         if (p.c === 'AK' || p.c === 'AL') setTimeout(function () { if (!Object.keys(T.pend).length && actif()) charger(esc, api, true); }, 2500);
         return true;
       } catch (er) {
-        if (T.pend[cle] === p && T.data?.sem === p.sem) {
+        if (T.scope===scope && T.pend[cle] === p && T.data?.sem === p.sem) {
           var code = er?.err;
           if (ERREURS[code]) {
             delete T.pend[cle];

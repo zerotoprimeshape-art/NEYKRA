@@ -77,7 +77,7 @@
           paire(total, cible) + etatMacro(total, cible) + '</div>';
       }).join('') + '</div></section>';
   }
-  function activite(w) {
+  function mesuresActivite(w) {
     var m = w?.mesures || {};
     function valeur(label) {
       return (w?.ch || []).find(function (c) { return label.test(c[0]); })?.[1];
@@ -93,8 +93,14 @@
       ancienTotal == null ? (reserve > 0 ? reserve : null) : ancienTotal + reserve;
     var calories = m.longueurPasM ? estimees : feuille ? nombre(feuille[1]) : estimees;
     var cible = m.longueurPasM ? nombre(m.energie?.[1]) : feuille ? nombre(feuille[2]) : (nombre(m.energie?.[1]) ?? nombre(valeur(/^objectif kcal d[ée]pens[ée]es$/i)));
+    return {pas:pas,ciblePas:ciblePas,calories:calories,cible:cible};
+  }
+  function activite(w){
+    var m=mesuresActivite(w), calories=m.calories,cible=m.cible,pas=m.pas,ciblePas=m.ciblePas;
+    var pct=calories!=null&&cible>0?Math.max(0,Math.min(100,Math.floor(calories/cible*100))):null;
+    var barre=pct===null?'':'<span class="rm-activite-barre"><progress aria-label="Progression du repère d’activité estimée" value="'+pct+'" max="100"></progress><small>'+pct+' %</small></span>';
     return '<section class="rm-box" data-rm="activite"><h2>Activité hebdomadaire</h2>' +
-      '<div data-rm="global"><span class="lib">Calories brûlées · kcal</span>' + paire(calories, cible) + '</div>' +
+      '<div data-rm="global"><span class="lib">Calories brûlées estimées · kcal</span><div class="rm-activite-chiffres">' + paire(calories, cible) + barre + '</div>' + '</div>' +
       '</section><section class="rm-box" data-rm="pas"><h2>Pas</h2>' + paire(pas, ciblePas) + '</section>';
   }
   function numero(s) {
@@ -317,7 +323,7 @@
     }
     var changements=changementsProgramme(recent,courante);
     if(changements.length)h+='<details class="rm-box" data-rm-programme><summary>🧪 Mon programme actualisé</summary><div class="rm-labo" aria-hidden="true">⚗️</div><h2>Semaine '+numero(recent.s)+' → '+numero(courante.s)+'</h2><p>Ton programme contient '+changements.length+' objectif(s) modifié(s). Voici les nouveaux repères enregistrés.</p><div class="lib">Synthèse automatique · objectifs du programme</div>'+changements.map(c=>cellule(esc,c.nom,format(c.avant,c.unite)+' → '+format(c.apres,c.unite))).join('')+'</details>';
-    if(courante)h+='<details class="rm-box" data-rm-bio><summary>🌙 Mes tendances de récupération</summary><p class="lib" data-rm-bio-texte role="status">Ouvre pour consulter les horaires renseignés cette semaine.</p></details>';
+    if(courante)h+='<details class="rm-box" data-rm-bio><summary>Mes tendances de récupération 🌙</summary><p class="lib" data-rm-bio-texte role="status">Ouvre pour consulter les horaires renseignés cette semaine.</p></details>';
     var strategie = (d.strat || []).filter(function (l) {
       return l && !/^(?:perdre|prendre|gagner|maintenir)\b/i.test(l.trim()) && !/poids de r[ée]f[ée]rence/i.test(l);
     });
@@ -338,6 +344,7 @@
     v.querySelector('[data-rm-final]')?.addEventListener('click',function(){window.NK_OUVRIR?.('photos');});
   }
 
+  window.NK_REPERE_PAS = function(d,sem){var w=(d?.semaines||[]).find(x=>numero(x.s)===Number(sem)&&/COURS/i.test(x.st));return w?mesuresActivite(w):null;};
   window.rendreRoadmap = function (v, api, esc, scope) {
     if(R.scope!==scope){ fermerActivite(); window.NK_PARCOURS_STORY?.fermer(); R.scope=scope;R.data=null;if(scope)try{R.data=JSON.parse(localStorage.getItem(CLE+':'+scope)||'null');}catch(e){} }
     var lecture=++R.lecture;

@@ -438,7 +438,7 @@
   /* ---------- Rendu ---------- */
   var GR = { seance: 'logbook', evolution: 'logbook', medias: 'logbook', physio: 'chimie', protocole: 'chimie', sante: 'chimie', outils: 'chimie', plan: 'repas', roadmap: 'progression', photos: 'progression', bilan: 'progression', communaute: 'aujourdhui', messages: 'aujourdhui' };
   var SO = {
-    logbook: [['logbook', 'Logbook'], ['evolution', 'Évolution'], ['medias', 'Corrections']],
+    logbook: [['logbook', 'Logbook'], ['medias', 'Corrections']],
     chimie: [['physio', 'Physio'], ['protocole', 'Protocole'], ['outils', 'Outils']],
     repas: [['repas', 'Repas'], ['plan', 'Plan']],
     progression: [['roadmap', 'Roadmap'], ['photos', 'Photos'], ['bilan', 'Bilan']]
@@ -604,7 +604,7 @@
 
   function echauffementHtml() {
     return '<div class="log-echauffements" aria-label="Échauffements">' + titresEchauffement.map(function (titre, i) {
-      return '<button type="button" class="s" data-log-echauffement="' + i + '">Échauffement <span>' + esc(titre.toLowerCase()) + '</span></button>';
+      return '<button type="button" class="s" data-log-echauffement="' + i + '">Échauffement ' + esc(titre.toLowerCase().replace(" du corps","")) + '</button>';
     }).join('') + '</div>';
   }
 
@@ -654,6 +654,17 @@
     illustrationsExercice.set(cle, chargement);
     return chargement;
   }
+
+  window.NK_CORR_EXERCICE = function(semaine,seance,nom){
+    var norm=x=>String(x||'').trim().toLowerCase();
+    var sc=(S.etat?.seances||[]).filter(x=>norm(x.titre)===norm(seance));
+    if(sc.length!==1)return null;
+    var d=S.cache?.donnees?.[sc[0].i];
+    if(!d||numSem(d.semaine)!==Number(semaine))return null;
+    var ex=d.exos.map((e,i)=>({e:e,i:i})).filter(x=>norm(x.e.nom)===norm(nom));
+    if(ex.length!==1)return null;
+    return {seance:NUM(+sc[0].i),exercice:ex[0].i+1,source:()=>illustrationPour(d,+sc[0].i,ex[0].e)};
+  };
 
   function prechargerIllustration(onglet, d, seance, ex, delai) {
     clearTimeout(attenteIllustration);
@@ -848,16 +859,12 @@
           esc(seance.titre || 'Séance ' + (+seance.i + 1)) + '</option>';
       }).join('') + '</select></label><button type="button" id="vue-seance" class="vue-b" aria-label="Voir toute la séance">🔍</button></div>';
     h += echauffementHtml();
-    h += '<label class="log-choix"><span>Exercice prévu</span><select id="log-exercice" style="' + styleSel(S.e) + '">' +
-      D.exos.map(function (item, i) {
-        return '<option value="' + i + '"' + (i === S.e ? ' selected' : '') + '>' + (i + 1) + '. ' + esc(item.nom) + '</option>';
-      }).join('') + '</select></label>';
     if (enPause()) h += '<div class="pause">Semaine clôturée. Ton coach prépare la suivante : la saisie reprendra dès son ouverture.</div>';
     var zn = LS.g('nk_zoom_n2', 11) || 11;
     var prochainExo = D.exos[S.e + 1];
     h += '<div class="exo-apercus"><div class="exo-apercu"><span class="exo-apercu-label">Exercice actuel · ' + (S.e+1) + '</span><div class="exo-photo-cadre"><img hidden id="illustration-exercice" alt="Illustration de ' + esc(ex.nom) + '"><span class="exo-photo-absente">Illustration indisponible</span></div><b class="exo-apercu-nom">' + esc(ex.nom) + '</b></div>' +
       (prochainExo ? '<div class="exo-apercu exo-apercu-suivant"><span class="exo-apercu-label">À suivre · ' + (S.e+2) + '</span><div class="exo-photo-cadre"><img hidden id="illustration-suivante" alt="Illustration de ' + esc(prochainExo.nom) + '"><span class="exo-photo-absente">Illustration indisponible</span></div><b class="exo-apercu-nom">' + esc(prochainExo.nom) + '</b></div>' : '<div class="exo-apercu exo-apercu-fin"><span class="exo-apercu-label">Dernier exercice</span><span class="notes">Fin de la séance après cet exercice.</span></div>') + '</div>';
-    h += '<div class="nav" style="margin:8px 0"><button class="s" id="exo-avant"'+(S.e===0?' disabled':'')+'>← Précédent</button><button class="s" id="exo-apres"'+(S.e===D.exos.length-1?' disabled':'')+'>Suivant →</button></div>';
+    h += '<div class="nav log-nav-compact"><button class="s" id="exo-avant"'+(S.e===0?' disabled':'')+'>← Précédent</button><button class="s" id="exo-apres"'+(S.e===D.exos.length-1?' disabled':'')+'>Suivant →</button></div>';
     var yid = ytId(ex.video);
     if (ex.video) {
       h += '<details id="vid"' + (S.vid === ex.e ? ' open' : '') + '><summary>▶ Vidéo d’exécution</summary><div id="vid-b">' +
@@ -871,7 +878,7 @@
       h+='<details class="card" id="nk-meg"'+(megOpen?' open':'')+' hidden><summary>🔥 Montée en gamme</summary><div data-meg-body></div></details>';
     }
     var typeCharge=typeDisques(ex);
-    if(typeCharge) h+='<details class="card" id="charge-disques"><summary>⚖️ Calculateur de chargement</summary><label class="f"><span>Charge totale (kg)</span><input id="charge-totale" inputmode="decimal" type="number" step="any" min="0" value="'+esc(ex.series[crSerie]?.kg??'')+'"></label><label class="f"><span>Type de chargement</span><select id="charge-type"><option value="machine"'+(typeCharge==='machine'?' selected':'')+'>Machine / Smith · 2 côtés</option><option value="barre"'+(typeCharge==='barre'?' selected':'')+'>Barre libre olympique · 20 kg</option></select></label><div class="lib" id="charge-resultat" role="status"></div></details>';
+    if(typeCharge) h+='<details class="card" id="charge-disques"><summary>⚖️ Calculateur de chargement</summary><div class="charge-grille"><label class="charge-champ"><span>Charge totale (kg)</span><input id="charge-totale" inputmode="decimal" type="number" step="any" min="0" value="'+esc(ex.series[crSerie]?.kg??'')+'"></label><label class="charge-champ"><span>Type de chargement</span><select id="charge-type"><option value="machine"'+(typeCharge==='machine'?' selected':'')+'>Machine / Smith</option><option value="barre"'+(typeCharge==='barre'?' selected':'')+'>Barre libre · 20 kg</option></select></label></div><div class="lib" id="charge-resultat" role="status"></div></details>';
 
     if (ex.historique) h += '<div class="lib">Semaine précédente : ' + esc(ex.historique) + '</div>';
     h += '<details class="card" id="cr-menu" style="padding:10px 12px"' + (S.crOpen ? ' open' : '') + '><summary class="cr-resume">⏱ Chrono de repos <span id="cr-prevu-label" class="cr-prevu-label">' + esc(labelRepos(ex.series[crSerie])) + '</span></summary><div id="cr-choix" class="cr-choix">' + htmlRepos(ex.series[crSerie]) + '</div></details>';
@@ -883,10 +890,9 @@
         '<button class="p" style="width:100%" data-ok="' + n + '">' + (fait(x) ? 'Relancer le repos' : 'Série terminée') + '</button><button class="s" style="width:100%;margin-top:8px" data-film="' + n + '">Envoyer une vidéo à mon coach</button></details>';
     });
     h += '<div id="log-sync" class="nk-etat-saisie" role="status" hidden><span></span><button class="s" type="button" hidden>Réessayer</button></div>';
-    h += '<details class="card sr" id="log-remarques"' + (remarques ? ' open' : '') + '><summary>Tes remarques sur cet exercice</summary>' +
-      '<label class="f"><textarea id="rem" aria-label="Tes remarques sur cet exercice" placeholder="Ex. sensibilité, prise, réglage…">' +
+    h += '<details class="card sr" id="log-remarques"' + (remarques ? ' open' : '') + '><summary>Remarques pour ton coach</summary>' +
+      '<label class="f"><textarea id="rem" aria-label="Remarques pour ton coach" placeholder="Ex. gêne, ressenti, question à ton coach…">' +
       esc(ex.remarque) + '</textarea></label></details>';
-    h += '<details id="hx"><summary>Historique de cet exercice</summary><div id="hx-b" style="padding:4px 0"></div></details>';
     h += '<div class="nav"><button class="s" id="prec"' + (S.e === 0 ? ' disabled' : '') + '>← Précédent</button><button class="p" id="suiv">' + (S.e >= D.exos.length - 1 ? 'Terminer' : 'Suivant →') + '</button></div>';
     v.innerHTML = h;
 
@@ -921,9 +927,6 @@
     if (prochainExo) afficherIllustration(v.querySelector('#illustration-suivante'), D, S.s, prochainExo);
     afficherCorrection(v, ex);
     $('#log-seance').onchange = function () { choisirSeance(+this.value); scrollTo(0, 0); };
-    $('#log-exercice').onchange = function () {
-      S.e = +this.value; LS.s('nk_e', S.e); S.vid = -1; rendre(); scrollTo(0, 0);
-    };
     var cm = $('#cr-menu');
     if (cm) cm.addEventListener('toggle', function () { S.crOpen = cm.open; });
     var vd = $('#vid');
@@ -1035,12 +1038,37 @@
       ex.series.forEach(function (x) { if (fait(x) && x.kg != null) ton += x.reps * x.kg; });
       h += '<div class="card row" data-i="' + i + '" style="cursor:pointer"><div class="grow"><b>' + (i + 1) + '. ' + esc(ex.nom) + '</b><div class="lib">' + f + '/' + ex.series.length + ' séries</div></div><span class="tag">' + (f === ex.series.length ? 'Fait' : 'Ouvrir') + '</span></div>';
     });
-    h += (tot && fts === tot ? '<p class="pill" style="color:#4ade80">✓ Séance terminée · Bravo !</p>' : '') + '<div class="card"><h2>Bilan de la séance</h2><div><b>' + fts + '</b> / ' + tot + ' séries · tonnage <b>' + Math.round(ton).toLocaleString('fr-FR') + ' kg</b></div></div>';
+    h += (tot && fts === tot ? '<p class="pill" style="color:#4ade80">✓ Séance terminée · Bravo !</p>' : '') + '<div class="card"><h2>Bilan de la séance</h2><div><b>' + fts + '</b> / ' + tot + ' séries · tonnage <b>' + Math.round(ton).toLocaleString('fr-FR') + ' kg</b></div><div id="log-tonnage-prev" class="lib"></div></div>';
     h += (fts ? '<button class="p" id="rcp" style="width:100%;margin-bottom:8px">📤 Partager ma séance</button>' : '') + '<button class="s" id="rl" style="width:100%">Actualiser depuis le serveur</button>';
     v.innerHTML = h;
     v.querySelectorAll('[data-i]').forEach(function (c) { c.onclick = function () { S.e = +c.dataset.i; LS.s('nk_e', S.e); S.tab = 'logbook'; rendre(); scrollTo(0, 0); }; });
+    majTonnage(v);
     $('#rl').onclick = function () { charger(false); };
     var bp = $('#rcp'); if (bp) bp.onclick = function () { if (!window.recapSeance) { toast('Recharge l’application.'); return; } window.recapSeance.ouvrir(donneesRecap()); };
+  }
+
+  // Comparaison seulement si les séries chargées sont toutes documentées et appariées.
+  function comparaisonTonnage(D) {
+    var cur=numSem(D.semaine), actuel=0, precedent=0;
+    if(cur<2 || !D.exos.length || new Set(D.exos.map(e=>String(e.nom).trim().toLowerCase())).size!==D.exos.length)return null;
+    function n(x){return x==null||String(x).trim()===''?NaN:Number(String(x).replace(',','.'));}
+    for(var ex of D.exos){
+      var prev=(histoExo(ex)||[]).filter(l=>numSem(l.sem)===cur-1);
+      if(prev.length!==1||!ex.series.length)return null;
+      var vals=prev[0].v;
+      if(vals.slice(ex.series.length*2).some(x=>x!=null&&String(x).trim()!==''))return null;
+      for(var i=0;i<ex.series.length;i++){
+        var x=ex.series[i], a=n(x.reps), b=n(x.kg), c=n(vals[2*i]), d=n(vals[2*i+1]);
+        if(![a,b,c,d].every(k=>Number.isFinite(k)&&k>=0))return null;
+        actuel+=a*b;precedent+=c*d;
+      }
+    }
+    return precedent>0?{precedent:precedent,pct:(actuel/precedent-1)*100}:null;
+  }
+  function majTonnage(v){
+    var el=v.querySelector('#log-tonnage-prev');if(!el)return;
+    var c=comparaisonTonnage(S.data);
+    el.textContent=c?'S−1 (mêmes exercices renseignés) : '+Math.round(c.precedent).toLocaleString('fr-FR')+' kg · écart de volume '+(c.pct>0?'+':'')+Math.round(c.pct).toLocaleString('fr-FR')+' %':numSem(S.data.semaine)<2?'Première semaine · pas de comparaison':'Comparaison S−1 disponible si les séries sont comparables et renseignées.';
   }
 
   /* ---------- Historique des séries (intégré au logbook) ---------- */
@@ -1076,7 +1104,7 @@
         if(k) ajouter(k.value,prev.v[2*n+1],'kg');
       }
       el.innerHTML=t?'S'+esc(numSem(prev.sem))+' : <b>'+t+'</b>'+(delta.length?' · <span style="color:var(--txt)">'+esc(delta.join(' · '))+'</span>':''):
-        cur<=1?'Première semaine · pas de comparaison':L===null?'Historique en cours de chargement…':candidates.length>1?'S'+(cur-1)+' · plusieurs performances, voir historique':'S'+(cur-1)+' · aucune performance enregistrée';
+        cur<=1?'Première semaine · pas de comparaison':L===null?'Historique en cours de chargement…':candidates.length>1?'S'+(cur-1)+' · plusieurs performances, comparaison indisponible':'S'+(cur-1)+' · aucune performance enregistrée';
     });
     var b = v.querySelector('#hx-b'); if (!b) return;
     if (L === null) { b.innerHTML = '<div class="lib">Chargement…</div>'; return; }
@@ -1088,7 +1116,8 @@
   }
   function majHisto() {
     var ex = S.data && S.data.exos && S.data.exos[S.e], v = $('#vue');
-    if (S.tab === 'logbook' && ex && v && v.querySelector('#hx-b')) remplirHisto(v, ex);
+    if (S.tab === 'logbook' && ex && v && v.querySelector('[data-hs]')) remplirHisto(v, ex);
+    if(S.tab==='seance'&&v)majTonnage(v);
   }
 
   /* ---------- Bilan hebdomadaire ---------- */

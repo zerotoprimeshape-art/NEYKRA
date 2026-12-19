@@ -48,6 +48,14 @@
     if (x.rem) h += '<div class="md-pts"><b>Remarque du coach</b><br>' + esc(x.rem) + '</div>';
     return h;
   }
+  function metaVideo(x){
+    var parties=String(x.nom||'').split(' · '), sm=/^S(?:emaine\s*)?(\d+)$/i.exec(parties[0]||'');
+    var semaine=Number(x.sem||x.semaine)||Number(sm?.[1])||0;
+    var seance=x.seance|| (sm?parties[1]:'')||'';
+    var exo=x.exo||(sm?parties[2]:'')||'';
+    var serie=x.serie|| (/série\s*(\d+)/i.exec(parties[3]||'')||[])[1]||'';
+    return {semaine:semaine,seance:seance,exo:exo,serie:serie,lie:window.NK_CORR_EXERCICE?.(semaine,seance,exo)};
+  }
   function dessiner(v, esc, api) {
     if (!actif()) return;
     var h = '<h1>Corrections</h1>';
@@ -66,13 +74,22 @@
       var conf = M.conf === x.id;
       var bas = x.corr ? '<div class="md-bas"><button class="md-corr' + (x.vue ? ' vue' : '') + '" data-corr="' + esc(x.corr) + '" data-src="' + esc(x.id) + '">' + (x.vue ? '✓ ' : '') + 'Consulter la correction</button></div>'
         : '<div class="md-bas md-attente">En attente de la correction de ton coach</div>';
-      return '<div class="md-ligne"><span class="md-nom">' + esc(x.nom) + '<br><span class="lib">' + esc(quand(x.date)) + ' · ' + taille(x.taille) + '</span></span>' +
-        (conf ? '<span class="md-act" style="margin:0;min-width:170px"><button class="s" data-non="1">Annuler</button><button class="p" data-oui="' + esc(x.id) + '">Retirer</button></span>'
+      var m=metaVideo(x);
+      return '<div class="md-ligne"><div class="md-nom"><b>'+ (m.semaine?'Semaine '+m.semaine:'Vidéo envoyée')+'</b>'+
+        (m.seance?'<span>'+esc((m.lie?m.lie.seance+' ':'')+m.seance)+'</span>':'')+
+        '<span>'+esc((m.lie?m.lie.exercice+'. ':'')+(m.exo||'Exercice non renseigné'))+'</span>'+
+        (m.serie?'<span class="md-serie">Série '+esc(m.serie)+'</span>':'')+'</div>'+
+        '<div class="md-mini"><span aria-hidden="true">🎥</span><img hidden alt="" data-md-thumb="'+esc(x.id)+'"></div>'+
+        (conf ? '<span class="md-act"><button class="s" data-non="1">Annuler</button><button class="p" data-oui="' + esc(x.id) + '">Retirer</button></span>'
           : '<button class="md-x" data-x="' + esc(x.id) + '" aria-label="Retirer cette vidéo" title="Retirer cette vidéo">✕</button>') + bas + (x.corr ? blocHtml(x, esc) : '') + '</div>';
     }).join('');
     h += '</div>';
     v.innerHTML = h;
 
+    v.querySelectorAll('[data-md-thumb]').forEach(function(img){
+      var x=(M.liste||[]).find(x=>String(x.id)===img.dataset.mdThumb), m=x&&metaVideo(x);
+      if(m?.lie)m.lie.source().then(function(src){if(src&&img.isConnected){img.onload=()=>{img.hidden=false;};img.onerror=()=>{img.hidden=true;};img.src=src;}});
+    });
     v.querySelectorAll('[data-corr]').forEach(function (b) { b.onclick = function () { lire(b.dataset.corr, b.dataset.src, v, esc, api); }; });
     v.querySelectorAll('[data-x]').forEach(function (b) { b.onclick = function () { M.conf = b.dataset.x; dessiner(v, esc, api); }; });
     v.querySelectorAll('[data-non]').forEach(function (b) { b.onclick = function () { M.conf = null; dessiner(v, esc, api); }; });
