@@ -103,7 +103,7 @@ nav#tabs button .ic{display:block;font-size:19px;line-height:1.1;margin-bottom:2
 #top:has(.logo-client) #sync{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 body:has(.signature-client){display:flex;flex-direction:column}
 body:has(.signature-client) main{flex:1;padding-bottom:20px}
-.signature-client{padding:10px 16px calc(88px + env(safe-area-inset-bottom));text-align:center;font-style:italic;font-size:17px;color:var(--mut)}
+.signature-client{padding:10px 16px calc(88px + env(safe-area-inset-bottom));text-align:center;font-style:italic;font-size:13px;color:var(--mut)}
 #vue[data-tab="aujourdhui"]{max-width:680px;margin-inline:0;text-align:left}
 
 /* Bordure gauche en dégradé (comme les fonds) */
@@ -319,3 +319,36 @@ html.nk-nuit-actif :popover-open{filter:url(#nk-nuit-filtre)!important}
 #nk-nuit-force{display:block;width:100%;height:34px;min-height:34px;padding:0;accent-color:#f1a2a2}
 #nk-nuit-reglages [data-nuit-toggle]{width:100%;margin-top:10px}
 #nk-nuit-reglages small{display:block;font-size:11px;color:#ddd;margin-top:8px}
+
+
+/* Harmonisation mobile : commandes secondaires compactes, sans chevauchement. */
+#vue .log-echauffements button.s,#vue .log-nav-compact button.s{font-size:clamp(11px,3.8vw,14px)!important;min-height:44px!important;padding:5px 5px!important;white-space:nowrap;line-height:1.15!important}
+#vue .log-nav-compact{margin:6px 0}
+#vue #charge-disques{padding:7px 12px!important;margin:8px 0!important}
+#vue #charge-disques>summary{min-height:44px!important;display:flex;align-items:center;font-size:14px!important;padding:0!important;line-height:1.2}
+#vue #charge-disques>summary:before{content:"▸";margin-right:5px}
+#vue #charge-disques[open]>summary:before{content:"▾"}
+#vue #charge-disques .charge-grille{display:grid;grid-template-columns:minmax(0, .8fr) minmax(0,1.2fr);gap:8px;margin:6px 0}
+#vue #charge-disques .charge-champ{display:grid;gap:4px;min-width:0;font-size:12px;color:var(--mut)}
+#vue #charge-disques .charge-champ span{position:static!important;display:block;white-space:normal;line-height:1.3}
+#vue #charge-disques input,#vue #charge-disques select{position:static!important;box-sizing:border-box;width:100%!important;min-width:0!important;min-height:44px!important;font-size:16px!important;padding:6px!important}
+#vue #charge-disques #charge-resultat{padding:4px 0;font-size:13px}
+#vue [data-rm-bio]{padding:6px 12px!important}
+#vue [data-rm-bio]>summary{font-size:clamp(12px,3.8vw,15px)!important;min-height:44px!important;padding:0!important;line-height:1.2}
+#vue [data-copy-m]{font-size:clamp(11px,3.5vw,14px)!important;min-height:44px!important;padding:5px 3px!important;white-space:nowrap;line-height:1.2!important}
+#vue[data-tab=tracking] .tk-l>input[type=number],#vue[data-tab=tracking] .tk-l>select,#vue[data-tab=tracking] .tk-l>input[type=time]{width:50%!important;max-width:none!important;min-width:0!important;flex:0 0 50%!important;box-sizing:border-box;min-height:44px!important;font-size:16px!important}
+#vue[data-tab=tracking] .tk-l>.tk-n{flex:1 1 0!important;min-width:0!important}
+#vue .rm-activite-chiffres{display:flex;align-items:center;gap:12px;justify-content:space-between}
+#vue .rm-activite-chiffres .rm-paire{white-space:nowrap}
+#vue .rm-activite-barre{flex:1;max-width:110px;min-width:40px;display:grid;gap:2px;text-align:right;font-size:11px;color:var(--mut)}
+#vue .rm-activite-barre progress{width:100%;height:7px;accent-color:#e8a975}
+#vue .md-ligne{position:relative;display:grid!important;grid-template-columns:minmax(0,1fr) 64px;gap:6px!important;padding:8px 0!important;align-items:start}
+#vue .md-nom{min-width:0;line-height:1.33;font-size:13px!important;overflow-wrap:anywhere;display:grid;gap:3px}
+#vue .md-x{position:absolute;top:0;right:0;z-index:1;width:32px!important;height:32px!important;min-height:32px!important;font-size:17px!important}
+#vue .md-mini{margin-top:32px;width:64px;height:48px;display:grid;place-items:center;overflow:hidden;border-radius:6px;background:var(--card2)}
+#vue .md-mini img{grid-area:1/1;width:100%;height:100%;object-fit:contain;background:#fff}
+#vue .md-mini span{grid-area:1/1}
+#vue .md-mini img[hidden]{display:none}
+#vue .md-bas,#vue .md-pts,#vue .md-act{grid-column:1/-1}
+#vue .md-corr{min-height:44px!important;padding:5px 8px!important;font-size:14px!important}
+#vue .md-serie{display:inline-block;width:max-content;padding:2px 8px;border-radius:10px;background:var(--card2);color:var(--txt);font-size:12px}

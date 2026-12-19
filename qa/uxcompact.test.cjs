@@ -1,0 +1,28 @@
+const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict'),path=require('node:path');
+const src=f=>fs.readFileSync(path.join(__dirname,'..',f),'utf8');
+const app=src('app.js'),road=src('roadmap.js'),media=src('media.js'),track=src('tracking.js');
+const run=(s,a,b,c)=>{vm.createContext(c);vm.runInContext(s.slice(s.indexOf(a),s.indexOf(b,s.indexOf(a))),c);return c;};
+const D={semaine:2,exos:[{nom:'Exercice',series:[{reps:12,kg:20}]}]};
+let ar=[{sem:1,nom:'Exercice',v:[10,20,'','']}];
+let c=run(app,'  function comparaisonTonnage','  /* ---------- Historique',{numSem:Number,histoExo:()=>ar});
+assert.equal(c.comparaisonTonnage(D).pct,19.999999999999996);
+ar.push(ar[0]);assert.equal(c.comparaisonTonnage(D),null);ar.pop();D.exos[0].series[0].kg=null;assert.equal(c.comparaisonTonnage(D),null);
+let r=run(road,'  function mesuresActivite','  function numero',{nombre:v=>v==null?null:Number(v),paire:(a,b)=>a+'/'+b});
+assert(r.activite({mesures:{kcalPas:283,energie:[283,1313],longueurPasM:0.7}}).includes('value="21"'));
+assert(r.activite({mesures:{kcalPas:1309,energie:[1309,1313],longueurPasM:0.7}}).includes('value="99"'));
+assert(r.activite({mesures:{kcalPas:1500,energie:[1500,1313],longueurPasM:0.7}}).includes('value="100"'));
+assert(!r.activite({mesures:{}}).includes('<progress'));
+let m=run(media,'  function metaVideo','  function dessiner',{window:{NK_CORR_EXERCICE:()=>null}});
+let v=m.metaVideo({nom:'S1 · GD PECS TRICEPS · PULL OVER [POULIE] · série 2 · 2026-12-18 15h10.mov'});
+assert.equal(v.semaine,1);assert.equal(v.seance,'GD PECS TRICEPS');assert.equal(v.exo,'PULL OVER [POULIE]');assert.equal(v.serie,'2');
+assert(!app.includes('id="log-exercice"'));assert(!app.includes('Historique de cet exercice'));
+assert(app.includes('Remarques pour ton coach'));assert(app.includes('charge-grille'));
+(async()=>{
+let records=new Map(),count=0,repere={pas:100,ciblePas:100};
+let t=run(track,'  async function verifierReperePas','  function envoyer(c',{T:{scope:'a',semaine:2},actif:()=>true,CLE:'test',numeroSemaine:Number,localStorage:{getItem:k=>records.get(k),setItem:(k,v)=>records.set(k,v)},window:{NK_REPERE_PAS:()=>repere},feteNk:t=>{assert.equal(t,'pas');count++}});
+let api=async()=>({}),p={c:'P',sem:2,pasAvant:99};await t.verifierReperePas(p,api,'a');await t.verifierReperePas(p,api,'a');assert.equal(count,1);
+t.T.scope='b';await t.verifierReperePas(p,api,'a');assert.equal(count,1);
+await t.verifierReperePas(p,api,'b');assert.equal(count,2);
+t.T.scope='c';await t.verifierReperePas({...p,pasAvant:110},api,'c');assert.equal(count,2);
+console.log('PASS ergonomie, métadonnées, tonnage comparable, barre bornée, pas une fois par compte/semaine');
+})().catch(e=>{console.error(e);process.exit(1)});
