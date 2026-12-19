@@ -80,11 +80,11 @@
   }
   function quantiteCopie(q) {
     if(typeof q==='number') return Number.isFinite(q)&&q>0&&q<=5000?q:null;
-    var m=String(q??'').trim().match(/^(\d+(?:[.,]\d+)?)\s*(?:g|ml)?$/i);
+    var m=String(q??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().match(/^(\d+(?:[.,]\d+)?)\s*(?:g|ml|gelules?|capsules?|comprimes?|unites?|cachets?|sachets?)?$/i);
     return m?quantiteCopie(Number(m[1].replace(',','.'))):null;
   }
   function preparerCopie(d, plan, mode, j, m) {
-    var file=[], repas=0, ignores=0;
+    var file=[], repas=0, ignores=0, invalides=[];
     var js=mode==='semaine'?d.jours.map(function(_,i){return i;}):[j];
     js.forEach(function(i){
       var dest=d.jours[i];if(!dest||d.validations?.[i])return;
@@ -97,13 +97,13 @@
         if(sec.items.length||sec.recette||sec.libre<0){ignores++;return;}
         var match=origine.filter(function(x){return mode==='veille'?x.m===sec.m:cleRepas(x.label)===cleRepas(sec.label);});
         if(match.length!==1||!match[0].items?.length)return;
-        var lignes=match[0].items.map(function(x){return {aliment:mode==='veille'?x.a:x.n,q:quantiteCopie(x.q),note:String(x.note||'').slice(0,80)};});
-        if(lignes.some(function(x){return !x.aliment||x.q===null;})){ignores++;return;}
+        var lignes=match[0].items.map(function(x){return {aliment:mode==='veille'?x.a:x.n,q:quantiteCopie(x.q),qa:String(x.qa||x.q||''),note:String(x.note||'').slice(0,80)};});
+        if(lignes.length>9||lignes.some(function(x){return !x.aliment||x.q===null;})){invalides.push(dest.nom+' · '+sec.label);return;}
         repas++;
-        lignes.forEach(function(x,idx){file.push({edit:{...x,j:i,m:sec.m,label:sec.label,existe:false},sem:d.semaine,etat:'attente',copie:true,premier:idx===0,verifier:idx===0});});
+        lignes.forEach(function(x,idx){file.push({edit:{...x,j:i,m:sec.m,label:sec.label,existe:false},sem:d.semaine,etat:'attente',copie:true,lot:true,premier:idx===0,verifier:idx===0});});
       });
     });
-    return {file:file,repas:repas,ignores:ignores};
+    return {file:file,repas:repas,ignores:ignores,invalides:invalides};
   }
   window.NK_REPAS_COPIE={preparer:preparerCopie,quantite:quantiteCopie};
   async function copier(v,esc,api,mode,m) {
@@ -111,13 +111,15 @@
     var scope=R.scope,sem=R.data.semaine,j=R.jour;
     R.occupe=true;R.version++;relire(v,esc,api);
     try {
-      var d=await api({a:'repas'},18000);
-      var plan=mode==='veille'?null:await api({a:'plan'},18000);
+      // L'écran dispose déjà des repas de la semaine. Chaque repas est revérifié
+      // côté serveur au début de son envoi pour ne jamais écraser une saisie.
+      var d=R.data;
+      var plan=mode==='veille'?null:window.NK_PLAN_CACHE?.lire(scope,86400000);
+      if(mode!=='veille'&&!plan) plan=await (R.lireSuivi?R.lireSuivi('plan'):api({a:'plan'},18000));
       if(R.scope!==scope||R.data?.semaine!==sem||d.semaine!==sem)return;
-      R.data=d;sauve();
       var pr=preparerCopie(d,plan,mode,j,m);
-      if(!pr.file.length){toast('Aucun repas vide correspondant à copier.');return;}
-      if(!window.confirm('Copier '+pr.repas+' repas ('+pr.file.length+' aliments) ? Les repas déjà renseignés restent inchangés. Vérifie les quantités avant de valider tes repas.'))return;
+      if(!pr.file.length){toast(pr.invalides.length?'Quantité non reconnue : '+pr.invalides.join(', '):'Aucun repas vide correspondant à copier.');return;}
+      if(!window.confirm('Copier '+pr.repas+' repas ('+pr.file.length+' aliments) ? Les repas déjà renseignés restent inchangés. Vérifie les quantités avant de valider tes repas.'+(pr.invalides.length?' Non copiés (quantités non reconnues) : '+pr.invalides.join(', '):'')))return;
       R.file.push.apply(R.file,pr.file);garderFile();toast('Copie en cours · '+pr.repas+' repas');
     }catch(e){if(R.scope===scope)toast('Copie non lancée. Réessaie après actualisation.');}
     finally{if(R.scope===scope&&R.data?.semaine===sem){R.occupe=!!R.file.length;relire(v,esc,api);if(R.file.length)viderFile(v,esc,api);}}
@@ -161,7 +163,7 @@
       h += '<div class="rp-ligne"><span>' + esc(envoi.edit.aliment) + '<br><span class="lib rp-sync-ligne" role="status">' +
         (envoi.etat === 'envoi' ? '<span class="rp-sync-point" aria-hidden="true"></span>' : '') + esc(statut) + '</span>' +
         (envoi.etat === 'erreur' ? '<span class="rp-attente-actions">'+(envoi.bloque?'':'<button class="s" data-file="reessayer">Réessayer</button>') +
-          '<button class="s" data-file="retirer">Retirer de la file</button></span>' : '') + '</span><span>' + esc(envoi.edit.q) + '</span></div>';
+          '<button class="s" data-file="retirer">Retirer de la file</button></span>' : '') + '</span><span>' + esc(envoi.edit.qa || envoi.edit.q) + '</span></div>';
     });
     if (!lecture && s.libre >= 0) {
       var ajoutBloque = R.occupe && !R.file.length ? ' disabled' : '';
@@ -219,7 +221,7 @@
     var prochain=j.sections.find(function(s){return s.m!==0 && s.libre>=0 && !s.items.length && !s.recette;});
     if(!pause && !d.validations?.[R.jour] && prochain && !R.occupe) h+='<button type="button" class="p" id="rp-reprendre" data-rp-section="'+prochain.m+'" style="width:100%;margin:8px 0;min-height:44px">+ Renseigner '+esc(prochain.label||'un repas')+'</button>';
 
-    if(R.file.length) h+='<div class="lib" role="status">'+R.file.length+' aliment(s) en attente d’enregistrement'+(R.file[0].etat==='erreur'?' · '+esc(R.file[0].message||'Envoi interrompu'):'')+'</div>';
+    if(R.file.length) h+='<div class="lib" role="status">'+R.file.length+' aliment(s) en cours de synchronisation · tu peux changer d’onglet'+(R.file[0].etat==='erreur'?' · '+esc(R.file[0].message||'Envoi interrompu'):'')+'</div>';
     if(!pause) h+='<details class="card"><summary>Copier des repas</summary><div class="rp-act">'+(R.jour>0?'<button class="s" data-copy="veille"'+(R.occupe?' disabled':'')+'>Journée de la veille</button>':'')+'<button class="s" data-copy="plan"'+(R.occupe?' disabled':'')+'>Plan de ce jour</button><button class="s" data-copy="semaine"'+(R.occupe?' disabled':'')+'>Plan des 7 jours</button></div><small class="lib">Uniquement les repas vides. Les journées restent à valider.</small></details>';
     j.sections.forEach(function (s) {
       if (s.m === 0) { if (s.items.length) h += '<details class="card"><summary>Compléments (lecture seule)</summary>' + carte(esc, s, true).replace('<div class="card">', '<div>') + '</details>'; }
@@ -241,7 +243,7 @@
         var p = R.file[0];
         if (!p || p.etat !== 'erreur') return;
         if (b.dataset.file === 'retirer') {
-          if(p.copie)R.file=R.file.filter(function(q){return !(q.copie&&q.edit.j===p.edit.j&&q.edit.m===p.edit.m);});else R.file.shift();
+          if(p.copie)R.file=R.file.filter(function(q){return !(q.copie&&q.edit.j===p.edit.j&&(p.lot||q.edit.m===p.edit.m));});else R.file.shift();
           R.occupe = !!R.file.length;
           if (R.file.length) R.file[0].verifier = true;
           else charger(esc, api, true);
@@ -390,6 +392,27 @@
     }, 1400);
   }
 
+  function ecrireLot(v,esc,api,p){
+    var groupe=[],blocs=[],scope=R.scope,j=p.edit.j;
+    for(var x of R.file){if(!x.copie||!x.lot||x.sem!==p.sem||x.edit.j!==j)break;groupe.push(x);}
+    groupe.forEach(function(x){var b=blocs.find(function(b){return b.m===x.edit.m;});if(!b){b={m:x.edit.m,items:[]};blocs.push(b);}b.items.push({aliment:x.edit.aliment,q:x.edit.q,note:x.edit.note});});
+    function courant(){return R.scope===scope&&R.data?.semaine===p.sem&&R.file[0]===p;}
+    p.etat='envoi';R.occupe=true;R.version++;garderFile();relire(v,esc,api);
+    api({a:'repas_copie_jour',sem:p.sem,j:j,blocs:blocs},90000).then(function(r){
+      if(!courant())return;
+      R.version++;R.data.jours[j]=r.jour;sauve();
+      R.file.splice(0,groupe.length);R.occupe=!!R.file.length;garderFile();
+      relire(v,esc,api);viderFile(v,esc,api);
+    }).catch(function(er){
+      if(!courant())return;
+      if(er?.err==='ACTION'){// Les anciennes versions du serveur ne connaissent pas ce lot : repli sûr.
+        R.file.forEach(function(x){if(x.copie)x.lot=false;});p.etat='attente';garderFile();viderFile(v,esc,api);return;
+      }
+      p.etat='erreur';p.bloque=er?.err==='COPIE_CONFLIT'||!!ERREURS[er?.err];
+      p.message=er?.err==='COPIE_CONFLIT'?'Un repas a changé depuis la copie. Actualise avant de réessayer.':ERREURS[er?.err]||'Synchronisation interrompue';
+      garderFile();toast(p.message);relire(v,esc,api);
+    });
+  }
   function viderFile(v, esc, api) {
     var p = R.file[0];
     if (!p) {
@@ -404,6 +427,7 @@
       if (!R.edit) relire(v, esc, api);
       return;
     }
+    if(p.copie&&p.lot)return ecrireLot(v,esc,api,p);
     var e = p.edit, scope=R.scope;
     function courant(){return R.scope===scope&&R.data?.semaine===p.sem&&R.file[0]===p;}
     var debutServeur = performance.now();
@@ -706,7 +730,7 @@
   window.rendreRepas = function (v, api, esc, entree, scope, semaine, lireSuivi) {
     window.__nkApi = api;
     semaine = numeroSemaine(semaine);
-    R.api = api; R.esc = esc; R.conf = null;
+    R.api = api; R.esc = esc; R.lireSuivi = lireSuivi; R.conf = null;
     if (R.scope !== scope || R.semaine !== semaine) {
       if (R.scope !== scope) {
         try { R.data = JSON.parse(localStorage.getItem(CLE + ':' + scope) || 'null'); } catch (e) { R.data = null; }
@@ -729,7 +753,7 @@
     reprendreFile(esc, api);
     charger(esc, api, false, lireSuivi);
     dessiner(v, esc, api);
-    if (!R.reperes && !R.data?.micro?.length && !R.data?.jours?.[R.jour]?.micro?.length && !R.chargeReperes && !R.occupe) {
+    if ((!window.NK_PLAN_CACHE?.lire(scope,45000)) && !R.chargeReperes && !R.occupe) {
       R.chargeReperes = true;
       var scopeReperes=R.scope;
       // Les repères ne bloquent pas le chargement des repas et de leur formulaire.
