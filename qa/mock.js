@@ -38,7 +38,7 @@ function handle(q){
  case 'tracking_ecrire':{let i=d.tracking.champs.findIndex(x=>x.c===q.c);if(i>=0){let ch=d.tracking.champs[i],v=q.v;if(ch.y==='num'&&v!=='')v=Number(v);if(ch.y==='time'&&typeof v==='string'&&v.includes(':')){let [h,m]=v.split(':').map(Number);v=(h*60+m)/1440;}d.tracking.v[q.j][i]=v;}out={jour:{v:d.tracking.v[q.j],a:d.tracking.a[q.j],kc:[0,0]}};break;}
  case 'suivi_validation':d.tracking.validations[q.j]=!!q.valide;out={valide:!!q.valide};break;
  case 'repas_validation':d.repas.validations[q.j]=!!q.valide;out={valide:!!q.valide};break;
- case 'repas_ecrire':{let s=d.repas.jours[q.j]?.sections[q.m];if(s){s.items=[{n:q.n,a:q.aliment||q.aNom||'Aliment test',q:q.q||100}];s.libre=1;}out={jour:d.repas.jours[q.j]};break;}
+ case 'repas_ecrire':{let s=d.repas.jours[q.j]?.sections[q.m];if(s){s.items=s.items.filter(x=>x.n!==q.n);if(q.aliment)s.items.push({n:q.n,a:q.aliment,q:q.q,note:q.note||''});s.items.sort((a,b)=>a.n-b.n);s.libre=Array.from({length:10},(_,i)=>i).find(i=>!s.items.some(x=>x.n===i))??-1;}out={jour:d.repas.jours[q.j]};break;}
  case 'bilan_ecrire':if(q.reponses)d.bilan.reponses=q.reponses;if(q.mesures)q.mesures.forEach((v,i)=>{if(d.bilan.physique.champs[i])d.bilan.physique.champs[i].valeur=v});d.bilan.valide=!!q.valider||d.bilan.valide;d.bilan.revision++;out=d.bilan;break;
  case 'photo_liste':out={photos:d.photos};break;
  case 'succes':out={pseudo:d.pseudo,score:105,succes:[],besoinPseudo:false};break;

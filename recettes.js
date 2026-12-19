@@ -146,6 +146,7 @@ function nkBm(on) { return '<svg viewBox="0 0 24 24" width="20" height="20" fill
     if (f.tp > 0 || f.tc > 0) h += '<div class="lib">' + (f.tp > 0 ? 'Préparation ' + duree(f.tp) : '') + (f.tp > 0 && f.tc > 0 ? ' · ' : '') + (f.tc > 0 ? 'Cuisson ' + duree(f.tc) : '') + '</div>';
     h += '<div class="lib" style="margin-top:10px">Pour 1 portion' + (f.po > 1 ? ' (recette pour ' + f.po + ' portions)' : '') + '</div>';
     h += '<label class="rc-champ" for="rc-po">Nombre de portions pour cette même recette</label><div class="rc-2"><input class="rc-in" id="rc-po" type="number" min="1" max="12" step="1" inputmode="numeric" value="'+esc(f.po)+'"><button class="s" id="rc-pos" disabled>Appliquer</button></div>';
+    h += '<details class="card" style="margin-top:12px"><summary>⚖️ Répartir après cuisson</summary><p class="lib">Répartis simplement dans tes récipients, ou pèse le plat entier après cuisson.</p><label class="rc-champ" for="rc-cuit">Poids total cuit (g)</label><input class="rc-in" id="rc-cuit" type="number" inputmode="decimal" min="1" step="any" placeholder="Ex. 1200"><label class="rc-champ" for="rc-nb">Nombre de portions</label><input class="rc-in" id="rc-nb" type="number" inputmode="numeric" min="1" max="100" step="1" value="'+esc(f.po||1)+'"><div id="rc-equivalence" role="status" style="margin-top:8px;font-weight:700"></div><details><summary>Équivalent cru (facultatif)</summary><label class="rc-champ" for="rc-cru">Poids total avant cuisson (g)</label><input class="rc-in" id="rc-cru" type="number" inputmode="decimal" min="1" step="any"><label class="rc-champ" for="rc-servi">Poids cuit servi (g)</label><input class="rc-in" id="rc-servi" type="number" inputmode="decimal" min="1" step="any"><div id="rc-eqcru" role="status" style="font-weight:700"></div></details></details>';
     h += f.k > 0 ? '<div class="rc-macros"><div>' + f.k + '<small>kcal</small></div><div>' + f1(f.p) + '<small>prot. g</small></div><div>' + f1(f.g) + '<small>gluc. g</small></div><div>' + f1(f.l) + '<small>lip. g</small></div><div>'+(f.f == null ? '—' : f1(f.f))+'<small>fibres g</small></div></div>' : '';
     h += '<h2 style="margin-top:14px">🥕 Ingrédients (1 portion)</h2>';
     h += f.ing.length ? f.ing.map(function (r, i) {
@@ -157,6 +158,13 @@ function nkBm(on) { return '<svg viewBox="0 0 24 24" width="20" height="20" fill
     h += '<div class="rc-2" style="margin-top:18px"><button class="s" id="rc-visuel">Partager un visuel</button><button class="s nk-rc-vert" id="rc-proposer">Partager avec la communauté</button></div>';
     if (f.pe) h += '<div class="rc-2" style="margin-top:18px"><button class="s" id="rc-mod">Modifier</button><button class="s" id="rc-sup">Supprimer</button></div>';
     e.innerHTML = h;
+    function calculerPortion(){
+      var c=Number(e.querySelector('#rc-cuit').value),n=Number(e.querySelector('#rc-nb').value),r=Number(e.querySelector('#rc-cru').value),p=Number(e.querySelector('#rc-servi').value);
+      var fmt=function(x){return Math.round(x).toLocaleString('fr-FR')+' g';};
+      e.querySelector('#rc-equivalence').textContent=c>0&&Number.isInteger(n)&&n>0&&n<=100?fmt(c/n)+' cuits par portion':'';
+      e.querySelector('#rc-eqcru').textContent=c>0&&r>0&&p>0&&p<=c?'≈ '+fmt(r*p/c)+' crus (plat entier, répartition homogène)':'';
+    }
+    ['#rc-cuit','#rc-nb','#rc-cru','#rc-servi'].forEach(function(sel){e.querySelector(sel).addEventListener('input',calculerPortion);});
     e.scrollTop = 0;
     lierPhotos(e);
     e.querySelector('#rc-visuel').onclick = function(){window.NK_RCP_PARTAGE.ouvrirVisuel(f,S.o.api);};

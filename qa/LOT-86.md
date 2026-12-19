@@ -1,0 +1,22 @@
+# NEYKRA — lot ergonomie, suivi et autonomie
+
+## Première tranche (branche de préparation, pas de déploiement)
+- Logbook : précédent/suivant à proximité des illustrations ; aucune substitution ; revenir sur les exercices non terminés sans modifier leur ordre programmé.
+- Historique : dernière semaine exacte et écarts de répétitions/charge indépendants, non affichés si la correspondance est ambiguë.
+- Écran : Wake Lock seulement pendant le Logbook visible et ouvert, libération à la sortie ; prise en charge selon navigateur.
+- Disques : calcul du poids total par côté, barre libre olympique 20 kg incluse ; Smith/machine poids des disques seulement ; un seul support possible. Détection provisoire par libellé, type modifiable.
+- Repas : copier le repas/jour de la veille ou plan du jour/7 jours ; même jour du plan par nom, repas vides seulement, pas de validation automatique ; file persistante existante, erreurs explicites. Le dimanche, veille de la semaine précédente non disponible via API actuelle. Copie séquentielle des aliments, pas de transaction serveur atomique ni du titre de recette. Une nouvelle API en lot serait préférable pour la rapidité et l'atomicité.
+- Recette : partage en portions selon poids cuit, équivalence crue facultative, sans modifier la recette.
+- Récapitulatif mensuel : blocs de quatre semaines réellement clôturées, animation existante réutilisée, pas de photo privée ni de statistiques inventées.
+- 53 scénarios automatisés simulés : client A/B, coach, protections d'accès, données invalides, maintien des fonctions existantes.
+
+## Suite spécifiée (non implémentée dans cette tranche)
+1. Reprendre le script original du carnet : paliers réels dans EXERCICE, règles 5/7,5 % de progression et baisse de charge, répétitions cibles, montée en gamme et prise en compte des groupes déjà échauffés. Ne pas deviner les pourcentages, arrondis, RIR, calculs de série ou règles exactes ; récupérer les scripts liés au modèle, établir les cas de référence puis exposer les recommandations via l'API du Logbook. Aucune modification automatique des charges.
+2. Actualisation du programme : diff entre deux versions validées par le coach, note d'explication et animation laboratoire/potion facultative, courte, sans flash, puis changements en texte clair. Le coach définit les objectifs, y compris horaires de sommeil personnalisés ; aucune adaptation nutritionnelle automatique.
+3. Journée compliquée : signalement explicite et confirmation de réception, sans motif obligatoire ; notification dans « À traiter » coach avec statut à traiter/traité, respect de l'isolation des comptes et idempotence. Réponse empathique ; prochaines actions facultatives, aucune compensation et aucun programme modifié. Nécessite stockage/API serveur.
+4. Biofeedback : tendances dans Progression et signal discret côté coach après plusieurs relevés comparables, pas sur une donnée isolée ; méthode et seuils à valider avec le coach, pas de diagnostic ni de recommandation automatique. Horaires de coucher/lever adaptés au rythme du client.
+5. Photos : différer l'assistance au cadrage jusqu'au choix du parcours prise autonome (support téléphone, compte à rebours, vidéo) ou aidée ; références privées, pas d'envoi involontaire, aucune retouche morphologique.
+6. Reprise après interruption : proposition à valider avant réalisation, sans perte de points ni rattrapage.
+7. Pas d'agrandissement général des commandes sans validation ; conserver l'interface actuelle.
+8. Assistant IA coach : projet ultérieur, base documentaire des formations autorisées, réponses avec sources, brouillons envoyés seulement après validation du coach au départ, confidentialité et transparence sur le rôle de l'IA. Aucun envoi autonome par défaut.
+9. Principes UX transverses : divulgation progressive, contrôle/annulation, prévention des erreurs, reconnaissance plutôt que mémorisation, état système, effort minimal, priorisation Pareto, déclencheurs contextuels non coercitifs. Audit par parcours ; ne pas ajouter d'onglet fixe.

@@ -476,8 +476,26 @@
     bar.querySelectorAll('[data-st]').forEach(function (b) { b.onclick = function () { ouvrirOnglet(b.dataset.st); }; });
     badgesCorr();
   }
+  // Maintien de l’écran uniquement pendant le Logbook visible.
+  var verrouEcran = null, demandeEcran = false;
+  function ecranSouhaite() { return !!TOKEN && S.tab === 'logbook' && !!S.data && !enPause() && document.visibilityState === 'visible'; }
+  function actualiserEcran() {
+    if (!ecranSouhaite()) {
+      if (verrouEcran) { var ancien = verrouEcran; verrouEcran = null; ancien.release().catch(function(){}); }
+      return;
+    }
+    if (!navigator.wakeLock || verrouEcran || demandeEcran) return;
+    demandeEcran = true;
+    navigator.wakeLock.request('screen').then(function(v) {
+      if (!ecranSouhaite()) { v.release().catch(function(){}); return; }
+      verrouEcran = v;
+      v.addEventListener('release', function(){ if(verrouEcran === v) verrouEcran = null; });
+    }).catch(function(){}).finally(function(){ demandeEcran = false; });
+  }
+  document.addEventListener('visibilitychange', actualiserEcran);
+  window.addEventListener('pagehide', function(){ if(verrouEcran) { verrouEcran.release().catch(function(){}); verrouEcran=null; } });
   function rendre() {
-    var v = $('#vue'); v.setAttribute('data-tab', S.tab);
+    var v = $('#vue'); v.setAttribute('data-tab', S.tab); actualiserEcran();
     if (!S.phy && TOKEN && window.nkPhysioInit) { S.phy = 1; window.nkPhysioInit(api, esc); if (window.nkProtocoleInit) window.nkProtocoleInit(api, esc); }
     document.querySelectorAll('#tabs button').forEach(function (b) { b.classList.toggle('on', b.dataset.t === S.tab); b.classList.toggle('grp', !!GR[S.tab] && b.dataset.t === GR[S.tab]); });
     var gk0 = groupeDe(S.tab); if (gk0) S['g_' + gk0] = S.tab;
@@ -770,6 +788,20 @@
     });
   }
   document.addEventListener('click', function (e) { var b = e.target && e.target.closest ? e.target.closest('#vue-seance') : null; if (b) ouvrirVueSeance(); });
+  function repartitionDisques(total,mode){
+    if(total==null||String(total).trim()==='')return null;
+    total=Number(String(total).replace(',','.'));
+    var barre=mode==='barre'?20:0,nb=mode==='unique'?1:2;
+    if(!['barre','machine','unique'].includes(mode)||!Number.isFinite(total)||total<barre)return null;
+    return {barre:barre,cote:(total-barre)/nb,nb:nb};
+  }
+  window.NK_REPARTITION_DISQUES=repartitionDisques;
+  function typeDisques(ex){
+    var t=String(ex.nom||'').toLowerCase();
+    if(/smith|plate.?loaded|\[pl\]|pendulum|hack squat|presse à cuisses/.test(t))return 'machine';
+    if(/barre/.test(t)&&!/poulie|guidée|guidée|ez|haltère/.test(t))return 'barre';
+    return '';
+  }
   function rendreExo(v) {
     var D = S.data, ex = D.exos[S.e]; if (!ex) { S.e = 0; ex = D.exos[0]; }
     if (!ex) return rendreChoix(v);
@@ -801,6 +833,7 @@
     var prochainExo = D.exos[S.e + 1];
     h += '<div class="exo-apercus"><div class="exo-apercu"><span class="exo-apercu-label">Exercice actuel · ' + (S.e+1) + '</span><div class="exo-photo-cadre"><img hidden id="illustration-exercice" alt="Illustration de ' + esc(ex.nom) + '"><span class="exo-photo-absente">Illustration indisponible</span></div><b class="exo-apercu-nom">' + esc(ex.nom) + '</b></div>' +
       (prochainExo ? '<div class="exo-apercu exo-apercu-suivant"><span class="exo-apercu-label">À suivre · ' + (S.e+2) + '</span><div class="exo-photo-cadre"><img hidden id="illustration-suivante" alt="Illustration de ' + esc(prochainExo.nom) + '"><span class="exo-photo-absente">Illustration indisponible</span></div><b class="exo-apercu-nom">' + esc(prochainExo.nom) + '</b></div>' : '<div class="exo-apercu exo-apercu-fin"><span class="exo-apercu-label">Dernier exercice</span><span class="notes">Fin de la séance après cet exercice.</span></div>') + '</div>';
+    h += '<div class="nav" style="margin:8px 0"><button class="s" id="exo-avant"'+(S.e===0?' disabled':'')+'>← Précédent</button><button class="s" id="exo-apres"'+(S.e===D.exos.length-1?' disabled':'')+'>Suivant →</button></div>';
     var yid = ytId(ex.video);
     if (ex.video) {
       h += '<details id="vid"' + (S.vid === ex.e ? ' open' : '') + '><summary>▶ Vidéo d’exécution</summary><div id="vid-b">' +
@@ -808,6 +841,9 @@
     }
     h += '<details class="exo-nt card" id="exo-det"' + (window.__nkRegl ? ' open' : '') + ' style="margin:10px 0 0;padding:12px"><summary style="cursor:pointer;list-style:none;display:flex;align-items:center;justify-content:space-between;gap:6px;font-weight:700;font-size:14px;min-height:34px"><b style="font-size:14px">Réglages et consignes</b><span class="exo-chv">▾</span></summary><div class="exo-muscles-consignes">' + musHtml(ex) + '</div><div style="display:flex;align-items:center;justify-content:flex-end;gap:6px;margin:6px 0"><span style="display:flex;gap:4px"><button class="s" type="button" data-nx hidden aria-label="Effacer tout le texte" style="min-height:34px;padding:0 12px;font-size:16px">✕</button><button class="s" type="button" data-zn="-1" style="min-height:34px;padding:0 10px">A-</button><button class="s" type="button" data-zn="1" style="min-height:34px;padding:0 10px">A+</button></span></div><textarea class="notes" id="exo-notes" maxlength="900" rows="4" placeholder="Touche ici pour noter tes réglages (hauteur de poulie, siège, position…)" aria-label="Réglages et consignes" style="display:block;width:100%;box-sizing:border-box;font-size:' + zn + 'px;line-height:1.45;background:transparent;color:inherit;border:0;outline:0;resize:none;padding:4px 5px;margin:0;overflow:hidden;font-family:inherit">' + esc(ex.notes || '') + '</textarea><small id="exo-nst" style="display:block;min-height:14px;margin-top:4px;color:#9fb0c2;font-size:11.5px"></small></details>';
     h += '<div id="corr-ex"></div>';
+    var typeCharge=typeDisques(ex);
+    if(typeCharge) h+='<details class="card" id="charge-disques"><summary>Répartition des disques</summary><label class="f"><span>Charge totale (kg)</span><input id="charge-totale" inputmode="decimal" type="number" step="any" min="0" value="'+esc(ex.series[crSerie]?.kg??'')+'"></label><label class="f"><span>Type de chargement</span><select id="charge-type"><option value="machine"'+(typeCharge==='machine'?' selected':'')+'>Machine / Smith · 2 côtés</option><option value="unique">Machine · 1 seul support</option><option value="barre"'+(typeCharge==='barre'?' selected':'')+'>Barre libre olympique · 20 kg</option></select></label><div class="lib" id="charge-resultat" role="status"></div></details>';
+
     if (ex.historique) h += '<div class="lib">Semaine précédente : ' + esc(ex.historique) + '</div>';
     h += '<details class="card" id="cr-menu" style="padding:10px 12px"' + (S.crOpen ? ' open' : '') + '><summary class="cr-resume">⏱ Chrono de repos <span id="cr-prevu-label" class="cr-prevu-label">' + esc(labelRepos(ex.series[crSerie])) + '</span></summary><div id="cr-choix" class="cr-choix">' + htmlRepos(ex.series[crSerie]) + '</div></details>';
     ex.series.forEach(function (x, n) {
@@ -826,7 +862,13 @@
     v.innerHTML = h;
 
     etatLogbook();
+    function aller(i){if(!D.exos[i])return;S.e=i;LS.s('nk_e',S.e);S.vid=-1;rendre();scrollTo(0,0);}
+    v.querySelector('#exo-avant').onclick=function(){aller(S.e-1);};
+    v.querySelector('#exo-apres').onclick=function(){aller(S.e+1);};
     remplirHisto(v, ex);
+    var ct=v.querySelector('#charge-totale'),cmode=v.querySelector('#charge-type'),cres=v.querySelector('#charge-resultat');
+    function chargeAffiche(){if(!ct)return;var r=repartitionDisques(ct.value,cmode.value);cres.textContent=r?(r.nb===1?r.cote.toLocaleString('fr-FR')+' kg sur le support':r.cote.toLocaleString('fr-FR')+' kg à gauche · '+r.cote.toLocaleString('fr-FR')+' kg à droite')+(r.barre?' (+ barre de 20 kg)':''):'Indique une charge compatible avec le matériel.';}
+    if(ct){ct.oninput=cmode.onchange=chargeAffiche;chargeAffiche();}
     connecterEchauffement(v);
     var crChoix = v.querySelector('#cr-choix');
     function ciblerRepos(n) {
@@ -834,6 +876,7 @@
       crSerie = n; v.dataset.crSerie = n;
       v.querySelector('#cr-prevu-label').textContent = labelRepos(ex.series[n]);
       crChoix.innerHTML = htmlRepos(ex.series[n]);
+      if(ct){ct.value=ex.series[n].kg??'';chargeAffiche();}
     }
     crChoix.onclick = function (ev) {
       var b = ev.target.closest('[data-cr]'); if (!b) return;
@@ -859,11 +902,14 @@
       if (vd.open && !$('#vid-b').firstChild) $('#vid-b').innerHTML = videoHtml(ex.video, yid);
     });
     if (enPause()) v.querySelectorAll('input,textarea,[data-ok]').forEach(function (x) { x.disabled = true; });
-    v.querySelectorAll('input').forEach(function (inp) {
+    v.querySelectorAll('input[data-n][data-c]').forEach(function (inp) {
+      inp.oninput = function(){remplirHisto(v,ex);};
       inp.onchange = function () {
         var n = +inp.dataset.n, c = inp.dataset.c, val = inp.value === '' ? '' : parseFloat(inp.value);
         ex.series[n][c] = val === '' ? null : val;
         sauver([{ e: ex.e, n: n, c: c, v: val }]);
+        remplirHisto(v,ex);
+        if(ct&&c==='kg'&&crSerie===n){ct.value=inp.value;chargeAffiche();}
       };
     });
     v.querySelectorAll('[data-ok]').forEach(function (b) {
@@ -896,6 +942,7 @@
         // Sur la dernière série, le prochain exercice s'ouvre sans interrompre le repos.
         if (prochaine < 0 && ex.series.every(fait)) {
           var suivant = D.exos.findIndex(function (e2, i) { return i > S.e && e2.series.some(function (s) { return !fait(s); }); });
+          if(suivant<0) suivant=D.exos.findIndex(function(e2,i){return i<S.e && e2.series.some(function(s){return !fait(s);});});
           if (suivant >= 0) { S.e = suivant; LS.s('nk_e', S.e); S.vid = -1; rendre(); window.NK_CIBLER_SAISIE?.(v.querySelector('details.sr[open] .serie')); }
           else if (D.exos.every(function(e2){return e2.series.every(fait);})) { S.tab='seance'; rendre(); scrollTo(0,0); }
         }
@@ -985,10 +1032,20 @@
     return r ? esc(r) + ' × ' + (k ? esc(k) + ' kg' : '—') : '';
   }
   function remplirHisto(v, ex) {
-    var L = histoExo(ex), prev = L && L.length ? L[L.length - 1] : null;
+    var L = histoExo(ex), cur=numSem(S.data && S.data.semaine);
+    var candidates=(L||[]).filter(function(l){return numSem(l.sem)===cur-1;});
+    // Une ligne ambiguë (même exercice plusieurs fois) ne donne pas de comparaison trompeuse.
+    var prev=candidates.length===1 ? candidates[0] : null;
     v.querySelectorAll('[data-hs]').forEach(function (el) {
-      var t = prev ? serieTxt(prev, +el.dataset.hs) : '';
-      el.innerHTML = t ? 'Semaine précédente (' + esc(prev.sem) + ') : <b>' + t + '</b>' : '';
+      var n=+el.dataset.hs, t=prev ? serieTxt(prev,n) : '', delta=[];
+      function nombre(x){return x==null||String(x).trim()===''?null:Number(String(x).replace(',','.'));}
+      function ajouter(a,b,unite){a=nombre(a);b=nombre(b);if(a===null||b===null||!Number.isFinite(a)||!Number.isFinite(b))return;var d=Math.round((a-b)*100)/100;delta.push((d>0?'+':'')+d.toLocaleString('fr-FR')+' '+unite);}
+      if(t){
+        var r=v.querySelector('[data-n="'+n+'"][data-c="reps"]'), k=v.querySelector('[data-n="'+n+'"][data-c="kg"]');
+        if(r) ajouter(r.value,prev.v[2*n],'reps');
+        if(k) ajouter(k.value,prev.v[2*n+1],'kg');
+      }
+      el.innerHTML=t?'S'+esc(numSem(prev.sem))+' : <b>'+t+'</b>'+(delta.length?' · <span style="color:var(--txt)">'+esc(delta.join(' · '))+'</span>':''):'';
     });
     var b = v.querySelector('#hx-b'); if (!b) return;
     if (L === null) { b.innerHTML = '<div class="lib">Chargement…</div>'; return; }
