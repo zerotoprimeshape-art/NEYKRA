@@ -16,12 +16,14 @@ const names=['dimanche','lundi','mardi','mercredi','jeudi','vendredi','samedi'];
 let date=new Date(),start=new Date(date);start.setDate(date.getDate()-date.getDay());
 const iso=d=>[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');
 const jours=names.map((nom,i)=>{let d=new Date(start);d.setDate(start.getDate()+i);return {nom,date:iso(d)}}), j=date.getDay();
-function data(nom){return {pseudo:nom,training:{semaine:8,seances:[{i:0,titre:'Séance test '+nom,nbExo:2}],donnees:{0:{semaine:8,titre:'Séance test '+nom,exos:[{e:0,nom:'Élévations latérales unilatérales — poulie haute (exercice test)',notes:'Hauteur de poulie : [ ] Position de départ : [ ]',muscle:'Deltoïde',series:[{n:1,reps:null,kg:null,cible:'10-15',repos:'150s',rir:'2'},{n:2,reps:null,kg:null,cible:'10-15',repos:'150s',rir:'2'}]},{e:1,nom:'Tirage horizontal',muscle:'Dos',series:[{n:1,reps:null,kg:null,cible:'10-15',repos:'120s',rir:'2'}]}]}}},tracking:{sem:8,jours,validations:names.map(()=>false),champs:[{c:'I',t:'Poids',g:'MESURES',y:'num',obligatoire:true},{c:'P',t:'Pas',g:'ACTIVITÉ',y:'num',obligatoire:true},{c:'AK',t:'Coucher',g:'SOMMEIL',y:'time',obligatoire:true},{c:'AL',t:'Lever',g:'SOMMEIL',y:'time',obligatoire:true},{c:'M',t:'Plan',g:'REPAS',y:'bool'},{c:'N',t:'libre',g:'REPAS',y:'bool'}],v:names.map(()=>['','','','',false,false]),a:names.map(()=>['','','','',false,false]),kc:names.map(()=>[0,0]),cibles:{}},repas:{semaine:8,validations:names.map(()=>false),jours:jours.map(d=>({...d,sections:[{m:0,label:'Compléments',items:[],libre:-1},{m:1,label:'Petit-déjeuner',items:[],libre:0},{m:2,label:'Déjeuner',items:[],libre:0}],totaux:{},objectifs:{}}))},bilan:{semaine:8,valide:false,revision:1,questions:['Comment s’est passée ta semaine ?','Note de la semaine','Remarques','Nombre de séances'],reponses:['','','',''],notes:['⭐','⭐⭐','⭐⭐⭐','⭐⭐⭐⭐','⭐⭐⭐⭐⭐'],physique:{revision:1,champs:[{titre:'Tour de taille',valeur:''},{titre:'Mollet',valeur:''}],photos:'DISPONIBLES'}},photos:[]}}
+function data(nom){return {pseudo:nom,training:{semaine:8,seances:[{i:0,titre:'Séance test '+nom,nbExo:2}],donnees:{0:{semaine:8,titre:'Séance test '+nom,exos:[{e:0,nom:'Élévations latérales unilatérales — poulie haute (exercice test)',notes:'Hauteur de poulie : [ ] Position de départ : [ ]',muscle:'Deltoïde',progression:{pct:5,step:2.5,family:'TEST-POUSSÉE',threshold:80},series:[{n:1,reps:null,kg:null,cible:'10-15',repos:'150s',rir:'2'},{n:2,reps:null,kg:null,cible:'10-15',repos:'150s',rir:'2'}]},{e:1,nom:'Tirage horizontal',muscle:'Dos',progression:{pct:2.5,step:5,family:'TEST-TIRAGE',threshold:80},series:[{n:1,reps:null,kg:null,cible:'10-15',repos:'120s',rir:'2'}]}]}}},tracking:{sem:8,jours,validations:names.map(()=>false),champs:[{c:'I',t:'Poids',g:'MESURES',y:'num',obligatoire:true},{c:'P',t:'Pas',g:'ACTIVITÉ',y:'num',obligatoire:true},{c:'AK',t:'Coucher',g:'SOMMEIL',y:'time',obligatoire:true},{c:'AL',t:'Lever',g:'SOMMEIL',y:'time',obligatoire:true},{c:'M',t:'Plan',g:'REPAS',y:'bool'},{c:'N',t:'libre',g:'REPAS',y:'bool'}],v:names.map(()=>['','','','',false,false]),a:names.map(()=>['','','','',false,false]),kc:names.map(()=>[0,0]),cibles:{}},repas:{semaine:8,validations:names.map(()=>false),jours:jours.map(d=>({...d,sections:[{m:0,label:'Compléments',items:[],libre:-1},{m:1,label:'Petit-déjeuner',items:[],libre:0},{m:2,label:'Déjeuner',items:[],libre:0}],totaux:{},objectifs:{}}))},bilan:{semaine:8,valide:false,revision:1,questions:['Comment s’est passée ta semaine ?','Note de la semaine','Remarques','Nombre de séances'],reponses:['','','',''],notes:['⭐','⭐⭐','⭐⭐⭐','⭐⭐⭐⭐','⭐⭐⭐⭐⭐'],physique:{revision:1,champs:[{titre:'Tour de taille',valeur:''},{titre:'Mollet',valeur:''}],photos:'DISPONIBLES'}},photos:[]}}
 const accounts={[tokenA]:data('Alpha'),[tokenB]:data('Bravo')};
 if(parcoursFini){const d=accounts[tokenA];d.training.semaine=d.training.donnees[0].semaine=d.tracking.sem=d.repas.semaine=d.bilan.semaine=24;d.bilan.valide=true;}
 const clients=[{ref:'fake-alpha',nom:'Alpha Test'},{ref:'fake-bravo',nom:'Bravo Test'}];
 const coachBilans={ 'fake-alpha':[{semaine:8,statut:'a-faire',note:'',version:1,revision:1}], 'fake-bravo':[{semaine:8,statut:'en-cours',note:'',version:1,revision:1}]};
 let delay=100,offline=false, journal=[];
+const soutien=new Map();
+
 function handle(q){
  let d=accounts[q.k],coach=q.k===tokenCoach,a=q.a;
  if(a.startsWith('coach_')&&!coach)return {ok:false,err:'ACCES'};
@@ -30,6 +32,13 @@ function handle(q){
  if(q.ref&&!clients.some(c=>c.ref===q.ref))return {ok:false,err:'ACCES'};
  let out={};
  switch(a){
+ case 'soutien_signaler':{
+  if(q.ref)return {ok:false,err:'ACCES'};
+  const ref=q.k===tokenA?'fake-alpha':'fake-bravo',id=ref+':'+iso(new Date());
+  if(!soutien.has(id))soutien.set(id,{id,ref,nom:d.pseudo,date:iso(new Date()),statut:'a-traiter'});
+  out={recu:true};break;}
+ case 'coach_soutien_liste':out={alertes:Array.from(soutien.values()).filter(x=>x.statut==='a-traiter')};break;
+ case 'coach_soutien_traiter':{const signal=soutien.get(q.id);if(!signal)return {ok:false,err:'ACCES'};signal.statut='traite';out={traite:true};break;}
  case 'tout':out=d.training;break;
  case 'tracking':out=d.tracking;break;
  case 'repas':out=d.repas;break;
@@ -38,7 +47,7 @@ function handle(q){
  case 'tracking_ecrire':{let i=d.tracking.champs.findIndex(x=>x.c===q.c);if(i>=0){let ch=d.tracking.champs[i],v=q.v;if(ch.y==='num'&&v!=='')v=Number(v);if(ch.y==='time'&&typeof v==='string'&&v.includes(':')){let [h,m]=v.split(':').map(Number);v=(h*60+m)/1440;}d.tracking.v[q.j][i]=v;}out={jour:{v:d.tracking.v[q.j],a:d.tracking.a[q.j],kc:[0,0]}};break;}
  case 'suivi_validation':d.tracking.validations[q.j]=!!q.valide;out={valide:!!q.valide};break;
  case 'repas_validation':d.repas.validations[q.j]=!!q.valide;out={valide:!!q.valide};break;
- case 'repas_ecrire':{let s=d.repas.jours[q.j]?.sections[q.m];if(s){s.items=[{n:q.n,a:q.aliment||q.aNom||'Aliment test',q:q.q||100}];s.libre=1;}out={jour:d.repas.jours[q.j]};break;}
+ case 'repas_ecrire':{let s=d.repas.jours[q.j]?.sections[q.m];if(s){s.items=s.items.filter(x=>x.n!==q.n);if(q.aliment)s.items.push({n:q.n,a:q.aliment,q:q.q,note:q.note||''});s.items.sort((a,b)=>a.n-b.n);s.libre=Array.from({length:10},(_,i)=>i).find(i=>!s.items.some(x=>x.n===i))??-1;}out={jour:d.repas.jours[q.j]};break;}
  case 'bilan_ecrire':if(q.reponses)d.bilan.reponses=q.reponses;if(q.mesures)q.mesures.forEach((v,i)=>{if(d.bilan.physique.champs[i])d.bilan.physique.champs[i].valeur=v});d.bilan.valide=!!q.valider||d.bilan.valide;d.bilan.revision++;out=d.bilan;break;
  case 'photo_liste':out={photos:d.photos};break;
  case 'succes':out={pseudo:d.pseudo,score:105,succes:[],besoinPseudo:false};break;

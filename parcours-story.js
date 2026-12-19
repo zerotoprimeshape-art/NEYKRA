@@ -19,8 +19,9 @@ function preparer(roadmap,evolution,mesures,photos,pseudo,include=false){
  for(let i=0;i<phases.length;i+=4)scenes.push({type:'phases',title:'Les étapes franchies',rows:phases.slice(i,i+4)});
  const milestones=[...weeks].filter(n=>n%8===0);
  if(milestones.length)scenes.push({type:'milestones',title:'Les grands rendez-vous',rows:milestones.map(n=>'S'+n),sub:'Les semaines clés terminées'});
- let volume=0;const tracked=new Set();
- for(const s of evolution?.seances||[])for(const p of s.tot||[]){const n=week(p[0]),v=number(p[1]);if(weeks.has(n)&&v>0){tracked.add(n);volume+=v;}}
+ let volume=0, sessions=0;const tracked=new Set();
+ for(const s of evolution?.seances||[])for(const p of s.tot||[]){const n=week(p[0]),v=number(p[1]);if(weeks.has(n)&&v>0){tracked.add(n);volume+=v;sessions++;}}
+ if(tracked.size)scenes.push({type:'number',title:'Ta régularité à la salle',value:fmt(sessions),sub:'Séances avec volume renseigné'});
  if(tracked.size)scenes.push({type:'number',title:'Le travail à la salle',value:fmt(volume)+' kg',sub:'Volume d’entraînement renseigné',foot:fmt(tracked.size)+' semaines avec un volume enregistré'});
  if(include){
   const js=(mesures?.jalons||[]).map(week),a=js.indexOf(0),b=js.indexOf(last);
@@ -51,7 +52,7 @@ function draw(c,s,t,total,logo){
   if(!reduced){for(let i=0;i<54;i++){const a=i*2.39996,r=120+((i*37)%140)+p*75,x=360+Math.cos(a)*r,y=570+Math.sin(a)*r;g.fillStyle=i%4===0?'#e7c68c':i%3===0?'#e4f2ff':'#8fc5ff';g.globalAlpha=.25+.65*Math.sin(Math.PI*Math.min(1,p+.1));g.beginPath();g.arc(x,y,2+i%4,0,Math.PI*2);g.fill();}g.globalAlpha=1;}
   line(d.sub,900,38,'#d7e8ff',500);
  }
-  else line('Le chemin que tu as parcouru.',900,32,'#d7e8ff',500);
+  else line(d.sub&&d.sub!=='NEYKRA'?d.sub:'Le chemin que tu as parcouru.',900,32,'#d7e8ff',500);
  }else if(d.type==='number'){
   line(d.value,585,122,'#91c7ff',800);line(d.sub,725,38,'#fff',600);if(d.foot)line(d.foot,810,29,'#a8b8cd',500);
  }else if(d.type==='phases'||d.type==='measure'){
@@ -65,10 +66,26 @@ function draw(c,s,t,total,logo){
  line('La précision au service de ta transformation.',1195,25,'#9aabc2',500);
 }
 function img(src){return new Promise(resolve=>{const i=new Image();if(!src.startsWith('data:'))i.crossOrigin='anonymous';i.onload=()=>resolve(i);i.onerror=()=>resolve(null);i.src=src;});}
-function ouvrir({roadmap,api,isCurrent}){
- if(active)active();if(!preparer(roadmap).length)return;
+function moisDisponibles(roadmap){
+ const all=roadmap?.semaines||[], done=new Set(all.filter(completed).map(w=>week(w.s))), months=[];
+ for(let end=4;end<=Math.max(0,...done);end+=4){if([end-3,end-2,end-1,end].every(n=>done.has(n)))months.push({start:end-3,end});}
+ return months;
+}
+function ouvrir({roadmap,api,isCurrent,periode}){
+ if(periode){
+   if(!moisDisponibles(roadmap).some(p=>p.start===periode.start&&p.end===periode.end))return;
+   roadmap={...roadmap,semaines:roadmap.semaines.filter(w=>week(w.s)>=periode.start&&week(w.s)<=periode.end)};
+ }
+ function preparerStory(r,e,m,p,nom,include){
+  const scenes=preparer(r,e,m,p,nom,include&&!periode);
+  if(periode&&scenes.length){scenes[0].title='Tes quatre semaines';scenes[0].sub='S'+periode.start+' – S'+periode.end;scenes[1].title='Un mois de travail';scenes.at(-1).sub='Continue à ton rythme.';}
+  return scenes;
+ }
+
+ if(active)active();if(!preparerStory(roadmap).length)return;
  const dialog=document.createElement('dialog');dialog.setAttribute('aria-labelledby','nk-retro-title');dialog.style.cssText='width:min(94vw,540px);max-height:92dvh;overflow:auto;background:#111722;color:#edf4ff;border:1px solid #344964;border-radius:22px;padding:18px;box-sizing:border-box;';
  dialog.innerHTML='<header style="display:flex;justify-content:space-between;align-items:center;gap:12px"><h2 id="nk-retro-title" style="margin:0">Ma rétrospective NEYKRA</h2><button type="button" aria-label="Fermer" style="border:1px solid #536a85;background:#1b2738;color:white;border-radius:10px;min-width:44px;min-height:44px">✕</button></header><p>Revis les étapes de ton parcours, à partir de tes données enregistrées.</p><label style="display:flex;align-items:center;gap:10px;margin:12px 0"><input type="checkbox" data-private style="width:22px;height:22px;min-width:22px;min-height:22px;flex:0 0 22px;margin:0;accent-color:#69aaff"> Inclure mes photos et mensurations</label><p data-note role="status" style="font-size:13px;color:#b1c2d8"></p><canvas width="720" height="1280" style="display:block;width:auto;max-width:100%;height:min(50dvh,520px);margin:12px auto;border-radius:14px;background:#080e20" aria-label="Aperçu de la rétrospective"></canvas><div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:center"><button class="p" data-play type="button">Lancer ma rétrospective</button><button data-pause type="button" style="border:1px solid #526c89;background:#1c2a3d;color:#eef6ff;border-radius:10px;padding:12px;min-height:44px;font:inherit" hidden>Pause</button><button data-export type="button" style="border:1px solid #526c89;background:#1c2a3d;color:#eef6ff;border-radius:10px;padding:12px;min-height:44px;font:inherit" hidden>Créer la vidéo</button><a data-download hidden style="padding:10px;color:#a6d2ff">Télécharger la vidéo</a></div>';
+ if(periode){dialog.querySelector('h2').textContent='Mon récap · S'+periode.start+' à S'+periode.end;dialog.querySelector('label').hidden=true;dialog.querySelector('label').style.display='none';}
  document.body.append(dialog);dialog.showModal();
  const $=s=>dialog.querySelector(s),c=$('canvas'),note=$('[data-note]'),play=$('[data-play]'),pause=$('[data-pause]'),opt=$('[data-private]'),exp=$('[data-export]'),download=$('[data-download]');
  let scenes=[],logo=null,raf=0,elapsed=0,start=0,playing=false,rec=null,stream=null,url='',generation=0,dead=false;
@@ -80,7 +97,7 @@ function ouvrir({roadmap,api,isCurrent}){
  const canExport=typeof MediaRecorder!=='undefined'&&typeof c.captureStream==='function';
  const types=['video/mp4','video/webm;codecs=vp9','video/webm;codecs=vp8','video/webm'];const type=canExport&&typeof MediaRecorder.isTypeSupported==='function'?types.find(x=>MediaRecorder.isTypeSupported(x)):null;
  let pseudo=window.NK_SUCCES?.profilScore()?.pseudo||'';
- scenes=preparer(roadmap,null,null,null,pseudo);draw(c,scenes,0,scenes.length*sec,logo);
+ scenes=preparerStory(roadmap,null,null,null,pseudo);draw(c,scenes,0,scenes.length*sec,logo);
  img('images/logo-neykra.png').then(i=>{if(valid()){logo=i;if(!playing)draw(c,scenes,elapsed,scenes.length*sec,logo);}});
  function tick(now){if(!valid()){close();return;}if(!playing)return;elapsed=(now-start)/1000;const total=scenes.length*sec;draw(c,scenes,Math.min(elapsed,total),total,logo);
  if(elapsed>=total){stop();pause.hidden=true;play.textContent='Rejouer';play.disabled=false;opt.disabled=false;if(rec?.state==='recording')rec.stop();else exp.hidden=!type;return;}raf=requestAnimationFrame(tick);}
@@ -91,10 +108,10 @@ function ouvrir({roadmap,api,isCurrent}){
  let photos=[];if(include){const last=Math.max(...roadmap.semaines.filter(completed).map(w=>week(w.s)));const items=ps?.photos||[];
  const requested=['face','dos','profil','bras'].flatMap(p=>{const a=items.find(x=>x.pose===p&&week(x.jalon)===0),b=items.find(x=>x.pose===p&&week(x.jalon)===last);return a&&b?[a,b]:[];});
  photos=(await Promise.all(requested.map(async x=>{const r=await safe({a:'photo_donnee',id:x.id});if(!valid()||!/^data:image\/(jpeg|png|webp);base64,/i.test(r?.data||''))return null;const image=await img(r.data);return image?{...x,image}:null;}))).filter(Boolean);}
- if(!valid()||id!==generation)return;scenes=preparer(roadmap,e,m,photos,pseudo,include);note.textContent=include&&!scenes.some(x=>x.type==='photo')?'Aucune paire de photos S0 / dernière semaine disponible.':'';play.disabled=false;play.textContent='Rejouer';exp.hidden=!type;opt.disabled=false;begin();}
+ if(!valid()||id!==generation)return;scenes=preparerStory(roadmap,e,m,photos,pseudo,include);note.textContent=include&&!scenes.some(x=>x.type==='photo')?'Aucune paire de photos S0 / dernière semaine disponible.':'';play.disabled=false;play.textContent='Rejouer';exp.hidden=!type;opt.disabled=false;begin();}
  play.onclick=load;pause.onclick=()=>{if(playing){stop();pause.textContent='Reprendre';}else{playing=true;start=performance.now()-elapsed*1000;pause.textContent='Pause';raf=requestAnimationFrame(tick);}};
- opt.onchange=()=>{stop();generation++;clearVideo();scenes=preparer(roadmap,null,null,null,pseudo);elapsed=0;draw(c,scenes,0,scenes.length*sec,logo);pause.hidden=true;exp.hidden=true;play.textContent='Lancer ma rétrospective';note.textContent='';};
+ opt.onchange=()=>{stop();generation++;clearVideo();scenes=preparerStory(roadmap,null,null,null,pseudo);elapsed=0;draw(c,scenes,0,scenes.length*sec,logo);pause.hidden=true;exp.hidden=true;play.textContent='Lancer ma rétrospective';note.textContent='';};
  exp.onclick=()=>{if(!type||!valid())return;stop();clearVideo();const chunks=[];try{stream=c.captureStream(30);rec=new MediaRecorder(stream,{mimeType:type,videoBitsPerSecond:3500000});rec.ondataavailable=e=>{if(e.data.size)chunks.push(e.data);};rec.onstop=()=>{stream?.getTracks().forEach(t=>t.stop());stream=null;rec=null;if(!valid())return;opt.disabled=false;play.disabled=false;exp.hidden=false;note.textContent=chunks.length?'Vidéo prête. Elle reste sur ton appareil.':'La vidéo n’a pas pu être créée.';if(!chunks.length)return;url=URL.createObjectURL(new Blob(chunks,{type}));download.href=url;download.download='neykra-retrospective.'+(type.includes('mp4')?'mp4':'webm');download.hidden=false;};rec.onerror=()=>{note.textContent='Export indisponible sur ce navigateur.';stop();if(rec?.state==='recording')rec.stop();};play.disabled=true;opt.disabled=true;exp.hidden=true;note.textContent='Création de la vidéo en cours… Garde cet écran ouvert.';draw(c,scenes,0,scenes.length*sec,logo);rec.start();begin();}catch(e){stream?.getTracks().forEach(t=>t.stop());rec=null;play.disabled=false;opt.disabled=false;exp.hidden=false;note.textContent='Export indisponible sur ce navigateur.';}};
 }
-window.NK_PARCOURS_STORY={preparer,ouvrir,fermer:()=>active?.()};
+window.NK_PARCOURS_STORY={preparer,moisDisponibles,ouvrir,fermer:()=>active?.()};
 })();
