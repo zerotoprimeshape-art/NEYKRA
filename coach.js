@@ -24,13 +24,15 @@
 
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function api(body) {
-    var compte = TOKEN;
+    var compte = TOKEN, sessionEnvoyee = sessionCoach;
     body.k = compte;
-    if (sessionCoach) body.sessionCoach = sessionCoach;
+    if (sessionEnvoyee) body.sessionCoach = sessionEnvoyee;
     return fetch(window.NEKRA_API, { method: 'POST', cache: 'no-store', credentials: 'omit', body: JSON.stringify(body), headers: { 'Content-Type': 'text/plain;charset=utf-8' }, redirect: 'follow' })
       .then(function (r) { return r.json(); })
       .then(function (j) {
-        if (j.err === 'COACH_MFA_REQUISE' && compte === TOKEN) demanderSecondFacteur();
+        if (j.err === 'COACH_MFA_REQUISE' && compte === TOKEN && sessionEnvoyee === sessionCoach) {
+          demanderSecondFacteur();
+        }
         if (!j.ok) throw j;
         return j;
       });

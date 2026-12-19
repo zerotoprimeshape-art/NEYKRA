@@ -131,12 +131,22 @@ interfaceActive = ui.interfaceActive;
   assert.match(elements['#coach-mfa-etat'].textContent, /incorrect/);
   assert.equal(stockage.size, 0);
 
+  // Une lecture commencée avant la validation peut se terminer après.
+  const fetchNormal = ui.fetch;
+  let terminerLecture;
+  ui.fetch = () => new Promise(resolve => { terminerLecture = resolve; });
+  const lectureRetardee = assert.rejects(interfaceActive.api({a:'coach_liste'}));
+  ui.fetch = fetchNormal;
+
   champ.value = '287082';
   response = {ok:true, sessionCoach:'a'.repeat(64)};
   elements['#coach-mfa'].onsubmit({preventDefault() {}});
   await attendre();
   assert.equal(charge, 1);
   assert.equal(stockage.get('nk_coach_mfa_session'), 'a'.repeat(64));
+  terminerLecture({json:async()=>({ok:false, err:'COACH_MFA_REQUISE'})});
+  await lectureRetardee;
+  assert.equal(stockage.get('nk_coach_mfa_session'), 'a'.repeat(64), 'une réponse ancienne ne doit pas effacer la nouvelle session');
   response = {ok:true};
   await interfaceActive.api({a:'coach_liste'});
   assert.equal(requetes.at(-1).sessionCoach, 'a'.repeat(64));
