@@ -129,11 +129,6 @@
     });
   }
 
-  var retourAffiche = null;
-  function retourLocal(scope,verifie,now=Date.now()){
-    if(!scope||!verifie)return false;
-    try{var key=scope+':visite',last=Number(localStorage.getItem(key));localStorage.setItem(key,String(now));return last>0&&now-last>=3*86400000;}catch(_){return false;}
-  }
   function ouvrir(v, lire, esc, contexte) {
     var rendu = ++montage, jour = calendrier(new Date()), lectures = {}, suivi = typeof contexte.suivi === 'function' ? contexte.suivi() : contexte.suivi, sem = semaine(suivi.semaine);
     var sources = ['bilan'];
@@ -168,9 +163,20 @@
       }).join('') + '</nav><div class="aj-liens"><button class="s" data-aj-lien="messages">🔔 Rappels</button><button class="s" data-aj-lien="communaute">👥 Communauté</button></div><div id="aj-aventure" hidden></div>' + premiersPas;
     if(contexte.verifie)window.NK_MALADIE?.accueil(v,lire);
     v.querySelectorAll('[data-aj-lien]').forEach(function(b){b.onclick=function(){contexte.naviguer?.(b.dataset.ajLien,jour);};});
-    if(retourLocal(contexte.scopeRetour,contexte.verifie))retourAffiche=contexte.scopeRetour;
-    if(contexte.scopeRetour&&retourAffiche===contexte.scopeRetour&&contexte.verifie){
-      var retour=document.createElement('section');retour.className='card';retour.innerHTML='<h2>Bon retour 👋</h2><p>Chaque reprise compte. Reprends ton programme à ton rythme.</p><button class="s" type="button">Continuer</button>';v.querySelector('.aj-entete').after(retour);retour.querySelector('button').onclick=()=>{retourAffiche=null;retour.remove();};
+    var reprise=window.NK_REPRISE?.enAttente(contexte.scopeRetour,contexte.verifie), retour=null, repriseAction=null;
+    if(reprise){
+      retour=document.createElement('section');retour.className='card';retour.id='aj-reprise';
+      retour.innerHTML='<h2>Bon retour 👋</h2><p>Chaque reprise compte. Pas besoin de rattraper les jours passés. On se concentre sur aujourd’hui, à ton rythme.</p><div style="display:flex;flex-wrap:wrap;gap:8px"><button class="p" type="button" data-reprendre hidden></button><button class="s" type="button" data-reprise-fermer>Continuer à mon rythme</button></div><p class="lib" data-reprise-info role="status"></p>';
+      var mal=v.querySelector('[data-nk-maladie-accueil]');(mal||v.querySelector('.aj-entete')).after(retour);
+      retour.querySelector('[data-reprise-fermer]').onclick=function(){
+        if(!window.NK_REPRISE.fermer(contexte.scopeRetour,contexte.verifie)){retour.querySelector('[data-reprise-info]').textContent='Impossible de mémoriser ce choix sur cet appareil.';return;}
+        reprise=null;retour.remove();mettreAJour();
+      };
+      retour.querySelector('[data-reprendre]').onclick=function(){
+        if(!repriseAction||repriseAction.hidden)return;
+        if(!window.NK_REPRISE.fermer(contexte.scopeRetour,contexte.verifie)){retour.querySelector('[data-reprise-info]').textContent='Impossible de mémoriser ce choix sur cet appareil.';return;}
+        repriseAction.click();
+      };
     }
     if(contexte.verifie){
       var soutien=document.createElement('details');soutien.className='card';soutien.hidden=true;soutien.innerHTML='<summary>Une journée compliquée ?</summary><p>Tu peux demander à ton coach de prendre contact, sans expliquer pourquoi.</p><button class="s" type="button">Prévenir mon coach</button><p class="lib" role="status"></p>';v.querySelector('.aj-liens').after(soutien);
@@ -303,23 +309,30 @@
         };
       });
       var aFaire = boutons.filter(function(b){return ['afaire','encours'].includes(b.dataset.st);});
-      aFaire.sort(function(a,b){
-        function rang(x){return x.dataset.aj==='logbook'&&x.dataset.st==='encours' ? -2 : x.dataset.aj==='bilan' ? -1 : 0;}
-        return rang(a)-rang(b);
-      });
+      var actions=boutons.map(function(b){return {id:b.dataset.aj,statut:b.dataset.st,element:b};});
+      if(window.NK_REPRISE) aFaire=window.NK_REPRISE.prioriser(actions,reprise,sem).map(function(x){return x.element;});
+      var cible=window.NK_REPRISE?.cible(reprise,sem,actions);
+      repriseAction=cible?boutons.find(function(b){return b.dataset.aj===cible;}):null;
+      if(retour&&reprise){
+        var btn=retour.querySelector('[data-reprendre]');
+        btn.hidden=!repriseAction;
+        if(repriseAction)btn.textContent=({logbook:'Reprendre mon entraînement',repas:'Reprendre mes repas du jour',tracking:'Reprendre mon tracking du jour',bilan:'Reprendre mon bilan',photos:'Reprendre mes photos'})[cible];
+      }
       var focus = document.activeElement;
       boutons.forEach(function(b){ b.hidden = !aFaire.includes(b); b.classList.remove('aj-principale'); });
       // Les actions à faire gardent la même apparence ; leur ordre indique la priorité.
-      rangerBoutons(priorites,aFaire.slice(0,4));
-      rangerBoutons(liste,aFaire.slice(4).concat(boutons.filter(function(b){return !aFaire.includes(b);})));
+      var maxPriorites=reprise?2:4;
+      priorites.setAttribute('aria-label',reprise?'L’essentiel aujourd’hui':'À faire');
+      rangerBoutons(priorites,aFaire.slice(0,maxPriorites));
+      rangerBoutons(liste,aFaire.slice(maxPriorites).concat(boutons.filter(function(b){return !aFaire.includes(b);})));
       priorites.hidden = !aFaire.length;
-      liste.hidden = aFaire.length<=4;
+      liste.hidden = aFaire.length<=maxPriorites;
       var connus=boutons.filter(function(b){return ['afaire','encours','fait'].includes(b.dataset.st);});
       var faits=connus.filter(function(b){return b.dataset.st==='fait';}).length;
       var compteur=v.querySelector('#aj-compteur'), barre=v.querySelector('#aj-avancement'), etat=v.querySelector('#aj-etat');
       var incomplet=sources.some(function(a){return !lectures[a]?.donnees;});
       compteur.textContent=connus.length ? faits+'/'+connus.length+' actions terminées' : incomplet ? 'Actualisation…' : 'Aucune action identifiée';
-      barre.hidden=!connus.length; barre.max=Math.max(1,connus.length); barre.value=faits;
+      barre.hidden=!!reprise||!connus.length; compteur.hidden=!!reprise; barre.max=Math.max(1,connus.length); barre.value=faits;
       etat.textContent=incomplet ? (lectures && sources.some(function(a){return lectures[a]?.erreur;}) ? 'Certaines données sont indisponibles. Actualise pour vérifier.' : 'Vérification des actions…') : aFaire.length ? '' : connus.length ? 'Tout est à jour !' : 'Aucune action à faire pour le moment.';
       if (boutons.includes(focus) && !focus.hidden && document.activeElement !== focus) focus.focus({preventScroll:true});
       window.NK_ST = {};
@@ -340,7 +353,7 @@
     });
   }
 
-  window.NK_AUJOURDHUI = { retourLocal: retourLocal, ouvrir: ouvrir, calendrier: calendrier, semaine: semaine, indiceJour: indiceJour,
+  window.NK_AUJOURDHUI = { ouvrir: ouvrir, calendrier: calendrier, semaine: semaine, indiceJour: indiceJour,
     etatRepas: etatRepas, etatTracking: etatTracking, etatJalon: etatJalon };
 })();
 
