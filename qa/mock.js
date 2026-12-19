@@ -8,6 +8,15 @@ let soutienStockage;try{soutienStockage=window.localStorage;}catch(_){}
 const lot11=location.search.includes('lot=11');
 const storage=new Map([['nk_token',JSON.stringify(role==='b'?tokenB:tokenA)],['nk_splash_v2','1'],['nk_tuto','1'],['nk_son','0']]);
 if(role==='coach')storage.set('nk_coach_token',tokenCoach);
+// Lot 15 : historique fictif uniquement ; Alpha à 9 utilisations de riz et Bravo à 10.
+if(location.search.includes('lot=15')&&role!=='coach'){
+ const scope=role==='b'?tokenB:tokenA,now=Date.now(),l=[];
+ function historique(nom,q,n){for(let i=0;i<n;i++)l.push({id:'fixture:'+nom+':'+i,nom,q,t:now-(n-i)*86400000});}
+ historique('Riz cuit (test)',role==='b'?220:150,role==='b'?10:9);
+ if(role==='a')historique('Poulet (test)',100,10);
+ storage.set('nk_portions_v1:'+scope,JSON.stringify(l));
+}
+
 function qaP11(k){return lot11&&/^(nk_courses_v2:|nk_plan:)/.test(k)&&/^.*:TESTCLIENT[AB]+0+$/.test(k);}
 const mem={getItem:k=>storage.has(k)?storage.get(k):qaP11(k)?soutienStockage?.getItem('nk_qa_lot11:'+k)||null:null,setItem:(k,v)=>{storage.set(String(k),String(v));if(qaP11(k))try{soutienStockage?.setItem('nk_qa_lot11:'+k,String(v));}catch(_){}},removeItem:k=>{storage.delete(k);if(qaP11(k))try{soutienStockage?.removeItem('nk_qa_lot11:'+k);}catch(_){}},clear:()=>storage.clear(),key:i=>Array.from(storage.keys())[i]??null,get length(){return storage.size}};
 Object.defineProperty(window,'localStorage',{value:mem,configurable:true});

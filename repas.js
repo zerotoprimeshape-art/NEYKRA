@@ -343,18 +343,29 @@
 
   var ERREURS = { SEMAINE: 'La semaine a changé : recharge de l’écran.', PAUSE: 'Semaine clôturée : saisie impossible.', PROTEGE: 'Ce repas contient une cellule protégée.', QUANTITE: 'Quantité invalide.', ALIMENT: 'Aliment introuvable : choisis-le dans la liste.', RECETTE: 'Recette introuvable.', VIDE: 'Cette recette ne contient aucun aliment.' };
 
+  function portionsCompte(scope){try{return window.NK_PORTIONS?.store(localStorage,scope);}catch(_){return null;}}
+  function portionConfirmee(scope,sem,e,jour,correction){
+    if(R.scope!==scope||!jour)return;
+    var sec=jour.sections?.[e.m],it=sec?.items?.find(x=>x.n===e.n);
+    var id=window.NK_PORTIONS?.identite(sem,jour,e.m,e.n,e.j),mem=portionsCompte(scope);
+    if(!mem||!id)return;
+    if(!e.aliment){if(!it)mem.retirer(id);return;}
+    if(it?.a!==e.aliment||window.NK_PORTIONS.qte(it.q)!==window.NK_PORTIONS.qte(e.q))return;
+    if(correction)mem.corriger(id,e.aliment,e.q);else mem.enregistrer(id,e.aliment,e.q);
+  }
   function ouvrirSaisieRepas(v, esc, api) {
-    var edit = R.edit;
+    var edit = R.edit, scope=R.scope;
     if (!edit || !window.NK_ALIMENTS) return;
     window.NK_ALIMENTS.ouvrir({ api: api, historiqueApresSaisie: true, saisieRepas: {
+      proposer: function(nom){return R.scope===scope&&R.edit===edit?portionsCompte(scope)?.proposer(nom):null;},
       label: edit.label.replace(/^Ptit déj(?= —)/i, 'Petit-déj'),
       annuler: function () {
-        if (R.edit !== edit) return;
+        if (R.scope!==scope || R.edit !== edit) return;
         R.edit = null;
         relire(v, esc, api);
       },
       enregistrer: function (nom, quantite, note, suite, terme) {
-        if (R.edit !== edit) return;
+        if (R.scope!==scope || R.edit !== edit) return;
         edit.recherche = terme;
         envoyer(v, esc, api, nom, quantite, note, suite);
       }
@@ -442,6 +453,7 @@
       R.version++;
       R.data.jours[e.j] = jour;
       sauve();
+      if(!p.copie)portionConfirmee(scope,p.sem,e,jour,false);
       window.NK_ALIMENTS?.memoriserUtilise?.(api, e.aliment, e.recherche);
       if (e.recherche) R.recherches.add(e.recherche);
       R.file.shift();
@@ -483,7 +495,7 @@
   function envoyer(v, esc, api, aliment, qte, note, suite) {
     var e = R.edit;
     if (!e) return;
-    var sem = R.data.semaine;
+    var sem = R.data.semaine, scope=R.scope;
     if (numeroSemaine(sem) !== R.semaine) { toast('Attends le chargement de la semaine.'); return; }
     if (!e.existe && aliment) {
       if (R.occupe && !R.file.length) return;
@@ -507,9 +519,11 @@
     if (aliment) { e.q = String(qte); e.note = note; }
     relire(v, esc, api);
     api({ a: 'repas_ecrire', sem: sem, j: e.j, m: e.m, n: e.n, aliment: aliment, q: qte, note: note }).then(function (r) {
+      if(R.scope!==scope)return;
       R.version++;
       R.occupe = false;
       if (R.data.semaine !== sem) { relire(v, esc, api); return; }
+      portionConfirmee(scope,sem,Object.assign({},e,{aliment:aliment}),r.jour,true);
       R.data.jours[e.j] = r.jour;
       sauve();
       if (aliment && e.recherche) api({ a: 'aliments_perso', operation: 'recherche', q: e.recherche }).catch(function () {});
@@ -517,6 +531,7 @@
       toast(aliment ? 'Aliment enregistré' : 'Aliment supprimé');
       relire(v, esc, api);
     }).catch(function (er) {
+      if(R.scope!==scope)return;
       R.version++;
       R.occupe = false;
       var code = er && er.err;
@@ -534,6 +549,8 @@
     window.NK_MESURE?.('repas-recette-interface',debut);
     api({ a: action, sem: sem, j: j, m: m, recette: nom }).then(function (r) {
       if(R.scope!==scope || R.data?.semaine!==sem || R.mutation!==mutation)return;
+      var ancien=R.data.jours[j];
+      if(window.NK_PORTIONS)ancien?.sections?.[m]?.items?.forEach(it=>portionsCompte(scope)?.retirer(window.NK_PORTIONS.identite(sem,ancien,m,it.n,j)));
       R.version++; R.data.jours[j] = r.jour; sauve(); R.occupe = false; R.mutation = null;
       window.NK_MESURE?.('repas-recette-serveur',debut);
       toast(action === 'repas_vider' ? 'Repas effacé' : 'Recette insérée'); relire(v, esc, api);
@@ -733,6 +750,7 @@
     R.api = api; R.esc = esc; R.lireSuivi = lireSuivi; R.conf = null;
     if (R.scope !== scope || R.semaine !== semaine) {
       if (R.scope !== scope) {
+        R.edit=null;
         try { R.data = JSON.parse(localStorage.getItem(CLE + ':' + scope) || 'null'); } catch (e) { R.data = null; }
       }
       R.mutation=null; R.reperes=null; R.version++; R.scope = scope; R.semaine = semaine;
