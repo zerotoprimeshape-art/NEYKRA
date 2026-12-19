@@ -1,0 +1,62 @@
+/* Lot 3 : réglages personnels, indépendants du texte technique du coach. */
+(function(){
+'use strict';
+const extra=['Hauteur du siège','Position du dossier','Hauteur de poulie','Position du boudin','Position de départ','Position des pieds','Inclinaison du banc (°)','Écartement de prise','Élastique','Couleur','Amplitude','Sécurités / butées'];
+const norm=s=>String(s||'').trim().toLowerCase().replace(/\s+/g,' ');
+function champs(texte){
+  const first=String(texte||'').split(/\r?\n/)[0], out=[];
+  const re=/(?:^|\s+)([^\[\]:]+?)\s*:\s*\[([^\]]*)\]/g;
+  let m;
+  while((m=re.exec(first))){
+    let label=m[1].trim(), value=m[2].trim(), opts=[];
+    if(!label||label.length>80)continue;
+    const r=label.match(/\((\d+)\s*[–—-]\s*(\d+)\)/);
+    if(r&&+r[2]>=+r[1]&&+r[2]-+r[1]<=30){for(let i=+r[1];i<=+r[2];i++)opts.push(String(i));}
+    if(/^oui\s*\/\s*non$/i.test(value)){opts=['Oui','Non'];value='';}
+    else if(/^élastique$/i.test(label)&&!opts.length)opts=['Oui','Non'];
+    out.push({label,value,opts});
+  }
+  return out;
+}
+function modele(ex){
+  const old=champs(ex.notes), base=champs(ex.notesBase||ex.notes);
+  const fields=base.map(f=>({...f,value:old.find(x=>norm(x.label)===norm(f.label))?.value||f.value}));
+  const saved=ex.reglages?.champs||{};
+  for(const [label,value] of Object.entries(saved)){
+    const f=fields.find(x=>norm(x.label)===norm(label));
+    if(f)f.value=value;else fields.push({label,value,opts:label==='Élastique'?['Oui','Non']:[]});
+  }
+  return {fields,note:ex.reglages?.note||''};
+}
+function html(ex,esc){
+  const m=modele(ex);
+  return '<div class="nk-reglages" id="nk-reglages"><b>Mes réglages personnels</b><div class="nk-reg-fields">'+m.fields.map((f,i)=>champ(f,i,esc)).join('')+'</div><label class="nk-reg-add"><span>Ajouter un réglage</span><select data-reg-add><option value="">Choisir…</option>'+extra.filter(l=>!m.fields.some(f=>norm(f.label)===norm(l))).map(l=>'<option>'+esc(l)+'</option>').join('')+'</select></label><label class="nk-reg-note"><span>Note personnelle</span><textarea rows="2" maxlength="350" data-reg-note placeholder="Repères, matériel, position…">'+esc(m.note)+'</textarea></label><small data-reg-status role="status">Mémorisé pour cet exercice.</small><button type="button" class="s" data-reg-retry hidden>Réessayer</button></div>';
+}
+function champ(f,i,esc){
+  const attrs=' data-reg-value="'+esc(f.label)+'" aria-label="'+esc(f.label)+'"';
+  let input;
+  if(f.opts.length){
+    const opts=[...f.opts];if(f.value&&!opts.includes(f.value))opts.push(f.value);
+    input='<select'+attrs+'><option value="">—</option>'+opts.map(x=>'<option value="'+esc(x)+'"'+(x===f.value?' selected':'')+'>'+esc(x)+'</option>').join('')+'</select>';
+  }else if(/couleur/i.test(f.label)){
+    const opts=['Noir','Rouge','Vert','Bleu','Jaune','Violet','Orange','Rose','Gris','Blanc'];
+    if(f.value&&!opts.includes(f.value))opts.push(f.value);
+    input='<select'+attrs+'><option value="">—</option>'+opts.map(x=>'<option value="'+esc(x)+'"'+(x===f.value?' selected':'')+'>'+esc(x)+'</option>').join('')+'<option value="__autre__">Autre couleur…</option></select>';
+  }else input='<input type="text" maxlength="60"'+attrs+' value="'+esc(f.value)+'" placeholder="Repère réel">';
+  return '<label class="nk-reg-row"><span>'+esc(f.label)+'</span>'+input+'</label>';
+}
+function snapshot(zone){const fields={};zone.querySelectorAll('[data-reg-value]').forEach(x=>{fields[x.dataset.regValue]=x.value.trim();});return {champs:fields,note:zone.querySelector('[data-reg-note]').value.trim()};}
+function connecter(zone,ex,esc,save){
+  if(!zone)return;
+  let index=modele(ex).fields.length;
+  const add=zone.querySelector('[data-reg-add]');
+  const fields=zone.querySelector('.nk-reg-fields');
+  const status=zone.querySelector('[data-reg-status]'),retry=zone.querySelector('[data-reg-retry]');
+  const envoyer=()=>save(snapshot(zone),status,retry);
+  add.addEventListener('change',()=>{let label=add.value;if(!label)return;fields.insertAdjacentHTML('beforeend',champ({label,value:'',opts:label==='Élastique'?['Oui','Non']:[]},index++,esc));add.remove(add.selectedIndex);add.value='';envoyer();});
+  zone.addEventListener('input',e=>{if(e.target.matches('input[data-reg-value],textarea[data-reg-note]'))envoyer();});
+  zone.addEventListener('change',e=>{let s=e.target;if(!s.matches('select[data-reg-value]'))return;if(s.value==='__autre__'){const i=document.createElement('input');i.type='text';i.maxLength=60;i.dataset.regValue=s.dataset.regValue;i.setAttribute('aria-label',s.dataset.regValue);i.placeholder='Couleur réelle';s.replaceWith(i);i.focus();}envoyer();});
+  retry.onclick=envoyer;
+}
+window.NK_REGLAGES={champs,modele,html,connecter,snapshot,norm};
+})();
