@@ -111,7 +111,7 @@ Object.assign(ui, {
 });
 vm.runInContext(
   segment("  var CLE_SESSION_COACH", "  var codeDuLien") +
-  segment("  function api(body)", "  function taille(") +
+  segment("  function requeteCoach(body)", "  function taille(") +
   segment("  function demanderSecondFacteur()", "  async function deconnecter(") +
   '\ninterfaceActive = { api };',
   Object.assign(ui,{interfaceActive})

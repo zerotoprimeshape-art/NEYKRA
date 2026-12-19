@@ -1588,6 +1588,11 @@
     if (ancien) html += '<details class="card"><summary>Consulter mon brouillon de la semaine ' + esc(ancien.semaine) + '</summary>' +
       ancien.reponses.map(function (r, i) { return r ? '<p class="notes">' + esc(ancien.questions[i]) + '<br>' + esc(r) + '</p>' : ''; }).join('') + '</details>';
     if (b.valide) html += '<button class="p" id="bilan-story-ouvrir" type="button">Voir mon récapitulatif</button>';
+    var retourCoach = b.retourCoach;
+    if (!b.horsLigne && Number.isInteger(retourCoach?.semaine) && typeof retourCoach.texte === 'string' && retourCoach.texte.trim()) {
+      html += '<section class="card" data-retour-coach><h2>Retour de ton coach · Semaine ' + esc(retourCoach.semaine) +
+        '</h2><p style="white-space:pre-wrap;overflow-wrap:anywhere">' + esc(retourCoach.texte) + '</p></section>';
+    }
     html += (b.valide ? '<details><summary>Revoir mes réponses</summary>' : '') + '<form id="bilan-form">';
     var disabled = b.valide ? ' disabled' : '';
     var evenements = window.NK_BILAN_EVENEMENTS, indexEvenements = evenements ? evenements.index(b.questions) : -1;

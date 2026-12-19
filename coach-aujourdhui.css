@@ -90,3 +90,26 @@ body.nk-coach-v2 #vue:has(.nk-rappels){max-width:1260px}
 
 .nk-rappels form[data-g-form="questionnaire"]:has([data-g-message]:empty),.nk-rappels [data-rappel-statut]:empty{display:none}
 .nk-rappels [data-rappel-statut]{flex-basis:100%}
+body.nk-coach-v2 #vue:has(#nk-bilans-coach){max-width:1260px}
+#nk-bilans-coach .nk-bilan-groupe{margin-bottom:10px}
+#nk-bilans-coach .nk-bilan-groupe h2{margin:4px 0}
+#nk-bilans-coach .nk-bilan-fiche{margin:5px 0;padding:7px 10px}
+#nk-bilans-coach .nk-bilan-fiche summary{cursor:pointer}
+.nk-bilan-pill{display:inline-block;font-size:12px;padding:2px 7px;border-radius:20px;background:var(--card2);color:var(--acc2)}
+.nk-bilan-synthese{margin:7px 0}
+.nk-bilan-synthese dl{margin:6px 0}
+.nk-bilan-synthese dt{font-weight:750;margin:6px 0 2px}
+.nk-bilan-synthese dd,.nk-bilan-texte{white-space:pre-wrap;overflow-wrap:anywhere;margin:0 0 4px}
+#nk-bilans-coach .nk-bilan-fiche :is(button,a){min-height:32px;font-size:13px;padding:5px 8px}
+#nk-bilans-coach .nk-bilan-filtres{margin:4px 0}
+#nk-bilans-coach .nk-bilan-filtres select,#nk-bilans-coach .nk-bilan-fiche select{min-height:32px;padding:4px 8px}
+#nk-bilans-coach .nk-bilan-fiche form{gap:6px;margin-top:5px}
+#nk-bilans-coach .nk-bilan-fiche textarea{min-height:52px;padding:5px 8px}
+#nk-bilans-coach .nk-bilan-fiche .ad-actions{margin:2px 0}
+#nk-bilans-coach .nk-bilan-fiche [role=status]:empty{display:none}
+@media(min-width:850px){
+  #nk-bilans-coach .nk-bilan-fiche form{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #nk-bilans-coach .nk-bilan-fiche form > :is(label:first-child,.ad-actions,p,details){grid-column:1/-1}
+  #nk-bilans-coach .nk-bilan-fiche form > label:first-child{display:flex;align-items:center;gap:8px}
+  #nk-bilans-coach .nk-bilan-fiche textarea{height:60px}
+}

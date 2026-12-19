@@ -15,7 +15,7 @@
   const normaliser = valeur => String(valeur || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('fr');
   const jour = valeur => /^\d{4}-\d{2}-\d{2}$/.test(valeur) ? valeur : (instant(valeur) ? calendrier.format(new Date(valeur)) : '');
   function instant(valeur) {
-    return typeof valeur === 'string' && /^\d{4}-\d{2}-\d{2}(?:T.*)?$/.test(valeur) && !Number.isNaN(Date.parse(valeur)) ? Date.parse(valeur) || 1 : 0;
+    return typeof valeur === 'string' && /^\d{4}-\d{2}-\d{2}(?:(?:T| ).*)?$/.test(valeur) && !Number.isNaN(Date.parse(valeur)) ? Date.parse(valeur) || 1 : 0;
   }
   const dateCourte = date => instant(date) ? formatDate.format(new Date(date)) : '—';
   const cle = (source, id) => JSON.stringify([source, id]);
@@ -24,7 +24,7 @@
   function ligneBilan(client, bilan) {
     return {
       ref:client.ref, nom:client.nom, semaine:bilan.semaine, id:identifiantBilan(client.ref,bilan.semaine),
-      action:'Bilan · S'+bilan.semaine, reception:bilan.version, statut:bilan.statut==='en-cours'?'En cours':'À faire'
+      action:'Bilan · S'+bilan.semaine, reception:bilan.envoyeLe||bilan.version, statut:bilan.statut==='en-cours'?'Brouillon':'Reçu'
     };
   }
 

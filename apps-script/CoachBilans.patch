@@ -1,0 +1,12 @@
+diff --git a/Code.gs b/Code.gs
+--- a/Code.gs
++++ b/Code.gs
+@@ -141,2 +141,8 @@ function doPost(e) {
+       case 'bilan':
++        rep = bilanApp_(id, req);
++        if (rep.ok && client.coach !== true) {
++          try { rep.retourCoach = coachRetourBilanClient_(id, rep.semaine); }
++          catch (_) { /* La lecture du bilan reste disponible. */ }
++        }
++        break;
+       case 'bilan_ecrire': rep = bilanApp_(id, req); break;
