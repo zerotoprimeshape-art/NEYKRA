@@ -315,8 +315,9 @@
       h+='<section class="rm-box"><h2>Mon aventure NEYKRA</h2><p class="lib">'+terminees+' / '+programme.length+' semaines terminées</p><progress aria-label="Progression du programme" value="'+terminees+'" max="'+programme.length+'" style="width:100%;accent-color:#0770f9"></progress>';
       var jalons=[8,16,24].filter(function(j){return programme.some(function(w){return numero(w.s)===j;});});
       if(jalons.length) h+='<div style="display:flex;justify-content:space-between;gap:8px;margin-top:12px">'+jalons.map(function(j){var f=programme.some(function(w){return numero(w.s)===j&&/TERMIN/i.test(w.st);});return '<span>'+ (f?'✓ ':'')+'S'+j+'</span>';}).join('')+'</div>';
-      var mois=window.NK_PARCOURS_STORY?.moisDisponibles(d)||[];
-      if(mois.length) h+='<details style="margin-top:12px"><summary>Mes récapitulatifs mensuels</summary>'+mois.slice().reverse().map(function(m){return '<button class="s" type="button" style="width:100%;margin-top:8px" data-rm-mois="'+m.end+'">🎬 Semaines '+m.start+' à '+m.end+'</button>';}).join('')+'</details>';
+      var mois=window.NK_MENSUEL?.periodes(d)||[], dernier=mois.at(-1);
+      if(dernier) h+='<button class="rm-act-open" type="button" data-rm-mois="'+dernier.end+'">Mon récap · S'+dernier.start+' à S'+dernier.end+'</button>'+(mois.length>1?'<details style="margin-top:12px"><summary>Mes récapitulatifs précédents</summary>'+mois.slice(0,-1).reverse().map(function(m){return '<button class="s" type="button" style="width:100%;margin-top:8px" data-rm-mois="'+m.end+'">Semaines '+m.start+' à '+m.end+'</button>';}).join('')+'</details>':'');
+      else h+='<p class="lib">Ton premier récapitulatif sera disponible après quatre semaines terminées.</p>';
       if(terminees===programme.length) {
         h+='<div class="rm-retro"><h2>Bravo pour ton parcours !</h2><p>'+terminees+' semaines renseignées et terminées.</p><details><summary>Revoir les étapes de mon programme</summary><ol>'+programme.map(function(w){return '<li>S'+numero(w.s)+' · '+esc(phaseDe(w)||'Semaine terminée')+'</li>';}).join('')+'</ol></details><button class="p" type="button" data-rm-story style="margin:12px 0">Revivre mon aventure</button><button type="button" data-rm-final style="display:block;width:100%;border:1px solid #435b78;background:transparent;color:inherit;border-radius:12px;padding:12px;font:inherit;min-height:44px">Revoir mes photos et mes progrès</button></div>';
       }
@@ -342,14 +343,14 @@
     var bio=v.querySelector('[data-rm-bio]');
     if(bio)bio.addEventListener('toggle',async function(){if(!bio.open)return;var p=bio.querySelector('[data-rm-bio-texte]');p.textContent='Chargement…';try{var t=await api({a:'tracking'});if(!bio.isConnected||R.scope!==scope)return;var r=numero(t.sem??t.semaine)===numero(courante.s)?tendanceSommeil(t):null;var fmt=n=>Math.floor(n/60)+' h '+String(n%60).padStart(2,'0');p.textContent=r?'Temps entre coucher et lever : '+fmt(r.debut)+' en début de semaine → '+fmt(r.fin)+' en fin de semaine ('+r.n+' jours validés). Ce n’est pas une mesure du sommeil.':'Il manque des horaires validés en début et en fin de semaine.';}catch(_){if(bio.isConnected)p.textContent='Données indisponibles pour le moment.';}});
     v.querySelector('[data-rm-activite]')?.addEventListener('click',function(e){if(R.scope===scope && v.dataset.tab==='roadmap')ouvrirActivite(planAct,poidsSemaine(d,numero(courante.s)),numero(courante.s),esc,e.currentTarget,d.tailleCm);});
-    v.querySelectorAll?.('[data-rm-mois]')?.forEach(function(b){b.onclick=function(){var end=+b.dataset.rmMois;if(R.scope===scope)window.NK_PARCOURS_STORY?.ouvrir({roadmap:d,api,periode:{start:end-3,end:end},isCurrent:()=>R.scope===scope&&v.isConnected&&v.dataset.tab==='roadmap'});};});
+    v.querySelectorAll?.('[data-rm-mois]')?.forEach(function(b){b.onclick=function(){var end=+b.dataset.rmMois;if(R.scope===scope)window.NK_MENSUEL?.ouvrir({roadmap:d,api,scope,periode:{start:end-3,end:end},isCurrent:()=>R.scope===scope&&v.isConnected&&v.dataset.tab==='roadmap'});};});
     v.querySelector('[data-rm-story]')?.addEventListener('click',function(){if(R.scope===scope)window.NK_PARCOURS_STORY?.ouvrir({roadmap:d,api,isCurrent:()=>R.scope===scope&&v.isConnected&&v.dataset.tab==='roadmap'});});
     v.querySelector('[data-rm-final]')?.addEventListener('click',function(){window.NK_OUVRIR?.('photos');});
   }
 
   window.NK_REPERE_PAS = function(d,sem){var w=(d?.semaines||[]).find(x=>numero(x.s)===Number(sem)&&/COURS/i.test(x.st));return w?mesuresActivite(w):null;};
   window.rendreRoadmap = function (v, api, esc, scope) {
-    if(R.scope!==scope){ fermerActivite(); window.NK_PARCOURS_STORY?.fermer(); R.scope=scope;R.data=null;if(scope)try{R.data=JSON.parse(localStorage.getItem(CLE+':'+scope)||'null');}catch(e){} }
+    if(R.scope!==scope){ fermerActivite(); window.NK_PARCOURS_STORY?.fermer(); window.NK_MENSUEL?.fermer(); R.scope=scope;R.data=null;if(scope)try{R.data=JSON.parse(localStorage.getItem(CLE+':'+scope)||'null');}catch(e){} }
     var lecture=++R.lecture;
     dessiner(v,esc,api,scope);
     api({a:'roadmap'}).then(function(j){
