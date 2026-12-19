@@ -97,6 +97,7 @@ async function lancer() {
     await alerte.getByRole('button',{name:'Consigner une décision',exact:true}).click();
     const source=zone.getByLabel('Bilan ou alerte');
     await source.waitFor();
+    await page.waitForFunction(()=>document.querySelector('[data-prg-form] select[name=source]')?.value==='training:fake-alpha:8');
     assert.equal(await source.inputValue(),'training:fake-alpha:8');
     assert.deepEqual(errors,[]);
     console.log('Coach 10 PASS · 1366 × 768 · versions, bilan lié, rechargement et performances active et archivée');

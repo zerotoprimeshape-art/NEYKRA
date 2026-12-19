@@ -502,6 +502,7 @@
     if(!contactsCoach().some(c=>c.ref===ref))return;
     const ui=uiProgramme(ref);
     ui.sourceDemandee=source;ui.ouvert=true;
+    if(ui.draft&&ui.reponse?.sources.some(x=>x.id===source))ui.draft.source=source;
     if(T.onglet==='clients'&&T.sel===ref) {
       dessiner();
       const bloc=vue.querySelector('[data-programme-historique]');

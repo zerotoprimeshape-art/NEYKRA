@@ -76,7 +76,7 @@
           '<option value="'+esc(x.id)+'"'+(draft.source===x.id?' selected':'')+'>'+esc(texteSource(x))+'</option>').join('')+'</select></label></div>'+
           '<label>Motif de la décision<textarea name="motif" maxlength="1000" rows="2" required>'+esc(draft.motif)+'</textarea></label>'+
           '<details data-prg-apercu'+(apercuOuvert?' open':'')+'><summary>Vérifier les éléments modifiés</summary>'+tableau(r.avant,r.courant,esc)+'</details>'+
-          '<button type="submit" class="p" '+(ui.ecriture?'disabled':'')+'>'+
+          '<button type="submit" class="p" '+(ui.ecriture||ui.lecture?'disabled':'')+'>'+
           (differences(r.avant,r.courant).length?'Enregistrer la version':'Enregistrer la décision')+'</button></form>':'')+
         (!r.courant?'<p class="lib">Programme actuel indisponible. Les entrées archivées restent consultables.</p>':'')+
         '<p class="lib" role="status" data-prg-message>'+esc(ui.message||'')+'</p>';
@@ -93,7 +93,7 @@
       form.oninput=()=>{ui.draft={application:form.application.value,motif:form.motif.value,source:form.source.value};};
       form.onsubmit=async ev=>{
         ev.preventDefault();
-        if(ui.ecriture)return;
+        if(ui.ecriture||ui.lecture)return;
         form.oninput();
         const data={...ui.draft,revision:r.revision,empreinte:r.empreinte};
         const contenu=JSON.stringify(data);
