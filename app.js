@@ -372,6 +372,7 @@
       rgAppliquer(c); S.cache = c; cacheSauve(); rgReprendre();
       if (reset || S.s == null || !c.donnees[S.s]) { S.s = null; S.e = 0; }
       S.etat = { semaine: c.semaine, seances: c.seances };
+      if(!S.repriseInitialisee && bilanLocal.cle){S.repriseInitialisee=true;noterReprise();}
       S.data = S.s != null ? c.donnees[S.s] : null;
       $('#sem').textContent = c.semaine || '—';
       $('#sem').classList.remove('nk-perime');
@@ -424,6 +425,10 @@
     return null;
   }
 
+  function noterReprise() {
+    if (!TOKEN || !S.accueilVerifie || !bilanLocal.cle || document.hidden) return;
+    return window.NK_REPRISE?.observer(bilanLocal.cle,true,S.tab,S.etat?.semaine);
+  }
   function rendreAujourdhui(v) {
     if (!S.etat || S.accueilErreur) {
       v.innerHTML = '<h1>Aujourd’hui</h1><p class="notes" role="status">' +
@@ -470,7 +475,7 @@
     if (infos && window.rendreInfosAccueil) window.rendreInfosAccueil(infos, esc, ouvrirOnglet);
   }
   function choisirSeance(i, e) {
-    S.s = i; LS.s('nk_s', i); S.data = S.cache.donnees[i]; S.e = e || 0; LS.s('nk_e', S.e); S.vid = -1; S.tab = S.data?.cloturePartielle ? 'seance' : 'logbook'; rendre(); chargerHisto().then(majHisto).catch(majHisto);
+    S.s = i; LS.s('nk_s', i); S.data = S.cache.donnees[i]; S.e = e || 0; LS.s('nk_e', S.e); S.vid = -1; S.tab = S.data?.cloturePartielle ? 'seance' : 'logbook'; noterReprise(); rendre(); chargerHisto().then(majHisto).catch(majHisto);
   }
 
   /* ---------- Rendu ---------- */
@@ -1420,6 +1425,7 @@
         if (token !== TOKEN) return;
         bilanLocal.cle = 'nk_bilan18:' + Array.from(new Uint8Array(empreinte), function (b) { return b.toString(16).padStart(2, '0'); }).join('');
       }
+      if(S.accueilVerifie && bilanLocal.cle && !S.repriseInitialisee){S.repriseInitialisee=true;noterReprise();if(S.tab==='aujourdhui')rendreAujourdhui($('#vue'));}
       var semaine = Number(LS.g(bilanLocal.cle, 0));
       var ancien = S.bilan || lireBilanLocal(semaine);
       try {
@@ -1905,6 +1911,7 @@
     if (!ancre && !allerAuxMesures) scrollTo(0, 0);
     S.photoAncre = onglet === 'photos' ? ancre : null;
     S.tab = onglet;
+    noterReprise();
     if(onglet==='tracking')window.NK_GUIDER_TRACKING?.();
     if (onglet === 'aujourdhui') { charger(false); return; }
     rendre();
@@ -1917,11 +1924,21 @@
   });
   document.addEventListener('visibilitychange', function () { if (!document.hidden) { tic(); vider(); if (TOKEN && (S.tab === 'aujourdhui' || (S.etat && (S.tab === 'seance' || S.tab === 'logbook')))) charger(false); } });
 
+  // Une actualisation automatique ne compte pas comme une activité.
+  var dernierGesteReprise=0;
+  function gesteReprise(e){
+    if(!e.isTrusted||document.hidden||Date.now()-dernierGesteReprise<30000)return;
+    dernierGesteReprise=Date.now();noterReprise();
+  }
+  document.addEventListener('pointerdown',gesteReprise,{passive:true});
+  document.addEventListener('keydown',gesteReprise);
+  document.addEventListener('visibilitychange',function(){if(!document.hidden){var p=noterReprise();if(p&&S.tab==='aujourdhui'&&S.etat)rendreAujourdhui($('#vue'));}});
   window.NK_OUVRIR = ouvrirOnglet;
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {});
   setTimeout(function () { if (window.nkMsgInit) window.nkMsgInit(api); }, 0);
   charger(false);
   prechargerSuivi();
 })();
+
 
 
