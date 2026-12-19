@@ -5,9 +5,11 @@
   try { var __gd = document.createElement('style'); __gd.textContent = '.ph-g.card::before,.pr-w.card::before{content:"";position:absolute;left:0;top:0;bottom:0;width:6px;border-radius:12px 0 0 12px;pointer-events:none;background:linear-gradient(180deg,var(--ph-accent,#91add0),color-mix(in srgb,var(--ph-accent,#91add0) 15%,transparent))}.ph-sante::before{content:"";position:absolute;left:0;top:0;bottom:0;width:6px;border-radius:12px 0 0 12px;pointer-events:none;background:linear-gradient(180deg,#91add0,color-mix(in srgb,#91add0 15%,transparent))}.pr-gb::before{content:"";position:absolute;left:0;top:0;bottom:0;width:6px;border-radius:12px 0 0 12px;pointer-events:none;background:linear-gradient(180deg,var(--c),color-mix(in srgb,var(--c) 15%,transparent))}'; document.head.appendChild(__gd); } catch (e) {}
   var CLE = 'nk_phy', CLE_ZOOM = 'nk_phy_zoom';
   var P = { data: null, j: null, pend: {}, chaine: Promise.resolve(), charge: false, vu: 0, docs: null, docCat: '', docMol: '', docTexte: '', docEtat: '' };
-  try { P.data = JSON.parse(localStorage.getItem(CLE) || 'null'); } catch (e) {}
-  var zoom = 16;
-  try { zoom = Math.min(26, Math.max(12, parseInt(localStorage.getItem(CLE_ZOOM), 10) || 16)); } catch (e) {}
+  var scope = '';
+  function lireCompte(cle, def) { try { return scope ? JSON.parse(localStorage.getItem(cle + ':' + scope) || 'null') || def : def; } catch (_) { return def; } }
+  function ecrireCompte(cle, v) { if (scope) try { localStorage.setItem(cle + ':' + scope, JSON.stringify(v)); } catch (_) {} }
+  var zoom = 14;
+  try { zoom = Math.min(26, Math.max(12, parseInt(localStorage.getItem(CLE_ZOOM), 10) || 14)); } catch (e) {}
 
   var st = document.createElement('style');
   st.textContent =
@@ -28,8 +30,8 @@
     '.ph-paire label{display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;cursor:pointer}' +
     '.ph-l .ph-aide{grid-column:1/-1;margin:0 0 4px}' +
     '.ph-doc select{width:100%;min-height:46px;margin:6px 0;padding:8px 10px;color:var(--txt);background:var(--card2);border:1px solid var(--line);border-radius:12px;font:600 15px var(--font);color-scheme:dark}' +
-    '.ph-zoom{display:flex;gap:8px;align-items:center;margin:8px 0}.ph-zoom button{min-width:52px;min-height:44px}' +
-    '.ph-texte{white-space:pre-wrap;line-height:1.5;max-height:70vh;overflow:auto;background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:12px;-webkit-overflow-scrolling:touch}' +
+    '.ph-picks{display:flex;flex-wrap:wrap;gap:5px;margin:5px 0}.ph-picks button{min-height:44px;padding:5px 9px;font-size:12px}.ph-picks button[aria-pressed=true]{border-color:#91add0;background:#304969;color:#fff}.ph-molecules{max-height:144px;overflow:auto}.ph-zoom{display:flex;gap:8px;align-items:center;margin:8px 0}.ph-zoom button{min-width:52px;min-height:44px}' +
+    '.ph-texte{white-space:pre-wrap;line-height:1.35;max-height:70vh;overflow:auto;background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:8px;-webkit-overflow-scrolling:touch}' +
     '.ph-sante{margin:12px 0;padding:8px 10px;border-left:0;position:relative;background:var(--card2);border-radius:0 8px 8px 0;color:var(--mut);font-size:13px;line-height:1.45}';
   document.head.appendChild(st);
 
@@ -37,7 +39,7 @@
   var PAL = ['#2E8B57', '#7FA83A', '#D1B02F', '#D9812F', '#C94A44'];
   function teinte(val) { var n = parseInt(val, 10); if (!(n >= 1 && n <= 5)) return ''; var col = PAL[n - 1]; return 'background:' + col + '40;border-color:' + col; }
   function maj(s) { s = String(s || '').trim(); return s.charAt(0).toUpperCase() + s.slice(1).toLowerCase(); }
-  function sauve() { try { localStorage.setItem(CLE, JSON.stringify(P.data)); } catch (e) {} }
+  function sauve() { ecrireCompte(CLE, P.data); }
   function toast(t) { var el = document.querySelector('#toast'); if (!el) return; el.textContent = t; el.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(function () { el.hidden = true; }, 3500); }
   function actif() { var b = document.querySelector('#tabs button.on'); return b && b.dataset.t === 'physio'; }
   function aujourdhui(jours) {
@@ -219,8 +221,8 @@
     else if (P.docs) {
       var cats = [];
       P.docs.forEach(function (x) { if (cats.indexOf(x.c) < 0) cats.push(x.c); });
-      h += '<select id="ph-cat"><option value="">Catégorie…</option>' + cats.map(function (c) { return '<option value="' + esc(c) + '"' + (c === P.docCat ? ' selected' : '') + '>' + esc(c) + '</option>'; }).join('') + '</select>';
-      if (P.docCat) h += '<select id="ph-mol"><option value="">Fiche…</option>' + P.docs.filter(function (x) { return x.c === P.docCat; }).map(function (x) { return '<option value="' + esc(x.m) + '"' + (x.m === P.docMol ? ' selected' : '') + '>' + esc(x.m) + '</option>'; }).join('') + '</select>';
+      h += '<div class="ph-picks" role="group" aria-label="Catégorie">' + cats.map(function(c){return '<button type="button" class="s" data-ph-cat="'+esc(c)+'" aria-pressed="'+(c===P.docCat)+'">'+esc(c)+'</button>';}).join('')+'</div>';
+      if (P.docCat) h += '<div class="ph-picks ph-molecules" role="group" aria-label="Fiche">' + P.docs.filter(function(x){return x.c===P.docCat;}).map(function(x){return '<button type="button" class="s" data-ph-mol="'+esc(x.m)+'" aria-pressed="'+(x.m===P.docMol)+'">'+esc(x.m)+'</button>';}).join('')+'</div>';
       if (P.docMol) {
         h += '<div class="ph-zoom"><button class="s" id="ph-zm">A−</button><button class="s" id="ph-zp">A+</button><span class="ph-aide">Taille du texte</span></div>' +
           '<div class="ph-texte" style="font-size:' + zoom + 'px">' + esc(P.docTexte || (P.docEtat === 'texte' ? 'Chargement…' : '')) + '</div>';
@@ -242,16 +244,13 @@
   }
   function liaisonDocs(esc, api) {
     var el = document.querySelector('#ph-doc'); if (!el) return;
-    var c = el.querySelector('#ph-cat'), m = el.querySelector('#ph-mol'), zm = el.querySelector('#ph-zm'), zp = el.querySelector('#ph-zp');
-    if (c) c.onchange = function () { P.docCat = c.value; P.docMol = ''; P.docTexte = ''; majDocs(esc, api); };
-    if (m) m.onchange = function () {
-      P.docMol = m.value; P.docTexte = ''; P.docEtat = P.docMol ? 'texte' : ''; majDocs(esc, api);
-      if (!P.docMol) return;
-      var cible = P.docMol;
-      api({ a: 'physio_doc', m: P.docMol, cat: P.docCat }).then(function (r) {
-        if (cible !== P.docMol) return; P.docTexte = r.t || 'Fiche vide.'; P.docEtat = ''; majDocs(esc, api);
-      }).catch(function () { if (cible !== P.docMol) return; P.docTexte = 'Fiche indisponible pour le moment.'; P.docEtat = ''; majDocs(esc, api); });
-    };
+    var zm = el.querySelector('#ph-zm'), zp = el.querySelector('#ph-zp');
+    el.querySelectorAll('[data-ph-cat]').forEach(function(b){b.onclick=function(){P.docCat=b.dataset.phCat;P.docMol='';P.docTexte='';P.docEtat='';P.docGeneration=(P.docGeneration||0)+1;majDocs(esc,api);};});
+    el.querySelectorAll('[data-ph-mol]').forEach(function(b){b.onclick=function(){
+      P.docMol=b.dataset.phMol;P.docTexte='';P.docEtat='texte';
+      var cible=P.docGeneration=(P.docGeneration||0)+1;majDocs(esc,api);
+      api({a:'physio_doc',m:P.docMol,cat:P.docCat}).then(function(r){if(cible!==P.docGeneration)return;P.docTexte=r.t||'Fiche vide.';P.docEtat='';majDocs(esc,api);}).catch(function(){if(cible!==P.docGeneration)return;P.docTexte='Fiche indisponible pour le moment.';P.docEtat='';majDocs(esc,api);});
+    };});
     function z(dz) { zoom = Math.min(26, Math.max(12, zoom + dz)); try { localStorage.setItem(CLE_ZOOM, String(zoom)); } catch (e) {} var t = el.querySelector('.ph-texte'); if (t) t.style.fontSize = zoom + 'px'; }
     if (zm) zm.onclick = function () { z(-2); };
     if (zp) zp.onclick = function () { z(2); };
@@ -372,7 +371,8 @@
   }, 30000);
 
   /* Appelé une fois par l'application : affiche l'onglet seulement si la feuille PHYSIO 7J est visible dans le classeur du client. */
-  window.nkPhysioInit = function (api, esc) {
+  window.nkPhysioInit = function (api, esc, compte) {
+    scope = compte || ''; P.data = lireCompte(CLE, null); Q.data = lireCompte(CLE_P, null); A.data = lireCompte(CLE_A, null); O = lireCompte(CLE_O, { t: {}, g: {} });
     P.esc = esc; P.api = api; montrerOnglet();
     api({ a: 'physio' }).then(function (j) { P.data = j; P.vu = Date.now(); sauve(); montrerOnglet(); }).catch(function () {});
   };
@@ -385,7 +385,7 @@
 
   /* ---------- Protocole : journal semaine par semaine du classeur (lecture seule, feuille visible uniquement) ---------- */
   var CLE_P = 'nk_prot', Q = { data: null, vides: false, charge: false };
-  try { Q.data = JSON.parse(localStorage.getItem(CLE_P) || 'null'); } catch (e) {}
+  
   var st2 = document.createElement('style');
   st2.textContent =
     '.pr-w summary{font-size:16px;font-weight:700;color:var(--txt);cursor:pointer}' +
@@ -428,7 +428,7 @@
     if (d.absent) { v.innerHTML = '<div class="vide">Ce suivi n’est pas activé sur ton classeur.</div>'; return; }
     var h = '<div class="tk-tete"><div><h1>Protocole</h1><h2>' + esc(d.sous || 'Journal déclaratif') + '</h2></div></div>';
     var n = 0;
-    var CLS = [[/poids corporel/i, '#4ade80'], [/st[ée]ro/i, '#f87171'], [/peptide/i, '#b794f6'], [/hormone/i, '#34d399'], [/insuline/i, '#38bdf8'], [/m[ée]dicament/i, '#fbbf24'], [/compl[ée]ment|suppl/i, '#a3e635'], [/notes?/i, '#fb923c']];
+    var CLS = [[/poids corporel/i, '#4ade80'], [/st[ée]ro/i, '#f87171'], [/peptide/i, '#b794f6'], [/hormone/i, '#34d399'], [/insuline/i, '#38bdf8'], [/m[ée]dicament/i, '#fbbf24'], [/compl[ée]ment|suppl/i, '#9bc7bf'], [/notes?/i, '#fb923c']];
     var coulG = function (g) { for (var q = 0; q < CLS.length; q++) if (CLS[q][0].test(g)) return CLS[q][1]; return '#91add0'; };
     d.lignes.forEach(function (l, k) {
       var g = lignesSemaine(d, l), cur = l.s === d.sem;
@@ -492,14 +492,14 @@
     api({ a: 'protocole' }).then(function (j) {
       Q.charge = false;
       var avant = JSON.stringify(Q.data);
-      Q.data = j; try { localStorage.setItem(CLE_P, JSON.stringify(j)); } catch (e) {}
+      Q.data = j; ecrireCompte(CLE_P, j);
       montrerProtocole();
       if (JSON.stringify(j) !== avant) dessinerP(null, esc, api);
     }).catch(function () { Q.charge = false; if (!Q.data) dessinerP(null, esc, api); });
   }
   window.nkProtocoleInit = function (api, esc) {
     montrerProtocole();
-    api({ a: 'protocole' }).then(function (j) { Q.data = j; try { localStorage.setItem(CLE_P, JSON.stringify(j)); } catch (e) {} montrerProtocole(); }).catch(function () {});
+    api({ a: 'protocole' }).then(function (j) { Q.data = j; ecrireCompte(CLE_P, j); montrerProtocole(); }).catch(function () {});
   };
   window.rendreProtocole = function (v, api, esc) {
     Q.defile = 0;
@@ -508,7 +508,7 @@
   };
   /* ---------- Santé : bilans sanguins du classeur (lecture seule, feuille visible uniquement) ---------- */
   var CLE_A = 'nk_sante', CLE_AZ = 'nk_sante_zoom', A = { data: null, sel: null, charge: false };
-  try { A.data = JSON.parse(localStorage.getItem(CLE_A) || 'null'); } catch (e) {}
+  
   var st3 = document.createElement('style');
   st3.textContent =
     '.sa-bar{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}.sa-bar button,.sa-bar a{min-height:44px}' +
@@ -593,14 +593,14 @@
     api({ a: 'sante' }).then(function (j) {
       A.charge = false;
       var avant = JSON.stringify(A.data);
-      A.data = j; try { localStorage.setItem(CLE_A, JSON.stringify(j)); } catch (e) {}
+      A.data = j; ecrireCompte(CLE_A, j);
       montrerSante();
       if (JSON.stringify(j) !== avant) dessinerA(null, esc, api);
     }).catch(function () { A.charge = false; if (!A.data) dessinerA(null, esc, api); });
   }
   window.nkSanteInit = function (api, esc) {
     montrerSante();
-    api({ a: 'sante' }).then(function (j) { A.data = j; try { localStorage.setItem(CLE_A, JSON.stringify(j)); } catch (e) {} montrerSante(); }).catch(function () {});
+    api({ a: 'sante' }).then(function (j) { A.data = j; ecrireCompte(CLE_A, j); montrerSante(); }).catch(function () {});
   };
   window.rendreSante = function (v, api, esc) { dessinerA(v, esc, api); chargerA(esc, api); };
 
@@ -766,7 +766,7 @@
 
   /* ---------- Outils : fiches de référence + calculateurs (conversion mathématique de quantités prescrites) ---------- */
   var CLE_O = 'nk_outils', O = { t: {}, g: {} }, OU = {};
-  try { var oo = JSON.parse(localStorage.getItem(CLE_O) || '{}'); O.t = oo.t || {}; O.g = oo.g || {}; } catch (e) {}
+  
   var st4 = document.createElement('style');
   st4.textContent = '.ou-l{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:8px 0}.ou-t{font-weight:700;margin-bottom:8px}' +
     '.ou-v{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;text-align:center}.ou-v b{display:block;font-size:17px}.ou-v small{opacity:.7;font-size:11px}' +
@@ -774,7 +774,7 @@
     '.ou-i{width:100%;min-height:44px;box-sizing:border-box;background:transparent;border:1px solid var(--line);border-radius:10px;color:var(--txt);padding:0 12px;font:inherit}' +
     '.ou-av{font-size:12px;opacity:.75;margin-top:10px}' +
     '.ou-v>div.ou-u,.ou-v>div.ou-ml,.ou-v>div.ou-ui,.ou-v>div.ou-mg{border:1px solid var(--line);border-radius:10px;padding:6px 2px}.ou-v>div.ou-u{--c:#34d399;border-color:var(--c);background:color-mix(in srgb,var(--c) 14%,transparent);color:var(--c)}' +
-    '.ou-v>div.ou-mg b{font-size:19px}.ph-doc{border:2px solid #f2c14e!important;box-shadow:0 0 16px rgba(242,193,78,.28);background:linear-gradient(135deg,rgba(242,193,78,.10),var(--card) 60%)}.ph-doc>summary{color:#f2c14e;font-weight:800}.ou-v>div[class] small{opacity:.9}.ou-l{display:block}summary.ou-t{cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px}summary.ou-t::-webkit-details-marker{display:none}summary.ou-t::after{content:"▾";color:var(--mut);font-size:13px}details.ou-l[open]>summary.ou-t::after{content:"▴"}details.ou-l:not([open])>summary.ou-t{margin-bottom:0}';
+    '.ou-v>div.ou-mg b{font-size:19px}.ou-ct{border-color:#83a9e3!important;background:color-mix(in srgb,#83a9e3 9%,var(--card))!important}.ou-cg{border-color:#bca2e8!important;background:color-mix(in srgb,#bca2e8 9%,var(--card))!important}.ou-ct h3{color:#83a9e3}.ou-cg h3{color:#bca2e8}.ph-doc{padding:10px!important;border:1px solid #f2c14e!important;box-shadow:0 0 16px rgba(242,193,78,.28);background:linear-gradient(135deg,rgba(242,193,78,.10),var(--card) 60%)}.ph-doc>summary{color:#f2c14e;font-weight:700;font-size:15px;min-height:44px;align-content:center}.ou-v>div[class] small{opacity:.9}.ou-l{display:block}summary.ou-t{cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px}summary.ou-t::-webkit-details-marker{display:none}summary.ou-t::after{content:"▾";color:var(--mut);font-size:13px}details.ou-l[open]>summary.ou-t::after{content:"▴"}details.ou-l:not([open])>summary.ou-t{margin-bottom:0}';
   document.head.appendChild(st4);
   function actifO() { var b = document.querySelector('#tabs button.on'); return b && b.dataset.t === 'outils'; }
   function montrerOutils() {
@@ -827,7 +827,7 @@
       if (P.docOuvert) chargerDocs(esc, api);
     }
     if (!v.__ouT) { v.__ouT = 1; v.addEventListener('toggle', function (e) { var d = e.target; if (d && d.dataset && d.dataset.o != null) OU[d.dataset.o] = d.open; }, true); }
-    function maj() { var a = v.querySelector('#ot-r'), b = v.querySelector('#og-r'); if (a) a.innerHTML = calcT(); if (b) b.innerHTML = calcG(); try { localStorage.setItem(CLE_O, JSON.stringify(O)); } catch (e) {} }
+    function maj() { var a = v.querySelector('#ot-r'), b = v.querySelector('#og-r'); if (a) a.innerHTML = calcT(); if (b) b.innerHTML = calcG(); ecrireCompte(CLE_O, O); }
     [['ot-c', 't', 'c'], ['ot-w', 't', 'w'], ['og-d', 'g', 'd'], ['og-v', 'g', 'v']].forEach(function (x) {
       var el = v.querySelector('#' + x[0]); if (el) el.oninput = function () { O[x[1]][x[2]] = el.value; maj(); };
     });

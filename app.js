@@ -743,7 +743,7 @@
   function rendre() {
     var v = $('#vue'); v.setAttribute('data-tab', S.tab); actualiserEcran();
     window.NK_MENSUEL?.context(TOKEN,S.etat?.semaine,S.accueilVerifie && !!S.etat && !enPause());
-    if (!S.phy && TOKEN && window.nkPhysioInit) { S.phy = 1; window.nkPhysioInit(api, esc); if (window.nkProtocoleInit) window.nkProtocoleInit(api, esc); }
+    if (!S.phy && TOKEN && window.nkPhysioInit) { S.phy = 1; window.nkPhysioInit(api, esc, TOKEN); if (window.nkProtocoleInit) window.nkProtocoleInit(api, esc); }
     document.querySelectorAll('#tabs button').forEach(function (b) { b.classList.toggle('on', b.dataset.t === S.tab); b.classList.toggle('grp', !!GR[S.tab] && b.dataset.t === GR[S.tab]); });
     var gk0 = groupeDe(S.tab); if (gk0) S['g_' + gk0] = S.tab;
     majChimie();
@@ -788,7 +788,8 @@
     S.etat.seances.forEach(function(x,i){var st=bs.par[x.i],d=S.cache?.donnees?.[x.i],a=d?avancementSeance(d):null;
       var label=({faite:'✓ Terminée',partielle:'◐ Partielle',encours:'◐ En cours',afaire:'À faire'})[st];
       if(!S.accueilVerifie||S.pending.some(p=>p.s===+x.i&&p.sem===S.etat.semaine)) label+=' · à synchroniser';
-      h+='<button type="button" class="log28-choice" data-state="'+st+'" data-s="'+x.i+'"><span><b>'+NUM(i)+' '+esc(x.titre||'Séance '+(i+1))+'</b><small>'+x.nbExo+' exercices'+(a?.total?' · '+a.faites+'/'+a.total+' séries':'')+(prochaine===x?' · À reprendre en priorité':'')+'</small></span><span class="log28-state">'+label+'</span></button>';
+      var titre=x.titre||'Séance '+(i+1), detail=x.nbExo+' exercices'+(a?.total?' · '+a.faites+'/'+a.total+' séries':'')+(prochaine===x?' · Priorité':'');
+      h+='<button type="button" class="log28-choice" data-state="'+st+'" data-s="'+x.i+'" aria-label="'+esc(NUM(i)+' '+titre+' · '+detail+' · '+label)+'"><span class="log29-titre"><span aria-hidden="true">'+NUM(i)+'</span><b title="'+esc(titre)+'">'+esc(titre)+'</b></span><small>'+esc(detail)+'</small><span class="log28-state">'+esc(label)+'</span></button>';
     });
     v.innerHTML = h + '</div>';
     v.querySelectorAll('[data-s]').forEach(function (b) { b.onclick = function () { choisirSeance(+b.dataset.s); }; });
@@ -838,7 +839,7 @@
       var fin = reste === 0 ? 'se termine aujourd’hui (samedi)' : 'se termine samedi (' + (reste === 1 ? 'demain' : 'dans ' + reste + ' jours') + ')';
       var txt = restantes === 0 ? (Object.values(par).includes('partielle') ? 'Toutes tes séances sont clôturées cette semaine.' : 'Toutes tes séances de la semaine sont faites. Bien joué !') :
         'Il te reste ' + restantes + ' séance' + (restantes > 1 ? 's' : '') + ' sur ' + total + ' cette semaine. La semaine ' + fin + '.';
-      html = '<div class="card" style="border-left:4px solid #0770F9;margin:10px 0;padding:12px 14px;font-weight:600">' + txt + '</div>';
+      html = '<div class="card log29-resume"><b>'+restantes+' / '+total+' séances restantes</b><span>'+esc(restantes===0?txt:'Semaine : '+fin.replace('se termine ','fin '))+'</span></div>';
     }
     return { par: par, html: html, restantes: restantes, total: total };
   }
@@ -1644,6 +1645,7 @@
     if (!TOKEN || S.bilanEnCours || bilanLocal.occupe || (S.bilan && !actualiser)) return;
     S.bilanEnCours = true;
     S.bilanErreur = '';
+    if (S.tab === 'bilan') afficherEtatBilan($('#vue'));
     var token = TOKEN;
     try {
       if (!bilanLocal.cle && window.crypto && crypto.subtle) {
@@ -1718,7 +1720,7 @@
     var retry = v.querySelector('#bilan-sync-retry');
     if (retry) retry.hidden = !(S.bilanErreur || b.horsLigne || bilanLocal.erreur) || bilanLocal.occupe || !!bilanLocal.conflit;
     var submit = v.querySelector('#bilan-envoyer');
-    if (submit) submit.disabled = bilanLocal.occupe || b.horsLigne || !!S.bilanErreur || !!bilanLocal.conflit ||
+    if (submit) submit.disabled = S.bilanEnCours || bilanLocal.occupe || b.horsLigne || !!S.bilanErreur || !!bilanLocal.conflit ||
       !reponsesBilan(b).some(function (x) { return x.trim(); });
   }
 
@@ -1812,7 +1814,7 @@
       if (reessayer) reessayer.onclick = function () { signalerBilan(); };
       return;
     }
-    var html = '<style>#bilan-form ::placeholder{color:#8a93a3;opacity:1}#bilan-form select.ph{color:#8a93a3}.nk-bilan-evenements{min-width:0;border:1px solid var(--line);margin:0 0 12px}.nk-bilan-evenements legend{font-weight:700;padding:0 6px;max-width:100%;white-space:normal}.nk-evenements-choix{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:7px;margin:12px 0}.nk-evenement{display:flex;align-items:center;gap:10px;min-height:44px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--card2);cursor:pointer}.nk-evenement input{width:20px;height:20px;flex:none;accent-color:#70a9ff;margin:0}.nk-evenement-detail{display:block;margin:10px 0 6px;font-weight:600}.nk-bilan-evenements textarea{width:100%;min-height:88px}</style><h1>📝 Bilan hebdomadaire</h1><p class="pill bilan-etat" id="bilan-etat"></p><p class="notes" id="bilan-sync" role="status"></p>' +
+    var html = '<style>#bilan-form ::placeholder{color:#8a93a3;opacity:1}#bilan-form select.ph{color:#8a93a3}.nk-bilan-evenements{min-width:0;border:1px solid var(--line);margin:0 0 12px}.nk-bilan-evenements legend{font-weight:700;padding:0 6px;max-width:100%;white-space:normal}.nk-evenements-choix{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;margin:8px 0}.nk-evenement{display:flex;align-items:center;gap:6px;min-height:44px;box-sizing:border-box;padding:5px 7px;font-size:12px;line-height:1.2;overflow-wrap:anywhere;border:1px solid var(--line);border-radius:8px;background:var(--card2);cursor:pointer}.nk-evenement input{width:18px;height:18px;min-height:18px;padding:0;flex:none;accent-color:#70a9ff;margin:0}.nk-evenement-detail{display:block;margin:10px 0 6px;font-weight:600}.nk-bilan-evenements textarea{width:100%;min-height:64px}.nk-bilan-evenements legend{font-size:15px;line-height:1.25}@media(max-width:350px){.nk-evenement{font-size:11px;padding:4px}}</style><h1>📝 Bilan hebdomadaire</h1><p class="pill bilan-etat" id="bilan-etat"></p><p class="notes" id="bilan-sync" role="status"></p>' +
       '<button class="s" id="bilan-sync-retry" type="button" hidden>Réessayer la synchronisation</button>';
     if (window.NK_TUTORIEL_BILAN) html += window.NK_TUTORIEL_BILAN.carte();
     if (!b.valide && bilanLocal.dernier != null) html += '<button class="s" id="bilan-reprendre" type="button">Reprendre au dernier champ</button>';
