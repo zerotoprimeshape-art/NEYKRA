@@ -77,7 +77,9 @@
         li.append(ico,bloc,node('strong','nk-acc-valeur-mini',a.valeur));liste.append(li);
       }main.append(liste);
       var bas=node('div','nk-acc-bas'), label=node('label','nk-acc-pref'), input=node('input');input.type='checkbox';input.checked=prefere();input.addEventListener('change',()=>choix(input.checked));label.append(input,node('span','','Réduire les animations de fin de séance'));
-      var confirmer=btn('nk-acc-principal','Continuer',()=>fermer(s));bas.append(label,confirmer);controles(s,bas);main.append(bas);
+      var confirmer=btn('nk-acc-principal','Continuer',()=>fermer(s));bas.append(label);
+      if(s.story&&w.recapSeance?.ouvrir){var partage=btn('nk-acc-principal','Choisir mon visuel',()=>{fermer(s);w.recapSeance.ouvrir(s.story,s.storyValide);});bas.append(partage);confirmer.className='nk-acc-son';}
+      bas.append(confirmer);controles(s,bas);main.append(bas);
       s.dialog.replaceChildren(main);confirmer.focus({preventScroll:true});
     }
     function etape(s,i){
@@ -108,7 +110,7 @@
       if(complet.length)data.tout=complet;
       var dialog=node('dialog','nk-acc-dialog');if(typeof dialog.showModal!=='function')return;
       dialog.id='nk-acc-scene';dialog.setAttribute('aria-labelledby','nk-acc-titre');
-      var s={dialog,data,focus:doc.activeElement,timer:0,fin:false,stopSon:null};actif=s;
+      var s={dialog,data,story:detail?.story,storyValide:detail?.storyValide,focus:doc.activeElement,timer:0,fin:false,stopSon:null};actif=s;
       dialog.addEventListener('cancel',e=>{e.preventDefault();if(s.fin)fermer(s);else recap(s);});
       dialog.addEventListener('close',()=>fermer(s));
       doc.body.append(dialog);
