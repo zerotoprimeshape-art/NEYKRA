@@ -113,3 +113,26 @@ body.nk-coach-v2 #vue:has(#nk-bilans-coach){max-width:1260px}
   #nk-bilans-coach .nk-bilan-fiche form > label:first-child{display:flex;align-items:center;gap:8px}
   #nk-bilans-coach .nk-bilan-fiche textarea{height:60px}
 }
+
+.nk-sem{box-sizing:border-box;width:min(960px,calc(100vw - 24px));max-width:none;max-height:calc(100dvh - 24px);margin:auto;padding:14px;color:var(--txt);background:var(--card);border:1px solid var(--line)}
+.nk-sem::backdrop{background:#081321b8}
+.nk-sem header{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.nk-sem h2,.nk-sem p{margin:0}
+.nk-sem [data-sem-choix]{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:10px 0}
+.nk-sem label{display:grid;gap:3px;font-size:13px;font-weight:700}
+.nk-sem select,.nk-sem .s{min-height:32px;padding:4px 8px}
+.nk-sem [data-sem-statut]:not(:empty){margin:8px 0}
+.nk-sem-table{max-height:min(480px,calc(100dvh - 188px));overflow:auto;border:1px solid var(--line);border-radius:8px}
+.nk-sem table{width:100%;border-collapse:separate;border-spacing:0;font-size:13px}
+.nk-sem th,.nk-sem td{text-align:left;vertical-align:top;padding:6px 8px;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+.nk-sem thead th{position:sticky;top:0;background:var(--card2);z-index:1}
+.nk-sem td,.nk-sem thead th:not(:first-child){width:27%}
+.nk-sem td:last-child,.nk-sem thead th:last-child{width:13%;font-variant-numeric:tabular-nums}
+.nk-sem small{display:block;color:var(--mut);margin-top:2px}
+.nk-sem a{color:var(--acc2);text-decoration:underline;text-underline-offset:2px}
+.nk-sem details{margin-top:3px}
+.nk-sem dl{margin:6px 0}
+.nk-sem dt{font-weight:700;margin-top:8px}
+.nk-sem dd{margin:2px 0 0;white-space:pre-wrap}
+.nk-sem .nk-sem-note{margin-top:7px}
+@media(max-width:520px){.nk-sem{padding:9px}.nk-sem th,.nk-sem td{padding:5px 4px;font-size:12px}.nk-sem td:last-child,.nk-sem thead th:last-child{width:auto}}

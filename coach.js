@@ -151,6 +151,7 @@
   function toast(t) { var el = $('#toast'); el.textContent = t; el.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(function () { el.hidden = true; }, 3500); }
 
   function acces() {
+    window.NK_COACH_SEMAINES?.fermer();
     accesVerifie = false;
     verificationCoachAffichee = false;
     memoriserSessionCoach('');
@@ -173,6 +174,7 @@
 
   function demanderSecondFacteur() {
     if (verificationCoachAffichee) return;
+    window.NK_COACH_SEMAINES?.fermer();
     verificationCoachAffichee = true;
     accesVerifie = false;
     memoriserSessionCoach('');
@@ -215,6 +217,7 @@
   }
 
   async function deconnecter(event) {
+    window.NK_COACH_SEMAINES?.fermer();
     var bouton = event.currentTarget;
     bouton.disabled = true;
     var code = TOKEN;
@@ -374,11 +377,11 @@
   }
   function raccourcisDossier(x) {
     var info = etatDossier(x);
-    var routes = [['bilans','Bilans'],['photos','Photos'],['programme','Programme'],['corr','Corrections'],['messages','Formulaires'],['paiements','Paiements']];
+    var routes = [['bilans','Bilans'],['semaines','Comparer les semaines'],['photos','Photos'],['programme','Programme'],['corr','Corrections'],['messages','Formulaires'],['paiements','Paiements']];
     return routes.map(function ([route,lib]) {
-      var indisponible = (info.sansClasseur && ['bilans','photos','programme'].includes(route)) || (!x.enLigne && ['bilans','photos'].includes(route));
+      var indisponible = (info.sansClasseur && ['bilans','semaines','photos','programme'].includes(route)) || (!x.enLigne && ['bilans','semaines','photos'].includes(route));
       if (indisponible) return '';
-      return '<button class="s" type="button" data-dossier-route="'+route+'"'+(route==='programme'?' aria-expanded="'+(T.sectionDossier==='programme')+'"':'')+'>'+lib+'</button>';
+      return '<button class="s" type="button" data-dossier-route="'+route+'"'+(route==='semaines'?' aria-haspopup="dialog"':'')+(route==='programme'?' aria-expanded="'+(T.sectionDossier==='programme')+'"':'')+'>'+lib+'</button>';
     }).join('') + (info.url?'<a class="s ad-lien" href="'+esc(info.url)+'" target="_blank" rel="noopener noreferrer">Ouvrir le classeur</a>':'')+
       '<button class="s" type="button" data-dossier-route="acces" aria-expanded="'+(T.sectionDossier==='acces')+'">Accès et rattachement</button>';
   }
@@ -401,6 +404,10 @@
     vue.querySelectorAll('[data-dossier-route]').forEach(function (b) {
       b.onclick=function () {
         var route=b.dataset.dossierRoute, semaine=periodesDossier.get(x.ref);
+        if (route==='semaines') {
+          window.NK_COACH_SEMAINES.ouvrir(x,semaine,api,esc,b);
+          return;
+        }
         if (route==='acces'||route==='programme') {
           var bloc=route==='programme'?vue.querySelector('[data-g-training]'):vue.querySelector('[data-dossier-acces]');
           if (!bloc) return;
