@@ -46,6 +46,16 @@ if((location.search.includes('lot=7')||location.search.includes('lot=8')||locati
   e[0].series[1].kg=70;e[0].series[1].reps=10;
   e[1].series[0].kg=45;
 }
+const lot10=location.search.includes('lot=10');
+if(lot10){
+  const ex=accounts[tokenA].training.donnees[0].exos;
+  Object.assign(ex[0].series[0],{reps:12,kg:75});Object.assign(ex[0].series[1],{reps:10,kg:70});
+  Object.assign(ex[1].series[0],{reps:10,kg:45});
+}
+function at10Historique(d){return [6,7].flatMap(sem=>d.training.donnees[0].exos.map((e,i)=>({sem,s:0,e:i,nom:e.nom,v:i?[10,45]:[10,70,10,70]})));}
+const at10Rows=new Map(),at10Key='nk_qa_at10_v1';
+function at10Relire(){try{if(soutienStockage){const v=JSON.parse(soutienStockage.getItem(at10Key)||'[]');at10Rows.clear();v.forEach(([k,r])=>at10Rows.set(k,r));}}catch(_){}}
+function at10Sauver(){try{soutienStockage?.setItem(at10Key,JSON.stringify([...at10Rows]));}catch(_){}}
 if(parcoursFini){const d=accounts[tokenA];d.training.semaine=d.training.donnees[0].semaine=d.tracking.sem=d.repas.semaine=d.bilan.semaine=24;d.bilan.valide=true;}
 const clients=[{ref:'fake-alpha',nom:'Alpha Test'},{ref:'fake-bravo',nom:'Bravo Test'}];
 const coachBilans={ 'fake-alpha':[{semaine:8,statut:'a-faire',note:'',version:1,revision:1}], 'fake-bravo':[{semaine:8,statut:'en-cours',note:'',version:1,revision:1}]};
@@ -64,6 +74,31 @@ function handle(q){
  if(a.includes('soutien_'))relireSoutien();
  let out={};
  switch(a){
+ case 'alertes_training_sync': {
+  if(Object.keys(q).some(k=>!['a','k','sem'].includes(k)))return {ok:false,err:'REQUETE'};
+  if(!window.NK_ALERTES_TRAINING)return {ok:false,err:'SANDBOX_NON_SIMULE'};
+  if(String(q.sem)!==String(d.training.semaine))return {ok:false,err:'SEMAINE'};
+  at10Relire();const A=window.NK_ALERTES_TRAINING,ref=q.k===tokenA?'fake-alpha':'fake-bravo',w=d.training.semaine;
+  const events=A.calcul(d.training,{lignes:at10Historique(d)});
+  for(const [s,items] of Object.entries(events)){
+    const k=ref+':'+w+':'+s;if(!items.length){at10Rows.delete(k);continue;}
+    const r=A.reconcilier(at10Rows.get(k),items,w,Date.now());
+    for(const x of r.items)if(x.type==='stagnation'&&[...at10Rows.values()].some(y=>y.ref===ref&&y.semaine===w-1&&y.items.some(z=>A.signatureItem(z)===A.signatureItem(x))))x.lu=true;
+    at10Rows.set(k,{...r,ref,nom:d.pseudo,s,titre:d.training.donnees[s].titre});
+  }
+  at10Sauver();out={synchronise:true};break;
+ }
+ case 'coach_alertes_training_liste':{
+  if(Object.keys(q).some(k=>!['a','k'].includes(k)))return {ok:false,err:'REQUETE'};
+  at10Relire();out={groupes:window.NK_ALERTES_TRAINING.groupes([...at10Rows.values()])};break;
+ }
+ case 'coach_alertes_training_traiter':{
+  if(Object.keys(q).some(k=>!['a','k','id','version'].includes(k)))return {ok:false,err:'REQUETE'};
+  at10Relire();const g=window.NK_ALERTES_TRAINING.groupes([...at10Rows.values()]).find(x=>x.id===q.id);
+  if(!g||g.version!==q.version)return {ok:false,err:'CONFLIT'};
+  for(const r of at10Rows.values())if(r.ref+':'+r.semaine===g.id)r.items.forEach(x=>x.lu=true);
+  at10Sauver();out={traite:true};break;
+ }
  case 'soutien_etat':out={recu:soutien.has((q.k===tokenA?'fake-alpha':'fake-bravo')+':'+iso(new Date()))};break;
  case 'soutien_signaler':{
   if(q.ref)return {ok:false,err:'ACCES'};
@@ -106,7 +141,7 @@ function handle(q){
  case 'physio':out={absent:true};break;
  case 'roadmap':{const fin=parcoursFini&&q.k===tokenA;out={tailleCm:q.k===tokenA?155:185,semaines:Array.from({length:24},(_,i)=>({s:i+1,st:fin||i<7?'TERMINÉ':i===7?'EN COURS':'À VENIR',ch:[['Phase',fin?(i<4?'PRIMING':i<16?'PERTE DE GRAS':'MAINTIEN'):'PRIMING']]})),cartes:[],strat:['╰➤ OPTION 1/ "PAS" : 70 000 pas/sem, ou 10 000 pas/j','╰➤ OPTION 2/ "NEAT" : 5 000 pas/j + brûler '+(q.k===tokenA?'139':'169')+' kcal/j'],poids:[{s:fin?24:8,p:q.k===tokenA?74:90}],macros:{}};break;}
  case 'evolution':out={seances:[{i:0,nom:'Séance test '+d.pseudo,tot:parcoursFini&&q.k===tokenA?Array.from({length:24},(_,i)=>[i+1,4000+i*125]):[[7,400],[8,525]],exos:[]}]};break;
- case 'historique':out={lignes:d.training.donnees[0].exos.map((e,i)=>(location.search.includes('lot=7')||location.search.includes('lot=8')||location.search.includes('lot=9'))&&q.k===tokenA?({sem:7,nom:e.nom,v:i?[10,40]:[10,70,10,70]}):location.search.includes('lot=6')&&q.k===tokenA?({sem:i?6:7,nom:e.nom,v:[12,72.5,null,null]}):({sem:7,nom:e.nom,v:[12,10,10,10]}))};break;
+ case 'historique':if(lot10){out={lignes:at10Historique(d)};break;}out={lignes:d.training.donnees[0].exos.map((e,i)=>(location.search.includes('lot=7')||location.search.includes('lot=8')||location.search.includes('lot=9'))&&q.k===tokenA?({sem:7,nom:e.nom,v:i?[10,40]:[10,70,10,70]}):location.search.includes('lot=6')&&q.k===tokenA?({sem:i?6:7,nom:e.nom,v:[12,72.5,null,null]}):({sem:7,nom:e.nom,v:[12,10,10,10]}))};break;
  case 'aliments':out={res:['Riz cuit (test)','Poulet (test)','Pomme (test)'].filter(n=>n.toLowerCase().includes(String(q.q||'').toLowerCase()))};break;
  case 'aliments_perso': {
   const liste=['Riz cuit (test)','Poulet (test)','Pomme (test)'];

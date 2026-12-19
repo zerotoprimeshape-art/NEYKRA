@@ -219,7 +219,7 @@
     api({ a: 'ecrire', sem: p.sem, s: p.s, cells: p.cells }, 18000).then(function () {
       window.NK_MESURE('logbook-serie-serveur', debut);
       S.pending.shift(); LS.s(cleFileLogbook(), S.pending); enCours = false; logEchecs = 0;
-      if (S.pending.length) vider(); else { setSync('Enregistré ✓'); etatLogbook(); majAccomplissements(); traiterAccomplissements(); }
+      if (S.pending.length) vider(); else { setSync('Enregistré ✓'); etatLogbook(); majAccomplissements(); traiterAccomplissements(); at10Planifier(); }
     }).catch(function (e) {
       enCours = false;
       if (e && (e.err === 'SEMAINE' || e.err === 'PAUSE')) {
@@ -244,6 +244,39 @@
       etatLogbook();
     });
   }
+  /* Lot 10 : ne jamais transmettre de performance ni d'identifiant au registre coach.
+     Le serveur relit les cellules confirmées. La file locale ne contient que la semaine. */
+  var at10Timer, at10Busy=false, at10Failures=0, at10Memo='';
+  function at10Cle(){return 'nk_at10_pending:'+TOKEN;}
+  function at10Planifier(){
+    if(!TOKEN||!S.accueilVerifie||!S.cache?.semaine||S.pending.length||enCours)return;
+    var c=S.cache, etat=JSON.stringify([TOKEN,c.semaine,Object.entries(c.donnees||{}).map(function(pair){
+      var d=pair[1],series=(d.exos||[]).flatMap(function(e){return e.series||[];});
+      return series.length&&(series.every(fait)||d.cloturePartielle)?[pair[0],!!d.cloturePartielle,(d.exos||[]).map(function(e){return [e.nom,e.series.map(function(x){return [x.reps,x.kg];})];})]:[pair[0],false];
+    })]);
+    if(etat!==at10Memo){at10Memo=etat;LS.s(at10Cle(),{sem:c.semaine,rev:Date.now()+':'+Math.random()});at10Failures=0;}
+    clearTimeout(at10Timer);at10Timer=setTimeout(at10Vider,1200);
+  }
+  async function at10Vider(){
+    if(!TOKEN||!S.accueilVerifie||S.pending.length||enCours||at10Busy||navigator.onLine===false)return;
+    var compte=TOKEN,cle=at10Cle(),p=LS.g(cle,null);if(!p)return;
+    if(numSem(p.sem)!==numSem(S.cache?.semaine)){LS.s(cle,null);return;}
+    at10Busy=true;
+    try{
+      var r=await api({a:'alertes_training_sync',sem:p.sem},25000);
+      if(!r.synchronise)throw Error('Synchronisation non confirmée');
+      if(TOKEN===compte&&LS.g(cle,null)?.rev===p.rev)LS.s(cle,null);
+      at10Failures=0;
+    }catch(e){
+      if(TOKEN===compte&&LS.g(cle,null)?.rev===p.rev&&e?.err==='SEMAINE')LS.s(cle,null);
+      else if(TOKEN===compte&&++at10Failures<=3){clearTimeout(at10Timer);at10Timer=setTimeout(at10Vider,5000*at10Failures);}
+    }finally{
+      at10Busy=false;
+      if(TOKEN===compte&&LS.g(cle,null)?.rev!==p.rev&&LS.g(cle,null)){clearTimeout(at10Timer);at10Timer=setTimeout(at10Vider,1200);}
+    }
+  }
+  window.addEventListener('online',function(){at10Failures=0;at10Vider();});
+  document.addEventListener('visibilitychange',function(){if(!document.hidden){at10Failures=0;at10Vider();}});
   window.addEventListener('offline', function () { if (TOKEN) { setSync('Hors connexion'); etatLogbook(); } });
   window.addEventListener('online', vider);
   window.addEventListener('online', function () {
@@ -343,7 +376,7 @@
       $('#sem').classList.remove('nk-perime');
       window.NK_PRET = true;
       setSync(S.pending.length ? 'Mise à jour…' : 'À jour ✓');
-      vider();
+      vider(); at10Planifier();
       if (S.tab === 'logbook' || S.tab === 'seance') chargerHisto().then(majHisto).catch(majHisto);
       if (reset || S.tab === 'aujourdhui') signalerBilan();
       majCorr(true);
@@ -1219,6 +1252,7 @@
         if(S.s===idx && (S.tab==='logbook'||S.tab==='seance')){S.data=d;if(!fermer){S.e=Math.max(0,d.exos.findIndex(function(e){return e.series.some(function(x){return !fait(x);});}));LS.s('nk_e',S.e);S.tab='logbook';}else S.tab='seance';rendre();scrollTo(0,0);}
       }
       if(fermer)planifierAccomplissements(D,idx);
+      at10Planifier();
       S.derniereMaj=0;toast(fermer?'Séance clôturée. Tes performances sont conservées.':'Séance rouverte.'); 
     }catch(e){toast(e?.err==='SEMAINE'?'La semaine a changé. Actualise ton suivi.':'Clôture non confirmée. Réessaie après actualisation.');}
     finally{S.clotureEnCours=false;b.disabled=false;}

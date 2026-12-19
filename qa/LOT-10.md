@@ -1,0 +1,8 @@
+# Lot 10 — Records et alertes coach
+- Record : meilleur 1RM estimé Epley (5–15 répétitions, charge positive), comparé à l'ensemble des semaines historiques de l'exercice exact. Pas de record de référence initiale.
+- Stagnation à vérifier : 3 semaines consécutives, même nombre de séries comparables, aucune progression de charge/répétitions, volume ou 1RM estimé. Séances partielles, absences, noms ambigus, exercices assistés et positions historiques différentes exclus.
+- Notification dans À traiter (et pastille de navigation), groupée client/semaine, actualisation 30 sec, acquittement versionné; correction/réouverture retire les notifications non valides. Une stagnation continue n'est pas réémise.
+- Client : synchronisation différée après données confirmées, reprise lors de la reconnexion/visibilité (si la session est fermée avant la requête, reprise à la prochaine ouverture). Le serveur relit ses propres données sous verrou, ne reçoit aucun identifiant cible ni performance. Les alertes ne modifient pas le programme; pas de notification push externe.
+- API : intégrer les trois routes alertes_training_sync, coach_alertes_training_liste, coach_alertes_training_traiter dans doPost après authentification, vers at10Route_(client, req). Script AlertesTraining.gs. Registre dédié NK_AT10_, purge après 60 jours lors des synchronisations. Aucune modification des classeurs.
+- Sandbox : qa/client.html?lot=10 puis qa/coach.html?lot=10 (même navigateur), deux comptes Alpha/Bravo fictifs. Alpha : record + stagnation. Aucun accès aux données réelles.
+- Tests : node qa/alertes-training.test.cjs (14 vérifications), puis toutes les suites antérieures (144).
