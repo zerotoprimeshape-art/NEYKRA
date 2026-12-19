@@ -19,6 +19,7 @@ if(location.search.includes('lot=15')&&role!=='coach'){
 
 function qaP11(k){return lot11&&/^(nk_courses_v2:|nk_plan:)/.test(k)&&/^.*:TESTCLIENT[AB]+0+$/.test(k);}
 const lotCoach05=/(?:^|[?&])lot=coach05(?:&|$)/.test(location.search);
+const lotCoach06=/(?:^|[?&])lot=coach06(?:&|$)/.test(location.search);
 const lotCoach04=role==='coach' && /(?:^|[?&])lot=coach04(?:&|$)/.test(location.search);
 function clePersistante(k){
  if(qaP11(k))return 'nk_qa_lot11:'+k;
@@ -134,7 +135,7 @@ if(lotCoach05) {
   coachBilans['fake-bravo']=[];
 }
 const paramsCoach = role==='coach' ? new URLSearchParams(location.search) : null;
-const coach03 = lotCoach04 || lotCoach05&&role==='coach' || paramsCoach?.get('lot')==='coach03';
+const coach03 = lotCoach06 || lotCoach04 || lotCoach05&&role==='coach' || paramsCoach?.get('lot')==='coach03';
 const coach02 = coach03 || paramsCoach?.get('lot')==='coach02';
 const coach01 = coach02 || paramsCoach?.get('lot')==='coach01';
 const coach01Mode = coach01 ? paramsCoach.get('etat') : null;
@@ -181,6 +182,31 @@ if(coach03) {
 }
 
 
+let mfaCoach06 = false;
+function semainesCoach06(ref) {
+ const base = 'https://docs.google.com/spreadsheets/d/' + classeursCoach03[ref] + '/edit#gid=42&range=';
+ const mesure = (n, unite, plage, jours, echelle) => ({n,unite,url:base+plage,jours,echelle});
+ const bravo = ref === 'fake-bravo';
+ return [
+  {n:8,etat:'active',partielle:true,debut:'2026-12-13',fin:'2026-12-19',
+   poids:mesure(bravo?95:77,'kg','I128:I134',[0,1,2]),seances:mesure(2,'séance(s)','P:AP'),
+   tracking:mesure(3,'j','G128:CL134'),repas:null,bio:[],
+   bilan:{recu:false,url:base+'L12:Y12'}},
+  {n:7,etat:'archive',partielle:false,debut:'2026-12-06',fin:'2026-12-12',
+   poids:mesure(bravo?96:78,'kg','I111:I117',[0,1,2]),seances:mesure(4,'séance(s)','A80:Q93'),
+   tracking:mesure(7,'j','G111:CL117'),repas:mesure(6,'j','B8:H8'),
+   bio:[{cle:'AT',nom:'Énergie',mesure:mesure(4,'pts','AT111:AT117',[0,1,2],'1,2,3,4,5')}],
+   bilan:{recu:true,url:base+'L11:Y11',reponses:[
+    {question:'Qu’est-ce qui t’a aidé ?',texte:'Planning fictif',url:base+'Q11'},
+    {question:'Un événement pourrait-il modifier ton programme la semaine prochaine ?',texte:'Événements : Vacances\nPrécision : ' + (bravo?'Bravo':'Alpha') + ' <test>',url:base+'R11'}
+   ]}},
+  {n:6,etat:'archive',partielle:false,debut:'2026-11-29',fin:'2026-12-05',
+   poids:mesure(bravo?97:79,'kg','I94:I100',[0,1,2]),seances:mesure(0,'séance(s)','A60:Q79'),
+   tracking:mesure(5,'j','G94:CL100'),repas:mesure(7,'j','B7:H7'),
+   bio:[{cle:'AT',nom:'Énergie',mesure:mesure(6,'pts','AT94:AT100',[0,1,2],'1,2,3,4,5,6,7,8,9,10')}],
+   bilan:null}
+ ];
+}
 let delay=100,offline=false, journal=[];
 const soutien=new Map(), soutienCle='nk_qa_soutien_v1';
 const signalCoach02 = {id:'coach02-contact-bravo',ref:'fake-bravo',nom:'Bravo Test',date:iso(date),statut:'a-traiter'};
@@ -322,6 +348,14 @@ function handle(q){
   out={bilan:suivant};break;
  }
  else if((panneCoach02||(!coach02&&coach01Mode==='partiel'))&&q.ref==='fake-bravo')return {ok:false,err:'INDISPONIBLE'};if(coach01Vide&&coachBilans[q.ref]){out={bilans:[]};break;}if(!coachBilans[q.ref])return {ok:false,err:'ACCES'};if(q.op==='enregistrer'){let b=coachBilans[q.ref].find(x=>x.semaine===(q.semaine??8));if(!b||q.revision!==b.revision||conflitCoach02)return {ok:false,err:'CONFLIT'};b.statut=q.statut;b.note=q.note;b.revision++;out={bilan:b}}else out={bilans:coachBilans[q.ref]};break;
+ case 'coach_semaines':{
+  if(!lotCoach06||!classeursCoach03[q.ref])return {ok:false,err:'CLIENT'};
+  if(mfaCoach06)return {ok:false,err:'COACH_MFA_REQUISE'};
+  const semaines=semainesCoach06(q.ref);
+  if(q.semaines===undefined){out={choix:semaines.map(({n,etat})=>({n,etat}))};break;}
+  if(!Array.isArray(q.semaines)||q.semaines.some(n=>!semaines.some(w=>w.n===n)))return {ok:false,err:'SEMAINE'};
+  out={semaines:q.semaines.map(n=>semaines.find(w=>w.n===n))};break;
+ }
  case 'coach_profil':out={champs:[],maj:'',jour:''};break;
  case 'coach_admin_acces':{
   if(!coach03){out={classeur:'',actif:false};break;}
@@ -351,7 +385,7 @@ window.fetch=async function(url,init){
  if(perteReponse&&result.ok&&['repas_ecrire','repas_copie_jour','repas_recette','repas_vider'].includes(q.a)){perteReponse=false;document.getElementById?.('qa-lot16-perte')?.setAttribute('aria-pressed','false');throw new TypeError('Simulation : écriture réussie, réponse perdue');}
  return new Response(JSON.stringify(result),{headers:{'Content-Type':'application/json'}});
 };
-window.NK_QA={handle,accounts,clients,coachBilans,journal,setDelay:v=>delay=v,setOffline:v=>offline=v,setMfaCoach05:v=>{if(lotCoach05)mfaCoach05=v;},reprendreCoach02:()=>{panneCoach02=false;conflitCoach02=false;}};
+window.NK_QA={handle,accounts,clients,coachBilans,journal,setDelay:v=>delay=v,setOffline:v=>offline=v,setMfaCoach06:v=>{if(lotCoach06)mfaCoach06=v;},setMfaCoach05:v=>{if(lotCoach05)mfaCoach05=v;},reprendreCoach02:()=>{panneCoach02=false;conflitCoach02=false;}};
 document.addEventListener('DOMContentLoaded',()=>{
  if(location.search.includes('lot=13')){
    const observer=new MutationObserver(()=>{
