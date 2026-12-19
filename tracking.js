@@ -516,7 +516,7 @@
 
   window.NK_GUIDER_TRACKING=function(){T.guideOuverture=true;};
   window.etatJourTracking = etatJourTracking;
-  window.rendreTracking = function (v, api, esc, entree, scope, semaine, lireSuivi) {
+  function initialiser(api, esc, scope, semaine, lireSuivi) {
     window.__nkApi = api; T.esc = esc; T.api = api;
     semaine = numeroSemaine(semaine);
     if (T.scope !== scope || T.semaine !== semaine) {
@@ -530,6 +530,16 @@
       if (!T.pend || typeof T.pend !== 'object' || Array.isArray(T.pend)) T.pend = {};
       Object.values(T.pend).forEach(function (p) { p.envoi = false; p.echec = true; });
     }
+  }
+  window.NK_TRACKING_PENDING=function(){return Object.keys(T.pend).length;};
+  window.NK_TRACKING_REPRENDRE=function(api,esc,scope,semaine){
+    var cle=CLE+':envois:'+scope+':'+numeroSemaine(semaine);
+    try{if(!localStorage.getItem(cle))return;}catch(_){return;}
+    initialiser(api,esc,scope,semaine);
+    if (T.data) reessayer(esc,api);
+  };
+  window.rendreTracking = function(v,api,esc,entree,scope,semaine,lireSuivi){
+    initialiser(api,esc,scope,semaine,lireSuivi);
     if (entree?.donnees && (!Object.keys(T.pend).length || numeroSemaine(T.data?.sem) !== semaine)) T.data = entree.donnees;
     if (numeroSemaine(T.data?.sem) === semaine) T.data.jours.forEach(function (_, index) { restaurerJour(index); });
     reessayer(esc, api);

@@ -13,7 +13,7 @@
   document.head.appendChild(st);
   // Chaque plan est privé et appartient au compte qui l'a téléchargé.
   window.NK_PLAN_CACHE = {
-    lire:function(scope,maxAge){if(!scope)return null;try{var c=JSON.parse(localStorage.getItem(CLE+':'+scope)||'null');return c&&Array.isArray(c.data?.jours)&&Date.now()-c.date<maxAge?c.data:null;}catch(e){return null;}},
+    lire:function(scope,maxAge){if(!scope)return null;try{var c=JSON.parse(localStorage.getItem(CLE+':'+scope)||'null');return c&&Array.isArray(c.data?.jours)&&(typeof navigator!=='undefined'&&navigator.onLine===false||Date.now()-c.date<maxAge)?c.data:null;}catch(e){return null;}},
     sauver:function(scope,data){if(scope&&Array.isArray(data?.jours))try{localStorage.setItem(CLE+':'+scope,JSON.stringify({date:Date.now(),data:data}));}catch(e){}}
   };
   try { P.mode = JSON.parse(localStorage.getItem(CLE_M) || '"jour"'); } catch (e) {}

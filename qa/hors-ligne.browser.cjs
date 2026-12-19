@@ -1,0 +1,46 @@
+const assert=require('node:assert/strict'),{chromium}=require('playwright'),{resolve,sep}=require('node:path'),{existsSync,statSync}=require('node:fs');
+const root=resolve(__dirname,'..'),base='https://zerotoprimeshape-art.github.io/NEYKRA',origin=new URL(base).origin;
+(async()=>{const browser=await chromium.launch({executablePath:process.env.QA_CHROMIUM||'/usr/bin/chromium',args:['--no-sandbox']});
+const ctx=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
+const p=await ctx.newPage();await p.clock.setFixedTime(new Date('2026-12-16T12:00:00Z'));p.on('pageerror',e=>console.log('PAGE ERROR',e.message));
+await p.route('**/*',route=>{const u=new URL(route.request().url());if(u.origin!==origin||!u.pathname.startsWith('/NEYKRA/'))return route.abort();const f=resolve(root,'.'+decodeURIComponent(u.pathname.slice('/NEYKRA'.length)));if(!f.startsWith(root+sep)||!existsSync(f)||!statSync(f).isFile())return route.fulfill({status:404});return route.fulfill({path:f});});
+const url=base+'/qa/client.html?lot=24&parcours=termine&client=a';
+try{
+await p.goto(url);await p.waitForFunction(()=>['nk_cache','nk_plan','nk_repas','nk_trk','nk_aliments_profil'].every(k=>localStorage.getItem(k+':'+JSON.parse(localStorage.getItem('nk_token')))),{},{timeout:20000});
+console.log('PASS téléchargement automatique confirmé de cinq instantanés');
+await ctx.setOffline(true);await p.evaluate(()=>NK_QA.setOffline(true));assert.equal(await p.evaluate(()=>navigator.onLine),false);
+const open=async tab=>p.evaluate(t=>NK_OUVRIR(t),tab);
+await open('plan');await p.getByText('Aliment fictif',{exact:true}).first().waitFor();console.log('PASS plan lisible sans réseau');
+await open('tracking');const field=p.locator('#vue [data-c="P"]').first();await field.waitFor();await field.fill('7654');await field.dispatchEvent('change');await p.waitForFunction(()=>Object.keys(JSON.parse(localStorage.getItem('nk_trk:envois:'+JSON.parse(localStorage.getItem('nk_token'))+':'+Number(document.querySelector('#sem').textContent.match(/\d+/)[0]))||'{}')).length>0);
+console.log('PASS tracking en file locale');
+await open('repas');await p.locator('.rp-ajout').first().evaluate(el=>el.click());await p.locator('dialog[open] [data-filtre="favoris"]').evaluate(el=>el.click());await p.locator('dialog[open] button[title="Riz cuit (test)"]').evaluate(el=>el.click());await p.locator('dialog[open] [data-quantite]').fill('123');await p.locator('dialog[open] [data-enregistrer]').evaluate(el=>el.click());
+await p.waitForFunction(()=>localStorage.getItem('nk_repas:envois:'+JSON.parse(localStorage.getItem('nk_token'))+':24'));await open('repas');assert.match(await p.locator('#vue').innerText(),/En attente de connexion/);console.log('PASS repas en file locale');
+await open('logbook');if(await p.locator('[data-s]').count())await p.locator('[data-s]').first().evaluate(el=>el.click());if(await p.locator('[data-i]').count())await p.locator('[data-i]').first().evaluate(el=>el.click());await p.locator('details.sr').first().evaluate(el=>el.open=true,undefined,{timeout:5000});const reps=p.locator('[data-c="reps"]').first();await reps.fill('17');await reps.dispatchEvent('change');await reps.blur();await p.waitForFunction(()=>JSON.parse(localStorage.getItem('nk_pending:'+JSON.parse(localStorage.getItem('nk_token')))||'[]').length>0);console.log('PASS performance en file locale');
+assert.equal(await p.evaluate(()=>NK_QA.journal.filter(x=>['ecrire','tracking_ecrire','repas_ecrire'].includes(x.action)).length),0);
+// Les fichiers QA sont servis par l'interception Playwright (la sandbox n'installe pas de SW).
+// Chromium réinitialise navigator.onLine lors d'une navigation interceptée : maintenir explicitement l'état de coupure au démarrage.
+await p.addInitScript(()=>{window.__onlineQA=false;Object.defineProperty(navigator,'onLine',{get:()=>window.__onlineQA});});
+await p.reload();await p.waitForFunction(()=>window.NK_OUVRIR&&document.querySelector('#sync').textContent.includes('Hors connexion'));
+await open('plan');await p.getByText('Aliment fictif',{exact:true}).first().waitFor();
+await open('tracking');assert.equal(await p.locator('#vue [data-c="P"]').first().inputValue(),'7654');
+await open('repas');await p.getByText('123',{exact:true}).first().waitFor();console.log('PASS réouverture hors ligne, brouillons restaurés');
+await open('aujourdhui');await ctx.setOffline(false);await p.evaluate(()=>{window.__onlineQA=true;NK_QA.setOffline(false);window.dispatchEvent(new Event('online'));});
+await p.waitForFunction(()=>['ecrire','tracking_ecrire','repas_ecrire'].every(a=>NK_QA.journal.some(x=>x.action===a)),{},{timeout:25000});
+await p.waitForFunction(()=>{const t=JSON.parse(localStorage.getItem('nk_token')),sem=Number(document.querySelector('#sem').textContent.match(/\d+/)[0]);return !JSON.parse(localStorage.getItem('nk_pending:'+t)||'[]').length&&!localStorage.getItem('nk_trk:envois:'+t+':'+sem)&&!localStorage.getItem('nk_repas:envois:'+t+':'+sem);},{},{timeout:20000});console.log('PASS trois files synchronisées sans ouvrir leurs onglets');
+await open('repas');await p.locator('#vue .rp-ligne[data-n="0"]').filter({hasText:'Riz cuit (test)'}).waitFor();
+await ctx.setOffline(true);await p.evaluate(()=>{window.__onlineQA=false;NK_QA.setOffline(true);});
+await p.locator('#vue .rp-ligne[data-n="0"]').filter({hasText:'Riz cuit (test)'}).evaluate(el=>el.click());
+await p.locator('#rp-qte').fill('135');await p.locator('#rp-ok').evaluate(el=>el.click());
+await p.waitForFunction(()=>JSON.parse(localStorage.getItem('nk_repas:envois:'+JSON.parse(localStorage.getItem('nk_token'))+':24')||'[]').some(x=>x.modification&&x.edit.q==='135'));
+await ctx.setOffline(false);await p.evaluate(()=>{window.__onlineQA=true;NK_QA.setOffline(false);window.dispatchEvent(new Event('online'));});
+await p.waitForFunction(()=>!localStorage.getItem('nk_repas:envois:'+JSON.parse(localStorage.getItem('nk_token'))+':24'));
+assert.match(await p.locator('#vue .rp-ligne[data-n="0"]').filter({hasText:'Riz cuit (test)'}).innerText(),/135/);console.log('PASS correction de quantité hors ligne, confirmée après reconnexion');
+await ctx.setOffline(true);await p.evaluate(()=>{window.__onlineQA=false;NK_QA.setOffline(true);});
+await p.locator('#vue .rp-ligne[data-n="0"]').filter({hasText:'Riz cuit (test)'}).evaluate(el=>el.click());
+await p.locator('#rp-suppr').evaluate(el=>el.click());
+await p.waitForFunction(()=>JSON.parse(localStorage.getItem('nk_repas:envois:'+JSON.parse(localStorage.getItem('nk_token'))+':24')||'[]').some(x=>x.modification&&!x.edit.aliment));
+await ctx.setOffline(false);await p.evaluate(()=>{window.__onlineQA=true;NK_QA.setOffline(false);window.dispatchEvent(new Event('online'));});
+await p.waitForFunction(()=>!localStorage.getItem('nk_repas:envois:'+JSON.parse(localStorage.getItem('nk_token'))+':24'));
+assert.equal(await p.locator('#vue .rp-ligne[data-n="0"]').filter({hasText:'Riz cuit (test)'}).count(),0);console.log('PASS suppression hors ligne, confirmée après reconnexion');
+await ctx.setOffline(true);await p.goto(url.replace('client=a','client=b'));await p.waitForFunction(()=>window.NK_OUVRIR);assert.match(await p.locator('#vue').textContent(),/Connexion nécessaire/);console.log('PASS aucun instantané Alpha accessible au compte Bravo non téléchargé');
+}finally{await browser.close()}})().catch(e=>{console.error(e);process.exit(1)});
