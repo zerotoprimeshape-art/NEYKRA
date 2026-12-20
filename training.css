@@ -96,3 +96,10 @@ dialog.nk-grade{padding:0;margin:0;inset:0;width:100vw;height:100dvh;max-height:
 .nk4 .nk-medal-sheet p{color:#c3d9ee;max-width:40ch;margin:12px auto;font:500 16px/1.45 system-ui;text-wrap:balance}
 .nk4 .nk-medal-sheet strong{display:block;color:#9adaff;font-size:26px}
 .nk4 .nk-medal-sheet button{border:0;border-radius:24px;background:#21374e;color:white;font:600 16px system-ui;margin:16px auto 0;padding:12px 26px;width:auto}
+
+/* Navigation tactile dans la fiche agrandie. */
+.nk4 .nk-medal-sheet{touch-action:pan-y pinch-zoom}
+.nk4 .nk-medal-sheet .nk-medal-nav{display:flex;align-items:center;justify-content:center;gap:22px;margin:12px auto 0}
+.nk4 .nk-medal-sheet .nk-medal-nav output{min-width:5ch;color:#c3d9ee;font-variant-numeric:tabular-nums}
+.nk4 .nk-medal-sheet .nk-medal-nav button{margin:0;padding:0;width:44px;height:44px;font-size:28px;line-height:1;touch-action:manipulation}
+.nk4 .nk-medal-sheet .nk-medal-nav button:disabled{opacity:.3;cursor:default}
