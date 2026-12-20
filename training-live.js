@@ -145,6 +145,10 @@ function music(src,host,volume=1){
   w.removeEventListener('nk-son-change',check);w.removeEventListener('pagehide',stop);document.removeEventListener('visibilitychange',check)
   if(current===stop)current=null
  }
+ // Éviter les accents des insignes non présentés sur les séances courtes.
+ stop.outro=()=>{
+  if(enabled()&&a.currentTime<17.8)try{a.currentTime=17.85}catch{}
+ }
  stop.position=()=>enabled()&&!a.error&&!a.ended&&Number.isFinite(a.currentTime)?a.currentTime*1000:null
  stop.pause=()=>a.pause();stop.resume=()=>{if(!a.ended)play()}
  stop.level=level;current=stop
@@ -163,16 +167,20 @@ function rise(){
  return ()=>o.disconnect()
 }
 const quiet=()=>matchMedia('(prefers-reduced-motion: reduce)').matches||localStorage.getItem('nk_acc_reduire_v1')==='1'
+// Clic isolé de la frappe Acier, PCM mono signé sur 8 bits, 22 050 Hz.
+let keySample
 function tic(){
- if(!w.NK_SON?.estActif())return
+ const ac=mixer()
+ if(!ac)return
  try{
-  audio??=new (w.AudioContext||w.webkitAudioContext)()
-  if(audio.state==='suspended')audio.resume()
-  const t=audio.currentTime,o=audio.createOscillator(),v=audio.createGain(),len=.032
-  o.type='triangle';o.frequency.value=1560
-  o.frequency.exponentialRampToValueAtTime(620,t+len)
-  v.gain.value=.046;v.gain.exponentialRampToValueAtTime(.0001,t+len)
-  o.connect(v).connect(audio.destination);o.start();o.stop(t+len)
+  if(!keySample){
+   const raw=atob('AAAAAAAAAQECAP78+/r8/gEEBAgGBQMB//z7+Pj39wACDA4RDAYCAf708+zu6vf9/Q4MFREOGgsJ+vDu7ur19gYHBPsCCwQCGwIDAQ7u7O/sE/YoCCHbvxM/C8yuwjAdGGoiEfvmAxnLiLMVFitK6xE0xyPdtet35zxNpTiRsLNhK81gzv4cHSk085v0vVAl3MLdGvX+ciYDDdOn4g136wi7CyiDJCE4xS0DAUWkS9vbEMwBHBO4w1wpFARczcfy7h3v4xjx2QtZHtAEFObg8w4i/PYd3usP/UbLBOrdDTUDDekU48rkETHjRzMCDtve0w7YByL1ywwdRwD1Bd377v8k/8UVWvLq0Q8Z+gbyGr/cKhbgBvsOERoGScn78+D7+QDoCTgJytf6NwfiKSPtBO8a+/zjAP33/fkPGd4KGc8KAwIvBf0E3t/IFyYcFRob//HotvMY/Sbg6SEG/egSDBIh4QkM9uz0BekCFOHyHg0PAe4a8QHtBgf5/QcN5QQJ3ScJ/fsMCwHc/APo7hoNGgYZ8PLkDQQL9vHvFAMB+gUHBv0H8goP//Xo5wv8CgsCCRUQCe35AvzoCPLt+/oAAAcaEwMhE/b05OP55wb89xQSEhH1GBL87O/z6/L3BBYNBQMGCA33BPoD7vDx/Q//AAsCIAH58Pn6BQD+A+0G/voXEgn++fYA8/L6/Q38BAYHEwUG//72+wHl9/r8BQQTEgsD/AP+9vX28vkCAQ0RDAAG/fr8+/kD/gH6/QYEBwP4AQb9Afr5//v+CgYEBf7/Cfj4//8D/Pn7/v8MBQUOBAD8+/r+9vz9+wMCAwYHCgYA/vv89Pn6/gYCBAYDCP8D/wD9/Pn6//8EAv4D/wMEAwUA/vv8/v7+/gEBAgQBAAL+A/7+///+//8CAAIBAf//AQD/AAH/AAAAAQEBAAAB//7//wAAAQABAAEBAAAAAP//AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA')
+   const sample=ac.createBuffer(1,raw.length,22050),data=sample.getChannelData(0)
+   for(let j=0;j<raw.length;j++)data[j]=(raw.charCodeAt(j)<<24>>24)*.0004
+   keySample=sample
+  }
+  const key=ac.createBufferSource()
+  key.buffer=keySample;key.connect(ac.destination);key.start()
  }catch{}
 }
 function scene(cards,wins,line,r,index,valid,before,again=false){
@@ -272,6 +280,7 @@ function scene(cards,wins,line,r,index,valid,before,again=false){
   cancelTimers();focus.hidden=true;rail.innerHTML=cards.map((x,i)=>'<div>'+badge(x,i)+'<span>'+x.titre+'</span></div>').join('')
 
   end.hidden=false;next.disabled=true;next.textContent='Progression…';mode=1
+  if(skip||cards.length<5)stop.outro?.()
   const initial=before&&delta>=0?before:r
   paint(initial.grade.index,initial.xp)
   const progress=()=>advance(initial.grade.index,initial.xp)
@@ -281,7 +290,7 @@ function scene(cards,wins,line,r,index,valid,before,again=false){
   function type(){
    if(!alive())return
    q.textContent=quote.slice(0,++i)
-   if(i%2&&quote[i-1]!==' ')tic()
+   if(quote[i-1].trim())tic()
    if(i<quote.length)after(type,55)
    else{q.classList.remove('typing');after(progress,400)}
   }
@@ -291,13 +300,12 @@ function scene(cards,wins,line,r,index,valid,before,again=false){
  d.oncancel=e=>{if(e.target!==d)return;e.preventDefault();if(mode===0)recap(true);else close()}
  d.addEventListener('close',close,{once:true})
  document.body.append(d);d.showModal();document.addEventListener('visibilitychange',hide);w.addEventListener('pagehide',hide)
- stop=music('acier-continu.mp3',foot)
+ stop=music('acier-sync.mp3',foot)
  w.NK_SON?.preparer?.()
- if(!reduced)after(()=>{if(alive()&&w.NK_SON?.estActif())w.NK_SON.jouer?.('repas')},350)
  if(reduced)return recap(true)
  d.classList.add('nk-shock');after(()=>d.classList.remove('nk-shock'),800)
  // Temps des transitoires mesurés dans Acier, en ms par mesure de 3 s.
- const impacts=[630,595,625,625,625],locks=[2765,2785,2785,2785,2765]
+ const impacts=[630,595,625,625,625],locks=[2765,2785,2785,2785,2785]
  const started=clock()
  let cardIndex=0,large,flight,tile,dx,dy,scale,last=0,still=started,previous=-1
  function syncMedals(){
