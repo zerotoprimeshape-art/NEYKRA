@@ -133,11 +133,13 @@ function music(src,host,volume=1){
  if(a.loop&&gain){
   const t=ac.currentTime
   gain.gain.setValueAtTime(0,t)
-  gain.gain.setValueAtTime(0,t+1.9)
-  gain.gain.linearRampToValueAtTime(volume,t+2.18)
+  gain.gain.setValueAtTime(0,t+2.25)
+  gain.gain.linearRampToValueAtTime(volume,t+2.53)
  }else level(volume,0)
  const enabled=()=>!!w.NK_SON?.estActif?.()&&!document.hidden&&owner()===who&&!stopped
- // Acier perd en intensité après 13 s. Raccord de 600 ms avant cette baisse.
+ // Conserver les accents originaux d’Acier sans modifier leur hauteur.
+ // Entre deux accents, reprendre 500 ms du fond avec un raccord de 80 ms.
+ const intro=2.25
  let loopNode,preparing=false
  async function prepareLoop(){
   if(!a.loop||!gain||preparing||!ac.createBufferSource)return
@@ -146,21 +148,32 @@ function music(src,host,volume=1){
    const response=await fetch(src)
    if(!response.ok||!enabled())return
    const buf=await ac.decodeAudioData(await response.arrayBuffer())
-   if(!enabled()||buf.duration<13)return
-   const period=Math.round(buf.sampleRate*12),fade=Math.round(buf.sampleRate*.6)
+   if(!enabled()||buf.duration<15)return
+   const samples=t=>Math.round(buf.sampleRate*t)
    for(let c=0;c<buf.numberOfChannels;c++){
-    const data=buf.getChannelData(c)
-    for(let i=0;i<fade;i++){
-     const angle=i/(fade-1)*Math.PI/2
-     data[period+i]=data[period+i]*Math.cos(angle)+data[i]*Math.sin(angle)
+    const data=buf.getChannelData(c),original=data.slice()
+    for(let beat=0;beat<4;beat++){
+     const start=samples(3*beat),out=samples(3.5*beat),mid=samples(2),extra=samples(.5)
+     data.set(original.subarray(start,start+mid),out)
+     data.set(original.subarray(start+mid-extra,start+samples(3)),out+mid)
+     const fade=samples(.08)
+     for(let i=0;i<fade;i++){
+      const blend=i/(fade-1)
+      data[out+mid+i]=original[start+mid+i]*(1-blend)+data[out+mid+i]*blend
+     }
+    }
+    const join=samples(.35)
+    for(let i=0;i<join;i++){
+     const k=i/(join-1)
+     data[samples(14)+i]=original[samples(12)+i]*(1-k)+original[i]*k
     }
    }
    if(!enabled())return
    const node=ac.createBufferSource()
-   node.buffer=buf;node.loop=true;node.loopStart=.6;node.loopEnd=12.6
+   node.buffer=buf;node.loop=true;node.loopStart=.35;node.loopEnd=14.35
    node.connect(gain)
    const pos=a.currentTime||0
-   node.start(0,pos<12.6?pos:.6+(pos-.6)%12)
+   node.start(ac.currentTime+Math.max(0,intro-pos),Math.max(0,pos-intro))
    loopNode=node;a.pause()
   }catch{ /* La lecture HTML reste disponible hors ligne. */ }
  }
@@ -195,7 +208,7 @@ function bell(){
     g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v * VOL, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
     m.connect(mg); mg.connect(c.frequency); c.connect(g); g.connect(a.destination); m.start(t); c.start(t); m.stop(t + d + 0.05); c.stop(t + d + 0.05);
   }
- cloche(784,.35,1.45,.32);cloche(1568,.362,1.05,.105)
+ cloche(784,.7,1.45,.32);cloche(1568,.712,1.05,.105)
 }
 const BAR_MS=2150
 function rise(){
@@ -208,31 +221,15 @@ function rise(){
  return ()=>o.disconnect()
 }
 const quiet=()=>matchMedia('(prefers-reduced-motion: reduce)').matches||localStorage.getItem('nk_acc_reduire_v1')==='1'
-// L’attaque médium reste audible sur les petits haut-parleurs.
-function badgeSound(arrival){
- const ac=mixer()
- if(!ac)return
- const t=ac.currentTime
- function tone(from,to,len,level){
-  const o=ac.createOscillator(),v=ac.createGain()
-  o.type='sine';o.frequency.setValueAtTime(from,t)
-  o.frequency.exponentialRampToValueAtTime(to,t+len)
-  v.gain.setValueAtTime(.0001,t);v.gain.linearRampToValueAtTime(level,t+.006)
-  v.gain.exponentialRampToValueAtTime(.0001,t+len)
-  o.connect(v);v.connect(ac.destination);o.start(t);o.stop(t+len)
- }
- if(arrival){tone(190,45,.36,.32);tone(750,220,.15,.13)}
- else{tone(1140,760,.17,.085);tone(460,310,.12,.1)}
-}
-function tic(){
+function tic(hit=false){
  if(!w.NK_SON?.estActif())return
  try{
   audio??=new (w.AudioContext||w.webkitAudioContext)()
   if(audio.state==='suspended')audio.resume()
-  const t=audio.currentTime,o=audio.createOscillator(),v=audio.createGain(),len=.032
-  o.type='triangle';o.frequency.value=1560
-  o.frequency.exponentialRampToValueAtTime(620,t+len)
-  v.gain.value=.046;v.gain.exponentialRampToValueAtTime(.0001,t+len)
+  const t=audio.currentTime,o=audio.createOscillator(),v=audio.createGain(),len=hit ? .29:.032
+  o.type=hit?'sine':'triangle';o.frequency.value=hit?165:1560
+  o.frequency.exponentialRampToValueAtTime(hit?45:620,t+len)
+  v.gain.value=hit ? .25:.046;v.gain.exponentialRampToValueAtTime(.0001,t+len)
   o.connect(v).connect(audio.destination);o.start();o.stop(t+len)
  }catch{}
 }
@@ -248,7 +245,8 @@ function scene(cards,wins,line,r,index,valid,before,again=false){
  const foot=d.querySelector('footer'),focus=d.querySelector('.nk4-focus'),rail=d.querySelector('.nk4-row'),end=d.querySelector('.nk4-end'),q=end.querySelector('p'),xp=end.querySelector('section'),bar=xp.querySelector('progress')
  xp.querySelector('b').textContent=(profile?.pseudo||'Mon profil')+(profile?.score!=null?' · Score NEYKRA '+profile.score:'')
  const count=d.querySelector('.nk-count')
- let manual=false,halt=()=>{}
+ let halt=()=>{}
+ rail.classList.add('nk-placing')
  function number(){
   const tile=rail.firstElementChild
   if(!tile)return
@@ -257,7 +255,6 @@ function scene(cards,wins,line,r,index,valid,before,again=false){
   count.textContent=cards.length>4?start+'–'+last+' / '+cards.length+(last<cards.length?'  ›':''):''
  }
  rail.addEventListener('scroll',number,{passive:true})
- for(const event of ['pointerdown','wheel','keydown'])rail.addEventListener(event,()=>{manual=true},{passive:true})
  let timers=[],closed=false,stop=()=>{},mode=0,frame,typing
  const after=(fn,t)=>timers.push(setTimeout(fn,t))
  const alive=()=>!closed&&d.open&&who===owner()&&(!valid||valid())
@@ -297,7 +294,8 @@ function scene(cards,wins,line,r,index,valid,before,again=false){
  function recap(skip){
   d.querySelectorAll('.nk-flight').forEach(el=>el.remove())
   timers.forEach(clearTimeout);focus.hidden=true;rail.innerHTML=cards.map(x=>'<div>'+medal(x)+'<span>'+x.titre+'</span></div>').join('')
-  if(!manual)rail.scrollLeft=0
+  rail.classList.remove('nk-placing')
+  rail.scrollLeft=skip?0:rail.scrollWidth
   number()
   end.hidden=false;next.disabled=true;next.textContent='Progression…';mode=1
   const initial=before&&delta>=0?before:r
@@ -328,28 +326,33 @@ function scene(cards,wins,line,r,index,valid,before,again=false){
   if(i>=cards.length)return recap(false)
   const x=cards[i]
   focus.innerHTML=medal(x)+'<h2>'+x.titre+'</h2><b>+'+x.pts+' pts</b>'
-  after(()=>{if(alive())badgeSound(true)},150)
+  after(()=>{if(alive())tic(true)},150)
   after(()=>{if(!alive())return close()
    const tile=document.createElement('div');tile.innerHTML=medal(x)+'<span>'+x.titre+'</span>';rail.append(tile)
-   if(!manual)rail.scrollLeft=rail.scrollWidth
+   // Mesurer la destination finale avant de faire glisser les quatre tuiles.
+   const last=rail.scrollLeft
+   rail.scrollLeft=rail.scrollWidth
+   const shift=rail.scrollLeft-last
+   if(shift>0)for(const item of Array.from(rail.children).slice(-5,-1)){
+    item.animate?.([{transform:'translateX('+shift+'px)'},{transform:'none'}],{duration:320,easing:'ease-out'})
+   }
    number()
    const a=focus.querySelector('i').getBoundingClientRect(),to=tile.querySelector('i'),b=to.getBoundingClientRect()
-   if(!manual){
+   {
     const flight=to.cloneNode(true)
     flight.classList.add('nk-flight');flight.style.cssText+=';position:fixed;pointer-events:none;z-index:5;left:'+b.x+'px;top:'+b.y+'px;width:'+b.width+'px'
-    d.append(flight);to.style.visibility='hidden'
-    after(()=>{flight.remove();to.style.visibility=''},445)
+    d.append(flight);tile.style.visibility='hidden'
+    after(()=>{flight.remove();tile.style.visibility=''},440)
     flight.animate?.([{transform:'translate('+(a.x+a.width/2-b.x-b.width/2)+'px,'+(a.y+a.height/2-b.y-b.height/2)+'px) scale('+(a.width/b.width)+')'},{transform:'none'}],{duration:440,easing:'ease-out'})
    }
    focus.innerHTML=''
    after(()=>{
     if(!alive())return close()
-    badgeSound(false)
     after(()=>reveal(i+1),210)
    },440)
   },2850)
  }
- after(()=>reveal(0),2200)
+ after(()=>reveal(0),2650)
 }
 function promotion(i,replay=false,next=()=>{},cancel=()=>{},duringSession=false,again=false){
  if(i<0||i>29||abortGrade)return
