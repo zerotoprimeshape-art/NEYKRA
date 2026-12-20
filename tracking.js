@@ -300,6 +300,25 @@
 
   function idBrouillonTracking(j,ch){return JSON.stringify([j,ch.c,ch.t,ch.y]);}
   window.NK_TRACKING_JOUR=function(){return T.j;};
+  // Le parcours Ressenti est indépendant des indicateurs quotidiens obligatoires.
+  function guiderRessenti(v, depuis) {
+    var groupe=depuis.closest('details.tk-g');
+    if(!groupe)return;
+    var champs=Array.from(groupe.querySelectorAll('select[data-ress]'));
+    var i=champs.indexOf(depuis);
+    if(i<0)return;
+    groupe.querySelectorAll('.tk-prochain').forEach(function(c){c.classList.remove('tk-prochain');});
+    var suivant=champs.slice(i+1).find(function(c){
+      return !c.disabled&&!c.closest('[hidden]')&&!rempli(c.value);
+    });
+    if(!suivant)return;
+    v.querySelectorAll('.tk-prochain').forEach(function(c){c.classList.remove('tk-prochain');});
+    var ligne=suivant.closest('.tk-l')||suivant;
+    ligne.classList.add('tk-prochain');
+    // Ne pas focaliser le select suivant : iOS garde le libellé et l'échelle visibles.
+    depuis.blur();
+    window.NK_CIBLER_SAISIE?.(ligne);
+  }
   function liaison(v, esc, api) {
     var prochain=v.querySelector('[data-tk-next]');
     function actualiserParcours(guider, depuis){
@@ -388,7 +407,11 @@
         }
         var prioritaire=etatJourTracking(T.data,T.j)?.manquants.some(function(c){return c.c===el.dataset.c;});
         envoyer(el.dataset.c, val, esc, api);
-        if(v.contains(el))actualiserParcours(!!prioritaire && rempli(val),el);
+        if(v.contains(el)){
+          var ressenti=el.matches('select[data-ress]');
+          actualiserParcours(!ressenti && !!prioritaire && rempli(val),el);
+          if(ressenti && rempli(val))guiderRessenti(v,el);
+        }
       };
     });
   }
