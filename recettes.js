@@ -77,6 +77,7 @@ function nkBm(on) { return '<svg viewBox="0 0 24 24" width="20" height="20" fill
     '.rc-2{display:grid;grid-template-columns:1fr 1fr;gap:10px}' +
     '.rc-ing{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px;margin:8px 0}' +
     '.rc-catalogue{padding:calc(10px + env(safe-area-inset-top)) 10px calc(24px + env(safe-area-inset-bottom))}.rc-cat-corps{max-width:880px;margin:auto}.rc-catalogue .rc-tete{margin:0 0 8px}.rc-catalogue .rc-tete h1{font-size:20px}.rc-categories{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:8px 0}.rc-categories button{min-width:0;min-height:44px;font:700 13px var(--font);padding:5px 4px;line-height:1.2;border:1px solid var(--line);background:var(--card2);color:var(--txt);border-radius:10px}.rc-categories button.on{background:var(--btn);border-color:var(--btn);color:#fff}.rc-categories button:focus-visible,.rc-open:focus-visible,.rc-fav:focus-visible{outline:2px solid var(--acc2);outline-offset:2px}.rc-catalogue #rc-q{width:100%;margin:0;box-sizing:border-box;min-height:44px}.rc-outils{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:8px 0}.rc-outils button{font-size:13px;min-height:44px;padding:4px 6px}.rc-outils button.on{border-color:var(--acc2);color:var(--acc2)}.rc-catalogue .rc-actions{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:6px 0}.rc-actions button{min-height:44px;font-size:12px;padding:4px 5px}.rc-actions #rc-nouv,.rc-actions #rc-communaute{grid-column:1/-1}.rc-catalogue .rc-grille{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:8px 0}.rc-catalogue .rc-carte{padding:0;border:1px solid color-mix(in srgb,var(--acc2) 28%,var(--line));border-radius:12px;min-width:0;overflow:hidden;display:flex}.rc-open{display:flex;flex-direction:column;flex:1;align-items:stretch;min-width:0;text-align:left;background:none;border:0;color:var(--txt);border-radius:12px;padding:7px;width:100%;font:inherit;cursor:pointer}.rc-media{position:relative;display:grid;place-items:center;aspect-ratio:1.65;overflow:hidden;border-radius:8px;background:var(--card2);border:1px solid var(--line);margin-bottom:6px}.rc-media .rc-ph{position:absolute;inset:0;aspect-ratio:auto;margin:0;border-radius:0}.rc-media .rc-emo{font-size:28px;margin:0}.rc-catalogue .rc-fav{z-index:1;top:10px;right:10px;display:grid;place-items:center;width:44px;height:44px;background:#15191dde;color:white;border:1px solid #ffffff50;border-radius:50%;padding:0}.rc-catalogue .rc-fav.on{color:#fac9c9;border-color:#fac9c9}.rc-catalogue .rc-tit{font-size:13px;line-height:1.27;margin:0 0 5px;flex:1;overflow-wrap:anywhere}.rc-card-time{font:600 11px var(--font);color:var(--acc2);margin:2px 0}.rc-card-macros{display:flex;gap:4px 7px;flex-wrap:wrap;font:700 11px var(--font);line-height:1.45;margin-top:3px}.rc-card-macros .rc-k{color:#ffe9a9}.rc-card-macros .rc-p{color:#fac9c9}.rc-catalogue .rc-empty{padding:18px 6px;text-align:center;color:var(--mut);font-size:13px}@media(min-width:700px){.rc-catalogue .rc-grille{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.rc-catalogue .rc-tit{font-size:15px}.rc-catalogue .rc-card-macros{font-size:12px}}';
+  st.textContent += "\n.rc-ecran.rc-fiche{padding:0 max(10px,env(safe-area-inset-right)) calc(20px + env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left))}\n.rc-fiche-corps{max-width:760px;margin:0 auto}\n.rc-fiche .rc-tete{position:sticky;top:0;z-index:2;background:var(--bg);margin:0 0 6px;padding:calc(6px + env(safe-area-inset-top)) 0 6px;border-bottom:1px solid var(--line);gap:6px}\n.rc-fiche button.p,.rc-fiche button.s{font-size:13px;min-height:44px;padding:5px 10px;border-radius:9px;line-height:1.2}\n.rc-fiche .rc-tete button{min-width:44px}.rc-fiche #rc-fav{font-size:19px;padding:0;width:44px}.rc-fiche #rc-fav[aria-pressed=true]{color:#fac9c9;border-color:#fac9c9}\n.rc-fiche h1{font-size:clamp(17px,4.7vw,22px);line-height:1.23;margin:0 0 5px;overflow-wrap:anywhere}\n.rc-fiche h2{color:var(--txt);font-size:15px;font-weight:800;line-height:1.25;margin:0}\n.rc-fiche .lib{font-size:12px;line-height:1.4;margin:0}\n.rc-fiche-hero{display:flex;align-items:center;gap:10px;min-width:0;margin:6px 0 8px}\n.rc-fiche-hero>div:first-child{flex:1;min-width:0}\n.rc-fiche .rc-ph.big{width:clamp(88px,27vw,140px);aspect-ratio:4/3;flex:none;margin:0;border:1px solid var(--line);border-radius:10px}\n.rc-fiche .rc-ph img{object-position:center}\n.rc-fiche .rc-emo{flex:none;font-size:30px;margin:0;border:1px solid var(--line);background:var(--card);border-radius:10px;padding:9px}\n.rc-fiche .rc-bad{margin:0 0 5px;gap:4px}.rc-fiche .rc-bad span{font-size:11px;padding:3px 6px}\n.rc-fiche .rc-macros{gap:4px;margin:5px 0 8px}\n.rc-fiche .rc-macros>div{background:var(--card2);border:1px solid var(--line);border-top:2px solid var(--nt-accent);padding:5px 1px;border-radius:8px;min-width:0;min-height:48px;display:grid;align-content:center;justify-items:center;gap:3px;font-size:clamp(12px,3.8vw,18px);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}\n.rc-fiche .rc-macros small{font-size:clamp(9px,2.65vw,12px);color:var(--nt-accent);white-space:nowrap;line-height:1.2;font-weight:650}\n.rc-fiche .rc-macros .nt-kcal{--nt-accent:#ffe9a9}.rc-fiche .rc-macros .nt-p{--nt-accent:#fac9c9}.rc-fiche .rc-macros .nt-g{--nt-accent:#b6e2d3}.rc-fiche .rc-macros .nt-l{--nt-accent:#d8c9f1}.rc-fiche .rc-macros .nt-f{--nt-accent:#cde3c3}\n.rc-fiche-bloc{background:var(--card);border:1px solid var(--line);border-left:3px solid var(--rc-accent,var(--acc));border-radius:11px;padding:9px;margin:7px 0;min-width:0}\n.rc-fiche-bloc.portions{--rc-accent:#90aed6}.rc-fiche-bloc.ingredients{--rc-accent:#b6e2d3}.rc-fiche-bloc.preparation{--rc-accent:#ffe9a9}.rc-fiche-bloc.balance{--rc-accent:#d8c9f1;padding:0 9px}\n.rc-fiche .rc-sect-tete{display:flex;align-items:baseline;justify-content:space-between;gap:6px;margin-bottom:4px}\n.rc-fiche .rc-sect-tete .lib{text-align:right}\n.rc-fiche .rc-in{font-size:16px;min-width:0;min-height:44px;padding:5px 8px;border-radius:8px;margin:0;line-height:1.2;width:100%}\n.rc-fiche .rc-champ{font-size:12px;line-height:1.25;margin:5px 0 3px}\n.rc-fiche .rc-2{gap:6px;grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch}\n.rc-fiche .rc-portion-editeur{display:grid;grid-template-columns:minmax(0,1fr) 68px minmax(76px,auto);align-items:center;gap:6px}\n.rc-fiche .rc-portion-editeur label{font-size:13px;line-height:1.3;margin:0}.rc-fiche .rc-portion-editeur input{text-align:center}\n.rc-fiche .rc-ligne{display:grid;grid-template-columns:minmax(0,1fr) minmax(76px,auto);gap:6px;padding:5px 0;min-height:48px;border-bottom:1px solid var(--line)}\n.rc-fiche .rc-ligne:last-of-type{border-bottom:0}\n.rc-fiche .rc-ligne .nom{font-size:13px;font-weight:600;line-height:1.3;min-width:0;overflow-wrap:anywhere}\n.rc-fiche-note{display:block;color:var(--mut);font-weight:500;font-size:11.5px;line-height:1.35;margin-top:2px;overflow-wrap:anywhere}\n.rc-fiche-qte{display:grid;grid-template-columns:64px 14px;gap:4px;align-items:center;justify-content:end;font-variant-numeric:tabular-nums;text-align:right;font-size:14px;font-weight:750}\n.rc-fiche-qte .rc-in{width:64px;text-align:right;padding:5px 6px;appearance:textfield;-moz-appearance:textfield}\n.rc-fiche input[type=number]::-webkit-inner-spin-button,.rc-fiche input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}\n.rc-fiche-qte .lib{text-align:left}\n.rc-fiche-plein{width:100%;margin-top:5px}\n.rc-fiche details>summary{cursor:pointer;min-height:44px;display:flex;align-items:center;gap:6px;font-size:13px;font-weight:750;color:var(--txt);list-style:none}\n.rc-fiche details>summary::-webkit-details-marker{display:none}.rc-fiche details>summary::before{content:'›';font-size:18px;color:var(--acc2);width:12px;flex:none}.rc-fiche details[open]>summary::before{transform:rotate(90deg)}\n.rc-fiche .rc-balance-body{padding-bottom:8px}.rc-fiche .rc-balance-body>details{border-top:1px solid var(--line);margin-top:4px}\n.rc-fiche .rc-balance-result{font-size:13px;color:var(--acc2);font-weight:700;line-height:1.3;margin-top:4px}\n.rc-fiche .rc-balance-result:empty{display:none}\n.rc-fiche .rc-et{font-size:13px;line-height:1.4;margin:5px 0 0;padding-left:22px}.rc-fiche .rc-et li{padding-left:2px;margin:0 0 5px}.rc-fiche .rc-et li:last-child{margin-bottom:0}\n.rc-fiche .rc-prep{font-size:13px;line-height:1.45;margin-top:5px;overflow-wrap:anywhere}\n.rc-fiche .rc-avertissement{border-left:2px solid #efa854;padding-left:7px;margin:7px 0}\n.rc-fiche .rc-actions{margin-top:7px}\nbody:has(#rc-ecran.rc-fiche):not(:has(#nk-cuisine)) #nk-nuit,body:has(#rc-ecran.rc-fiche):not(:has(#nk-cuisine)) #nk-gb{top:calc(7px + env(safe-area-inset-top))!important;bottom:auto!important;width:44px;height:44px}\nbody:has(#rc-ecran.rc-fiche):not(:has(#nk-cuisine)) #nk-nuit{right:calc(56px + env(safe-area-inset-right))!important}\nbody:has(#rc-ecran.rc-fiche):not(:has(#nk-cuisine)) #nk-gb{right:calc(7px + env(safe-area-inset-right))!important}\n@media(max-width:980px){.rc-fiche .rc-tete{padding-right:100px}}\n@media(min-width:700px){.rc-fiche-bloc{padding:11px 13px}.rc-fiche .rc-ligne .nom,.rc-fiche .rc-prep,.rc-fiche .rc-et{font-size:14px}.rc-fiche .rc-ligne{grid-template-columns:minmax(0,1fr) 112px}.rc-fiche-qte{grid-template-columns:86px 16px}.rc-fiche-qte .rc-in{width:86px}}\n";
   document.head.appendChild(st);
 
   function toast(m) { if (S.o && S.o.toast) S.o.toast(m); }
@@ -85,7 +86,7 @@ function nkBm(on) { return '<svg viewBox="0 0 24 24" width="20" height="20" fill
   function ecran() {
     var e = document.getElementById('rc-ecran');
     if (!e) { e = document.createElement('div'); e.id = 'rc-ecran'; e.className = 'rc-ecran'; document.body.appendChild(e); }
-    e.classList.remove('rc-catalogue');
+    e.classList.remove('rc-catalogue','rc-fiche');
     return e;
   }
   function ferme() { ficheLecture++; ficheEnCours=false; window.NK_CUISINE?.fermer(); if(observateur)observateur.disconnect(); var e = document.getElementById('rc-ecran'); if (e && e.parentNode) e.parentNode.removeChild(e); S.fiche = null; S.form = null; S.import = null; if (S.o && S.o.maj) S.o.maj(); }
@@ -142,7 +143,7 @@ function nkBm(on) { return '<svg viewBox="0 0 24 24" width="20" height="20" fill
   }
 
   /* ---------- fiche ---------- */
-  function unite(al) { return /1 ?= ?1 ?[A-Za-zÀ-ÿ]/.test(String(al)) ? '' : ' g'; }
+  function unite(al) { return /1\s*=\s*1\s*\p{L}/u.test(String(al)) ? '' : ' g'; }
   function ouvrirFiche(n) {
     var e=ecran(), o=S.o, lecture=++ficheLecture;
     ficheEnCours=true; S.fiche=null;
@@ -173,29 +174,57 @@ function nkBm(on) { return '<svg viewBox="0 0 24 24" width="20" height="20" fill
     return Number.isFinite(n)&&n>0&&n<=50000?n:null;
   }
   window.NK_POIDS_BALANCE=poidsBalance;
-  function dessinerFiche() {
+
+  // Strictement présentation : l'identifiant et la note du serveur restent intacts.
+  function valeurMacro(v) {
+    if(typeof v==='number')return Number.isFinite(v)&&v>=0?v:null;
+    if(typeof v!=='string'||!/^\s*\d+(?:[.,]\d+)?\s*$/.test(v))return null;
+    var n=Number(v.trim().replace(',','.'));return Number.isFinite(n)&&n>=0?n:null;
+  }
+  function ficheMacros(f) {
+    return '<div class="rc-macros" aria-label="Valeurs nutritionnelles par portion">'+
+      [['k','kcal','Calories','kcal'],['p','p','Protéines','prot. g'],['g','g','Glucides','gluc. g'],['l','l','Lipides','lip. g'],['f','f','Fibres','fibres g']].map(function(a){
+        var v=valeurMacro(f[a[0]]),vtxt=v==null?'—':v>0&&v<0.1?'< 0,1':f1(v);
+        return '<div class="nt-'+a[1]+'" aria-label="'+esc(a[2]+' : '+(v==null?'non renseigné':vtxt+(a[0]==='k'?' kcal':' g')))+'">'+esc(vtxt)+'<small>'+a[3]+'</small></div>';
+      }).join('')+'</div>';
+  }
+  function alimentFiche(r) {
+    var nom=String(r.al||''),note=String(r.note||'').trim();
+    // Certains anciens libellés ajoutaient un nombre de tranches/pièces après un tiret.
+    // Ne jamais retirer « tranché » d'un nom produit ni réécrire r.al.
+    var m=/\s+[—–]\s+(\d+(?:[.,]\d+)?\s+(?:tranches?|pièces?|unités?))\s*$/i.exec(nom);
+    if(m){nom=nom.slice(0,m.index).trim();if(!note)note=m[1];else if(note.toLowerCase()!==m[1].toLowerCase())note=m[1]+' · '+note;}
+    return {nom:nom,note:note};
+  }
+  function dessinerFiche(etat) {
     window.NK_CUISINE?.fermer();
-    var f = S.fiche, e = ecran(), fav = S.fav.indexOf(f.n) >= 0;
-    var h = '<div class="rc-tete"><button class="s" id="rc-ret">← Recettes</button><span style="flex:1"></span><button class="s rc-fav-d" id="rc-fav" style="font-size:20px">' + nkBm(fav) + '</button></div>';
-    h += (f.photo ? photoPersonnelle(f,true) : f.img ? photo(f.img, 800, 1) : '<div class="rc-emo" style="font-size:56px">' + esc(emo(f.n)) + '</div>') + '<h1>' + esc(titreCatalogue(f).replace(PREF, '')) + '</h1>';
-    h += '<div class="rc-bad" style="margin-top:8px"><span>' + typeTxt(categorie(f)) + '</span>' + (f.tt > 0 ? '<span>⏱ ' + duree(f.tt) + '</span>' : '') + (f.pe ? '<span>Perso</span>' : '') + '</div>';
-    if (f.tp > 0 || f.tc > 0) h += '<div class="lib">' + (f.tp > 0 ? 'Préparation ' + duree(f.tp) : '') + (f.tp > 0 && f.tc > 0 ? ' · ' : '') + (f.tc > 0 ? 'Cuisson ' + duree(f.tc) : '') + '</div>';
-    h += '<button class="p" id="rc-cuisine" style="width:100%;margin-top:12px">Mode cuisine</button>';
-    h += '<div class="lib" style="margin-top:10px">Pour 1 portion' + (f.po > 1 ? ' (recette pour ' + f.po + ' portions)' : '') + '</div>';
-    h += '<label class="rc-champ" for="rc-po">Nombre de portions pour cette même recette</label><div class="rc-2"><input class="rc-in" id="rc-po" type="number" min="1" max="12" step="1" inputmode="numeric" value="'+esc(f.po)+'"><button class="s" id="rc-pos" disabled>Appliquer</button></div>';
-    h += '<details class="card" style="margin-top:12px"><summary>⚖️ Répartir après cuisson</summary><p class="lib">Répartis simplement dans tes récipients, ou pèse le plat entier après cuisson.</p><label class="rc-champ" for="rc-cuit">Poids total cuit (g)</label><input class="rc-in" id="rc-cuit" type="number" inputmode="decimal" min="1" step="any" placeholder="Ex. 1200"><button class="s" id="rc-photo-balance" type="button" style="width:100%;margin-top:8px">📷 Photographier la balance</button><input id="rc-balance-fichier" type="file" accept="image/*" capture="environment" hidden><div id="rc-balance-apercu" hidden><img alt="Photo de la balance" style="display:block;max-width:100%;max-height:180px;object-fit:contain;margin:8px auto"><p class="lib" role="status"></p><button class="s" type="button" data-balance-valider hidden></button><button class="s" type="button" data-balance-effacer>Retirer la photo</button></div><label class="rc-champ" for="rc-nb">Nombre de portions</label><input class="rc-in" id="rc-nb" type="number" inputmode="numeric" min="1" max="100" step="1" value="'+esc(f.po||1)+'"><div id="rc-equivalence" role="status" style="margin-top:8px;font-weight:700"></div><details><summary>Équivalent cru (facultatif)</summary><label class="rc-champ" for="rc-cru">Poids total avant cuisson (g)</label><input class="rc-in" id="rc-cru" type="number" inputmode="decimal" min="1" step="any"><label class="rc-champ" for="rc-servi">Poids cuit servi (g)</label><input class="rc-in" id="rc-servi" type="number" inputmode="decimal" min="1" step="any"><div id="rc-eqcru" role="status" style="font-weight:700"></div></details></details>';
-    h += f.k > 0 ? '<div class="rc-macros"><div>' + f.k + '<small>kcal</small></div><div>' + f1(f.p) + '<small>prot. g</small></div><div>' + f1(f.g) + '<small>gluc. g</small></div><div>' + f1(f.l) + '<small>lip. g</small></div><div>'+(f.f == null ? '—' : f1(f.f))+'<small>fibres g</small></div></div>' : '';
-    h += '<h2 style="margin-top:14px">🥕 Ingrédients (1 portion)</h2>';
+    var f = S.fiche, e = ecran(), fav = S.fav.indexOf(f.n) >= 0, o=S.o, enCours=false;
+    e.classList.add('rc-fiche');
+    var h = '<div class="rc-fiche-corps"><div class="rc-tete"><button class="s" id="rc-ret">← Recettes</button><span style="flex:1"></span><button class="s rc-fav-d" id="rc-fav" aria-label="Favori" aria-pressed="'+fav+'">' + nkBm(fav) + '</button></div>';
+    h += '<div class="rc-fiche-hero"><div><h1>' + esc(titreCatalogue(f).replace(PREF, '')) + '</h1>';
+    h += '<div class="rc-bad"><span>' + typeTxt(categorie(f)) + '</span>' + (f.tt > 0 ? '<span>⏱ ' + duree(f.tt) + '</span>' : '') + (f.pe ? '<span>Perso</span>' : '') + '</div>';
+    if (f.tp > 0 || f.tc > 0) h += '<div class="lib">' + (f.tp > 0 ? 'Prép. ' + duree(f.tp) : '') + (f.tp > 0 && f.tc > 0 ? ' · ' : '') + (f.tc > 0 ? 'Cuisson ' + duree(f.tc) : '') + '</div>';
+    h += '</div>'+(f.photo ? photoPersonnelle(f,true) : f.img ? photo(f.img, 800, 1) : '<div class="rc-emo" aria-hidden="true">' + esc(emo(f.n)) + '</div>')+'</div>';
+    h += ficheMacros(f)+'<button class="p rc-fiche-plein" id="rc-cuisine">Mode cuisine</button>';
+    h += '<section class="rc-fiche-bloc portions"><div class="rc-sect-tete"><h2>Portions</h2><span class="lib">Valeurs par portion</span></div><div class="rc-portion-editeur"><label class="rc-champ" for="rc-po">Portions de la recette</label><input class="rc-in" id="rc-po" type="number" min="1" max="12" step="1" inputmode="numeric" value="'+esc(f.po)+'"><button class="s" id="rc-pos" disabled>Appliquer</button></div></section>';
+    h += '<details class="rc-fiche-bloc balance" id="rc-balance"><summary>Répartir après cuisson</summary><div class="rc-balance-body"><div class="rc-2"><div><label class="rc-champ" for="rc-cuit">Poids total cuit (g)</label><input class="rc-in" id="rc-cuit" type="number" inputmode="decimal" min="1" step="any" placeholder="Ex. 1200"></div><div><label class="rc-champ" for="rc-nb">Nombre de portions</label><input class="rc-in" id="rc-nb" type="number" inputmode="numeric" min="1" max="100" step="1" value="'+esc(f.po||1)+'"></div></div><div id="rc-equivalence" class="rc-balance-result" role="status"></div><button class="s rc-fiche-plein" id="rc-photo-balance" type="button">📷 Photographier la balance</button><input id="rc-balance-fichier" type="file" accept="image/*" capture="environment" hidden><div id="rc-balance-apercu" hidden><img alt="Photo de la balance" style="display:block;max-width:100%;max-height:180px;object-fit:contain;margin:6px auto"><p class="lib" role="status"></p><button class="s" type="button" data-balance-valider hidden></button><button class="s" type="button" data-balance-effacer>Retirer la photo</button></div><details id="rc-balance-cru"><summary>Équivalent cru</summary><div class="rc-2"><div><label class="rc-champ" for="rc-cru">Poids total cru (g)</label><input class="rc-in" id="rc-cru" type="number" inputmode="decimal" min="1" step="any"></div><div><label class="rc-champ" for="rc-servi">Poids cuit servi (g)</label><input class="rc-in" id="rc-servi" type="number" inputmode="decimal" min="1" step="any"></div></div><div id="rc-eqcru" class="rc-balance-result" role="status"></div></details></div></details>';
+    h += '<section class="rc-fiche-bloc ingredients"><div class="rc-sect-tete"><h2>Ingrédients</h2><span class="lib">1 portion</span></div>';
     h += f.ing.length ? f.ing.map(function (r, i) {
-      return '<div class="rc-ligne"><div class="nom">' + esc(r.al) + (r.note ? '<br><span class="lib">' + esc(r.note) + '</span>' : '') + '</div>' +
-        (f.edit ? '<input class="rc-in" data-q="' + i + '" type="number" inputmode="decimal" min="0" step="any" value="' + esc(r.q) + '"><span class="lib">' + (unite(r.al) || '') + '</span>' : '<div style="font-weight:700">' + esc(r.q) + unite(r.al) + '</div>') + '</div>';
+      var a=alimentFiche(r),u=unite(r.al).trim();
+      return '<div class="rc-ligne"><div class="nom">'+esc(a.nom)+(a.note?'<span class="rc-fiche-note">'+esc(a.note)+'</span>':'')+'</div><div class="rc-fiche-qte">'+
+        (f.edit?'<input class="rc-in" data-q="'+i+'" aria-label="'+esc('Quantité : '+a.nom+(u?' ('+u+')':''))+'" type="number" inputmode="decimal" min="0" max="5000" step="any" value="'+esc(r.q)+'">':'<span>'+esc(r.q)+'</span>')+'<span class="lib">'+esc(u)+'</span></div></div>';
     }).join('') : '<div class="lib">Ingrédients non disponibles.</div>';
-    if (f.edit && f.ing.length) h += '<div class="lib" style="margin-top:8px">Tu peux ajuster les quantités : elles sont enregistrées dans ton classeur et reprises quand tu insères cette recette dans un repas.</div><button class="p" id="rc-qs" style="width:100%;margin-top:8px" disabled>Enregistrer mes quantités</button>';
-    if(f.prepAConfirmer)h+='<p class="lib" role="status">Les ingrédients de cette copie diffèrent de la recette maître. Préparation à vérifier.</p>';
-    if (f.et && f.et.length) h += '<h2 style="margin-top:18px">👩‍🍳 Préparation</h2><ol class="rc-et">' + f.et.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ol>'; else if (f.prep) h += '<h2 style="margin-top:18px">👩‍🍳 Préparation</h2><div class="rc-prep">' + esc(f.prep.replace(/^👨‍🍳\s*Préparation\s*:\s*/, '')) + '</div>';
-    h += '<div class="rc-2" style="margin-top:18px"><button class="s" id="rc-visuel">Partager un visuel</button><button class="s nk-rc-vert" id="rc-proposer">Partager avec la communauté</button></div>';
-    if (f.pe) h += '<div class="rc-2" style="margin-top:18px"><button class="s" id="rc-mod">Modifier</button><button class="s" id="rc-sup">Supprimer</button></div>';
-    e.innerHTML = h;
+    if (f.edit && f.ing.length) h += '<p class="lib">Les quantités enregistrées sont reprises dans tes repas.</p><button class="p rc-fiche-plein" id="rc-qs" disabled>Enregistrer mes quantités</button>';
+    h+='</section>';
+    if(f.et?.length||f.prep||f.prepAConfirmer){
+      h+='<section class="rc-fiche-bloc preparation"><h2>Préparation</h2>';
+      if(f.prepAConfirmer)h+='<p class="lib rc-avertissement" role="status">Ingrédients différents de la recette maître. Préparation à vérifier.</p>';
+      if (f.et && f.et.length) h += '<ol class="rc-et">' + f.et.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ol>'; else if (f.prep) h += '<div class="rc-prep">' + esc(f.prep.replace(/^👨‍🍳\s*Préparation\s*:\s*/, '')) + '</div>';
+      h+='</section>';
+    }
+    h += '<div class="rc-2 rc-actions"><button class="s" id="rc-visuel">Partager un visuel</button><button class="s nk-rc-vert" id="rc-proposer">Partager avec la communauté</button></div>';
+    if (f.pe) h += '<div class="rc-2 rc-actions"><button class="s" id="rc-mod">Modifier</button><button class="s" id="rc-sup">Supprimer</button></div>';
+    e.innerHTML = h+'</div>';
     function calculerPortion(){
       var c=Number(e.querySelector('#rc-cuit').value),n=Number(e.querySelector('#rc-nb').value),r=Number(e.querySelector('#rc-cru').value),p=Number(e.querySelector('#rc-servi').value);
       var fmt=function(x){return Math.round(x).toLocaleString('fr-FR')+' g';};
@@ -223,36 +252,53 @@ function nkBm(on) { return '<svg viewBox="0 0 24 24" width="20" height="20" fill
         }catch(_){}finally{bitmap?.close();}
       };reader.readAsDataURL(file);
     };
-    e.scrollTop = 0;
+    if(etat){
+      ['rc-balance','rc-balance-cru'].forEach(id=>{e.querySelector('#'+id).open=!!etat[id];});
+      ['rc-cuit','rc-nb','rc-cru','rc-servi'].forEach(id=>{if(etat[id]!=null)e.querySelector('#'+id).value=etat[id];});
+      calculerPortion();
+    }
+    e.scrollTop = etat?etat.y:0;
     lierPhotos(e);
     e.querySelector('#rc-cuisine').onclick = function(){
       if(+e.querySelector('#rc-po').value!==+f.po || Array.from(e.querySelectorAll('[data-q]')).some(x=>num(x.value)!==num(f.ing[+x.dataset.q].q)) || e.querySelector('#rc-po').disabled){toast('Enregistre ou annule les modifications avant de cuisiner.');return;}
-      window.NK_CUISINE.ouvrir({fiche:f,titre:titre(f.n).replace(PREF,''),actif:()=>S.fiche===f&&(!S.o.actif||S.o.actif())});
+      window.NK_CUISINE.ouvrir({fiche:f,titre:titreCatalogue(f).replace(PREF,''),actif:()=>S.fiche===f&&S.o===o&&(!o.actif||o.actif())});
     };
     e.querySelector('#rc-visuel').onclick = function(){window.NK_RCP_PARTAGE.ouvrirVisuel(f,S.o.api);};
     e.querySelector('#rc-proposer').onclick = function(){window.NK_RCP_PARTAGE.proposer(f,S.o.api);};
-    var po=e.querySelector('#rc-po'), bpo=e.querySelector('#rc-pos');
-    po.oninput=function(){bpo.disabled=!po.checkValidity() || !po.value || +po.value===f.po;};
-    bpo.onclick=function(){
-      bpo.disabled=true;po.disabled=true;
-      S.o.api({a:'recette_portions',n:f.n,po:Number(po.value)}).then(function(r){
-        if(S.fiche!==f)return;
-        S.fiche=r;dessinerFiche();recharge();if(S.o.maj)S.o.maj();toast('Portions enregistrées');
-      }).catch(function(er){po.disabled=false;bpo.disabled=false;toast(erreur(er));});
-    };
+    var po=e.querySelector('#rc-po'), bpo=e.querySelector('#rc-pos'), qs=e.querySelector('#rc-qs');
+    var inputs=Array.from(e.querySelectorAll('[data-q]'));
+    function encoreActif(){return S.fiche===f&&S.o===o&&e.isConnected&&(!o.actif||o.actif());}
+    function portionsChangees(){return +po.value!==+f.po;}
+    function quantitesChangees(){return inputs.some(x=>num(x.value)!==num(f.ing[+x.dataset.q].q));}
+    function actualiserBoutons(){
+      po.disabled=enCours||quantitesChangees();inputs.forEach(x=>{x.disabled=enCours||portionsChangees();});
+      bpo.disabled=enCours||!po.checkValidity()||!po.value||!portionsChangees()||quantitesChangees();
+      if(qs)qs.disabled=enCours||!quantitesChangees()||portionsChangees();
+    }
+    function enregistrer(req,message){
+      if(enCours||!encoreActif())return;
+      enCours=true;actualiserBoutons();
+      var save={y:e.scrollTop};
+      ['rc-balance','rc-balance-cru'].forEach(id=>{save[id]=e.querySelector('#'+id).open;});
+      ['rc-cuit','rc-nb','rc-cru','rc-servi'].forEach(id=>{save[id]=e.querySelector('#'+id).value;});
+      if(req.a==='recette_portions'&&+save['rc-nb']===+f.po)save['rc-nb']=req.po;
+      o.api(req).then(function(r){
+        if(!encoreActif())return;
+        if(!r||!Array.isArray(r.ing)||r.n!==f.n)throw Error('FICHE');
+        S.fiche=r;dessinerFiche(save);recharge();if(o.maj)o.maj();toast(message);
+      }).catch(function(er){if(!encoreActif())return;enCours=false;actualiserBoutons();toast(erreur(er));});
+    }
+    po.oninput=actualiserBoutons;
+    bpo.onclick=function(){if(!bpo.disabled)enregistrer({a:'recette_portions',n:f.n,po:Number(po.value)},'Portions enregistrées');};
     e.querySelector('#rc-ret').onclick = function () { ficheLecture++;ficheEnCours=false; S.fiche = null; dessinerListe(); e.scrollTop=S.retourY; };
-    e.querySelector('#rc-fav').onclick = function () { basculeFavori(f.n); dessinerFiche(); };
-    var qs = e.querySelector('#rc-qs');
-    if (qs) {
-      var init = f.ing.map(function (r) { return r.q; });
-      e.querySelectorAll('[data-q]').forEach(function (inp) { inp.oninput = function () { var chg = false; e.querySelectorAll('[data-q]').forEach(function (x) { if (num(x.value) !== num(init[+x.dataset.q])) chg = true; }); qs.disabled = !chg; }; });
-      qs.onclick = function () {
-        var q = [], ok = true;
-        e.querySelectorAll('[data-q]').forEach(function (x) { var n = num(x.value); if (n == null || !(n > 0) || n > 5000) ok = false; q.push(n); });
-        if (!ok) { toast('Indique une quantité valide pour chaque aliment.'); return; }
-        qs.disabled = true;
-        S.o.api({ a: 'recette_qte', n: f.n, q: q }).then(function (r) { S.fiche = r; toast('Quantités enregistrées'); recharge(function () { dessinerFiche(); }); })
-          .catch(function (er) { toast(erreur(er)); qs.disabled = false; });
+    e.querySelector('#rc-fav').onclick = function () { basculeFavori(f.n);var on=S.fav.indexOf(f.n)>=0;this.innerHTML=nkBm(on);this.setAttribute('aria-pressed',String(on)); };
+    if(qs){
+      inputs.forEach(x=>{x.oninput=actualiserBoutons;});
+      qs.onclick=function(){
+        if(qs.disabled)return;
+        var q=inputs.map(x=>num(x.value));
+        if(q.some(n=>n==null||!(n>0)||n>5000)){toast('Indique une quantité valide pour chaque aliment.');return;}
+        enregistrer({a:'recette_qte',n:f.n,q:q},'Quantités enregistrées');
       };
     }
     var mod = e.querySelector('#rc-mod'); if (mod) mod.onclick = function () { ouvrirForm(f); };
@@ -456,7 +502,7 @@ function nkBm(on) { return '<svg viewBox="0 0 24 24" width="20" height="20" fill
       '<div><label class="rc-champ">Portions préparées</label><input class="rc-in" id="rf-po" type="number" inputmode="numeric" min="1" max="12" value="' + esc(F.po) + '"></div></div>';
     h += '<div class="rc-2"><div><label class="rc-champ">Préparation (min)</label><input class="rc-in" id="rf-tp" type="number" inputmode="numeric" min="0" value="' + esc(F.tp) + '"></div>' +
       '<div><label class="rc-champ">Cuisson (min)</label><input class="rc-in" id="rf-tc" type="number" inputmode="numeric" min="0" value="' + esc(F.tc) + '"></div></div>';
-    h += '<h2 style="margin-top:16px">🥕 Ingrédients (quantités pour 1 portion)</h2>';
+    h += '<h2 style="margin-top:16px">Ingrédients (quantités pour 1 portion)</h2>';
     F.ing.forEach(function (r, i) {
       h += '<div class="rc-ing">'+(r.source?'<p class="lib">'+esc(r.source)+(!r.ok||!r.q?' · À vérifier':'')+'</p>':'')+'<button type="button" class="s rc-in" data-ai="' + i + '">' + (r.ok && r.al ? esc(r.al) : 'Choisir ou créer un aliment') + '</button>' +
         '<div class="rc-2" style="margin-top:6px"><input class="rc-in" data-qi="' + i + '" type="number" inputmode="decimal" min="0" step="any" placeholder="Quantité (g ou ml)" value="' + esc(r.q) + '"><button class="s" data-di="' + i + '">Retirer</button></div></div>';
