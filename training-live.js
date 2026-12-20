@@ -82,8 +82,10 @@ function finish(detail){
  if(previous)Object.assign(previous,row);else d.seances.push(row)
  const r=calculate(d),line=r.journal.find(x=>x.id===id)
  if(!line)return false
+ if(previous&&previous.shown){save(d,true);return true}
+ const summary=x=>({xp:x.xp,grade:x.grade})
+ ;(previous||row).celebration={before:summary(before),end:summary(r),line,index:d.seances.length-1}
  save(d,true)
- if(previous&&previous.shown)return true
  const wins=cat.filter(x=>line.succes.includes(x.id))
  if(!wins.length)return true
  const cards=best(wins)
@@ -92,40 +94,83 @@ function finish(detail){
  ;(previous||row).shown=true;save(d)
  return true
 }
-function best(wins){return [...wins].sort((a,b)=>b.pts-a.pts).slice(0,4)}
-// Optical vertical bounds of each shield, in the 224 px sprite cells.
-const bounds=[[15,209],[15,208],[15,209],[20,210],[20,204],[20,211],[20,211],[8,213],[12,212],[12,212],[12,212],[11,212],[12,212],[12,212],[12,212],[12,212],[11,212],[11,212],[11,212],[2,201],[2,202],[2,201],[2,201],[0,192],[0,192],[0,192],[0,191],[21,202],[21,202],[21,202],[21,202],[11,212],[11,212],[11,212],[11,212],[11,212],[11,212],[11,212],[11,212],[11,212],[11,212],[11,212],[11,212],[17,212],[16,213],[17,213],[17,212],[8,203],[8,203],[8,203],[8,202],[0,193],[0,193],[0,193],[0,193],[0,184],[0,184],[0,184],[0,183],[21,206],[22,206],[21,206],[22,205],[14,199],[14,198],[14,198],[14,198],[6,191],[6,190],[6,190],[7,191],[0,183],[0,183],[0,183],[0,184],[19,212],[18,211],[18,211],[18,212],[11,204],[11,204],[11,205],[10,204],[3,197],[4,197],[4,197],[4,197],[0,189],[0,189],[0,189],[0,189],[22,206],[23,206],[23,206],[23,206],[22,206],[22,206],[22,206],[22,206],[22,206],[23,206],[22,206],[23,206],[22,205],[22,206],[22,206],[22,206],[15,206]]
+function best(wins){return [...wins].sort((a,b)=>b.pts-a.pts)}
 function medal(x){
- const [a,b]=bounds[x.tile],size=(b-a+1)/.85
- const top=(a+b+1)/2-size/2,left=112-size/2
- return '<i class="nk4-med" aria-hidden="true" style="background-size:'+268800/size+'% '+201600/size+'%;background-position:'+((224*(x.tile%12)+left)*100/(2688-size))+'% '+((224*Math.floor(x.tile/12)+top)*100/(2016-size))+'%;clip-path:inset(7.5% 4%)"></i>'
+ return '<i class="nk4-med" aria-hidden="true" style="background-position:'+((x.tile%9)*100/8)+'% '+(Math.floor(x.tile/9)*100/11)+'%"></i>'
 }
 function button(root,label,fn){
  const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=fn;root.append(b);return b
 }
-let current
+let current,audio,abortGrade
+function mixer(){
+ if(!w.NK_SON?.estActif?.())return
+ try{
+  audio??=new (w.AudioContext||w.webkitAudioContext)()
+  if(audio.state==='suspended')audio.resume().catch(()=>{})
+  return audio
+ }catch{}
+}
+// Une seule piste de séance, même pendant les promotions.
 function music(src,host,volume=1){
  current?.()
- const a=new Audio(src),who=owner()
- a.volume=volume
- if(volume<1&&a.volume!==volume){
-  try{
-   audio??=new (w.AudioContext||w.webkitAudioContext)()
-   const gain=audio.createGain();gain.gain.value=volume
-   audio.createMediaElementSource(a).connect(gain).connect(audio.destination)
-  }catch{}
+ const a=new Audio(src),who=owner(),ac=mixer()
+ let stopped=false,gain,source
+ a.loop=src==='acier.mp3'
+ try{
+  if(ac){
+   source=ac.createMediaElementSource(a)
+   gain=ac.createGain()
+   source.connect(gain);gain.connect(ac.destination)
+  }
+ }catch{gain=null}
+ function level(v,fade=.32){
+  if(stopped)return
+  if(!gain){a.volume=v;return}
+  const t=ac.currentTime,p=gain.gain
+  p.cancelScheduledValues(t);p.setValueAtTime(p.value,t);p.linearRampToValueAtTime(v,t+fade)
  }
- let stopped=false
- const enabled=()=>!!w.NK_SON?.estActif?.()&&!document.hidden&&owner()===who
- const play=()=>{if(enabled()){audio?.resume?.();w.NK_SUCCES?.reveilSon?.();a.play().then(()=>{if(stopped)a.pause();else b.hidden=true}).catch(()=>{if(!stopped)b.hidden=false})}}
+ level(volume,0)
+ const enabled=()=>!!w.NK_SON?.estActif?.()&&!document.hidden&&owner()===who&&!stopped
+ function play(){
+  if(!enabled())return
+  mixer();w.NK_SUCCES?.reveilSon?.()
+  a.play().then(()=>{if(stopped)a.pause();else b.hidden=!!(!ac||ac.state==='running')}).catch(()=>{if(!stopped)b.hidden=false})
+ }
  const b=button(host,'Activer le son',play);b.hidden=true
  function check(){if(!enabled())stop()}
- function stop(){stopped=true;a.pause();b.remove();w.removeEventListener('nk-son-change',check);w.removeEventListener('pagehide',stop);document.removeEventListener('visibilitychange',check);if(current===stop)current=null}
- current=stop;w.addEventListener('nk-son-change',check);w.addEventListener('pagehide',stop);document.addEventListener('visibilitychange',check);play()
+ function stop(){
+  if(stopped)return
+  stopped=true;a.pause();source?.disconnect();gain?.disconnect();b.remove()
+  w.removeEventListener('nk-son-change',check);w.removeEventListener('pagehide',stop);document.removeEventListener('visibilitychange',check)
+  if(current===stop)current=null
+ }
+ stop.level=level;current=stop
+ w.addEventListener('nk-son-change',check);w.addEventListener('pagehide',stop);document.addEventListener('visibilitychange',check)
+ play()
  return stop
 }
+function bell(){
+ const AC=mixer(),VOL=.85
+ if(!AC)return
+   function cloche(f, t0, d, v) {
+    var a = AC, c = a.createOscillator(), m = a.createOscillator(), mg = a.createGain(), g = a.createGain(), t = a.currentTime + t0;
+    c.type = 'sine'; c.frequency.value = f; m.type = 'sine'; m.frequency.value = f * 1.41;
+    mg.gain.setValueAtTime(f * 1.1, t); mg.gain.exponentialRampToValueAtTime(0.01, t + d * 0.8);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v * VOL, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+    m.connect(mg); mg.connect(c.frequency); c.connect(g); g.connect(a.destination); m.start(t); c.start(t); m.stop(t + d + 0.05); c.stop(t + d + 0.05);
+  }
+ cloche(784,0,1.45,.32);cloche(1568,.012,1.05,.105)
+}
+function rise(){
+ const ac=mixer()
+ if(!ac)return ()=>{}
+ const o=ac.createOscillator(),v=ac.createGain(),t=ac.currentTime
+ o.type='triangle';o.frequency.setValueAtTime(262,t);o.frequency.exponentialRampToValueAtTime(880,t+1.85)
+ v.gain.setValueAtTime(.0001,t);v.gain.linearRampToValueAtTime(.065,t+.055);v.gain.linearRampToValueAtTime(.04,t+1.72);v.gain.exponentialRampToValueAtTime(.0001,t+1.85)
+ o.connect(v);v.connect(ac.destination);o.start();o.stop(t+1.9)
+ return ()=>o.disconnect()
+}
 const quiet=()=>matchMedia('(prefers-reduced-motion: reduce)').matches||localStorage.getItem('nk_acc_reduire_v1')==='1'
-let audio,abortGrade
 function tic(hit=false){
  if(!w.NK_SON?.estActif())return
  try{
@@ -138,7 +183,7 @@ function tic(hit=false){
   o.connect(v).connect(audio.destination);o.start();o.stop(t+len)
  }catch{}
 }
-function scene(cards,wins,line,r,index,valid,before){
+function scene(cards,wins,line,r,index,valid,before,again=false){
  if(document.querySelector('dialog.nk4[open]'))return
  const who=owner(),d=document.createElement('dialog'),quote=mots[index%mots.length],reduced=quiet()
  const demo=location.pathname.endsWith('/qa/training.html')
@@ -146,13 +191,24 @@ function scene(cards,wins,line,r,index,valid,before){
  const delta=before?r.xp-before.xp:0
  const details=[...wins].sort((a,b)=>b.pts-a.pts).map(x=>'<div>'+medal(x)+'<div><b>'+x.titre+'</b><br>'+x.condition+'</div><strong>+'+x.pts+' pts</strong></div>').join('')
  d.className='nk4';d.id='nk-acc-scene';d.setAttribute('aria-label','Fin de séance')
- d.innerHTML='<header><img src="images/logo-neykra.png" alt="NEYKRA"><small>FIN DE SÉANCE</small></header><main><div class="nk4-focus"><div class="nk-check">✓</div><h2>Séance terminée</h2></div><div class="nk4-row"></div><div class="nk4-end" hidden><strong>'+wins.length+' accomplissement'+(wins.length>1?'s':'')+' · +'+(line.score+line.bonus)+' pts</strong><section class="nk-xp"><b></b><div><span></span><output></output></div><progress></progress><div class="nk-next"></div></section><small>CODE D’HONNEUR　//　'+String(index%mots.length+1).padStart(3,'0')+'</small><p></p><details><summary>Voir le détail des accomplissements</summary><div class="nk4-list">'+details+'</div></details></div></main><footer></footer>'
+ d.innerHTML='<header><img src="neykra-blanc.png" alt="NEYKRA"><small>FIN DE SÉANCE</small></header><main><div class="nk4-focus"><div class="nk-check">✓</div><h2>Séance terminée</h2></div><div class="nk4-row" tabindex="0" role="region" aria-label="Tous les accomplissements de la séance"></div><div class="nk-count"></div><div class="nk4-end" hidden><strong>'+wins.length+' accomplissement'+(wins.length>1?'s':'')+' · +'+(line.score+line.bonus)+' pts</strong><section class="nk-xp"><b></b><div><span></span><output></output></div><progress></progress><div class="nk-next"></div></section><small>CODE D’HONNEUR　//　'+String(index%mots.length+1).padStart(3,'0')+'</small><p></p><details><summary>Voir le détail des accomplissements</summary><div class="nk4-list">'+details+'</div></details></div></main><footer></footer>'
  const foot=d.querySelector('footer'),focus=d.querySelector('.nk4-focus'),rail=d.querySelector('.nk4-row'),end=d.querySelector('.nk4-end'),q=end.querySelector('p'),xp=end.querySelector('section'),bar=xp.querySelector('progress')
  xp.querySelector('b').textContent=(profile?.pseudo||'Mon profil')+(profile?.score!=null?' · Score NEYKRA '+profile.score:'')
+ const count=d.querySelector('.nk-count')
+ let manual=false,halt=()=>{}
+ function number(){
+  const tile=rail.firstElementChild
+  if(!tile)return
+  const start=Math.round(rail.scrollLeft/(tile.offsetWidth+4))+1
+  const last=Math.min(rail.childElementCount,start+3)
+  count.textContent=cards.length>4?start+'–'+last+' / '+cards.length+(last<cards.length?'  ›':''):''
+ }
+ rail.addEventListener('scroll',number,{passive:true})
+ for(const event of ['pointerdown','wheel','keydown'])rail.addEventListener(event,()=>{manual=true},{passive:true})
  let timers=[],closed=false,stop=()=>{},mode=0,frame,typing
  const after=(fn,t)=>timers.push(setTimeout(fn,t))
  const alive=()=>!closed&&d.open&&who===owner()&&(!valid||valid())
- function clear(){timers.forEach(clearTimeout);cancelAnimationFrame(frame);clearTimeout(typing);stop()}
+ function clear(){timers.forEach(clearTimeout);cancelAnimationFrame(frame);clearTimeout(typing);halt();stop()}
  function close(){
   if(closed)return
   closed=true;clear();document.removeEventListener('visibilitychange',hide);w.removeEventListener('pagehide',hide);d.close();d.remove()
@@ -168,20 +224,25 @@ function scene(cards,wins,line,r,index,valid,before){
  function advance(i,from){
   if(!alive())return close()
   const up=i<r.grade.index,to=up?NEYKRA.seuils[i+1]:r.xp,start=performance.now()
+  if(!reduced&&to>from)halt=rise()
   function tick(now){
    if(!alive())return close()
-   const t=reduced||to===from?1:Math.min(1,Math.max(0,now-start)/1100)
+   const t=reduced||to===from?1:Math.min(1,Math.max(0,now-start)/1850)
    paint(i,from+(to-from)*(1-(1-t)**2))
    if(t<1){frame=requestAnimationFrame(tick);return}
+   halt()
    if(up){
-    d.scrollTop=0;stop();clearTimeout(typing);q.textContent=quote;q.classList.remove('typing')
-    promotion(i+1,false,()=>advance(i+1,to),close)
+    d.scrollTop=0;stop.level?.(.18);clearTimeout(typing);q.textContent=quote;q.classList.remove('typing')
+    promotion(i+1,false,()=>{stop.level?.(1);advance(i+1,to)},close,true,again)
    }else{mode=2;next.textContent='Continuer';next.disabled=false}
   }
   tick(start)
  }
  function recap(skip){
+  d.querySelectorAll('.nk-flight').forEach(el=>el.remove())
   timers.forEach(clearTimeout);focus.hidden=true;rail.innerHTML=cards.map(x=>'<div>'+medal(x)+'<span>'+x.titre+'</span></div>').join('')
+  if(!manual)rail.scrollLeft=0
+  number()
   end.hidden=false;next.disabled=true;next.textContent='Progression…';mode=1
   if(skip||reduced)q.textContent=quote
   else{
@@ -198,22 +259,32 @@ function scene(cards,wins,line,r,index,valid,before){
  d.oncancel=e=>{e.preventDefault();if(mode===0)recap(true);else close()}
  d.addEventListener('close',close,{once:true})
  document.body.append(d);d.showModal();document.addEventListener('visibilitychange',hide);w.addEventListener('pagehide',hide)
+ stop=music('acier.mp3',foot);bell()
  if(reduced)return recap(true)
- stop=music('acier.mp3',foot);tic(true)
  d.classList.add('nk-shock');after(()=>d.classList.remove('nk-shock'),800)
+ let elapsed=1500
  cards.forEach((x,i)=>{
-  const t=1500+i*2450
+  const t=elapsed
+  elapsed+=i<4?2450:1650
   after(()=>{if(!alive())return close();focus.innerHTML=medal(x)+'<h2>'+x.titre+'</h2><b>+'+x.pts+' pts</b>'},t)
   after(()=>{if(!alive())return close()
    const tile=document.createElement('div');tile.innerHTML=medal(x)+'<span>'+x.titre+'</span>';rail.append(tile)
+   if(!manual)rail.scrollLeft=rail.scrollWidth
+   number()
    const a=focus.querySelector('i').getBoundingClientRect(),to=tile.querySelector('i'),b=to.getBoundingClientRect()
-   to.animate?.([{transform:'translate('+(a.x+a.width/2-b.x-b.width/2)+'px,'+(a.y+a.height/2-b.y-b.height/2)+'px) scale('+(a.width/b.width)+')'},{transform:'none'}],{duration:440,easing:'ease-out'})
+   if(!manual){
+    const flight=to.cloneNode(true)
+    flight.classList.add('nk-flight');flight.style.cssText+=';position:fixed;pointer-events:none;z-index:5;left:'+b.x+'px;top:'+b.y+'px;width:'+b.width+'px'
+    d.append(flight);to.style.visibility='hidden'
+    after(()=>{flight.remove();to.style.visibility=''},445)
+    flight.animate?.([{transform:'translate('+(a.x+a.width/2-b.x-b.width/2)+'px,'+(a.y+a.height/2-b.y-b.height/2)+'px) scale('+(a.width/b.width)+')'},{transform:'none'}],{duration:440,easing:'ease-out'})
+   }
    focus.innerHTML=''
-  },t+1950)
+  },elapsed-500)
  })
- after(()=>recap(false),1500+cards.length*2450)
+ after(()=>recap(false),elapsed)
 }
-function promotion(i,replay=false,next=()=>{},cancel=()=>{}){
+function promotion(i,replay=false,next=()=>{},cancel=()=>{},duringSession=false,again=false){
  if(i<0||i>29||abortGrade)return
  const d=document.createElement('dialog'),points=NEYKRA.seuils[i],name=NEYKRA.grade(points,true).nom
  d.className='nk-grade';d.setAttribute('aria-label',name)
@@ -224,17 +295,45 @@ function promotion(i,replay=false,next=()=>{},cancel=()=>{}){
   if(ended)return
   ended=true;abortGrade=null;stop();document.removeEventListener('visibilitychange',hide);w.removeEventListener('pagehide',abort)
   d.close();d.remove()
-  if(ok&&!replay){const state=read();state.seen=Math.max(i,state.seen);save(state)}
+  if(ok&&!replay&&!again){const state=read();state.seen=Math.max(i,state.seen);save(state)}
   if(ok)next();else cancel()
  }
  function abort(){options.cancel?.();finish(false)}
- const options={host:d,index:i,points,name,reduced:quiet(),start:()=>{stop=music('heritage.mp3',d,.16)},stop:()=>stop(),next:()=>finish(true)}
+ const options={host:d,index:i,points,name,reduced:quiet(),start:()=>{if(!duringSession)stop=music('heritage.mp3',d,.16)},stop:()=>stop(),next:()=>finish(true)}
  abortGrade=abort;document.addEventListener('visibilitychange',hide);w.addEventListener('pagehide',abort);d.oncancel=abort
  w.NK_SUCCES.rangup(Math.floor(i/6)*5+Math.min(i%6,4),replay,options)
 }
+function replay(id){
+ if(!owner())return false
+ const d=read(),sessions=[...d.seances].sort((a,b)=>a.date-b.date)
+ const index=id?sessions.findIndex(s=>s.id===id):sessions.length-1
+ if(index<0)return false
+ const s=sessions[index],saved=s.celebration
+ const span={...d,seances:sessions.slice(0,index+1),actions:d.actions.filter(a=>a.date<=s.date)}
+ const end=saved?saved.end:calculate(span)
+ const before=saved?saved.before:calculate({...span,seances:sessions.slice(0,index)})
+ const line=saved?saved.line:end.journal.find(l=>l.id===s.id)
+ if(!line?.succes?.length)return false
+ const wins=cat.filter(x=>line.succes.includes(x.id))
+ if(!wins.length)return false
+ scene(best(wins),wins,line,end,saved?.index??index,null,before,true)
+ return true
+}
+function replays(box,state){
+ const sessions=[...state.seances].sort((a,b)=>b.date-a.date)
+ if(!sessions.length)return
+ const menu=document.createElement('details'),label=document.createElement('summary')
+ menu.className='nk-replays';label.textContent='Mes fins de séance';menu.append(label)
+ for(const [i,s] of sessions.entries()){
+  const when=new Date(s.date).toLocaleDateString('fr-FR',{day:'numeric',month:'short',year:'numeric'})
+  const [week,slot]=s.id.split('|')
+  button(menu,(i?'Rejouer':'Rejouer ma dernière séance')+' · '+when+' · '+week+' / séance '+(Number(slot)+1),()=>replay(s.id))
+ }
+ box.append(menu)
+}
 function panel(root){
  if(!owner())return
- const state=read(),r=calculate(state),i=r.grade.index,won=new Set(r.journal.flatMap(x=>x.succes)),last=r.journal.filter(x=>x.id!=='bilan-annuel').at(-1)
+ const state=read(),r=calculate(state),i=r.grade.index,won=new Set(r.journal.flatMap(x=>x.succes))
  const box=document.createElement('section')
  box.className='sc-fiche nk4-panel'
  box.innerHTML='<small>TRAINING · '+won.size+' / 108</small><h2>'+r.grade.nom+' · '+r.xp+' pts</h2><progress max="12375" value="'+Math.min(r.xp,12375)+'"></progress><p>'+(i===29?'Étoile Diamant acquise':r.xp>=12375?'Objectifs annuels à terminer':'Encore '+(r.grade.suivant-r.xp)+' pts avant le prochain palier')+'</p><p>'+r.brut+' pts de séance · '+r.uniques+' pts uniques</p><p>'+(online?'Synchronisé':'Suivi sur cet appareil')+'</p><details><summary>Mes 30 grades</summary><p>Jusqu’à 200 pts par semaine pour le programme réalisé, 25 pour les médailles de séance et 25 pour la progression. Les succès uniques s’ajoutent intégralement.</p><p>Diamant ★ exige 12 mois, 12 375 points et, par semestre, 90 % des séances prévues, 90 % d’échauffements et 9 semaines en progrès.</p><div class="nk4-grades"></div></details><details><summary>Mes 108 accomplissements</summary><div class="nk4-list"></div></details>'
@@ -247,10 +346,7 @@ function panel(root){
  }
  const grades=box.querySelector('.nk4-grades')
  NEYKRA.seuils.forEach((v,n)=>{let b=button(grades,NEYKRA.grade(v,true).nom+' · '+v+(n<=i?' · Revoir':''),()=>promotion(n,true));b.disabled=n>i})
- if(last?.succes.length)button(box,'Revoir ma dernière séance',()=>{
-  let wins=last.succes.map(id=>cat.find(x=>x.id===id)).filter(Boolean)
-  scene(best(wins),wins,last,r,Math.max(0,state.seances.length-1),null)
- })
+ replays(box,state)
  if(i>state.seen)button(box,'Découvrir mon grade',()=>promotion(i));root.replaceChildren(box)
 }
 function safe(fn){return function(...args){try{return fn(...args)}catch(e){console.warn('Training V4 indisponible',e.name);return false}}}
@@ -288,7 +384,7 @@ if(location.pathname.endsWith('/qa/training.html')){
  }
  w.NK4Trio=()=>promotion(0,false,()=>promotion(14,false,()=>promotion(29,false)))
 }
-w.NK4={review:safe(review),plan:safe(plan),finish:safe(finish),panel:safe(panel),action:safe(action),view:safe(view),owner,norm,stop:()=>{abortGrade?.();current?.();document.querySelectorAll('dialog.nk4').forEach(x=>x.close());api=null;online=false}}
+w.NK4={replay:safe(replay),review:safe(review),plan:safe(plan),finish:safe(finish),panel:safe(panel),action:safe(action),view:safe(view),owner,norm,stop:()=>{abortGrade?.();current?.();document.querySelectorAll('dialog.nk4').forEach(x=>x.close());api=null;online=false}}
  })(window,location.pathname.endsWith('/qa/training.html')?(()=>{
  const mem=new Map([['nk_token','"fictif"']])
  return {getItem:k=>mem.get(k)||null,setItem:(k,v)=>mem.set(k,v)}
