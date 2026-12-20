@@ -171,14 +171,14 @@ function ouvrir(startKey,express=false){
  function expressMode(){
   const chapters=window.NK_TRAINING_EXPRESS, timing=window.NK_TRAINING_EXPRESS_TIMING;
   const foot=q('.nkg-foot'), detail=document.createElement('button');detail.type='button';detail.className='s nkg-express-detail';detail.textContent='Guide détaillé';detail.onclick=()=>{close();ouvrir(startKey,false);};
-  foot.innerHTML='<p class="nkg-audio-status">Narration ×1,30 · démonstration automatique</p><div class="nkg-express-controls"><button class="s nkg-e-prev" type="button" aria-label="Chapitre précédent">←</button><button class="p nkg-e-play" type="button">Pause</button><button class="s nkg-e-next" type="button" aria-label="Chapitre suivant">→</button></div><div class="nkg-express-links"><button class="s nkg-e-mute" type="button">Couper la voix</button></div>';
+  foot.innerHTML='<p class="nkg-audio-status">Narration ×1,40 · démonstration automatique</p><div class="nkg-express-controls"><button class="s nkg-e-prev" type="button" aria-label="Chapitre précédent">←</button><button class="p nkg-e-play" type="button">Pause</button><button class="s nkg-e-next" type="button" aria-label="Chapitre suivant">→</button></div><div class="nkg-express-links"><button class="s nkg-e-mute" type="button">Couper la voix</button></div>';
   foot.querySelector('.nkg-express-links').appendChild(detail);
   const play=q('.nkg-e-play'),prev=q('.nkg-e-prev'),nxt=q('.nkg-e-next'),mute=q('.nkg-e-mute');
   // render() conserve ses références aux commandes du parcours détaillé.
   foot.appendChild(next);next.hidden=true;const back=document.createElement('button');back.className='nkg-back';back.hidden=true;foot.appendChild(back);
   d.classList.add('nkg-express');
   let fallbackAt=0,baseOffset=0,finished=false;
-  audio=new Audio(asset('guide-training-express.mp3'));audio.preload='auto';
+  audio=new Audio(asset('guide-training-express-v2.mp3'));audio.preload='auto';
   const soundOn=()=>!audio?.muted&&window.NK_SON?.estActif();
   if(window.NK_SON&&!window.NK_SON.estActif()){audio.muted=true;mute.textContent='Activer la voix';}
   function now(){return autoFallback?fallbackAt+(autoPaused?0:(performance.now()-baseOffset)/1000):audio.currentTime;}

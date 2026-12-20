@@ -166,7 +166,7 @@
     var off = choix.off;
     var interactif = (cle === 'logbook' || cle === 'seance' || cle === 'medias') && window.NK_GUIDE_TRAINING;
     feuille.innerHTML = '<div class="gf-c" role="dialog" aria-modal="true"><h2></h2>' +
-      (interactif ? '<button type="button" class="gf-ok gf-demo">Guide express · 2 min</button><button type="button" class="gf-ok gf-demo gf-complet">Guide interactif détaillé</button><details class="gf-ecrit"><summary>Consulter le guide écrit</summary><ul></ul></details>' : '<ul></ul>') +
+      (interactif ? '<button type="button" class="gf-ok gf-demo">Guide express · 1 min 30</button><button type="button" class="gf-ok gf-demo gf-complet">Guide interactif détaillé</button><details class="gf-ecrit"><summary>Consulter le guide écrit</summary><ul></ul></details>' : '<ul></ul>') +
       '<label><input type="checkbox" class="gf-off"> Ne plus afficher les guides à l’ouverture des écrans</label>' +
       '<button type="button" class="gf-ok">Compris</button></div>';
     feuille.querySelector('h2').textContent = g.i + ' ' + g.t;
