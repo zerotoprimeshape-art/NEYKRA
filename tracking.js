@@ -317,7 +317,7 @@
       v.querySelectorAll('.tk-prochain').forEach(function(c){c.classList.remove('tk-prochain');});
       var suivant=suivants[0]; if(!suivant)return;
       suivant.closest('.tk-l')?.classList.add('tk-prochain');
-      if(guider){var details=suivant.closest('details');if(details)details.open=true;window.NK_CIBLER_SAISIE?.(suivant);}
+      if(guider){var details=suivant.closest('details');if(details)details.open=true;window.NK_CIBLER_SAISIE?.(suivant.closest('.tk-l')||suivant);}
     }
     if(prochain){prochain.onclick=function(){actualiserParcours(true);};actualiserParcours(!!T.guideOuverture);T.guideOuverture=false;}
 
