@@ -130,8 +130,16 @@
       const ig=typeof p.instagram==='string'&&/^[a-zA-Z0-9._]{1,30}$/.test(p.instagram)
         ? '<a href="https://www.instagram.com/'+encodeURIComponent(p.instagram)+'/" target="_blank" rel="noopener noreferrer" aria-label="'+esc('Ouvrir Instagram pour @'+p.instagram)+'">@'+esc(p.instagram)+'</a>' : '';
       const profil=window.NK_SUCCES?.profilScore?.(),personnel=profil&&p.sp===profil.pseudo;
-      const rgI=personnel?window.NK_SUCCES.tier(profil.score):-1;
-      const sc=p.sp?'<div class="commun-sc" style="display:flex;align-items:center;gap:12px">'+(personnel?'<span style="width:40px;flex:none">'+window.NK_SUCCES.badge(rgI,40,window.NK_SUCCES.chev(profil.score),profil.rang.endsWith('★'))+'</span>':'')+'<div><h3 style="margin:0">'+esc(p.sp)+'</h3>'+(personnel?'<small>'+esc(String(profil.score))+' points NEYKRA</small><small style="display:block;color:'+profil.couleur+'">'+esc(profil.rang)+'</small>':'<small>Rang NEYKRA non synchronisé</small>')+'</div></div>'+(p.pseudo?'<p class="lib" style="margin:6px 0 0">'+esc(p.pseudo)+'</p>':''):'';
+      const match=typeof p.rg==='string'&&/^v4:(-1|[0-9]|[12][0-9])$/.exec(p.rg);
+      const synced=!!match&&Number.isFinite(p.sc)&&p.sc>=0;
+      const g=personnel?window.NK_SUCCES.gradeDe(profil.score):synced?Number(match[1]):-1;
+      const ready=!!personnel||synced;
+      const tier=g<0?-1:Math.floor(g/6),names=['Bronze','Argent','Or','Platine','Diamant'];
+      const rang=personnel?profil.rang:g<0?'Pas encore de rang':names[tier]+' '+(g%6===5?'★':g%6+1);
+      const points=personnel?profil.score:p.sc;
+      const couleur=window.NK_SUCCES?.couleurGrade(tier)||'#93a4b5';
+      const badge=ready&&window.NK_SUCCES?'<span style="width:40px;flex:none">'+window.NK_SUCCES.badge(tier,40,g<0?0:Math.min(5,g%6+1),g>=0&&g%6===5)+'</span>':'';
+      const sc=p.sp?'<div class="commun-sc" style="display:flex;align-items:center;gap:12px">'+badge+'<div><h3 style="margin:0">'+esc(p.sp)+'</h3>'+(ready?'<small>'+esc(String(points))+' points NEYKRA</small><small style="display:block;color:'+couleur+'">'+esc(rang)+'</small>':'<small>Rang NEYKRA non synchronisé</small>')+'</div></div>'+(p.pseudo?'<p class="lib" style="margin:6px 0 0">'+esc(p.pseudo)+'</p>':''):'';
       const musique=p.playlist&&lienPlaylist(p.playlist.lien)&&p.playlist.titre
         ? '<div class="commun-playlist"><small>Playlist</small><a href="'+esc(p.playlist.lien)+'" target="_blank" rel="noopener noreferrer">'+esc(p.playlist.titre)+' <span aria-hidden="true">↗</span></a>'+
           (p.playlist.description?'<p>'+esc(p.playlist.description)+'</p>':'')+'</div>' : '';

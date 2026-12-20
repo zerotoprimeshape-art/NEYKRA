@@ -92,8 +92,8 @@
   }
   function minutes(s) { var m = /^(\d{1,2}):(\d{2})$/.exec(String(s || '').trim()); return m ? (+m[1]) * 60 + (+m[2]) : -1; }
 
-  var PAL = ['#2E8B57', '#7FA83A', '#D1B02F', '#D9812F', '#C94A44'];
-  function teinte(bon, val) { var n = parseInt(val, 10); if (!(n >= 1 && n <= 5)) return ''; var col = PAL[bon === 'b' ? 5 - n : n - 1]; return 'background:' + col + '40;border-color:' + col; }
+  var PAL = ['#4CC38A', '#86CDB3', '#E4C16B', '#EBA06B', '#E47C91'];
+  function teinte(bon, val) { var n = parseInt(val, 10); if (!(n >= 1 && n <= 5)) return ''; var col = PAL[bon === 'b' ? 5 - n : n - 1]; return 'background:' + col + '26;border-color:' + col+';color:#f3f5f8'; }
 
   var ERREURS = {
     SEMAINE: 'La semaine a changé : recharge de l’écran.',
