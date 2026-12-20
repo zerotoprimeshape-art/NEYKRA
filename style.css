@@ -775,3 +775,10 @@ button.nk-consignes-fermer{flex:none;width:44px;min-height:44px;padding:0;font-s
 #nk-guide-training .nkg-scroll{scroll-padding-bottom:16px}
 #nk-guide-training .nkg-foot button{min-height:44px}
 #nk-guide-training .nkg-copy{max-height:34vh;overflow:auto}
+/* Guide express narré : 8 chapitres, commandes de lecture persistantes. */
+#nk-guide-training.nkg-express .nkg-scene{pointer-events:none}
+#nk-guide-training.nkg-express .nkg-foot>div.nkg-express-controls{grid-template-columns:52px 1fr 52px}
+#nk-guide-training.nkg-express .nkg-foot>div.nkg-express-links{grid-template-columns:1fr 1fr;margin-top:8px}
+#nk-guide-training.nkg-express .nkg-foot .nkg-express-links button{font-size:12px;min-height:36px}
+#nk-guide-training .nkg-express-timer-bubble{position:sticky;bottom:10px;justify-self:end;width:42px;height:42px;border-radius:50%;border:1px solid #8794a5;display:grid;place-items:center;background:#171c23;font-size:23px}
+#nk-guide-training.nkg-express .nkg-copy{padding:10px 16px}

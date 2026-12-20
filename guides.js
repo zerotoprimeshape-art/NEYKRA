@@ -166,7 +166,7 @@
     var off = choix.off;
     var interactif = (cle === 'logbook' || cle === 'seance' || cle === 'medias') && window.NK_GUIDE_TRAINING;
     feuille.innerHTML = '<div class="gf-c" role="dialog" aria-modal="true"><h2></h2>' +
-      (interactif ? '<button type="button" class="gf-ok gf-demo">Essayer le guide interactif</button><details class="gf-ecrit"><summary>Consulter le guide écrit</summary><ul></ul></details>' : '<ul></ul>') +
+      (interactif ? '<button type="button" class="gf-ok gf-demo">Guide express · 2 min</button><button type="button" class="gf-ok gf-demo gf-complet">Guide interactif détaillé</button><details class="gf-ecrit"><summary>Consulter le guide écrit</summary><ul></ul></details>' : '<ul></ul>') +
       '<label><input type="checkbox" class="gf-off"> Ne plus afficher les guides à l’ouverture des écrans</label>' +
       '<button type="button" class="gf-ok">Compris</button></div>';
     feuille.querySelector('h2').textContent = g.i + ' ' + g.t;
@@ -175,7 +175,7 @@
     var ck = feuille.querySelector('.gf-off'); ck.checked = off;
     ck.addEventListener('change', function () { choix.off = ck.checked; sauver(choix); });
     feuille.querySelector('.gf-ok:not(.gf-demo)').addEventListener('click', fermer);
-    if(interactif)feuille.querySelector('.gf-demo').addEventListener('click',function(){fermer();window.NK_GUIDE_TRAINING.ouvrir(cle==='medias'?'corrections':cle==='seance'?'finish':undefined);majBouton();});
+    if(interactif)feuille.querySelectorAll('.gf-demo').forEach(function(b){b.addEventListener('click',function(){fermer();var g=window.NK_GUIDE_TRAINING,start=cle==='medias'?'corrections':cle==='seance'?'finish':undefined;if(b.classList.contains('gf-complet')||!g.ouvrirExpress)g.ouvrir(start);else g.ouvrirExpress(start);majBouton();});});
     feuille.classList.add('on');
     if (btn) btn.classList.remove('on');
     if (choix.vus[cle] !== true) { choix.vus[cle] = true; sauver(choix); }

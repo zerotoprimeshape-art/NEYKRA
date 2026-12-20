@@ -40,17 +40,20 @@ const steps=[
 ['Corrections','Consulte et applique les conseils','La correction reste consultable 7 jours après sa disponibilité ; conserve une copie si nécessaire. Regarde au moins 80 % des corrections : les envois, consultations et corrections appliquées peuvent débloquer des accomplissements lors d’une prochaine séance.','watch'],
 ['Corrections','Tu es prêt','Retrouve le guide quand tu veux avec le bouton ?. Tu peux aussi revoir tes vidéos corrigées et leurs conseils depuis le Logbook de l’exercice lorsqu’ils sont disponibles.','done']
 ];
-function ouvrir(startKey){
+function ouvrir(startKey,express=false){
  if(document.getElementById('nk-guide-training'))return;
  const d=document.createElement('dialog');d.id='nk-guide-training';d.setAttribute('aria-labelledby','nkg-title');
  d.innerHTML='<div class="nkg-shell"><div class="nkg-top"><img src="'+asset('neykra-blanc.png')+'" alt="NEYKRA"><button type="button" class="s nkg-close">Passer le guide</button></div><div class="nkg-copy"><div class="nkg-meta"><span class="nkg-chapter"></span><span class="nkg-count"></span></div><progress class="nkg-progress" max="'+steps.length+'" value="1"></progress><h2 id="nkg-title"></h2><p class="nkg-instruction" aria-live="polite"></p></div><div class="nkg-scroll"><div class="nkg-scene"></div></div><div class="nkg-foot"><p>Exemple fictif · rien n’est transmis au coach</p><div><button class="s nkg-back" type="button">Précédent</button><button class="p nkg-next" type="button">Me montrer</button></div></div></div>';
  const q=s=>d.querySelector(s),scene=q('.nkg-scene'),next=q('.nkg-next'),origin=document.activeElement;
+ let auto=express&&window.NK_TRAINING_EXPRESS&&window.NK_TRAINING_EXPRESS_TIMING;
+ let audio=null,expressInterval=null,autoChap=-1,autoScene=-1,autoAction=false,autoTyped=0,autoFallback=false,autoTime=0,autoT=0,autoPaused=false,autoDone=false;
  let i=Math.max(0,steps.findIndex(s=>s[3]===startKey)),reps='15',kg='27,5',timers=[],running=false,opened=false,restEnd=0,restTotal=120,iv=null,stopAudio=null,manualNote='';
  const sound=(n)=>{try{window.NK_SON?.jouer(n)}catch(_){}};
  const after=(fn,ms)=>timers.push(setTimeout(()=>{if(d.open)fn()},ms));
  function clear(){timers.forEach(clearTimeout);timers=[];clearInterval(iv);iv=null;stopAudio?.();stopAudio=null;running=false;}
- function close(){clear();d.close();}
- d.addEventListener('close',()=>{clear();d.remove();origin?.isConnected&&origin.focus({preventScroll:true});window.dispatchEvent(new Event('nk-guide-training-close'))});
+ function stopExpress(){clearInterval(expressInterval);expressInterval=null;if(audio){audio.pause();audio.removeAttribute('src');audio.load();audio=null;}}
+ function close(){stopExpress();clear();d.close();}
+ d.addEventListener('close',()=>{stopExpress();clear();d.remove();origin?.isConnected&&origin.focus({preventScroll:true});window.dispatchEvent(new Event('nk-guide-training-close'))});
  q('.nkg-close').onclick=close;
  function jump(n){clear();i=Math.max(0,Math.min(steps.length-1,n));render();}
  function advance(){if(i===steps.length-1){close();return;}jump(i+1);}
@@ -108,7 +111,7 @@ function ouvrir(startKey){
   }
   scene.innerHTML=h;q('.nkg-scroll').scrollTop=0;
   if(window.NK_VIDEO_GUIDE&&k==='phone')window.NK_VIDEO_GUIDE.brancher(scene,esc);
-  if(['timer','plus','duration'].includes(k)){setRest(k==='duration'?135:120);if(k==='timer')next.textContent='Continuer';}
+  if(!auto&&['timer','plus','duration'].includes(k)){setRest(k==='duration'?135:120);if(k==='timer')next.textContent='Continuer';}
   if(k==='score'&&!matchMedia('(prefers-reduced-motion: reduce)').matches){const p=scene.querySelector('.nkg-score progress');p.value=0;after(()=>p.value=9,250);}
   scene.querySelectorAll('[data-value]').forEach(el=>{el.addEventListener('input',()=>{if(['reps','kg','prefill'].includes(el.dataset.value))el.value=el.value.replace(/[^\d.,]/g,'').slice(0,7);if(['reps','kg'].includes(el.dataset.value))next.textContent=el.value?'Valider et continuer':'Me montrer';if(el.dataset.value==='plates')plate();});el.addEventListener('keydown',e=>{if(e.key==='Enter'&&['reps','kg'].includes(el.dataset.value)){e.preventDefault();manual();}});});
   scene.querySelectorAll('[data-demo]').forEach(el=>el.addEventListener(el.type==='checkbox'||el.tagName==='SELECT'?'change':'click',()=>act(el.dataset.demo,el)));
@@ -165,7 +168,73 @@ function ouvrir(startKey){
   if(k==='validate')sound('impact');
   advance();
  };
- document.body.appendChild(d);d.showModal();render();
+ function expressMode(){
+  const chapters=window.NK_TRAINING_EXPRESS, timing=window.NK_TRAINING_EXPRESS_TIMING;
+  const foot=q('.nkg-foot'), detail=document.createElement('button');detail.type='button';detail.className='s nkg-express-detail';detail.textContent='Guide détaillé';detail.onclick=()=>{close();ouvrir(startKey,false);};
+  foot.innerHTML='<p class="nkg-audio-status">Narration ×1,30 · démonstration automatique</p><div class="nkg-express-controls"><button class="s nkg-e-prev" type="button" aria-label="Chapitre précédent">←</button><button class="p nkg-e-play" type="button">Pause</button><button class="s nkg-e-next" type="button" aria-label="Chapitre suivant">→</button></div><div class="nkg-express-links"><button class="s nkg-e-mute" type="button">Couper la voix</button></div>';
+  foot.querySelector('.nkg-express-links').appendChild(detail);
+  const play=q('.nkg-e-play'),prev=q('.nkg-e-prev'),nxt=q('.nkg-e-next'),mute=q('.nkg-e-mute');
+  // render() conserve ses références aux commandes du parcours détaillé.
+  foot.appendChild(next);next.hidden=true;const back=document.createElement('button');back.className='nkg-back';back.hidden=true;foot.appendChild(back);
+  d.classList.add('nkg-express');
+  let fallbackAt=0,baseOffset=0,finished=false;
+  audio=new Audio(asset('guide-training-express.mp3'));audio.preload='auto';
+  const soundOn=()=>!audio?.muted&&window.NK_SON?.estActif();
+  if(window.NK_SON&&!window.NK_SON.estActif()){audio.muted=true;mute.textContent='Activer la voix';}
+  function now(){return autoFallback?fallbackAt+(autoPaused?0:(performance.now()-baseOffset)/1000):audio.currentTime;}
+  function show(c,j){
+   const entry=chapters[c].scenes[j],n=steps.findIndex(s=>s[3]===entry[0]);if(n<0)return;
+   jump(n);autoChap=c;autoScene=j;autoAction=false;autoTyped=0;
+   // Les commandes de démonstration ne modifient jamais de données, même si le client les touche.
+   scene.querySelectorAll('button,input,textarea,select,a').forEach(e=>{e.tabIndex=-1;});
+   q('.nkg-chapter').textContent='Training · '+chapters[c].titre;
+   q('.nkg-count').textContent=(c+1)+' / '+chapters.length;
+   q('.nkg-progress').max=timing[timing.length-1].end;q('.nkg-progress').value=now();
+   q('#nkg-title').textContent=steps[n][1];
+   q('.nkg-instruction').textContent=entry[1]||chapters[c].scenes[j-1]?.[1]||'';
+   if(entry[0]==='timer'){scene.querySelector('.nkg-rest-total').textContent='2:00';scene.querySelector('.nkg-rest-time').textContent='2:00';scene.insertAdjacentHTML('beforeend','<div class="nkg-express-timer-bubble" aria-label="Chronomètre à droite">⏱</div>');}
+   const target=scene.querySelector('.nkg-target');if(target)target.scrollIntoView({block:'nearest',behavior:'smooth'});
+  }
+  function showPanel(){const p=scene.querySelector('[data-panel]');if(p){p.hidden=false;p.scrollIntoView({block:'nearest',behavior:'smooth'});}}
+  function fill(selector,value,ratio){const el=scene.querySelector(selector);if(!el)return;const n=Math.min(value.length,Math.floor(Math.max(0,ratio)*value.length));if(n>autoTyped){el.value=value.slice(0,n);if(soundOn())sound('frappe');autoTyped=n;}}
+  function demo(entry,ratio){
+   const a=entry[2];if(!a)return;
+   if(!autoAction&&ratio>=.18){
+    autoAction=true;if(soundOn())sound(a==='validate'?'impact':a==='warm'?'caseOn':'clic');
+    if(['open','setting','note','send','phone','watch'].includes(a))showPanel();
+    if(a==='warm'){const e=scene.querySelector('input[data-demo=warm]');if(e)e.checked=true;}
+    if(a==='validate'){const b=scene.querySelector('.nkg-trainingbar b'),p=scene.querySelector('.nkg-trainingbar progress');if(b)b.textContent='1 / 2 séries';if(p)p.value=1;scene.insertAdjacentHTML('beforeend','<div class="nkg-check">✓ Série 1 terminée</div>');}
+    if(a==='detail'){const e=scene.querySelector('.nkg-detail');if(e)e.textContent='Tous les insignes et leurs points sont disponibles dans le détail.';}
+    if(a==='send'){const e=scene.querySelector('#nkg-file');if(e)e.textContent='✓ Vidéo sélectionnée · exemple fictif';}
+   }
+   if(a==='reps')fill('[data-value=reps]','15',(ratio-.18)*2);
+   if(a==='kg')fill('[data-value=kg]','27,5',(ratio-.18)*2);
+   if(a==='setting')fill('[data-value=setting]','3',(ratio-.2)*2);
+   if(a==='note')fill('[data-value=note]','Mouvement plus stable.',(ratio-.25)*2);
+   if(a==='watch'){const e=scene.querySelector('.nkg-watched');if(e)e.value=Math.min(100,ratio*110);}
+  }
+  function complete(){if(finished)return;finished=true;autoDone=true;audio.pause();clearInterval(expressInterval);jump(steps.findIndex(s=>s[3]==='done'));q('.nkg-chapter').textContent='Training · Guide express';q('.nkg-count').textContent='8 / 8';q('.nkg-progress').max=1;q('.nkg-progress').value=1;q('.nkg-instruction').textContent='Tu peux retrouver le guide détaillé à tout moment.';play.textContent='Terminer';nxt.disabled=true;}
+  function tickExpress(){
+   if(finished||autoPaused||(!autoFallback&&initial&&!Number.isFinite(audio.duration)))return;const t=now();
+   if(t>=timing[timing.length-1].end+.05||audio.ended){complete();return;}
+   let c=timing.findIndex(x=>t<x.end);if(c<0)c=timing.length-1;
+   let time=timing[c],local=Math.max(0,t-time.start),j=0;for(let k=1;k<time.cues.length;k++)if(time.cues[k]<=local)j=k;
+   if(c!==autoChap||j!==autoScene)show(c,j);
+   const from=time.cues[j],to=time.cues[j+1]??(time.end-time.start);demo(chapters[c].scenes[j],Math.max(0,Math.min(1,(local-from)/Math.max(.1,to-from))));
+   q('.nkg-progress').value=t;prev.disabled=c===0;nxt.disabled=c===chapters.length-1;
+   if(chapters[c].scenes[j][0]==='timer'){const el=scene.querySelector('.nkg-rest-time');if(el)el.textContent=format(120-Math.min(119,Math.floor(local)));}
+  }
+  function fallback(){if(!audio||!d.open||autoFallback||finished)return;autoFallback=true;fallbackAt=audio.currentTime||timing[initial].start;baseOffset=performance.now();audio.pause();q('.nkg-audio-status').textContent='Voix indisponible · démonstration automatique avec texte';}
+  function seek(c){if(finished)return;const x=timing[Math.max(0,Math.min(chapters.length-1,c))].start;if(autoFallback){fallbackAt=x;baseOffset=performance.now();}else audio.currentTime=Math.min(x,audio.duration||x);autoChap=-1;autoScene=-1;if(autoPaused){autoPaused=false;play.textContent='Pause';if(!autoFallback)audio.play().catch(fallback);}tickExpress();}
+  prev.onclick=()=>seek(autoChap-1);nxt.onclick=()=>seek(autoChap+1);
+  mute.onclick=()=>{audio.muted=!audio.muted;mute.textContent=audio.muted?'Activer la voix':'Couper la voix';};
+  play.onclick=()=>{if(finished){close();return;}if(autoPaused){autoPaused=false;play.textContent='Pause';if(autoFallback)baseOffset=performance.now();else audio.play().catch(fallback);}else{if(autoFallback)fallbackAt=now();autoPaused=true;audio.pause();play.textContent='Reprendre';}};
+  audio.addEventListener('ended',complete);audio.addEventListener('error',fallback);
+  const initial=startKey==='corrections'?7:startKey==='finish'?6:0;
+  if(initial)audio.addEventListener('loadedmetadata',()=>{audio.currentTime=timing[initial].start;},{once:true});
+  show(initial,0);expressInterval=setInterval(tickExpress,80);audio.play().catch(fallback);
+ }
+ document.body.appendChild(d);d.showModal();render();if(auto)expressMode();
 }
-window.NK_GUIDE_TRAINING={ouvrir,steps:steps.map(s=>s[3])};
+window.NK_GUIDE_TRAINING={ouvrir,ouvrirExpress:(startKey)=>ouvrir(startKey,true),steps:steps.map(s=>s[3])};
 })();
