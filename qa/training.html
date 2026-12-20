@@ -6,12 +6,14 @@
 <style>#nk-snd{display:none}body{margin:0 auto;max-width:620px;background:#060c14;color:#e5f3ff;font:16px/1.5 system-ui;padding:20px}button{background:#0874d6;color:white;font:inherit;border:0;border-radius:22px;padding:12px 18px;cursor:pointer;margin:4px}h1{font-size:30px}#panel{margin-top:24px}#logo{max-width:205px;}p{color:#bbd1e6}button[hidden]{display:none!important}.nk4-panel{background:#0b192a;border-radius:20px;padding:16px}</style>
 </head><body><img alt="NEYKRA" id="logo" src="neykra-blanc.png"><h1>Fin de séance</h1>
 <p>Profil fictif · Touche un insigne pour l’agrandir. Tous les succès figurent dans le détail. Retrouve la séquence dans « Mes fins de séance ».</p>
-<button data-qi id="go">Terminer une séance aléatoire</button><button id="rank">Voir les 3 promotions</button><button id="old">Version originale · 5 A + étoile</button><button id="sound">Couper le son</button>
+<button data-qi id="one">Tester 1 accomplissement</button><button data-qi id="two">Tester 2 accomplissements</button><button data-qi id="go">Terminer une séance aléatoire</button><button id="rank">Voir les 3 promotions</button><button id="old">Version originale · 5 A + étoile</button><button id="sound">Couper le son</button>
 <div id="panel"></div>
-<script src="sons.js?v=lot29g-lot8a"></script><script src="succes.js?v=tv5a"></script><script src="training-grade.js?v=tv4"></script><script src="training-data.js?v=tv15a"></script><script src="training-live.js?v=tv15a"></script>
+<script src="sons.js?v=lot29g-lot8a"></script><script src="succes.js?v=tv5a"></script><script src="training-grade.js?v=tv4"></script><script src="training-data.js?v=tv15a"></script><script src="training-live.js?v=tv15b"></script>
 <script>
 let on=NK_SON.estActif();document.getElementById('sound').textContent=on?'Couper le son':'Activer le son'
 const panel=document.getElementById('panel')
+document.getElementById('one').onclick=()=>{NK4EssaiCourt(1);NK4.panel(panel)}
+document.getElementById('two').onclick=()=>{NK4EssaiCourt(2);NK4.panel(panel)}
 document.getElementById('go').onclick=()=>{NK4Essai();NK4.panel(panel)}
 document.getElementById('rank').onclick=()=>NK4Trio()
 document.getElementById('sound').onclick=function(){on=!on;document.body.classList.toggle('nk-nosnd',!on);this.textContent=on?'Couper le son':'Activer le son';window.dispatchEvent(new Event('nk-son-change'))}
