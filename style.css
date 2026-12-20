@@ -684,3 +684,49 @@ button.nk-consignes-fermer{flex:none;width:44px;min-height:44px;padding:0;font-s
 #nk-easter .nk-easter-retour p{margin:8px 0}
 #nk-easter .nk-easter-note{font-size:36px;font-weight:800;color:#a8d1ff}
 #nk-easter .nk-easter-rappel{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;list-style:none;padding:0;margin:0 0 18px;font-size:14px;color:#d4e5fc}
+
+/* NEYKRA — parcours interactif Training, isolé dans un dialogue. */
+#nk-guide-training{margin:auto;padding:0;border:1px solid #343d4a;border-radius:20px;background:#141516;color:var(--txt);width:min(100%,480px);max-width:100%;height:min(100%,800px);height:min(100dvh,800px);max-height:100%;overflow:hidden;box-shadow:0 12px 70px #000b}
+#nk-guide-training::backdrop{background:#05070bec}
+#nk-guide-training .nkg-shell{height:100%;display:flex;flex-direction:column;min-height:0}
+#nk-guide-training .nkg-top{display:flex;align-items:center;justify-content:space-between;padding:calc(10px + env(safe-area-inset-top)) 16px 10px;border-bottom:1px solid var(--line);gap:10px}
+#nk-guide-training .nkg-top img{width:128px;height:auto;object-fit:contain}
+#nk-guide-training .nkg-close{min-height:44px;font-size:13px;padding:0 12px}
+#nk-guide-training .nkg-copy{padding:14px 18px 10px;background:#1a2030}
+#nk-guide-training .nkg-meta{display:flex;justify-content:space-between;align-items:center;color:#9ebeed;font-size:12px;font-weight:700;gap:6px}
+#nk-guide-training .nkg-progress{width:100%;height:5px;accent-color:#5a9cff;margin:7px 0 12px}
+#nk-guide-training h2{color:#f4f7fc;font-weight:800;font-size:20px;margin:0 0 6px}
+#nk-guide-training .nkg-instruction{font-size:14px;line-height:1.45;margin:0}
+#nk-guide-training .nkg-scroll{flex:1;overflow:auto;min-height:0;overscroll-behavior:contain}
+#nk-guide-training .nkg-scene{padding:18px 17px 22px;display:grid;gap:12px;align-content:start}
+#nk-guide-training .nkg-target{position:relative;z-index:1;outline:2px solid #6aaaff;outline-offset:3px;border-radius:12px;box-shadow:0 0 18px #0770f955;animation:nkg-focus .55s ease-out both}
+@keyframes nkg-focus{0%{transform:scale(.97);opacity:.55}60%{transform:scale(1.025)}100%{transform:scale(1);opacity:1}}
+#nk-guide-training .nkg-target input{border-color:#5b9cff}
+#nk-guide-training .nkg-wide{display:block;width:100%;margin:0;min-height:48px}
+#nk-guide-training .nkg-session,#nk-guide-training .nkg-sub{border:1.5px solid #839bb6;border-radius:11px;background:#222d3a;padding:13px;font-weight:800;color:#dce7f8;display:flex;justify-content:space-between}
+#nk-guide-training .nkg-trainingbar{background:#25273a;border:1px solid #8c91c8;padding:10px;border-radius:11px;font-size:12px}
+#nk-guide-training .nkg-trainingbar div,#nk-guide-training .nkg-score div{display:flex;justify-content:space-between;gap:8px}
+#nk-guide-training .nkg-trainingbar progress,#nk-guide-training .nkg-score progress{width:100%;height:7px;accent-color:#a1a8f3;margin-top:8px}
+#nk-guide-training .log-echauffements{margin:0}
+#nk-guide-training .nkg-zone{display:grid;grid-template-columns:minmax(0,1fr) 35px;border:1px solid #858e99;border-radius:12px;overflow:hidden;background:#111316}
+#nk-guide-training .nkg-zone button{font-size:12px;line-height:1.25;border:0;background:transparent;padding:4px;white-space:normal}
+#nk-guide-training .nkg-zone label{display:grid;place-items:center;border-left:1px solid #34373b}
+#nk-guide-training .nkg-zone input{width:19px;height:19px;min-height:0;padding:0;margin:0;accent-color:#0770f9}
+#nk-guide-training h3{margin:0;font-size:15px}
+#nk-guide-training .card{margin:0;padding:12px}
+#nk-guide-training .serie{grid-template-columns:28px minmax(0,1fr) minmax(0,1fr);gap:9px}
+#nk-guide-training .serie .n{width:28px;height:28px}
+#nk-guide-training .serie input{width:100%;min-width:0;font-size:18px}
+#nk-guide-training .nkg-setting-body{margin-top:12px}
+#nk-guide-training .nkg-rest,#nk-guide-training .nkg-check{padding:12px;border:1px solid #417c72;background:#17312c;border-radius:12px;color:#91dfca;font-weight:700}
+#nk-guide-training .nkg-rest small{display:block;color:#aab8c5;font-size:12px}
+#nk-guide-training .nkg-complete{font-weight:800;text-align:center;padding:12px;color:#9fceff;font-size:22px}
+#nk-guide-training .nkg-medals{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;align-items:start}
+#nk-guide-training .nkg-badge{background:none;border:0;color:#e4e5e7;padding:2px;font:700 12px var(--font);display:grid;gap:6px;text-align:center}
+#nk-guide-training .nkg-badge .nk4-med{width:100%}
+#nk-guide-training .nkg-detail{font-size:14px;line-height:1.45;color:#b9d8fa;padding:12px;background:#1b2737;border-radius:10px}
+#nk-guide-training .nkg-foot{border-top:1px solid var(--line);padding:10px 16px calc(12px + env(safe-area-inset-bottom));background:#1b1e23}
+#nk-guide-training .nkg-foot p{font-size:11px;margin:0 0 8px;color:#b5b8be;text-align:center}
+#nk-guide-training .nkg-foot>div{display:grid;grid-template-columns:1fr 1.5fr;gap:8px}
+@media(max-width:500px){#nk-guide-training{width:100%;height:100dvh;max-height:100dvh;border:0;border-radius:0}}
+@media(prefers-reduced-motion:reduce){#nk-guide-training .nkg-target{animation:none}}
