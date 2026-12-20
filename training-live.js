@@ -1,4 +1,4 @@
-(function(w){
+(function(w,localStorage){
 'use strict'
 const {cat,mots}=w.NK_TRAINING_DATA, day=86400000
 const owner=()=>{try{return JSON.parse(localStorage.getItem('nk_token'))||''}catch{return ''}}
@@ -194,5 +194,16 @@ function review(videos){
  const x=videos.find(x=>/^technique validée[.!]?$/im.test(String(x.rem||'').trim()))
  if(x)action('tech',{id:String(x.id)})
 }
+if(location.pathname.endsWith('/qa/training.html')){
+ w.NK4Essai=()=>{
+   save({debut:0,plan:[],seances:[],actions:[],seen:-1,week:{}})
+   plan({semaine:'S1',seances:[{i:0},{i:1},{i:2}]})
+   finish({story:{exos:[{nom:'Presse',series:Array(17).fill({reps:8,kg:60})}]},total:[{type:'seance_complete'},{type:'record'},{type:'record'}],semaine:'S1',seance:0,echauffement:true})
+ }
+ w.NK4Diamant=()=>promotion(29,true)
+}
 w.NK4={review:safe(review),plan:safe(plan),finish:safe(finish),panel:safe(panel),action:safe(action),view:safe(view),owner,norm,stop:()=>{current?.();document.querySelectorAll('dialog.nk4').forEach(x=>x.close());api=null;online=false}}
-})(window)
+ })(window,location.pathname.endsWith('/qa/training.html')?(()=>{
+ const mem=new Map([['nk_token','"fictif"']])
+ return {getItem:k=>mem.get(k)||null,setItem:(k,v)=>mem.set(k,v)}
+})():window.localStorage)

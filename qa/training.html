@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><base href="../">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self'; media-src 'self'; connect-src 'none'; form-action 'none'; object-src 'none'">
+<meta name="robots" content="noindex,nofollow"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>NEYKRA · Essai Training</title><link rel="stylesheet" href="training.css?v=tv4">
+<style>body{margin:0 auto;max-width:620px;background:#060c14;color:#e5f3ff;font:16px/1.5 system-ui;padding:20px}button{background:#0874d6;color:white;font:inherit;border:0;border-radius:22px;padding:12px 18px;cursor:pointer;margin:4px}h1{font-size:30px}#panel{margin-top:24px}#logo{max-width:205px;mix-blend-mode:screen}p{color:#bbd1e6}button[hidden]{display:none!important}.nk4-panel{background:#0b192a;border-radius:20px;padding:16px}</style>
+</head><body><img alt="NEYKRA" id="logo" src="images/logo-neykra.png"><h1>Fin de séance</h1>
+<p>Profil fictif • Les essais restent sur cette page. Lance la séance puis touche « Poursuivre » pour découvrir Bronze I.</p>
+<button id="go">Lancer la séance</button><button id="rank">Voir Diamant ★</button><button id="sound">Couper le son</button>
+<div id="panel"></div>
+<script src="training-grade.js?v=tv4"></script><script src="training-data.js?v=tv4"></script><script src="training-live.js?v=tv4b"></script>
+<script>
+let on=true;window.NK_SON={estActif:()=>on}
+const panel=document.getElementById('panel')
+document.getElementById('go').onclick=()=>{NK4Essai();NK4.panel(panel)}
+document.getElementById('rank').onclick=()=>NK4Diamant()
+document.getElementById('sound').onclick=function(){on=!on;this.textContent=on?'Couper le son':'Activer le son';window.dispatchEvent(new Event('nk-son-change'))}
+NK4.panel(panel)
+</script></body></html>
