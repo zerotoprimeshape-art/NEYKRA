@@ -182,10 +182,6 @@
         (profil?.actif&&!retrait?'<section class="commun-recherche"><form class="card commun-filtres"><h2 tabindex="-1">Les membres</h2><label>Ville<input name="ville" maxlength="80" placeholder="Ex. Toulon" value="'+esc(filtre.ville)+'"></label>'+
           '<label>Salle<input name="salle" maxlength="100" placeholder="Ex. Fitness Park" value="'+esc(filtre.salle)+'"></label><div class="commun-actions"><button class="p" type="submit">Rechercher</button>'+
           '<button class="s" type="button" data-effacer>Effacer les filtres</button></div></form><div data-annuaire></div></section>':'');
-      if(window.NK_VIDEO_GUIDE){
-        racine.querySelector('.commun-profil').insertAdjacentHTML('beforebegin','<details class="card nk-video-alerte"><summary>⚠️ Vidéos : filmer en 1080p</summary>'+window.NK_VIDEO_GUIDE.html()+'</details>');
-        window.NK_VIDEO_GUIDE.brancher(racine,esc);
-      }
       const sb=racine.querySelector('[data-score]'); if(sb){sb.onclick=()=>window.NK_SUCCES.ouvrir();const score=window.NK_SUCCES.profilScore();if(score){sb.style.setProperty('--score-grade',score.couleur);sb.style.borderColor=score.couleur;sb.style.color=score.couleur;sb.style.background='color-mix(in srgb,'+score.couleur+' 12%,var(--card))';sb.querySelector('span').innerHTML=window.NK_SUCCES.badge(window.NK_SUCCES.tier(score.score),28,window.NK_SUCCES.chev(score.score),score.rang.endsWith("★"));}}
       const aller=racine.querySelector('[data-aller-membres]');
       if(aller)aller.onclick=()=>{
@@ -383,3 +379,4 @@
   document.head.append(style);
   window.NK_COMMUNAUTE={ouvrir};
 })();
+

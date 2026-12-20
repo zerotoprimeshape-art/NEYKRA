@@ -6,7 +6,7 @@ const MARKUP="<div class=\"nkg-shell\"><div class=\"nkg-top\"><img src=\"neykra-
 function ouvrir(startIndex=0,modeInit='auto'){if(document.querySelector('dialog[open]'))return;
 
 'use strict';
-const dialog=document.createElement('dialog');dialog.id='nk-guide-repas';dialog.setAttribute('aria-labelledby','nkg-title');dialog.innerHTML=MARKUP;dialog.querySelector(".nkg-top img").src=asset("neykra-blanc.png");document.body.appendChild(dialog);const $=s=>dialog.querySelector(s),scene=$('#scene');
+const dialog=document.createElement('dialog');dialog.id='nk-guide-repas';dialog.setAttribute('aria-labelledby','nkg-title');dialog.innerHTML=MARKUP;dialog.querySelector(".nkg-top img").src=asset("neykra-blanc.png");const controls=dialog.querySelector(".nkg-foot>div");controls.classList.add("nkg-simple-controls");controls.appendChild(dialog.querySelector("#exit"));for(const el of dialog.querySelectorAll(".nkg-foot #prev,.nkg-foot #next,.nkg-foot .extras"))el.hidden=true;document.body.appendChild(dialog);const $=s=>dialog.querySelector(s),scene=$('#scene');
 const b=(label,action='',cl='s',extra='')=>'<button type="button" class="'+cl+'" '+(action?'data-action="'+action+'"':'')+' '+extra+'>'+label+'</button>';
 const card=(x,cl='')=>'<div class="card '+cl+'">'+x+'</div>';
 const field=(label,value='',id='',ph='')=>'<label>'+label+'<input '+(id?'data-field="'+id+'"':'')+' value="'+value+'" placeholder="'+ph+'" autocomplete="off"></label>';
@@ -70,7 +70,7 @@ let S=E;
 let index=0,mode='auto',playing=false,muted=false,serial=0,clock=0,actionDone=false,showing=false,last=0;
 const duration=s=>Math.max(4.5,Math.min(11,s[2].split(/\s+/).length/3.5+0.7));
 let seconds=E.map((s,i)=>(CUES[i+1]??END)-CUES[i]),total=END;
-const voice=new Audio(asset("guide-repas-voix-v5.mp3"));voice.preload="auto";voice.addEventListener("error",()=>{if(!dialog.open)return;playing=false;mode="manual";configure(mode);render(0);$("#status").textContent="Voix indisponible · guide détaillé";});
+const voice=new Audio(asset("guide-repas-voix-v5.mp3"));voice.preload="auto";voice.addEventListener("error",()=>{if(!dialog.open)return;playing=false;mode="manual";configure(mode);render(0);$("#status").textContent="Voix indisponible · démonstration manuelle";});
 function configure(m){S=m==="auto"?E:FULL;seconds=m==="auto"?E.map((s,i)=>(CUES[i+1]??END)-CUES[i]):FULL.map(duration);total=seconds.reduce((a,b)=>a+b,0);}
 function startVoice(i){if(mode!=="auto")return;voice.currentTime=CUES[i];if(playing)voice.play().catch(()=>{playing=false;$("#play").textContent="Reprendre"});}
 function stopVoice(){voice.pause()}
