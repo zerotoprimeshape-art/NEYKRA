@@ -25,7 +25,7 @@ test('Palette identique à Repas/Plan, contrôles et identité API inchangés',(
  for(const id of ['rc-cuisine','rc-po','rc-pos','rc-cuit','rc-nb','rc-cru','rc-servi','rc-photo-balance','rc-qs','rc-ret','rc-fav','rc-visuel','rc-proposer'])assert(js.includes('id="'+id+'"'));
  assert(js.includes("a:'recette_qte',n:f.n,q:q"));assert(js.includes("a:'recette_portions',n:f.n,po:Number(po.value)"));assert(js.includes('if(!encoreActif())return;'));
  for(const f of ['index.html','qa/client.html','sw.js'])assert(src(f).includes('recettes.js?v=rec04a'));
- assert(src('qa/client.html').includes('mock.js?v=rec05a'));
+ assert(src('qa/client.html').includes('mock.js?v=rec06a'));
 });
 test('Poids balance : méthode et contrôle de saisie conservés',()=>{
  assert.equal(env.window.NK_POIDS_BALANCE(' 1,25 kg '),1250);
