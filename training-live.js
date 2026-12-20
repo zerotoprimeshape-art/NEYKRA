@@ -192,14 +192,50 @@ function scene(wins,line,r,valid,before,again=false){
   return job
  }
  function cancelTimers(){for(const job of timers)clearTimeout(job.id);timers=[]}
- function zoom(x){
-  if(!x||sheet||closed)return
+ function zoom(index){
+  if(!ranked[index]||sheet||closed)return
   const panel=document.createElement('dialog')
   panel.className='nk-medal-sheet'
-  panel.setAttribute('aria-label',x.titre)
-  panel.innerHTML=medal(x)+'<h2></h2><p></p><strong>+'+x.pts+' pts</strong>'
-  panel.querySelector('h2').textContent=x.titre
-  panel.querySelector('p').textContent=x.condition
+  panel.innerHTML=medal(ranked[index])+'<h2></h2><p></p><strong></strong>'
+  const image=panel.querySelector('i'),title=panel.querySelector('h2'),description=panel.querySelector('p'),points=panel.querySelector('strong')
+  let previous,next,counter
+  function render(){
+   const x=ranked[index]
+   image.style.backgroundPosition=((x.tile%9)*100/8)+'% '+(Math.floor(x.tile/9)*100/11)+'%'
+   panel.setAttribute('aria-label',x.titre)
+   title.textContent=x.titre;description.textContent=x.condition;points.textContent='+'+x.pts+' pts'
+   if(counter){counter.textContent=(index+1)+' / '+ranked.length;previous.disabled=index===0;next.disabled=index===ranked.length-1}
+  }
+  function move(direction){
+   const target=index+direction
+   if(target<0||target>=ranked.length||closed)return
+   index=target;render()
+   panel.scrollTop=0
+  }
+  if(ranked.length>1){
+   const nav=document.createElement('div')
+   nav.className='nk-medal-nav'
+   previous=button(nav,'‹',()=>move(-1));previous.setAttribute('aria-label','Accomplissement précédent')
+   counter=document.createElement('output');counter.setAttribute('aria-live','polite');nav.append(counter)
+   next=button(nav,'›',()=>move(1));next.setAttribute('aria-label','Accomplissement suivant')
+   panel.append(nav)
+   let gesture=null
+   panel.addEventListener('pointerdown',e=>{
+    if(e.isPrimary===false||e.button!==0||e.target.closest('button')){gesture=null;return}
+    gesture={id:e.pointerId,x:e.clientX,y:e.clientY}
+   })
+   panel.addEventListener('pointercancel',()=>{gesture=null})
+   panel.addEventListener('pointerup',e=>{
+    if(!gesture||gesture.id!==e.pointerId)return
+    const dx=e.clientX-gesture.x,dy=e.clientY-gesture.y
+    gesture=null
+    if(Math.abs(dx)>=50&&Math.abs(dx)>Math.abs(dy)*1.3)move(dx<0?1:-1)
+   })
+   panel.addEventListener('keydown',e=>{
+    if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();move(e.key==='ArrowLeft'?-1:1)}
+   })
+  }
+  render()
   button(panel,'Fermer',()=>panel.close())
   pausedAt=performance.now()
   sheet=panel
@@ -207,7 +243,11 @@ function scene(wins,line,r,valid,before,again=false){
   animations.forEach(a=>a.pause())
   timers.forEach(job=>clearTimeout(job.id))
   if(mode!==2)stop.pause?.()
-  panel.onclick=e=>{if(e.target===panel)panel.close()}
+  panel.onclick=e=>{
+   if(e.target!==panel)return
+   const rect=panel.getBoundingClientRect()
+   if(e.clientX<rect.left||e.clientX>rect.right||e.clientY<rect.top||e.clientY>rect.bottom)panel.close()
+  }
   panel.onclose=()=>{
    panel.remove()
    if(closed)return
@@ -221,7 +261,7 @@ function scene(wins,line,r,valid,before,again=false){
  }
  d.addEventListener('click',e=>{
   const target=e.target.closest('[data-medal]')
-  if(target)zoom(ranked[Number(target.dataset.medal)])
+  if(target)zoom(Number(target.dataset.medal))
  })
  const alive=()=>!closed&&d.open&&who===owner()&&(!valid||valid())
  function clear(){cancelTimers();cancelAnimationFrame(frame);halt();stop()}
