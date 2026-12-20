@@ -74,7 +74,7 @@
       '<div class="lib" style="margin-top:8px">Les vidéos corrigées restent consultables pendant 7 jours après la correction. Enregistre une copie dans tes fichiers si tu veux la garder.</div></details>';
     if (M.msg) h += '<div class="' + (M.ko ? 'md-ko ' : '') + 'lib" style="margin-top:6px">' + esc(M.msg) + '</div>';
 
-    h += '<h2>🎥 Mes vidéos envoyées</h2><div class="card">';
+    h += '<h2 class="md-titre">🎥 Mes vidéos envoyées</h2><div class="card md-corrections">';
     if (M.liste == null) h += '<div class="lib">' + (M.charge ? 'Chargement…' : 'Liste indisponible hors ligne.') + '</div>';
     else if (!M.liste.length) h += '<div class="nk-etat-vide">Aucune vidéo envoyée pour le moment.</div>';
     else h += M.liste.filter(function (x) { return !x.exp || x.exp > Date.now(); }).map(function (x) {

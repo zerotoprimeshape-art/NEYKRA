@@ -912,7 +912,7 @@
 
   function echauffementHtml() {
     return '<div class="log-echauffements" aria-label="Échauffements">' + titresEchauffement.map(function (titre, i) {
-      return '<button type="button" class="s" data-log-echauffement="' + i + '">Échauffement ' + esc(titre.toLowerCase().replace(" du corps","")) + ' <span aria-hidden="true">›</span></button>';
+      return '<button type="button" class="s" data-log-echauffement="' + i + '">Échauffement ' + esc(titre.toLowerCase().replace(" du corps","")) + '</button>';
     }).join('') + '</div>';
   }
 
