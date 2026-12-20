@@ -107,7 +107,7 @@ body:has(.signature-client) main{flex:1;padding-bottom:20px}
 #vue[data-tab="aujourdhui"]{max-width:680px;margin-inline:0;text-align:left}
 
 /* Bordure gauche en dégradé (comme les fonds) */
-#vue[data-tab="logbook"] .card::before{content:"";position:absolute;left:0;top:0;bottom:0;width:6px;border-radius:14px 0 0 14px;pointer-events:none;background:linear-gradient(180deg,#3b82f6,color-mix(in srgb,#3b82f6 15%,transparent))}
+#vue[data-tab="logbook"] button.log-consignes-bouton::before,#vue[data-tab="logbook"] .card::before{content:"";position:absolute;left:0;top:0;bottom:0;width:6px;border-radius:14px 0 0 14px;pointer-events:none;background:linear-gradient(180deg,#3b82f6,color-mix(in srgb,#3b82f6 15%,transparent))}
 #vue[data-tab="evolution"] .card::before{content:"";position:absolute;left:0;top:0;bottom:0;width:6px;border-radius:14px 0 0 14px;pointer-events:none;background:linear-gradient(180deg,#a78bfa,color-mix(in srgb,#a78bfa 15%,transparent))}
 #vue[data-tab="photos"] .card::before{content:"";position:absolute;left:0;top:0;bottom:0;width:6px;border-radius:14px 0 0 14px;pointer-events:none;background:linear-gradient(180deg,#ec4899,color-mix(in srgb,#ec4899 15%,transparent))}
 #vue[data-tab="plan"] .card::before{content:"";position:absolute;left:0;top:0;bottom:0;width:6px;border-radius:14px 0 0 14px;pointer-events:none;background:linear-gradient(180deg,#14b8a6,color-mix(in srgb,#14b8a6 15%,transparent))}
@@ -537,9 +537,9 @@ button.nk-consignes-fermer{flex:none;width:44px;min-height:44px;padding:0;font-s
 #vue[data-tab=repas] .rp-outils{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:4px 0 12px}
 #vue[data-tab=repas] .rp-outils :is(#rp-rec,#rp-cour,#rp-ph,#rp-copy-toggle){display:grid;place-items:center;min-width:0;width:100%;height:44px!important;min-height:44px!important;margin:0;padding:4px 5px!important;border-radius:13px!important;font-size:clamp(11px,3.2vw,13px)!important;font-weight:700;line-height:1.15!important;white-space:nowrap;letter-spacing:0;border:1px solid var(--rp-teinte);color:var(--rp-texte);background:color-mix(in srgb,var(--rp-teinte) 15%,var(--card))}
 #vue[data-tab=repas] .rp-outils #rp-rec{--rp-teinte:#a78bfa;--rp-texte:#c9b8ff}
-#vue[data-tab=repas] .rp-outils #rp-cour{--rp-teinte:#4cc38a;--rp-texte:#8ddeb3}
+#vue[data-tab=repas] .rp-outils #rp-cour{--rp-teinte:#ff8b38;--rp-texte:#ffbc83}
 #vue[data-tab=repas] .rp-outils #rp-ph{--rp-teinte:#f2c14e;--rp-texte:#f5d47e}
-#vue[data-tab=repas] .rp-outils #rp-copy-toggle{--rp-teinte:#4d9bff;--rp-texte:#a8ccff}
+#vue[data-tab=repas] .rp-outils #rp-copy-toggle{--rp-teinte:#f47f99;--rp-texte:#ffb6c6}
 #vue[data-tab=repas] .rp-outils #rp-copy-toggle[aria-expanded=true]{background:color-mix(in srgb,var(--rp-teinte) 27%,var(--card))}
 #vue[data-tab=repas] #rp28-copy-panel[hidden]{display:none!important}
 #vue[data-tab=repas] #rp28-copy-panel .rp-act{margin-top:0}
@@ -572,7 +572,7 @@ button.nk-consignes-fermer{flex:none;width:44px;min-height:44px;padding:0;font-s
 #vue .log-echauffements button.s span{display:inline;font-size:19px;color:#8ce5b5;line-height:1}
 #vue details#vid{border:1.5px solid #5b9cff!important;background:#203b60!important;border-radius:12px!important}
 #vue details#vid>summary{min-height:44px!important;font-size:15px!important;color:#c4e0ff;font-weight:800}
-#vue button.log-consignes-bouton{border-left:6px solid #3b82f6}
+#vue button.log-consignes-bouton{position:relative;border-left:0;padding-left:12px}
 #vue details.nk-video-alerte::before{content:none!important}
 #vue details.nk-video-alerte{border:1.5px solid #e66c73!important}
 
@@ -636,3 +636,14 @@ button.nk-consignes-fermer{flex:none;width:44px;min-height:44px;padding:0;font-s
 #vue details#md-consignes.nk-video-alerte>summary{color:#ffad7b}
 #vue .nk-bilan-evenements{min-width:0;box-sizing:border-box}
 #vue .nk-evenement-question{font-weight:700;font-size:15px;line-height:1.3;overflow-wrap:anywhere;margin:0 0 10px}
+
+#vue .log-zone{display:grid;grid-template-columns:minmax(0,1fr) 40px;align-items:stretch;border:1.5px solid #858e99;border-radius:12px;background:#111316}
+#vue .log-zone button.s{width:100%;min-width:0;border:0;box-shadow:none;background:transparent;padding:3px!important;font-size:clamp(11px,3.15vw,14px)!important;white-space:normal!important;overflow-wrap:anywhere}
+#vue .log-zone label{display:grid;place-items:center;min-height:44px;border-left:1px solid #353d47;cursor:pointer}
+#vue .log-zone input[type=checkbox]{width:20px;height:20px;min-height:0;margin:0;padding:0;accent-color:#0770f9}
+#vue .log-zone:has(input:checked){border-color:#509bff;background:#142639}
+#vue .rc28-toggle strong{color:var(--acc);font-size:clamp(12px,3.8vw,15px);font-weight:700;line-height:1.2;display:list-item;list-style:disclosure-closed inside}
+#vue .rc28-toggle[aria-expanded=true] strong{list-style-type:disclosure-open}
+#vue .rc28-toggle small,#vue .rc28-last{display:block;color:#e3edfa;font-size:12px;font-weight:500;line-height:1.4;white-space:normal;overflow-wrap:anywhere;margin:6px 0 0}
+#st-bar .seances button[data-st=plan]{border:2px solid #0770f9!important;box-shadow:0 0 0 2px #0770f947,0 0 14px #0770f973;background:rgba(7,112,249,.14)!important;color:#4d9bff!important}
+#st-bar .seances button[data-st=plan].on{background:var(--btn)!important;color:#fff!important}

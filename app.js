@@ -913,23 +913,42 @@
 
   function echauffementHtml() {
     return '<div class="log-echauffements" aria-label="Échauffements">' + titresEchauffement.map(function (titre, i) {
-      return '<button type="button" class="s" data-log-echauffement="' + i + '">Échauffement ' + esc(titre.toLowerCase().replace(" du corps","")) + '</button>';
-    }).join('') + '</div>' +
-      '<label style="display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;font-size:14px;color:#dbeaff"><input type="checkbox" data-validation-echauffement style="width:19px;height:19px;accent-color:#0770f9"'+(enPause()?' disabled':'')+'>J’ai validé mon échauffement</label>';
+      var zone=esc(titre.toLowerCase().replace(" du corps",""));
+      return '<div class="log-zone"><button type="button" class="s" data-log-echauffement="'+i+'">Échauffement '+zone+'</button>'+
+        '<label><input type="checkbox" aria-label="Valider l’échauffement '+zone+'" data-validation-echauffement="'+i+'"'+(enPause()?' disabled':'')+'></label></div>';
+    }).join('') + '</div>';
+  }
+
+  function echauffementValide(compte,semaine,slot){
+    var etat=LS.g('nk_echauffement:'+JSON.stringify([compte,semaine,slot]),false);
+    return etat===true||etat===1||etat===2||etat===3;
   }
 
   function connecterEchauffement(v) {
-    var box=v.querySelector('[data-validation-echauffement]');
-    if(box&&TOKEN&&S.data){
+    var boxes=v.querySelectorAll('[data-validation-echauffement]');
+    if(boxes.length&&TOKEN&&S.data){
       var semaine=S.data.semaine,slot=S.s,compte=TOKEN;
       var key='nk_echauffement:'+JSON.stringify([compte,semaine,slot]);
-      box.checked=LS.g(key,false)===true;
-      box.onchange=function(){
-        if(enPause()||TOKEN!==compte||S.s!==slot||S.data?.semaine!==semaine)return;
-        LS.s(key,box.checked);
-        if(LS.g(key,false)!==box.checked){box.checked=!box.checked;toast('Validation non enregistrée.');return;}
-        window.dispatchEvent(new CustomEvent('nk-echauffement',{detail:{semaine:semaine,seance:slot,echauffement:box.checked}}));
-      };
+      // Ancienne validation sans zone connue. Le premier choix précise la zone.
+      function afficher(){
+        var etat=LS.g(key,0);
+        boxes.forEach(function(box,i){
+          box.indeterminate=etat===true;
+          box.checked=etat!==true&&!!(etat & (1<<i));
+        });
+      }
+      afficher();
+      boxes.forEach(function(box,i){
+        box.onchange=function(){
+          if(enPause()||TOKEN!==compte||S.s!==slot||S.data?.semaine!==semaine){afficher();return;}
+          var etat=LS.g(key,0),bit=1<<i;
+          if(etat===true)etat=0;
+          var suivant=box.checked?etat|bit:etat&~bit;
+          LS.s(key,suivant);afficher();
+          if(LS.g(key,null)!==suivant){toast('Validation non enregistrée.');return;}
+          window.dispatchEvent(new CustomEvent('nk-echauffement',{detail:{semaine:semaine,seance:slot,echauffement:suivant!==0}}));
+        };
+      });
     }
     v.querySelectorAll('[data-log-echauffement]').forEach(function (b) {
       b.onclick = function () {
@@ -1271,7 +1290,7 @@
     h += '<details class="card sr" id="log-remarques"' + (remarques ? ' open' : '') + '><summary>Remarques pour ton coach</summary>' +
       '<label class="f"><textarea id="rem" aria-label="Remarques pour ton coach" placeholder="Ex. gêne, ressenti, question à ton coach…">' +
       esc(ex.remarque) + '</textarea></label></details>';
-    h += '<div id="log-exercice-fini" class="log-exercice-fini" role="status"'+(ex.series.every(fait)?'':' hidden')+'>✓ Exercice terminé · Tu peux ajouter une remarque.</div>';
+    h += '<div id="log-exercice-fini" class="log-exercice-fini" role="status"'+(ex.series.every(fait)?'':' hidden')+'>✓ Exercice terminé</div>';
     h += '<div class="nav"><button class="s" id="prec"' + (S.e === 0 ? ' disabled' : '') + '>← Précédent</button><button class="p" id="suiv">' + (S.e >= D.exos.length - 1 ? 'Terminer' : 'Suivant →') + '</button></div>';
     if(!enPause()) h += '<button class="s log-fin-partielle" id="log-fin-partielle" type="button">Terminer ma séance</button>';
     v.innerHTML = h;
@@ -1395,7 +1414,7 @@
           if(nx){nx.open=true;ciblerRepos(prochaine);window.NK_CIBLER_SAISIE?.(nx.querySelector('[data-c="reps"]'));}
         }
         // La dernière série reste sur cet exercice : remarques et navigation explicite.
-        if (prochaine < 0 && ex.series.every(fait)) toast('Exercice terminé. Ajoute une remarque ou continue.');
+        if (prochaine < 0 && ex.series.every(fait)) toast('Exercice terminé.');
       };
     });
     v.querySelectorAll('[data-film]').forEach(function (b) {
@@ -1505,7 +1524,7 @@
       majAccomplissements(a);
       if(n.length){
         // Une seule célébration : le moteur du lot 8 reçoit les nouveaux et le récap complet.
-        window.dispatchEvent(new CustomEvent('nk-accomplissements',{detail:{echauffement:LS.g("nk_echauffement:"+JSON.stringify([compte,p.sem,p.s]),false)===true,semaine:p.sem,seance:p.s,items:n,total:a,story:donneesRecap(d,j[1],j[0].donnees,a),storyValide:()=>TOKEN===compte&&(S.accRevision||0)===revision}}));
+        window.dispatchEvent(new CustomEvent('nk-accomplissements',{detail:{echauffement:echauffementValide(compte,p.sem,p.s),semaine:p.sem,seance:p.s,items:n,total:a,story:donneesRecap(d,j[1],j[0].donnees,a),storyValide:()=>TOKEN===compte&&(S.accRevision||0)===revision}}));
       }
     }catch(_){/* garde l'intention ; réessai à la prochaine ouverture ou synchronisation */}
     finally{S.accEnCours=false;if(((S.accRevision||0)!==revision||TOKEN!==compte||S.data?.semaine+'|'+S.s!==id)&&!S.pending.length&&!enCours)traiterAccomplissements();}

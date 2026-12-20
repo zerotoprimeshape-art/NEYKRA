@@ -267,12 +267,14 @@
     function rendu(){
       if(!el.isConnected){c.listeners.delete(rendu);return;}
       var j=lireTraining(c),cal=grille(m),events=Object.values(j.events).filter(e=>e.date<=today);
-      var count=events.filter(e=>e.date.startsWith(m)&&e.status==='complet').length,partial=events.filter(e=>e.date.startsWith(m)&&e.status==='partiel').length;
+      var count=events.filter(e=>e.date.startsWith(m)&&e.status==='complet').length;
       var last=events.slice().sort((a,b)=>b.date.localeCompare(a.date)||(b.heure||0)-(a.heure||0)||b.num-a.num)[0],sel=trainingDay(j,selection,today);
       var labels28={complet:'Terminée',partiel:'Partielle',repos:'Repos estimé',vide:'Aucune séance enregistrée',futur:'À venir',inconnu:'Données indisponibles'};
       var focus=root.document.activeElement?.dataset?.rcDate;
-      el.innerHTML='<button type="button" class="rc28-toggle" data-rc-toggle aria-expanded="'+open+'" aria-controls="rc28-contenu"><span><strong>Mon calendrier d’entraînement</strong><small>'+count+' séance'+(count!==1?'s':'')+' terminée'+(count!==1?'s':'')+' sur '+cal.filter(Boolean).length+' jours · '+echappe(libDate(m+'-01',{month:'short'}))+(partial?' · '+partial+' part.':'')+'</small></span><b aria-hidden="true">'+(open?'⌃':'⌄')+'</b></button>'+
-      '<div class="rc28-last" title="'+echappe(last?last.titre:'Aucune séance datée')+'">Dernière séance : '+(last?echappe(libDate(last.date,{day:'numeric',month:'short'})+' · '+last.num+' '+last.titre):'—')+'</div>'+
+      var nomMois=libDate(m+'-01',{month:'long'});
+      var bilan=(/^[ao]/.test(nomMois)?'Mois d’':'Mois de ')+nomMois+' : '+count+(count>1?' séances réalisées':' séance réalisée');
+      el.innerHTML='<button type="button" class="rc28-toggle" data-rc-toggle aria-expanded="'+open+'" aria-controls="rc28-contenu"><span><strong>Mon calendrier d’entraînement</strong><small>'+echappe(bilan)+'</small></span></button>'+
+      '<div class="rc28-last">Dernière séance : '+(last?echappe(last.titre+' · '+libDate(last.date,{day:'numeric',month:'long'})):'—')+'</div>'+
       '<div id="rc28-contenu"'+(open?'':' hidden')+'><div class="rc-month"><button type="button" class="s" data-rc-prev aria-label="Mois précédent"'+(m<=mois(ajoute(today,-730))?' disabled':'')+'>‹</button><strong aria-live="polite">'+echappe(libDate(m+'-01',{month:'long',year:'numeric'}))+'</strong><button type="button" class="s" data-rc-next aria-label="Mois suivant"'+(m>=mois(today)?' disabled':'')+'>›</button></div>'+
       '<div class="rc-grid rc28-grid" role="group" aria-label="Calendrier des entraînements">'+['D','L','M','M','J','V','S'].map((l,i)=>'<span class="rc-weekday" aria-label="'+jours[i]+'">'+l+'</span>').join('')+cal.map(d=>{
         if(!d)return '<span aria-hidden="true"></span>';
