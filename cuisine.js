@@ -143,14 +143,15 @@
 #nk-cuisine #ck-dock{position:fixed;left:0;right:0;bottom:0;z-index:5;max-height:52vh;max-height:52dvh;overflow-y:auto;overscroll-behavior:contain;background:var(--card,#202225);border-top:1px solid #509bff;box-shadow:0 -4px 16px #0005;padding:7px max(10px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left));box-sizing:border-box}
 #nk-cuisine .ck-dock-inner{max-width:760px;margin:auto;min-width:0}
 #nk-cuisine #ck-timers{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;margin:0 0 7px}
-#nk-cuisine .ck-slot{min-width:0;min-height:52px;padding:4px 2px;display:grid;justify-items:center;align-content:center;gap:2px;overflow:hidden;font-variant-numeric:tabular-nums;background:var(--card2,#292d33);border:1px solid var(--line,#34373b);border-radius:8px}
+#nk-cuisine .ck-slot{min-width:0;min-height:52px;padding:4px 2px;display:grid;justify-items:center;align-content:center;gap:2px;overflow:hidden;font-variant-numeric:tabular-nums;background:var(--card2,#292d33);color:var(--txt,#e4e5e7);border:1px solid var(--line,#34373b);border-radius:8px}
 #nk-cuisine .ck-slot[aria-pressed=true]{background:#193b60;border-color:#509bff;color:#fff}
 #nk-cuisine .ck-slot[data-urgent=true]{border-top:3px solid #ffe9a9;padding-top:2px}
 #nk-cuisine .ck-slot[data-state=done]{color:#b6e2d3;border-color:#639c8a}
 #nk-cuisine .ck-slot[data-state=paused]{color:#ffe9a9}
+#nk-cuisine .ck-slot[aria-pressed=true]{box-shadow:inset 0 0 0 1px #509bff}
 #nk-cuisine .ck-slot:disabled{opacity:.55}
 #nk-cuisine .ck-slot .ck-slot-name{font-size:10px;font-weight:700;white-space:nowrap;line-height:1.1}
-#nk-cuisine .ck-slot .ck-slot-time{font-size:12px;font-weight:850;white-space:nowrap;line-height:1.1}
+#nk-cuisine .ck-slot .ck-slot-time{font-size:13px;font-weight:850;white-space:nowrap;line-height:1.1}
 #nk-cuisine .ck-slot .ck-slot-state{font-size:10px;line-height:1.1;white-space:nowrap}
 #nk-cuisine .ck-slot[data-urgent=true] .ck-slot-state{color:#ffe9a9}
 #nk-cuisine .ck-dock-detail{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:3px 8px;min-width:0}
