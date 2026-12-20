@@ -81,3 +81,23 @@ dialog.nk-grade{padding:0;margin:0;inset:0;width:100vw;height:100dvh;max-height:
 .nk4-focus h2{animation:acReveal .24s .15s both}
 @keyframes nkBadgeIn{0%{transform:scale(.3);opacity:0}52%{transform:scale(1.14);opacity:1;filter:brightness(1.5)}100%{transform:scale(1)}}
 .nk4 .nk4-row.nk-placing{overflow-x:hidden;scroll-snap-type:none;scroll-behavior:auto;overflow-anchor:none}
+
+/* Présentation Acier : cinq places fixes, sans cadre. */
+.nk4 button.nk-zoom{appearance:none;display:block;padding:0;margin:0 auto;border:0;background:transparent;box-shadow:none;border-radius:0;min-height:0;min-width:0;width:100%;cursor:zoom-in;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.nk4 button.nk-zoom:focus:not(:focus-visible){outline:none}
+.nk4 button.nk-zoom:focus-visible{outline:2px solid white;outline-offset:2px}
+.nk4 .nk4-focus .nk-zoom{width:min(58vw,29dvh,290px)}
+.nk4 .nk4-focus .nk-zoom i{width:100%;animation:acImpact .84s both}
+.nk4 .nk4-focus h2{animation:acReveal .28s .65s both}
+.nk4 .nk4-focus b{animation-delay:.73s}
+.nk4 .nk4-row{display:flex;justify-content:center;align-items:flex-start;overflow:visible;gap:4px;min-height:clamp(110px,34vw,155px)}
+.nk4 .nk4-row>div{flex:0 0 calc((100% - 16px)/5);font-size:clamp(10px,2.85vw,13px);line-height:1.2}
+.nk4 .nk4-list .nk-zoom{flex:none;width:auto;margin:0}
+.nk4 .nk4-end{background:transparent;border:0;padding:10px 4px}
+.nk4 .nk-medal-sheet{box-sizing:border-box;width:min(94vw,800px);max-width:96vw;max-height:92dvh;overflow:auto;text-align:center;margin:auto;padding:18px 10px 24px;color:#eff8ff;border:none;background:radial-gradient(ellipse at 50% 35%,#143656,#04101c 71%);border-radius:24px}
+.nk-medal-sheet::backdrop{background:#010710e8}
+.nk4 .nk-medal-sheet i{width:min(75vw,57dvh);margin:auto}
+.nk4 .nk-medal-sheet h2{font-size:clamp(20px,5.6vw,30px);margin:8px 12px;text-wrap:balance}
+.nk4 .nk-medal-sheet p{color:#c3d9ee;max-width:40ch;margin:12px auto;font:500 16px/1.45 system-ui;text-wrap:balance}
+.nk4 .nk-medal-sheet strong{display:block;color:#9adaff;font-size:26px}
+.nk4 .nk-medal-sheet button{border:0;border-radius:24px;background:#21374e;color:white;font:600 16px system-ui;margin:16px auto 0;padding:12px 26px;width:auto}

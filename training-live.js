@@ -129,7 +129,7 @@ function music(src,host,volume=1){
   const t=ac.currentTime,p=gain.gain
   p.cancelScheduledValues(t);p.setValueAtTime(p.value,t);p.linearRampToValueAtTime(v,t+fade)
  }
- // La piste longue réserve les 2,25 premières secondes à la cloche.
+ // Acier conserve les accents de la capture. Le premier insigne arrive à 2,85 s.
  level(volume,0)
  const enabled=()=>!!w.NK_SON?.estActif?.()&&!document.hidden&&owner()===who&&!stopped
  function play(){
@@ -145,22 +145,11 @@ function music(src,host,volume=1){
   w.removeEventListener('nk-son-change',check);w.removeEventListener('pagehide',stop);document.removeEventListener('visibilitychange',check)
   if(current===stop)current=null
  }
+ stop.pause=()=>a.pause();stop.resume=()=>{if(!a.ended)play()}
  stop.level=level;current=stop
  w.addEventListener('nk-son-change',check);w.addEventListener('pagehide',stop);document.addEventListener('visibilitychange',check)
  play()
  return stop
-}
-function bell(){
- const AC=mixer(),VOL=.85
- if(!AC)return
-   function cloche(f, t0, d, v) {
-    var a = AC, c = a.createOscillator(), m = a.createOscillator(), mg = a.createGain(), g = a.createGain(), t = a.currentTime + t0;
-    c.type = 'sine'; c.frequency.value = f; m.type = 'sine'; m.frequency.value = f * 1.41;
-    mg.gain.setValueAtTime(f * 1.1, t); mg.gain.exponentialRampToValueAtTime(0.01, t + d * 0.8);
-    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v * VOL, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
-    m.connect(mg); mg.connect(c.frequency); c.connect(g); g.connect(a.destination); m.start(t); c.start(t); m.stop(t + d + 0.05); c.stop(t + d + 0.05);
-  }
- cloche(784,.7,1.45,.32);cloche(1568,.712,1.05,.105)
 }
 const BAR_MS=2150
 function rise(){
@@ -173,29 +162,15 @@ function rise(){
  return ()=>o.disconnect()
 }
 const quiet=()=>matchMedia('(prefers-reduced-motion: reduce)').matches||localStorage.getItem('nk_acc_reduire_v1')==='1'
-function placementSound(){
- const ac=mixer()
- if(!ac)return
- const t=ac.currentTime
- function tone(from,to,len,level){
-  const o=ac.createOscillator(),v=ac.createGain()
-  o.type='sine';o.frequency.setValueAtTime(from,t)
-  o.frequency.exponentialRampToValueAtTime(to,t+len)
-  v.gain.setValueAtTime(.0001,t);v.gain.linearRampToValueAtTime(level,t+.006)
-  v.gain.exponentialRampToValueAtTime(.0001,t+len)
-  o.connect(v);v.connect(ac.destination);o.start(t);o.stop(t+len)
- }
- tone(1140,760,.17,.085);tone(460,310,.12,.1)
-}
-function tic(hit=false){
+function tic(){
  if(!w.NK_SON?.estActif())return
  try{
   audio??=new (w.AudioContext||w.webkitAudioContext)()
   if(audio.state==='suspended')audio.resume()
-  const t=audio.currentTime,o=audio.createOscillator(),v=audio.createGain(),len=hit ? .29:.032
-  o.type=hit?'sine':'triangle';o.frequency.value=hit?165:1560
-  o.frequency.exponentialRampToValueAtTime(hit?45:620,t+len)
-  v.gain.value=hit ? .25:.046;v.gain.exponentialRampToValueAtTime(.0001,t+len)
+  const t=audio.currentTime,o=audio.createOscillator(),v=audio.createGain(),len=.032
+  o.type='triangle';o.frequency.value=1560
+  o.frequency.exponentialRampToValueAtTime(620,t+len)
+  v.gain.value=.046;v.gain.exponentialRampToValueAtTime(.0001,t+len)
   o.connect(v).connect(audio.destination);o.start();o.stop(t+len)
  }catch{}
 }
@@ -205,29 +180,61 @@ function scene(cards,wins,line,r,index,valid,before,again=false){
  const demo=location.pathname.endsWith('/qa/training.html')
  const profile=demo?{pseudo:'Athlète démo'}:w.NK_SUCCES?.profilScore?.()
  const delta=before?r.xp-before.xp:0
- const details=[...wins].sort((a,b)=>b.pts-a.pts).map(x=>'<div>'+medal(x)+'<div><b>'+x.titre+'</b><br>'+x.condition+'</div><strong>+'+x.pts+' pts</strong></div>').join('')
+ const ranked=best(wins)
+ cards=ranked.slice(0,5)
+ const badge=(x,i)=>'<button type="button" class="nk-zoom" data-medal="'+i+'" aria-label="Agrandir '+x.titre+'">'+medal(x)+'</button>'
+ const details=ranked.map((x,i)=>'<div>'+badge(x,i)+'<div><b>'+x.titre+'</b><br>'+x.condition+'</div><strong>+'+x.pts+' pts</strong></div>').join('')
  d.className='nk4';d.id='nk-acc-scene';d.setAttribute('aria-label','Fin de séance')
- d.innerHTML='<header><img src="neykra-blanc.png" alt="NEYKRA"><small>FIN DE SÉANCE</small></header><main><div class="nk4-focus"><div class="nk-check">✓</div><h2>Séance terminée</h2></div><div class="nk4-row" tabindex="0" role="region" aria-label="Tous les accomplissements de la séance"></div><div class="nk-count"></div><div class="nk4-end" hidden><strong>'+wins.length+' accomplissement'+(wins.length>1?'s':'')+' · +'+(line.score+line.bonus)+' pts</strong><section class="nk-xp"><b></b><div><span></span><output></output></div><progress></progress><div class="nk-next"></div></section><small>CODE D’HONNEUR　//　'+String(index%mots.length+1).padStart(3,'0')+'</small><p></p><details><summary>Voir le détail des accomplissements</summary><div class="nk4-list">'+details+'</div></details></div></main><footer></footer>'
+ d.innerHTML='<header><img src="neykra-blanc.png" alt="NEYKRA"><small>FIN DE SÉANCE</small></header><main><div class="nk4-focus"><div class="nk-check">✓</div><h2>Séance terminée</h2></div><div class="nk4-row" role="region" aria-label="Accomplissements à la une"></div><div class="nk4-end" hidden><strong>'+wins.length+' accomplissement'+(wins.length>1?'s':'')+' · +'+(line.score+line.bonus)+' pts</strong><section class="nk-xp"><b></b><div><span></span><output></output></div><progress></progress><div class="nk-next"></div></section><small>CODE D’HONNEUR　//　'+String(index%mots.length+1).padStart(3,'0')+'</small><p></p><details><summary>Voir le détail des accomplissements</summary><div class="nk4-list">'+details+'</div></details></div></main><footer></footer>'
  const foot=d.querySelector('footer'),focus=d.querySelector('.nk4-focus'),rail=d.querySelector('.nk4-row'),end=d.querySelector('.nk4-end'),q=end.querySelector('p'),xp=end.querySelector('section'),bar=xp.querySelector('progress')
  xp.querySelector('b').textContent=(profile?.pseudo||'Mon profil')+(profile?.score!=null?' · Score NEYKRA '+profile.score:'')
- const count=d.querySelector('.nk-count')
- let halt=()=>{}
- rail.classList.add('nk-placing')
- function number(){
-  const tile=rail.firstElementChild
-  if(!tile)return
-  const start=Math.round(rail.scrollLeft/(tile.offsetWidth+4))+1
-  const last=Math.min(rail.childElementCount,start+3)
-  count.textContent=cards.length>4?start+'–'+last+' / '+cards.length+(last<cards.length?'  ›':''):''
+ let halt=()=>{},sheet=null,pausedAt=0,pausedMs=0
+ let timers=[],closed=false,stop=()=>{},mode=0,frame
+ const clock=()=> (sheet?pausedAt:performance.now())-pausedMs
+ function after(fn,delay){
+  const job={fn,due:clock()+delay}
+  job.run=()=>{timers=timers.filter(j=>j!==job);if(!closed)fn()}
+  timers.push(job)
+  if(!sheet)job.id=setTimeout(job.run,delay)
+  return job
  }
- rail.addEventListener('scroll',number,{passive:true})
- let timers=[],closed=false,stop=()=>{},mode=0,frame,typing
- const after=(fn,t)=>timers.push(setTimeout(fn,t))
+ function cancelTimers(){for(const job of timers)clearTimeout(job.id);timers=[]}
+ function zoom(x){
+  if(!x||sheet||closed)return
+  const panel=document.createElement('dialog')
+  panel.className='nk-medal-sheet'
+  panel.setAttribute('aria-label',x.titre)
+  panel.innerHTML=medal(x)+'<h2></h2><p></p><strong>+'+x.pts+' pts</strong>'
+  panel.querySelector('h2').textContent=x.titre
+  panel.querySelector('p').textContent=x.condition
+  button(panel,'Fermer',()=>panel.close())
+  pausedAt=performance.now()
+  sheet=panel
+  const animations=(d.getAnimations?.({subtree:true})||[]).filter(a=>a.playState==='running')
+  animations.forEach(a=>a.pause())
+  timers.forEach(job=>clearTimeout(job.id))
+  if(mode!==2)stop.pause?.()
+  panel.onclick=e=>{if(e.target===panel)panel.close()}
+  panel.onclose=()=>{
+   panel.remove()
+   if(closed)return
+   pausedMs+=performance.now()-pausedAt
+   sheet=null
+   animations.forEach(a=>a.play())
+   if(mode!==2)stop.resume?.()
+   for(const job of timers)job.id=setTimeout(job.run,Math.max(0,job.due-clock()))
+  }
+  d.append(panel);panel.showModal()
+ }
+ d.addEventListener('click',e=>{
+  const target=e.target.closest('[data-medal]')
+  if(target)zoom(ranked[Number(target.dataset.medal)])
+ })
  const alive=()=>!closed&&d.open&&who===owner()&&(!valid||valid())
- function clear(){timers.forEach(clearTimeout);cancelAnimationFrame(frame);clearTimeout(typing);halt();stop()}
+ function clear(){cancelTimers();cancelAnimationFrame(frame);halt();stop()}
  function close(){
   if(closed)return
-  closed=true;clear();document.removeEventListener('visibilitychange',hide);w.removeEventListener('pagehide',hide);d.close();d.remove()
+  closed=true;sheet?.close();clear();document.removeEventListener('visibilitychange',hide);w.removeEventListener('pagehide',hide);d.close();d.remove()
  }
  function hide(){if(document.hidden||!alive())close()}
  function paint(i,value){
@@ -239,30 +246,29 @@ function scene(cards,wins,line,r,index,valid,before,again=false){
  }
  function advance(i,from){
   if(!alive())return close()
-  const up=i<r.grade.index,to=up?NEYKRA.seuils[i+1]:r.xp,start=performance.now()
+  const up=i<r.grade.index,to=up?NEYKRA.seuils[i+1]:r.xp,start=clock()
   if(!reduced&&to>from)halt=rise()
   function tick(now){
    if(!alive())return close()
-   const t=reduced||to===from?1:Math.min(1,Math.max(0,now-start)/BAR_MS)
+   if(sheet){frame=requestAnimationFrame(tick);return}
+   const t=reduced||to===from?1:Math.min(1,Math.max(0,now-pausedMs-start)/BAR_MS)
    paint(i,from+(to-from)*(1-(1-t)**2))
    if(t<1){frame=requestAnimationFrame(tick);return}
    halt()
    if(up){
-    d.scrollTop=0;stop.level?.(.18);clearTimeout(typing);q.textContent=quote;q.classList.remove('typing')
+    d.scrollTop=0;stop.level?.(.18);q.textContent=quote;q.classList.remove('typing')
     promotion(i+1,false,()=>{stop.level?.(1);advance(i+1,to)},close,true,again)
    }else{
     mode=2;next.textContent='Continuer';next.disabled=false
     stop.level?.(0,1.15);after(stop,1200)
    }
   }
-  tick(start)
+  tick(start+pausedMs)
  }
  function recap(skip){
   d.querySelectorAll('.nk-flight').forEach(el=>el.remove())
-  timers.forEach(clearTimeout);focus.hidden=true;rail.innerHTML=cards.map(x=>'<div>'+medal(x)+'<span>'+x.titre+'</span></div>').join('')
-  rail.classList.remove('nk-placing')
-  rail.scrollLeft=skip?0:rail.scrollWidth
-  number()
+  cancelTimers();focus.hidden=true;rail.innerHTML=cards.map((x,i)=>'<div>'+badge(x,i)+'<span>'+x.titre+'</span></div>').join('')
+
   end.hidden=false;next.disabled=true;next.textContent='Progression…';mode=1
   const initial=before&&delta>=0?before:r
   paint(initial.grade.index,initial.xp)
@@ -274,16 +280,18 @@ function scene(cards,wins,line,r,index,valid,before,again=false){
    if(!alive())return
    q.textContent=quote.slice(0,++i)
    if(i%2&&quote[i-1]!==' ')tic()
-   if(i<quote.length)typing=setTimeout(type,55)
+   if(i<quote.length)after(type,55)
    else{q.classList.remove('typing');after(progress,400)}
   }
   after(()=>{q.classList.remove('waiting');type()},1500)
  }
  const next=button(foot,'Passer',()=>mode===0?recap(true):close())
- d.oncancel=e=>{e.preventDefault();if(mode===0)recap(true);else close()}
+ d.oncancel=e=>{if(e.target!==d)return;e.preventDefault();if(mode===0)recap(true);else close()}
  d.addEventListener('close',close,{once:true})
  document.body.append(d);d.showModal();document.addEventListener('visibilitychange',hide);w.addEventListener('pagehide',hide)
- stop=music('acier-long.mp3',foot);bell()
+ stop=music('acier-cinq.mp3',foot)
+ w.NK_SON?.preparer?.()
+ if(!reduced)after(()=>{if(alive()&&w.NK_SON?.estActif())w.NK_SON.jouer?.('repas')},350)
  if(reduced)return recap(true)
  d.classList.add('nk-shock');after(()=>d.classList.remove('nk-shock'),800)
  // Chaque insigne garde son temps de lecture même si une image arrive en retard.
@@ -291,18 +299,10 @@ function scene(cards,wins,line,r,index,valid,before,again=false){
   if(!alive())return close()
   if(i>=cards.length)return recap(false)
   const x=cards[i]
-  focus.innerHTML=medal(x)+'<h2>'+x.titre+'</h2><b>+'+x.pts+' pts</b>'
-  after(()=>{if(alive())tic(true)},150)
+  focus.innerHTML=badge(x,i)+'<h2>'+x.titre+'</h2><b>+'+x.pts+' pts</b>'
+
   after(()=>{if(!alive())return close()
-   const tile=document.createElement('div');tile.innerHTML=medal(x)+'<span>'+x.titre+'</span>';rail.append(tile)
-   // Mesurer la destination finale avant de faire glisser les quatre tuiles.
-   const last=rail.scrollLeft
-   rail.scrollLeft=rail.scrollWidth
-   const shift=rail.scrollLeft-last
-   if(shift>0)for(const item of Array.from(rail.children).slice(-5,-1)){
-    item.animate?.([{transform:'translateX('+shift+'px)'},{transform:'none'}],{duration:270,easing:'ease-out'})
-   }
-   number()
+   const tile=document.createElement('div');tile.innerHTML=badge(x,i)+'<span>'+x.titre+'</span>';rail.append(tile)
    const a=focus.querySelector('i').getBoundingClientRect(),to=tile.querySelector('i'),b=to.getBoundingClientRect()
    {
     const flight=to.cloneNode(true)
@@ -310,18 +310,18 @@ function scene(cards,wins,line,r,index,valid,before,again=false){
     d.append(flight);tile.style.visibility='hidden'
     after(()=>{
      flight.remove();tile.style.visibility=''
-     if(alive()&&mode===0)placementSound()
-    },350)
-    flight.animate?.([{transform:'translate('+(a.x+a.width/2-b.x-b.width/2)+'px,'+(a.y+a.height/2-b.y-b.height/2)+'px) scale('+(a.width/b.width)+')'},{transform:'none'}],{duration:350,easing:'ease-out'})
+
+    },500)
+    flight.animate?.([{transform:'translate('+(a.x+a.width/2-b.x-b.width/2)+'px,'+(a.y+a.height/2-b.y-b.height/2)+'px) scale('+(a.width/b.width)+')'},{transform:'none'}],{duration:500,easing:'ease-out'})
    }
    focus.innerHTML=''
    after(()=>{
     if(!alive())return close()
-    after(()=>reveal(i+1),200)
-   },350)
-  },1800)
+    after(()=>reveal(i+1),120)
+   },500)
+  },2380)
  }
- after(()=>reveal(0),2650)
+ after(()=>reveal(0),2850)
 }
 function promotion(i,replay=false,next=()=>{},cancel=()=>{},duringSession=false,again=false){
  if(i<0||i>29||abortGrade)return
