@@ -76,6 +76,7 @@
       var cle=x=>compte+'|'+x.id;
       var nouveaux=preparer(Array.isArray(detail?.items)?detail.items.filter(x=>x&&!deja.has(cle(x))):[]).tout;
       if(!nouveaux.length)return;
+      if(w.NK4?.finish(detail))return;
       var data=seance(detail?.story,detail?.total||detail?.items);if(!data.length)return;
       var dialog=node('dialog','nk-acc-dialog nk-acc-ceremonie');if(typeof dialog.showModal!=='function')return;
       dialog.id='nk-acc-scene';dialog.setAttribute('aria-labelledby','nk-acc-titre');

@@ -129,7 +129,7 @@
   };
 
   function rogner(f, o) {
-    var inf0 = (o.info && o.info()) || {};
+    var compteV4=window.NK4?.owner(); var inf0 = (o.info && o.info()) || {};
     var avecSerie = !!inf0.serie;
     var url = URL.createObjectURL(f);
     var D = { dur: 0, deb: 0, fin: 0, occupe: false, entier: false, boucle: 0 };
@@ -211,7 +211,7 @@
     function finaliserEnvoi(id) {
       if (!id) throw { err:'CONFIRMATION' };
       D.envoiId = id;
-      return o.api({ a:'media_fin', id:id }).catch(function () { throw { err:'CONFIRMATION' }; });
+      return o.api({ a:'media_fin', id:id }).then(function(r){if(compteV4&&compteV4===window.NK4?.owner())window.NK4.action('video',{id:String(id),exercice:window.NK4.norm(inf0.exo),envoyeeAuCoach:true},compteV4);return r;}).catch(function () { throw { err:'CONFIRMATION' }; });
     }
     function televerser(blob, type, ext, inf) {
       if (D.envoiId) return finaliserEnvoi(D.envoiId);

@@ -573,6 +573,7 @@
       var sc0 = ov.querySelector('#md-sc'); if (sc0) sc0.remove();
       var vd = document.createElement('video');
       vd.controls = true; vd.playsInline = true; vd.setAttribute('playsinline', ''); vd.src = url;
+      window.NK4?.view(vd,corr,ficheCourante?metaVideo(ficheCourante).exo:'');
       vd.addEventListener('play', function marquer() {
         vd.removeEventListener('play', marquer);
         api({ a: 'correction_vue', id: src }).catch(function () {});
@@ -675,13 +676,13 @@
 
   function charger(v, esc, api) {
     M.charge = true;
-    api({ a: 'media_liste' }).then(function (r) { M.charge = false; M.liste = r.videos || []; if (!M.occupe) dessiner(v, esc, api); })
+    api({ a: 'media_liste' }).then(function (r) { M.charge = false; M.liste = r.videos || []; window.NK4?.review(M.liste); if (!M.occupe) dessiner(v, esc, api); })
       .catch(function () { M.charge = false; if (!M.occupe) dessiner(v, esc, api); });
   }
 
   /* Utilisé par le logbook : liste des vidéos (avec corrections et points clés), lecture d'une correction, bloc de points. */
   window.NK_CORR = {
-    liste: function (api) { return api({ a: 'media_liste' }).then(function (r) { M.liste = r.videos || []; compte(); return M.liste; }); },
+    liste: function (api) { return api({ a: 'media_liste' }).then(function (r) { M.liste = r.videos || []; window.NK4?.review(M.liste); compte(); return M.liste; }); },
     lire: function (corr, src, esc, api) { lire(corr, src, null, esc, api); },
     blocHtml: blocHtml,
     sceneSvg: sceneSvg,

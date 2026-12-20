@@ -489,6 +489,7 @@
     if (n) h += '<div class="sc-barr" style="margin:12px 0 4px"><div class="sc-bar" style="height:7px"><i style="width:' + pct + '%;background:' + couleurGrade(r) + '"></i></div><em>' + pct + ' %</em></div><p style="font-size:13px">Encore ' + nb(n.seuil - S) + ' points pour le prochain grade.</p>';
     else h += '<p style="font-size:13px">Tu as atteint le diamant.</p>';
     if (b.length) h += '<button class="sc-btn" data-o>Ouvrir un succès (' + b.length + ')</button><p style="font-size:13px;color:#F2C14E">Tes ' + nb(att) + ' points en attente s’ajoutent dès que tu ouvres tes succès.</p>';
+    h+='<div data-training-panel></div>';
     var stats = window.NK_SUCCES.statsEntrainement?.();
     if (stats) h += '<section class="sc-fiche"><h2 style="font-size:17px">Entraînement cette semaine</h2>' +
       '<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px"><div><strong>' +
@@ -517,6 +518,7 @@
     h += '<p style="font-size:12.5px;color:#8B939B;margin-top:8px">Ton pseudo et ton score ne sont visibles dans la communauté que si tu choisis de les partager.</p></div>';
     h += '<button class="sc-btn sec" data-s style="margin-top:18px">Son : ' + (son() ? 'activé' : 'coupé') + '</button>';
     ecran.innerHTML = h;
+    window.NK4?.panel(ecran.querySelector("[data-training-panel]"));
     ecran.querySelector('[data-x]').onclick = fermerEcran;
     var o = ecran.querySelector('[data-o]'); if (o) o.onclick = function () { fermerEcran(); ouvrirSuivante(); };
     function par(id) { return D.succes.filter(function (x) { return x.id === id; })[0]; }
@@ -527,7 +529,7 @@
   }
 
   setTimeout(function () { if (tok()) charger(false); }, 1500);
-  window.NK_SUCCES = { verrouiller:function(){D=null;dernier=0;enCours=null;pseudoOuvert=false;fermerEcran();document.querySelectorAll('.sc-ov').forEach(function(x){x.remove();});}, couleurGrade:couleurGrade,nomGrade:nomGrade, pret: function () { return !!D; }, profilScore:profilScore, tuile: tuile, charger: charger, ouvrir: ouvrirEcran, boite: ouvrirBoite, rangup: passageRang, badge: badgeA, chev: chev, gradeDe: gradeDe, tier: rangDe, savoirLu: function () { if (D && !D.besoinPseudo) appel('savoir_lu').catch(function () {}); } };
+  window.NK_SUCCES = { verrouiller:function(){window.NK4?.stop();D=null;dernier=0;enCours=null;pseudoOuvert=false;fermerEcran();document.querySelectorAll('.sc-ov').forEach(function(x){x.remove();});}, couleurGrade:couleurGrade,nomGrade:nomGrade, pret: function () { return !!D; }, profilScore:profilScore, tuile: tuile, charger: charger, ouvrir: ouvrirEcran, boite: ouvrirBoite, rangup: passageRang, badge: badgeA, chev: chev, gradeDe: gradeDe, tier: rangDe, savoirLu: function () { if (D && !D.besoinPseudo) appel('savoir_lu').catch(function () {}); } };
 })();
 
 
