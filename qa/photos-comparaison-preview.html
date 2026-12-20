@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="fr">
+<head><base href="../"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src https://zerotoprimeshape-art.github.io 'unsafe-inline'; style-src https://zerotoprimeshape-art.github.io 'unsafe-inline'; img-src https://zerotoprimeshape-art.github.io data: blob:; media-src https://zerotoprimeshape-art.github.io blob:; font-src https://zerotoprimeshape-art.github.io data:; frame-src https://zerotoprimeshape-art.github.io; connect-src 'none'; form-action 'none'; object-src 'none'"><meta name="robots" content="noindex,nofollow">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#141516">
+<meta name="color-scheme" content="dark">
+<style>/* Fond disponible avant toute ressource externe. */:root{color-scheme:only dark;background-color:#141516}html,body{background-color:#141516;color:#E4E5E7;margin:0}html{min-height:100%}body{min-height:100vh;min-height:100dvh}</style>
+<link rel="apple-touch-startup-image" href="startup/640x1136.png?v=2" media="(device-width: 320px) and (device-height: 568px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)">
+<link rel="apple-touch-startup-image" href="startup/750x1334.png?v=2" media="(device-width: 375px) and (device-height: 667px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)">
+<link rel="apple-touch-startup-image" href="startup/1242x2208.png?v=2" media="(device-width: 414px) and (device-height: 736px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
+<link rel="apple-touch-startup-image" href="startup/1125x2436.png?v=2" media="(device-width: 375px) and (device-height: 812px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
+<link rel="apple-touch-startup-image" href="startup/1170x2532.png?v=2" media="(device-width: 390px) and (device-height: 844px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
+<link rel="apple-touch-startup-image" href="startup/1179x2556.png?v=2" media="(device-width: 393px) and (device-height: 852px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
+<link rel="apple-touch-startup-image" href="startup/1206x2622.png?v=2" media="(device-width: 402px) and (device-height: 874px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
+<link rel="apple-touch-startup-image" href="startup/828x1792.png?v=2" media="(device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)">
+<link rel="apple-touch-startup-image" href="startup/1242x2688.png?v=2" media="(device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
+<link rel="apple-touch-startup-image" href="startup/1284x2778.png?v=2" media="(device-width: 428px) and (device-height: 926px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
+<link rel="apple-touch-startup-image" href="startup/1290x2796.png?v=2" media="(device-width: 430px) and (device-height: 932px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
+<link rel="apple-touch-startup-image" href="startup/1320x2868.png?v=2" media="(device-width: 440px) and (device-height: 956px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
+
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="NEYKRA">
+<title>NEYKRA</title>
+
+<link rel="icon" href="icon.svg?v=2" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png?v=2">
+
+
+
+<link rel="stylesheet" href="style.css?v=ui31a">
+<link rel="stylesheet" href="training.css?v=tv6a">
+</head>
+<body>
+<header id="top"><span class="logo-client"><img src="images/logo-neykra.png" alt="NEYKRA" width="486" height="162"></span><span id="sem" class="pill"></span><span id="sync" class="sync"></span></header>
+<main id="vue"></main>
+<footer class="signature-client">La précision au service de ta transformation.</footer>
+<div id="chrono" class="chrono" hidden>
+  <div class="cr-main">
+    <div class="cr-info"><span class="lib">Repos</span><span id="cr-t" class="cr-t">0:00</span><span id="cr-cible" class="lib"></span></div>
+    <div class="cr-btn"><button type="button" id="cr-plus" aria-label="Ajouter 15 secondes">+15 s</button><button type="button" id="cr-modifier" aria-expanded="false" aria-controls="cr-options">Modifier</button><button type="button" id="cr-stop">Passer</button></div>
+  </div>
+  <div id="cr-options" hidden>
+    <div id="cr-options-choix" class="cr-choix"></div>
+    <form id="cr-personnalise-form"><input id="cr-personnalise" type="number" min="1" max="86400" step="1" inputmode="numeric" placeholder="Autre durée (s)" aria-label="Durée personnalisée en secondes" required><button type="submit" class="p">Appliquer</button></form>
+  </div>
+</div>
+<nav id="tabs" class="nk-client-tabs" aria-label="Navigation principale">
+  <button data-t="aujourdhui" class="on"><span class="ic">🏠</span>Accueil</button>
+  <button data-t="logbook"><span class="ic">🏋️</span>Training</button>
+  <button data-t="repas"><span class="ic">🍽️</span>Repas</button>
+  <button data-t="tracking"><span class="ic">📊</span>Tracking</button>
+  <button data-t="progression"><span class="ic">📈</span>Progression</button>
+  <button data-t="chimie" hidden><span class="ic">🧪</span>Chimie</button>
+  <button data-t="messages" class="sub"><span class="ic">🔔</span>Rappels</button>
+  <button data-t="photos" class="sub"><span class="ic">📸</span>Photos</button>
+  <button data-t="plan" class="sub"><span class="ic">🗓️</span>Plan</button>
+  <button data-t="physio" class="sub" hidden><span class="ic">🩺</span>Physio</button>
+  <button data-t="protocole" class="sub" hidden><span class="ic">🧾</span>Protocole</button>
+  <button data-t="sante" class="sub" hidden><span class="ic">🧬</span>Santé</button>
+  <button data-t="outils" class="sub" hidden><span class="ic">🧰</span>Outils</button>
+  <button data-t="roadmap" class="sub"><span class="ic">🧭</span>Roadmap</button>
+  <button data-t="bilan" class="sub"><span class="ic">📝</span>Bilan</button>
+  <button data-t="communaute" class="sub"><span class="ic">👥</span>Ma communauté</button>
+  <button data-t="medias" hidden><span class="ic">🎥</span>Corrections</button>
+  <button data-t="evolution" hidden><span class="ic">📈</span>Évolution</button>
+  <button data-t="seance" hidden><span class="ic">🏋️</span>Séance</button>
+</nav>
+<div id="toast" class="toast" hidden></div>
+<script src="alertes-training.js?v=lot10a"></script>
+<script src="qa/mock.js?v=rec07a"></script>
+<script src="nutrition.js?v=nutrition7"></script>
+<script src="plan.js?v=lot24a"></script>
+<script src="courses.js?v=lot29a"></script>
+<script src="equiv.js?v=lot29a"></script>
+<script src="portions.js?v=lot16a"></script>
+<script src="aliments.js?v=lot26a"></script>
+<script src="repas-securite.js?v=lot16a"></script>
+<script src="repas.js?v=rec03a"></script>
+<script src="recettes-partage.js?v=rec03a"></script>
+<script src="recette-import.js?v=lot12a"></script>
+<script src="recette-images.js?v=lot13a"></script>
+<script src="cuisine.js?v=rec07a"></script>
+<script src="recettes.js?v=rec04a"></script>
+<script src="maladie.js?v=lot20a"></script>
+<script src="tracking.js?v=ui31a"></script>
+<script src="physio.js?v=lot29a"></script>
+<script src="parcours-story.js?v=lot86b"></script>
+<script src="regularite.js?v=ui31a"></script>
+<script src="mensuel.js?v=lot23a"></script>
+<script src="roadmap.js?v=lot28a"></script>
+<script src="echauffement.js?v=ech1"></script>
+<script src="training-grade.js?v=tv4"></script>
+<script src="training-data.js?v=tv4"></script>
+<script src="training-live.js?v=tv6a"></script>
+<script src="envoi.js?v=tv4"></script>
+<script src="sous-titres.js?v=fr4"></script>
+<script src="media.js?v=tv4"></script>
+<script src="evolution.js?v=coherence1"></script>
+<script src="qa/photos-comparaison-candidate.js?v=phcmp1"></script>
+<script src="recap.js?v=lot29h"></script>
+<script src="tutoriel-bilan.js?v=ux-mobile3"></script>
+<script src="messagerie.js?v=lot29d"></script>
+<script src="organisation.js?v=organisation-feu1"></script>
+<script src="communaute.js?v=lot29d"></script>
+<script src="succes.js?v=tv5a"></script>
+<script src="reprise.js?v=lot21a"></script>
+<script src="autonomie.js?v=lot27a"></script>
+<script src="aujourdhui.js?v=lot29b"></script>
+<script src="bilan-story.js?v=ux-ne4"></script>
+<script src="confort.js?v=lot29b"></script>
+<script src="training-progression.js?v=lot7a"></script>
+<script src="reglages.js?v=lot4a"></script>
+<script src="accomplissements.js?v=lot7a"></script>
+<script src="bilan-evenements.js?v=lot29h"></script>
+<script src="synchronisation.js?v=lot25a"></script>
+<script src="brouillons.js?v=lot26a"></script>
+<script src="app.js?v=tv6a"></script>
+<script src="intro.js?v=lot27a"></script>
+<script src="sons.js?v=lot29g-lot8a"></script>
+<script src="animations-seance.js?v=tv4"></script>
+<script src="selecteur.js?v=seances1"></script>
+<script src="compact.js?v=ui31a"></script>
+    <script src="guides.js?v=trackingv4"></script>
+</body>
+</html>
+
+
+
+
+
