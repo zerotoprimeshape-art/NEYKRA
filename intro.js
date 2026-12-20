@@ -98,32 +98,20 @@
   }
   function pages() {
     var p = [
-      { i: '🚀', t: 'Bienvenue sur NEYKRA', x: 'La précision au service de ta transformation. Voici l’essentiel, en 30 secondes.' },
-      { i: '🏠', t: 'Ton Accueil', x: 'Chaque jour, tes tâches apparaissent ici : À faire, En cours ou Fait. La pastille de l’onglet Accueil indique ce qu’il te reste à faire aujourd’hui. Ta tuile Score et ton rang y sont aussi.' },
-      { i: '✅', t: 'Valider ta journée', x: 'Remplis tes repas et ton tracking, puis coche « J’ai fini ». Tu peux décocher à tout moment si tu veux corriger.' },
-      { i: '🏋️', t: 'Tes séances', x: 'Tu choisis quand tu t’entraînes. L’application te montre simplement combien de séances il te reste avant la fin de la semaine.' },
-      { i: '📅', t: 'Ta semaine', x: 'Une semaine va du dimanche au samedi. Le samedi, tu fais ton bilan : ton coach prépare ensuite la semaine suivante.' },
-      { i: '🏆', t: 'Tes succès', x: 'Chaque action régulière (séances, repas, pas, sommeil, bilans, photos) débloque des succès. Ils s’accumulent dans des boîtes que tu ouvres quand tu veux. Tu ne perds jamais un succès.' },
-      { i: '⭐', t: 'Ton score et ton grade', x: 'Chaque succès rapporte des points. Ton score ne baisse jamais et fait évoluer ton grade : la lettre A de NEYKRA change de couleur, du bronze jusqu’au diamant à 3 000 points. Tout compte : régularité, entraînement, alimentation, partage.' },
-      { i: '🎯', t: 'Les défis de la semaine', x: 'Ton coach peut te lancer des défis : un objectif de poids, une performance sur un exercice ou autre chose. Les réussir rapporte des points de succès, qui font monter ton score.' },
-      { i: '🔷', t: 'Découvre la signification de NEYKRA', x: 'Six lettres, six piliers, travaillés ensemble : un seul pilier négligé suffit à freiner les résultats. Voici ce que chacun représente.' },
-      { i: '🥗', t: 'N · Nutrition', x: 'Un plan construit sur tes goûts, ton budget et ton emploi du temps, avec des recettes simples et des quantités faciles à repérer. Pas de régime copié-collé : il t’est donné une fois, puis ajusté au besoin selon tes résultats et ton ressenti.' },
-      { i: '🏋️', t: 'E · Exercise', x: 'Un programme adapté à ton niveau, ton matériel, ton temps et tes éventuelles blessures. Chaque exercice a une raison d’être, et le volume et l’intensité évoluent pour progresser sans stagner ni te blesser. Tes vidéos d’exécution sont analysées pour corriger ta technique.' },
-      { i: '🙋', t: 'Y · You', x: 'Tout part de toi : ta vie, ton travail, tes contraintes, ta motivation. C’est le programme qui s’adapte à toi, pas l’inverse.' },
-      { i: '📚', t: 'K · Knowledge', x: 'Des recommandations fondées sur la science, pas sur les modes. Tu comprends le « pourquoi » de chaque choix et tu repars avec des connaissances qui te serviront toute ta vie.' },
-      { i: '😴', t: 'R · Recovery', x: 'Le muscle se construit pendant la récupération. Sommeil, stress, fatigue et caféine sont suivis au même titre que l’entraînement.' },
-      { i: '📊', t: 'A · Analysis', x: 'Poids, mensurations, photos, performances, sommeil et ressentis sont mesurés. Chaque samedi, ton bilan permet d’ajuster le plan : on ne devine pas, on mesure.' }
+      { i: '🏠', t: 'Bienvenue sur NEYKRA', x: 'Ton accueil rassemble les actions du jour. Touche une tuile pour accéder directement à ton suivi. Le bouton ? te guide dans chaque écran.' },
+      { i: '🍽️', t: 'Repas et tracking', x: 'Dans Repas et Plan, le contour blanc indique aujourd’hui et le fond bleu le jour choisi. Renseigne tes repas et tes indicateurs : le tracking te guide vers le champ suivant. Valide chaque journée quand tu as fini.' },
+      { i: '🏋️', t: 'Ton entraînement', x: 'Ouvre ton Logbook, valide ton échauffement, renseigne tes séries et termine ta séance. Note tes réglages et envoie tes vidéos à ton coach pour améliorer ta technique.' },
+      { i: '🏆', t: 'Tes accomplissements', x: 'À la fin d’une séance, jusqu’à quatre accomplissements sont animés. Ouvre le détail pour voir tous les insignes et leurs points, agrandis-les et glisse à gauche ou à droite. Tu peux passer les animations et les rejouer plus tard.' },
+      { i: '⭐', t: 'Tes scores et tes grades', x: 'Ta tuile Score ouvre Mes récompenses : score général et points de grade Training sont distincts. En Training, 108 accomplissements et 30 grades du bronze au diamant : cinq A puis une étoile par niveau. Le sommet exige au moins un an, 12 375 points et les objectifs annuels. Retrouve tes animations dans Mes fins de séance.' },
+      { i: '📅', t: 'Ton suivi avec ton coach', x: 'Organise tes séances du dimanche au samedi et fais ton bilan le samedi. Retrouve tes séances dans ton calendrier, tes progrès dans Progression et les corrections vidéo dans Training.' }
     ];
-    if (!standalone()) p.push({ i: '📲', t: 'Installe l’application', x: 'Sur iPhone : touche le bouton Partager, puis « Sur l’écran d’accueil ». Tu retrouveras NEYKRA comme une vraie application.' });
+    if (!standalone()) p.push({ i: '📲', t: 'Installe l’application', x: 'Sur iPhone : touche Partager, puis « Sur l’écran d’accueil ». Tu retrouveras NEYKRA dans tes applications.' });
     p.push({ fin: 1 });
     return p;
   }
   var TXT_FIN = [
-    'Merci pour ta confiance. Je suis persuadé qu’on va aller très loin ensemble.',
-    'N’oublie pas : je suis là pour t’aider. Il n’y a aucune question bête. Si tu t’impliques, tu auras des résultats à la hauteur de ton implication.',
-    'Pose tes questions dès que tu en as. Dis-moi tes difficultés. Remplis ton bilan chaque samedi. Travaille ta technique et envoie-moi une vidéo au moindre doute. Ne me cache rien : un écart noté vaut mieux qu’un écart caché.',
-    'Applique ton plan avec rigueur, organise-toi chaque semaine et investis dans ta transformation. Partage tes micro-victoires avec moi, ou sur Instagram en me taguant.',
-    'Désormais, tu commences l’aventure NEYKRA. Merci pour ta confiance. C’est parti !'
+    'Merci pour ta confiance. Je suis là pour t’aider : pose tes questions, partage tes difficultés et tes progrès.',
+    'Ton aventure NEYKRA commence maintenant.'
   ];
   // Finale de la première aventure : fusées sifflantes, bouquets de lumière et accueil personnalisé.
   function spectacleFeu(f, sortir) {
@@ -232,12 +220,11 @@
       document.head.appendChild(sf);
     }
     o.innerHTML = '<div class="nk-f"><img class="nk-fl" src="images/logo-neykra.png" alt="NEYKRA"><div class="nk-fli"></div><div class="nk-ft"></div><div class="nk-fb"><button type="button" class="nk-n nk-fgo">Commencer l’aventure</button></div></div>';
-    var img = o.querySelector('.nk-fl'), box = o.querySelector('.nk-ft'), fb = o.querySelector('.nk-fb'), go = o.querySelector('.nk-fgo'), pi = 0, ci = 0, p = null, vite = false;
+    var img = o.querySelector('.nk-fl'), box = o.querySelector('.nk-ft'), fb = o.querySelector('.nk-fb'), go = o.querySelector('.nk-fgo');
     var lance = false, fini = false, deco = null;
-    function T(fn, ms) { setTimeout(function () { if (o.parentNode && !fini) fn(); }, ms); }
     function sortir() { if (fini) return; fini = true; if (deco) deco(); fin(); }
     function lancer() {
-      if (lance) return; lance = true; vite = true;
+      if (lance) return; lance = true;
       var f = o.querySelector('.nk-f');
       [img, o.querySelector('.nk-fli'), box, fb].forEach(function (e) {
         try { e.animate([{ opacity: parseFloat(getComputedStyle(e).opacity) || 0 }, { opacity: 0 }], { duration: 900, fill: 'forwards' }); } catch (x) { e.style.opacity = 0; }
@@ -245,24 +232,14 @@
       deco = spectacleFeu(f, sortir);
     }
     go.onclick = lancer;
-    o.querySelector('.nk-f').onclick = function (e) { if (e.target === go) return; if (lance) { sortir(); return; } vite = true; };
-    function tape() {
-      if (!o.parentNode || lance || fini) return;
-      if (pi >= TXT_FIN.length) { fb.classList.add('on'); return; }
-      if (!p) { p = document.createElement('p'); box.appendChild(p); ci = 0; }
-      var txt = TXT_FIN[pi];
-      if (vite) { ci = txt.length; p.textContent = txt; }
-      else { ci++; p.textContent = txt.slice(0, ci); if (txt.charAt(ci - 1) !== ' ') snd('frappeFin'); }
-      if (ci >= txt.length) { pi++; p = null; setTimeout(tape, vite ? 40 : 1200); } else setTimeout(tape, vite ? 0 : 32);
-    }
-    function snd(n) { try { if (window.NK_SON) window.NK_SON.jouer(n, true); } catch (e) {} }
-    snd('logoIn');
-    setTimeout(function () { if (o.parentNode) snd('logoUp'); }, 2700);
-    setTimeout(function () { img.classList.add('up'); }, 2700);
-    setTimeout(tape, 3900);
+    TXT_FIN.forEach(function (txt) { var p = document.createElement('p'); p.textContent = txt; box.appendChild(p); });
+    img.classList.add('up');
+    fb.classList.add('on');
   }
+  var premierGuideLance = false;
   function tuto(reprise) {
-    if (document.getElementById('nk-tuto')) return;
+    if (document.getElementById('nk-tuto') || document.getElementById('nk-easter')) return;
+    premierGuideLance=true;
     var liste = pages(), n = 0;
     var o = document.createElement('div');
     o.id = 'nk-tuto';
@@ -276,9 +253,9 @@
     function dessiner() {
       var p = liste[n], dots = '';
       if (p.fin) { finale(o, fin); return; }
-      liste.forEach(function (x, k) { dots += '<i' + (k === n ? ' class="on"' : '') + '></i>'; });
+      liste.forEach(function (x, k) { if(!x.fin)dots += '<i' + (k === n ? ' class="on"' : '') + '></i>'; });
       o.innerHTML = '<div class="nk-c"><div class="nk-i">' + p.i + '</div><h2>' + p.t + '</h2><p class="nk-x">' + p.x + '</p><div class="nk-p">' + dots + '</div><div class="nk-b">' +
-        (n < liste.length - 1 ? '<button type="button" class="nk-s">Passer</button><button type="button" class="nk-n">Suivant</button>' : '<button type="button" class="nk-n">C’est parti</button>') + '</div></div>';
+        '<button type="button" class="nk-s">Passer</button><button type="button" class="nk-n">'+(liste[n+1]?.fin?'Terminer':'Suivant')+'</button>' + '</div></div>';
       var s = o.querySelector('.nk-s'); if (s) s.onclick = fin;
       o.querySelector('.nk-n').onclick = function () { if (n < liste.length - 1) { n++; dessiner(); } else fin(); };
     }
@@ -287,6 +264,18 @@
     setTimeout(function () { o.classList.add('in'); }, 20);
   }
   window.NK_TUTO = tuto;
+  var guideVu = false;
+  try { guideVu = localStorage.getItem('nk_tuto') === '1'; } catch (e) {}
+  if (!guideVu) {
+    var attenteGuide = setInterval(function () {
+      if (premierGuideLance) { clearInterval(attenteGuide); return; }
+      if (!window.NK_ACCESS_READY?.() || document.visibilityState === 'hidden' ||
+          document.querySelector('#nk-splash,#nk-tuto,#nk-easter,#nk-gf.on,.sc-ov,.sc-scene,dialog[open]')) return;
+      clearInterval(attenteGuide);
+      tuto(false);
+    }, 1400);
+  }
+
 
   // Parcours d’essai de Jérôme. Les préférences du véritable guide restent côté serveur.
   var finEssai = Date.parse('2026-12-26T00:00:00+01:00');

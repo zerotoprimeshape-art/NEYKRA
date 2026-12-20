@@ -10,14 +10,17 @@
     aujourdhui: { i: '🏠', t: 'Ton accueil', p: [
       'Les pastilles À faire, En cours et Fait signalent tes tâches. Les raccourcis restent disponibles pendant la mise à jour.',
       'Touche une tâche pour ouvrir la section correspondante.',
-      'Ta tuile Score montre ton rang : la lettre A de NEYKRA prend la couleur de ton grade.',
+      'Touche ta tuile Score pour ouvrir Mes récompenses : score général, accomplissements et progression Training sont visibles séparément.',
+      'Les 30 grades Training vont du bronze au diamant, avec cinq A empilés puis une étoile par niveau. L’étoile Diamant exige 12 375 points, au moins 12 mois et les objectifs annuels de régularité, d’échauffement et de progression.',
       'Les défis lancés par ton coach apparaissent ici.'] },
     logbook: { i: '🏋️', t: 'Ton logbook', p: [
       'Choisis ta séance. La loupe à droite affiche tous ses exercices et permet d’en ouvrir un directement.',
-      'Les boutons Haut du corps et Bas du corps ouvrent chacun un aperçu. La vidéo y apparaît dès que le coach l’a ajoutée.',
+      'Les boutons d’échauffement haut et bas ouvrent les vidéos disponibles. Coche ton échauffement lorsqu’il est réalisé.',
       'Sous la photo, ouvre la vidéo d’exécution si elle est disponible. Note tes repères dans « Réglages et consignes » ou dans « Tes remarques sur cet exercice ».',
       'Ouvre une série, saisis tes répétitions et ta charge, puis touche « Série terminée ». Le chrono se lance entre les séries si un repos est prévu. Le bouton ⏱ à droite permet aussi de choisir une durée.',
-      'Tu peux envoyer une vidéo à ton coach depuis une série. Retrouve sa réponse dans Corrections et tes performances par exercice dans Évolution.'] },
+      'Tu peux envoyer une vidéo à ton coach depuis une série. Retrouve sa réponse dans Corrections et tes performances par exercice dans Évolution.',
+      'Touche « Terminer ma séance » pour découvrir les accomplissements et les points. Les quatre principaux sont animés ; le détail permet de voir tous les insignes en grand et de glisser entre eux.',
+      'Tu peux passer les animations, y compris les changements de grade, sans perdre les points. Rejoue-les dans Mes récompenses → Mes fins de séance.'] },
     evolution: { i: '📈', t: 'Ton évolution', p: [
       'Suis l’évolution de tes charges et de tes performances dans le temps.',
       'Compare tes séances pour voir où tu progresses.'] },
@@ -25,17 +28,17 @@
       'Retrouve ici les vidéos de correction de ton coach.',
       'Regarde-les avant ta prochaine séance sur l’exercice concerné.'] },
     repas: { i: '🍽️', t: 'Tes repas', p: [
-      'Choisis ton jour, puis touche « Ajouter un aliment ». Les récents sont affichés à l’ouverture. Tu peux aussi chercher par nom ou ouvrir tes Favoris.',
+      'Le contour blanc signale aujourd’hui ; le fond bleu, le jour sélectionné. Choisis ton jour, puis touche « Ajouter un aliment ». Les récents sont affichés à l’ouverture. Tu peux aussi chercher par nom ou ouvrir tes Favoris.',
       'Tu peux aussi choisir une recette dans la liste pour gagner du temps.',
       'Tes apports et les moyennes de la semaine se calculent automatiquement.',
       'Quand tu as fini, coche « Valider mes repas ».'] },
     plan: { i: '🗓️', t: 'Ton plan', p: [
-      'C’est le plan alimentaire préparé par ton coach pour toi.',
+      'C’est le plan alimentaire préparé par ton coach pour toi. Le contour blanc signale aujourd’hui ; le fond bleu, le jour sélectionné.',
       'Il sert de repère : ajuste tes repas pour t’en approcher.',
       'Ton coach le modifie selon tes résultats et ton ressenti.'] },
     tracking: { i: '📊', t: 'Ton tracking', p: [
       'Choisis le jour avec les pastilles en haut, puis renseigne tes données : poids, sommeil, ressentis, pas…',
-      'Touche un menu pour choisir une valeur, puis touche « Valider ».',
+      'Après chaque indicateur essentiel ou note de ressenti renseigné, le champ suivant est mis en évidence sans zoom. Les données déjà saisies restent modifiables.',
       'Coche « J’ai fini mon tracking » quand tu as terminé. Tu peux décocher pour corriger.'] },
     roadmap: { i: '🧭', t: 'Ta roadmap', p: [
       'Ta roadmap résume ton parcours, par catégories de couleur.',
@@ -135,7 +138,7 @@
       btn.addEventListener('click', function () { ouvrir(cleActive, false); });
       document.body.appendChild(btn);
     }
-    var occupe = !!(document.getElementById('nk-splash') || document.getElementById('nk-tuto'));
+    var occupe = !!(document.getElementById('nk-splash') || document.getElementById('nk-tuto') || document.getElementById('nk-easter'));
     btn.classList.toggle('on', !!G[cleActive] && !occupe && !ouvert);
     placerBouton();
   }
@@ -182,7 +185,7 @@
     timer = setTimeout(function () {
       var courant = etatActuel();
       if (cle !== cleCourante() || ouvert || !courant || courant.off || courant.vus[cle] === true) return;
-      if (document.getElementById('nk-splash') || document.getElementById('nk-tuto')) { autoOuvrir(); return; }
+      if (document.getElementById('nk-splash') || document.getElementById('nk-tuto') || document.getElementById('nk-easter')) { autoOuvrir(); return; }
       ouvrir(cle, true);
     }, 900);
   }
