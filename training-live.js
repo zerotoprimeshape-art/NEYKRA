@@ -129,7 +129,13 @@ function music(src,host,volume=1){
   const t=ac.currentTime,p=gain.gain
   p.cancelScheduledValues(t);p.setValueAtTime(p.value,t);p.linearRampToValueAtTime(v,t+fade)
  }
- level(volume,0)
+ // Déverrouiller la lecture au toucher, mais réserver le début à la cloche.
+ if(a.loop&&gain){
+  const t=ac.currentTime
+  gain.gain.setValueAtTime(0,t)
+  gain.gain.setValueAtTime(0,t+1.9)
+  gain.gain.linearRampToValueAtTime(volume,t+2.18)
+ }else level(volume,0)
  const enabled=()=>!!w.NK_SON?.estActif?.()&&!document.hidden&&owner()===who&&!stopped
  // Acier perd en intensité après 13 s. Raccord de 600 ms avant cette baisse.
  let loopNode,preparing=false
@@ -189,27 +195,44 @@ function bell(){
     g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v * VOL, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
     m.connect(mg); mg.connect(c.frequency); c.connect(g); g.connect(a.destination); m.start(t); c.start(t); m.stop(t + d + 0.05); c.stop(t + d + 0.05);
   }
- cloche(784,0,1.45,.32);cloche(1568,.012,1.05,.105)
+ cloche(784,.35,1.45,.32);cloche(1568,.362,1.05,.105)
 }
+const BAR_MS=2150
 function rise(){
  const ac=mixer()
  if(!ac)return ()=>{}
  const o=ac.createOscillator(),v=ac.createGain(),t=ac.currentTime
- o.type='triangle';o.frequency.setValueAtTime(262,t);o.frequency.exponentialRampToValueAtTime(880,t+1.85)
- v.gain.setValueAtTime(.0001,t);v.gain.linearRampToValueAtTime(.065,t+.055);v.gain.linearRampToValueAtTime(.04,t+1.72);v.gain.exponentialRampToValueAtTime(.0001,t+1.85)
- o.connect(v);v.connect(ac.destination);o.start();o.stop(t+1.9)
+ o.type='triangle';o.frequency.setValueAtTime(262,t);o.frequency.exponentialRampToValueAtTime(880,t+BAR_MS/1000)
+ v.gain.setValueAtTime(.0001,t);v.gain.linearRampToValueAtTime(.065,t+.055);v.gain.linearRampToValueAtTime(.04,t+2.02);v.gain.exponentialRampToValueAtTime(.0001,t+BAR_MS/1000)
+ o.connect(v);v.connect(ac.destination);o.start();o.stop(t+2.2)
  return ()=>o.disconnect()
 }
 const quiet=()=>matchMedia('(prefers-reduced-motion: reduce)').matches||localStorage.getItem('nk_acc_reduire_v1')==='1'
-function tic(hit=false){
+// L’attaque médium reste audible sur les petits haut-parleurs.
+function badgeSound(arrival){
+ const ac=mixer()
+ if(!ac)return
+ const t=ac.currentTime
+ function tone(from,to,len,level){
+  const o=ac.createOscillator(),v=ac.createGain()
+  o.type='sine';o.frequency.setValueAtTime(from,t)
+  o.frequency.exponentialRampToValueAtTime(to,t+len)
+  v.gain.setValueAtTime(.0001,t);v.gain.linearRampToValueAtTime(level,t+.006)
+  v.gain.exponentialRampToValueAtTime(.0001,t+len)
+  o.connect(v);v.connect(ac.destination);o.start(t);o.stop(t+len)
+ }
+ if(arrival){tone(190,45,.36,.32);tone(750,220,.15,.13)}
+ else{tone(1140,760,.17,.085);tone(460,310,.12,.1)}
+}
+function tic(){
  if(!w.NK_SON?.estActif())return
  try{
   audio??=new (w.AudioContext||w.webkitAudioContext)()
   if(audio.state==='suspended')audio.resume()
-  const t=audio.currentTime,o=audio.createOscillator(),v=audio.createGain(),len=hit ? .29:.032
-  o.type=hit?'sine':'triangle';o.frequency.value=hit?165:1560
-  o.frequency.exponentialRampToValueAtTime(hit?45:620,t+len)
-  v.gain.value=hit ? .25:.046;v.gain.exponentialRampToValueAtTime(.0001,t+len)
+  const t=audio.currentTime,o=audio.createOscillator(),v=audio.createGain(),len=.032
+  o.type='triangle';o.frequency.value=1560
+  o.frequency.exponentialRampToValueAtTime(620,t+len)
+  v.gain.value=.046;v.gain.exponentialRampToValueAtTime(.0001,t+len)
   o.connect(v).connect(audio.destination);o.start();o.stop(t+len)
  }catch{}
 }
@@ -257,7 +280,7 @@ function scene(cards,wins,line,r,index,valid,before,again=false){
   if(!reduced&&to>from)halt=rise()
   function tick(now){
    if(!alive())return close()
-   const t=reduced||to===from?1:Math.min(1,Math.max(0,now-start)/1850)
+   const t=reduced||to===from?1:Math.min(1,Math.max(0,now-start)/BAR_MS)
    paint(i,from+(to-from)*(1-(1-t)**2))
    if(t<1){frame=requestAnimationFrame(tick);return}
    halt()
@@ -299,11 +322,13 @@ function scene(cards,wins,line,r,index,valid,before,again=false){
  stop=music('acier.mp3',foot);bell()
  if(reduced)return recap(true)
  d.classList.add('nk-shock');after(()=>d.classList.remove('nk-shock'),800)
- let elapsed=1500
- cards.forEach((x,i)=>{
-  const t=elapsed
-  elapsed+=i<4?2450:1650
-  after(()=>{if(!alive())return close();tic(true);focus.innerHTML=medal(x)+'<h2>'+x.titre+'</h2><b>+'+x.pts+' pts</b>'},t)
+ // Chaque insigne garde son temps de lecture même si une image arrive en retard.
+ function reveal(i){
+  if(!alive())return close()
+  if(i>=cards.length)return recap(false)
+  const x=cards[i]
+  focus.innerHTML=medal(x)+'<h2>'+x.titre+'</h2><b>+'+x.pts+' pts</b>'
+  after(()=>{if(alive())badgeSound(true)},150)
   after(()=>{if(!alive())return close()
    const tile=document.createElement('div');tile.innerHTML=medal(x)+'<span>'+x.titre+'</span>';rail.append(tile)
    if(!manual)rail.scrollLeft=rail.scrollWidth
@@ -317,9 +342,14 @@ function scene(cards,wins,line,r,index,valid,before,again=false){
     flight.animate?.([{transform:'translate('+(a.x+a.width/2-b.x-b.width/2)+'px,'+(a.y+a.height/2-b.y-b.height/2)+'px) scale('+(a.width/b.width)+')'},{transform:'none'}],{duration:440,easing:'ease-out'})
    }
    focus.innerHTML=''
-  },elapsed-500)
- })
- after(()=>recap(false),elapsed)
+   after(()=>{
+    if(!alive())return close()
+    badgeSound(false)
+    after(()=>reveal(i+1),210)
+   },440)
+  },2850)
+ }
+ after(()=>reveal(0),2200)
 }
 function promotion(i,replay=false,next=()=>{},cancel=()=>{},duringSession=false,again=false){
  if(i<0||i>29||abortGrade)return
