@@ -540,9 +540,12 @@
     h+='</details>';
     h += '<details class="sc-fiche sc-collection" data-collection="rangs"'+(ouvertes.includes('rangs')?' open':'')+'><summary><span>Mes 30 rangs NEYKRA</span><strong>'+Math.max(0,G+1)+' / 30</strong></summary><p>Ton score rassemble les points de tes succès dans l’application et de tes accomplissements Training. Diamant ★ : '+nb(GS[29])+' points, au moins 12 mois et, par semestre, 90 % des séances prévues, 90 % des échauffements et 9 semaines en progrès.</p>';
     NOMG.forEach(function (nom,i) {
-      h += '<div class="sc-niv"><span class="sc-a">' + badgeA(i, 42, 1, false) + '</span><strong>'+nom+'</strong></div><div class="nk4-grades">';
-      for(var q=0;q<6;q++){var gg=i*6+q;h+='<button class="sc-pill" data-rv="'+gg+'"'+(gg>G?' disabled':'')+'>'+nom+' '+(q===5?'★':q+1)+' · '+nb(GS[gg])+'</button>';}
-      h+='</div>';
+      h += '<section class="sc-rank-tier" style="--rank-accent:'+RCOL[i]+'"><div class="sc-rank-heading"><span class="sc-rank-emblem">'+badgeA(i, 30, 1, false)+'</span><strong>'+nom+'</strong>'+(tierOf(G)===i?'<span class="sc-rank-current-label">Rang actuel</span>':'')+'</div><div class="sc-rank-grid">';
+      for(var q=0;q<6;q++){
+        var gg=i*6+q, label=q===5?'Étoile':'Grade '+(q+1), state=gg===G?'actuel':gg<G?'acquis':'verrouillé';
+        h+='<button type="button" class="sc-rank-card" data-rv="'+gg+'"'+(gg>G?' disabled':'')+(gg===G?' aria-current="true"':'')+' aria-label="'+nom+' '+label+' · '+nb(GS[gg])+' points · '+state+'"><span class="sc-rank-name">'+(q===5?'★ Étoile':label)+(gg<G?'<span class="sc-rank-check" aria-hidden="true">✓</span>':'')+'</span><span class="sc-rank-points">'+nb(GS[gg])+' <small>pts</small></span>'+(gg===G?'<span class="sc-rank-status">Actuel</span>':'')+'</button>';
+      }
+      h+='</div></section>';
     });
     h += '</details><p style="font-size:12.5px;color:#8B939B;margin-top:14px">Ton pseudo et ton score ne sont visibles dans la communauté que si tu choisis de les partager.</p>';
     h += '<button class="sc-btn sec" data-s style="margin-top:18px">Son : ' + (son() ? 'activé' : 'coupé') + '</button>';
