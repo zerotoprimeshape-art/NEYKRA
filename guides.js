@@ -170,7 +170,7 @@
     var choix=etatActuel();if(choix&&choix.vus[cle]!==true){choix.vus[cle]=true;sauver(choix);}
     var dlg=document.createElement('dialog');dlg.id='nk-guide-tracking';dlg.setAttribute('aria-label','Guide interactif Tracking');
     dlg.style.cssText='position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;background:#141516;overflow:hidden';
-    var frame=document.createElement('iframe');frame.title='Guide interactif Tracking';frame.src='qa/guide-tracking.html?v=trackingv4';frame.allow='autoplay';frame.style.cssText='display:block;width:100%;height:100%;border:0';
+    var frame=document.createElement('iframe');frame.title='Guide interactif Tracking';frame.src='qa/guide-tracking.html?v=trackingv5';frame.allow='autoplay';frame.style.cssText='display:block;width:100%;height:100%;border:0';
     var close=document.createElement('button');close.type='button';close.textContent='×';close.setAttribute('aria-label','Fermer le tutoriel Tracking');close.style.cssText='position:absolute;top:8px;right:9px;z-index:2;width:34px;height:34px;border-radius:50%;border:1px solid #536474;color:#f5f7fa;background:#202428;font-size:23px;line-height:1';
     dlg.append(frame,close);document.body.appendChild(dlg);
     function dispose(){window.removeEventListener('message',onMessage);dlg.remove();majBouton();autoOuvrir();}
@@ -206,7 +206,7 @@
     var tracking = cle === 'tracking';
     var interactif = tracking || nutrition || (cle === 'logbook' || cle === 'seance' || cle === 'medias') && window.NK_GUIDE_TRAINING;
     feuille.innerHTML = '<div class="gf-c" role="dialog" aria-modal="true"><h2></h2>' +
-      (tracking ? '<button type="button" class="gf-ok gf-demo">Guide interactif · 1 min 32</button><details class="gf-ecrit"><summary>Consulter le guide écrit</summary><ul></ul></details>' : interactif ? '<button type="button" class="gf-ok gf-demo">Guide express · '+(nutrition?'1 min 59':'1 min 30')+'</button><button type="button" class="gf-ok gf-demo gf-complet">Guide interactif détaillé</button><details class="gf-ecrit"><summary>Consulter le guide écrit</summary><ul></ul></details>' : '<ul></ul>') +
+      (tracking ? '<button type="button" class="gf-ok gf-demo">Guide interactif · 1 min 11</button><details class="gf-ecrit"><summary>Consulter le guide écrit</summary><ul></ul></details>' : interactif ? '<button type="button" class="gf-ok gf-demo">Guide express · '+(nutrition?'1 min 59':'1 min 30')+'</button><button type="button" class="gf-ok gf-demo gf-complet">Guide interactif détaillé</button><details class="gf-ecrit"><summary>Consulter le guide écrit</summary><ul></ul></details>' : '<ul></ul>') +
       '<label><input type="checkbox" class="gf-off"> Ne plus afficher les guides à l’ouverture des écrans</label>' +
       '<button type="button" class="gf-ok">Compris</button></div>';
     feuille.querySelector('h2').textContent = g.i + ' ' + g.t;

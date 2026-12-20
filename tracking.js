@@ -59,11 +59,11 @@
     var enAttente = Object.values(T.pend);
     var echec = enAttente.some(function (p) { return p.echec; });
     var message = zone.querySelector('span'), bouton = zone.querySelector('button');
-    message.textContent = enAttente.some(function(p){return p.bloque;}) ? 'Conflit : saisie conservée, vérifie la version distante.' : echec ? 'Saisies en attente de synchronisation.' :
+    message.textContent = enAttente.some(function(p){return p.bloque;}) ? 'Conflit : saisie conservée, vérifie la version distante.' : echec ? '' :
       enAttente.length ? 'Enregistrement des saisies…' : (T.validation ? 'Validation en cours…' : T.confirmation || '');
     message.dataset.etat = echec ? 'attente' : '';
     bouton.hidden = !echec;
-    zone.hidden = !message.textContent;
+    zone.hidden = !message.textContent && !echec;
   }
   window.addEventListener('online', function () { if (T.api) reessayer(T.esc, T.api); });
   function sauve() { if (T.scope) try { localStorage.setItem(CLE + ':' + T.scope, JSON.stringify(T.data)); } catch (e) {} }
@@ -92,8 +92,8 @@
   }
   function minutes(s) { var m = /^(\d{1,2}):(\d{2})$/.exec(String(s || '').trim()); return m ? (+m[1]) * 60 + (+m[2]) : -1; }
 
-  var PAL = ['#4CC38A', '#86CDB3', '#E4C16B', '#EBA06B', '#E47C91'];
-  function teinte(bon, val) { var n = parseInt(val, 10); if (!(n >= 1 && n <= 5)) return ''; var col = PAL[bon === 'b' ? 5 - n : n - 1]; return 'background:' + col + '26;border-color:' + col+';color:#f3f5f8'; }
+  var PAL = ['#39D5A0', '#90E5C5', '#FFDA76', '#FFA669', '#FF8194'];
+  function teinte(bon, val) { var n = parseInt(val, 10); if (!(n >= 1 && n <= 5)) return ''; var col = PAL[bon === 'b' ? 5 - n : n - 1]; return 'background:' + col + ';border-color:' + col+';color:#111928;-webkit-text-fill-color:#111928;font-weight:800;color-scheme:light'; }
 
   var ERREURS = {
     SEMAINE: 'La semaine a changé : recharge de l’écran.',

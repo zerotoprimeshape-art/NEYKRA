@@ -289,7 +289,7 @@
     var m=/^([01]?\d|2[0-3]):([0-5]\d)$/.exec(String(v??'').trim());return m?+m[1]*60+ +m[2]:null;
   }
   function tendanceSommeil(d){
-    var a=d?.champs?.findIndex(c=>/^coucher$/i.test(c.t)),b=d?.champs?.findIndex(c=>/^lever$/i.test(c.t));if(!(a>=0&&b>=0))return null;
+    var a=d?.champs?.findIndex(c=>/^coucher$/i.test(c.t)),b=d?.champs?.findIndex(c=>/^(lever|réveil|reveil)$/i.test(c.t));if(!(a>=0&&b>=0))return null;
     var valeurs=(d.v||[]).slice(0,7).map(function(r,i){var x=heureSommeil(r[a]),y=heureSommeil(r[b]);if(!d.validations?.[i]||x==null||y==null)return null;var n=(y-x+1440)%1440;return n>0&&n<=1080?n:null;});
     var debut=valeurs.slice(0,3).filter(x=>x!=null),fin=valeurs.slice(4,7).filter(x=>x!=null);if(debut.length<2||fin.length<2)return null;
     var moy=x=>x.reduce((a,b)=>a+b,0)/x.length;
