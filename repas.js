@@ -264,7 +264,7 @@
       h+='<div class="rp-conf" role="status"><div>'+esc(u.erreur||lib+' · '+String(d.jours[u.j]?.nom||''))+'</div><div class="rp-act"><button class="s" id="rp-undo"'+(R.undoBusy||R.file.length||R.edit||R.validation||(!u.started&&R.occupe)?' disabled':'')+'>'+(R.undoBusy?'Annulation…':u.started?'Réessayer la restauration':'Annuler')+'</button><button class="s" id="rp-undo-dismiss"'+(R.undoBusy?' disabled':'')+'>'+(u.started?'Abandonner':'Fermer')+'</button></div></div>';
     }
     h += '<div class="rp-outils" role="group" aria-label="Outils repas">'+
-      '<button type="button" class="s" id="rp-ph"'+(pause||R.occupe?' disabled':'')+'>📷 Photo du plat</button>'+
+      '<button type="button" class="s" id="rp-ph"'+(pause||R.occupe?' disabled':'')+' title="Au restaurant ou en déplacement : photographie ton plat">📷 Photo du plat</button>'+
       '<button type="button" class="s" id="rp-copy-toggle" aria-expanded="'+(!pause&&copieOuverte)+'"'+(pause?' disabled':' aria-controls="rp28-copy-panel"')+'>📋 Copier des repas</button><button type="button" class="s" id="rp-rec">📖 Mes recettes</button></div>';
     if(!pause)h+='<input type="file" id="rp-phf" accept="image/*" hidden>';
     if (pause) h += '<div class="pause">Semaine clôturée. Ton coach prépare la suivante.</div>';
@@ -876,4 +876,5 @@
     if (!R.recettes.length) chargerRecettes(api, esc, lireSuivi);
   };
 })();
+
 

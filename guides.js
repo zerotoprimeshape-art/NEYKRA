@@ -31,7 +31,7 @@
       'Regarde-les avant ta prochaine séance sur l’exercice concerné. Les corrections consultées à 80 % minimum peuvent contribuer aux accomplissements Longue-vue.'] },
     repas: { i: '🍽️', t: 'Tes repas', p: [
       'Le contour blanc signale aujourd’hui ; le fond bleu, le jour sélectionné. Choisis ton jour, puis touche « Ajouter un aliment ». Les récents sont affichés à l’ouverture. Tu peux aussi chercher par nom ou ouvrir tes Favoris.',
-      'Mes recettes permet de retrouver ou créer des recettes. La liste de courses regroupe les produits à acheter ; Photo du plat et Copier des repas sont accessibles en haut. La copie ne remplit que les repas vides : vérifie les quantités.',
+      'Mes recettes permet de retrouver ou créer des recettes. La liste de courses se trouve dans Plan. Photo du plat et Copier des repas sont accessibles en haut ; au restaurant, photographie ton plat puis vérifie les estimations. La copie ne remplit que les repas vides : vérifie les quantités.',
       'Tes apports et les moyennes de la semaine se calculent automatiquement.',
       'Quand tu as fini, coche « Valider mes repas ».'] },
     plan: { i: '🗓️', t: 'Ton plan', p: [
@@ -146,7 +146,7 @@
   function majBouton() {
     if (!btn) {
       btn = document.createElement('button'); btn.id = 'nk-gb'; btn.type = 'button'; btn.textContent = '?'; btn.setAttribute('aria-label', 'Guide de cet écran');
-      btn.addEventListener('click', function () { if (!ouvrirTraining(cleCourante())) ouvrir(cleCourante(), false); });
+      btn.addEventListener('click', function () { if (!ouvrirRepas(cleCourante()) && !ouvrirTraining(cleCourante())) ouvrir(cleCourante(), false); });
       document.body.appendChild(btn);
     }
     var occupe = !!(document.querySelector('dialog[open]') || document.getElementById('nk-splash') || document.getElementById('nk-tuto') || document.getElementById('nk-easter') || document.getElementById('nk-guide-training'));
@@ -155,6 +155,12 @@
   }
 
   // Un geste explicite lance immédiatement la narration (y compris sur Safari iOS).
+  function ouvrirRepas(cle){
+    if(!['repas','plan'].includes(cle)||!window.NK_GUIDE_REPAS)return false;
+    if(ouvert||document.querySelector('dialog[open]'))return true;
+    clearTimeout(timer);var choix=etatActuel();if(choix){choix.vus[cle]=true;sauver(choix);}
+    window.NK_GUIDE_REPAS.ouvrir();majBouton();return true;
+  }
   function ouvrirTraining(cle) {
     var g = window.NK_GUIDE_TRAINING;
     if (!['logbook','seance','medias'].includes(cle) || !g?.ouvrirExpress) return false;
@@ -179,9 +185,10 @@
     var choix = etatActuel();
     if (!choix) choix = etat = { off:false, vus:{} };
     var off = choix.off;
-    var interactif = (cle === 'logbook' || cle === 'seance' || cle === 'medias') && window.NK_GUIDE_TRAINING;
+    var nutrition = ['repas','plan'].includes(cle) && window.NK_GUIDE_REPAS;
+    var interactif = nutrition || (cle === 'logbook' || cle === 'seance' || cle === 'medias') && window.NK_GUIDE_TRAINING;
     feuille.innerHTML = '<div class="gf-c" role="dialog" aria-modal="true"><h2></h2>' +
-      (interactif ? '<button type="button" class="gf-ok gf-demo">Guide express · 1 min 30</button><button type="button" class="gf-ok gf-demo gf-complet">Guide interactif détaillé</button><details class="gf-ecrit"><summary>Consulter le guide écrit</summary><ul></ul></details>' : '<ul></ul>') +
+      (interactif ? '<button type="button" class="gf-ok gf-demo">Guide express · '+(nutrition?'1 min 59':'1 min 30')+'</button><button type="button" class="gf-ok gf-demo gf-complet">Guide interactif détaillé</button><details class="gf-ecrit"><summary>Consulter le guide écrit</summary><ul></ul></details>' : '<ul></ul>') +
       '<label><input type="checkbox" class="gf-off"> Ne plus afficher les guides à l’ouverture des écrans</label>' +
       '<button type="button" class="gf-ok">Compris</button></div>';
     feuille.querySelector('h2').textContent = g.i + ' ' + g.t;
@@ -190,7 +197,7 @@
     var ck = feuille.querySelector('.gf-off'); ck.checked = off;
     ck.addEventListener('change', function () { choix.off = ck.checked; sauver(choix); });
     feuille.querySelector('.gf-ok:not(.gf-demo)').addEventListener('click', fermer);
-    if(interactif)feuille.querySelectorAll('.gf-demo').forEach(function(b){b.addEventListener('click',function(){fermer();var g=window.NK_GUIDE_TRAINING,start=cle==='medias'?'corrections':cle==='seance'?'finish':undefined;if(b.classList.contains('gf-complet')||!g.ouvrirExpress)g.ouvrir(start);else g.ouvrirExpress(start);majBouton();});});
+    if(interactif)feuille.querySelectorAll('.gf-demo').forEach(function(b){b.addEventListener('click',function(){fermer();if(nutrition){if(b.classList.contains('gf-complet'))window.NK_GUIDE_REPAS.ouvrirDetail();else window.NK_GUIDE_REPAS.ouvrir();majBouton();return;}var g=window.NK_GUIDE_TRAINING,start=cle==='medias'?'corrections':cle==='seance'?'finish':undefined;if(b.classList.contains('gf-complet')||!g.ouvrirExpress)g.ouvrir(start);else g.ouvrirExpress(start);majBouton();});});
     feuille.classList.add('on');
     if (btn) btn.classList.remove('on');
     if (choix.vus[cle] !== true) { choix.vus[cle] = true; sauver(choix); }
@@ -229,6 +236,7 @@
     var nav = document.getElementById('tabs');
     if (!nav) { setTimeout(init, 500); return; }
     var vue=document.getElementById('vue');if(vue)new MutationObserver(changement).observe(vue,{attributes:true,attributeFilter:['data-tab']});
+    window.addEventListener('nk-guide-repas-close',function(){majBouton();autoOuvrir();});
     window.addEventListener('nk-guide-training-close',function(){majBouton();autoOuvrir();});
     new MutationObserver(changement).observe(nav, { attributes: true, subtree: true, attributeFilter: ['class'] });
     nav.addEventListener('click', function () { setTimeout(changement, 50); });
@@ -238,7 +246,8 @@
     majBouton(); charger();
     setInterval(function () { if (!etat) charger(); majBouton(); if (etatActuel()) autoOuvrir(); }, 2500);
   }
-  window.nkGuideOuvrir = function () { ouvrir(cleCourante(), false); };
+  window.nkGuideOuvrir = function () { if(!ouvrirRepas(cleCourante()))ouvrir(cleCourante(), false); };
   window.nkGuideTrainingOuvrir = function () { if (!ouvrirTraining('logbook')) ouvrir('logbook', false); };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();
+

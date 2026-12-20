@@ -3,7 +3,7 @@ function nkBm(on) { return '<svg viewBox="0 0 24 24" width="20" height="20" fill
 (function () {
   'use strict';
   var CL = 'nk_rcp', CF = 'nk_rcp_fav', PREF = '⭐ ';
-  var photos = new Map(), observateur;
+  var photos = new Map(), observateur, ficheLecture = 0, ficheEnCours = false;
   var S = { liste: null, filtre: 'tous', q: '', fiche: null, form: null, import: null, o: null, fav: [] };
   // Les listes personnelles ne sont jamais relues depuis l'ancien cache partagé.
   try { S.fav = JSON.parse(localStorage.getItem(CF) || '[]') || []; } catch (e) {}
@@ -79,7 +79,7 @@ function nkBm(on) { return '<svg viewBox="0 0 24 24" width="20" height="20" fill
     if (!e) { e = document.createElement('div'); e.id = 'rc-ecran'; e.className = 'rc-ecran'; document.body.appendChild(e); }
     return e;
   }
-  function ferme() { window.NK_CUISINE?.fermer(); if(observateur)observateur.disconnect(); var e = document.getElementById('rc-ecran'); if (e && e.parentNode) e.parentNode.removeChild(e); S.fiche = null; S.form = null; S.import = null; if (S.o && S.o.maj) S.o.maj(); }
+  function ferme() { ficheLecture++; ficheEnCours=false; window.NK_CUISINE?.fermer(); if(observateur)observateur.disconnect(); var e = document.getElementById('rc-ecran'); if (e && e.parentNode) e.parentNode.removeChild(e); S.fiche = null; S.form = null; S.import = null; if (S.o && S.o.maj) S.o.maj(); }
 
   /* ---------- liste ---------- */
   function visibles() {
@@ -131,18 +131,34 @@ function nkBm(on) { return '<svg viewBox="0 0 24 24" width="20" height="20" fill
   }
 
   function recharge(ok) {
-    var o=S.o; S.o.api({ a: 'recettes_liste' }).then(function (j) { if(S.o!==o || (o.actif&&!o.actif()))return; if (j && j.fiches) { S.liste = j; sauveListe(); } if (ok) ok(); else if (!S.fiche && !S.form && !S.import && document.getElementById('rc-ecran')) dessinerListe(); })
+    var o=S.o; S.o.api({ a: 'recettes_liste' }).then(function (j) { if(S.o!==o || (o.actif&&!o.actif()))return; if (j && j.fiches) { S.liste = j; sauveListe(); } if (ok) ok(); else if (!ficheEnCours && !S.fiche && !S.form && !S.import && document.getElementById('rc-ecran')) dessinerListe(); })
       .catch(function () { if (!S.liste) toast('Recettes indisponibles hors ligne.'); });
   }
 
   /* ---------- fiche ---------- */
   function unite(al) { return /1 ?= ?1 ?[A-Za-zÀ-ÿ]/.test(String(al)) ? '' : ' g'; }
   function ouvrirFiche(n) {
-    var e = ecran();
-    e.innerHTML = '<div class="rc-tete"><button class="s" id="rc-ret">← Recettes</button></div><div class="lib">Chargement…</div>';
-    e.querySelector('#rc-ret').onclick = function () { S.fiche = null; dessinerListe(); };
-    S.o.api({ a: 'recette_fiche', n: n }).then(function (f) { S.fiche = f; dessinerFiche(); })
-      .catch(function (er) { toast(erreur(er)); S.fiche = null; dessinerListe(); });
+    var e=ecran(), o=S.o, lecture=++ficheLecture;
+    ficheEnCours=true; S.fiche=null;
+    function actif(){return lecture===ficheLecture && S.o===o && e.isConnected && (!o.actif||o.actif());}
+    function retour(){ficheLecture++;ficheEnCours=false;S.fiche=null;dessinerListe();}
+    function attente(msg){
+      e.innerHTML='<div class="rc-tete"><button class="s" id="rc-ret">← Recettes</button></div><h1>'+esc(titre(n))+'</h1><p class="lib" id="rc-etat" role="status"></p>'+(msg?'<button class="p" id="rc-reessai">Réessayer</button>':'');
+      e.querySelector('#rc-ret').onclick=retour;
+      e.querySelector('#rc-etat').textContent=msg||'Chargement…';
+      var b=e.querySelector('#rc-reessai');if(b)b.onclick=function(){ouvrirFiche(n);};
+    }
+    attente();
+    Promise.resolve().then(function(){return o.api({a:'recette_fiche',n:n},25000);}).then(function(f){
+      if(!actif())return;
+      if(!f || (f.ok===false) || typeof f.n!=='string')throw (f&&f.err?f:{err:'RECETTE'});
+      if(!Array.isArray(f.ing))throw {err:'FORMAT'};
+      f.et=Array.isArray(f.et)?f.et:[]; f.prep=typeof f.prep==='string'?f.prep:'';
+      S.fiche=f;dessinerFiche();ficheEnCours=false;
+    }).catch(function(er){
+      if(!actif())return;
+      S.fiche=null;attente(erreur(er));
+    });
   }
   function poidsBalance(txt){
     var matches=Array.from(String(txt||'').matchAll(/(?:^|\s)(\d+(?:[.,]\d+)?)\s*(kg|g)\b/gi));
@@ -217,7 +233,7 @@ function nkBm(on) { return '<svg viewBox="0 0 24 24" width="20" height="20" fill
         S.fiche=r;dessinerFiche();recharge();if(S.o.maj)S.o.maj();toast('Portions enregistrées');
       }).catch(function(er){po.disabled=false;bpo.disabled=false;toast(erreur(er));});
     };
-    e.querySelector('#rc-ret').onclick = function () { S.fiche = null; dessinerListe(); };
+    e.querySelector('#rc-ret').onclick = function () { ficheLecture++;ficheEnCours=false; S.fiche = null; dessinerListe(); };
     e.querySelector('#rc-fav').onclick = function () { var i = S.fav.indexOf(f.n); if (i >= 0) S.fav.splice(i, 1); else S.fav.push(f.n); sauveFav(); dessinerFiche(); };
     var qs = e.querySelector('#rc-qs');
     if (qs) {
@@ -516,10 +532,11 @@ function nkBm(on) { return '<svg viewBox="0 0 24 24" width="20" height="20" fill
     ouvrir: function (o) {
       window.NK_CUISINE?.fermer();
       photos.clear();
-      S.o = o; S.q = ''; S.fiche = null; S.form = null; S.import=null; S.liste=null;
+      ficheLecture++;ficheEnCours=false; S.o = o; S.q = ''; S.fiche = null; S.form = null; S.import=null; S.liste=null;
       if(o.scope)try{S.liste=JSON.parse(localStorage.getItem(CL+':'+o.scope)||'null');}catch(_){}
       dessinerListe();
       if(o.reprise)recharge(function(){dessinerListe();reprendreRecette();});else recharge();
     }
   };
 })();
+
