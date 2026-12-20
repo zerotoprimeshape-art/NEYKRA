@@ -195,12 +195,49 @@ function review(videos){
  if(x)action('tech',{id:String(x.id)})
 }
 if(location.pathname.endsWith('/qa/training.html')){
+ let last=''
  w.NK4Essai=()=>{
-   save({debut:0,plan:[],seances:[],actions:[],seen:-1,week:{}})
+   save({debut:0,plan:[],seances:[],actions:[],seen:29,week:{}})
    plan({semaine:'S1',seances:[{i:0},{i:1},{i:2}]})
-   finish({story:{exos:[{nom:'Presse',series:Array(17).fill({reps:8,kg:60})}]},total:[{type:'seance_complete'},{type:'record'},{type:'record'}],semaine:'S1',seance:0,echauffement:true})
+   const rand=n=>Math.floor(Math.random()*n)
+   const acts=[
+    ['video',{id:'demo',envoyeeAuCoach:true}],
+    ['vue',{id:'correction',fractionVue:1}],
+    ['registre',{exercice:'presse',valeur:'4'}],
+    ['note',{seance:'S1|0',texte:'Bonne amplitude'}],
+    ['haut',{contenuAffiche:true}],['bas',{contenuAffiche:true}]
+   ]
+   const first=(acts.findIndex(x=>x[0]===last)+1+rand(acts.length-1))%acts.length
+   last=acts[first][0]
+   action(...acts.splice(first,1)[0])
+   if(rand(2))action(...acts[rand(acts.length)])
+   const total=[{type:'seance_complete'}]
+   const exos=['Presse','Rowing','Développé','Curl','Tirage'].slice(0,3+rand(3)).map((nom,i)=>{
+     if(rand(2))total.push({type:rand(2)?'charge':'repetitions',exercice:nom})
+     if(rand(3)===0)total.push({type:'record',exercice:nom})
+     const kg=[100,50,35,12,45][i]+rand(4)*2
+     return {nom,series:Array.from({length:3+rand(2)},()=>({kg,reps:8+rand(7)}))}
+   })
+   finish({story:{exos},total,semaine:'S1',seance:0,echauffement:!!rand(2)})
+   const dialog=document.querySelector('dialog.nk4[open]')
+   dialog.querySelector('footer').addEventListener('click',e=>{
+     if(!dialog.open&&e.target.tagName==='BUTTON')w.NK4Trio()
+   })
  }
  w.NK4Diamant=()=>promotion(29,true)
+ w.NK4Trio=()=>{
+   const grades=[0,14,29]
+   function next(){
+     if(document.hidden||!grades.length)return
+     promotion(grades.shift())
+     const d=document.querySelector('dialog.nk4-rank[open]')
+     d.querySelector('footer').addEventListener('click',e=>{
+       if(!d.open&&e.target.tagName==='BUTTON')next()
+     })
+   }
+   next()
+ }
+
 }
 w.NK4={review:safe(review),plan:safe(plan),finish:safe(finish),panel:safe(panel),action:safe(action),view:safe(view),owner,norm,stop:()=>{current?.();document.querySelectorAll('dialog.nk4').forEach(x=>x.close());api=null;online=false}}
  })(window,location.pathname.endsWith('/qa/training.html')?(()=>{
