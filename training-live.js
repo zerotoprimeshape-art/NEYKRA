@@ -115,7 +115,7 @@ function music(src,host,volume=1){
  current?.()
  const a=new Audio(src),who=owner(),ac=mixer()
  let stopped=false,gain,source
- a.loop=src==='acier.mp3'
+ a.loop=false
  try{
   if(ac){
    source=ac.createMediaElementSource(a)
@@ -129,67 +129,19 @@ function music(src,host,volume=1){
   const t=ac.currentTime,p=gain.gain
   p.cancelScheduledValues(t);p.setValueAtTime(p.value,t);p.linearRampToValueAtTime(v,t+fade)
  }
- // Déverrouiller la lecture au toucher, mais réserver le début à la cloche.
- if(a.loop&&gain){
-  const t=ac.currentTime
-  gain.gain.setValueAtTime(0,t)
-  gain.gain.setValueAtTime(0,t+2.25)
-  gain.gain.linearRampToValueAtTime(volume,t+2.53)
- }else level(volume,0)
+ // La piste longue réserve les 2,25 premières secondes à la cloche.
+ level(volume,0)
  const enabled=()=>!!w.NK_SON?.estActif?.()&&!document.hidden&&owner()===who&&!stopped
- // Conserver les accents originaux d’Acier sans modifier leur hauteur.
- // Entre deux accents, reprendre 500 ms du fond avec un raccord de 80 ms.
- const intro=2.25
- let loopNode,preparing=false
- async function prepareLoop(){
-  if(!a.loop||!gain||preparing||!ac.createBufferSource)return
-  preparing=true
-  try{
-   const response=await fetch(src)
-   if(!response.ok||!enabled())return
-   const buf=await ac.decodeAudioData(await response.arrayBuffer())
-   if(!enabled()||buf.duration<15)return
-   const samples=t=>Math.round(buf.sampleRate*t)
-   for(let c=0;c<buf.numberOfChannels;c++){
-    const data=buf.getChannelData(c),original=data.slice()
-    for(let beat=0;beat<4;beat++){
-     const start=samples(3*beat),out=samples(3.5*beat),mid=samples(2),extra=samples(.5)
-     data.set(original.subarray(start,start+mid),out)
-     data.set(original.subarray(start+mid-extra,start+samples(3)),out+mid)
-     const fade=samples(.08)
-     for(let i=0;i<fade;i++){
-      const blend=i/(fade-1)
-      data[out+mid+i]=original[start+mid+i]*(1-blend)+data[out+mid+i]*blend
-     }
-    }
-    const join=samples(.35)
-    for(let i=0;i<join;i++){
-     const k=i/(join-1)
-     data[samples(14)+i]=original[samples(12)+i]*(1-k)+original[i]*k
-    }
-   }
-   if(!enabled())return
-   const node=ac.createBufferSource()
-   node.buffer=buf;node.loop=true;node.loopStart=.35;node.loopEnd=14.35
-   node.connect(gain)
-   const pos=a.currentTime||0
-   node.start(ac.currentTime+Math.max(0,intro-pos),Math.max(0,pos-intro))
-   loopNode=node;a.pause()
-  }catch{ /* La lecture HTML reste disponible hors ligne. */ }
- }
- a.ontimeupdate=()=>{if(a.loop&&!loopNode&&a.currentTime>=12.6&&enabled())a.currentTime=.6}
  function play(){
   if(!enabled())return
   mixer();w.NK_SUCCES?.reveilSon?.()
-  if(loopNode){b.hidden=ac.state==='running';return}
-  prepareLoop()
-  a.play().then(()=>{if(stopped||loopNode)a.pause();else b.hidden=!!(!ac||ac.state==='running')}).catch(()=>{if(!stopped&&!loopNode)b.hidden=false})
+  a.play().then(()=>{if(stopped)a.pause();else b.hidden=!!(!ac||ac.state==='running')}).catch(()=>{if(!stopped)b.hidden=false})
  }
  const b=button(host,'Activer le son',play);b.hidden=true
  function check(){if(!enabled())stop()}
  function stop(){
   if(stopped)return
-  stopped=true;a.ontimeupdate=null;loopNode?.stop();loopNode?.disconnect();a.pause();source?.disconnect();gain?.disconnect();b.remove()
+  stopped=true;a.pause();source?.disconnect();gain?.disconnect();b.remove()
   w.removeEventListener('nk-son-change',check);w.removeEventListener('pagehide',stop);document.removeEventListener('visibilitychange',check)
   if(current===stop)current=null
  }
@@ -221,6 +173,20 @@ function rise(){
  return ()=>o.disconnect()
 }
 const quiet=()=>matchMedia('(prefers-reduced-motion: reduce)').matches||localStorage.getItem('nk_acc_reduire_v1')==='1'
+function placementSound(){
+ const ac=mixer()
+ if(!ac)return
+ const t=ac.currentTime
+ function tone(from,to,len,level){
+  const o=ac.createOscillator(),v=ac.createGain()
+  o.type='sine';o.frequency.setValueAtTime(from,t)
+  o.frequency.exponentialRampToValueAtTime(to,t+len)
+  v.gain.setValueAtTime(.0001,t);v.gain.linearRampToValueAtTime(level,t+.006)
+  v.gain.exponentialRampToValueAtTime(.0001,t+len)
+  o.connect(v);v.connect(ac.destination);o.start(t);o.stop(t+len)
+ }
+ tone(1140,760,.17,.085);tone(460,310,.12,.1)
+}
 function tic(hit=false){
  if(!w.NK_SON?.estActif())return
  try{
@@ -317,7 +283,7 @@ function scene(cards,wins,line,r,index,valid,before,again=false){
  d.oncancel=e=>{e.preventDefault();if(mode===0)recap(true);else close()}
  d.addEventListener('close',close,{once:true})
  document.body.append(d);d.showModal();document.addEventListener('visibilitychange',hide);w.addEventListener('pagehide',hide)
- stop=music('acier.mp3',foot);bell()
+ stop=music('acier-long.mp3',foot);bell()
  if(reduced)return recap(true)
  d.classList.add('nk-shock');after(()=>d.classList.remove('nk-shock'),800)
  // Chaque insigne garde son temps de lecture même si une image arrive en retard.
@@ -334,7 +300,7 @@ function scene(cards,wins,line,r,index,valid,before,again=false){
    rail.scrollLeft=rail.scrollWidth
    const shift=rail.scrollLeft-last
    if(shift>0)for(const item of Array.from(rail.children).slice(-5,-1)){
-    item.animate?.([{transform:'translateX('+shift+'px)'},{transform:'none'}],{duration:320,easing:'ease-out'})
+    item.animate?.([{transform:'translateX('+shift+'px)'},{transform:'none'}],{duration:270,easing:'ease-out'})
    }
    number()
    const a=focus.querySelector('i').getBoundingClientRect(),to=tile.querySelector('i'),b=to.getBoundingClientRect()
@@ -342,15 +308,18 @@ function scene(cards,wins,line,r,index,valid,before,again=false){
     const flight=to.cloneNode(true)
     flight.classList.add('nk-flight');flight.style.cssText+=';position:fixed;pointer-events:none;z-index:5;left:'+b.x+'px;top:'+b.y+'px;width:'+b.width+'px'
     d.append(flight);tile.style.visibility='hidden'
-    after(()=>{flight.remove();tile.style.visibility=''},440)
-    flight.animate?.([{transform:'translate('+(a.x+a.width/2-b.x-b.width/2)+'px,'+(a.y+a.height/2-b.y-b.height/2)+'px) scale('+(a.width/b.width)+')'},{transform:'none'}],{duration:440,easing:'ease-out'})
+    after(()=>{
+     flight.remove();tile.style.visibility=''
+     if(alive()&&mode===0)placementSound()
+    },350)
+    flight.animate?.([{transform:'translate('+(a.x+a.width/2-b.x-b.width/2)+'px,'+(a.y+a.height/2-b.y-b.height/2)+'px) scale('+(a.width/b.width)+')'},{transform:'none'}],{duration:350,easing:'ease-out'})
    }
    focus.innerHTML=''
    after(()=>{
     if(!alive())return close()
-    after(()=>reveal(i+1),210)
-   },440)
-  },2850)
+    after(()=>reveal(i+1),200)
+   },350)
+  },1800)
  }
  after(()=>reveal(0),2650)
 }
