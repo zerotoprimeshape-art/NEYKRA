@@ -131,16 +131,46 @@ function music(src,host,volume=1){
  }
  level(volume,0)
  const enabled=()=>!!w.NK_SON?.estActif?.()&&!document.hidden&&owner()===who&&!stopped
+ // Acier perd en intensité après 13 s. Raccord de 600 ms avant cette baisse.
+ let loopNode,preparing=false
+ async function prepareLoop(){
+  if(!a.loop||!gain||preparing||!ac.createBufferSource)return
+  preparing=true
+  try{
+   const response=await fetch(src)
+   if(!response.ok||!enabled())return
+   const buf=await ac.decodeAudioData(await response.arrayBuffer())
+   if(!enabled()||buf.duration<13)return
+   const period=Math.round(buf.sampleRate*12),fade=Math.round(buf.sampleRate*.6)
+   for(let c=0;c<buf.numberOfChannels;c++){
+    const data=buf.getChannelData(c)
+    for(let i=0;i<fade;i++){
+     const angle=i/(fade-1)*Math.PI/2
+     data[period+i]=data[period+i]*Math.cos(angle)+data[i]*Math.sin(angle)
+    }
+   }
+   if(!enabled())return
+   const node=ac.createBufferSource()
+   node.buffer=buf;node.loop=true;node.loopStart=.6;node.loopEnd=12.6
+   node.connect(gain)
+   const pos=a.currentTime||0
+   node.start(0,pos<12.6?pos:.6+(pos-.6)%12)
+   loopNode=node;a.pause()
+  }catch{ /* La lecture HTML reste disponible hors ligne. */ }
+ }
+ a.ontimeupdate=()=>{if(a.loop&&!loopNode&&a.currentTime>=12.6&&enabled())a.currentTime=.6}
  function play(){
   if(!enabled())return
   mixer();w.NK_SUCCES?.reveilSon?.()
-  a.play().then(()=>{if(stopped)a.pause();else b.hidden=!!(!ac||ac.state==='running')}).catch(()=>{if(!stopped)b.hidden=false})
+  if(loopNode){b.hidden=ac.state==='running';return}
+  prepareLoop()
+  a.play().then(()=>{if(stopped||loopNode)a.pause();else b.hidden=!!(!ac||ac.state==='running')}).catch(()=>{if(!stopped&&!loopNode)b.hidden=false})
  }
  const b=button(host,'Activer le son',play);b.hidden=true
  function check(){if(!enabled())stop()}
  function stop(){
   if(stopped)return
-  stopped=true;a.pause();source?.disconnect();gain?.disconnect();b.remove()
+  stopped=true;a.ontimeupdate=null;loopNode?.stop();loopNode?.disconnect();a.pause();source?.disconnect();gain?.disconnect();b.remove()
   w.removeEventListener('nk-son-change',check);w.removeEventListener('pagehide',stop);document.removeEventListener('visibilitychange',check)
   if(current===stop)current=null
  }
@@ -234,7 +264,10 @@ function scene(cards,wins,line,r,index,valid,before,again=false){
    if(up){
     d.scrollTop=0;stop.level?.(.18);clearTimeout(typing);q.textContent=quote;q.classList.remove('typing')
     promotion(i+1,false,()=>{stop.level?.(1);advance(i+1,to)},close,true,again)
-   }else{mode=2;next.textContent='Continuer';next.disabled=false}
+   }else{
+    mode=2;next.textContent='Continuer';next.disabled=false
+    stop.level?.(0,1.15);after(stop,1200)
+   }
   }
   tick(start)
  }
@@ -244,16 +277,20 @@ function scene(cards,wins,line,r,index,valid,before,again=false){
   if(!manual)rail.scrollLeft=0
   number()
   end.hidden=false;next.disabled=true;next.textContent='Progression…';mode=1
-  if(skip||reduced)q.textContent=quote
-  else{
-   let i=0;q.classList.add('typing')
-   function type(){if(!alive())return;q.textContent=quote.slice(0,++i);if(i%2&&quote[i-1]!==' ')tic()
-    if(i<quote.length)typing=setTimeout(type,43);else q.classList.remove('typing')}
-   type()
-  }
   const initial=before&&delta>=0?before:r
   paint(initial.grade.index,initial.xp)
-  after(()=>advance(initial.grade.index,initial.xp),skip||reduced?0:Math.min(5100,quote.length*43+320))
+  const progress=()=>advance(initial.grade.index,initial.xp)
+  if(skip||reduced){q.textContent=quote;after(progress,0);return}
+  let i=0
+  q.classList.add('typing','waiting')
+  function type(){
+   if(!alive())return
+   q.textContent=quote.slice(0,++i)
+   if(i%2&&quote[i-1]!==' ')tic()
+   if(i<quote.length)typing=setTimeout(type,55)
+   else{q.classList.remove('typing');after(progress,400)}
+  }
+  after(()=>{q.classList.remove('waiting');type()},1500)
  }
  const next=button(foot,'Passer',()=>mode===0?recap(true):close())
  d.oncancel=e=>{e.preventDefault();if(mode===0)recap(true);else close()}
@@ -266,7 +303,7 @@ function scene(cards,wins,line,r,index,valid,before,again=false){
  cards.forEach((x,i)=>{
   const t=elapsed
   elapsed+=i<4?2450:1650
-  after(()=>{if(!alive())return close();focus.innerHTML=medal(x)+'<h2>'+x.titre+'</h2><b>+'+x.pts+' pts</b>'},t)
+  after(()=>{if(!alive())return close();tic(true);focus.innerHTML=medal(x)+'<h2>'+x.titre+'</h2><b>+'+x.pts+' pts</b>'},t)
   after(()=>{if(!alive())return close()
    const tile=document.createElement('div');tile.innerHTML=medal(x)+'<span>'+x.titre+'</span>';rail.append(tile)
    if(!manual)rail.scrollLeft=rail.scrollWidth
