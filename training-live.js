@@ -145,6 +145,7 @@ function music(src,host,volume=1){
   w.removeEventListener('nk-son-change',check);w.removeEventListener('pagehide',stop);document.removeEventListener('visibilitychange',check)
   if(current===stop)current=null
  }
+ stop.position=()=>enabled()&&!a.error&&!a.ended&&Number.isFinite(a.currentTime)?a.currentTime*1000:null
  stop.pause=()=>a.pause();stop.resume=()=>{if(!a.ended)play()}
  stop.level=level;current=stop
  w.addEventListener('nk-son-change',check);w.addEventListener('pagehide',stop);document.addEventListener('visibilitychange',check)
@@ -266,6 +267,7 @@ function scene(cards,wins,line,r,index,valid,before,again=false){
   tick(start+pausedMs)
  }
  function recap(skip){
+  cancelAnimationFrame(frame)
   d.querySelectorAll('.nk-flight').forEach(el=>el.remove())
   cancelTimers();focus.hidden=true;rail.innerHTML=cards.map((x,i)=>'<div>'+badge(x,i)+'<span>'+x.titre+'</span></div>').join('')
 
@@ -289,39 +291,63 @@ function scene(cards,wins,line,r,index,valid,before,again=false){
  d.oncancel=e=>{if(e.target!==d)return;e.preventDefault();if(mode===0)recap(true);else close()}
  d.addEventListener('close',close,{once:true})
  document.body.append(d);d.showModal();document.addEventListener('visibilitychange',hide);w.addEventListener('pagehide',hide)
- stop=music('acier-cinq.mp3',foot)
+ stop=music('acier-continu.mp3',foot)
  w.NK_SON?.preparer?.()
  if(!reduced)after(()=>{if(alive()&&w.NK_SON?.estActif())w.NK_SON.jouer?.('repas')},350)
  if(reduced)return recap(true)
  d.classList.add('nk-shock');after(()=>d.classList.remove('nk-shock'),800)
- // Chaque insigne garde son temps de lecture même si une image arrive en retard.
- function reveal(i){
+ // Temps des transitoires mesurés dans Acier, en ms par mesure de 3 s.
+ const impacts=[630,595,625,625,625],locks=[2765,2785,2785,2785,2765]
+ const started=clock()
+ let cardIndex=0,large,flight,tile,dx,dy,scale,last=0,still=started,previous=-1
+ function syncMedals(){
   if(!alive())return close()
-  if(i>=cards.length)return recap(false)
-  const x=cards[i]
-  focus.innerHTML=badge(x,i)+'<h2>'+x.titre+'</h2><b>+'+x.pts+' pts</b>'
-
-  after(()=>{if(!alive())return close()
-   const tile=document.createElement('div');tile.innerHTML=badge(x,i)+'<span>'+x.titre+'</span>';rail.append(tile)
-   const a=focus.querySelector('i').getBoundingClientRect(),to=tile.querySelector('i'),b=to.getBoundingClientRect()
-   {
-    const flight=to.cloneNode(true)
-    flight.classList.add('nk-flight');flight.style.cssText+=';position:fixed;pointer-events:none;z-index:5;left:'+b.x+'px;top:'+b.y+'px;width:'+b.width+'px'
-    d.append(flight);tile.style.visibility='hidden'
-    after(()=>{
-     flight.remove();tile.style.visibility=''
-
-    },500)
-    flight.animate?.([{transform:'translate('+(a.x+a.width/2-b.x-b.width/2)+'px,'+(a.y+a.height/2-b.y-b.height/2)+'px) scale('+(a.width/b.width)+')'},{transform:'none'}],{duration:500,easing:'ease-out'})
-   }
-   focus.innerHTML=''
-   after(()=>{
-    if(!alive())return close()
-    after(()=>reveal(i+1),120)
-   },500)
-  },2380)
+  if(mode!==0)return
+  frame=requestAnimationFrame(syncMedals)
+  if(sheet)return
+  const now=clock(),audioTime=stop.position()
+  // Maintenir la cadence sans son ou en cas de blocage durable du lecteur.
+  if(audioTime!==previous){previous=audioTime;still=now}
+  if(audioTime==null||now-still>1500)last=Math.max(last,now-started)
+  else last=Math.max(last,audioTime)
+  const elapsed=last-2850-cardIndex*3000
+  if(cardIndex===cards.length){
+   if(elapsed>=0){cancelAnimationFrame(frame);recap(false)}
+   return
+  }
+  if(elapsed<0)return
+  const x=cards[cardIndex],hit=impacts[cardIndex],lock=locks[cardIndex]
+  if(!large){
+   focus.innerHTML=badge(x,cardIndex)+'<h2>'+x.titre+'</h2><b>+'+x.pts+' pts</b>'
+   large=focus.querySelector('i')
+   large.style.animation='none'
+  }
+  if(!flight){
+   const t=Math.max(0,Math.min(1,(elapsed-145)/(hit-145)))
+   const settle=Math.min(1,Math.max(0,(elapsed-hit)/180))
+   large.style.opacity=String(Math.min(1,t*2))
+   large.style.transform='scale('+(.04+1.20*t*t-.24*(1-(1-settle)**2))+')'
+   large.style.filter='brightness('+(1+.7*t**4*(1-settle))+')'
+   if(elapsed<lock-500)return
+   tile=document.createElement('div')
+   tile.innerHTML=badge(x,cardIndex)+'<span>'+x.titre+'</span>'
+   rail.append(tile)
+   const a=large.getBoundingClientRect(),to=tile.querySelector('i'),b=to.getBoundingClientRect()
+   dx=a.x+a.width/2-b.x-b.width/2;dy=a.y+a.height/2-b.y-b.height/2;scale=a.width/b.width
+   flight=to.cloneNode(true)
+   flight.classList.add('nk-flight')
+   flight.style.cssText+=';position:fixed;pointer-events:none;z-index:5;left:'+b.x+'px;top:'+b.y+'px;width:'+b.width+'px'
+   d.append(flight);tile.style.visibility='hidden';focus.innerHTML=''
+  }
+  const left=Math.max(0,(lock-elapsed)/500)
+  flight.style.transform='translate('+dx*left+'px,'+dy*left+'px) scale('+(1+(scale-1)*left)+')'
+  if(elapsed>=lock){
+   flight.remove();tile.style.visibility=''
+   tile.querySelector('i').animate?.([{transform:'scale(1.09)',filter:'brightness(1.45)'},{transform:'scale(1)',filter:'brightness(1)'}],{duration:145,easing:'ease-out'})
+   flight=large=tile=null;cardIndex++
+  }
  }
- after(()=>reveal(0),2850)
+ frame=requestAnimationFrame(syncMedals)
 }
 function promotion(i,replay=false,next=()=>{},cancel=()=>{},duringSession=false,again=false){
  if(i<0||i>29||abortGrade)return
