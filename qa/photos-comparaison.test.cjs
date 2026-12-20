@@ -1,0 +1,20 @@
+const assert=require('node:assert/strict'),fs=require('fs'),vm=require('vm'),{test}=require('node:test');
+const src=fs.readFileSync('photos.js','utf8');
+test('Comparaison : les deux modes utilisent les mêmes photos ; pose/dates et isolation préservées',async()=>{
+ const el=()=>({hidden:true,isConnected:true,dataset:{},classList:{s:new Set,toggle(k,on){on?this.s.add(k):this.s.delete(k)}},style:{setProperty(k,v){this[k]=v}},setAttribute(k,v){this[k]=v}});
+ const selectors=['#ph-cmp-pose','#ph-cmp-stage','#ph-cmp-range','#ph-cmp-before','#ph-cmp-after','.ph-cmp-controls','.ph-cmp-retry','#ph-cmp-status','.ph-cmp-labels','#ph-cmp-reset'];
+ const els=Object.fromEntries(selectors.map(k=>[k,el()]));const side=el(),slider=el();side.dataset.phMode='side';slider.dataset.phMode='slider';
+ const v={querySelector:s=>els[s],querySelectorAll:s=>s==='[data-ph-mode]'?[side,slider]:[]};
+ const dates={'2026-01-03':{date:'2026-01-03',poses:{face:{id:'avant'}}},'2026-03-07':{date:'2026-03-07',poses:{face:{id:'apres'}}}};
+ let calls=0;
+ const env={window:{},document:{createElement:()=>({}),head:{appendChild(){}}},Promise,Map,URL,console,fixtures:{v,dates,load:id=>{calls++;return Promise.resolve({src:'fixture:'+id})}}};
+ vm.createContext(env);
+ vm.runInContext(src.replace(/\}\)\(\);\s*$/,`P.a='2026-01-03';P.b='2026-03-07';P.cmpPose='face';P.cmpPct=50;P.cmpMode='side';P.scope='fake';groupe=d=>fixtures.dates[d];communes=()=>[['face','Face']];actif=()=>true;donnee=fixtures.load;image=x=>Promise.resolve(x);window.qa={lierComparaison,comparaisonHtml};})();`),env);
+ env.window.qa.lierComparaison(v);await new Promise(r=>setImmediate(r));
+ assert.equal(els['#ph-cmp-before'].src,'fixture:avant');assert.equal(els['#ph-cmp-after'].src,'fixture:apres');assert.equal(calls,2);
+ assert(els['#ph-cmp-stage'].classList.s.has('is-side'));assert.equal(els['.ph-cmp-controls'].hidden,true);assert.equal(side['aria-pressed'],'true');
+ slider.onclick();assert(!els['#ph-cmp-stage'].classList.s.has('is-side'));assert.equal(els['.ph-cmp-controls'].hidden,false);assert.equal(slider['aria-pressed'],'true');assert.equal(calls,2);
+ els['#ph-cmp-range'].value=75;els['#ph-cmp-range'].oninput();assert.equal(els['#ph-cmp-stage'].style['--ph-position'],'75%');
+ side.onclick();assert.equal(els['.ph-cmp-controls'].hidden,true);assert.equal(calls,2);
+ assert.match(src,/scope===P.scope && revision===P.revision && pose===P.cmpPose/);assert.match(src,/object-fit:contain/);
+});
