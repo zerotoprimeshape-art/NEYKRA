@@ -80,3 +80,4 @@ dialog.nk-grade{padding:0;margin:0;inset:0;width:100vw;height:100dvh;max-height:
 
 .nk4-focus h2{animation:acReveal .24s .15s both}
 @keyframes nkBadgeIn{0%{transform:scale(.3);opacity:0}52%{transform:scale(1.14);opacity:1;filter:brightness(1.5)}100%{transform:scale(1)}}
+.nk4 .nk4-row.nk-placing{overflow-x:hidden;scroll-snap-type:none;scroll-behavior:auto;overflow-anchor:none}
