@@ -1,0 +1,802 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex,nofollow"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src data:; frame-src 'self'; connect-src 'none'; form-action 'none'; object-src 'none'"><title>NEYKRA — sandbox Recettes 03</title><link rel="stylesheet" href="../style.css"><style>#qa-controls{padding:10px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}#qa-frame{border:1px solid #444;display:block;margin:auto;max-width:100%;height:calc(100dvh - 70px)}[hidden]{display:none!important}</style></head><body><div id="qa-controls"><label>Largeur <select id="qa-width"><option>390</option><option>320</option><option>375</option><option>430</option><option>1366</option></select></label><button class="s" id="qa-alpha">Alpha</button><button class="s" id="qa-bravo">Bravo</button></div><iframe title="Catalogue recettes fictives" id="qa-frame" hidden></iframe><main id="qa-inner" hidden><h1>Compte fictif</h1><button id="qa-open" class="p">Mes recettes</button></main><script>(function () {
+  'use strict';
+  const labels = [['k','Calories','kcal'],['p','Protéines','g'],['g','Glucides','g'],['l','Lipides','g'],['f','Fibres','g']];
+  const titre = f => String(f.titre || f.n || '').replace(/^\p{Extended_Pictographic}[\ufe0f\s]*/u, '').trim();
+  const fmt = n => Number(n).toLocaleString('fr-FR',{maximumFractionDigits:2});
+  const qte = x => x.q === '' || x.q == null ? '—' : fmt(x.q) + (/1 ?= ?1 ?[A-Za-zÀ-ÿ]/.test(x.al) ? ' unité(s)' : ' g / ml');
+  const etapes = f => f.et && f.et.length ? f.et : String(f.prep || '').replace(/^👨‍🍳\s*Préparation\s*:\s*/,'').split(/\n+/).map(x=>x.trim()).filter(Boolean);
+  const esc = x => String(x ?? '').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+  function dialoguer(t) {
+    const d = document.createElement('dialog');
+    d.className = 'nk-rc-partage';
+    d.setAttribute('aria-label',t);
+    d.innerHTML = '<header><h2>'+esc(t)+'</h2><button class="s" data-fermer type="button">Fermer</button></header><div data-corps></div>';
+    document.body.append(d);
+    d.querySelector('[data-fermer]').onclick = ()=>d.close();
+    d.addEventListener('close',()=>d.remove(),{once:true});
+    d.showModal();
+    return {d,corps:d.querySelector('[data-corps]')};
+  }
+  function image(src,cors) {
+    if (!src) return Promise.resolve(null);
+    return new Promise((ok,non)=>{
+      const im=new Image();
+      const timer=setTimeout(()=>non(new Error('IMAGE')),6500);
+      if(cors)im.crossOrigin='anonymous';
+      im.onload=()=>{clearTimeout(timer);ok(im);};
+      im.onerror=()=>{clearTimeout(timer);non(new Error('IMAGE'));};
+      im.src=src;
+    });
+  }
+  async function compresser(fichier) {
+    if (!fichier || fichier.size > 25*1024*1024 || (fichier.type && !fichier.type.startsWith('image/'))) throw new Error('IMAGE');
+    const url=URL.createObjectURL(fichier);
+    try {
+      const im=await image(url), c=document.createElement('canvas'), x=c.getContext('2d',{alpha:false});
+      for (const [max,q] of [[1000,.83],[850,.72],[650,.65],[480,.62]]) {
+        const d=Math.min(max/Math.max(im.width, im.height),1);
+        c.width=Math.max(1,Math.round(im.width*d)); c.height=Math.max(1,Math.round(im.height*d));
+        x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);
+        const b64=c.toDataURL('image/jpeg',q).split(',')[1];
+        if(b64 && b64.length <= 420000) return b64;
+      }
+      throw new Error('IMAGE');
+    } finally { URL.revokeObjectURL(url); }
+  }
+  function logo(ctx,x,y) {
+    if (window.visuelsPhotos && window.visuelsPhotos.logoCanva) {
+      window.visuelsPhotos.logoCanva(ctx,x,y,220);
+      return;
+    }
+    ctx.fillStyle='#fff';ctx.font='800 30px Manrope, sans-serif';ctx.textAlign='center';ctx.fillText('N E Y K R A',x,y);ctx.textAlign='left';
+  }
+  function lignes(ctx,texte,largeur) {
+    const mots=String(texte).split(/\s+/).flatMap(m=>{
+      if(ctx.measureText(m).width<=largeur)return [m];
+      const morceaux=[];let courant='';
+      for(const lettre of m) {
+        if(courant && ctx.measureText(courant+lettre).width>largeur){morceaux.push(courant);courant='';}
+        courant+=lettre;
+      }
+      return morceaux.concat(courant);
+    });
+    const res=[];let courant='';
+    for(const mot of mots) {
+      const suite=courant?courant+' '+mot:mot;
+      if(courant && ctx.measureText(suite).width>largeur){res.push(courant);courant=mot;}
+      else courant=suite;
+    }
+    if(courant)res.push(courant);
+    return res;
+  }
+  function cadrePhoto(ctx,im,x,y,w,h,acc) {
+    ctx.fillStyle='#272e38';ctx.fillRect(x,y,w,h);
+    if (!im) {
+      ctx.fillStyle=acc;ctx.font='700 29px Manrope, sans-serif';ctx.textAlign='center';
+      ctx.fillText('Espace photo',x+w/2,y+h/2+10);ctx.textAlign='left';return;
+    }
+    const ratio=Math.max(w/im.width,h/im.height), iw=im.width*ratio,ih=im.height*ratio;
+    ctx.save();ctx.beginPath();ctx.rect(x,y,w,h);ctx.clip();ctx.drawImage(im,x+(w-iw)/2,y+(h-ih)/2,iw,ih);ctx.restore();
+  }
+  async function cartes(f,mode,src) {
+    if (document.fonts) await Promise.all(['800 62px Manrope','600 30px Manrope'].map(p=>document.fonts.load(p).catch(()=>{})));
+    const photo=await image(src,/^https:/.test(src||'')).catch(()=>null);
+    const W=1080,H=mode==='story'?1920:1350,M=84,largeur=W-M*2,accent=mode==='story'?'#9cc9fb':'#bae0cd';
+    const pages=[];
+    const titreRecette=titre(f);
+    let ctx,y;
+    function page(premiere) {
+      const c=document.createElement('canvas');c.width=W;c.height=H;
+      ctx=c.getContext('2d');pages.push(c);
+      ctx.fillStyle=mode==='story'?'#14191f':'#101a18';ctx.fillRect(0,0,W,H);
+      ctx.fillStyle=accent;ctx.fillRect(M,86,80,5);
+      logo(ctx,W/2,H-163);
+      ctx.fillStyle=accent;ctx.textAlign='center';ctx.font='700 26px Manrope, sans-serif';
+      ctx.fillText('Identifie @Neykra_Coaching',W/2,H-111);ctx.textAlign='left';
+      ctx.fillStyle='#fff';ctx.font=premiere?'800 62px Manrope, sans-serif':'800 45px Manrope, sans-serif';
+      y=158;
+      lignes(ctx,titreRecette,largeur).forEach(l=>{ctx.fillText(l,M,y);y+=premiere?70:52;});
+      if(!premiere)return;
+      ctx.fillStyle=accent;ctx.font='700 25px Manrope, sans-serif';
+      ctx.fillText('Par portion · Recette pour '+f.po+(f.po>1?' portions':' portion'),M,y);y+=43;
+      const hauteur=mode==='story'?470:285;
+      cadrePhoto(ctx,photo,M,y,largeur,hauteur,accent);y+=hauteur+55;
+      const bloc=largeur/labels.length;
+      labels.forEach(([cle,lib,unite],i)=>{
+        ctx.font='800 30px Manrope, sans-serif';ctx.fillStyle='#fff';
+        ctx.fillText(f[cle]==null?'—':fmt(f[cle])+' '+unite,M+i*bloc,y);
+        ctx.font='600 22px Manrope, sans-serif';ctx.fillStyle=accent;ctx.fillText(lib,M+i*bloc,y+33);
+      });
+      y+=82;
+    }
+    function rubrique(nom,contenu) {
+      if(!contenu.length)return;
+      const limite=H-230;
+      function entete(reprise) {
+        ctx.fillStyle=accent;ctx.font='800 38px Manrope, sans-serif';ctx.fillText(nom+(reprise?' (suite)':''),M,y);y+=50;
+      }
+      if(y+87>limite)page(false);
+      entete(false);
+      for(const t of contenu) {
+        ctx.font='600 29px Manrope, sans-serif';
+        const seg=lignes(ctx,t,largeur);
+        for(const ligne of seg) {
+          if(y>limite){page(false);entete(true);ctx.font='600 29px Manrope, sans-serif';}
+          ctx.fillStyle='#f0f3f6';ctx.fillText(ligne,M,y);y+=40;
+        }
+        y+=13;
+      }
+      y+=25;
+    }
+    page(true);
+    rubrique('Ingrédients',f.ing.map(x=>'• '+x.al+' · '+qte(x)));
+    rubrique('Préparation',etapes(f).map((x,i)=>(i+1)+'. '+x));
+    return Promise.all(pages.map(c=>new Promise((resolve,reject)=>c.toBlob(b=>b?resolve(b):reject(new Error('VISUEL')),'image/png'))));
+  }
+  function ouvrirVisuel(f,api) {
+    const {d,corps}=dialoguer('Partager un visuel');
+    corps.innerHTML='<label>Format <select><option value="story">Story Instagram · 1080 × 1920</option><option value="post">Publication verticale · 1080 × 1350</option></select></label><p class="lib" role="status"></p><div data-apercus></div><button class="p" data-partager disabled>Partager les images</button>';
+    const msg=corps.querySelector('[role=status]'), apercus=corps.querySelector('[data-apercus]'), format=corps.querySelector('select'), partage=corps.querySelector('[data-partager]');
+    let rev=0, urls=[], fichiers=[];
+    const nettoyer=()=>{urls.forEach(u=>URL.revokeObjectURL(u));urls=[];};
+    d.addEventListener('close',nettoyer);
+    const photo=f.photo ? api({a:'recette_photo',n:f.n}).then(r=>r.src).catch(()=>null) :
+      Promise.resolve(f.src || (f.img?'https://drive.google.com/thumbnail?id='+encodeURIComponent(f.img)+'&sz=w800':null));
+    async function construire() {
+      const v=++rev;partage.disabled=true;nettoyer();apercus.replaceChildren();msg.textContent='Création du visuel…';
+      try {
+        const blobs=await cartes(f,format.value,await photo);
+        if (!d.open || v!==rev)return;
+        fichiers=blobs.map((b,i)=>new File([b],'neykra-recette-'+(i+1)+'.png',{type:'image/png'}));
+        blobs.forEach((b,i)=>{
+          const u=URL.createObjectURL(b);urls.push(u);
+          const im=new Image();im.src=u;im.alt='Page '+(i+1)+' du visuel de recette';
+          const a=document.createElement('a');a.className='s';a.href=u;a.download=fichiers[i].name;a.textContent='Télécharger la page '+(i+1);
+          apercus.append(im,a);
+        });
+        partage.hidden=!(navigator.canShare && navigator.canShare({files:fichiers}));partage.disabled=false;msg.textContent='';
+      } catch(e) {if(d.open && v===rev)msg.textContent='Impossible de créer le visuel.';}
+    }
+    partage.onclick=()=>navigator.share({files:fichiers,title:titre(f)}).catch(e=>{if(e.name!=='AbortError')msg.textContent='Utilise le téléchargement de chaque page.';});
+    format.onchange=construire;construire();
+  }
+  const statuts={attente:'En attente de validation',publie:'Publiée',retire:'Retirée',refuse:'Proposition non retenue'};
+  const commun=(api,op,args)=>api(Object.assign({a:'recette_communaute',op},args));
+  function proposer(f,api) {
+    const {corps}=dialoguer('Partager avec la communauté');
+    corps.innerHTML='<p>Tu aimerais découvrir les recettes des autres membres NEYKRA ? Partage aussi tes recettes préférées et aide la communauté à varier son alimentation.</p><p class="lib">Le coach valide la recette avant sa publication. Tu peux la retirer à tout moment.</p>'+
+      (f.photo?'<label><input type="checkbox" data-photo> Inclure ma photo</label>':'')+'<p class="lib" role="status">Chargement…</p><button class="p nk-rc-vert" disabled>Proposer au coach</button>';
+    const b=corps.querySelector('button'), photo=corps.querySelector('[data-photo]'), msg=corps.querySelector('[role=status]');
+    let statut='';
+    function maj(s) {
+      statut=s;
+      const deja=s==='attente'||s==='publie';
+      b.textContent=deja?'Retirer ma recette':'Proposer au coach';
+      if(photo)photo.disabled=deja;
+      msg.textContent=statuts[s]||'';b.disabled=false;
+    }
+    commun(api,'statut',{n:f.n}).then(r=>maj(r.statut)).catch(()=>{msg.textContent='Statut indisponible. Réessaie dans un instant.';});
+    b.onclick=async()=>{
+      b.disabled=true;
+      try{
+        const r=await commun(api,statut==='attente'||statut==='publie'?'retirer':'soumettre',{n:f.n,photo:!!photo?.checked});
+        maj(r.statut);
+      }catch(e){b.disabled=false;msg.textContent='Action indisponible. Réessaie dans un instant.';}
+    };
+  }
+  function afficherFiche(c,f) {
+    c.innerHTML='<h3>'+esc(titre(f))+'</h3>'+
+      (f.src&&/^data:image\/jpeg;base64,[a-z0-9+/=]+$/i.test(f.src)?'<img alt="" src="'+f.src+'">':'')+
+      '<p class="lib">Valeurs par portion · '+esc(f.po)+' portion'+(f.po>1?'s':'')+'</p>'+
+      '<p>'+labels.map(([k,l,u])=>esc(l)+' '+(f[k]==null?'—':fmt(f[k])+' '+u)).join(' · ')+'</p>'+
+      '<h4>Ingrédients par portion</h4><ul>'+f.ing.map(x=>'<li>'+esc(x.al)+' · '+esc(qte(x))+'</li>').join('')+'</ul>'+
+      (etapes(f).length?'<h4>Préparation</h4><ol>'+etapes(f).map(x=>'<li>'+esc(x)+'</li>').join('')+'</ol>':'');
+  }
+  function collection(c,api,coach,initial) {
+    let seq=0, p=0, cat=initial==='pd'?'pd':'dj';
+    const tabs=()=>coach?'':'<div class="nk-rc-cat" aria-label="Catégorie">'+[['dj','Déjeuner / dîner'],['pd','Petit-déj / collation']].map(([t,l])=>'<button class="s '+(cat===t?'on':'')+'" data-rc-cat="'+t+'" aria-pressed="'+(cat===t)+'">'+l+'</button>').join('')+'</div>';
+    const bind=()=>c.querySelectorAll('[data-rc-cat]').forEach(b=>b.onclick=()=>{cat=b.dataset.rcCat;p=0;liste();});
+    async function liste() {
+      const seqLocale=++seq;
+      c.innerHTML='<p class="lib">Chargement…</p>';
+      try {
+        const r=await commun(api,coach?'moderation':'catalogue',coach?{page:p}:{page:p,t:cat});
+        if(seqLocale!==seq || !c.isConnected)return;
+        const recettes=coach?r.recettes:r.recettes.filter(x=>(x.t==='pd'?'pd':'dj')===cat);
+        c.innerHTML=tabs()+(recettes.length?recettes.map(x=>'<button class="s nk-rc-item" data-fiche="'+esc(x.id)+'">'+esc(titre(x))+'<span class="lib">'+(coach?esc(x.auteur)+' · '+esc(statuts[x.statut]):fmt(x.k)+' kcal par portion')+'</span></button>').join(''):'<p class="lib">'+(coach?'Aucune recette à modérer.':'Aucune recette publiée pour le moment.')+'</p>')+
+          (p>0?'<button class="s" data-prev>Précédent</button>':'')+(r.plus?'<button class="s" data-next>Suivant</button>':'');
+        bind();c.querySelectorAll('[data-fiche]').forEach((b,i)=>{b.onclick=()=>fiche(recettes[i]);});
+        const prev=c.querySelector('[data-prev]'), next=c.querySelector('[data-next]');
+        if(prev)prev.onclick=()=>{p--;liste();};if(next)next.onclick=()=>{p++;liste();};
+      } catch(e) {if(c.isConnected)c.innerHTML=tabs()+'<button class="s" data-retry>Réessayer</button>';bind();if(c.querySelector('[data-retry]')) c.querySelector('[data-retry]').onclick=liste;}
+    }
+    async function fiche(x) {
+      c.innerHTML='<button class="s" data-retour>← Recettes</button><article>Chargement…</article><p role="status" class="lib"></p>';
+      const a=c.querySelector('article'),msg=c.querySelector('[role=status]');
+      c.querySelector('[data-retour]').onclick=liste;
+      try {
+        const r=await commun(api,'detail',{id:x.id});if(!a.isConnected)return;
+        afficherFiche(a,r.recette);
+        if(!coach)return;
+        const actions=x.statut==='attente'?[['publier','Valider et publier'],['refuser','Refuser']]:[['moderer_retrait','Retirer de la communauté']];
+        actions.forEach(([op,txt])=>{
+          const b=document.createElement('button');b.type='button';b.className=op==='publier'?'p nk-rc-vert':'s';b.textContent=txt;
+          b.onclick=async()=>{
+            a.querySelectorAll('button').forEach(e=>e.disabled=true);
+            try{await commun(api,op,{id:x.id});liste();}
+            catch(e){msg.textContent='Action impossible. Actualise la liste.';a.querySelectorAll('button').forEach(e=>e.disabled=false);}
+          };
+          a.append(b);
+        });
+      } catch(e){if(a.isConnected)a.textContent='Cette recette est indisponible.';}
+    }
+    liste();
+  }
+  const s=document.createElement('style');s.textContent=
+    '.nk-rc-partage{width:min(100%,560px);max-width:100%;margin:auto auto 0;max-height:90dvh;box-sizing:border-box;padding:16px 16px calc(16px + env(safe-area-inset-bottom));background:var(--card);color:var(--txt);border:1px solid var(--line);border-radius:18px 18px 0 0}.nk-rc-partage::backdrop{background:#000a}'+
+    '.nk-rc-partage header{display:flex;justify-content:space-between;align-items:center;gap:12px}.nk-rc-partage header h2{margin:0}.nk-rc-partage button,.nk-rc-partage select{min-height:44px}.nk-rc-partage label{display:block;margin:12px 0}.nk-rc-partage select{color:inherit;background:var(--card2);font-size:16px}.nk-rc-partage img,#nk-rc-coach img{display:block;width:100%;max-height:50vh;object-fit:contain;background:var(--bg);border-radius:10px;margin:12px auto}.nk-rc-partage a{display:block;margin:10px 0;padding:10px 0}'+
+    '.nk-rc-cat{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:12px 0}.nk-rc-cat button{font-size:13px;white-space:normal;min-width:0;padding:6px}.nk-rc-cat button.on{background:var(--btn);color:#fff;border-color:var(--btn)}.nk-rc-vert{background:#215c43!important;color:#fff!important}.nk-rc-item{display:block;width:100%;text-align:left;margin:8px 0;min-height:44px}.nk-rc-item span{display:block}.nk-rc-partage article button,#nk-rc-coach article button{min-height:44px;margin:6px 6px 6px 0}';
+  document.head.append(s);
+  window.NK_RCP_PARTAGE={compresser,ouvrirVisuel,proposer,communaute(api,cat){collection(dialoguer('Recettes de la communauté').corps,api,false,cat);},moderation: (c,api)=>collection(c,api,true)};
+})();
+
+function nkBm(on) { return '<svg viewBox="0 0 24 24" width="20" height="20" fill="' + (on ? 'currentColor' : 'none') + '" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-3px"><path d="M6 3h12v18l-6-4.5L6 21z"/></svg>'; }
+/* « Mes recettes » : fiches des recettes NEYKRA (quantités modifiables) + emplacements de recettes perso (actions API recettes_liste, recette_fiche, recette_qte, recette_perso, aliments). */
+(function () {
+  'use strict';
+  var CL = 'nk_rcp_v3', CF = 'nk_rcp_fav_v3', CAT = 'nk_rcp_cat_v3', PREF = '⭐ ';
+  var photos = new Map(), observateur, ficheLecture = 0, ficheEnCours = false;
+  var S = { liste: null, categorie: 'dj', filtre: '', q: '', fiche: null, form: null, import: null, o: null, fav: [], retourY: 0 };
+  // L'ancien stockage global est conservé, mais jamais attribué à un compte sans preuve.
+  function lireFav(scope) { if (!scope) return []; try { var a=JSON.parse(localStorage.getItem(CF+':'+scope)||'[]'); return Array.isArray(a)?a.filter(x=>typeof x==='string'):[]; } catch (_) { return []; } }
+  function actifCompte(){return S.o && (!S.o.actif || S.o.actif());}
+  function categorie(f){return f.t==='pd'||(f.t==='dv'&&/pain aux graines/i.test(f.n||''))?'pd':'dj';}
+  function titreCatalogue(f){return titre(f.titreCatalogue||f.n);}
+  function recherche(s){return String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();}
+  function sauveCategorie(){if(actifCompte()&&S.o.scope)try{localStorage.setItem(CAT+':'+S.o.scope,S.categorie);}catch(_){}}
+  function basculeFavori(n){if(!actifCompte())return;var i=S.fav.indexOf(n);if(i>=0)S.fav.splice(i,1);else S.fav.push(n);sauveFav();}
+
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function f1(x) { return (Math.round(x * 10) / 10).toString().replace('.', ','); }
+  function num(s) { var n = parseFloat(String(s == null ? '' : s).replace(',', '.')); return isFinite(n) ? n : null; }
+  function sauveFav() { try { if(actifCompte()&&S.o.scope)localStorage.setItem(CF+':'+S.o.scope, JSON.stringify(S.fav)); } catch (e) {} }
+  function sauveListe() { try { S.o && S.o.scope && localStorage.setItem(CL+':'+S.o.scope, JSON.stringify(S.liste)); } catch (e) {} }
+
+  var RE = /^(\p{Extended_Pictographic}️?(?:‍\p{Extended_Pictographic}️?)*)\s*/u;
+  function emo(n) { var m = String(n).match(RE); return m ? m[1] : '🍽️'; }
+  function titre(n) { var t = String(n).replace(RE, '').replace(/\s*\[\d+\]\s*$/, '').trim(); return t.charAt(0).toUpperCase() + t.slice(1); }
+  function duree(m) { m = Math.round(m); return m >= 60 ? Math.floor(m / 60) + ' h' + (m % 60 ? ' ' + ('0' + (m % 60)).slice(-2) : '') : m + ' min'; }
+  function photo(id, w, big) { return '<div class="rc-ph' + (big ? ' big' : '') + '"><img loading="lazy" decoding="async" alt="" src="https://drive.google.com/thumbnail?id=' + encodeURIComponent(id) + '&sz=w' + w + '" onerror="this.parentNode.style.display=\'none\'"></div>'; }
+  function photoPersonnelle(f,big) {
+    return '<div class="rc-ph'+(big?' big':'')+'"><img decoding="async" alt="" data-rc-photo="'+esc(f.photo)+'" data-rc-nom="'+esc(f.n)+'"></div>';
+  }
+  function lierPhotos(e) {
+    if(observateur) observateur.disconnect();
+    function charger(im) {
+      var version=im.dataset.rcPhoto;
+      if(!photos.has(version)) {
+        photos.set(version,S.o.api({a:'recette_photo',n:im.dataset.rcNom}).then(r=>r.src).catch(()=>{photos.delete(version);return null;}));
+      }
+      photos.get(version).then(src=>{if(src && im.isConnected) im.src=src;});
+    }
+    const items=e.querySelectorAll('[data-rc-photo]');
+    if(!window.IntersectionObserver){items.forEach(charger);return;}
+    observateur=new IntersectionObserver(es=>es.forEach(x=>{
+      if(x.isIntersecting){observateur.unobserve(x.target);charger(x.target);}
+    }),{root:e,rootMargin:'180px'});
+    items.forEach(im=>observateur.observe(im));
+  }
+  function typeTxt(t) { return t === 'pd' ? 'Petit-déj / collation' : 'Déjeuner / dîner'; }
+  var ERR = { PHOTO: 'Photo illisible ou trop volumineuse. Essaie une photo JPEG.', TITRE: 'Le nom doit contenir de 2 à 60 caractères.', DOUBLON: 'Une recette porte déjà ce nom.', ALIMENT: 'Choisis chaque aliment dans la liste proposée.', QUANTITE: 'Quantité invalide (maximum 5 000).', PORTIONS: 'Nombre de portions : de 1 à 12.', TEMPS: 'Temps invalide (0 à 600 minutes).', PREP: 'Préparation trop longue (2 500 caractères maximum).', OCCUPE: 'Cet emplacement est déjà utilisé.', EMPLACEMENT: 'Aucun emplacement disponible.', PROTEGE: 'Cette recette ne peut pas être modifiée ici.', RECETTE: 'Recette introuvable.', INDEX: 'Liste de recettes pleine : contacte ton coach.' };
+
+  var st = document.createElement('style');
+  st.textContent =
+    '.rc-ecran{position:fixed;inset:0;z-index:50;background:var(--bg);overflow:auto;-webkit-overflow-scrolling:touch;padding:calc(16px + env(safe-area-inset-top)) 16px calc(28px + env(safe-area-inset-bottom))}' +
+    '.rc-tete{display:flex;align-items:center;gap:10px;margin-bottom:10px}.rc-tete h1{flex:1;margin:0}' +
+    '.rc-tete button{min-height:44px;padding:0 14px}' +
+    '.rc-puces{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:10px 0}' +
+    '.rc-puces button{flex:none;min-height:40px;padding:0 14px;border-radius:99px;border:1px solid var(--line);background:var(--card2);color:var(--txt);font:700 14px var(--font)}' +
+    '.rc-puces button.on{background:var(--btn);border-color:var(--btn);color:#fff}' +
+    '.rc-in{padding:10px 12px;min-height:46px;font-size:16px}' +
+    'select.rc-in{background:var(--card2);color:var(--txt);border:1px solid var(--line);border-radius:12px}' +
+    '.rc-grille{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:10px}' +
+    '.rc-carte{position:relative;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;cursor:pointer;min-width:0}' +
+    '.rc-ph{aspect-ratio:1000/430;overflow:hidden;border-radius:10px;background:var(--card2);margin:0 0 8px}.rc-ph.big{border-radius:14px;margin:4px 0 12px}.rc-ph img{width:100%;height:100%;object-fit:cover;object-position:top;display:block}' +
+    '.rc-et{margin:8px 0 0;padding-left:22px;line-height:1.45;font-size:15px}.rc-et li{margin-bottom:8px}' +
+    '.rc-emo{font-size:40px;line-height:1.1;margin:4px 0 6px}' +
+    '.rc-tit{font:700 15px var(--font);line-height:1.25;overflow-wrap:anywhere;margin-bottom:6px}' +
+    '.rc-bad{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:6px}' +
+    '.rc-bad span{background:var(--slate);color:var(--acc2);border-radius:8px;padding:3px 7px;font:700 12px var(--font)}' +
+    '.rc-fav{position:absolute;top:6px;right:6px;width:40px;height:40px;border:0;background:none;color:var(--mut);font-size:22px;padding:0}.rc-fav.on{color:#F2A7B8}' +
+    '.rc-ligne{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}' +
+    '.rc-ligne .nom{flex:1;min-width:0;font:600 15px var(--font);line-height:1.3;overflow-wrap:anywhere}' +
+    '.rc-ligne input{width:92px;text-align:right}' +
+    '.rc-macros{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin:10px 0}' +
+    '.rc-macros div{background:var(--card2);border-radius:10px;padding:8px 4px;text-align:center;font:800 16px var(--font)}.rc-macros small{display:block;color:var(--mut);font:600 11px var(--font)}' +
+    '.rc-prep{white-space:pre-wrap;line-height:1.45;font-size:15px}' +
+
+    '.rc-champ{display:block;margin:10px 0 4px;font:700 13px var(--font);color:var(--mut)}' +
+    '.rc-2{display:grid;grid-template-columns:1fr 1fr;gap:10px}' +
+    '.rc-ing{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px;margin:8px 0}' +
+    '.rc-catalogue{padding:calc(10px + env(safe-area-inset-top)) 10px calc(24px + env(safe-area-inset-bottom))}.rc-cat-corps{max-width:880px;margin:auto}.rc-catalogue .rc-tete{margin:0 0 8px}.rc-catalogue .rc-tete h1{font-size:20px}.rc-categories{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:8px 0}.rc-categories button{min-width:0;min-height:44px;font:700 13px var(--font);padding:5px 4px;line-height:1.2;border:1px solid var(--line);background:var(--card2);color:var(--txt);border-radius:10px}.rc-categories button.on{background:var(--btn);border-color:var(--btn);color:#fff}.rc-categories button:focus-visible,.rc-open:focus-visible,.rc-fav:focus-visible{outline:2px solid var(--acc2);outline-offset:2px}.rc-catalogue #rc-q{width:100%;margin:0;box-sizing:border-box;min-height:44px}.rc-outils{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:8px 0}.rc-outils button{font-size:13px;min-height:44px;padding:4px 6px}.rc-outils button.on{border-color:var(--acc2);color:var(--acc2)}.rc-catalogue .rc-actions{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:6px 0}.rc-actions button{min-height:44px;font-size:12px;padding:4px 5px}.rc-actions #rc-nouv,.rc-actions #rc-communaute{grid-column:1/-1}.rc-catalogue .rc-grille{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:8px 0}.rc-catalogue .rc-carte{padding:0;border:1px solid color-mix(in srgb,var(--acc2) 28%,var(--line));border-radius:12px;min-width:0;overflow:hidden;display:flex}.rc-open{display:flex;flex-direction:column;flex:1;align-items:stretch;min-width:0;text-align:left;background:none;border:0;color:var(--txt);border-radius:12px;padding:7px;width:100%;font:inherit;cursor:pointer}.rc-media{position:relative;display:grid;place-items:center;aspect-ratio:1.65;overflow:hidden;border-radius:8px;background:var(--card2);border:1px solid var(--line);margin-bottom:6px}.rc-media .rc-ph{position:absolute;inset:0;aspect-ratio:auto;margin:0;border-radius:0}.rc-media .rc-emo{font-size:28px;margin:0}.rc-catalogue .rc-fav{z-index:1;top:10px;right:10px;display:grid;place-items:center;width:44px;height:44px;background:#15191dde;color:white;border:1px solid #ffffff50;border-radius:50%;padding:0}.rc-catalogue .rc-fav.on{color:#fac9c9;border-color:#fac9c9}.rc-catalogue .rc-tit{font-size:13px;line-height:1.27;margin:0 0 5px;flex:1;overflow-wrap:anywhere}.rc-card-time{font:600 11px var(--font);color:var(--acc2);margin:2px 0}.rc-card-macros{display:flex;gap:4px 7px;flex-wrap:wrap;font:700 11px var(--font);line-height:1.45;margin-top:3px}.rc-card-macros .rc-k{color:#ffe9a9}.rc-card-macros .rc-p{color:#fac9c9}.rc-catalogue .rc-empty{padding:18px 6px;text-align:center;color:var(--mut);font-size:13px}@media(min-width:700px){.rc-catalogue .rc-grille{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.rc-catalogue .rc-tit{font-size:15px}.rc-catalogue .rc-card-macros{font-size:12px}}';
+  document.head.appendChild(st);
+
+  function toast(m) { if (S.o && S.o.toast) S.o.toast(m); }
+  function erreur(er) { return ERR[er && er.err] || 'Opération impossible. Vérifie ta connexion et réessaie.'; }
+
+  function ecran() {
+    var e = document.getElementById('rc-ecran');
+    if (!e) { e = document.createElement('div'); e.id = 'rc-ecran'; e.className = 'rc-ecran'; document.body.appendChild(e); }
+    e.classList.remove('rc-catalogue');
+    return e;
+  }
+  function ferme() { ficheLecture++; ficheEnCours=false; window.NK_CUISINE?.fermer(); if(observateur)observateur.disconnect(); var e = document.getElementById('rc-ecran'); if (e && e.parentNode) e.parentNode.removeChild(e); S.fiche = null; S.form = null; S.import = null; if (S.o && S.o.maj) S.o.maj(); }
+
+  /* ---------- liste ---------- */
+  function visibles() {
+    var q = recherche(S.q.trim());
+    return (S.liste.fiches || []).filter(function(f){
+      if(categorie(f)!==S.categorie)return false;
+      if(S.filtre==='fav'&&S.fav.indexOf(f.n)<0)return false;
+      if(S.filtre==='perso'&&!f.pe)return false;
+      return !q||recherche(titreCatalogue(f)+' '+titre(f.n)).indexOf(q)>=0;
+    });
+  }
+  function dessinerListe() {
+    if(!actifCompte())return;
+    var e=ecran(),L=S.liste, y=e.scrollTop;
+    e.classList.add('rc-catalogue');
+    var h='<div class="rc-cat-corps"><div class="rc-tete"><h1>Mes recettes</h1><button class="s" id="rc-x">Fermer</button></div>';
+    if(!L){e.innerHTML=h+'<div class="lib" role="status">Chargement…</div></div>';e.querySelector('#rc-x').onclick=ferme;return;}
+    var libres=(L.libres||[]).length;
+    h+='<div class="rc-categories" aria-label="Catégorie de recette">'+[['dj','Déjeuner / dîner'],['pd','Petit-déj / collation']].map(function(p){return '<button data-cat="'+p[0]+'" aria-pressed="'+(S.categorie===p[0])+'" class="'+(S.categorie===p[0]?'on':'')+'">'+p[1]+'</button>';}).join('')+'</div>';
+    h+='<input class="rc-in" id="rc-q" type="search" aria-label="Rechercher une recette" placeholder="Rechercher une recette" value="'+esc(S.q)+'">';
+    h+='<div class="rc-outils">'+[['fav','Favoris'],['perso','Mes recettes personnelles']].map(function(p){return '<button class="s '+(S.filtre===p[0]?'on':'')+'" data-fl="'+p[0]+'" aria-pressed="'+(S.filtre===p[0])+'">'+p[1]+'</button>';}).join('')+'</div>';
+    h+='<div class="rc-actions"><button class="p" id="rc-nouv"'+(libres?'':' disabled')+'>＋ Ajouter ma recette</button>';
+    h+='<button class="s" id="rc-import"'+(libres?'':' disabled')+'>Importer une recette</button><button class="s" id="rc-import-images"'+(libres?'':' disabled')+'>Importer des images</button>';
+    if(window.NK_DRAFT?.get('recette','form'))h+='<button class="s" id="rc-draft" style="grid-column:1/-1">Reprendre ma recette non enregistrée</button>';
+    h+='<button class="s nk-rc-vert" id="rc-communaute">Recettes de la communauté</button></div>';
+    var v=visibles();
+    h+=v.length?'<div class="rc-grille">'+v.map(function(f){
+      var fav=S.fav.indexOf(f.n)>=0, photoHTML=f.photo?photoPersonnelle(f):f.img?photo(f.img,400):'';
+      return '<div class="rc-carte" data-n="'+esc(f.n)+'"><button class="rc-open" data-open="'+esc(f.n)+'" aria-label="'+esc(titreCatalogue(f))+'"><div class="rc-media"><div class="rc-emo" aria-hidden="true">'+esc(emo(f.n))+'</div>'+photoHTML+'</div><div class="rc-tit">'+esc(titreCatalogue(f))+'</div>'+
+        (f.tt>0?'<div class="rc-card-time">⏱ '+duree(f.tt)+(f.pe?' · Perso':'')+'</div>':f.pe?'<div class="rc-card-time">Perso</div>':'')+
+        '<div class="rc-card-macros">'+(f.k>0?'<span class="rc-k">'+esc(f.k)+' kcal</span>'+(Number.isFinite(Number(f.p))?'<span class="rc-p">'+f1(f.p)+' g prot.</span>':''):'<span class="lib">Valeurs non disponibles</span>')+'</div></button><button class="rc-fav'+(fav?' on':'')+'" data-f="'+esc(f.n)+'" aria-label="'+(fav?'Retirer des favoris : ':'Ajouter aux favoris : ')+esc(titreCatalogue(f))+'" aria-pressed="'+fav+'">'+nkBm(fav)+'</button></div>';
+    }).join('')+'</div>':'<div class="rc-empty" role="status">Aucune recette dans cette catégorie'+(S.q||S.filtre?' pour ce filtre':'')+'.</div>';
+    e.innerHTML=h+'</div>';e.scrollTop=y;
+    e.querySelector('#rc-x').onclick=ferme;
+    lierPhotos(e);
+    e.querySelector('#rc-communaute').onclick=function(){window.NK_RCP_PARTAGE.communaute(S.o.api,S.categorie);};
+    var q=e.querySelector('#rc-q');q.oninput=function(){S.q=q.value;dessinerListe();var q2=e.querySelector('#rc-q');if(q2){q2.focus({preventScroll:true});try{q2.setSelectionRange(q2.value.length,q2.value.length);}catch(_){}}};
+    e.querySelectorAll('[data-cat]').forEach(function(b){b.onclick=function(){S.categorie=b.dataset.cat;sauveCategorie();dessinerListe();};});
+    e.querySelectorAll('[data-fl]').forEach(function(b){b.onclick=function(){S.filtre=S.filtre===b.dataset.fl?'':b.dataset.fl;dessinerListe();};});
+    e.querySelectorAll('[data-f]').forEach(function(b){b.onclick=function(){basculeFavori(b.dataset.f);dessinerListe();};});
+    e.querySelectorAll('[data-open]').forEach(function(b){b.onclick=function(){S.retourY=e.scrollTop;ouvrirFiche(b.dataset.open);};});
+    e.querySelector('#rc-import').onclick=ouvrirImport;
+    e.querySelector('#rc-import-images').onclick=ouvrirImportImages;
+    var bd=e.querySelector('#rc-draft');if(bd)bd.onclick=reprendreRecette;
+    e.querySelector('#rc-nouv').onclick=function(){ouvrirForm(null);};
+  }
+
+  function recharge(ok) {
+    var o=S.o; S.o.api({ a: 'recettes_liste' }).then(function (j) { if(S.o!==o || (o.actif&&!o.actif()))return; if (j && j.fiches) { S.liste = j; sauveListe(); } if (ok) ok(); else if (!ficheEnCours && !S.fiche && !S.form && !S.import && document.getElementById('rc-ecran')) dessinerListe(); })
+      .catch(function () { if (!S.liste) toast('Recettes indisponibles hors ligne.'); });
+  }
+
+  /* ---------- fiche ---------- */
+  function unite(al) { return /1 ?= ?1 ?[A-Za-zÀ-ÿ]/.test(String(al)) ? '' : ' g'; }
+  function ouvrirFiche(n) {
+    var e=ecran(), o=S.o, lecture=++ficheLecture;
+    ficheEnCours=true; S.fiche=null;
+    function actif(){return lecture===ficheLecture && S.o===o && e.isConnected && (!o.actif||o.actif());}
+    function retour(){ficheLecture++;ficheEnCours=false;S.fiche=null;dessinerListe();e.scrollTop=S.retourY;}
+    function attente(msg){
+      e.innerHTML='<div class="rc-tete"><button class="s" id="rc-ret">← Recettes</button></div><h1>'+esc(titre(n))+'</h1><p class="lib" id="rc-etat" role="status"></p>'+(msg?'<button class="p" id="rc-reessai">Réessayer</button>':'');
+      e.querySelector('#rc-ret').onclick=retour;
+      e.querySelector('#rc-etat').textContent=msg||'Chargement…';
+      var b=e.querySelector('#rc-reessai');if(b)b.onclick=function(){ouvrirFiche(n);};
+    }
+    attente();
+    Promise.resolve().then(function(){return o.api({a:'recette_fiche',n:n},25000);}).then(function(f){
+      if(!actif())return;
+      if(!f || (f.ok===false) || typeof f.n!=='string')throw (f&&f.err?f:{err:'RECETTE'});
+      if(!Array.isArray(f.ing))throw {err:'FORMAT'};
+      f.et=Array.isArray(f.et)?f.et:[]; f.prep=typeof f.prep==='string'?f.prep:'';
+      S.fiche=f;dessinerFiche();ficheEnCours=false;
+    }).catch(function(er){
+      if(!actif())return;
+      S.fiche=null;attente(erreur(er));
+    });
+  }
+  function poidsBalance(txt){
+    var matches=Array.from(String(txt||'').matchAll(/(?:^|\s)(\d+(?:[.,]\d+)?)\s*(kg|g)\b/gi));
+    if(matches.length!==1)return null;
+    var n=Number(matches[0][1].replace(',','.'))*(matches[0][2].toLowerCase()==='kg'?1000:1);
+    return Number.isFinite(n)&&n>0&&n<=50000?n:null;
+  }
+  window.NK_POIDS_BALANCE=poidsBalance;
+  function dessinerFiche() {
+    window.NK_CUISINE?.fermer();
+    var f = S.fiche, e = ecran(), fav = S.fav.indexOf(f.n) >= 0;
+    var h = '<div class="rc-tete"><button class="s" id="rc-ret">← Recettes</button><span style="flex:1"></span><button class="s rc-fav-d" id="rc-fav" style="font-size:20px">' + nkBm(fav) + '</button></div>';
+    h += (f.photo ? photoPersonnelle(f,true) : f.img ? photo(f.img, 800, 1) : '<div class="rc-emo" style="font-size:56px">' + esc(emo(f.n)) + '</div>') + '<h1>' + esc(titreCatalogue(f).replace(PREF, '')) + '</h1>';
+    h += '<div class="rc-bad" style="margin-top:8px"><span>' + typeTxt(categorie(f)) + '</span>' + (f.tt > 0 ? '<span>⏱ ' + duree(f.tt) + '</span>' : '') + (f.pe ? '<span>Perso</span>' : '') + '</div>';
+    if (f.tp > 0 || f.tc > 0) h += '<div class="lib">' + (f.tp > 0 ? 'Préparation ' + duree(f.tp) : '') + (f.tp > 0 && f.tc > 0 ? ' · ' : '') + (f.tc > 0 ? 'Cuisson ' + duree(f.tc) : '') + '</div>';
+    h += '<button class="p" id="rc-cuisine" style="width:100%;margin-top:12px">Mode cuisine</button>';
+    h += '<div class="lib" style="margin-top:10px">Pour 1 portion' + (f.po > 1 ? ' (recette pour ' + f.po + ' portions)' : '') + '</div>';
+    h += '<label class="rc-champ" for="rc-po">Nombre de portions pour cette même recette</label><div class="rc-2"><input class="rc-in" id="rc-po" type="number" min="1" max="12" step="1" inputmode="numeric" value="'+esc(f.po)+'"><button class="s" id="rc-pos" disabled>Appliquer</button></div>';
+    h += '<details class="card" style="margin-top:12px"><summary>⚖️ Répartir après cuisson</summary><p class="lib">Répartis simplement dans tes récipients, ou pèse le plat entier après cuisson.</p><label class="rc-champ" for="rc-cuit">Poids total cuit (g)</label><input class="rc-in" id="rc-cuit" type="number" inputmode="decimal" min="1" step="any" placeholder="Ex. 1200"><button class="s" id="rc-photo-balance" type="button" style="width:100%;margin-top:8px">📷 Photographier la balance</button><input id="rc-balance-fichier" type="file" accept="image/*" capture="environment" hidden><div id="rc-balance-apercu" hidden><img alt="Photo de la balance" style="display:block;max-width:100%;max-height:180px;object-fit:contain;margin:8px auto"><p class="lib" role="status"></p><button class="s" type="button" data-balance-valider hidden></button><button class="s" type="button" data-balance-effacer>Retirer la photo</button></div><label class="rc-champ" for="rc-nb">Nombre de portions</label><input class="rc-in" id="rc-nb" type="number" inputmode="numeric" min="1" max="100" step="1" value="'+esc(f.po||1)+'"><div id="rc-equivalence" role="status" style="margin-top:8px;font-weight:700"></div><details><summary>Équivalent cru (facultatif)</summary><label class="rc-champ" for="rc-cru">Poids total avant cuisson (g)</label><input class="rc-in" id="rc-cru" type="number" inputmode="decimal" min="1" step="any"><label class="rc-champ" for="rc-servi">Poids cuit servi (g)</label><input class="rc-in" id="rc-servi" type="number" inputmode="decimal" min="1" step="any"><div id="rc-eqcru" role="status" style="font-weight:700"></div></details></details>';
+    h += f.k > 0 ? '<div class="rc-macros"><div>' + f.k + '<small>kcal</small></div><div>' + f1(f.p) + '<small>prot. g</small></div><div>' + f1(f.g) + '<small>gluc. g</small></div><div>' + f1(f.l) + '<small>lip. g</small></div><div>'+(f.f == null ? '—' : f1(f.f))+'<small>fibres g</small></div></div>' : '';
+    h += '<h2 style="margin-top:14px">🥕 Ingrédients (1 portion)</h2>';
+    h += f.ing.length ? f.ing.map(function (r, i) {
+      return '<div class="rc-ligne"><div class="nom">' + esc(r.al) + (r.note ? '<br><span class="lib">' + esc(r.note) + '</span>' : '') + '</div>' +
+        (f.edit ? '<input class="rc-in" data-q="' + i + '" type="number" inputmode="decimal" min="0" step="any" value="' + esc(r.q) + '"><span class="lib">' + (unite(r.al) || '') + '</span>' : '<div style="font-weight:700">' + esc(r.q) + unite(r.al) + '</div>') + '</div>';
+    }).join('') : '<div class="lib">Ingrédients non disponibles.</div>';
+    if (f.edit && f.ing.length) h += '<div class="lib" style="margin-top:8px">Tu peux ajuster les quantités : elles sont enregistrées dans ton classeur et reprises quand tu insères cette recette dans un repas.</div><button class="p" id="rc-qs" style="width:100%;margin-top:8px" disabled>Enregistrer mes quantités</button>';
+    if(f.prepAConfirmer)h+='<p class="lib" role="status">Les ingrédients de cette copie diffèrent de la recette maître. Préparation à vérifier.</p>';
+    if (f.et && f.et.length) h += '<h2 style="margin-top:18px">👩‍🍳 Préparation</h2><ol class="rc-et">' + f.et.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ol>'; else if (f.prep) h += '<h2 style="margin-top:18px">👩‍🍳 Préparation</h2><div class="rc-prep">' + esc(f.prep.replace(/^👨‍🍳\s*Préparation\s*:\s*/, '')) + '</div>';
+    h += '<div class="rc-2" style="margin-top:18px"><button class="s" id="rc-visuel">Partager un visuel</button><button class="s nk-rc-vert" id="rc-proposer">Partager avec la communauté</button></div>';
+    if (f.pe) h += '<div class="rc-2" style="margin-top:18px"><button class="s" id="rc-mod">Modifier</button><button class="s" id="rc-sup">Supprimer</button></div>';
+    e.innerHTML = h;
+    function calculerPortion(){
+      var c=Number(e.querySelector('#rc-cuit').value),n=Number(e.querySelector('#rc-nb').value),r=Number(e.querySelector('#rc-cru').value),p=Number(e.querySelector('#rc-servi').value);
+      var fmt=function(x){return Math.round(x).toLocaleString('fr-FR')+' g';};
+      e.querySelector('#rc-equivalence').textContent=c>0&&Number.isInteger(n)&&n>0&&n<=100?fmt(c/n)+' cuits par portion':'';
+      e.querySelector('#rc-eqcru').textContent=c>0&&r>0&&p>0&&p<=c?'≈ '+fmt(r*p/c)+' crus (plat entier, répartition homogène)':'';
+    }
+    ['#rc-cuit','#rc-nb','#rc-cru','#rc-servi'].forEach(function(sel){e.querySelector(sel).addEventListener('input',calculerPortion);});
+    var fichier=e.querySelector('#rc-balance-fichier'),apercu=e.querySelector('#rc-balance-apercu'),image=apercu.querySelector('img'),stat=apercu.querySelector('p'),valider=apercu.querySelector('[data-balance-valider]'),serial=0;
+    function effacerPhoto(){serial++;fichier.value='';image.removeAttribute('src');apercu.hidden=true;valider.hidden=true;}
+    e.querySelector('#rc-photo-balance').onclick=function(){fichier.click();};
+    apercu.querySelector('[data-balance-effacer]').onclick=effacerPhoto;
+    fichier.onchange=function(){
+      var file=fichier.files?.[0],id=++serial;if(!file)return;
+      valider.hidden=true;image.removeAttribute('src');apercu.hidden=false;
+      stat.textContent='Lis le poids sur la photo et saisis-le ci-dessus.';
+      if(file.size>20*1024*1024||!/^image\//.test(file.type)){stat.textContent='Image non prise en charge. Saisis le poids directement.';return;}
+      var reader=new FileReader();reader.onerror=function(){if(serial===id)stat.textContent='Photo illisible. Saisis le poids directement.';};
+      reader.onload=async function(){if(serial!==id||!apercu.isConnected)return;image.src=reader.result;
+        if(!window.TextDetector||!window.createImageBitmap)return;
+        var bitmap;try{bitmap=await createImageBitmap(file);var lines=await new window.TextDetector().detect(bitmap);
+          if(serial!==id||!apercu.isConnected)return;
+          var n=poidsBalance(lines.map(x=>x.rawValue).join(' '));if(n==null)return;
+          stat.textContent='Vérifie le poids proposé sur la photo.';valider.textContent='Utiliser '+n.toLocaleString('fr-FR')+' g';valider.hidden=false;
+          valider.onclick=function(){e.querySelector('#rc-cuit').value=n;calculerPortion();effacerPhoto();};
+        }catch(_){}finally{bitmap?.close();}
+      };reader.readAsDataURL(file);
+    };
+    e.scrollTop = 0;
+    lierPhotos(e);
+    e.querySelector('#rc-cuisine').onclick = function(){
+      if(+e.querySelector('#rc-po').value!==+f.po || Array.from(e.querySelectorAll('[data-q]')).some(x=>num(x.value)!==num(f.ing[+x.dataset.q].q)) || e.querySelector('#rc-po').disabled){toast('Enregistre ou annule les modifications avant de cuisiner.');return;}
+      window.NK_CUISINE.ouvrir({fiche:f,titre:titre(f.n).replace(PREF,''),actif:()=>S.fiche===f&&(!S.o.actif||S.o.actif())});
+    };
+    e.querySelector('#rc-visuel').onclick = function(){window.NK_RCP_PARTAGE.ouvrirVisuel(f,S.o.api);};
+    e.querySelector('#rc-proposer').onclick = function(){window.NK_RCP_PARTAGE.proposer(f,S.o.api);};
+    var po=e.querySelector('#rc-po'), bpo=e.querySelector('#rc-pos');
+    po.oninput=function(){bpo.disabled=!po.checkValidity() || !po.value || +po.value===f.po;};
+    bpo.onclick=function(){
+      bpo.disabled=true;po.disabled=true;
+      S.o.api({a:'recette_portions',n:f.n,po:Number(po.value)}).then(function(r){
+        if(S.fiche!==f)return;
+        S.fiche=r;dessinerFiche();recharge();if(S.o.maj)S.o.maj();toast('Portions enregistrées');
+      }).catch(function(er){po.disabled=false;bpo.disabled=false;toast(erreur(er));});
+    };
+    e.querySelector('#rc-ret').onclick = function () { ficheLecture++;ficheEnCours=false; S.fiche = null; dessinerListe(); e.scrollTop=S.retourY; };
+    e.querySelector('#rc-fav').onclick = function () { basculeFavori(f.n); dessinerFiche(); };
+    var qs = e.querySelector('#rc-qs');
+    if (qs) {
+      var init = f.ing.map(function (r) { return r.q; });
+      e.querySelectorAll('[data-q]').forEach(function (inp) { inp.oninput = function () { var chg = false; e.querySelectorAll('[data-q]').forEach(function (x) { if (num(x.value) !== num(init[+x.dataset.q])) chg = true; }); qs.disabled = !chg; }; });
+      qs.onclick = function () {
+        var q = [], ok = true;
+        e.querySelectorAll('[data-q]').forEach(function (x) { var n = num(x.value); if (n == null || !(n > 0) || n > 5000) ok = false; q.push(n); });
+        if (!ok) { toast('Indique une quantité valide pour chaque aliment.'); return; }
+        qs.disabled = true;
+        S.o.api({ a: 'recette_qte', n: f.n, q: q }).then(function (r) { S.fiche = r; toast('Quantités enregistrées'); recharge(function () { dessinerFiche(); }); })
+          .catch(function (er) { toast(erreur(er)); qs.disabled = false; });
+      };
+    }
+    var mod = e.querySelector('#rc-mod'); if (mod) mod.onclick = function () { ouvrirForm(f); };
+    var sup = e.querySelector('#rc-sup');
+    if (sup) sup.onclick = function () {
+      if (sup.dataset.c !== '1') { sup.dataset.c = '1'; sup.textContent = 'Confirmer la suppression'; return; }
+      sup.disabled = true;
+      S.o.api({ a: 'recette_perso', s: f.s, suppr: true }).then(function (r) { if (r && r.liste) { S.liste = r.liste; sauveListe(); } toast('Recette supprimée'); S.fiche = null; dessinerListe(); if (S.o.maj) S.o.maj(); })
+        .catch(function (er) { toast(erreur(er)); sup.disabled = false; });
+    };
+  }
+
+  /* ---------- import URL : aperçu, jamais d'enregistrement automatique ---------- */
+  function ouvrirImport() {
+    var job={o:S.o}; S.import=job; var e=ecran();
+    e.innerHTML='<div class="rc-tete"><h1>Importer une recette</h1><button class="s" id="ri-x">Annuler</button></div><label class="rc-champ" for="ri-url">Lien de la recette</label><input id="ri-url" class="rc-in" type="url" inputmode="url" placeholder="https://…" autocomplete="off"><p class="lib">Sites pris en charge : Marmiton, 750g, Cuisine AZ, Cuisine Actuelle, Ricardo, Allrecipes, BBC Good Food, Ptitchef et Jow (recettes accessibles publiquement et structurées).</p><button class="p" id="ri-go" style="width:100%">Analyser le lien</button><p class="lib" id="ri-status" role="status"></p>';
+    e.querySelector('#ri-x').onclick=function(){S.import=null;dessinerListe();};
+    var b=e.querySelector('#ri-go'),status=e.querySelector('#ri-status');
+    b.onclick=async function(){
+      var url=window.NK_RECETTE_IMPORT.url(e.querySelector('#ri-url').value);
+      if(!url){status.textContent='Lien HTTPS de recette non pris en charge.';return;}
+      b.disabled=true;status.textContent='Analyse de la recette…';
+      try{
+        var r=await job.o.api({a:'recette_importer',url:url},45000);
+        if(S.import!==job||S.o!==job.o||(job.o.actif&&!job.o.actif()))return;
+        if(!r||!r.recette)throw r||{};
+        var d=r.recette;
+        job.data=d;job.source=r.source;job.rows=d.ingredients.map(window.NK_RECETTE_IMPORT.ingredient);
+        // Une seule recherche à la fois, sans créer d'aliment ni deviner une correspondance.
+        status.textContent='Recherche des aliments dans le catalogue…';
+        for(var i=0;i<Math.min(job.rows.length,9);i++){
+          if(S.import!==job||(job.o.actif&&!job.o.actif()))return;
+          var row=job.rows[i];
+          if(row.nom.length>=2)try{var a=await job.o.api({a:'aliments',q:row.nom});row.al=window.NK_RECETTE_IMPORT.match(row.nom,a.res);}catch(_){}
+        }
+        if(S.import===job&&(!job.o.actif||job.o.actif()))aperçuImport(job);
+      }catch(err){
+        if(S.import!==job||(job.o.actif&&!job.o.actif()))return;
+        var errors={IMPORT_URL:'Lien non pris en charge.',IMPORT_FORMAT:'Aucune recette structurée trouvée. Tu peux la saisir manuellement.',IMPORT_LIMITE:'Recette trop volumineuse. Saisis-la manuellement.',IMPORT_SITE:'Le site ne répond pas ou refuse les imports.',IMPORT_ATTENTE:'Attends une minute avant de réessayer.'};
+        status.textContent=errors[err&&err.err]||'Import impossible. Essaie un autre lien ou ajoute ta recette manuellement.';b.disabled=false;
+      }
+    };
+  }
+  /* ---------- Import de captures, séparé du lien Internet ---------- */
+  function ouvrirImportImages(){
+    var job={o:S.o,images:[],consent:false,kind:'images'}; S.import=job; dessinerImportImages(job);
+  }
+  function importActif(job){return S.import===job&&S.o===job.o&&(!job.o.actif||job.o.actif());}
+  function dessinerImportImages(job){
+    if(!importActif(job))return;
+    var e=ecran();
+    e.innerHTML='<div class="rc-tete"><h1>Importer des images</h1><button class="s" id="ri-x">Annuler</button></div><p class="lib">Sélectionne 1 à 4 captures de la même recette, dans l’ordre de lecture. Recadre les informations privées avant l’import.</p><label class="rc-champ" for="ri-files">Captures de la recette</label><input id="ri-files" type="file" accept="image/*" multiple>'+job.images.map(function(b,i){return '<div class="rc-ing"><div class="rc-2"><img alt="Capture '+(i+1)+'" style="width:100%;max-height:160px;object-fit:contain" src="data:image/jpeg;base64,'+b+'"><div><p>Capture '+(i+1)+'</p><button class="s" data-ri-up="'+i+'" '+(i===0?'disabled':'')+'>↑</button> <button class="s" data-ri-down="'+i+'" '+(i===job.images.length-1?'disabled':'')+'>↓</button><button class="s" data-ri-remove="'+i+'" style="display:block;margin-top:8px">Retirer</button></div></div></div>';}).join('')+'<label class="rc-ing" style="display:block"><input id="ri-consent" type="checkbox" '+(job.consent?'checked':'')+'> J’accepte que ces captures soient envoyées au service de reconnaissance Anthropic pour cet import (3 analyses par jour maximum).</label><button class="p" id="ri-go" style="width:100%" '+(!job.images.length||!job.consent?'disabled':'')+'>Analyser les captures</button><p class="lib" id="ri-status" role="status">'+esc(job.error||'')+'</p>';
+    var status=e.querySelector('#ri-status'),b=e.querySelector('#ri-go'),file=e.querySelector('#ri-files');
+    e.querySelector('#ri-x').onclick=function(){S.import=null;dessinerListe();};
+    e.querySelector('#ri-consent').onchange=function(){job.consent=this.checked;b.disabled=!job.images.length||!job.consent||!!job.busy;};
+    function reorder(i,j){if(job.busy||j<0||j>=job.images.length)return;var temp=job.images[i];job.images[i]=job.images[j];job.images[j]=temp;dessinerImportImages(job);}
+    e.querySelectorAll('[data-ri-up]').forEach(function(x){x.onclick=function(){var i=+x.dataset.riUp;reorder(i,i-1);};});
+    e.querySelectorAll('[data-ri-down]').forEach(function(x){x.onclick=function(){var i=+x.dataset.riDown;reorder(i,i+1);};});
+    e.querySelectorAll('[data-ri-remove]').forEach(function(x){x.onclick=function(){if(job.busy)return;job.images.splice(+x.dataset.riRemove,1);dessinerImportImages(job);};});
+    file.onchange=async function(){
+      if(job.busy)return;
+      var files=Array.from(file.files||[]);
+      if(!files.length)return;
+      if(job.images.length+files.length>4){status.textContent='Maximum 4 captures. Retire une image avant d’en ajouter.';file.value='';return;}
+      b.disabled=true;file.disabled=true;job.busy=true;status.textContent='Préparation des captures…';
+      try{
+        var all=[];for(var i=0;i<files.length;i++){all.push(await window.NK_RECETTE_IMAGES.compress(files[i]));if(!importActif(job))return;}
+        job.images=job.images.concat(all);job.error='';
+      }catch(_){job.error='Image illisible ou trop volumineuse. Essaie une capture JPEG ou PNG nette.';}
+      finally{job.busy=false;if(importActif(job))dessinerImportImages(job);}
+    };
+    b.onclick=async function(){
+      if(!job.consent||!job.images.length||job.busy)return;
+      job.busy=true;b.disabled=true;file.disabled=true;e.querySelector('#ri-consent').disabled=true;status.textContent='Reconnaissance des captures…';
+      try{
+        var r=await job.o.api({a:'recette_images',images:job.images,consent:true},90000);
+        if(!importActif(job))return;
+        var pages=window.NK_RECETTE_IMAGES.sanitize(r.pages,job.images.length),d=window.NK_RECETTE_IMAGES.merge(pages,window.NK_RECETTE_IMPORT);
+        if(!d.rows.length){throw {err:'IMAGE_VIDE'};}
+        job.data=d;job.rows=d.rows;job.source='Captures importées';
+        status.textContent='Recherche dans le catalogue alimentaire…';
+        // Recherche bornée, indépendante des captures supplémentaires.
+        var cache=new Map(),queries=0;
+        for(var i=0;i<job.rows.length;i++){
+          if(!importActif(job))return;
+          var row=job.rows[i];
+          if(row.nom.length<2)continue;
+          if(cache.has(row.nom)){row.al=cache.get(row.nom);continue;}
+          if(queries>=12)continue;queries++;
+          try{var a=await job.o.api({a:'aliments',q:row.nom});row.al=window.NK_RECETTE_IMPORT.match(row.nom,a.res);cache.set(row.nom,row.al);}catch(_){}
+        }
+        if(importActif(job))aperçuImportImages(job);
+      }catch(err){
+        if(!importActif(job))return;
+        var errors={QUOTA:'Limite d’analyses atteinte aujourd’hui. Essaie demain ou saisis la recette manuellement.',CLE:'Reconnaissance indisponible : configuration IA manquante ou refusée.',IMAGE:'Captures invalides ou trop volumineuses.',IMAGE_VIDE:'Aucun ingrédient lisible. Essaie des captures plus nettes.',IMAGE_LIMITE:'Trop de texte pour une seule analyse. Réduis le nombre de captures.',OCCUPE:'Service occupé. Réessaie plus tard.'};
+        job.error=errors[err&&(err.err||err.message)]||'Reconnaissance indisponible. Réessaie ou saisis la recette manuellement.';
+        job.busy=false;dessinerImportImages(job);
+      }
+    };
+  }
+  function aperçuImportImages(job){
+    var d=job.data,e=ecran();
+    var h='<div class="rc-tete"><h1>Aperçu des captures</h1><button class="s" id="ri-x">Annuler</button></div><p class="lib">'+job.images.length+' capture(s) · '+d.dups+' ingrédient(s) identique(s) détecté(s) · '+d.stepsDups+' étape(s) identique(s) regroupée(s).</p>';
+    if(d.titles.length>1)h+='<div class="rc-ing"><strong>Titres différents détectés</strong><p>'+esc(d.titles.join(' / '))+'</p><label><input id="ri-same" type="checkbox"> Je confirme qu’il s’agit de la même recette.</label></div>';
+    h+='<label class="rc-champ" for="ri-title">Nom de recette</label><input id="ri-title" class="rc-in" value="'+esc(d.titre)+'" maxlength="60"><label class="rc-champ" for="ri-po">Portions des captures</label><input class="rc-in" id="ri-po" type="number" min="1" max="12" step="1" value="'+esc(d.po||'')+'"><p class="lib">'+esc(d.yieldText||'Portions à renseigner')+'</p><h2>Ingrédients</h2><p class="lib">Décoche ou rétablis les doublons. Les quantités contradictoires sont décochées : choisis les lignes correctes. Maximum 9 ingrédients.</p>';
+    h+=job.rows.map(function(r,i){return '<label class="rc-ing" style="display:block"><input type="checkbox" data-ri="'+i+'" '+(r.selected&&job.rows.filter(function(x){return x.selected;}).length<=9?'checked':'')+'> '+esc(r.raw)+'<div class="lib">Capture '+r.page+(r.duplicate?' · Doublon de la capture '+r.duplicateOf:'')+(r.conflict?' · Quantité contradictoire':'')+(r.al?' · Catalogue : '+esc(r.al):' · Aliment à vérifier')+(r.unit!=='g'||r.total==null?' · Quantité à vérifier':'')+'</div></label>';}).join('');
+    h+='<label class="rc-champ" for="ri-steps">Étapes regroupées (modifiables)</label><textarea class="rc-in" id="ri-steps" rows="8" style="width:100%;min-height:130px">'+esc(d.prep)+'</textarea><label class="rc-champ">Photo de la recette (facultative)</label><p class="lib">Choisis une capture seulement si elle présente le plat. Tu peux aussi ajouter une autre photo dans l’éditeur.</p><label class="rc-ing" style="display:block"><input type="radio" name="ri-photo" value="" checked> Aucune photo</label>'+job.images.map(function(b,i){return '<label class="rc-ing" style="display:block"><input type="radio" name="ri-photo" value="'+i+'"> Capture '+(i+1)+'<img alt="Aperçu de la capture '+(i+1)+'" style="display:block;width:100%;max-height:115px;object-fit:contain" src="data:image/jpeg;base64,'+b+'"></label>';}).join('')+'<p class="lib" id="ri-status" role="status"></p><button class="p" id="ri-next" style="width:100%">Vérifier et modifier</button>';
+    e.innerHTML=h;e.querySelector('#ri-x').onclick=function(){S.import=null;dessinerListe();};
+    e.querySelector('#ri-next').onclick=async function(){
+      if(!importActif(job))return;
+      var status=e.querySelector('#ri-status'),po=Number(e.querySelector('#ri-po').value),selected=Array.from(e.querySelectorAll('[data-ri]:checked')).map(function(x){return job.rows[+x.dataset.ri];}),libre=(S.liste&&S.liste.libres||[])[0];
+      if(d.titles.length>1&&!e.querySelector('#ri-same').checked){status.textContent='Confirme que les captures appartiennent à la même recette.';return;}
+      if(!Number.isInteger(po)||po<1||po>12){status.textContent='Indique de 1 à 12 portions.';return;}
+      if(!selected.length||selected.length>9){status.textContent='Sélectionne entre 1 et 9 ingrédients.';return;}
+      if(libre==null){status.textContent='Aucun emplacement libre.';return;}
+      var photo=e.querySelector('[name="ri-photo"]:checked').value,F={s:libre,titre:e.querySelector('#ri-title').value,t:S.categorie,po:po,tp:d.tp,tc:d.tc,prep:e.querySelector('#ri-steps').value,importe:true,ing:selected.map(function(r){return {al:r.al||'',ok:!!r.al,q:window.NK_RECETTE_IMPORT.quantity(r,po),source:r.raw};})};
+      if(photo!==''){
+        var b=e.querySelector('#ri-next');b.disabled=true;status.textContent='Préparation de la photo…';
+        try{
+          var raw=atob(job.images[+photo]),bytes=Uint8Array.from(raw,function(c){return c.charCodeAt(0);});
+          F.photo=await window.NK_RCP_PARTAGE.compresser(new File([bytes],'recette.jpg',{type:'image/jpeg'}));
+          if(!F.photo||F.photo.length>420000)throw Error('PHOTO');
+          F.photoSrc='data:image/jpeg;base64,'+F.photo;
+        }catch(_){if(importActif(job)){status.textContent='Photo trop volumineuse ou illisible. Choisis Aucune photo ou une autre capture.';b.disabled=false;}return;}
+        if(!importActif(job))return;
+      }
+      S.form=F;S.import=null;dessinerForm();
+    };
+  }
+  function aperçuImport(job){
+    var d=job.data,e=ecran();
+    e.innerHTML='<div class="rc-tete"><h1>Aperçu de la recette</h1><button class="s" id="ri-x">Annuler</button></div><h2>'+esc(d.titre)+'</h2><p class="lib">Source : '+esc(job.source)+'</p><label class="rc-champ" for="ri-po">Nombre de portions pour les quantités d’origine</label><input class="rc-in" id="ri-po" type="number" min="1" max="12" step="1" value="'+esc(d.po||'')+'"><p class="lib">'+(d.po?'Vérifie le nombre de portions.':'Non déterminé : '+esc(d.yieldText||'absent de la source')+'. Renseigne-le.')+'</p><p class="lib">Choisis jusqu’à 9 ingrédients. Les quantités en grammes seront divisées par le nombre de portions ; les autres unités sont à vérifier manuellement.</p>'+job.rows.map(function(r,i){return '<label class="rc-ing" style="display:block"><input type="checkbox" data-ri="'+i+'" '+(job.rows.length<=9?'checked':'')+'> '+esc(r.raw)+'<div class="lib">'+(r.al?'Catalogue : '+esc(r.al):'Aliment à vérifier')+(r.unit!=='g'||r.total==null?' · Quantité à vérifier':'')+'</div></label>';}).join('')+'<p class="rc-prep">'+esc(d.prep)+'</p><p id="ri-status" class="lib" role="status"></p><button class="p" id="ri-next" style="width:100%">Vérifier et modifier</button>';
+    e.querySelector('#ri-x').onclick=function(){S.import=null;dessinerListe();};
+    e.querySelector('#ri-next').onclick=function(){
+      var po=Number(e.querySelector('#ri-po').value),selected=Array.from(e.querySelectorAll('[data-ri]:checked')).map(function(x){return job.rows[+x.dataset.ri];}),status=e.querySelector('#ri-status'),libre=(S.liste&&S.liste.libres||[])[0];
+      if(!Number.isInteger(po)||po<1||po>12){status.textContent='Indique de 1 à 12 portions.';return;}
+      if(!selected.length||selected.length>9){status.textContent='Sélectionne entre 1 et 9 ingrédients.';return;}
+      if(libre==null){status.textContent='Aucun emplacement libre.';return;}
+      S.form={s:libre,titre:d.titre,t:S.categorie,po:po,tp:d.tp,tc:d.tc,prep:d.prep+'\n\nSource : '+job.source,importe:true,ing:selected.map(function(r){return {al:r.al||'',ok:!!r.al,q:window.NK_RECETTE_IMPORT.quantity(r,po),source:r.raw,revise:!!r.al&&window.NK_RECETTE_IMPORT.quantity(r,po)!==''};})};
+      S.import=null;dessinerForm();
+    };
+  }
+
+  /* ---------- création / modification d'une recette perso ---------- */
+  function signatureRecette(f){return JSON.stringify([f.s,f.n,f.titre,f.t,f.po,f.tp,f.tc,f.prep,f.photo,(f.ing||[]).map(r=>[r.al,r.q])]);}
+  function garderRecette(e){
+    var F=S.form;if(!F||!window.NK_DRAFT)return;
+    var val=(id,cle)=>e?.querySelector(id)?.value??F[cle];
+    var data={s:F.s,titre:val('#rf-t','titre'),t:val('#rf-ty','t'),po:val('#rf-po','po'),tp:val('#rf-tp','tp'),tc:val('#rf-tc','tc'),prep:val('#rf-pr','prep'),ing:F.ing.map((r,i)=>({al:r.al,q:e?.querySelector('[data-qi="'+i+'"]')?.value??r.q,ok:!!r.ok,source:r.source})),photoVersion:F.photoVersion,photoRetiree:F.photo==='',photoARechoisir:!!F.photo||!!F.photoARechoisir,importe:!!F.importe,original:F.original||null,signature:F.signature||null};
+    window.NK_DRAFT.save('recette','form',data,{tab:'repas',special:'recette'});
+  }
+  async function verifierRecette(F){
+    if(F.original){var f=await S.o.api({a:'recette_fiche',n:F.original});return signatureRecette(f)===F.signature;}
+    var l=await S.o.api({a:'recettes_liste'});return !!l?.libres?.includes(F.s);
+  }
+  async function reprendreRecette(){
+    var d=window.NK_DRAFT?.get('recette','form'),o=S.o;if(!d)return;
+    try{
+      if(!await verifierRecette(d.data)){toast('La recette ou son emplacement a changé. Brouillon conservé.');return;}
+      if(S.o!==o||(o.actif&&!o.actif()))return;
+      S.form={...d.data,reprise:true};if(S.form.photoRetiree)S.form.photo='';
+      if(S.form.original){S.fiche=await o.api({a:'recette_fiche',n:S.form.original});if(S.o!==o||(o.actif&&!o.actif()))return;}
+      dessinerForm();toast('Brouillon restauré · aucun envoi automatique');
+    }catch(_){toast('Vérification impossible hors ligne. Brouillon conservé.');}
+  }
+  function ouvrirForm(f) {
+    if(window.NK_DRAFT?.get('recette','form')&&!confirm('Remplacer le brouillon de recette existant ?'))return;
+    window.NK_DRAFT?.remove('recette','form');
+    var libre = (S.liste && S.liste.libres || [])[0];
+    if (!f && libre == null) { toast('Les emplacements sont tous utilisés : supprime une recette perso pour en ajouter une.'); return; }
+    S.form = f ? {
+      s: f.s, titre: String(f.titre || f.n).replace(PREF, '').replace(RE, '').trim(), t: categorie(f), po: f.po || 1, tp: f.tp || '', tc: f.tc || '',
+      prep: String(f.prep || '').replace(/^👨‍🍳\s*Préparation\s*:\s*/, ''), ing: f.ing.map(function (r) { return { al: r.al, q: r.q, ok: true }; })
+    } : { s: libre, titre: '', t: S.categorie, po: 1, tp: '', tc: '', prep: '', ing: [{ al: '', q: '', ok: false }] };
+    if(f){S.form.original=f.n;S.form.signature=signatureRecette(f);}
+    if (f && f.photo) {
+      var F=S.form;
+      F.photoVersion=f.photo;
+      S.o.api({a:'recette_photo',n:f.n}).then(r=>{
+        if(S.form!==F || F.photo !== undefined)return;
+        F.photoSrc=r.src;
+        var im=document.querySelector('#rf-photo-preview');
+        if(im && r.src){im.src=r.src;im.hidden=false;}
+      }).catch(()=>{});
+    }
+    dessinerForm();
+  }
+  function lireForm(e) {
+    var F = S.form;
+    F.titre = e.querySelector('#rf-t').value; F.t = e.querySelector('#rf-ty').value; F.po = e.querySelector('#rf-po').value;
+    F.tp = e.querySelector('#rf-tp').value; F.tc = e.querySelector('#rf-tc').value; F.prep = e.querySelector('#rf-pr').value;
+    e.querySelectorAll('[data-qi]').forEach(function (x) { F.ing[+x.dataset.qi].q = x.value; });
+  }
+  function dessinerForm() {
+    var F = S.form, e = ecran();
+    var h = '<div class="rc-tete"><h1>' + (S.fiche && S.fiche.pe ? 'Modifier ma recette' : 'Ma recette') + '</h1><button class="s" id="rf-x">Annuler</button></div>';
+    if(F.photoARechoisir)h+='<p class="lib">Photo non sauvegardée dans le brouillon : sélectionne-la de nouveau.</p>';
+    if(F.importe)h += '<p class="lib">Recette importée : vérifie les aliments, le type, les portions et les quantités avant d’enregistrer. Les valeurs nutritionnelles seront calculées depuis ton catalogue.</p>';
+    h += '<label class="rc-champ">Nom de la recette</label><input class="rc-in" id="rf-t" maxlength="60" placeholder="Ex. Bowl cake banane" value="' + esc(F.titre) + '">';
+    h += '<div class="rc-2"><div><label class="rc-champ">Type</label><select class="rc-in" id="rf-ty" style="width:100%"><option value="pd"' + (F.t === 'pd' ? ' selected' : '') + '>Petit-déj / collation</option><option value="dj"' + (F.t === 'dj' ? ' selected' : '') + '>Déj / dîner</option></select></div>' +
+      '<div><label class="rc-champ">Portions préparées</label><input class="rc-in" id="rf-po" type="number" inputmode="numeric" min="1" max="12" value="' + esc(F.po) + '"></div></div>';
+    h += '<div class="rc-2"><div><label class="rc-champ">Préparation (min)</label><input class="rc-in" id="rf-tp" type="number" inputmode="numeric" min="0" value="' + esc(F.tp) + '"></div>' +
+      '<div><label class="rc-champ">Cuisson (min)</label><input class="rc-in" id="rf-tc" type="number" inputmode="numeric" min="0" value="' + esc(F.tc) + '"></div></div>';
+    h += '<h2 style="margin-top:16px">🥕 Ingrédients (quantités pour 1 portion)</h2>';
+    F.ing.forEach(function (r, i) {
+      h += '<div class="rc-ing">'+(r.source?'<p class="lib">'+esc(r.source)+(!r.ok||!r.q?' · À vérifier':'')+'</p>':'')+'<button type="button" class="s rc-in" data-ai="' + i + '">' + (r.ok && r.al ? esc(r.al) : 'Choisir ou créer un aliment') + '</button>' +
+        '<div class="rc-2" style="margin-top:6px"><input class="rc-in" data-qi="' + i + '" type="number" inputmode="decimal" min="0" step="any" placeholder="Quantité (g ou ml)" value="' + esc(r.q) + '"><button class="s" data-di="' + i + '">Retirer</button></div></div>';
+    });
+    if (F.ing.length < 9) h += '<button class="s" id="rf-add" style="width:100%">＋ Ajouter un aliment</button>';
+    h += '<label class="rc-champ" style="margin-top:14px">Préparation</label><textarea class="rc-in" id="rf-pr" maxlength="2500" rows="5" style="padding:10px 12px;min-height:110px;font-size:16px">' + esc(F.prep) + '</textarea>';
+    var photoVisible=F.photo !== undefined ? !!F.photo : !!F.photoVersion;
+    h += '<label class="rc-champ" for="rf-photo">Photo personnelle</label><input id="rf-photo" type="file" accept="image/*">'+
+      '<img id="rf-photo-preview" alt="Photo de la recette" style="width:100%;max-height:230px;object-fit:contain"'+(F.photoSrc?' src="'+esc(F.photoSrc)+'"':' hidden')+'>'+
+      (photoVisible?'<button type="button" class="s" id="rf-photo-retirer">Supprimer la photo</button>':'');
+    h += '<button class="p" id="rf-ok" style="width:100%;margin-top:16px">Enregistrer</button>';
+    e.innerHTML = h;
+    if(F.reprise||F.importe||F.titre||F.prep||F.ing.some(r=>r.al||r.q))garderRecette(e);
+    e.oninput=function(){if(S.form===F)garderRecette(e);};
+    e.querySelector('#rf-x').onclick = function () { if(window.NK_DRAFT?.get('recette','form')&&!confirm('Supprimer ce brouillon de recette ?'))return;window.NK_DRAFT?.remove('recette','form');S.form = null; if (S.fiche && S.fiche.pe) dessinerFiche(); else dessinerListe(); };
+    var portion=e.querySelector('#rf-po');
+    portion.onchange=function(){
+      var avant=+F.po, apres=+portion.value;
+      if(!portion.checkValidity()||!apres)return;
+      lireForm(e);
+      if(avant>0 && avant!==apres) {
+        F.ing.forEach(r=>{if(r.q!==''&&num(r.q)!==null)r.q=Math.round(num(r.q)*avant/apres*1000)/1000;});
+        dessinerForm();e.querySelector('#rf-po').focus();
+      }
+    };
+    var photo=e.querySelector('#rf-photo'), ret=e.querySelector('#rf-photo-retirer');
+    if(ret)ret.onclick=function(){lireForm(e);F.photo='';F.photoSrc='';dessinerForm();};
+    photo.onchange=async function(){
+      if(!photo.files.length)return;
+      var b=e.querySelector('#rf-ok');b.disabled=true;photo.disabled=true;
+      try{
+        var data=await window.NK_RCP_PARTAGE.compresser(photo.files[0]);
+        if(S.form!==F)return;
+        F.photo=data;F.photoARechoisir=false;F.photoSrc='data:image/jpeg;base64,'+data;
+        var im=e.querySelector('#rf-photo-preview');
+        if(im){im.src=F.photoSrc;im.hidden=false;}
+        lireForm(e);dessinerForm();
+      }catch(err){if(S.form===F){b.disabled=false;photo.disabled=false;photo.value='';toast(ERR.PHOTO);}}
+    };
+    var add = e.querySelector('#rf-add'); if (add) add.onclick = function () { lireForm(e); F.ing.push({ al: '', q: '', ok: false }); dessinerForm(); };
+    e.querySelectorAll('[data-di]').forEach(function (b) { b.onclick = function () { lireForm(e); if (F.ing.length > 1) F.ing.splice(+b.dataset.di, 1); dessinerForm(); }; });
+    e.querySelectorAll('[data-ai]').forEach(function (bouton) {
+      var i = +bouton.dataset.ai;
+      bouton.onclick = function () {
+        window.NK_ALIMENTS.ouvrir({ api: S.o.api, choisir: function (nom) {
+          lireForm(e);
+          F.ing[i].al = nom;
+          F.ing[i].ok = true;
+          dessinerForm();
+          var qi = e.querySelector('[data-qi="' + i + '"]');
+          if (qi) qi.focus();
+        } });
+      };
+    });
+    e.querySelector('#rf-ok').onclick = async function () {
+      if(S.o.actif&&!S.o.actif())return;
+      lireForm(e);
+      var ing = [], bad = false;
+      F.ing.forEach(function (r) { if (!r.source && !r.al && (r.q === '' || r.q == null)) return; var q = num(r.q); if (!r.ok || q == null || !(q > 0) || q > 5000) bad = true; ing.push({ al: r.al, q: q }); });
+      if (bad || !ing.length) { toast('Choisis chaque aliment dans la liste et indique une quantité valide.'); return; }
+      var po = parseInt(F.po, 10); if (isNaN(po) || po < 1 || po > 12) { toast(ERR.PORTIONS); return; }
+      if (String(F.prep).length>2500) { toast(ERR.PREP); return; }
+      if (String(F.titre).trim().length > 60 || String(F.titre).trim().length < 2) { toast(ERR.TITRE); return; }
+      var b = e.querySelector('#rf-ok'); b.disabled = true; b.textContent = 'Enregistrement…';
+      var o=S.o;garderRecette(e);
+      try{if(F.reprise&&!await verifierRecette(F))throw Error('La recette a changé. Brouillon conservé.');}catch(err){toast(err.message||'Vérification impossible.');b.disabled=false;b.textContent='Enregistrer';return;}
+      if(S.o!==o||(o.actif&&!o.actif()))return;
+      S.o.api({ a: 'recette_perso', s: F.s, titre: F.titre, t: F.t, po: po, tp: F.tp === '' ? '' : num(F.tp), tc: F.tc === '' ? '' : num(F.tc), prep: F.prep, ing: ing, photo:F.photo }).then(function (r) {
+        if(S.o!==o||(o.actif&&!o.actif()))return;window.NK_DRAFT?.remove('recette','form');
+        if (r && r.liste) { S.liste = r.liste; sauveListe(); }
+        S.form = null; S.fiche = null; toast('Recette enregistrée');
+        if (r && r.n) ouvrirFiche(r.n); else dessinerListe();
+        if (S.o.maj) S.o.maj();
+      }).catch(function (er) { toast(erreur(er)); b.disabled = false; b.textContent = 'Enregistrer'; });
+    };
+  }
+
+  window.NK_RCP = {
+    favoris: function (scope) { return lireFav(scope); },
+    ouvrir: function (o) {
+      window.NK_CUISINE?.fermer();
+      photos.clear();
+      ficheLecture++;ficheEnCours=false; S.o = o; S.q = ''; S.filtre=''; S.fav=lireFav(o.scope); S.categorie='dj'; S.retourY=0; if(o.scope)try{if(localStorage.getItem(CAT+':'+o.scope)==='pd')S.categorie='pd';}catch(_){} S.fiche = null; S.form = null; S.import=null; S.liste=null;
+      if(o.scope)try{S.liste=JSON.parse(localStorage.getItem(CL+':'+o.scope)||'null');}catch(_){}
+      dessinerListe();
+      if(o.reprise)recharge(function(){dessinerListe();reprendreRecette();});else recharge();
+    }
+  };
+})();
+
+</script><script>
+const params=new URLSearchParams(location.search), inner=params.has('view');let compte=params.get('compte')||'Alpha';let frame=document.getElementById('qa-frame');
+if(!inner){frame.hidden=false;let largeur=document.getElementById('qa-width');function taille(){frame.style.width=largeur.value+'px';}function ouvrir(c){frame.src='?view=1&compte='+encodeURIComponent(c);}largeur.onchange=taille;document.getElementById('qa-alpha').onclick=()=>ouvrir('Alpha');document.getElementById('qa-bravo').onclick=()=>ouvrir('Bravo');taille();ouvrir('Alpha');}
+else{document.getElementById('qa-controls').hidden=true;document.getElementById('qa-inner').hidden=false;
+const data=(n,t,k,p,tt,pe=false,c=4)=>({n,t,k,p,tt,pe,c,po:1,edit:true,s:pe?1:-1,tp:tt,tc:0,prep:'Mélanger.\nServir.',ing:[{al:'Riz cuit (test)',q:150},{al:'Poulet (test)',q:100}],g:50,l:12,f:9.1});
+let fiches=[data('Croques-monsieur fictifs '+compte,'dj',601,44,18),data('Pâtes bolognaise fictives '+compte,'dj',520,35.4,30,false,43),data('Pain aux graines '+compte,'dv',191,6.8,130,false,807),data('Snack pomme cannelle '+compte,'pd',207,23.4,3,false,62),data('⭐ Recette personnelle '+compte,'pd',380,23,10,true,959),data('Une recette au titre volontairement très long pour tester les petits écrans '+compte,'dj',480,25,20,false,100)];
+fiches[0].titreCatalogue='Croques-monsieur protéinés '+compte;
+const api=async q=>{if(q.a==='recettes_liste')return{fiches,libres:[2,3],max:3};if(q.a==='recette_fiche')return fiches.find(f=>f.n===q.n);if(q.a==='recette_communaute'){if(q.op==='catalogue')return{recettes:[{id:'p',titre:'Collation fictive',t:'pd',k:207},{id:'d',titre:'Dîner fictif',t:'dj',k:520}].filter(f=>f.t===q.t),plus:false};return{statut:''};}return{ok:true};};
+const open=()=>window.NK_RCP.ouvrir({scope:'__QA_REC03_'+compte,api,actif:()=>true,toast:()=>{},maj:()=>{}});document.getElementById('qa-open').onclick=open;open();
+}
+</script></body></html>
