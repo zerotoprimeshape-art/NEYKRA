@@ -96,6 +96,7 @@
     '#nk-gf label input{width:22px;height:22px;accent-color:#0770F9;flex:none}' +
     '#nk-gf button.gf-ok{width:100%;min-height:50px;border:0;border-radius:14px;background:#0770F9;color:#fff;font:800 16px Manrope,system-ui,sans-serif;margin-top:6px}';
   css.textContent += '#nk-gf .gf-ecrit{margin-top:12px}#nk-gf .gf-ecrit summary{color:#a7c7f7}#nk-gf .gf-demo{margin:0 0 8px}';
+  css.textContent += '#vue .log-tutoriel{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;margin:12px 0 0;padding:10px 12px;border:1px solid #516b89;border-radius:12px;background:#1d2938;color:#b9d5fa;text-align:left;font-size:14px;font-weight:700}#vue .log-tutoriel small{margin-left:auto;white-space:nowrap;color:#a8b8cd;font-size:12px;font-weight:600}#vue .log-tutoriel:focus-visible{outline:2px solid #8fbdff;outline-offset:3px}';
   document.head.appendChild(css);
 
   function api(corps) { return window.nkApi ? window.nkApi(corps) : Promise.reject({ err: 'API' }); }
@@ -145,12 +146,26 @@
   function majBouton() {
     if (!btn) {
       btn = document.createElement('button'); btn.id = 'nk-gb'; btn.type = 'button'; btn.textContent = '?'; btn.setAttribute('aria-label', 'Guide de cet écran');
-      btn.addEventListener('click', function () { ouvrir(cleActive, false); });
+      btn.addEventListener('click', function () { if (!ouvrirTraining(cleCourante())) ouvrir(cleCourante(), false); });
       document.body.appendChild(btn);
     }
     var occupe = !!(document.querySelector('dialog[open]') || document.getElementById('nk-splash') || document.getElementById('nk-tuto') || document.getElementById('nk-easter') || document.getElementById('nk-guide-training'));
     btn.classList.toggle('on', !!G[cleActive] && !occupe && !ouvert);
     placerBouton();
+  }
+
+  // Un geste explicite lance immédiatement la narration (y compris sur Safari iOS).
+  function ouvrirTraining(cle) {
+    var g = window.NK_GUIDE_TRAINING;
+    if (!['logbook','seance','medias'].includes(cle) || !g?.ouvrirExpress) return false;
+    if (ouvert || document.querySelector('dialog[open]') || document.getElementById('nk-guide-training') || document.getElementById('nk-splash') || document.getElementById('nk-tuto') || document.getElementById('nk-easter')) return true;
+    clearTimeout(timer);
+    var choix = etatActuel();
+    if (choix && choix.vus[cle] !== true) { choix.vus[cle] = true; sauver(choix); }
+    // Depuis le carnet : guide complet. Depuis Corrections ou fin de séance : chapitre concerné.
+    g.ouvrirExpress(cle === 'medias' ? 'corrections' : cle === 'seance' ? 'finish' : undefined);
+    majBouton();
+    return true;
   }
 
   function ouvrir(cle, auto) {
@@ -224,5 +239,6 @@
     setInterval(function () { if (!etat) charger(); majBouton(); if (etatActuel()) autoOuvrir(); }, 2500);
   }
   window.nkGuideOuvrir = function () { ouvrir(cleCourante(), false); };
+  window.nkGuideTrainingOuvrir = function () { if (!ouvrirTraining('logbook')) ouvrir('logbook', false); };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();
