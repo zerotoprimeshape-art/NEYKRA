@@ -2,11 +2,11 @@ dialog.nk4{margin:auto;padding:0 12px;box-sizing:border-box;inset:0;width:100vw;
 dialog.nk4[open]{display:flex;align-items:center;flex-direction:column}
 .nk4::backdrop{background:#040910}
 .nk4 header{position:static;background:none;padding:env(safe-area-inset-top) 0 10px;width:100%;border:0}
-.nk4 header img{width:min(230px,48vw);mix-blend-mode:screen;display:block;margin:auto}
+.nk4 header img{width:min(230px,48vw);display:block;margin:auto}
 .nk4 small,.nk4-panel small{color:#79c5ff;letter-spacing:2px;font:700 12px monospace}
 .nk4 main{width:100%;max-width:510px;margin:auto;padding:0}
 .nk4-focus{min-height:44dvh}
-.nk4-med{display:block;flex:none;width:100%;aspect-ratio:1;background-image:url(medailles.webp);background-size:1200% 900%;mix-blend-mode:screen}
+.nk4-med{display:block;flex:none;width:100%;aspect-ratio:1;background-image:url(insignes-hd.webp);background-size:900% 1200%;}
 .nk4-focus i{width:min(48vw,25dvh);margin:auto;animation:acImpact .84s both}
 .nk4-focus h2,.nk4-rank h2{color:#fff;font-size:clamp(22px,6.5vw,36px);line-height:1.12;text-transform:uppercase;animation:acReveal .28s .65s both;margin:12px auto}
 .nk4-focus p,.nk4-focus b{color:#9edbff;animation:acReveal .3s .73s both}
@@ -63,3 +63,14 @@ dialog.nk-grade{padding:0;margin:0;inset:0;width:100vw;height:100dvh;max-height:
 .nk-grade .sc-rbtn{z-index:2}
 .nk4 footer{z-index:2}
 @media(max-height:650px){.nk4 header img{width:134px}.nk4 .nk4-focus{height:290px;min-height:0}.nk4 .nk4-row{min-height:110px}.nk4 footer{padding-block:6px}.nk-grade .sc-rb{scale:.75}}
+
+.nk4 .nk4-row{display:flex;justify-content:flex-start;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x proximity;scrollbar-width:none;overscroll-behavior-x:contain;touch-action:pan-x pan-y pinch-zoom}
+.nk4 .nk4-row::-webkit-scrollbar{display:none}
+.nk4 .nk4-row>div{flex:0 0 calc((100% - 12px)/4);min-width:0;scroll-snap-align:start}
+.nk4 .nk-count{color:#abd7ff;font:600 12px system-ui;min-height:16px;letter-spacing:1px}
+.nk4 .nk4-focus i{width:min(68vw,31dvh,310px)}
+.nk4 .nk4-focus b{animation-delay:.4s}
+.nk4 .nk4-focus h2{animation-delay:.32s}
+.nk-replays{margin-top:14px;border-top:1px solid #334964}
+.nk-replays summary{color:#9ed3ff;font-weight:700}
+.nk-replays button{display:block;width:100%;margin:6px 0;text-align:left;min-height:44px}
