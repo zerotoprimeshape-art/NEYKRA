@@ -724,6 +724,7 @@
   function majSousOnglets(v) {
     var bar = document.getElementById('st-bar');
     if (!bar) { bar = document.createElement('div'); bar.id = 'st-bar'; v.parentNode.insertBefore(bar, v); }
+    if (S.tab === 'seance' && S.data?.exos?.length && S.data.exos.every(e=>e.series.every(fait))) {bar.innerHTML='';return;}
     if ((S.tab === 'logbook' || S.tab === 'seance') && S.s != null && S.data && !accesRefuse) {
       bar.innerHTML = '<div class="seances log29-bar-retour"><button type="button" class="on" data-st="logbook" id="logbook-retour" aria-label="Retour au Logbook"><span aria-hidden="true">←</span> Logbook</button></div>';
       bar.querySelector('button').onclick = retourChoix;
@@ -1493,6 +1494,13 @@
 
   function rendreSeance(v) {
     var D = S.data, ton = 0, tot = 0, fts = 0, partielle=!!D.cloturePartielle;
+    var complet=D.exos.length>0&&D.exos.some(e=>e.series.length)&&D.exos.every(e=>e.series.every(fait));
+    if(complet){
+      v.innerHTML='<section class="log-fin29g"><h1>SÉANCE TERMINÉE<br>BRAVO !</h1><p class="lib">'+esc(D.titre||'Ma séance')+'</p><button class="p" id="rcp" type="button">Partager ma séance</button><button class="s" id="log-fin-retour" type="button">Retour au Logbook</button></section>';
+      v.querySelector('#rcp').onclick=ouvrirPartageSeance;
+      v.querySelector('#log-fin-retour').onclick=retourChoix;
+      traiterAccomplissements();return;
+    }
     var h = titreSeanceHtml(D) + (partielle?'<div class="card lib">✓ Séance clôturée partiellement</div>':'');
     D.exos.forEach(function (ex, i) {
       var f = ex.series.filter(fait).length; tot += ex.series.length; fts += f;

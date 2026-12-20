@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   var W = 1080, H = 1920, BLEU = '#90aed6', GRIS = '#d9d9d9';
-  var MODELES = [['accomplissements','Accomplissements'], ['liste', 'Liste'], ['comparaison', 'Comparaison'], ['chiffres', 'Chiffres'], ['minimal', 'Minimal'], ['transparent', 'Transparent']];
+  var MODELES = [['accomplissements','Accomplissements'], ['liste', 'Liste'], ['chiffres', 'Chiffres'], ['minimal', 'Minimal']];
   var etat = null;
   var ANTON = function (s) { return '800 ' + s + 'px Arial,sans-serif'; };
   var MONT = function (s, w) { return (w || 700) + ' ' + s + 'px Arial,sans-serif'; };
@@ -135,30 +135,25 @@
     return c;
   }
   var COULEURS={or:'#f2c14e',bleu:'#90aed6',violet:'#c3b0ff',turquoise:'#74d4cf',vert:'#7ddab0',ardoise:'#b1c8e7'};
-  function distinctions(o){return window.NK_ANIM_SEANCE?.preparer?.(o.accomplissements)?.tout||[];}
-  function modeles(o){var t=totaux(o);return MODELES.filter(m=>m[0]!=='comparaison'||t.prev>0).filter(m=>m[0]!=='accomplissements'||distinctions(o).length>0);}
+  function distinctions(o){return window.NK_ANIM_SEANCE?.seance?.(o,o.accomplissements)||[];}
+  function modeles(o){return MODELES.slice();}
   function modeleAccomplissements(x,o,t,photo){
-    var a=distinctions(o), principaux=a.filter(v=>!v.type.startsWith('seance')).slice(0,3);
-    if(!principaux.length)principaux=a.slice(0,1);
-    var fin=a.find(v=>v.type.startsWith('seance'));
-    T(x,'ACCOMPLISSEMENTS',540,300,ANTON(110),'#fff','c',{max:930,pench:.13});
-    T(x,o.titre,540,370,MONT(38,800),'#fff','c',{max:930});
-    T(x,o.dateTxt,540,422,MONT(28,600),GRIS,'c',{max:930});
-    var y=475, h=photo?192:225, gap=20;
-    if(photo&&etat.photo){var ph=300+(etat.cadre-540)*.45;photoCadre(x,etat.photo,70,y,290,ph);T(x,fmt(t.ton),680,y+144,ANTON(110),'#fff','c',{max:540});T(x,'KG SOULEVÉS',680,y+205,MONT(25,700),BLEU,'c');y+=ph+30;}
-    else {T(x,fmt(t.ton)+' kg',540,y+90,ANTON(92),'#fff','c',{max:850});T(x,'KG SOULEVÉS · '+t.ser+' SÉRIES',540,y+142,MONT(30,700),BLEU,'c');y+=180;}
-    principaux.forEach(function(v){
-      var col=COULEURS[v.style]||COULEURS.ardoise;
-      rr(x,70,y,940,h,24);x.fillStyle='#111c30';x.fill();x.strokeStyle=col;x.lineWidth=3;x.stroke();
-      T(x,v.titre.toUpperCase(),104,y+43,MONT(26,800),col,'l',{max:875});
-      T(x,v.valeur,104,y+106,ANTON(58),'#fff','l',{max:875});
-      T(x,v.contexte,104,y+147,MONT(26,600),GRIS,'l',{max:875});
-      if(v.comparaison)T(x,v.comparaison,104,y+177,MONT(22,600),GRIS,'l',{max:875});
-      y+=h+gap;
+    var a=distinctions(o);
+    T(x,'ACCOMPLISSEMENTS',540,300,ANTON(110),'#fff','c',{max:930});
+    T(x,o.titre,540,374,MONT(38,800),'#fff','c',{max:930});
+    T(x,o.dateTxt,540,428,MONT(28,600),GRIS,'c',{max:930});
+    var y=510;
+    if(photo&&etat.photo){var ph=300+(etat.cadre-540)*.45;photoCadre(x,etat.photo,70,y,290,ph);T(x,fmt(t.ton),680,y+144,ANTON(110),'#fff','c',{max:540});T(x,'KG SOULEVÉS',680,y+205,MONT(25,700),BLEU,'c');y+=ph+42;}
+    else{T(x,fmt(t.ton)+' kg',540,y+90,ANTON(92),'#fff','c',{max:850});y+=170;}
+    a.slice(0,3).forEach(function(v,i){
+      var col=COULEURS[v.style]||COULEURS.ardoise, cx=70+i*320, cy=y, w=300,h=photo?410:500;
+      rr(x,cx,cy,w,h,18);x.fillStyle='#111c30';x.fill();x.strokeStyle=col;x.lineWidth=4;x.stroke();
+      rr(x,cx+86,cy+35,128,128,20);x.fillStyle=col;x.fill();
+      T(x,v.symbole,cx+150,cy+125,ANTON(72),'#101722','c');
+      T(x,v.titre.toUpperCase(),cx+150,cy+215,MONT(26,800),col,'c',{max:270});
+      T(x,v.valeur,cx+150,cy+290,ANTON(54),'#fff','c',{max:270});
+      T(x,v.contexte,cx+150,cy+345,MONT(22,600),GRIS,'c',{max:270});
     });
-    if(fin&&!principaux.includes(fin)){T(x,fin.titre+' · '+fin.valeur,540,Math.min(y+28,1620),MONT(30,800),COULEURS[fin.style],'c',{max:930});y+=48;}
-    var reste=a.length-principaux.length-(fin&&!principaux.includes(fin)?1:0);
-    if(reste>0&&!photo)T(x,'+'+reste+' autre'+(reste>1?'s':'')+' accomplissement'+(reste>1?'s':''),540,Math.min(y+28,1645),MONT(25,600),GRIS,'c',{max:930});
   }
   var FN={liste:modeleListe,comparaison:modeleComparaison,chiffres:modeleChiffres,minimal:modeleMinimal,accomplissements:modeleAccomplissements};
   function dessiner(s){
@@ -171,21 +166,21 @@
   function notice(s,txt){if(etat===s)s.el.querySelector('#rc-status').textContent=txt;}
   function actif(s){return etat===s&&(!s.valide||s.valide());}
   function revoquer(s){if(s.url){URL.revokeObjectURL(s.url);s.url=null;}}
-  function boutons(s,pret){for(var id of ['#rc-dl','#rc-sh','#rc-png'])s.el.querySelector(id).disabled=!pret;}
+  function boutons(s,pret){for(var id of ['#rc-dl','#rc-sh'])s.el.querySelector(id).disabled=!pret;}
   async function maj(){
     var s=etat;if(!s||!actif(s))return;var revision=++s.revision;
     s.blob=null;s.sticker=null;boutons(s,false);notice(s,'Préparation du visuel…');
     var transparent=s.m==='transparent', mime=transparent?'image/png':'image/jpeg', idx=s.modeles.findIndex(m=>m[0]===s.m);
     s.el.querySelector('#rc-img').classList.toggle('rc-alpha',mime==='image/png');
-    s.el.querySelector('#rc-png').hidden=true;s.el.querySelector('#rc-sh').hidden=transparent;s.el.querySelector('#rc-ph').hidden=transparent;s.el.querySelector('#rc-av').hidden=transparent;s.el.querySelector('#rc-reglages').hidden=transparent||!s.photo||!s.avec;s.el.querySelector('#rc-dl').textContent=transparent?'Enregistrer dans Photos':'Télécharger';s.el.querySelector('#rc-prev').disabled=idx<=0;s.el.querySelector('#rc-next').disabled=idx>=s.modeles.length-1;
+    s.el.querySelector('#rc-reglages').hidden=!s.photo||!s.avec;s.el.querySelector('#rc-prev').disabled=idx<=0;s.el.querySelector('#rc-next').disabled=idx>=s.modeles.length-1;
     s.el.querySelector('#rc-position').textContent=(idx+1)+' / '+s.modeles.length;
     s.el.querySelectorAll('[data-m]').forEach(b=>{var sel=b.dataset.m===s.m;b.classList.toggle('on',sel);b.setAttribute('aria-pressed',String(sel));if(sel)b.scrollIntoView({block:'nearest',inline:'nearest',behavior:'instant'});});
-    s.el.querySelector('#rc-av').textContent=s.photo?(s.avec?'Retirer la photo':'Remettre la photo'):'Sans photo';s.el.querySelector('#rc-av').disabled=!s.photo;
+    s.el.querySelector('#rc-ph').textContent=s.photo?'📷 Modifier la photo':'📷 Ajouter une photo';
     try{
       var c=dessiner(s), b=await canvasBlob(c,mime), sticker=transparent?b:null;
       if(!actif(s)||s.revision!==revision)return;
       revoquer(s);s.url=URL.createObjectURL(b);s.el.querySelector('#rc-img').src=s.url;s.blob=b;s.sticker=sticker;s.nom=transparent?'neykra-seance-calque.png':'neykra-seance-'+s.m+'.jpg';
-      boutons(s,true);notice(s,transparent?'PNG transparent · '+c.width+' × '+c.height:'Story 1080 × 1920');
+      boutons(s,true);notice(s,'');
     }catch(_){if(actif(s)&&s.revision===revision)notice(s,'Impossible de préparer le visuel. Choisis un autre modèle.');}
   }
   function telecharger(b,nom){var u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download=nom;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),20000);}
@@ -210,6 +205,8 @@
     .rc-v .rc-alpha{background:repeating-conic-gradient(#2c364a 0% 25%,#192334 0% 50%) 0 0/24px 24px}.rc-nav{display:flex;align-items:center;gap:10px;justify-content:center}.rc-nav button{flex:0 0 48px}.rc-nav span{min-width:60px;text-align:center;font-size:13px;color:#b1c8e7}
     .rc-status{text-align:center;color:#b8c5d6;font-size:12px;min-height:16px;margin:0}.rc button:focus-visible{outline:2px solid #90aed6;outline-offset:2px}
     .rc-r.rc-actions{overflow:visible}.rc [hidden]{display:none!important}.rc-reglages{font-size:13px;border:1px solid #53657d;border-radius:10px;padding:8px}.rc-reglages summary{color:#b1c8e7;cursor:pointer}.rc-reglages label{display:grid;grid-template-columns:112px 1fr;align-items:center;gap:6px;margin-top:8px}.rc-reglages input{width:100%;min-width:0}.rc-zoom{position:absolute;inset:0;z-index:5;background:#05080f;padding:12px;display:flex;flex-direction:column;gap:8px}.rc-zoom-scroll{flex:1;overflow:auto;min-height:0}.rc-zoom-scroll img{display:block;width:100%;height:auto;max-width:none}.rc-zoom-scroll img.rc-alpha{background:repeating-conic-gradient(#2c364a 0% 25%,#192334 0% 50%) 0 0/24px 24px}.rc-zoom-controls{display:flex;gap:8px;align-items:center}.rc-zoom-controls input{flex:1;min-width:0}.rc-nav #rc-agrandir{flex:0 1 auto}.rc-r.rc-actions button{flex:1 1 0;min-width:0;font-size:13px;padding:5px 6px}
+    .rc-top{background:transparent!important;border:0!important;position:relative;min-height:44px;justify-content:center}.rc-top h2{color:#b8c5d6;font-size:12px;font-weight:600}.rc-top #rc-x{position:absolute;left:0;flex:none;width:44px;min-height:44px;padding:0;background:transparent;border:0;font-size:23px}
+    #rc-m{display:grid;grid-template-columns:1.55fr .72fr .85fr .9fr;gap:4px;overflow:visible}#rc-m button{font-size:clamp(10px,2.8vw,13px);padding:4px 2px;min-width:0;white-space:nowrap;letter-spacing:-.03em}#rc-ph{flex:1 1 100%;width:100%}.rc-status:empty{display:none}.rc-nav{gap:7px}.rc-nav button{min-height:36px}
     @media(max-height:500px){.rc{overflow:auto}.rc-v{min-height:220px}}
   `;document.head.appendChild(st);
   function fermer(s){
@@ -220,15 +217,15 @@
     if(!o||!Array.isArray(o.exos)||!o.exos.length||valide&&!valide())return;
     if(etat)fermer(etat);
     var modelesDisponibles=modeles(o),el=document.createElement('dialog');el.className='rc';el.setAttribute('aria-label','Partager ma séance');
-    el.innerHTML='<header class="rc-top"><h2>Partager ma séance</h2><button id="rc-x" type="button" aria-label="Fermer">✕</button></header>'+
+    el.innerHTML='<header class="rc-top"><button id="rc-x" type="button" aria-label="Retour">←</button><h2>Story · 1080 × 1920</h2></header>'+
       '<div class="rc-v"><img id="rc-img" alt="Aperçu du visuel de séance"></div>'+
       '<div class="rc-nav"><button id="rc-prev" type="button" aria-label="Modèle précédent">←</button><span id="rc-position" aria-live="polite"></span><button id="rc-next" type="button" aria-label="Modèle suivant">→</button><button id="rc-agrandir" type="button">🔍 Zoom</button></div>'+
       '<div class="rc-r" id="rc-m" aria-label="Modèles">'+modelesDisponibles.map(m=>'<button type="button" data-m="'+m[0]+'">'+m[1]+'</button>').join('')+'</div>'+
-      '<div class="rc-r"><button id="rc-ph" type="button">📷 Ajouter une photo</button><button id="rc-av" type="button" disabled>Sans photo</button><button id="rc-png" type="button" hidden>Télécharger le calque PNG</button></div>'+
-      '<details class="rc-reglages" id="rc-reglages" hidden><summary>Recadrer la photo</summary><label>Zoom photo<input id="rc-photo-zoom" type="range" min="1" max="3" step=".1" value="1"></label><label>Horizontal<input id="rc-photo-x" type="range" min="0" max="1" step=".05" value=".5"></label><label>Vertical<input id="rc-photo-y" type="range" min="0" max="1" step=".05" value=".3"></label><label>Taille du cadre<input id="rc-photo-cadre" type="range" min="420" max="650" step="10" value="540"></label></details>'+
+      '<div class="rc-r"><button id="rc-ph" type="button">📷 Ajouter une photo</button></div>'+
+      '<details class="rc-reglages" id="rc-reglages" hidden><summary>Recadrer la photo</summary><button id="rc-retirer" type="button">Retirer la photo</button><label>Zoom photo<input id="rc-photo-zoom" type="range" min="1" max="3" step=".1" value="1"></label><label>Horizontal<input id="rc-photo-x" type="range" min="0" max="1" step=".05" value=".5"></label><label>Vertical<input id="rc-photo-y" type="range" min="0" max="1" step=".05" value=".3"></label><label>Taille du cadre<input id="rc-photo-cadre" type="range" min="420" max="650" step="10" value="540"></label></details>'+
       '<div class="rc-zoom" id="rc-zoom" hidden><div class="rc-zoom-controls"><button id="rc-zoom-fermer" type="button">Fermer</button><label for="rc-zoom-range">Zoom</label><input id="rc-zoom-range" type="range" min="100" max="250" step="10" value="100"></div><div class="rc-zoom-scroll"><img id="rc-zoom-img" alt="Visuel agrandi"></div></div>'+
       '<p class="rc-status" id="rc-status" role="status">Préparation du visuel…</p>'+
-      '<div class="rc-r rc-actions"><button id="rc-dl" type="button" disabled>Télécharger</button><button class="p" id="rc-sh" type="button" disabled>Partager sur Instagram</button></div><input type="file" accept="image/*" id="rc-f" hidden>';
+      '<div class="rc-r rc-actions"><button id="rc-dl" type="button" disabled>Télécharger</button><button class="p" id="rc-sh" type="button" disabled>Partager</button></div><input type="file" accept="image/*" id="rc-f" hidden>';
     var s=etat={o,el,m:modelesDisponibles[0][0],modeles:modelesDisponibles,photo:null,avec:false,zoomPhoto:1,panX:.5,panY:.3,cadre:540,valide,revision:0,focus:document.activeElement};
     document.body.appendChild(el);try{el.showModal();}catch(_){fermer(s);return;}
     function choisir(m){if(actif(s)&&s.m!==m&&s.modeles.some(x=>x[0]===m)){s.m=m;maj();}}
@@ -247,8 +244,8 @@
     for(var [id,prop] of [['rc-photo-zoom','zoomPhoto'],['rc-photo-x','panX'],['rc-photo-y','panY'],['rc-photo-cadre','cadre']]){let champ=el.querySelector('#'+id),cle=prop;champ.onchange=()=>{s[cle]=Number(champ.value);maj();};}
     el.querySelector('#rc-x').onclick=()=>fermer(s);el.addEventListener('cancel',e=>{e.preventDefault();if(!el.querySelector('#rc-zoom').hidden)el.querySelector('#rc-zoom-fermer').click();else fermer(s);});el.addEventListener('close',()=>fermer(s));
     el.querySelector('#rc-ph').onclick=()=>el.querySelector('#rc-f').click();
-    el.querySelector('#rc-av').onclick=()=>{if(s.photo&&actif(s)){s.avec=!s.avec;maj();}};
-    el.querySelector('#rc-dl').onclick=()=>exporter(s,s.m==='transparent',s.m==='transparent');el.querySelector('#rc-sh').onclick=()=>{if(s.m!=='transparent')exporter(s,true,false)};el.querySelector('#rc-png').onclick=()=>exporter(s,false,true);
+    el.querySelector('#rc-retirer').onclick=()=>{if(s.photo&&actif(s)){s.photo=null;s.avec=false;maj();}};
+    el.querySelector('#rc-dl').onclick=()=>exporter(s,false,false);el.querySelector('#rc-sh').onclick=()=>exporter(s,true,false);
     el.querySelector('#rc-f').onchange=function(){var f=this.files?.[0];this.value='';if(!f||!actif(s))return;var u=URL.createObjectURL(f),im=new Image(),req=(s.photoReq||0)+1;s.photoReq=req;
       im.onload=()=>{URL.revokeObjectURL(u);if(actif(s)&&s.photoReq===req){s.photo=im;s.avec=true;s.zoomPhoto=1;s.panX=.5;s.panY=.3;s.cadre=540;for(var [id,val] of [['rc-photo-zoom',1],['rc-photo-x',.5],['rc-photo-y',.3],['rc-photo-cadre',540]])el.querySelector('#'+id).value=val;maj();}};im.onerror=()=>{URL.revokeObjectURL(u);notice(s,'Photo non prise en charge.');};im.src=u;
     };
