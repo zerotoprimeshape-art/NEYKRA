@@ -832,6 +832,12 @@
     var n=Number(t.replace(',','.'));
     return Number.isFinite(n)&&n>=0&&(c!=='reps'||n<=200)?n:undefined;
   }
+  var chargeIgnoree=new Set();
+  function reposAuto(D,index,n,relance){
+    if(relance)return true;
+    if(index===D.exos.length-1&&n===D.exos[index].series.length-1)return false;
+    return D.exos.some(e=>e.series.some(x=>!fait(x)));
+  }
   function prochaineSerie(series,n) {
     for(var i=1;i<series.length;i++){var q=(n+i)%series.length;if(!fait(series[q]))return q;}
     return -1;
@@ -1360,7 +1366,7 @@
       return val;
     }
     v.querySelectorAll('input[data-n][data-c]').forEach(function (inp) {
-      inp.oninput = function(){lireChamp(inp,false);remplirHisto(v,ex);actualiserProgression(v,D,ex);if(ct&&inp.dataset.c==='kg'&&crSerie===+inp.dataset.n){ct.value=inp.value.replace(',','.');chargeAffiche();}};
+      inp.oninput = function(){if(inp.dataset.c==='kg'){inp.dataset.nkChargeModifiee='1';delete inp.dataset.nkChargeProposee;chargeIgnoree.add(cleCharge(D,ex,+inp.dataset.n));}lireChamp(inp,false);remplirHisto(v,ex);actualiserProgression(v,D,ex);if(ct&&inp.dataset.c==='kg'&&crSerie===+inp.dataset.n){ct.value=inp.value.replace(',','.');chargeAffiche();}};
       inp.onchange = function () {
         var n=+inp.dataset.n,c=inp.dataset.c,val=lireChamp(inp,true);
         if(val===undefined)return;
@@ -1395,11 +1401,13 @@
         var r=lireChamp(ri,true),k=lireChamp(ki,true);
         if(r===undefined||k===undefined)return;
         if(r===null){toast('Renseigne les répétitions.');return;}
-        var avantR=x.reps??'',avantK=x.kg??'';x.reps=r;x.kg=k;marquerTemps();
+        var avantR=x.reps??'',avantK=x.kg??'';delete ki.dataset.nkChargeProposee;x.reps=r;x.kg=k;marquerTemps();
         sauver([{ e: ex.e, n: n, c: 'reps', v: r, avant:avantR }, { e: ex.e, n: n, c: 'kg', v: k===null?'':k, avant:avantK }]);
-        // Le repos de la série validée est toujours celui du carnet, y compris entre deux exercices.
-        chrono(x.repos, x.repos);
-        if(parseRepos(x.repos))CR.serie=cleFiche+'|'+n;
+        // Repos prescrit entre séries/exercices, jamais automatiquement après la dernière série.
+        if(reposAuto(D,S.e,n,relance)){
+          chrono(x.repos, x.repos);
+          if(parseRepos(x.repos))CR.serie=cleFiche+'|'+n;
+        }else if(!$('#chrono').hidden)$('#cr-stop').click();
         ciblerRepos(n);actualiserProgression(v,D,ex);
         // Mise à jour sur place (sans recharger l'écran, pour ne pas relancer la vidéo)
         majSerie(n,true);
@@ -1646,6 +1654,18 @@
     seances.forEach(d=>(d?.exos||[]).forEach(e=>{if(String(e.nom).trim().toLowerCase()===nom)n++;}));
     return n>1;
   }
+  function cleCharge(D,ex,n){return JSON.stringify([TOKEN,D?.semaine,S.s,ex.e,n]);}
+  function proposerCharge(v,ex,n,prev){
+    var D=S.data,k=v.querySelector('[data-n="'+n+'"][data-c="kg"]'),r=v.querySelector('[data-n="'+n+'"][data-c="reps"]');
+    if(!D||!k||!r||!prev||!S.accueilVerifie||S.histoVerifie!==TOKEN||S.histoErreur||enPause()||D.cloturePartielle)return '';
+    var serie=ex.series[n],id=cleCharge(D,ex,n);
+    if(k.dataset.nkChargeProposee&&k.value===k.dataset.nkChargeProposee)return 'Charge proposée depuis S−1 · modifiable avant validation.';
+    if(chargeIgnoree.has(id)||k.dataset.nkChargeModifiee||k.value.trim()||r.value.trim()||document.activeElement===k||window.NK_DRAFT?.get('logbook',idBrouillonLog(S.s,ex,n,'kg'))||window.NK_DRAFT?.get('logbook',idBrouillonLog(S.s,ex,n,'reps'))||S.pending.some(p=>p.sem===D.semaine&&p.s===S.s&&p.cells.some(c=>c.e===ex.e&&c.n===n&&(c.c==='kg'||c.c==='reps'))))return '';
+    var a=window.NK_TRAINING_PROGRESSION?.nextCharge(ex,serie,prev.v[2*n],prev.v[2*n+1]);
+    if(!a)return '';
+    k.value=String(a.kg);k.dataset.nkChargeProposee=k.value;
+    return 'Charge proposée depuis S−1 · modifiable avant validation.';
+  }
   function remplirHisto(v, ex) {
     var L=histoExo(ex), cur=numSem(S.data&&S.data.semaine);
     var candidates=(L||[]).filter(function(l){return numSem(l.sem)===cur-1;});
@@ -1658,6 +1678,7 @@
         var d=Math.round((a-b)*100)/100;
         delta.push('<span class="log-ecart'+(d>0?' hausse':d<0?' baisse':'')+'">'+esc((d>0?'+':d===0?'=':'')+d.toLocaleString('fr-FR')+' '+unite)+'</span>');
       }
+      var propose=proposerCharge(v,ex,n,prev);
       if(t){
         var r=v.querySelector('[data-n="'+n+'"][data-c="reps"]'),k=v.querySelector('[data-n="'+n+'"][data-c="kg"]');
         if(r)ajouter(r.value,prev.v[2*n],'reps','reps');
@@ -1665,6 +1686,7 @@
       }
       el.innerHTML=t?'S'+esc(numSem(prev.sem))+' : <b>'+esc(t)+'</b>'+(delta.length?'<div class="log-ecarts" aria-label="Écarts par rapport à la semaine précédente">'+delta.join('')+'</div>':''):
         cur<=1?'Première semaine · pas de comparaison':L===null?(S.histoErreur?'Historique indisponible · réouvre Training pour réessayer':'Historique en cours de chargement…'):ambigu?'S'+(cur-1)+' · plusieurs performances, comparaison indisponible':'S'+(cur-1)+' · aucune référence pour cette série';
+      if(propose)el.insertAdjacentHTML('beforeend','<div class="lib log-charge-suggestion">'+esc(propose)+'</div>');
     });
     var b=v.querySelector('#hx-b');if(!b)return;
     if(L===null){b.textContent=S.histoErreur?'Historique indisponible':'Chargement…';return;}
@@ -1676,7 +1698,7 @@
   }
   function majHisto() {
     var ex = S.data && S.data.exos && S.data.exos[S.e], v = $('#vue');
-    if (S.tab === 'logbook' && ex && v && v.querySelector('[data-hs]')) remplirHisto(v, ex);
+    if (S.tab === 'logbook' && ex && v && v.querySelector('[data-hs]')) {remplirHisto(v, ex);actualiserProgression(v,S.data,ex);}
     if(S.tab==='seance'&&v){majTonnage(v);majAccomplissements();traiterAccomplissements();}
   }
 
