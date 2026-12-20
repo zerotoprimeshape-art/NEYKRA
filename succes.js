@@ -7,8 +7,8 @@
   var RCOL = ['#CD7F32', '#C9D1D9', '#F2C14E', '#B58CFF', '#0770F9'];
   var SANS_GRADE='#8392a2', NOMG=['Bronze','Argent','Or','Platine','Diamant'];
   function couleurGrade(r){return RCOL[r]||SANS_GRADE;}
-  function nomGrade(r){return r>=0?'Grade '+NOMG[r]:'Pas encore de grade';}
-  var SEUILS = [100, 400, 900, 1500, 3000], TOP = 3000;
+  function nomGrade(r){return r>=0?'Rang '+NOMG[r]:'Pas encore de rang';}
+  var GS = NEYKRA.seuils;
   var D = null, dernier = 0, enCours = null, ecran = null;
   var reduit = false; try { reduit = window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {}
 
@@ -36,14 +36,15 @@
     return '<svg width="' + (w || 44) + '" viewBox="-4 ' + top + ' 58 ' + (bas - top) + '" aria-hidden="true">' + s + '</svg>';
   }
   function rangIdx(r) { return RANG.indexOf(r); }
-  var GS = []; (function () { for (var t = 0; t < 4; t++) for (var q = 0; q < 5; q++) GS.push(Math.round(SEUILS[t] + q * (SEUILS[t + 1] - SEUILS[t]) / 5)); for (var u = 0; u < 5; u++) GS.push(Math.round(SEUILS[4] + u * (TOP - SEUILS[4]) / 4)); })();
-  function tierOf(g) { return g < 0 ? -1 : Math.min(4, Math.floor(g / 5)); }
-  function gradeDe(sc) { var g = -1; for (var i = 0; i < GS.length; i++) if (sc >= GS[i]) g = i; return g; }
-  function chev(sc) { var g = gradeDe(sc); return g < 0 ? 0 : g % 5 + 1; }
-  function suivant(score) { var g = gradeDe(score); if (g >= 24) return null; return { seuil: GS[g + 1], i: tierOf(g + 1), avant: g >= 0 ? GS[g] : 0 }; }
-
+  function tierOf(g) { return g < 0 ? -1 : Math.min(4, Math.floor(g / 6)); }
+  function formation(){return window.NK4?.snapshot?.()||{xp:0,annuel:false,acquis:0,total:window.NK_TRAINING_DATA?.cat?.length||108};}
+  function gradeDe(sc) { return NEYKRA.grade(sc,formation().annuel===true).index; }
+  function nomRang(sc){var i=gradeDe(sc);return i<0?'Pas encore de rang':NEYKRA.grade(GS[i],true).nom;}
+  function chev(sc) { var g = gradeDe(sc); return g < 0 ? 0 : Math.min(5,g % 6 + 1); }
+  function etoile(sc){var g=gradeDe(sc);return g>=0&&g%6===5;}
+  function suivant(score) { var g = gradeDe(score); if (g >= 29) return null; return { seuil: GS[g + 1], i: tierOf(g + 1), avant: g >= 0 ? GS[g] : 0 }; }
   function rar(s) { return s.pts >= 100 ? 2 : s.pts >= 40 ? 1 : 0; }
-  function rangDe(sc) { var r = -1; for (var i = 0; i < SEUILS.length; i++) if (sc >= SEUILS[i]) r = i; return r; }
+  function rangDe(sc) { return tierOf(gradeDe(sc)); }
   var compteOuvertures = '', ouvertures = new Set(), synchronisations = new Set(), prochainEssai = new Map();
   function cleOuvertures() { return 'nk_succes_ouverts_v3:' + compteOuvertures; }
   function retenirOuvertures() {
@@ -103,11 +104,13 @@
     if (ecran) dessinerEcran();
   });
   function enAttente() { var p = 0; (D && D.succes ? D.succes : []).forEach(function (x) { if (x.gagne && !estOuvert(x)) p += x.pts; }); return p; }
-  function scoreAff() { return D ? Math.max(0, (D.score || 0) - enAttente()) : 0; }
+  function pointsSucces() { return D ? Math.max(0, (Number(D.score) || 0) - enAttente()) : 0; }
+  function scoreAff() { return pointsSucces()+formation().xp; }
   function rangAff() { return rangDe(scoreAff()); }
-  function pctNiv(sc) { var n = suivant(sc); return n ? Math.min(99, Math.floor((sc - n.avant) / (n.seuil - n.avant) * 100)) : 100; }
-  function rangVu() { try { var v = localStorage.getItem('nk_grade_vu'); return v === null ? null : parseInt(v, 10); } catch (e) { return null; } }
-  function setRangVu(i) { try { localStorage.setItem('nk_grade_vu', String(i)); } catch (e) {} }
+  function pctNiv(sc) { var n = suivant(sc); return n ? Math.min(100, Math.floor((sc - n.avant) / (n.seuil - n.avant) * 100)) : 100; }
+  function cleRang(){return 'nk_rang_v2:'+tok();}
+  function rangVu() { try { var v = localStorage.getItem(cleRang()); return v === null ? null : parseInt(v, 10); } catch (e) { return null; } }
+  function setRangVu(i) { try { localStorage.setItem(cleRang(), String(i)); } catch (e) {} }
 
   /* ---------- Chargement ---------- */
   var compteCharge = '';
@@ -233,21 +236,21 @@
     root.appendChild(r);
     var an = r.animate([{ transform: 'scale(.3)', opacity: 0.9 }, { transform: 'scale(3.6)', opacity: 0 }], { duration: 1200, delay: delay || 0, easing: 'ease-out', fill: 'forwards' }); an.onfinish = function () { try { r.remove(); } catch (e) {} };
   }
-  var TXT_RANG = ['Ton premier niveau est atteint. Le début d’une belle progression.', 'Tu continues de progresser, et ça se voit.', 'Un cap important. Ta régularité paie.', 'Quelle constance. Bravo.', 'Tu as atteint le diamant. Bravo.'];
+  var TXT_RANG = ['Ton premier niveau est atteint. Le début d’une belle progression.', 'Tu continues de progresser, et ça se voit.', 'Un cap important. Ta régularité paie.', 'Quelle constance. Bravo.', 'Tu as atteint le sommet. Bravo.'];
   var SUBTXT = ['Un chevron de plus.', 'Tu avances régulièrement.', 'Chaque chevron compte.', 'Dernier chevron avant le niveau suivant.'];
   function passageRang(g, replay, training) {
-    var star = training ? training.index % 6 === 5 : g % 5 === 4;
+    var star = training ? training.index % 6 === 5 : g % 6 === 5;
     var reduced = reduit || training?.reduced;
-    var t = tierOf(g), s = g % 5, col = RCOL[t], I = g / 24, B = 1800 + 90 * g;
+    var t = training ? Math.floor(training.index/6) : tierOf(g), s = training ? Math.min(training.index%6,4) : Math.min(g%6,4), col = RCOL[t], I = g / 24, B = 1800 + 90 * g;
     var chN = s + 1, TS = 420;
     var hB = Math.round(130 * (26 + (chN - 1) * 9.5 + 4 - (star ? -20 : -4)) / 58);
     var sc = document.createElement('div'); sc.className = 'sc-scene sc-rang'; sc.style.setProperty('--cc', col);
-    sc.innerHTML = '<div class="sc-flash"></div><div class="sc-rays"></div><div class="sc-rb" style="height:' + hB + 'px"><div class="sc-rb0"></div><svg class="sc-svg sc-att sc-rcore" viewBox="-110 -110 220 220" aria-hidden="true"><g class="core"><rect x="-16" y="-16" width="32" height="32" rx="3" transform="rotate(45)" fill="none" stroke="' + col + '" stroke-width="2.2"/><rect x="-7" y="-7" width="14" height="14" transform="rotate(45)" fill="' + col + '" fill-opacity=".4"/></g></svg><div class="sc-rb1">' + badgeA(t, 130, chN, star) + '</div></div><div class="sc-aide2">' + (replay ? 'Touche pour revoir' : 'Touche pour ouvrir') + '</div><div class="sc-rt"><small>' + (g >= 24 ? 'Le sommet' : s === 4 ? 'Niveau complet' : s === 0 ? 'Nouveau niveau' : 'Nouveau grade') + '</small><b>' + nb(replay ? GS[g] : Math.max(scoreAff(), GS[g])) + ' points</b><p>' + (g >= 24 ? 'Cinq chevrons et l’étoile : tu es au sommet.' : s === 4 ? 'Cinq chevrons et l’étoile : ce niveau est conquis.' : s === 0 ? TXT_RANG[t] : SUBTXT[s - 1]) + '</p></div><button class="sc-btn sc-rbtn">' + (replay ? 'Fermer' : 'Continuer') + '</button>';
+    sc.innerHTML = '<div class="sc-flash"></div><div class="sc-rays"></div><div class="sc-rb" style="height:' + hB + 'px"><div class="sc-rb0"></div><svg class="sc-svg sc-att sc-rcore" viewBox="-110 -110 220 220" aria-hidden="true"><g class="core"><rect x="-16" y="-16" width="32" height="32" rx="3" transform="rotate(45)" fill="none" stroke="' + col + '" stroke-width="2.2"/><rect x="-7" y="-7" width="14" height="14" transform="rotate(45)" fill="' + col + '" fill-opacity=".4"/></g></svg><div class="sc-rb1">' + badgeA(t, 130, chN, star) + '</div></div><div class="sc-aide2">' + (replay ? 'Touche pour revoir' : 'Touche pour ouvrir') + '</div><div class="sc-rt"><small>' + (g >= 24 ? 'Le sommet' : s === 4 ? 'Niveau complet' : s === 0 ? 'Nouveau niveau' : 'Nouveau rang') + '</small><b>' + nb(replay ? GS[g] : Math.max(scoreAff(), GS[g])) + ' points</b><p>' + (g >= 24 ? 'Cinq chevrons et l’étoile : tu es au sommet.' : s === 4 ? 'Cinq chevrons et l’étoile : ce niveau est conquis.' : s === 0 ? TXT_RANG[t] : SUBTXT[s - 1]) + '</p></div><button class="sc-btn sc-rbtn">' + (replay ? 'Fermer' : 'Continuer') + '</button>';
     (training?.host || document.body).appendChild(sc);
     if(training){
-      sc.querySelector('.sc-rt small').textContent=replay?'Grade Training':'Nouveau grade';
+      sc.querySelector('.sc-rt small').textContent=replay?'Rang NEYKRA':'Nouveau rang';
       sc.querySelector('.sc-rt b').textContent=training.name;
-      sc.querySelector('.sc-rt p').textContent=nb(training.points)+' points de grade';
+      sc.querySelector('.sc-rt p').textContent=nb(training.points)+' points NEYKRA';
       sc.querySelector('.sc-rbtn').textContent='Passer';
     }
     var b0 = sc.querySelector('.sc-rb0'), b1 = sc.querySelector('.sc-rb1'), bx = sc.querySelector('.sc-rb'), core = sc.querySelector('.sc-rcore'), rays = sc.querySelector('.sc-rays'), ai = sc.querySelector('.sc-aide2'), tx = sc.querySelector('.sc-rt'), bt = sc.querySelector('.sc-rbtn'), fl = sc.querySelector('.sc-flash'), tim = [], lance = false, sk = null, sources = [], fini = false, complet = false;
@@ -394,7 +397,7 @@
       majTuiles(); if (ecran) dessinerEcran();
       if (!D || D.besoinPseudo) return;
       var gr = gradeDe(scoreAff()), v = rangVu();
-      if (v === null || gr < v) setRangVu(gr); else if (gr > v) { setRangVu(gr); passageRang(gr, false); }
+      if (v === null) setRangVu(gr); else if (gr > v) window.NK4?.promotion?.(gr,false);
     });
   }
 
@@ -440,9 +443,9 @@
   function tuileHtml() {
     if (!D) return ''; if (D.besoinPseudo) return '<button class="sc-tuile" data-sc><span class="sc-a">' + badgeA(-1, 54) + '</span><div><b>Ton score</b><small>Choisis ton pseudo pour démarrer.</small></div></button>';
     var S = scoreAff(), r = rangDe(S), n = suivant(S), b = nbBoites().length, pct = pctNiv(S), reste = n ? n.seuil - S : 0;
-    var info = n ? 'Encore ' + nb(reste) + ' point' + (reste > 1 ? 's' : '') + ' pour le prochain grade.' : 'Tu as atteint le diamant.';
-    var gc = couleurGrade(r), gs = 'border:2px solid ' + gc + ';background:#0b0c0d;padding:10px 14px;box-shadow:0 0 16px ' + gc + '33', glab = nomGrade(r);
-    return '<button class="sc-tuile" data-sc style="' + gs + '"><span class="sc-a">' + badgeA(r, 36, chev(S)) + '</span><div style="flex:1;min-width:0"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><b style="color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.7)">' + esc(D.pseudo || '') + '</b><span class="sc-pts" style="color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.7)">' + nb(S) + ' pt' + (S > 1 ? 's' : '') + '</span></div><small style="color:' + gc + ';font-weight:700;margin:1px 0 0">' + glab + '</small>' + (n ? '<div class="sc-barr"><div class="sc-bar"><i style="width:' + pct + '%;background:' + couleurGrade(r) + '"></i></div><em>' + pct + ' %</em></div>' : '<small>Sommet atteint</small>') + (b ? '<span class="sc-pastille">' + b + ' succès à ouvrir</span>' : '') + '</div></button>';
+    var info = n ? 'Encore ' + nb(reste) + ' point' + (reste > 1 ? 's' : '') + ' pour le prochain rang.' : 'Tu as atteint le sommet.';
+    var gc = couleurGrade(r), gs = 'border:2px solid ' + gc + ';background:#0b0c0d;padding:10px 14px;box-shadow:0 0 16px ' + gc + '33', glab = nomRang(S);
+    return '<button class="sc-tuile" data-sc style="' + gs + '"><span class="sc-a">' + badgeA(r, 36, chev(S), etoile(S)) + '</span><div style="flex:1;min-width:0"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><b style="color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.7)">' + esc(D.pseudo || '') + '</b><span class="sc-pts" style="color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.7)">' + nb(S) + ' pt' + (S > 1 ? 's' : '') + '</span></div><small style="color:' + gc + ';font-weight:700;margin:1px 0 0">' + glab + '</small>' + (n ? '<div class="sc-barr"><div class="sc-bar"><i style="width:' + pct + '%;background:' + couleurGrade(r) + '"></i></div><em>' + pct + ' %</em></div>' : '<small>Sommet atteint</small>') + (b ? '<span class="sc-pastille">' + b + ' succès à ouvrir</span>' : '') + '</div></button>';
   }
   /* Code secret : 3 appuis rapides sur le pseudo = masque / affiche toute la partie Chimie (pour montrer l'appli). */
   var cptSecret = 0, tmSecret = null;
@@ -484,10 +487,10 @@
   /* ---------- Écran « Mes récompenses » ---------- */
   function profilScore() {
     if (!window.NK_ACCESS_READY?.() || !D || D.besoinPseudo || tok() !== compteCharge) return null;
-    var score = scoreAff(), rang = rangDe(score);
-    var grades = ['Bronze','Argent','Or','Platine','Diamant'];
-    return { pseudo:D.pseudo, score:score, grade:grades[rang] || '', couleur:couleurGrade(rang), libelleGrade:nomGrade(rang),
-      prochainRang: grades[rang + 1] || '', seuilRang: SEUILS[rang + 1], couleurProchainRang: RCOL[rang + 1] };
+    var score = scoreAff(), rang = rangDe(score), n=suivant(score);
+    return { pseudo:D.pseudo, score:score, grade:NOMG[rang] || '', couleur:couleurGrade(rang), libelleGrade:nomRang(score), rang:nomRang(score),
+      prochainRang:n?NEYKRA.grade(n.seuil,true).nom:'', seuilRang:n?.seuil, couleurProchainRang:n?RCOL[n.i]:undefined };
+
   }
 
   function ouvrirEcran() {
@@ -511,52 +514,53 @@
   function dessinerEcran() {
     if (!ecran) return;
     if (!D) { ecran.innerHTML = '<button class="sc-x" data-x aria-label="Fermer">×</button><h2 style="margin-top:50px">Mes récompenses</h2><p>Chargement…</p>'; ecran.querySelector('[data-x]').onclick = fermerEcran; return; }
-    var S = scoreAff(), r = rangDe(S), n = suivant(S), b = nbBoites(), att = enAttente(), pct = pctNiv(S), h = '<button class="sc-x" data-x aria-label="Fermer">×</button>';
-    h += '<div style="display:flex;align-items:center;gap:14px;margin-top:46px"><div style="width:76px">' + badgeA(r, 76, chev(S)) + '</div><div><h2>' + nb(S) + ' points</h2><p style="margin:0">' + esc(D.pseudo || '') + '</p><strong style="color:' + couleurGrade(r) + '">' + nomGrade(r) + '</strong></div></div>';
-    if (n) h += '<div class="sc-barr" style="margin:12px 0 4px"><div class="sc-bar" style="height:7px"><i style="width:' + pct + '%;background:' + couleurGrade(r) + '"></i></div><em>' + pct + ' %</em></div><p style="font-size:13px">Encore ' + nb(n.seuil - S) + ' points pour le prochain grade.</p>';
-    else h += '<p style="font-size:13px">Tu as atteint le diamant.</p>';
+    var S = scoreAff(), r = rangDe(S), n = suivant(S), b = nbBoites(), att = enAttente(), pct = pctNiv(S), G=gradeDe(S), f=formation(), all=D.succes||[], acquired=all.filter(x=>x.gagne).length;
+    var ouvertes=Array.from(ecran.querySelectorAll('details[data-collection][open]')).map(x=>x.dataset.collection), position=ecran.scrollTop;
+    var h = '<button class="sc-x" data-x aria-label="Fermer">×</button>';
+    h += '<div style="display:flex;align-items:center;gap:14px;margin-top:46px"><div style="width:76px;flex:none">' + badgeA(r, 76, chev(S), etoile(S)) + '</div><div><h2>' + nb(S) + ' points NEYKRA</h2><p style="margin:0">' + esc(D.pseudo || '') + '</p><strong style="color:' + couleurGrade(r) + '">' + nomRang(S) + '</strong></div></div>';
+    if (n) h += '<div class="sc-barr" style="margin:12px 0 4px"><div class="sc-bar" style="height:7px"><i style="width:' + pct + '%;background:' + couleurGrade(r) + '"></i></div><em>' + pct + ' %</em></div><p style="font-size:13px">' + (S>=n.seuil?'Objectifs annuels à terminer.':'Encore '+nb(n.seuil-S)+' points pour '+NEYKRA.grade(n.seuil,true).nom+'.') + '</p>';
+    else h += '<p>Tu as atteint le sommet.</p>';
     if (b.length) h += '<button class="sc-btn" data-o>Ouvrir un succès (' + b.length + ')</button><p style="font-size:13px;color:#F2C14E">Tes ' + nb(att) + ' points en attente s’ajoutent dès que tu ouvres tes succès.</p>';
-    h+='<div data-training-panel></div>';
-    var stats = window.NK_SUCCES.statsEntrainement?.();
-    if (stats) h += '<section class="sc-fiche"><h2 style="font-size:17px">Entraînement cette semaine</h2>' +
-      '<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px"><div><strong>' +
-      nb(stats.faites) + ' / ' + nb(stats.prevues) + '</strong><p>Séances réalisées</p></div><div><strong>' +
-      nb(stats.series) + '</strong><p>Séries enregistrées</p></div></div></section>';
+    if(G>rangVu()&&rangVu()!==null) h+='<button class="sc-btn sec" data-discover>Découvrir mon rang</button>';
+    function collection(id,nom,x,total){return '<details class="sc-fiche sc-collection" data-collection="'+id+'"'+(ouvertes.includes(id)?' open':'')+'><summary><span>'+nom+'</span><strong>'+x+' / '+total+'</strong><progress max="'+Math.max(1,total)+'" value="'+x+'" aria-label="'+nom+'"></progress></summary>';}
+    h+=collection('accomplissements','Mes accomplissements',f.acquis,f.total)+'<div data-training-panel></div></details>';
+    h+=collection('succes','Mes succès',acquired,all.length);
     ORDRE.forEach(function (k) {
-      var tous = D.succes.filter(function (x) { return x.cat === k; });
-      if (k === 'coach' && !tous.length) return;
+      var tous = all.filter(function (x) { return x.cat === k; });
+      if (!tous.length) return;
       var g = tous.filter(function (x) { return x.gagne; }), col = CAT[k][1];
       h += '<div class="sc-cat"><i style="background:' + col + '"></i>' + CAT[k][0] + '<span>' + g.length + ' / ' + tous.length + '</span></div><div class="sc-grille">';
       tous.forEach(function (x) {
-        if (x.gagne && estOuvert(x)) h += '<button class="sc-tg" data-ouv="' + esc(x.id) + '">' + (rar(x) ? '<i class="j"></i>' : '') + mini(x.forme, col) + '<span>' + esc(x.titre) + '</span></button>';
-        else if (x.gagne) h += '<button class="sc-tg att" style="--cc:' + col + ';border-color:' + col + '" data-box="' + esc(x.id) + '">' + mini(x.forme, col) + '<span style="color:' + col + '">À ouvrir</span></button>';
-        else if (k === 'coach') h += '<div class="sc-tg ver obj" title="' + esc(x.desc || '') + '">' + mini(x.forme, '#2f353b', true) + '<span>' + esc(x.titre) + ' · +' + x.pts + '</span></div>';
-        else h += '<div class="sc-tg ver">' + mini(x.forme, '#2f353b', true) + '<span>À découvrir</span></div>';
+        if (x.gagne && estOuvert(x)) h += '<button class="sc-tg" data-ouv="' + esc(x.id) + '">' + (rar(x) ? '<i class="j"></i>' : '') + mini(x.forme, col) + '<span>' + esc(x.titre) + '</span><small>+'+nb(x.pts)+' pts</small></button>';
+        else if (x.gagne) h += '<button class="sc-tg att" style="--cc:' + col + ';border-color:' + col + '" data-box="' + esc(x.id) + '">' + mini(x.forme, col) + '<span style="color:' + col + '">'+esc(x.titre)+' · À ouvrir</span></button>';
+        else h += '<div class="sc-tg ver obj">' + mini(x.forme, '#777f88', false) + '<span>' + esc(x.titre||'Succès') + '</span><small>'+esc(x.desc||'Condition non renseignée')+'</small><small>+'+nb(x.pts)+' pts</small></div>';
       });
       h += '</div>';
     });
-    h += '<div class="sc-fiche"><h2 style="font-size:18px">Ton score</h2><p>Chaque succès débloqué te rapporte des points. Tout compte : ce que tu fais à l’entraînement, à table, au quotidien, ta régularité, et même ce que tu partages. Il n’y a pas un chemin unique : ton score reflète l’ensemble de ton engagement.</p><p>Certains succès se découvrent en route. Reviens, explore, et laisse-toi surprendre. Ton score ne baisse jamais.</p>';
-    var G = gradeDe(S);
-    SEUILS.forEach(function (sv, i) {
-      h += '<div class="sc-niv"><span class="sc-a">' + badgeA(i, 42, 1) + '</span><span>' + (i < 4 ? 'De ' + nb(sv) + ' à ' + nb(SEUILS[i + 1]) + ' points · 5 grades' : 'De ' + nb(sv) + ' à ' + nb(TOP) + ' points · 5 grades') + '</span></div>';
-      var pl = ''; for (var q = 0; q < 5; q++) { var gg = i * 5 + q; if (gg <= G) pl += '<button class="sc-pill" data-rv="' + gg + '">' + (q === 4 ? '★' : q + 1) + '</button>'; }
-      if (pl) h += '<div class="sc-pills"><em>Revoir</em>' + pl + '</div>';
+    h+='</details>';
+    h += '<details class="sc-fiche sc-collection" data-collection="rangs"'+(ouvertes.includes('rangs')?' open':'')+'><summary><span>Mes 30 rangs NEYKRA</span><strong>'+Math.max(0,G+1)+' / 30</strong></summary><p>Ton score rassemble les points de tes succès dans l’application et de tes accomplissements Training. Diamant ★ : '+nb(GS[29])+' points, au moins 12 mois et, par semestre, 90 % des séances prévues, 90 % des échauffements et 9 semaines en progrès.</p>';
+    NOMG.forEach(function (nom,i) {
+      h += '<div class="sc-niv"><span class="sc-a">' + badgeA(i, 42, 1, false) + '</span><strong>'+nom+'</strong></div><div class="nk4-grades">';
+      for(var q=0;q<6;q++){var gg=i*6+q;h+='<button class="sc-pill" data-rv="'+gg+'"'+(gg>G?' disabled':'')+'>'+nom+' '+(q===5?'★':q+1)+' · '+nb(GS[gg])+'</button>';}
+      h+='</div>';
     });
-    h += '<p style="font-size:12.5px;color:#8B939B;margin-top:8px">Ton pseudo et ton score ne sont visibles dans la communauté que si tu choisis de les partager.</p></div>';
+    h += '</details><p style="font-size:12.5px;color:#8B939B;margin-top:14px">Ton pseudo et ton score ne sont visibles dans la communauté que si tu choisis de les partager.</p>';
     h += '<button class="sc-btn sec" data-s style="margin-top:18px">Son : ' + (son() ? 'activé' : 'coupé') + '</button>';
     ecran.innerHTML = h;
     window.NK4?.panel(ecran.querySelector("[data-training-panel]"));
+    ecran.scrollTop=position;
+    var discover=ecran.querySelector("[data-discover]");if(discover)discover.onclick=function(){window.NK4?.promotion?.(G,false);};
     ecran.querySelector('[data-x]').onclick = fermerEcran;
     var o = ecran.querySelector('[data-o]'); if (o) o.onclick = function () { fermerEcran(); ouvrirSuivante(); };
     function par(id) { return D.succes.filter(function (x) { return x.id === id; })[0]; }
     [].forEach.call(ecran.querySelectorAll('[data-ouv]'), function (el) { el.onclick = function () { var x = par(el.getAttribute('data-ouv')); if (x) ouvrirBoite(x, null, true); }; });
     [].forEach.call(ecran.querySelectorAll('[data-box]'), function (el) { el.onclick = function () { var x = par(el.getAttribute('data-box')); if (x) { fermerEcran(); ouvrirBoite(x, null); } }; });
-    [].forEach.call(ecran.querySelectorAll('[data-rv]'), function (el) { el.onclick = function () { passageRang(parseInt(el.getAttribute('data-rv'), 10), true); }; });
+    [].forEach.call(ecran.querySelectorAll('[data-rv]'), function (el) { el.onclick = function () { window.NK4?.promotion?.(parseInt(el.getAttribute('data-rv'), 10), true); }; });
     ecran.querySelector('[data-s]').onclick = function () { try { localStorage.setItem('nk_son', son() ? '0' : '1'); } catch (e) {} dessinerEcran(); };
   }
 
   setTimeout(function () { if (tok()) charger(false); }, 1500);
-  window.NK_SUCCES = { reveilSon:ctx, verrouiller:function(){window.NK4?.stop();D=null;dernier=0;enCours=null;pseudoOuvert=false;fermerEcran();document.querySelectorAll('.sc-ov').forEach(function(x){x.remove();});}, couleurGrade:couleurGrade,nomGrade:nomGrade, pret: function () { return !!D; }, profilScore:profilScore, tuile: tuile, charger: charger, ouvrir: ouvrirEcran, boite: ouvrirBoite, rangup: passageRang, badge: badgeA, chev: chev, gradeDe: gradeDe, tier: rangDe, savoirLu: function () { if (D && !D.besoinPseudo) appel('savoir_lu').catch(function () {}); } };
+  window.NK_SUCCES = { reveilSon:ctx, pointsSucces:pointsSucces, rangVu:function(i){if(i>=(rangVu()??-1))setRangVu(i);}, rafraichirRang:function(){majTuiles();if(ecran)dessinerEcran();}, verrouiller:function(){window.NK4?.stop();D=null;dernier=0;enCours=null;pseudoOuvert=false;fermerEcran();document.querySelectorAll('.sc-ov').forEach(function(x){x.remove();});}, couleurGrade:couleurGrade,nomGrade:nomGrade, pret: function () { return !!D; }, profilScore:profilScore, tuile: tuile, charger: charger, ouvrir: ouvrirEcran, boite: ouvrirBoite, rangup: passageRang, badge: badgeA, chev: chev, gradeDe: gradeDe, tier: rangDe, savoirLu: function () { if (D && !D.besoinPseudo) appel('savoir_lu').catch(function () {}); } };
 })();
 
 

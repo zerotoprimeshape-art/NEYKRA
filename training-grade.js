@@ -12,7 +12,7 @@ function mois(t,n){
 function grade(points,ok){
  let i=seuils.filter(s=>points>=s).length-1
  if(!ok)i=Math.min(28,i)
- return {index:i,nom:i<0?'Sans grade':niveaux[Math.floor(i/6)]+' '+(i%6===5?'★':i%6+1),suivant:seuils[i+1]??null}
+ return {index:i,nom:i<0?'Sans rang':niveaux[Math.floor(i/6)]+' '+(i%6===5?'★':i%6+1),suivant:seuils[i+1]??null}
 }
 // Historique d'un seul profil. Dates en millisecondes UTC. Créneaux adaptés par le coach avant calcul.
 function calculer(catalogue,{debut,maintenant,plan,seances=[],actions=[]}){
@@ -100,6 +100,11 @@ function calculer(catalogue,{debut,maintenant,plan,seances=[],actions=[]}){
  }
  return {xp,brut,uniques,journal,bilans,grade:grade(xp,maintenant>=premierBilan&&bilans.some(b=>b.ok))}
 }
-return {grade,calculer,mois,seuils,niveaux}
+function unifier(resultat,pointsSucces=0){
+ const base=Math.max(0,Number(pointsSucces)||0),xp=base+Math.max(0,Number(resultat.xp)||0)
+ const annuel=resultat.annuel===true||resultat.bilans?.some(b=>b.ok)===true
+ return {...resultat,xp,annuel,grade:grade(xp,annuel)}
+}
+return {grade,calculer,mois,seuils,niveaux,unifier}
 })()
 if(typeof module!=='undefined')module.exports=NEYKRA

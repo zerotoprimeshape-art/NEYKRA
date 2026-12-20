@@ -83,7 +83,7 @@
   }
   logo.setAttribute('role','button');logo.setAttribute('tabindex','0');logo.setAttribute('aria-label','Logo NEYKRA');
   logo.setAttribute('data-qi','');
-  logo.addEventListener('click',toucher);
+  logo.addEventListener('click',function(e){if(e.detail!==0)logo.blur();toucher();});
   logo.addEventListener('keydown',function(e){
     if((e.key==='Enter'||e.key===' ')&&!e.repeat){e.preventDefault();toucher();}
   });

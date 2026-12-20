@@ -10,6 +10,10 @@ function read(){
 }
 let api,queue=Promise.resolve(),online=false
 function calculate(d){return NEYKRA.calculer(cat,{...d,debut:d.debut||Date.now()-1,maintenant:Date.now()+1})}
+let snapshotCache;
+function snapshot(){if(!owner())return {xp:0,annuel:false,acquis:0,total:cat.length};const raw=localStorage.getItem(key()),stamp=new Date().toISOString().slice(0,10);if(snapshotCache?.key===key()&&snapshotCache.raw===raw&&snapshotCache.stamp===stamp)return snapshotCache.value;const r=calculate(read()),value={xp:r.xp,annuel:r.bilans.some(b=>b.ok),acquis:new Set(r.journal.flatMap(x=>x.succes)).size,total:cat.length};snapshotCache={key:key(),raw,stamp,value};return value}
+function baseScore(){return w.NK_SUCCES?.pointsSucces?.()||0}
+function refresh(){w.NK_SUCCES?.rafraichirRang?.()}
 function merge(d,b){
  if(!b)return d
  if(!d.debut)return {...b,seen:d.seen}
@@ -25,7 +29,7 @@ function sync(){
    const res=await send({a:'training_v4',journal:{...d,seen:undefined}},20000)
    if(k!==key()||send!==api||!res.journal)return
    const combined=merge(read(),res.journal);if(combined.actions.some(x=>x.valideeParCoach))combined.actions=combined.actions.filter(x=>x.type!=="tech"||x.valideeParCoach)
-   localStorage.setItem(k,JSON.stringify(combined));online=true
+   localStorage.setItem(k,JSON.stringify(combined));online=true;refresh()
  }).catch(()=>{online=false})
 }
 function save(d,push=false){if(!owner())return;localStorage.setItem(key(),JSON.stringify(d));if(push)sync()}
@@ -82,14 +86,14 @@ function finish(detail){
  if(previous)Object.assign(previous,row);else d.seances.push(row)
  const r=calculate(d),line=r.journal.find(x=>x.id===id)
  if(!line)return false
- if(previous&&previous.shown){save(d,true);return true}
- const summary=x=>({xp:x.xp,grade:x.grade})
- ;(previous||row).celebration={before:summary(before),end:summary(r),line,index:d.seances.length-1}
- save(d,true)
+ if(previous&&previous.shown){save(d,true);refresh();return true}
+ const base=baseScore(),summary=x=>({xp:x.xp,grade:x.grade,annuel:x.bilans.some(b=>b.ok)})
+ ;(previous||row).celebration={base,before:summary(before),end:summary(r),line,index:d.seances.length-1}
+ save(d,true);refresh()
  const wins=cat.filter(x=>line.succes.includes(x.id))
  if(!wins.length)return true
  if(detail.storyValide&&!detail.storyValide())return true
- scene(wins,line,r,detail.storyValide,before)
+ scene(wins,line,NEYKRA.unifier(r,base),detail.storyValide,NEYKRA.unifier(before,base))
  ;(previous||row).shown=true;save(d)
  return true
 }
@@ -178,9 +182,9 @@ function scene(wins,line,r,valid,before,again=false){
  const badge=(x,i)=>'<button type="button" class="nk-zoom" data-medal="'+i+'" aria-label="Agrandir '+x.titre+'">'+medal(x)+'</button>'
  const details=ranked.map((x,i)=>'<div>'+badge(x,i)+'<div><b>'+x.titre+'</b><br>'+x.condition+'</div><strong>+'+x.pts+' pts</strong></div>').join('')
  d.className='nk4';d.id='nk-acc-scene';d.setAttribute('aria-label','Fin de séance')
- d.innerHTML='<header><img src="neykra-blanc.png" alt="NEYKRA"><small>FIN DE SÉANCE</small></header><main><div class="nk4-focus"><div class="nk-check">✓</div><h2>Séance terminée</h2></div><div class="nk4-row" role="region" aria-label="Accomplissements à la une"></div><div class="nk4-end" hidden><strong>'+wins.length+' accomplissement'+(wins.length>1?'s':'')+' · +'+(line.score+line.bonus)+' pts</strong><section class="nk-xp"><b></b><div><span></span><output></output></div><progress></progress><div class="nk-next"></div></section><details><summary>Voir le détail des accomplissements</summary><div class="nk4-list">'+details+'</div></details></div></main><footer></footer>'
+ d.innerHTML='<header><img src="neykra-blanc.png" alt="NEYKRA"><small>FIN DE SÉANCE</small></header><main><div class="nk4-focus"><div class="nk-check">✓</div><h2>Séance terminée</h2></div><div class="nk4-row" role="region" aria-label="Accomplissements à la une"></div><div class="nk4-end" hidden><strong>'+wins.length+' accomplissement'+(wins.length>1?'s':'')+' · +'+Math.max(0,delta)+' pts NEYKRA</strong><section class="nk-xp"><b></b><div><span></span><output></output></div><progress></progress><div class="nk-next"></div></section><details><summary>Voir le détail des accomplissements</summary><div class="nk4-list">'+details+'</div></details></div></main><footer></footer>'
  const foot=d.querySelector('footer'),focus=d.querySelector('.nk4-focus'),rail=d.querySelector('.nk4-row'),end=d.querySelector('.nk4-end'),xp=end.querySelector('section'),bar=xp.querySelector('progress')
- xp.querySelector('b').textContent=(profile?.pseudo||'Mon profil')+(profile?.score!=null?' · Score NEYKRA '+profile.score:'')
+ xp.querySelector('b').textContent=(profile?.pseudo||'Mon profil')+' · Score NEYKRA'
  let halt=()=>{},sheet=null,pausedAt=0,pausedMs=0
  let timers=[],closed=false,stop=()=>{},mode=0,frame
  const clock=()=> (sheet?pausedAt:performance.now())-pausedMs
@@ -272,14 +276,14 @@ function scene(wins,line,r,valid,before,again=false){
  function hide(){if(document.hidden||!alive())close()}
  function paint(i,value){
   const lo=NEYKRA.seuils[i]||0,hi=NEYKRA.seuils[i+1]
-  xp.querySelector('span').textContent=i<0?'Sans grade':NEYKRA.grade(lo,true).nom
+  xp.querySelector('span').textContent=i<0?'Sans rang':NEYKRA.grade(lo,true).nom
   xp.querySelector('output').textContent=Math.round(value).toLocaleString('fr-FR')+' pts'
   bar.max=hi?hi-lo:1;bar.value=hi?Math.max(0,value-lo):1
-  xp.querySelector('.nk-next').textContent=(delta>0?'+'+delta+' pts de grade · ':'')+(!hi?'Sommet atteint':value>=hi&&i===r.grade.index?'Objectifs annuels à terminer':'Palier à '+hi.toLocaleString('fr-FR')+' pts')
+  xp.querySelector('.nk-next').textContent=(delta>0?'+'+delta+' pts NEYKRA · ':'')+(!hi?'Sommet atteint':value>=hi&&i===r.grade.index?'Objectifs annuels à terminer':'Palier à '+hi.toLocaleString('fr-FR')+' pts')
  }
  function advance(i,from){
   if(!alive())return close()
-  const up=i<r.grade.index,to=up?NEYKRA.seuils[i+1]:r.xp,start=clock()
+  const up=i<r.grade.index,to=up?Math.max(from,NEYKRA.seuils[i+1]):r.xp,start=clock()
   if(!reduced&&to>from)halt=rise()
   function tick(now){
    if(!alive())return close()
@@ -399,7 +403,7 @@ function promotion(i,replay=false,next=()=>{},cancel=()=>{},duringSession=false,
   if(ended)return
   ended=true;abortGrade=null;stop();document.removeEventListener('visibilitychange',hide);w.removeEventListener('pagehide',abort)
   d.close();d.remove()
-  if(ok&&!replay&&!again){const state=read();state.seen=Math.max(i,state.seen);save(state)}
+  if(ok&&!replay&&!again){w.NK_SUCCES?.rangVu?.(i);refresh()}
   if(ok)next();else cancel()
  }
  function abort(){options.cancel?.();finish(false)}
@@ -420,7 +424,7 @@ function replay(id){
  if(!line?.succes?.length)return false
  const wins=cat.filter(x=>line.succes.includes(x.id))
  if(!wins.length)return false
- scene(wins,line,end,null,before,true)
+ const base=saved?.base??baseScore();scene(wins,line,NEYKRA.unifier({...end,annuel:end.annuel??end.grade?.index===29},base),null,NEYKRA.unifier({...before,annuel:before.annuel??before.grade?.index===29},base),true)
  return true
 }
 function replays(box,state){
@@ -436,22 +440,20 @@ function replays(box,state){
  box.append(menu)
 }
 function panel(root){
- if(!owner())return
- const state=read(),r=calculate(state),i=r.grade.index,won=new Set(r.journal.flatMap(x=>x.succes))
+ if(!owner()||!root)return
+ const state=read(),r=calculate(state),won=new Set(r.journal.flatMap(x=>x.succes))
  const box=document.createElement('section')
- box.className='sc-fiche nk4-panel'
- box.innerHTML='<small>TRAINING · '+won.size+' / 108</small><h2>'+r.grade.nom+' · '+r.xp+' pts</h2><progress max="12375" value="'+Math.min(r.xp,12375)+'"></progress><p>'+(i===29?'Étoile Diamant acquise':r.xp>=12375?'Objectifs annuels à terminer':'Encore '+(r.grade.suivant-r.xp)+' pts avant le prochain palier')+'</p><p>'+r.brut+' pts de séance · '+r.uniques+' pts uniques</p><p>'+(online?'Synchronisé':'Suivi sur cet appareil')+'</p><details><summary>Mes 30 grades</summary><p>Jusqu’à 200 pts par semaine pour le programme réalisé, 25 pour les médailles de séance et 25 pour la progression. Les succès uniques s’ajoutent intégralement.</p><p>Diamant ★ exige 12 mois, 12 375 points et, par semestre, 90 % des séances prévues, 90 % d’échauffements et 9 semaines en progrès.</p><div class="nk4-grades"></div></details><details><summary>Mes 108 accomplissements</summary><div class="nk4-list"></div></details>'
+ box.className='nk4-panel'
+ box.innerHTML='<div class="nk4-list"></div>'
  const list=box.querySelector('.nk4-list')
  for(const x of cat){
   const row=document.createElement('div')
   row.innerHTML=medal(x)+'<div><b>'+(won.has(x.id)?'✓ ':'')+x.titre+' · '+x.pts+' pts</b><br>'+x.condition+(x.semestre===2?' · Dès le 7ᵉ mois':'')+'</div>'
-  if(!won.has(x.id))row.querySelector('i').style.filter='grayscale(1)'
+  if(!won.has(x.id)){row.classList.add('nk-locked');row.querySelector('i').style.filter='grayscale(1)'}
   list.append(row)
  }
- const grades=box.querySelector('.nk4-grades')
- NEYKRA.seuils.forEach((v,n)=>{let b=button(grades,NEYKRA.grade(v,true).nom+' · '+v+(n<=i?' · Revoir':''),()=>promotion(n,true));b.disabled=n>i})
  replays(box,state)
- if(i>state.seen)button(box,'Découvrir mon grade',()=>promotion(i));root.replaceChildren(box)
+ root.replaceChildren(box)
 }
 function safe(fn){return function(...args){try{return fn(...args)}catch(e){console.warn('Training V4 indisponible',e.name);return false}}}
 function review(videos){
@@ -504,7 +506,7 @@ if(location.pathname.endsWith('/qa/training.html')){
  }
  w.NK4Trio=()=>promotion(0,false,()=>promotion(14,false,()=>promotion(29,false)))
 }
-w.NK4={replay:safe(replay),review:safe(review),plan:safe(plan),finish:safe(finish),panel:safe(panel),action:safe(action),view:safe(view),owner,norm,stop:()=>{abortGrade?.();current?.();document.querySelectorAll('dialog.nk4').forEach(x=>x.close());api=null;online=false}}
+w.NK4={snapshot:safe(snapshot),promotion:safe(promotion),replay:safe(replay),review:safe(review),plan:safe(plan),finish:safe(finish),panel:safe(panel),action:safe(action),view:safe(view),owner,norm,stop:()=>{abortGrade?.();current?.();document.querySelectorAll('dialog.nk4').forEach(x=>x.close());api=null;online=false}}
  })(window,location.pathname.endsWith('/qa/training.html')?(()=>{
  const mem=new Map([['nk_token','"fictif"']])
  return {getItem:k=>mem.get(k)||null,setItem:(k,v)=>mem.set(k,v)}

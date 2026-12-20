@@ -129,8 +129,9 @@
     function carte(p) {
       const ig=typeof p.instagram==='string'&&/^[a-zA-Z0-9._]{1,30}$/.test(p.instagram)
         ? '<a href="https://www.instagram.com/'+encodeURIComponent(p.instagram)+'/" target="_blank" rel="noopener noreferrer" aria-label="'+esc('Ouvrir Instagram pour @'+p.instagram)+'">@'+esc(p.instagram)+'</a>' : '';
-      const rgI=window.NK_SUCCES&&window.NK_SUCCES.tier?window.NK_SUCCES.tier(Number(p.sc)||0):['bronze','argent','or','platine','sommet'].indexOf(p.rg);
-      const sc=p.sp&&window.NK_SUCCES?'<div class="commun-sc" style="display:flex;align-items:center;gap:12px"><span style="width:40px;flex:none">'+window.NK_SUCCES.badge(rgI,40,window.NK_SUCCES.chev?window.NK_SUCCES.chev(Number(p.sc)||0):0)+'</span><div><h3 style="margin:0">'+esc(p.sp)+'</h3><small>'+esc(String(Number(p.sc)||0))+' points</small><small style="display:block;color:'+window.NK_SUCCES.couleurGrade(rgI)+'">'+window.NK_SUCCES.nomGrade(rgI)+'</small></div></div>'+(p.pseudo?'<p class="lib" style="margin:6px 0 0">'+esc(p.pseudo)+'</p>':''):'';
+      const profil=window.NK_SUCCES?.profilScore?.(),personnel=profil&&p.sp===profil.pseudo;
+      const rgI=personnel?window.NK_SUCCES.tier(profil.score):-1;
+      const sc=p.sp?'<div class="commun-sc" style="display:flex;align-items:center;gap:12px">'+(personnel?'<span style="width:40px;flex:none">'+window.NK_SUCCES.badge(rgI,40,window.NK_SUCCES.chev(profil.score),profil.rang.endsWith('★'))+'</span>':'')+'<div><h3 style="margin:0">'+esc(p.sp)+'</h3>'+(personnel?'<small>'+esc(String(profil.score))+' points NEYKRA</small><small style="display:block;color:'+profil.couleur+'">'+esc(profil.rang)+'</small>':'<small>Rang NEYKRA non synchronisé</small>')+'</div></div>'+(p.pseudo?'<p class="lib" style="margin:6px 0 0">'+esc(p.pseudo)+'</p>':''):'';
       const musique=p.playlist&&lienPlaylist(p.playlist.lien)&&p.playlist.titre
         ? '<div class="commun-playlist"><small>Playlist</small><a href="'+esc(p.playlist.lien)+'" target="_blank" rel="noopener noreferrer">'+esc(p.playlist.titre)+' <span aria-hidden="true">↗</span></a>'+
           (p.playlist.description?'<p>'+esc(p.playlist.description)+'</p>':'')+'</div>' : '';
@@ -163,7 +164,7 @@
       if(!encore())return;
       racine.innerHTML='<div class="commun-tete"><h1>Ma communauté</h1><p>Retrouve des membres près de chez toi pour une séance ou une sortie cardio.</p>'+
         (profil?.actif&&!retrait?'<button class="commun-annuaire" type="button" data-aller-membres>Rechercher des membres <span aria-hidden="true">↓</span></button>':'')+'</div>'+
-        (window.NK_SUCCES?'<button class="s commun-score" type="button" data-score><span aria-hidden="true">🏆</span> Mon score et mon grade <span aria-hidden="true">›</span></button>':'')+
+        (window.NK_SUCCES?'<button class="s commun-score" type="button" data-score><span aria-hidden="true">🏆</span> Mon score et mon rang <span aria-hidden="true">›</span></button>':'')+
         '<section class="card commun-profil"><h2>Mon profil</h2><p class="lib">L’annuaire est réservé aux clients NEYKRA qui choisissent d’y participer. Seules les informations que tu coches y apparaissent.</p>'+
         '<p class="lib" role="status">'+esc(messageProfil||retour)+'</p>'+
         (profil?.actif&&!retrait?'<h3 class="commun-apercu-titre">Ton profil tel qu’il apparaît aux membres</h3><div data-apercu>'+carte(Object.assign({},profil.moi||{},profil.profil,{mid:profil.mid,ph:profil.ph||0}))+'</div>'+
@@ -177,7 +178,7 @@
         racine.querySelector('.commun-profil').insertAdjacentHTML('beforebegin','<details class="card nk-video-alerte"><summary>⚠️ Vidéos : filmer en 1080p</summary>'+window.NK_VIDEO_GUIDE.html()+'</details>');
         window.NK_VIDEO_GUIDE.brancher(racine,esc);
       }
-      const sb=racine.querySelector('[data-score]'); if(sb){sb.onclick=()=>window.NK_SUCCES.ouvrir();const score=window.NK_SUCCES.profilScore();if(score){sb.style.setProperty('--score-grade',score.couleur);sb.style.borderColor=score.couleur;sb.style.color=score.couleur;sb.style.background='color-mix(in srgb,'+score.couleur+' 12%,var(--card))';sb.querySelector('span').innerHTML=window.NK_SUCCES.badge(window.NK_SUCCES.tier(score.score),28,window.NK_SUCCES.chev(score.score));}}
+      const sb=racine.querySelector('[data-score]'); if(sb){sb.onclick=()=>window.NK_SUCCES.ouvrir();const score=window.NK_SUCCES.profilScore();if(score){sb.style.setProperty('--score-grade',score.couleur);sb.style.borderColor=score.couleur;sb.style.color=score.couleur;sb.style.background='color-mix(in srgb,'+score.couleur+' 12%,var(--card))';sb.querySelector('span').innerHTML=window.NK_SUCCES.badge(window.NK_SUCCES.tier(score.score),28,window.NK_SUCCES.chev(score.score),score.rang.endsWith("★"));}}
       const aller=racine.querySelector('[data-aller-membres]');
       if(aller)aller.onclick=()=>{
         const section=racine.querySelector('.commun-recherche');
@@ -222,7 +223,7 @@
       d.setAttribute('aria-label','Choisir les informations à partager');
       d.innerHTML='<form><header><h2>Choisir les informations à partager</h2><button class="s" type="button" data-fermer>Fermer</button></header>'+
         '<p>Partage uniquement les informations que tu souhaites montrer aux autres participants NEYKRA.</p>'+
-        '<p class="lib"><b>Aperçu : ce que les autres verront</b><br>Ton pseudo de score et tes points sont toujours affichés avec ton profil.</p><div data-apercu2></div>'+
+        '<p class="lib"><b>Aperçu : ce que les autres verront</b><br>Ton pseudo est affiché avec ton profil. Le score global des autres membres nécessite une synchronisation.</p><div data-apercu2></div>'+
         '<fieldset><legend>Mes photos (3 maximum)</legend>'+(avant.actif?'<p class="lib">Une seule photo = ta photo de profil. Avec plusieurs, les autres membres font défiler ton album en touchant l’image.</p><div class="commun-slots" data-slots></div><p class="lib" role="status" data-phst></p>':'<p class="lib">Tu pourras ajouter tes photos dès que ton profil sera publié (reviens ici juste après).</p>')+'</fieldset>'+
         champs.map(c=>{
           const val=avant.profil[c.cle]||'';

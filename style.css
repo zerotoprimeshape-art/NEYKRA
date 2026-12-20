@@ -660,7 +660,7 @@ button.nk-consignes-fermer{flex:none;width:44px;min-height:44px;padding:0;font-s
 
 /* Easter egg NEYKRA — quiz local, habillage de la marque. */
 #top .logo-client[role=button]{cursor:pointer;touch-action:manipulation;user-select:none;-webkit-user-select:none}
-#top .logo-client[role=button]:focus-visible{outline:2px solid #8fc2ff;outline-offset:3px}
+#top .logo-client[role=button]:focus{outline:none;box-shadow:none}#top .logo-client[role=button]:focus-visible{filter:drop-shadow(0 0 4px #8fc2ff)}
 #nk-easter{box-sizing:border-box;width:min(94vw,440px);max-width:94vw;max-height:92dvh;overflow:auto;margin:auto;padding:16px 20px 24px;border:1px solid #385878;border-radius:22px;background:radial-gradient(ellipse at 50% 15%,#132b44,#0b1017 65%);color:#e8eefb;font:500 15px/1.5 Manrope,system-ui,sans-serif;overscroll-behavior:contain}
 #nk-easter::backdrop{background:#050a12db}
 #nk-easter header{display:flex;position:static;align-items:center;justify-content:center;min-height:44px;background:none;border:0;padding:0;isolation:auto}
@@ -782,3 +782,5 @@ button.nk-consignes-fermer{flex:none;width:44px;min-height:44px;padding:0;font-s
 #nk-guide-training.nkg-express .nkg-foot .nkg-express-links button{font-size:12px;min-height:36px}
 #nk-guide-training .nkg-express-timer-bubble{position:sticky;bottom:10px;justify-self:end;width:42px;height:42px;border-radius:50%;border:1px solid #8794a5;display:grid;place-items:center;background:#171c23;font-size:23px}
 #nk-guide-training.nkg-express .nkg-copy{padding:10px 16px}
+
+.sc-collection>summary{display:grid;grid-template-columns:1fr auto;align-items:center;gap:8px;color:#9ebde5;font-weight:750;cursor:pointer;list-style:none;padding:4px 0}.sc-collection>summary span:before{content:'▸ ';color:#9ebde5}.sc-collection[open]>summary span:before{content:'▾ '}.sc-collection>summary progress{grid-column:1/-1;width:100%;height:8px;accent-color:#5b9cff}.sc-collection>summary strong{font-size:13px;color:#bacce0}.sc-collection .sc-tg.ver{opacity:1;color:#a6adb7}.sc-collection .sc-tg small{display:block;font-size:11px;line-height:1.35;color:#a3aab3;overflow-wrap:anywhere}.sc-collection .nk-locked{color:#a6adb7}.sc-collection .sc-tg.ver svg{opacity:.68}.sc-collection .nk4-grades .sc-pill:disabled{color:#7d8793;opacity:1}.sc-collection .nk4-grades .sc-pill{white-space:normal;min-height:44px}
