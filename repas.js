@@ -274,10 +274,9 @@
     }else if(R.copieFin)h+='<div class="rp28-copie" role="status">✓ '+R.copieFin+' jours copiés et confirmés</div>';
     if(R.file.length) h+='<div class="lib" role="status">'+R.file.length+' aliment(s) en cours de synchronisation · tu peux changer d’onglet'+(R.file[0].etat==='erreur'?' · '+esc(R.file[0].message||'Envoi interrompu'):'')+'</div>';
     if(!pause) h+='<section class="card" id="rp28-copy-panel" aria-label="Copier des repas"'+(copieOuverte?'':' hidden')+'><div class="rp-act">'+(R.jour>0?'<button class="s" data-copy="veille"'+(R.occupe?' disabled':'')+'>Journée de la veille</button>':'')+'<button class="s" data-copy="plan"'+(R.occupe?' disabled':'')+'>Plan de ce jour</button><button class="s" data-copy="semaine"'+(R.occupe?' disabled':'')+'>Plan des 7 jours</button></div><small class="lib">Uniquement les repas vides. Les journées restent à valider.</small></section>';
-    h += '<div class="rp-jours" aria-label="Jours">' + d.jours.map(function (j, i) {
+    h += '<div class="rp-jours nk-nutrition-days" aria-label="Jours">' + d.jours.map(function (j, i) {
       var actif = i === R.jour, auj = i === aujourdhui(d.jours);
-      var st = (actif ? 'background:var(--btn);color:#fff;' : '') + (auj ? 'border:2px solid #0770F9;box-shadow:0 0 0 2px rgba(7,112,249,.28),0 0 14px rgba(7,112,249,.45);font-weight:800;font-size:1.18em;' + (actif ? '' : 'color:#4d9bff;background:rgba(7,112,249,.14);') : '');
-      return '<button data-j="' + i + '" type="button" class="s" aria-pressed="'+actif+'"' + (auj ? ' aria-current="date"' : '') + (st ? ' style="' + st + '"' : '') + '>' +
+      return '<button data-j="' + i + '" type="button" class="s" aria-pressed="'+actif+'"' + (auj ? ' aria-current="date"' : '') + '>' +
         esc(nomCourt(j.nom)) + (d.validations?.[i] ? '<span class="nk-jour-valide" aria-label="Journée validée">✓</span>' : '') + '</button>';
     }).join('') + '</div>';
     var nutrition = window.NK_NUTRITION, reperes = d.micro || R.reperes;

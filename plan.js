@@ -24,7 +24,7 @@
   function jourAujourdhui(jours) {
     var noms = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi'];
     var n = noms[new Date().getDay()];
-    for (var i = 0; i < jours.length; i++) if (String(jours[i].nom).toLowerCase() === n) return i;
+    for (var i = 0; i < jours.length; i++) if (String(jours[i].nom).toLowerCase().indexOf(n) === 0) return i;
     return 0;
   }
   function couleurPlan(m) {
@@ -127,8 +127,9 @@
     var h = P.mode === 'jour' ? '' : '<h1>Plan alimentaire</h1>';
     h += modesHtml();
     if (P.mode === 'jour') {
-      h += '<div style="display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-bottom:8px">' + d.jours.map(function (j, i) {
-        return '<button data-j="' + i + '" class="s" style="min-height:44px;padding:0;font-size:13px;' + (i === P.jour ? 'background:var(--btn);color:#fff' : '') + '">' + esc(maj(j.nom).slice(0, 3)) + '</button>';
+      h += '<div class="rp-jours nk-nutrition-days" aria-label="Jours">' + d.jours.map(function (j, i) {
+        var actif = i === P.jour, auj = i === jourAujourdhui(d.jours);
+        return '<button data-j="' + i + '" type="button" class="s" aria-pressed="'+actif+'"' + (auj ? ' aria-current="date"' : '') + '>' + esc(maj(j.nom).slice(0, 3)) + '</button>';
       }).join('') + '</div><div class="pl-t"><h1>Plan alimentaire · ' + esc(maj(d.jours[P.jour].nom)) + '</h1><span class="pl-sub">Apports du jour</span><span class="pl-z"><button type="button" data-pz="-1" aria-label="Réduire le texte">A−</button><button type="button" data-pz="1" aria-label="Agrandir le texte">A+</button></span></div>' + jourHtml(esc, d.jours[P.jour], d.micro);
     }
     v.innerHTML = h;
