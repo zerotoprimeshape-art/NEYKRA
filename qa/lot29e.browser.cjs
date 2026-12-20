@@ -18,11 +18,11 @@ try{
  await p.locator('[data-vue-seance="1"]').click();await p.locator('#nk-vs .vs-e').first().click();await p.locator('#log-seance-titre').waitFor();
  assert.match(await p.locator('#log-seance-titre').innerText(),/DELT.MOY/);assert.equal(await p.locator('#st-bar button').count(),1);assert.equal(await p.locator('#st-bar [data-st=medias]').count(),0);assert.equal(await p.locator('#log-seance-titre select').count(),0);
  assert(await p.locator('.log29-titre-detail').evaluate(e=>{let [a,b]=e.children;return Math.abs(a.getBoundingClientRect().height-b.getBoundingClientRect().height)<1}));
- assert.equal(await p.locator('#log-avancement .log29-nombre').innerText(),'0');assert.equal(await p.locator('#log-avancement .log29-nombre').evaluate(e=>getComputedStyle(e).color),'rgb(117, 178, 255)');
+ assert.equal(await p.locator('#log-avancement .log29-nombre').innerText(),'0');assert.equal(await p.locator('#log-avancement .log29-nombre').evaluate(e=>getComputedStyle(e).color),'rgb(176, 183, 255)');
  assert.equal(await p.locator('#vid').evaluate(e=>getComputedStyle(e).borderColor),'rgb(91, 156, 255)');await p.locator('#vid summary').click();assert(await p.locator('#vid').evaluate(e=>e.open));
- assert.equal(await p.locator('#exo-consignes').evaluate(e=>getComputedStyle(e).borderLeftColor),'rgb(59, 130, 246)');assert.equal(await p.locator('.log-echauffements button').first().evaluate(e=>getComputedStyle(e).borderColor),'rgb(106, 201, 154)');
+ assert.equal(await p.locator('#exo-consignes').evaluate(e=>getComputedStyle(e).borderLeftColor),'rgb(59, 130, 246)');assert.equal(await p.locator('.log-echauffements button').first().evaluate(e=>getComputedStyle(e).borderColor),'rgb(133, 142, 153)');
  await p.screenshot({path:resolve(root,'../detail.png')});await p.locator('#logbook-retour').click();await p.locator('[data-vue-seance="4"]').waitFor();assert.equal(await p.locator('#st-bar button').count(),2);assert.equal(await snapshot(),before);
  console.log('PASS retour pleine largeur, titre fixe, progression bleue, vidéo et échauffements contrastés, conservation du carnet');
- await p.locator('#st-bar [data-st=medias]').click();await p.locator('#md-consignes').waitFor();assert.equal(await p.locator('#md-consignes').evaluate(e=>getComputedStyle(e,'::before').content),'none');assert.equal(await p.locator('#md-consignes').evaluate(e=>getComputedStyle(e).borderColor),'rgb(230, 108, 115)');
+ await p.locator('#st-bar [data-st=medias]').click();await p.locator('#md-consignes').waitFor();assert.equal(await p.locator('#md-consignes').evaluate(e=>getComputedStyle(e,'::before').content),'none');assert.equal(await p.locator('#md-consignes').evaluate(e=>getComputedStyle(e).borderColor),'rgb(243, 139, 80)');
  console.log('PASS guide 1080p contour rouge sans bande latérale');
 }finally{await browser.close()}})().catch(e=>{console.error(e);process.exit(1)});

@@ -31,10 +31,10 @@
   }
   function rendu(q,i,valeur,disabled,esc){
     const data=lire(valeur), d=disabled?' disabled':'';
-    return '<fieldset class="card nk-bilan-evenements" data-evenements="'+i+'"><legend>'+esc(q.split('\n')[0])+'</legend>'+
+    return '<div class="card nk-bilan-evenements" role="group" aria-labelledby="bilan-question-'+i+'" data-evenements="'+i+'"><div class="nk-evenement-question" id="bilan-question-'+i+'">'+esc(q.split('\n')[0])+'</div>'+
       '<p class="notes">Plusieurs choix possibles. Ces informations sont transmises à ton coach dans ton bilan.</p>'+
       '<div class="nk-evenements-choix">'+options.map(x=>'<label class="nk-evenement"><input type="checkbox" data-evenement="'+esc(x)+'"'+(data.choix.includes(x)?' checked':'')+d+'><span>'+esc(x)+'</span></label>').join('')+'</div>'+
-      '<label for="bilan-'+i+'" class="nk-evenement-detail">Précision (facultative)</label><textarea id="bilan-'+i+'" data-evenement-detail maxlength="'+limite(data.choix)+'" placeholder="Date, durée ou impact sur ton programme…"'+d+'>'+esc(data.detail)+'</textarea><p class="notes" data-evenement-erreur role="status"></p></fieldset>';
+      '<label for="bilan-'+i+'" class="nk-evenement-detail">Précision (facultative)</label><textarea id="bilan-'+i+'" data-evenement-detail maxlength="'+limite(data.choix)+'" placeholder="Date, durée ou impact sur ton programme…"'+d+'>'+esc(data.detail)+'</textarea><p class="notes" data-evenement-erreur role="status"></p></div>';
   }
   root.NK_BILAN_EVENEMENTS=Object.freeze({options:Object.freeze(options),index,lire,ecrire,limite,modifier,rendu});
 })(typeof window==='undefined'?globalThis:window);
