@@ -176,7 +176,7 @@ function tic(){
   if(!keySample){
    const raw=atob('AAAAAAAAAQECAP78+/r8/gEEBAgGBQMB//z7+Pj39wACDA4RDAYCAf708+zu6vf9/Q4MFREOGgsJ+vDu7ur19gYHBPsCCwQCGwIDAQ7u7O/sE/YoCCHbvxM/C8yuwjAdGGoiEfvmAxnLiLMVFitK6xE0xyPdtet35zxNpTiRsLNhK81gzv4cHSk085v0vVAl3MLdGvX+ciYDDdOn4g136wi7CyiDJCE4xS0DAUWkS9vbEMwBHBO4w1wpFARczcfy7h3v4xjx2QtZHtAEFObg8w4i/PYd3usP/UbLBOrdDTUDDekU48rkETHjRzMCDtve0w7YByL1ywwdRwD1Bd377v8k/8UVWvLq0Q8Z+gbyGr/cKhbgBvsOERoGScn78+D7+QDoCTgJytf6NwfiKSPtBO8a+/zjAP33/fkPGd4KGc8KAwIvBf0E3t/IFyYcFRob//HotvMY/Sbg6SEG/egSDBIh4QkM9uz0BekCFOHyHg0PAe4a8QHtBgf5/QcN5QQJ3ScJ/fsMCwHc/APo7hoNGgYZ8PLkDQQL9vHvFAMB+gUHBv0H8goP//Xo5wv8CgsCCRUQCe35AvzoCPLt+/oAAAcaEwMhE/b05OP55wb89xQSEhH1GBL87O/z6/L3BBYNBQMGCA33BPoD7vDx/Q//AAsCIAH58Pn6BQD+A+0G/voXEgn++fYA8/L6/Q38BAYHEwUG//72+wHl9/r8BQQTEgsD/AP+9vX28vkCAQ0RDAAG/fr8+/kD/gH6/QYEBwP4AQb9Afr5//v+CgYEBf7/Cfj4//8D/Pn7/v8MBQUOBAD8+/r+9vz9+wMCAwYHCgYA/vv89Pn6/gYCBAYDCP8D/wD9/Pn6//8EAv4D/wMEAwUA/vv8/v7+/gEBAgQBAAL+A/7+///+//8CAAIBAf//AQD/AAH/AAAAAQEBAAAB//7//wAAAQABAAEBAAAAAP//AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA')
    const sample=ac.createBuffer(1,raw.length,22050),data=sample.getChannelData(0)
-   for(let j=0;j<raw.length;j++)data[j]=(raw.charCodeAt(j)<<24>>24)*.0004
+   for(let j=0;j<raw.length;j++)data[j]=(raw.charCodeAt(j)<<24>>24)*.00019
    keySample=sample
   }
   const key=ac.createBufferSource()
@@ -285,13 +285,15 @@ function scene(cards,wins,line,r,index,valid,before,again=false){
   paint(initial.grade.index,initial.xp)
   const progress=()=>advance(initial.grade.index,initial.xp)
   if(skip||reduced){q.textContent=quote;after(progress,0);return}
+  // Sur iOS, le son Web Audio précédait l’affichage du texte dans la capture.
+  const keyDelay=/iPhone|iPad|iPod/.test(navigator.userAgent||'')?65:16
   let i=0
   q.classList.add('typing','waiting')
   function type(){
    if(!alive())return
    q.textContent=quote.slice(0,++i)
-   if(quote[i-1].trim())tic()
-   if(i<quote.length)after(type,55)
+   if(quote[i-1].trim())after(()=>{if(alive()&&mode===1)tic()},keyDelay)
+   if(i<quote.length)after(type,62.5)
    else{q.classList.remove('typing');after(progress,400)}
   }
   after(()=>{q.classList.remove('waiting');type()},1500)
@@ -300,10 +302,14 @@ function scene(cards,wins,line,r,index,valid,before,again=false){
  d.oncancel=e=>{if(e.target!==d)return;e.preventDefault();if(mode===0)recap(true);else close()}
  d.addEventListener('close',close,{once:true})
  document.body.append(d);d.showModal();document.addEventListener('visibilitychange',hide);w.addEventListener('pagehide',hide)
- stop=music('acier-sync.mp3',foot)
+ stop=music('acier-v14.mp3',foot)
  w.NK_SON?.preparer?.()
  if(reduced)return recap(true)
- d.classList.add('nk-shock');after(()=>d.classList.remove('nk-shock'),800)
+ // La coche suit la tête de lecture comme les cinq insignes.
+ const check=focus.querySelector('.nk-check')
+ check.style.animation='none'
+ focus.style.visibility='hidden'
+ let pulse=false
  // Temps des transitoires mesurés dans Acier, en ms par mesure de 3 s.
  const impacts=[630,595,625,625,625],locks=[2765,2785,2785,2785,2785]
  const started=clock()
@@ -318,6 +324,20 @@ function scene(cards,wins,line,r,index,valid,before,again=false){
   if(audioTime!==previous){previous=audioTime;still=now}
   if(audioTime==null||now-still>1500)last=Math.max(last,now-started)
   else last=Math.max(last,audioTime)
+  if(last<2850&&cardIndex===0){
+   if(last>=80){
+    focus.style.visibility=''
+    const t=Math.min(1,(last-80)/270),settle=Math.min(1,Math.max(0,last-350)/170)
+    check.style.transform='scale('+(.05+1.12*t*t-.17*(2*settle-settle*settle))+')'
+    check.style.opacity=String(Math.min(1,2*t))
+   }
+   if(!pulse&&last>=350){
+    pulse=true;d.classList.add('nk-shock')
+    after(()=>d.classList.remove('nk-shock'),800)
+   }
+   return
+  }
+  focus.style.visibility=''
   const elapsed=last-2850-cardIndex*3000
   if(cardIndex===cards.length){
    if(elapsed>=0){cancelAnimationFrame(frame);recap(false)}
