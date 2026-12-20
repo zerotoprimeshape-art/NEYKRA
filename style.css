@@ -579,3 +579,16 @@ button.nk-consignes-fermer{flex:none;width:44px;min-height:44px;padding:0;font-s
 #vue .log29-titre-detail #log-seance-titre{display:flex;align-items:center;gap:6px;font-size:clamp(12px,3.55vw,16px)}
 #vue .log29-titre-detail #log-seance-titre>span{flex:none}
 #vue .log29-titre-detail #log-seance-titre>b{min-width:0;overflow-wrap:anywhere}
+
+/* Lot 29f : fin d’exercice explicite et médaillons NEYKRA originaux. */
+.log-exercice-fini{color:#7ddab0;background:#173028;border:1px solid #438d70;border-radius:12px;padding:10px 12px;font-size:13px;font-weight:700;margin:8px 0}
+.log-exercice-fini[hidden]{display:none}
+.nk-acc-logo{width:190px;max-width:65%;height:auto;mix-blend-mode:screen}
+.nk-acc-bas{gap:12px}
+.nk-acc-bas .nk-acc-principal{width:100%;min-height:48px}
+.nk-acc-secondaire{background:#191d24;border-color:#53657d}
+.nk-acc-item{grid-template-columns:58px minmax(0,1fr);align-items:center;border:1px solid color-mix(in srgb,var(--ac) 55%,#20252b);background:linear-gradient(115deg,var(--acfond),#191e27 68%);gap:4px 12px}
+.nk-acc-ico,.nk-acc-medaille{position:relative;isolation:isolate;border:2px solid var(--ac);border-radius:8px;background:linear-gradient(145deg,var(--acfond),#101722);box-shadow:inset 0 0 0 3px #101722,0 3px 8px #0005}
+.nk-acc-ico{grid-row:span 2;width:56px;height:56px;font-size:30px;font-weight:800}
+.nk-acc-ico::before,.nk-acc-medaille::before{content:'';position:absolute;inset:5px;border:1px solid var(--ac);clip-path:polygon(0 0,28% 0,28% 8%,8% 8%,8% 28%,0 28%,0 0,100% 0,100% 28%,92% 28%,92% 8%,72% 8%,72% 0,100% 0,100% 100%,72% 100%,72% 92%,92% 92%,92% 72%,100% 72%,100% 100%,0 100%,0 72%,8% 72%,8% 92%,28% 92%,28% 100%,0 100%);pointer-events:none}
+.nk-acc-valeur-mini{font-size:20px}

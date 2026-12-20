@@ -62,7 +62,7 @@
       return b;
     }
     function entete(s,texte){
-      var top=node('div','nk-acc-top'), img=node('img','nk-acc-logo');img.src='images/logo-neykra.png';img.alt='NEYKRA';
+      var top=node('div','nk-acc-top'), img=node('img','nk-acc-logo');img.src=w.visuelsPhotos?.logoSource||'images/logo-neykra.png';img.alt='NEYKRA';
       top.append(img,node('span','nk-acc-etape',texte));return top;
     }
     function recap(s){
@@ -76,10 +76,9 @@
         if(a.comparaison)bloc.append(node('small','',a.comparaison));
         li.append(ico,bloc,node('strong','nk-acc-valeur-mini',a.valeur));liste.append(li);
       }main.append(liste);
-      var bas=node('div','nk-acc-bas'), label=node('label','nk-acc-pref'), input=node('input');input.type='checkbox';input.checked=prefere();input.addEventListener('change',()=>choix(input.checked));label.append(input,node('span','','Réduire les animations de fin de séance'));
-      var confirmer=btn('nk-acc-principal','Continuer',()=>fermer(s));bas.append(label);
-      if(s.story&&w.recapSeance?.ouvrir){var partage=btn('nk-acc-principal','Choisir mon visuel',()=>{fermer(s);w.recapSeance.ouvrir(s.story,s.storyValide);});bas.append(partage);confirmer.className='nk-acc-son';}
-      bas.append(confirmer);controles(s,bas);main.append(bas);
+      var bas=node('div','nk-acc-bas'), confirmer=btn('nk-acc-principal nk-acc-secondaire','Continuer',()=>fermer(s));
+      if(s.story&&w.recapSeance?.ouvrir)bas.append(btn('nk-acc-principal','Choisir mon visuel',()=>{fermer(s);w.recapSeance.ouvrir(s.story,s.storyValide);}));
+      bas.append(confirmer);main.append(bas);
       s.dialog.replaceChildren(main);confirmer.focus({preventScroll:true});
     }
     function etape(s,i){

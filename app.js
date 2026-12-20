@@ -1254,6 +1254,7 @@
     h += '<details class="card sr" id="log-remarques"' + (remarques ? ' open' : '') + '><summary>Remarques pour ton coach</summary>' +
       '<label class="f"><textarea id="rem" aria-label="Remarques pour ton coach" placeholder="Ex. gêne, ressenti, question à ton coach…">' +
       esc(ex.remarque) + '</textarea></label></details>';
+    h += '<div id="log-exercice-fini" class="log-exercice-fini" role="status"'+(ex.series.every(fait)?'':' hidden')+'>✓ Exercice terminé · Tu peux ajouter une remarque.</div>';
     h += '<div class="nav"><button class="s" id="prec"' + (S.e === 0 ? ' disabled' : '') + '>← Précédent</button><button class="p" id="suiv">' + (S.e >= D.exos.length - 1 ? 'Terminer' : 'Suivant →') + '</button></div>';
     if(!enPause()) h += '<button class="s log-fin-partielle" id="log-fin-partielle" type="button">Terminer ma séance</button>';
     v.innerHTML = h;
@@ -1264,7 +1265,7 @@
         LS.g('nk_zoom_consigne',18),function(n){LS.s('nk_zoom_consigne',n);});
     };
     var finPartielle=v.querySelector('#log-fin-partielle');
-    if(finPartielle)finPartielle.onclick=function(){S.tab='seance';rendre();scrollTo(0,0);};
+    if(finPartielle)finPartielle.onclick=function(){S.tab='seance';rendre();scrollTo(0,0);if(D.exos.every(e=>e.series.every(fait)))planifierAccomplissements(D,S.s);};
 
     etatLogbook(); majAvancementSeance(v,D);
     function aller(i){if(!D.exos[i])return;S.e=i;LS.s('nk_e:'+TOKEN,S.e);S.vid=-1;rendre();scrollTo(0,0);}
@@ -1314,6 +1315,7 @@
       if(b&&(forcerBouton||!fait(x)))b.textContent=fait(x)?'Relancer le repos':'Série terminée';
       if(a)a.hidden=!fait(x);
       majAvancementSeance(v,D);
+      v.querySelector('#log-exercice-fini').hidden=!ex.series.every(fait);
     }
     function lireChamp(inp,signaler) {
       var val=valeurSerie(inp.value,inp.dataset.c);
@@ -1375,14 +1377,8 @@
           var nx=v.querySelector('details.sr[data-sr="'+prochaine+'"]');
           if(nx){nx.open=true;ciblerRepos(prochaine);window.NK_CIBLER_SAISIE?.(nx.querySelector('[data-c="reps"]'));}
         }
-        // Sur la dernière série, le prochain exercice s'ouvre sans interrompre le repos.
-        if (prochaine < 0 && ex.series.every(fait)) {
-          var suivant = D.exos.findIndex(function (e2, i) { return i > S.e && e2.series.some(function (s) { return !fait(s); }); });
-          if(suivant<0) suivant=D.exos.findIndex(function(e2,i){return i<S.e && e2.series.some(function(s){return !fait(s);});});
-          if (suivant >= 0) { S.e = suivant; LS.s('nk_e:'+TOKEN, S.e); S.vid = -1; rendre(); window.NK_CIBLER_SAISIE?.(v.querySelector('details.sr[open] [data-c="reps"]')); }
-          else if (D.exos.every(function(e2){return e2.series.every(fait);})) { S.tab='seance'; rendre(); scrollTo(0,0); }
-        }
-        if (D.exos.every(function (e2) { return e2.series.every(fait); })) planifierAccomplissements(D,S.s);
+        // La dernière série reste sur cet exercice : remarques et navigation explicite.
+        if (prochaine < 0 && ex.series.every(fait)) toast('Exercice terminé. Ajoute une remarque ou continue.');
       };
     });
     v.querySelectorAll('[data-film]').forEach(function (b) {
@@ -1409,9 +1405,9 @@
       window.NK_DRAFT?.field($('#rem'),'logbook',idBrouillonLog(S.s,ex,null,'rem'),endroitLog(ex,null,'rem'));
       memoriserPosition();
     }
-    $('#prec').onclick = function () { S.e--; LS.s('nk_e:'+TOKEN, S.e); rendre(); scrollTo(0, 0); };
+    $('#prec').onclick = function () { aller(S.e-1); };
     $('#suiv').onclick = function () {
-      if (S.e >= D.exos.length - 1) { S.tab = 'seance'; rendre(); if(D.exos.every(e=>e.series.every(fait)))planifierAccomplissements(D,S.s); } else { S.e++; LS.s('nk_e:'+TOKEN, S.e); rendre(); scrollTo(0, 0); }
+      if (S.e >= D.exos.length - 1) { S.tab = 'seance'; rendre(); scrollTo(0,0); if(D.exos.every(e=>e.series.every(fait)))planifierAccomplissements(D,S.s); } else { aller(S.e+1); }
     };
   }
 

@@ -266,8 +266,9 @@
   }
 
   /* ---------- Visuels (canvas) ---------- */
+  function logoPret() { return LOGO ? Promise.resolve() : image(LOGO_SRC).then(function (i) { LOGO = i; }); }
   function polices() {
-    var lg = LOGO ? Promise.resolve() : image(LOGO_SRC).then(function (i) { LOGO = i; }).catch(function () {});
+    var lg = logoPret().catch(function () {});
     if (!document.fonts || !document.fonts.load) return lg;
     return Promise.all([
       lg,
@@ -521,7 +522,7 @@
     logoCanva(x, W / 2, M.lgcy, M.lgw); devise(x, W / 2, M.bscy, M.bsw);
     return c;
   }
-  window.visuelsPhotos = { pageMes: pageMes, mesuresPage: mesuresPage, reperesDefaut: reperesDefaut, REPERES: REPERES, cible: cible, visuel: visuel, pageFin: pageFin, polices: polices, logoCanva: logoCanva, devise: devise, tableMes: tableMes, jalons: JALONS, photosJalon: photosJalon, avancement: avancement, mensurationsJalon: mensurationsJalon };
+  window.visuelsPhotos = { logoSource: LOGO_SRC, logoPret: logoPret, pageMes: pageMes, mesuresPage: mesuresPage, reperesDefaut: reperesDefaut, REPERES: REPERES, cible: cible, visuel: visuel, pageFin: pageFin, polices: polices, logoCanva: logoCanva, devise: devise, tableMes: tableMes, jalons: JALONS, photosJalon: photosJalon, avancement: avancement, mensurationsJalon: mensurationsJalon };
   function blob(c) { return new Promise(function (ok) { c.toBlob(ok, 'image/jpeg', 0.92); }); }
 
   /* ---------- Actions ---------- */
