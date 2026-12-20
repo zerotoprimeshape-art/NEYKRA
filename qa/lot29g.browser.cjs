@@ -1,0 +1,25 @@
+const assert=require('node:assert/strict'),{chromium}=require('playwright'),{resolve,sep}=require('node:path'),{existsSync,statSync}=require('node:fs');
+const root=resolve(__dirname,'..'),base='https://zerotoprimeshape-art.github.io/NEYKRA',origin=new URL(base).origin;
+(async()=>{const browser=await chromium.launch({executablePath:process.env.QA_CHROMIUM||'/usr/bin/chromium',args:['--no-sandbox']});
+try{
+ const p=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true,serviceWorkers:'block'});p.on('pageerror',e=>console.log('PAGE ERROR',e.message));
+ await p.clock.setFixedTime(new Date('2026-12-20T12:00:00Z'));await p.route('**/*',r=>{const u=new URL(r.request().url());if(u.origin!==origin||!u.pathname.startsWith('/NEYKRA/'))return r.abort();let f=resolve(root,'.'+decodeURIComponent(u.pathname.slice('/NEYKRA'.length)));if(f===resolve(root,'qa/mock.js'))return r.fulfill({contentType:'application/javascript',body:require('fs').readFileSync(f,'utf8')+';{let d=Object.values(NK_QA.accounts)[0].training.donnees[0];d.exos.forEach(e=>e.series.forEach(x=>{x.reps=null;x.kg=null}));d.exos[0].series.push({...d.exos[0].series[0],n:3});}'});return f.startsWith(root+sep)&&existsSync(f)&&statSync(f).isFile()?r.fulfill({path:f}):r.fulfill({status:404})});await p.goto(base+'/qa/client.html?lot=29&lot=11&lot=19&lot=28&client=a');await p.waitForFunction(()=>window.NK_ACCESS_READY?.());
+ await p.evaluate(()=>NK_OUVRIR('logbook'));await p.locator('[data-s="4"]').waitFor();await p.locator('[data-s="0"]').click();
+ const exname=await p.locator('#exo-consignes').count();
+ assert(exname);
+ const save=async()=>{let n=await p.locator('[data-ok]').count();for(let i=0;i<n;i++){let d=p.locator('details[data-sr]').nth(i);await d.evaluate(e=>e.open=true);await d.locator('[data-c=reps]').fill('12');await d.locator('[data-c=kg]').fill('20');await d.locator('[data-ok]').evaluate(e=>e.click());}};
+ const current=()=>p.evaluate(()=>{let k=JSON.parse(localStorage.getItem('nk_token'));return JSON.parse(localStorage.getItem('nk_e:'+k)||'0')});
+ const initial=await current();assert.equal(await p.locator('[data-ok]').count(),3);await save();assert.equal(await current(),initial);assert(await p.locator('#log-exercice-fini').isVisible());await p.locator('#log-remarques').evaluate(e=>e.open=true);await p.locator('#rem').fill('Remarque QA fictive');await p.locator('#rem').blur();assert.equal(await current(),initial);await p.locator('#suiv').evaluate(e=>e.click());assert.equal(await current(),initial+1);assert.equal(await p.evaluate(()=>scrollY),0);console.log('PASS dernière série reste sur exercice, remarque, suivant explicite et haut de page');
+ await save();assert.equal(await current(),initial+1);assert(await p.locator('#log-exercice-fini').isVisible());assert.equal(await p.locator('#nk-acc-scene').count(),0);
+ await p.locator('#suiv').evaluate(e=>e.click());await p.locator('#rcp').waitFor({state:'attached'});
+ assert.equal(await p.locator('#vue [data-i]').count(),0);assert.equal(await p.locator('#rl').count(),0);assert.equal(await p.locator('#st-bar button').count(),0);
+ await p.locator('#nk-acc-scene').waitFor({timeout:20000});assert.equal(await p.locator('.nk-session-medal').count(),3);await p.screenshot({path:resolve(root,'../arrive.png')});
+ await p.locator('.nk-acc-suite').waitFor({state:'visible',timeout:12000});assert.equal(await p.locator('.nk-session-medal[data-etat=place]').count(),3);await p.screenshot({path:resolve(root,'../ceremonie.png')});await p.locator('.nk-acc-suite').click();
+ assert(await p.locator('#log-fin-retour').isVisible());await p.locator('#rcp').click();await p.locator('#rc-img').waitFor();await p.waitForFunction(()=>document.querySelector('#rc-img')?.naturalWidth===1080);
+ assert.equal(await p.locator('[data-m]').count(),4);assert.equal(await p.locator('#rc-av,#rc-png,[data-m=transparent],[data-m=comparaison]').count(),0);
+ const preview=p.locator('.rc-v');await preview.dispatchEvent('pointerdown',{clientX:240,clientY:200,pointerId:1});await preview.dispatchEvent('pointerup',{clientX:80,clientY:202,pointerId:1});assert.equal(await p.locator('#rc-position').textContent(),'2 / 4');
+ await p.locator('#rc-agrandir').click();await p.locator('#rc-zoom-range').evaluate(e=>{e.value=200;e.dispatchEvent(new Event('input'))});assert.equal(await p.locator('#rc-zoom-img').evaluate(e=>e.style.width),'200%');await p.locator('#rc-zoom-fermer').click();
+ for(const width of [320,390,430]){await p.setViewportSize({width,height:844});assert(await p.locator('#rc-m').evaluate(e=>e.scrollWidth<=e.clientWidth+1&&new Set([...e.children].map(c=>c.offsetTop)).size===1));assert(await p.locator('.rc').evaluate(e=>e.scrollWidth<=e.clientWidth+1));}
+ await p.screenshot({path:resolve(root,'../story.png')});console.log('PASS fin sans liste, trois récompenses séquentielles, quatre stories, swipe, zoom, 320/390/430 px');
+ await p.locator('#rc-x').click();await p.locator('#log-fin-retour').click();await p.locator('[data-s="0"]').waitFor();
+}finally{await browser.close()}})().catch(e=>{console.error(e);process.exit(1)});

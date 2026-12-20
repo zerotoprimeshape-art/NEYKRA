@@ -489,6 +489,8 @@ var CSSX = '.nf-rise{animation:nfRs 1.5s ease-in-out both}@keyframes nfRs{from{t
   /* Lot 8 : motif NEYKRA original, synthèse locale et bus déconnectable.
      Aucun réveil tardif d'AudioContext : si iOS bloque le son, présentation silencieuse. */
   var motifsAccomplissement={
+    exercices:[[110,0,.24,.14,'sine'],[330,.09,.22,.11,'triangle'],[660,.23,.37,.09,'sine']],
+    effort:[[130,0,.28,.13,'sine'],[392,.08,.23,.10,'triangle'],[523,.21,.24,.09,'triangle'],[784,.38,.45,.10,'sine']],
     record:[[196,0,.41,.13,'sine'],[587.33,.06,.22,.11,'triangle'],[739.99,.18,.23,.09,'sine'],[987.77,.31,.52,.11,'sine'],[1480,.32,.28,.025,'sine']],
     charge:[[146.83,0,.25,.13,'sine'],[293.66,.08,.19,.12,'triangle'],[440,.23,.37,.11,'triangle']],
     repetitions:[[392,0,.13,.09,'triangle'],[392,.15,.13,.09,'triangle'],[587.33,.30,.34,.11,'sine']],

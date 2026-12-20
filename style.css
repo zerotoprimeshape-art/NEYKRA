@@ -592,3 +592,24 @@ button.nk-consignes-fermer{flex:none;width:44px;min-height:44px;padding:0;font-s
 .nk-acc-ico{grid-row:span 2;width:56px;height:56px;font-size:30px;font-weight:800}
 .nk-acc-ico::before,.nk-acc-medaille::before{content:'';position:absolute;inset:5px;border:1px solid var(--ac);clip-path:polygon(0 0,28% 0,28% 8%,8% 8%,8% 28%,0 28%,0 0,100% 0,100% 28%,92% 28%,92% 8%,72% 8%,72% 0,100% 0,100% 100%,72% 100%,72% 92%,92% 92%,92% 72%,100% 72%,100% 100%,0 100%,0 72%,8% 72%,8% 92%,28% 92%,28% 100%,0 100%);pointer-events:none}
 .nk-acc-valeur-mini{font-size:20px}
+/* Lot 29g — écran de fin et cérémonie originale NEYKRA */
+.log-fin29g{display:grid;gap:12px;max-width:480px;margin:12vh auto 8vh;text-align:center}
+.log-fin29g h1,.nk-acc-ceremonie .nk-acc-titre,.nk-acc-bravo{font-family:Arial,sans-serif;font-weight:900;letter-spacing:-.04em;line-height:1.04;color:#7ddab0;font-size:clamp(28px,8vw,48px);margin:0;text-align:center}
+.log-fin29g button{width:100%;min-height:48px}
+.nk-acc-ceremonie{width:100%;max-width:none;height:100dvh;max-height:none;inset:0;transform:none;border:0;border-radius:0;background:radial-gradient(ellipse at 50% 43%,#162b49,#080d18 65%);overflow:hidden;animation:nk29-impact .48s ease-out both}
+.nk-acc-ceremonie .nk-acc-interieur{height:100%;max-width:600px;margin:auto;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:14px;padding:calc(18px + env(safe-area-inset-top)) 12px calc(18px + env(safe-area-inset-bottom))}
+.nk-acc-ceremonie .nk-acc-logo{width:180px;margin-bottom:12px}
+.nk-acc-bravo{color:#90aed6;font-size:clamp(28px,9vw,54px)}
+.nk-acc-scenes{position:relative;width:100%;height:clamp(160px,35dvh,290px);margin:12px 0}
+.nk-session-medal{--ac:#90aed6;--acfond:#293d57;position:absolute;top:50%;left:50%;width:30%;min-height:126px;aspect-ratio: .78;transform:translate(-50%,-50%);border:1px solid var(--ac);border-radius:8px;display:grid;align-content:center;justify-items:center;gap:5px;padding:8px 4px;color:#fff;text-align:center;background:linear-gradient(145deg,var(--acfond),#101722 70%);box-shadow:inset 0 0 0 3px #101722,0 0 18px #0007;transition:left .35s ease,transform .35s ease;overflow-wrap:anywhere}
+.nk-session-medal[data-theme=vert]{--ac:#7ddab0;--acfond:#244137}.nk-session-medal[data-theme=turquoise]{--ac:#74d4cf;--acfond:#234344}.nk-session-medal[data-theme=or]{--ac:#f2c14e;--acfond:#403521}.nk-session-medal[data-theme=violet]{--ac:#c3b0ff;--acfond:#3c3359}
+.nk-session-emblem{width:52%;aspect-ratio:1;display:grid;place-items:center;clip-path:polygon(25% 0,75% 0,100% 25%,100% 75%,75% 100%,25% 100%,0 75%,0 25%);background:var(--ac);color:#101722;font-size:clamp(18px,6vw,32px);font-weight:900;box-shadow:inset 0 0 0 4px #ffffff38}
+.nk-session-label{font-size:clamp(10px,2.9vw,15px);line-height:1.13}.nk-session-value{font-size:clamp(15px,4.7vw,27px);line-height:1;color:var(--ac)}.nk-session-context{font-size:clamp(9px,2.5vw,12px);line-height:1.15;color:#d4deed}
+.nk-session-medal[data-etat=attente]{visibility:hidden}.nk-session-medal[data-etat=arrive]{z-index:2;animation:nk29-arrive .6s cubic-bezier(.68,.02,.94,.75) both;transform:translate(-50%,-50%) scale(1.38);box-shadow:0 0 35px var(--ac),inset 0 0 0 3px #101722}
+.nk-session-medal[data-etat=place][data-pos="0"]{left:16.5%}.nk-session-medal[data-etat=place][data-pos="1"]{left:50%}.nk-session-medal[data-etat=place][data-pos="2"]{left:83.5%}
+.nk-acc-suite{width:100%;max-width:360px;animation:nk29-suite .65s ease both;background:#23456a}
+.nk-acc-ceremonie [hidden]{display:none!important}
+@keyframes nk29-arrive{0%{opacity:0;transform:translate(-50%,-50%) scale(.12)}75%{opacity:1}100%{opacity:1;transform:translate(-50%,-50%) scale(1.38)}}
+@keyframes nk29-impact{0%{box-shadow:inset 0 0 45px #5599f5;translate:0 0}20%{translate:2px 0}40%{translate:-2px 0}100%{translate:0 0;box-shadow:inset 0 0 0 transparent}}
+@keyframes nk29-suite{from{filter:blur(8px);opacity:0}to{filter:blur(0);opacity:1}}
+@media(prefers-reduced-motion:reduce){.nk-acc-ceremonie,.nk-acc-ceremonie *{animation:none!important;transition:none!important}}

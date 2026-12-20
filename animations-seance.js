@@ -40,90 +40,64 @@
     res.sort((a,b)=>a.priorite-b.priorite);
     return {tout:res,vedettes:res.slice(0,MAX)};
   }
+  // Récompenses éphémères : faits de la séance, jamais de points ni de record inventé.
+  function seance(story, items){
+    var a=preparer(items).tout, fin=a.find(x=>x.type.startsWith('seance'));
+    if(!story||!Array.isArray(story.exos)||!story.exos.length)return a.slice(0,3);
+    var exos=story.exos.filter(e=>Array.isArray(e.series)&&e.series.length), series=exos.flatMap(e=>e.series).filter(s=>num(s.reps)&&s.reps>=0);
+    if(!series.length)return a.slice(0,3);
+    var cards=[fin||{type:story.partielle?'seance_partielle':'seance_complete',titre:'Séries renseignées',symbole:'✓',style:'vert',valeur:fr(series.length),contexte:'Carnet de séance'}];
+    var perf=a.find(x=>!x.type.startsWith('seance'));
+    cards.push({type:'exercices',titre:'Travail accompli',symbole:'▥',style:'bleu',valeur:fr(exos.length),contexte:'Exercices renseignés'});
+    cards.push(perf||{type:'effort',titre:'Effort cumulé',symbole:'✦',style:'turquoise',valeur:fr(series.reduce((n,x)=>n+x.reps,0)),contexte:'Répétitions renseignées'});
+    return cards;
+  }
   function monter(w,doc){
-    var actif=null, deja=new Set(), media=w.matchMedia?.('(prefers-reduced-motion: reduce)');
-    function prefere(){try{return w.localStorage.getItem(PREF)==='1';}catch(_){return false;}}
-    function reduit(){return !!media?.matches||prefere();}
-    function choix(v){try{w.localStorage.setItem(PREF,v?'1':'0');}catch(_){}}
+    var actif=null,deja=new Set(),media=w.matchMedia?.('(prefers-reduced-motion: reduce)');
+    function reduit(){try{return !!media?.matches||w.localStorage.getItem(PREF)==='1';}catch(_){return !!media?.matches;}}
     function node(tag,classe,txt){var e=doc.createElement(tag);if(classe)e.className=classe;if(txt!==undefined)e.textContent=txt;return e;}
     function btn(classe,txt,fn){var b=node('button',classe,txt);b.type='button';b.addEventListener('click',fn);return b;}
     function stop(s){clearTimeout(s.timer);s.timer=0;if(s.stopSon){s.stopSon();s.stopSon=null;}}
-    function fermer(s){
-      if(actif!==s)return;stop(s);actif=null;
-      try{s.dialog.close();}catch(_){}s.dialog.remove();
-      if(!doc.hidden){if(s.focus?.isConnected)s.focus.focus({preventScroll:true});else doc.getElementById('log-accomplissements')?.scrollIntoView?.({block:'nearest'});}
-    }
+    function fermer(s){if(actif!==s)return;stop(s);actif=null;try{s.dialog.close();}catch(_){}s.dialog.remove();if(!doc.hidden&&s.focus?.isConnected)s.focus.focus({preventScroll:true});}
     function sonActif(){return w.NK_SON?.estActif?.()===true;}
-    function controles(s,bas){
-      var b=btn('nk-acc-son',sonActif()?'Son : activé':'Son : désactivé',function(){
-        w.NK_SON?.regler?.(!sonActif());if(!sonActif()&&s.stopSon){s.stopSon();s.stopSon=null;}
-        b.textContent=sonActif()?'Son : activé':'Son : désactivé';b.setAttribute('aria-pressed',String(sonActif()));
-      });b.setAttribute('aria-pressed',String(sonActif()));bas.append(b);
-      return b;
-    }
-    function entete(s,texte){
-      var top=node('div','nk-acc-top'), img=node('img','nk-acc-logo');img.src=w.visuelsPhotos?.logoSource||'images/logo-neykra.png';img.alt='NEYKRA';
-      top.append(img,node('span','nk-acc-etape',texte));return top;
-    }
-    function recap(s){
-      if(actif!==s)return;stop(s);s.fin=true;s.dialog.dataset.phase='recap';s.dialog.dataset.theme='ardoise';
-      var main=node('div','nk-acc-interieur'); main.append(entete(s,''));
-      var h=node('h2','nk-acc-titre','Tes accomplissements');h.id='nk-acc-titre';main.append(h);
-      var liste=node('ul','nk-acc-liste');for(var a of s.data.tout){
-        var li=node('li','nk-acc-item');li.dataset.theme=a.style;
-        var ico=node('span','nk-acc-ico',a.symbole);ico.setAttribute('aria-hidden','true');
-        var bloc=node('div','nk-acc-detail');bloc.append(node('b','',a.titre),node('span','nk-acc-contexte',a.contexte));
-        if(a.comparaison)bloc.append(node('small','',a.comparaison));
-        li.append(ico,bloc,node('strong','nk-acc-valeur-mini',a.valeur));liste.append(li);
-      }main.append(liste);
-      var bas=node('div','nk-acc-bas'), confirmer=btn('nk-acc-principal nk-acc-secondaire','Continuer',()=>fermer(s));
-      if(s.story&&w.recapSeance?.ouvrir)bas.append(btn('nk-acc-principal','Choisir mon visuel',()=>{fermer(s);w.recapSeance.ouvrir(s.story,s.storyValide);}));
-      bas.append(confirmer);main.append(bas);
-      s.dialog.replaceChildren(main);confirmer.focus({preventScroll:true});
+    function final(s){
+      if(actif!==s)return;stop(s);s.fin=true;s.dialog.dataset.phase='recap';
+      s.cards.forEach(c=>c.dataset.etat='place');s.suite.hidden=false;s.suite.focus({preventScroll:true});s.skip.hidden=true;
     }
     function etape(s,i){
-      if(actif!==s)return;stop(s);if(i>=s.data.vedettes.length||reduit()){recap(s);return;}
-      s.i=i;s.fin=false;var a=s.data.vedettes[i];s.dialog.dataset.phase='revelation';s.dialog.dataset.theme=a.style;
-      var main=node('div','nk-acc-interieur'), top=entete(s,(i+1)+' / '+s.data.vedettes.length);
-      var skip=btn('nk-acc-passer','Passer',()=>recap(s));top.append(skip);main.append(top);
-      var scene=node('div','nk-acc-revelation');scene.setAttribute('aria-live','polite');
-      var med=node('div','nk-acc-medaille');med.setAttribute('aria-hidden','true');med.append(node('span','nk-acc-orbite'),node('span','nk-acc-signe',a.symbole));
-      var h=node('h2','nk-acc-titre',a.titre);h.id='nk-acc-titre';
-      scene.append(med,h,node('strong','nk-acc-chiffre',a.valeur),node('p','nk-acc-contexte',a.contexte));
-      if(a.comparaison)scene.append(node('p','nk-acc-comparaison',a.comparaison));
-      main.append(scene);
-      var bas=node('div','nk-acc-bas'), rail=node('div','nk-acc-rail');
-      rail.setAttribute('aria-hidden','true');for(var k=0;k<s.data.vedettes.length;k++){var seg=node('span',k<i?'fait':k===i?'courant':'');rail.append(seg);}
-      bas.append(rail,btn('nk-acc-principal','Suivant',()=>etape(s,i+1)));controles(s,bas);main.append(bas);
-      s.dialog.replaceChildren(main);skip.focus({preventScroll:true});
-      if(!doc.hidden&&sonActif())try{s.stopSon=w.NK_SON?.accomplissement?.(a.type)||null;}catch(_){}
-      s.timer=setTimeout(()=>etape(s,i+1),SEUIL);
+      if(actif!==s)return;stop(s);if(i>=s.cards.length||reduit()){final(s);return;}
+      s.dialog.dataset.phase='revelation';s.cards.forEach((c,j)=>c.dataset.etat=j<i?'place':j===i?'arrive':'attente');
+      if(!doc.hidden&&sonActif())try{s.stopSon=w.NK_SON?.accomplissement?.(s.data[i].type)||null;}catch(_){}
+      s.timer=setTimeout(()=>etape(s,i+1),1800);
     }
     function ouvrir(detail){
-      if(doc.hidden||!doc.body||actif)return;
+      if(doc.hidden||!doc.body||actif||detail?.storyValide&&!detail.storyValide())return;
       var compte='';try{compte=w.localStorage.getItem('nk_token')||'';}catch(_){}
       var cle=x=>compte+'|'+x.id;
-      var data=preparer(Array.isArray(detail?.items)?detail.items.filter(x=>x&&!deja.has(cle(x))):[]);
-      if(!data.tout.length)return;
-      var nouveaux=data.tout, complet=preparer(detail?.total).tout;
-      if(complet.length)data.tout=complet;
-      var dialog=node('dialog','nk-acc-dialog');if(typeof dialog.showModal!=='function')return;
+      var nouveaux=preparer(Array.isArray(detail?.items)?detail.items.filter(x=>x&&!deja.has(cle(x))):[]).tout;
+      if(!nouveaux.length)return;
+      var data=seance(detail?.story,detail?.total||detail?.items);if(!data.length)return;
+      var dialog=node('dialog','nk-acc-dialog nk-acc-ceremonie');if(typeof dialog.showModal!=='function')return;
       dialog.id='nk-acc-scene';dialog.setAttribute('aria-labelledby','nk-acc-titre');
-      var s={dialog,data,story:detail?.story,storyValide:detail?.storyValide,focus:doc.activeElement,timer:0,fin:false,stopSon:null};actif=s;
-      dialog.addEventListener('cancel',e=>{e.preventDefault();if(s.fin)fermer(s);else recap(s);});
-      dialog.addEventListener('close',()=>fermer(s));
-      doc.body.append(dialog);
+      var s={dialog,data,cards:[],focus:doc.activeElement,timer:0,fin:false,stopSon:null};actif=s;
+      var main=node('div','nk-acc-interieur'), img=node('img','nk-acc-logo');img.src=w.visuelsPhotos?.logoSource||'images/logo-neykra.png';img.alt='NEYKRA';
+      var h=node('h2','nk-acc-titre',detail?.story?.partielle?'SÉANCE CLÔTURÉE !':'SÉANCE TERMINÉE !');h.id='nk-acc-titre';main.append(img,h,node('p','nk-acc-bravo','BRAVO !'));
+      var rail=node('div','nk-acc-scenes');rail.setAttribute('aria-live','polite');
+      data.forEach((a,i)=>{var c=node('article','nk-session-medal');c.dataset.theme=a.style;c.dataset.etat='attente';c.dataset.pos=String(i);
+        var emblem=node('div','nk-session-emblem',a.symbole);emblem.setAttribute('aria-hidden','true');
+        c.append(emblem,node('b','nk-session-label',a.titre),node('strong','nk-session-value',a.valeur),node('small','nk-session-context',a.contexte));rail.append(c);s.cards.push(c);});
+      main.append(rail);s.skip=btn('nk-acc-passer','Passer',()=>final(s));s.suite=btn('nk-acc-principal nk-acc-suite','Poursuivre',()=>fermer(s));s.suite.hidden=true;main.append(s.skip,s.suite);
+      dialog.append(main);dialog.addEventListener('cancel',e=>{e.preventDefault();if(s.fin)fermer(s);else final(s);});dialog.addEventListener('close',()=>fermer(s));doc.body.append(dialog);
       try{dialog.showModal();}catch(_){fermer(s);return;}
-      for(var a of nouveaux)deja.add(cle(a));
-      if(reduit())recap(s);else etape(s,0);
+      for(var a of nouveaux)deja.add(cle(a));if(reduit())final(s);else{s.skip.focus({preventScroll:true});etape(s,0);}
     }
     w.addEventListener('nk-accomplissements',e=>ouvrir(e.detail));
     w.addEventListener('pagehide',()=>{if(actif)fermer(actif);});
     doc.addEventListener('visibilitychange',()=>{if(doc.hidden&&actif)fermer(actif);});
-    media?.addEventListener?.('change',()=>{if(actif&&!actif.fin&&reduit())recap(actif);});
+    media?.addEventListener?.('change',()=>{if(actif&&!actif.fin&&reduit())final(actif);});
     w.addEventListener('nk-son-change',()=>{if(actif&&!sonActif()&&actif.stopSon){actif.stopSon();actif.stopSon=null;}});
     return {ouvrir,fermer:()=>{if(actif)fermer(actif);}};
   }
-  root.NK_ANIM_SEANCE={preparer,monter};
+  root.NK_ANIM_SEANCE={preparer,seance,monter};
   if(root.document)monter(root,root.document);
 })(typeof window==='undefined'?globalThis:window);
