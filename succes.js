@@ -177,7 +177,7 @@
   document.head.appendChild(st);
 
   /* ---------- Sons (WebAudio) : attente, ouverture et révélation propres à chaque animation ---------- */
-  var AC = null, VOL = 0.4, VF = 1;
+  var AC = null, VOL = 0.4, VF = 1, rangSources = null;
   function ctx() { if (!AC) { try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { AC = null; } } if (AC && AC.state === 'suspended') AC.resume(); return AC; }
   function ton(f, t0, d, type, v, f2) {
     var a = ctx(); if (!a || !son()) return;
@@ -185,6 +185,7 @@
     o.type = type || 'sine'; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + d);
     g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime((v || 0.3) * VOL * VF, t + 0.015); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
     o.connect(g); g.connect(a.destination); o.start(t); o.stop(t + d + 0.05);
+    if (rangSources) rangSources.push(o);
   }
   var SONS = {
     porte: { att: function () { [0, 0.5, 1.0].forEach(function (x) { ton(110, x, 0.4, 'sine', 0.6); ton(55, x, 0.4, 'sine', 0.5); }); }, ouv: function () { ton(180, 0, 0.9, 'sawtooth', 0.22, 900); ton(90, 0, 0.9, 'sine', 0.5, 450); }, rev: function () { ton(392, 0, 1.4, 'triangle', 0.35); ton(494, 0.06, 1.4, 'triangle', 0.3); ton(587, 0.12, 1.5, 'triangle', 0.3); ton(784, 0.2, 1.6, 'sine', 0.2); } },
@@ -247,19 +248,33 @@
       sc.querySelector('.sc-rt small').textContent=replay?'Grade Training':'Nouveau grade';
       sc.querySelector('.sc-rt b').textContent=training.name;
       sc.querySelector('.sc-rt p').textContent=nb(training.points)+' points de grade';
-      sc.querySelector('.sc-rbtn').disabled=true;
+      sc.querySelector('.sc-rbtn').textContent='Passer';
     }
-    var b0 = sc.querySelector('.sc-rb0'), b1 = sc.querySelector('.sc-rb1'), bx = sc.querySelector('.sc-rb'), core = sc.querySelector('.sc-rcore'), rays = sc.querySelector('.sc-rays'), ai = sc.querySelector('.sc-aide2'), tx = sc.querySelector('.sc-rt'), bt = sc.querySelector('.sc-rbtn'), fl = sc.querySelector('.sc-flash'), tim = [], lance = false, sk = null;
+    var b0 = sc.querySelector('.sc-rb0'), b1 = sc.querySelector('.sc-rb1'), bx = sc.querySelector('.sc-rb'), core = sc.querySelector('.sc-rcore'), rays = sc.querySelector('.sc-rays'), ai = sc.querySelector('.sc-aide2'), tx = sc.querySelector('.sc-rt'), bt = sc.querySelector('.sc-rbtn'), fl = sc.querySelector('.sc-flash'), tim = [], lance = false, sk = null, sources = [], fini = false, complet = false;
     var rc = bx.getBoundingClientRect(); rays.style.left = (rc.left + rc.width / 2) + 'px'; rays.style.top = (rc.top + rc.height / 2) + 'px';
-    function fin() { training?.stop(); tim.forEach(clearTimeout); try { sc.remove(); } catch (e) {} }
-    bt.onclick = function(){fin();training?.next()};
-    if(training)training.cancel=fin;
-    function bouton() { bt.disabled=false; bt.style.transition = 'opacity .6s'; bt.style.opacity = 1; bt.style.pointerEvents = 'auto'; }
+    function fin(interrompu) {
+      if (fini) return false;
+      fini = true;
+      if (interrompu) sources.forEach(function (o) { try { o.stop(); } catch (e) {} });
+      training?.stop(); tim.forEach(clearTimeout); if (sk) sk.cancel();
+      try { sc.remove(); } catch (e) {}
+      return true;
+    }
+    bt.onclick = function(){if(fin(!complet))training?.next()};
+    if(training){
+      training.cancel=function(){fin(true)};
+      bt.disabled=false; bt.style.opacity=1; bt.style.pointerEvents='auto';
+    }
+    function bouton() { complet=true; if(training)bt.textContent=replay?'Fermer':'Continuer'; bt.disabled=false; bt.style.transition = 'opacity .6s'; bt.style.opacity = 1; bt.style.pointerEvents = 'auto'; }
     if (reduced) { ai.remove(); core.remove(); b0.style.opacity = 0; b1.style.opacity = 1; tx.style.opacity = 1; bouton(); return; }
     function go() {
-      if (lance) return; lance = true; ai.remove(); ctx();
+      if (lance || fini) return; lance = true; ai.remove(); ctx();
       if(training)training.start();
-      if (window.NK_SON?.estActif?.() !== false) sonRang(g, B / 1000, chN, TS / 1000, star);
+      if (window.NK_SON?.estActif?.() !== false) {
+        var precedent = rangSources;
+        if (training) rangSources = sources;
+        try { sonRang(g, B / 1000, chN, TS / 1000, star); } finally { rangSources = precedent; }
+      }
       core.style.setProperty('--pv', '.5s');
       var am = 1 + 4 * I; sk = bx.animate([{ transform: 'translate(0,0)' }, { transform: 'translate(' + (-am) + 'px,1px)' }, { transform: 'translate(' + am + 'px,-1px)' }, { transform: 'translate(0,0)' }], { duration: 130, iterations: Infinity });
       if (g >= 3 && rays.animate) { rays.animate([{ opacity: 0 }, { opacity: 0.2 + 0.5 * I }], { duration: B + 1200, fill: 'forwards' }); rays.animate([{ transform: 'rotate(0deg)' }, { transform: 'rotate(360deg)' }], { duration: 30000, iterations: Infinity }); }
