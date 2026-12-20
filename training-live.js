@@ -421,6 +421,22 @@ function review(videos){
  if(x)action('tech',{id:String(x.id)})
 }
 if(location.pathname.endsWith('/qa/training.html')){
+ // Scénarios reproductibles avec le moteur de score réel sur le profil fictif.
+ w.NK4EssaiCourt=(nombre=1)=>{
+   if(document.querySelector('dialog.nk4[open],dialog.nk-grade[open]'))return
+   save({debut:0,plan:[],seances:[],actions:[],seen:-1,week:{}})
+   plan({semaine:'S1',seances:Array.from({length:5},(_,i)=>({i}))})
+   const d=read(),now=Date.now(),series=Array.from({length:4},()=>({reps:8,kg:10}))
+   for(let i=0;i<3;i++)d.seances.push({
+    id:'S1|'+i,date:Math.max(d.debut,now-3000+i*1000),confirmee:true,
+    series,etat:'complete',echauffement:false,shown:true
+   })
+   d.seen=calculate(d).grade.index
+   save(d)
+   const reps=nombre===2?10:8
+   return finish({story:{exos:[{nom:'Exercice de simulation',series:Array.from({length:nombre===2?5:4},()=>({kg:10,reps}))}]},
+    total:[{type:'seance_complete'}],semaine:'S1',seance:3,echauffement:false})
+ }
  let last=''
  w.NK4Essai=()=>{
    save({debut:0,plan:[],seances:[],actions:[],seen:-1,week:{}})
