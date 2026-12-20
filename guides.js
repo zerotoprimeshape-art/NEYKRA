@@ -10,8 +10,8 @@
     aujourdhui: { i: '🏠', t: 'Ton accueil', p: [
       'Les pastilles À faire, En cours et Fait signalent tes tâches. Les raccourcis restent disponibles pendant la mise à jour.',
       'Touche une tâche pour ouvrir la section correspondante.',
-      'Touche ta tuile Score pour ouvrir Mes récompenses : score général, accomplissements et progression Training sont visibles séparément.',
-      'Les 30 grades Training vont du bronze au diamant, avec cinq A empilés puis une étoile par niveau. L’étoile Diamant exige 12 375 points, au moins 12 mois et les objectifs annuels de régularité, d’échauffement et de progression.',
+      'Touche ta tuile Score pour ouvrir Mes récompenses : tes succès et tes accomplissements alimentent le même score.',
+      'Les 30 rangs NEYKRA vont du bronze au diamant, avec cinq A empilés puis une étoile par niveau. L’étoile Diamant exige 12 375 points, au moins 12 mois et les objectifs annuels de régularité, d’échauffement et de progression.',
       'Les défis lancés par ton coach apparaissent ici.'] },
     logbook: { i: '🏋️', t: 'Ton logbook', p: [
       'Choisis ta séance. La loupe à droite affiche tous ses exercices et permet d’en ouvrir un directement.',
@@ -21,7 +21,7 @@
       'L’historique S−1 et la phrase Prochaine fois indiquent comment progresser. Si le champ de charge est vide, une charge calculée depuis S−1 peut être proposée sans écraser une programmation. Elle reste modifiable.',
       'La montée en gamme et le calculateur de chargement apparaissent pour les exercices concernés. Tu peux envoyer une vidéo à ton coach depuis une série. Retrouve sa réponse dans Corrections et tes performances par exercice dans Évolution.',
       'Touche « Terminer ma séance » pour découvrir les accomplissements et les points. Les quatre principaux sont animés ; le détail permet de voir tous les insignes en grand et de glisser entre eux.',
-      'Tu peux passer les animations, y compris les changements de grade, sans perdre les points. Rejoue-les dans Mes récompenses → Mes fins de séance.'] },
+      'Tu peux passer les animations, y compris les changements de rang, sans perdre les points. Rejoue-les dans Mes récompenses → Mes fins de séance.'] },
     seance: { i: '🏆', t: 'Ta fin de séance', p: ['Si des séries manquent, reprends la séance ou clôture-la partiellement. Les performances réellement renseignées restent enregistrées.', 'Après synchronisation, les accomplissements et points de grade Training sont calculés. Tous les insignes sont visibles dans le détail ; touche-les pour zoomer et glisse pour passer au suivant.', 'Tu peux passer les animations sans perdre de points, partager ta séance ou la rejouer depuis le Logbook ou Mes récompenses.'] },
     evolution: { i: '📈', t: 'Ton évolution', p: [
       'Suis l’évolution de tes charges et de tes performances dans le temps.',
@@ -108,6 +108,21 @@
     return b && b.dataset ? String(b.dataset.t || '') : '';
   }
 
+  var accueilPresente=false, locaux=new Set();
+  function noter(cle){
+    var choix=etatActuel();
+    if(!choix){locaux.add(cle);return;}
+    if(!choix.vus[cle]){choix.vus[cle]=true;sauver(choix);}
+  }
+  const principaux=['aujourdhui','logbook','repas','tracking','progression','roadmap'];
+  window.nkListeGuides=()=>principaux.concat(Object.keys(G).filter(k=>!principaux.includes(k))).map(k=>[k,({logbook:'Training',repas:'Repas',tracking:'Tracking',aujourdhui:'Accueil',progression:'Progression'})[k]||G[k].t]);
+  window.addEventListener('nk-bienvenue-fin',function(e){
+    accueilPresente=cleCourante()==='aujourdhui';
+    if(accueilPresente)noter('aujourdhui');
+    majBouton();
+    if(G[e.detail])ouvrir(e.detail,false);
+    else autoOuvrir();
+  });
   function etatActuel() { return window.NK_AVENTURE?.guides() || etat; }
 
   function sauver(choix) {
@@ -129,7 +144,7 @@
       chargement = false;
       var e = j && j.etat;
       etat = { off: !!(e && e.off === true), vus: (e && e.vus && typeof e.vus === 'object') ? e.vus : {} };
-      majBouton(); autoOuvrir();
+      locaux.forEach(noter);locaux.clear();majBouton(); autoOuvrir();
     }).catch(function () {
       chargement = false;
       if (++essais < 4) setTimeout(charger, 4000 * essais);
@@ -158,7 +173,7 @@
   function ouvrirRepas(cle){
     if(!['repas','plan'].includes(cle)||!window.NK_GUIDE_REPAS)return false;
     if(ouvert||document.querySelector('dialog[open]'))return true;
-    clearTimeout(timer);var choix=etatActuel();if(choix){choix.vus[cle]=true;sauver(choix);}
+    clearTimeout(timer);noter(cle);
     window.NK_GUIDE_REPAS.ouvrir();majBouton();return true;
   }
   // Le tutoriel Tracking utilise les modules réels dans une page de démonstration isolée.
@@ -167,10 +182,10 @@
     if(cle !== 'tracking')return false;
     if(ouvert||document.querySelector('dialog[open]')||document.getElementById('nk-guide-tracking'))return true;
     clearTimeout(timer);
-    var choix=etatActuel();if(choix&&choix.vus[cle]!==true){choix.vus[cle]=true;sauver(choix);}
+    noter(cle);
     var dlg=document.createElement('dialog');dlg.id='nk-guide-tracking';dlg.setAttribute('aria-label','Guide interactif Tracking');
     dlg.style.cssText='position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;background:#141516;overflow:hidden';
-    var frame=document.createElement('iframe');frame.title='Guide interactif Tracking';frame.src='qa/guide-tracking.html?v=trackingv5';frame.allow='autoplay';frame.style.cssText='display:block;width:100%;height:100%;border:0';
+    var frame=document.createElement('iframe');frame.title='Guide interactif Tracking';frame.src='qa/guide-tracking.html?v=first6';frame.allow='autoplay';frame.style.cssText='display:block;width:100%;height:100%;border:0';
     var close=document.createElement('button');close.type='button';close.textContent='×';close.setAttribute('aria-label','Fermer le tutoriel Tracking');close.style.cssText='position:absolute;top:8px;right:9px;z-index:2;width:34px;height:34px;border-radius:50%;border:1px solid #536474;color:#f5f7fa;background:#202428;font-size:23px;line-height:1';
     dlg.append(frame,close);document.body.appendChild(dlg);
     function dispose(){window.removeEventListener('message',onMessage);dlg.remove();majBouton();autoOuvrir();}
@@ -183,8 +198,7 @@
     if (!['logbook','seance','medias'].includes(cle) || !g?.ouvrirExpress) return false;
     if (ouvert || document.querySelector('dialog[open]') || document.getElementById('nk-guide-training') || document.getElementById('nk-splash') || document.getElementById('nk-tuto') || document.getElementById('nk-easter')) return true;
     clearTimeout(timer);
-    var choix = etatActuel();
-    if (choix && choix.vus[cle] !== true) { choix.vus[cle] = true; sauver(choix); }
+    noter(cle);
     // Depuis le carnet : guide complet. Depuis Corrections ou fin de séance : chapitre concerné.
     g.ouvrirExpress(cle === 'medias' ? 'corrections' : cle === 'seance' ? 'finish' : undefined);
     majBouton();
@@ -200,15 +214,16 @@
       document.body.appendChild(feuille);
     }
     var choix = etatActuel();
-    if (!choix) choix = etat = { off:false, vus:{} };
+    if (!choix) choix = { off:false, vus:{} };
     var off = choix.off;
     var nutrition = ['repas','plan'].includes(cle) && window.NK_GUIDE_REPAS;
     var tracking = cle === 'tracking';
     var interactif = tracking || nutrition || (cle === 'logbook' || cle === 'seance' || cle === 'medias') && window.NK_GUIDE_TRAINING;
-    feuille.innerHTML = '<div class="gf-c" role="dialog" aria-modal="true"><h2></h2>' +
+    feuille.innerHTML = '<div class="gf-c" role="dialog" aria-modal="true"><button type="button" class="gf-skip" style="display:block;position:sticky;top:0;z-index:2;margin:0 0 8px auto;background:#253347;color:#e5efff;min-height:44px;padding:8px 14px;border:0;border-radius:12px">Passer le guide</button><h2></h2>' +
       (tracking ? '<button type="button" class="gf-ok gf-demo">Guide interactif · 1 min 11</button><details class="gf-ecrit"><summary>Consulter le guide écrit</summary><ul></ul></details>' : interactif ? '<button type="button" class="gf-ok gf-demo">Guide express · '+(nutrition?'1 min 59':'1 min 30')+'</button><button type="button" class="gf-ok gf-demo gf-complet">Guide interactif détaillé</button><details class="gf-ecrit"><summary>Consulter le guide écrit</summary><ul></ul></details>' : '<ul></ul>') +
       '<label><input type="checkbox" class="gf-off"> Ne plus afficher les guides à l’ouverture des écrans</label>' +
       '<button type="button" class="gf-ok">Compris</button></div>';
+    feuille.querySelector('.gf-c').scrollTop=0;feuille.querySelector('.gf-skip').onclick=fermer;
     feuille.querySelector('h2').textContent = g.i + ' ' + g.t;
     var ul = feuille.querySelector('ul');
     g.p.forEach(function (x) { var li = document.createElement('li'); li.textContent = x; ul.appendChild(li); });
@@ -218,7 +233,7 @@
     if(interactif)feuille.querySelectorAll('.gf-demo').forEach(function(b){b.addEventListener('click',function(){fermer();if(tracking){ouvrirTracking(cle);return;}if(nutrition){if(b.classList.contains('gf-complet'))window.NK_GUIDE_REPAS.ouvrirDetail();else window.NK_GUIDE_REPAS.ouvrir();majBouton();return;}var g=window.NK_GUIDE_TRAINING,start=cle==='medias'?'corrections':cle==='seance'?'finish':undefined;if(b.classList.contains('gf-complet')||!g.ouvrirExpress)g.ouvrir(start);else g.ouvrirExpress(start);majBouton();});});
     feuille.classList.add('on');
     if (btn) btn.classList.remove('on');
-    if (choix.vus[cle] !== true) { choix.vus[cle] = true; sauver(choix); }
+    noter(cle);
     try { if (window.NK_SON && window.NK_SON.jouer) window.NK_SON.jouer('ouvreSel', true); } catch (e) {}
   }
 
@@ -232,14 +247,14 @@
   function autoOuvrir() {
     clearTimeout(timer);
     var choix = etatActuel();
-    if (!choix || choix.off || ouvert) return;
+    if (!choix || choix.off || ouvert || window.nkBienvenueEnAttente?.() || !window.NK_ACCESS_READY?.() || document.hidden) return;
     var cle = cleActive;
-    if (!G[cle] || cle === 'seance' || choix.vus[cle] === true) return;
+    if (!G[cle] || cle === 'seance' || (cle==='aujourdhui' && accueilPresente) || choix.vus[cle] === true) return;
     timer = setTimeout(function () {
       var courant = etatActuel();
-      if (cle !== cleCourante() || ouvert || !courant || courant.off || courant.vus[cle] === true) return;
+      if (document.hidden || !window.NK_ACCESS_READY?.() || cle !== cleCourante() || ouvert || !courant || courant.off || courant.vus[cle] === true) return;
       if (document.querySelector('dialog[open]') || document.getElementById('nk-splash') || document.getElementById('nk-tuto') || document.getElementById('nk-easter') || document.getElementById('nk-guide-training')) { autoOuvrir(); return; }
-      ouvrir(cle, true);
+      if(!ouvrirTracking(cle))ouvrir(cle, true);
     }, 900);
   }
 
@@ -259,7 +274,7 @@
     new MutationObserver(changement).observe(nav, { attributes: true, subtree: true, attributeFilter: ['class'] });
     nav.addEventListener('click', function () { setTimeout(changement, 50); });
     window.addEventListener('resize', placerBouton);
-    window.addEventListener('nk-aventure', function () { fermerSansSon(); majBouton(); autoOuvrir(); });
+    window.addEventListener('nk-aventure', function () { accueilPresente=false;fermerSansSon(); majBouton(); autoOuvrir(); });
     cleActive = cleCourante();
     majBouton(); charger();
     setInterval(function () { if (!etat) charger(); majBouton(); if (etatActuel()) autoOuvrir(); }, 2500);
@@ -268,5 +283,6 @@
   window.nkGuideTrainingOuvrir = function () { if (!ouvrirTraining('logbook')) ouvrir('logbook', false); };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();
+
 
 

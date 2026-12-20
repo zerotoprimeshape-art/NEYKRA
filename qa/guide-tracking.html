@@ -98,6 +98,7 @@ while(j<cues.length&&time>=cues[j][0]){try{act(cues[j])}catch(e){console.error(e
 if(audio.ended)return finish()}requestAnimationFrame(tick)}
 audio.play().catch(()=>{if(active)finish()});tick()}
 function finish(){document.querySelector("#nk-sel .an")?.click();halted=true;active=false;audio.pause();clearMarks();$('#guide-start').hidden=true;$('#guide-done').hidden=false;}
-$('#guide-play').onclick=start;$('#guide-replay').onclick=start;$('#guide-skip').onclick=finish;$('#guide-no').onclick=finish;$('#guide-close').onclick=()=>{if(parent!==window)parent.postMessage({type:'neykra:tracking-guide:close'},location.origin);else $('#guide-done').hidden=true};$('#guide-pause').onclick=()=>{paused=!paused;if(paused)audio.pause();else audio.play().catch(()=>{});$('#guide-pause').textContent=paused?'Reprendre':'Pause';};track();
+$('#guide-play').onclick=start;$('#guide-replay').onclick=start;$('#guide-skip').onclick=$('#guide-no').onclick=()=>{finish();if(parent!==window)$('#guide-close').click()};$('#guide-close').onclick=()=>{if(parent!==window)parent.postMessage({type:'neykra:tracking-guide:close'},location.origin);else $('#guide-done').hidden=true};$('#guide-pause').onclick=()=>{paused=!paused;if(paused)audio.pause();else audio.play().catch(()=>{});$('#guide-pause').textContent=paused?'Reprendre':'Pause';};track();
 </script></body></html>
+
 
