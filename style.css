@@ -535,9 +535,9 @@ button.nk-consignes-fermer{flex:none;width:44px;min-height:44px;padding:0;font-s
 
 /* Correctif 29c — Outils repas groupés au-dessus des jours. */
 #vue[data-tab=repas] .rp-outils{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:4px 0 12px}
-#vue[data-tab=repas] .rp-outils :is(#rp-rec,#rp-cour,#rp-ph,#rp-copy-toggle){display:grid;place-items:center;min-width:0;width:100%;height:44px!important;min-height:44px!important;margin:0;padding:4px 5px!important;border-radius:13px!important;font-size:clamp(11px,3.2vw,13px)!important;font-weight:700;line-height:1.15!important;white-space:nowrap;letter-spacing:0;border:1px solid var(--rp-teinte);color:var(--rp-texte);background:color-mix(in srgb,var(--rp-teinte) 15%,var(--card))}
-#vue[data-tab=repas] .rp-outils #rp-rec{--rp-teinte:#a78bfa;--rp-texte:#c9b8ff}
-#vue[data-tab=repas] .rp-outils #rp-cour{--rp-teinte:#ff8b38;--rp-texte:#ffbc83}
+#vue[data-tab=repas] .rp-outils :is(#rp-rec,#rp-ph,#rp-copy-toggle){display:grid;place-items:center;min-width:0;width:100%;height:44px!important;min-height:44px!important;margin:0;padding:4px 5px!important;border-radius:13px!important;font-size:clamp(11px,3.2vw,13px)!important;font-weight:700;line-height:1.15!important;white-space:nowrap;letter-spacing:0;border:1px solid var(--rp-teinte);color:var(--rp-texte);background:color-mix(in srgb,var(--rp-teinte) 15%,var(--card))}
+#vue[data-tab=repas] .rp-outils #rp-rec{grid-column:1/-1;--rp-teinte:#a78bfa;--rp-texte:#c9b8ff}
+#pl-courses{border:1px solid #ff8b38!important;color:#ffbc83!important;background:color-mix(in srgb,#ff8b38 15%,var(--card))!important;font-weight:700}
 #vue[data-tab=repas] .rp-outils #rp-ph{--rp-teinte:#f2c14e;--rp-texte:#f5d47e}
 #vue[data-tab=repas] .rp-outils #rp-copy-toggle{--rp-teinte:#f47f99;--rp-texte:#ffb6c6}
 #vue[data-tab=repas] .rp-outils #rp-copy-toggle[aria-expanded=true]{background:color-mix(in srgb,var(--rp-teinte) 27%,var(--card))}

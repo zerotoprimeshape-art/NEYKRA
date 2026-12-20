@@ -255,7 +255,7 @@
   function dessiner(v, esc, api) {
     var copieOuverte=v.querySelector('#rp-copy-toggle')?.getAttribute('aria-expanded')==='true';
     var d = R.data;
-    if (!d || !d.jours || !d.jours.length) { v.innerHTML = '<button class="s" id="rp-cour" style="width:100%;min-height:44px">🛒 Ma liste de courses</button><div class="vide">' + (R.charge ? 'Chargement…' : 'Repas indisponibles hors ligne.') + '</div>'; v.querySelector('#rp-cour').onclick=function(){var compte=R.scope;window.NK_EQ?.courses(api,compte,function(){return R.scope===compte;});}; return; }
+    if (!d || !d.jours || !d.jours.length) { v.innerHTML = '<div class="vide">' + (R.charge ? 'Chargement…' : 'Repas indisponibles hors ligne.') + '</div>'; return; }
     if (R.jour == null || R.jour >= d.jours.length) { R.jour = parseInt(localStorage.getItem(CLE_J+':'+R.scope+':'+R.semaine), 10); if (isNaN(R.jour) || R.jour >= d.jours.length) R.jour = aujourdhui(d.jours); }
     var pause = !d.semaine;
     var h = '<button class="s" id="rp-maj" hidden aria-label="Actualiser">↻</button>';
@@ -263,9 +263,9 @@
       var u=R.undo,lib=u.kind==='ajout'?'Aliment ajouté':u.kind==='suppression'?'Aliment supprimé':'Recette insérée';
       h+='<div class="rp-conf" role="status"><div>'+esc(u.erreur||lib+' · '+String(d.jours[u.j]?.nom||''))+'</div><div class="rp-act"><button class="s" id="rp-undo"'+(R.undoBusy||R.file.length||R.edit||R.validation||(!u.started&&R.occupe)?' disabled':'')+'>'+(R.undoBusy?'Annulation…':u.started?'Réessayer la restauration':'Annuler')+'</button><button class="s" id="rp-undo-dismiss"'+(R.undoBusy?' disabled':'')+'>'+(u.started?'Abandonner':'Fermer')+'</button></div></div>';
     }
-    h += '<div class="rp-outils" role="group" aria-label="Outils repas"><button type="button" class="s" id="rp-rec">📖 Mes recettes</button><button type="button" class="s" id="rp-cour">🛒 Ma liste de courses</button>'+
+    h += '<div class="rp-outils" role="group" aria-label="Outils repas">'+
       '<button type="button" class="s" id="rp-ph"'+(pause||R.occupe?' disabled':'')+'>📷 Photo du plat</button>'+
-      '<button type="button" class="s" id="rp-copy-toggle" aria-expanded="'+(!pause&&copieOuverte)+'"'+(pause?' disabled':' aria-controls="rp28-copy-panel"')+'>📋 Copier des repas</button></div>';
+      '<button type="button" class="s" id="rp-copy-toggle" aria-expanded="'+(!pause&&copieOuverte)+'"'+(pause?' disabled':' aria-controls="rp28-copy-panel"')+'>📋 Copier des repas</button><button type="button" class="s" id="rp-rec">📖 Mes recettes</button></div>';
     if(!pause)h+='<input type="file" id="rp-phf" accept="image/*" hidden>';
     if (pause) h += '<div class="pause">Semaine clôturée. Ton coach prépare la suivante.</div>';
     var copie=R.file.find(x=>x.copie&&x.lot&&Array.isArray(x.copieJours));
@@ -368,7 +368,6 @@
     });
     var btnRc = v.querySelector('#rp-rec'); if (btnRc) btnRc.onclick = function () { if (window.NK_RCP) { var compte=R.scope; window.NK_RCP.ouvrir({ scope:compte, reprise:!!R.repriseRecette, actif:function(){return R.scope===compte;}, api: api, toast: toast, maj: function () { relire(v, esc, api); chargerRecettes(api, esc); } }); } };
     if(R.repriseRecette&&btnRc){btnRc.click();R.repriseRecette=false;}
-    var btnCo = v.querySelector('#rp-cour'); if (btnCo) btnCo.onclick = function () { if (window.NK_EQ) { var compte=R.scope; window.NK_EQ.courses(api,compte,function(){return R.scope===compte;}); } };
     var bph = v.querySelector('#rp-ph'), fph = v.querySelector('#rp-phf');
     if (bph && fph) { bph.onclick = function () { fph.value = ''; fph.click(); }; fph.onchange = function () { var f = fph.files && fph.files[0]; if (f) phOuvre(f, esc, api); }; }
     var btnMaj = v.querySelector('#rp-maj'); if (btnMaj) btnMaj.onclick = function () { charger(esc, api, true); toast('Actualisation…'); };
