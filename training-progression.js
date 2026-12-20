@@ -62,6 +62,13 @@
     var previous=exos.find((ex,i)=>{if(i===index)return false;var p=warmupState(ex,true);return p&&p.status==='ready'&&p.family===c.family;});
     return {...c,previous:previous?.nom||null};
   }
-  window.NK_TRAINING_PROGRESSION={range,rule,advice,warmup,warmupState};
+  // Proposition de S-1 : ne jamais écraser une charge planifiée ou une série réalisée.
+  function nextCharge(ex,serie,previousReps,previousKg){
+    if(!serie||serie.reps!=null||String(serie.kg??'').trim()!=='')return null;
+    var a=advice(ex,previousReps,previousKg,serie.cible);
+    return a&&a.kg>0?a:null;
+  }
+  window.NK_TRAINING_PROGRESSION={range,rule,advice,warmup,warmupState,nextCharge};
 })();
+
 

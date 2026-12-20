@@ -17,7 +17,8 @@
       'Choisis ta séance. La loupe à droite affiche tous ses exercices et permet d’en ouvrir un directement.',
       'Les boutons d’échauffement haut et bas ouvrent les vidéos disponibles. Coche la case à droite de la zone réellement échauffée.',
       'Sous la photo, ouvre la vidéo d’exécution si elle est disponible. Les consignes d’exécution expliquent le mouvement. Consigne tes repères dans « Mes réglages personnels » et tes observations dans « Remarques pour ton coach ».',
-      'Ouvre une série, saisis tes répétitions et ta charge, puis touche « Série terminée ». Respecte les répétitions cibles, le RIR (répétitions encore possibles) et le repos prévus. Le chrono se lance entre les séries si un repos est prévu ; ⏱ permet aussi d’ajuster la durée.',
+      'Ouvre une série, saisis tes répétitions et ta charge, puis touche « Série terminée ». Respecte les répétitions cibles, le RIR (répétitions encore possibles) et le repos prévus. Le chrono se lance entre les séries si un repos est prévu, sauf après la dernière série du dernier exercice. ⏱ permet d’ajuster la durée ou d’ajouter 15 s.',
+      'L’historique S−1 et la phrase Prochaine fois indiquent comment progresser. Si le champ de charge est vide, une charge calculée depuis S−1 peut être proposée sans écraser une programmation. Elle reste modifiable.',
       'La montée en gamme et le calculateur de chargement apparaissent pour les exercices concernés. Tu peux envoyer une vidéo à ton coach depuis une série. Retrouve sa réponse dans Corrections et tes performances par exercice dans Évolution.',
       'Touche « Terminer ma séance » pour découvrir les accomplissements et les points. Les quatre principaux sont animés ; le détail permet de voir tous les insignes en grand et de glisser entre eux.',
       'Tu peux passer les animations, y compris les changements de grade, sans perdre les points. Rejoue-les dans Mes récompenses → Mes fins de séance.'] },
@@ -26,7 +27,7 @@
       'Suis l’évolution de tes charges et de tes performances dans le temps.',
       'Compare tes séances pour voir où tu progresses.'] },
     medias: { i: '🎥', t: 'Tes corrections', p: [
-      'Retrouve ici les vidéos de correction de ton coach.',
+      'Retrouve les vidéos envoyées et les corrections du coach, généralement dans les 24–48 h selon les jours. Elles sont consultables 7 jours après disponibilité. Filme de préférence en Full HD 1080p à 30 images/seconde ; le menu des téléphones explique où régler ce format.',
       'Regarde-les avant ta prochaine séance sur l’exercice concerné. Les corrections consultées à 80 % minimum peuvent contribuer aux accomplissements Longue-vue.'] },
     repas: { i: '🍽️', t: 'Tes repas', p: [
       'Le contour blanc signale aujourd’hui ; le fond bleu, le jour sélectionné. Choisis ton jour, puis touche « Ajouter un aliment ». Les récents sont affichés à l’ouverture. Tu peux aussi chercher par nom ou ouvrir tes Favoris.',
@@ -163,7 +164,7 @@
     var choix = etatActuel();
     if (!choix) choix = etat = { off:false, vus:{} };
     var off = choix.off;
-    var interactif = (cle === 'logbook' || cle === 'seance') && window.NK_GUIDE_TRAINING;
+    var interactif = (cle === 'logbook' || cle === 'seance' || cle === 'medias') && window.NK_GUIDE_TRAINING;
     feuille.innerHTML = '<div class="gf-c" role="dialog" aria-modal="true"><h2></h2>' +
       (interactif ? '<button type="button" class="gf-ok gf-demo">Essayer le guide interactif</button><details class="gf-ecrit"><summary>Consulter le guide écrit</summary><ul></ul></details>' : '<ul></ul>') +
       '<label><input type="checkbox" class="gf-off"> Ne plus afficher les guides à l’ouverture des écrans</label>' +
@@ -174,7 +175,7 @@
     var ck = feuille.querySelector('.gf-off'); ck.checked = off;
     ck.addEventListener('change', function () { choix.off = ck.checked; sauver(choix); });
     feuille.querySelector('.gf-ok:not(.gf-demo)').addEventListener('click', fermer);
-    if(interactif)feuille.querySelector('.gf-demo').addEventListener('click',function(){fermer();window.NK_GUIDE_TRAINING.ouvrir();majBouton();});
+    if(interactif)feuille.querySelector('.gf-demo').addEventListener('click',function(){fermer();window.NK_GUIDE_TRAINING.ouvrir(cle==='medias'?'corrections':cle==='seance'?'finish':undefined);majBouton();});
     feuille.classList.add('on');
     if (btn) btn.classList.remove('on');
     if (choix.vus[cle] !== true) { choix.vus[cle] = true; sauver(choix); }
