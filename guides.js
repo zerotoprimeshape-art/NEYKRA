@@ -15,40 +15,41 @@
       'Les défis lancés par ton coach apparaissent ici.'] },
     logbook: { i: '🏋️', t: 'Ton logbook', p: [
       'Choisis ta séance. La loupe à droite affiche tous ses exercices et permet d’en ouvrir un directement.',
-      'Les boutons d’échauffement haut et bas ouvrent les vidéos disponibles. Coche ton échauffement lorsqu’il est réalisé.',
-      'Sous la photo, ouvre la vidéo d’exécution si elle est disponible. Note tes repères dans « Réglages et consignes » ou dans « Tes remarques sur cet exercice ».',
-      'Ouvre une série, saisis tes répétitions et ta charge, puis touche « Série terminée ». Le chrono se lance entre les séries si un repos est prévu. Le bouton ⏱ à droite permet aussi de choisir une durée.',
-      'Tu peux envoyer une vidéo à ton coach depuis une série. Retrouve sa réponse dans Corrections et tes performances par exercice dans Évolution.',
+      'Les boutons d’échauffement haut et bas ouvrent les vidéos disponibles. Coche la case à droite de la zone réellement échauffée.',
+      'Sous la photo, ouvre la vidéo d’exécution si elle est disponible. Les consignes d’exécution expliquent le mouvement. Consigne tes repères dans « Mes réglages personnels » et tes observations dans « Remarques pour ton coach ».',
+      'Ouvre une série, saisis tes répétitions et ta charge, puis touche « Série terminée ». Respecte les répétitions cibles, le RIR (répétitions encore possibles) et le repos prévus. Le chrono se lance entre les séries si un repos est prévu ; ⏱ permet aussi d’ajuster la durée.',
+      'La montée en gamme et le calculateur de chargement apparaissent pour les exercices concernés. Tu peux envoyer une vidéo à ton coach depuis une série. Retrouve sa réponse dans Corrections et tes performances par exercice dans Évolution.',
       'Touche « Terminer ma séance » pour découvrir les accomplissements et les points. Les quatre principaux sont animés ; le détail permet de voir tous les insignes en grand et de glisser entre eux.',
       'Tu peux passer les animations, y compris les changements de grade, sans perdre les points. Rejoue-les dans Mes récompenses → Mes fins de séance.'] },
+    seance: { i: '🏆', t: 'Ta fin de séance', p: ['Si des séries manquent, reprends la séance ou clôture-la partiellement. Les performances réellement renseignées restent enregistrées.', 'Après synchronisation, les accomplissements et points de grade Training sont calculés. Tous les insignes sont visibles dans le détail ; touche-les pour zoomer et glisse pour passer au suivant.', 'Tu peux passer les animations sans perdre de points, partager ta séance ou la rejouer depuis le Logbook ou Mes récompenses.'] },
     evolution: { i: '📈', t: 'Ton évolution', p: [
       'Suis l’évolution de tes charges et de tes performances dans le temps.',
       'Compare tes séances pour voir où tu progresses.'] },
     medias: { i: '🎥', t: 'Tes corrections', p: [
       'Retrouve ici les vidéos de correction de ton coach.',
-      'Regarde-les avant ta prochaine séance sur l’exercice concerné.'] },
+      'Regarde-les avant ta prochaine séance sur l’exercice concerné. Les corrections consultées à 80 % minimum peuvent contribuer aux accomplissements Longue-vue.'] },
     repas: { i: '🍽️', t: 'Tes repas', p: [
       'Le contour blanc signale aujourd’hui ; le fond bleu, le jour sélectionné. Choisis ton jour, puis touche « Ajouter un aliment ». Les récents sont affichés à l’ouverture. Tu peux aussi chercher par nom ou ouvrir tes Favoris.',
-      'Tu peux aussi choisir une recette dans la liste pour gagner du temps.',
+      'Mes recettes permet de retrouver ou créer des recettes. La liste de courses regroupe les produits à acheter ; Photo du plat et Copier des repas sont accessibles en haut. La copie ne remplit que les repas vides : vérifie les quantités.',
       'Tes apports et les moyennes de la semaine se calculent automatiquement.',
       'Quand tu as fini, coche « Valider mes repas ».'] },
     plan: { i: '🗓️', t: 'Ton plan', p: [
       'C’est le plan alimentaire préparé par ton coach pour toi. Le contour blanc signale aujourd’hui ; le fond bleu, le jour sélectionné.',
-      'Il sert de repère : ajuste tes repas pour t’en approcher.',
+      'Jour affiche les repas prévus et leurs apports ; Compléments affiche les informations prévues par ton coach. La liste de courses est également accessible ici.',
       'Ton coach le modifie selon tes résultats et ton ressenti.'] },
     tracking: { i: '📊', t: 'Ton tracking', p: [
       'Choisis le jour avec les pastilles en haut, puis renseigne tes données : poids, sommeil, ressentis, pas…',
-      'Après chaque indicateur essentiel ou note de ressenti renseigné, le champ suivant est mis en évidence sans zoom. Les données déjà saisies restent modifiables.',
-      'Coche « J’ai fini mon tracking » quand tu as terminé. Tu peux décocher pour corriger.'] },
+      'Après chaque indicateur essentiel ou note de ressenti renseigné, le champ suivant est mis en évidence sans zoom. Le parcours Ressenti suit Énergie, Motivation, Faim, Difficulté, Sommeil et Stress. Les valeurs déjà saisies restent modifiables.',
+      'Renseigne tes heures au format XX:XX ; en hydratation, une case représente un demi-litre réellement bu. Les champs calculés ne sont pas à saisir. Coche « J’ai fini mon tracking » quand tu as terminé. Tu peux décocher pour corriger.'] },
     roadmap: { i: '🧭', t: 'Ta roadmap', p: [
-      'Ta roadmap résume ton parcours, par catégories de couleur.',
-      'Touche une carte pour voir le détail.'] },
+      'Ta roadmap réunit les objectifs du programme, la progression du poids, la nutrition, l’activité et les semaines réalisées. Les récapitulatifs sont disponibles par blocs de quatre semaines terminées.',
+      'Ouvre le calendrier pour revoir les séances terminées ou partielles et les jours de repos estimé. Les tendances de récupération et le calculateur d’activité sont accessibles lorsque disponibles.'] },
     photos: { i: '📸', t: 'Tes photos', p: [
       'Prends tes photos de suivi dans les mêmes conditions : même lieu, même lumière, mêmes poses.',
-      'Elles servent à mesurer ta transformation, avec ton poids et tes mensurations.'] },
+      'Renseigne tes mensurations de semaine 0 lorsqu’elles sont demandées. « Comparer mon évolution » permet de retrouver et comparer les photos enregistrées.'] },
     bilan: { i: '📝', t: 'Ton bilan', p: [
       'Chaque samedi, remplis ton bilan de la semaine.',
-      'Réponds honnêtement : un écart noté vaut mieux qu’un écart caché.',
+      'Réponds honnêtement. Le bilan permet de communiquer ton ressenti, tes difficultés et tes progrès. Vérifie les informations puis valide et transmets-le selon les indications affichées.',
       'Ton coach prépare ensuite ta semaine suivante.'] },
     messages: { i: '💬', t: 'Tes messages', p: [
       'Retrouve ici les messages du jour et les rappels, par exemple pour ton bilan.',
@@ -62,6 +63,11 @@
       'Deux espaces : Organisation (tâches, notes, Ma liste d’achat) et Compétition (préparation, à emporter, inscriptions, dépenses, échéances, notes).',
       'Choisis une rubrique, ajoute un élément avec le bouton prévu, puis coche-le quand c’est fait.',
       'Touche Actualiser pour recharger.'] },
+    progression: { i: '📈', t: 'Ta progression', p: ['Ouvre Roadmap pour consulter tes objectifs et le calendrier, Photos pour comparer tes visuels et Bilan pour transmettre ton suivi hebdomadaire.'] },
+    chimie: { i: '🧪', t: 'Tes outils de suivi', p: ['Les rubriques disponibles dépendent de ton accompagnement : Physio, Protocole et Outils. Renseigne seulement les informations demandées et signale toute anomalie à un professionnel de santé.'] },
+    protocole: { i: '📋', t: 'Ton journal de protocole', p: ['Consulte les semaines et renseigne les éléments déclaratifs demandés. Le journal ne remplace pas un suivi médical et ne constitue pas une prescription.'] },
+    sante: { i: '🩺', t: 'Tes bilans de santé', p: ['Consulte tes résultats et importe un bilan si la fonction est disponible. Vérifie les valeurs, unités et dates avant de confirmer. Demande à un professionnel de santé d’interpréter les résultats.'] },
+    outils: { i: '🧰', t: 'Tes outils', p: ['Retrouve les fiches de référence et les calculateurs disponibles dans ton accompagnement. Les résultats sont des repères, pas des prescriptions.'] },
     physio: { i: '🩺', t: 'Ta physio', p: [
       'Renseigne tes mesures du jour, puis coche « J’ai fini ma physio ».',
       'Ce suivi est déclaratif : il garde une trace de ce que tu notes.',
@@ -88,11 +94,14 @@
     '#nk-gf label{display:flex;gap:10px;align-items:center;min-height:44px;font-size:14px;color:#9aa0a6}' +
     '#nk-gf label input{width:22px;height:22px;accent-color:#0770F9;flex:none}' +
     '#nk-gf button.gf-ok{width:100%;min-height:50px;border:0;border-radius:14px;background:#0770F9;color:#fff;font:800 16px Manrope,system-ui,sans-serif;margin-top:6px}';
+  css.textContent += '#nk-gf .gf-ecrit{margin-top:12px}#nk-gf .gf-ecrit summary{color:#a7c7f7}#nk-gf .gf-demo{margin:0 0 8px}';
   document.head.appendChild(css);
 
   function api(corps) { return window.nkApi ? window.nkApi(corps) : Promise.reject({ err: 'API' }); }
 
   function cleCourante() {
+    var v = document.getElementById('vue');
+    if(v && G[v.dataset.tab])return v.dataset.tab;
     var b = document.querySelector('#tabs button.on');
     return b && b.dataset ? String(b.dataset.t || '') : '';
   }
@@ -138,13 +147,13 @@
       btn.addEventListener('click', function () { ouvrir(cleActive, false); });
       document.body.appendChild(btn);
     }
-    var occupe = !!(document.getElementById('nk-splash') || document.getElementById('nk-tuto') || document.getElementById('nk-easter'));
+    var occupe = !!(document.querySelector('dialog[open]') || document.getElementById('nk-splash') || document.getElementById('nk-tuto') || document.getElementById('nk-easter') || document.getElementById('nk-guide-training'));
     btn.classList.toggle('on', !!G[cleActive] && !occupe && !ouvert);
     placerBouton();
   }
 
   function ouvrir(cle, auto) {
-    var g = G[cle]; if (!g || ouvert) return;
+    var g = G[cle]; if (!g || ouvert || document.querySelector('dialog[open]') || document.getElementById('nk-guide-training')) return;
     ouvert = true;
     if (!feuille) {
       feuille = document.createElement('div'); feuille.id = 'nk-gf';
@@ -154,7 +163,9 @@
     var choix = etatActuel();
     if (!choix) choix = etat = { off:false, vus:{} };
     var off = choix.off;
-    feuille.innerHTML = '<div class="gf-c" role="dialog" aria-modal="true"><h2></h2><ul></ul>' +
+    var interactif = (cle === 'logbook' || cle === 'seance') && window.NK_GUIDE_TRAINING;
+    feuille.innerHTML = '<div class="gf-c" role="dialog" aria-modal="true"><h2></h2>' +
+      (interactif ? '<button type="button" class="gf-ok gf-demo">Essayer le guide interactif</button><details class="gf-ecrit"><summary>Consulter le guide écrit</summary><ul></ul></details>' : '<ul></ul>') +
       '<label><input type="checkbox" class="gf-off"> Ne plus afficher les guides à l’ouverture des écrans</label>' +
       '<button type="button" class="gf-ok">Compris</button></div>';
     feuille.querySelector('h2').textContent = g.i + ' ' + g.t;
@@ -162,7 +173,8 @@
     g.p.forEach(function (x) { var li = document.createElement('li'); li.textContent = x; ul.appendChild(li); });
     var ck = feuille.querySelector('.gf-off'); ck.checked = off;
     ck.addEventListener('change', function () { choix.off = ck.checked; sauver(choix); });
-    feuille.querySelector('.gf-ok').addEventListener('click', fermer);
+    feuille.querySelector('.gf-ok:not(.gf-demo)').addEventListener('click', fermer);
+    if(interactif)feuille.querySelector('.gf-demo').addEventListener('click',function(){fermer();window.NK_GUIDE_TRAINING.ouvrir();majBouton();});
     feuille.classList.add('on');
     if (btn) btn.classList.remove('on');
     if (choix.vus[cle] !== true) { choix.vus[cle] = true; sauver(choix); }
@@ -181,11 +193,11 @@
     var choix = etatActuel();
     if (!choix || choix.off || ouvert) return;
     var cle = cleActive;
-    if (!G[cle] || choix.vus[cle] === true) return;
+    if (!G[cle] || cle === 'seance' || choix.vus[cle] === true) return;
     timer = setTimeout(function () {
       var courant = etatActuel();
       if (cle !== cleCourante() || ouvert || !courant || courant.off || courant.vus[cle] === true) return;
-      if (document.getElementById('nk-splash') || document.getElementById('nk-tuto') || document.getElementById('nk-easter')) { autoOuvrir(); return; }
+      if (document.querySelector('dialog[open]') || document.getElementById('nk-splash') || document.getElementById('nk-tuto') || document.getElementById('nk-easter') || document.getElementById('nk-guide-training')) { autoOuvrir(); return; }
       ouvrir(cle, true);
     }, 900);
   }
@@ -200,6 +212,8 @@
   function init() {
     var nav = document.getElementById('tabs');
     if (!nav) { setTimeout(init, 500); return; }
+    var vue=document.getElementById('vue');if(vue)new MutationObserver(changement).observe(vue,{attributes:true,attributeFilter:['data-tab']});
+    window.addEventListener('nk-guide-training-close',function(){majBouton();autoOuvrir();});
     new MutationObserver(changement).observe(nav, { attributes: true, subtree: true, attributeFilter: ['class'] });
     nav.addEventListener('click', function () { setTimeout(changement, 50); });
     window.addEventListener('resize', placerBouton);
