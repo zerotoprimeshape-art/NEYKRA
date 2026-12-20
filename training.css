@@ -14,7 +14,6 @@ dialog.nk4[open]{display:flex;align-items:center;flex-direction:column}
 .nk4-row>div{width:24%;font-size:clamp(11px,3vw,14px);overflow-wrap:anywhere}
 .nk4-end{margin:20px auto;text-align:left;background:#031328;border-top:1px solid #399deb;padding:16px}
 .nk4-end strong{display:block;margin-bottom:16px}
-.nk4-end p{color:#c6ebff;text-shadow:0 0 12px #218bff;font:700 clamp(16px,4.7vw,22px)/1.4 monospace;min-height:6em}
 .nk4 footer{display:flex;gap:6px;justify-content:center;padding:12px 0 calc(16px + env(safe-area-inset-bottom));width:100%;position:sticky;bottom:0;background:#040910ed}
 .nk4 footer button,.nk4-panel button{width:auto;color:#fff;background:#12375e;border:1px solid #378cd8;padding:10px 14px;border-radius:20px;font-size:14px}
 .nk4-panel summary,.nk4 summary{padding:10px 0;cursor:pointer}
@@ -40,7 +39,6 @@ dialog.nk4{padding-inline:clamp(14px,4vw,28px)}
 .nk4 .nk4-row span{display:block;margin:4px auto;font-weight:650}
 .nk4 .nk4-end{margin:10px auto;padding:14px;border-radius:12px}
 .nk4 .nk4-end strong{margin:0;font-size:16px}
-.nk4 .nk4-end p{min-height:4.2em;margin:10px auto;font-size:clamp(15px,4.35vw,20px)}
 .nk4 .nk4-end summary{font-size:14px;font-weight:650}
 .nk4 .nk4-list i{width:clamp(42px,14vw,72px)}
 .nk4 .nk4-list>div{line-height:1.45;gap:7px;color:#accbe6}
@@ -51,7 +49,6 @@ dialog.nk4{padding-inline:clamp(14px,4vw,28px)}
 .nk-xp div{display:flex;justify-content:space-between;color:#91d6ff;font-weight:700}
 .nk-xp progress{width:100%;height:13px;accent-color:#299dff;display:block;margin:5px 0}
 .nk-xp .nk-next{font-size:12px;color:#ccdef0}
-.nk4 .typing:after{content:'';display:inline-block;background:#c1efff;box-shadow:0 0 9px #258aff;width:.6em;height:1em;vertical-align:-.1em}
 .nk-check{display:grid;place-items:center;width:108px;height:108px;border-radius:50%;border:4px solid #b1e6ff;color:white;font:900 68px system-ui;background:#0970e5;box-shadow:0 0 75px #067eff;animation:acImpact .52s both}
 .nk4.nk-shock main{animation:nkPulse .42s ease-out}
 .nk4.nk-shock:after{content:'';position:fixed;inset:0;background:#067eff;pointer-events:none;animation:nkBlue .63s both}
@@ -75,14 +72,12 @@ dialog.nk-grade{padding:0;margin:0;inset:0;width:100vw;height:100dvh;max-height:
 .nk-replays summary{color:#9ed3ff;font-weight:700}
 .nk-replays button{display:block;width:100%;margin:6px 0;text-align:left;min-height:44px}
 
-.nk4 .typing.waiting:after{width:.82em;height:.82em;vertical-align:0;animation:nkCursor .5s steps(1,end) 3}
-@keyframes nkCursor{0%{opacity:1}60%{opacity:.12}}
 
 .nk4-focus h2{animation:acReveal .24s .15s both}
 @keyframes nkBadgeIn{0%{transform:scale(.3);opacity:0}52%{transform:scale(1.14);opacity:1;filter:brightness(1.5)}100%{transform:scale(1)}}
 .nk4 .nk4-row.nk-placing{overflow-x:hidden;scroll-snap-type:none;scroll-behavior:auto;overflow-anchor:none}
 
-/* Présentation Acier : cinq places fixes, sans cadre. */
+/* Présentation Acier : quatre places fixes, sans cadre. */
 .nk4 button.nk-zoom{appearance:none;display:block;padding:0;margin:0 auto;border:0;background:transparent;box-shadow:none;border-radius:0;min-height:0;min-width:0;width:100%;cursor:zoom-in;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 .nk4 button.nk-zoom:focus:not(:focus-visible){outline:none}
 .nk4 button.nk-zoom:focus-visible{outline:2px solid white;outline-offset:2px}
@@ -91,7 +86,7 @@ dialog.nk-grade{padding:0;margin:0;inset:0;width:100vw;height:100dvh;max-height:
 .nk4 .nk4-focus h2{animation:acReveal .28s .65s both}
 .nk4 .nk4-focus b{animation-delay:.73s}
 .nk4 .nk4-row{display:flex;justify-content:center;align-items:flex-start;overflow:visible;gap:4px;min-height:clamp(110px,34vw,155px)}
-.nk4 .nk4-row>div{flex:0 0 calc((100% - 16px)/5);font-size:clamp(10px,2.85vw,13px);line-height:1.2}
+.nk4 .nk4-row>div{flex:0 0 calc((100% - 12px)/4);font-size:clamp(11px,3vw,14px);line-height:1.2}
 .nk4 .nk4-list .nk-zoom{flex:none;width:auto;margin:0}
 .nk4 .nk4-end{background:transparent;border:0;padding:10px 4px}
 .nk4 .nk-medal-sheet{box-sizing:border-box;width:min(94vw,800px);max-width:96vw;max-height:92dvh;overflow:auto;text-align:center;margin:auto;padding:18px 10px 24px;color:#eff8ff;border:none;background:radial-gradient(ellipse at 50% 35%,#143656,#04101c 71%);border-radius:24px}

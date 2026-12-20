@@ -1,6 +1,6 @@
 (function(w,localStorage){
 'use strict'
-const {cat,mots}=w.NK_TRAINING_DATA, day=86400000
+const {cat}=w.NK_TRAINING_DATA, day=86400000
 const owner=()=>{try{return JSON.parse(localStorage.getItem('nk_token'))||''}catch{return ''}}
 const key=()=> 'nk_training_v4:'+owner()
 const norm=x=>String(x||'').trim().normalize('NFC').toLowerCase()
@@ -88,9 +88,8 @@ function finish(detail){
  save(d,true)
  const wins=cat.filter(x=>line.succes.includes(x.id))
  if(!wins.length)return true
- const cards=best(wins)
  if(detail.storyValide&&!detail.storyValide())return true
- scene(cards,wins,line,r,d.seances.length-1,detail.storyValide,before)
+ scene(wins,line,r,detail.storyValide,before)
  ;(previous||row).shown=true;save(d)
  return true
 }
@@ -147,9 +146,10 @@ function music(src,host,volume=1){
  }
  // Éviter les accents des insignes non présentés sur les séances courtes.
  stop.outro=()=>{
-  if(enabled()&&a.currentTime<17.8)try{a.currentTime=17.85}catch{}
+  level(0,.12)
+  setTimeout(stop,140)
  }
- stop.position=()=>enabled()&&!a.error&&!a.ended&&Number.isFinite(a.currentTime)?a.currentTime*1000:null
+ stop.position=()=>enabled()&&!a.error&&Number.isFinite(a.currentTime)?a.currentTime*1000:null
  stop.pause=()=>a.pause();stop.resume=()=>{if(!a.ended)play()}
  stop.level=level;current=stop
  w.addEventListener('nk-son-change',check);w.addEventListener('pagehide',stop);document.addEventListener('visibilitychange',check)
@@ -167,35 +167,19 @@ function rise(){
  return ()=>o.disconnect()
 }
 const quiet=()=>matchMedia('(prefers-reduced-motion: reduce)').matches||localStorage.getItem('nk_acc_reduire_v1')==='1'
-// Clic isolé de la frappe Acier, PCM mono signé sur 8 bits, 22 050 Hz.
-let keySample
-function tic(){
- const ac=mixer()
- if(!ac)return
- try{
-  if(!keySample){
-   const raw=atob('AAAAAAAAAQECAP78+/r8/gEEBAgGBQMB//z7+Pj39wACDA4RDAYCAf708+zu6vf9/Q4MFREOGgsJ+vDu7ur19gYHBPsCCwQCGwIDAQ7u7O/sE/YoCCHbvxM/C8yuwjAdGGoiEfvmAxnLiLMVFitK6xE0xyPdtet35zxNpTiRsLNhK81gzv4cHSk085v0vVAl3MLdGvX+ciYDDdOn4g136wi7CyiDJCE4xS0DAUWkS9vbEMwBHBO4w1wpFARczcfy7h3v4xjx2QtZHtAEFObg8w4i/PYd3usP/UbLBOrdDTUDDekU48rkETHjRzMCDtve0w7YByL1ywwdRwD1Bd377v8k/8UVWvLq0Q8Z+gbyGr/cKhbgBvsOERoGScn78+D7+QDoCTgJytf6NwfiKSPtBO8a+/zjAP33/fkPGd4KGc8KAwIvBf0E3t/IFyYcFRob//HotvMY/Sbg6SEG/egSDBIh4QkM9uz0BekCFOHyHg0PAe4a8QHtBgf5/QcN5QQJ3ScJ/fsMCwHc/APo7hoNGgYZ8PLkDQQL9vHvFAMB+gUHBv0H8goP//Xo5wv8CgsCCRUQCe35AvzoCPLt+/oAAAcaEwMhE/b05OP55wb89xQSEhH1GBL87O/z6/L3BBYNBQMGCA33BPoD7vDx/Q//AAsCIAH58Pn6BQD+A+0G/voXEgn++fYA8/L6/Q38BAYHEwUG//72+wHl9/r8BQQTEgsD/AP+9vX28vkCAQ0RDAAG/fr8+/kD/gH6/QYEBwP4AQb9Afr5//v+CgYEBf7/Cfj4//8D/Pn7/v8MBQUOBAD8+/r+9vz9+wMCAwYHCgYA/vv89Pn6/gYCBAYDCP8D/wD9/Pn6//8EAv4D/wMEAwUA/vv8/v7+/gEBAgQBAAL+A/7+///+//8CAAIBAf//AQD/AAH/AAAAAQEBAAAB//7//wAAAQABAAEBAAAAAP//AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA')
-   const sample=ac.createBuffer(1,raw.length,22050),data=sample.getChannelData(0)
-   for(let j=0;j<raw.length;j++)data[j]=(raw.charCodeAt(j)<<24>>24)*.00019
-   keySample=sample
-  }
-  const key=ac.createBufferSource()
-  key.buffer=keySample;key.connect(ac.destination);key.start()
- }catch{}
-}
-function scene(cards,wins,line,r,index,valid,before,again=false){
+function scene(wins,line,r,valid,before,again=false){
  if(document.querySelector('dialog.nk4[open]'))return
- const who=owner(),d=document.createElement('dialog'),quote=mots[index%mots.length],reduced=quiet()
+ const who=owner(),d=document.createElement('dialog'),reduced=quiet()
  const demo=location.pathname.endsWith('/qa/training.html')
  const profile=demo?{pseudo:'Athlète démo'}:w.NK_SUCCES?.profilScore?.()
  const delta=before?r.xp-before.xp:0
  const ranked=best(wins)
- cards=ranked.slice(0,5)
+ const cards=ranked.slice(0,4)
  const badge=(x,i)=>'<button type="button" class="nk-zoom" data-medal="'+i+'" aria-label="Agrandir '+x.titre+'">'+medal(x)+'</button>'
  const details=ranked.map((x,i)=>'<div>'+badge(x,i)+'<div><b>'+x.titre+'</b><br>'+x.condition+'</div><strong>+'+x.pts+' pts</strong></div>').join('')
  d.className='nk4';d.id='nk-acc-scene';d.setAttribute('aria-label','Fin de séance')
- d.innerHTML='<header><img src="neykra-blanc.png" alt="NEYKRA"><small>FIN DE SÉANCE</small></header><main><div class="nk4-focus"><div class="nk-check">✓</div><h2>Séance terminée</h2></div><div class="nk4-row" role="region" aria-label="Accomplissements à la une"></div><div class="nk4-end" hidden><strong>'+wins.length+' accomplissement'+(wins.length>1?'s':'')+' · +'+(line.score+line.bonus)+' pts</strong><section class="nk-xp"><b></b><div><span></span><output></output></div><progress></progress><div class="nk-next"></div></section><small>CODE D’HONNEUR　//　'+String(index%mots.length+1).padStart(3,'0')+'</small><p></p><details><summary>Voir le détail des accomplissements</summary><div class="nk4-list">'+details+'</div></details></div></main><footer></footer>'
- const foot=d.querySelector('footer'),focus=d.querySelector('.nk4-focus'),rail=d.querySelector('.nk4-row'),end=d.querySelector('.nk4-end'),q=end.querySelector('p'),xp=end.querySelector('section'),bar=xp.querySelector('progress')
+ d.innerHTML='<header><img src="neykra-blanc.png" alt="NEYKRA"><small>FIN DE SÉANCE</small></header><main><div class="nk4-focus"><div class="nk-check">✓</div><h2>Séance terminée</h2></div><div class="nk4-row" role="region" aria-label="Accomplissements à la une"></div><div class="nk4-end" hidden><strong>'+wins.length+' accomplissement'+(wins.length>1?'s':'')+' · +'+(line.score+line.bonus)+' pts</strong><section class="nk-xp"><b></b><div><span></span><output></output></div><progress></progress><div class="nk-next"></div></section><details><summary>Voir le détail des accomplissements</summary><div class="nk4-list">'+details+'</div></details></div></main><footer></footer>'
+ const foot=d.querySelector('footer'),focus=d.querySelector('.nk4-focus'),rail=d.querySelector('.nk4-row'),end=d.querySelector('.nk4-end'),xp=end.querySelector('section'),bar=xp.querySelector('progress')
  xp.querySelector('b').textContent=(profile?.pseudo||'Mon profil')+(profile?.score!=null?' · Score NEYKRA '+profile.score:'')
  let halt=()=>{},sheet=null,pausedAt=0,pausedMs=0
  let timers=[],closed=false,stop=()=>{},mode=0,frame
@@ -265,7 +249,7 @@ function scene(cards,wins,line,r,index,valid,before,again=false){
    if(t<1){frame=requestAnimationFrame(tick);return}
    halt()
    if(up){
-    d.scrollTop=0;stop.level?.(.18);q.textContent=quote;q.classList.remove('typing')
+    d.scrollTop=0;stop.level?.(.18)
     promotion(i+1,false,()=>{stop.level?.(1);advance(i+1,to)},close,true,again)
    }else{
     mode=2;next.textContent='Continuer';next.disabled=false
@@ -280,38 +264,25 @@ function scene(cards,wins,line,r,index,valid,before,again=false){
   cancelTimers();focus.hidden=true;rail.innerHTML=cards.map((x,i)=>'<div>'+badge(x,i)+'<span>'+x.titre+'</span></div>').join('')
 
   end.hidden=false;next.disabled=true;next.textContent='Progression…';mode=1
-  if(skip||cards.length<5)stop.outro?.()
+  if(skip||cards.length<4)stop.outro?.()
   const initial=before&&delta>=0?before:r
   paint(initial.grade.index,initial.xp)
-  const progress=()=>advance(initial.grade.index,initial.xp)
-  if(skip||reduced){q.textContent=quote;after(progress,0);return}
-  // Sur iOS, le son Web Audio précédait l’affichage du texte dans la capture.
-  const keyDelay=/iPhone|iPad|iPod/.test(navigator.userAgent||'')?65:16
-  let i=0
-  q.classList.add('typing','waiting')
-  function type(){
-   if(!alive())return
-   q.textContent=quote.slice(0,++i)
-   if(quote[i-1].trim())after(()=>{if(alive()&&mode===1)tic()},keyDelay)
-   if(i<quote.length)after(type,62.5)
-   else{q.classList.remove('typing');after(progress,400)}
-  }
-  after(()=>{q.classList.remove('waiting');type()},1500)
+  after(()=>advance(initial.grade.index,initial.xp),0)
  }
  const next=button(foot,'Passer',()=>mode===0?recap(true):close())
  d.oncancel=e=>{if(e.target!==d)return;e.preventDefault();if(mode===0)recap(true);else close()}
  d.addEventListener('close',close,{once:true})
  document.body.append(d);d.showModal();document.addEventListener('visibilitychange',hide);w.addEventListener('pagehide',hide)
- stop=music('acier-v14.mp3',foot)
+ stop=music('acier-quatre.mp3',foot)
  w.NK_SON?.preparer?.()
  if(reduced)return recap(true)
- // La coche suit la tête de lecture comme les cinq insignes.
+ // La coche suit la tête de lecture comme les quatre insignes.
  const check=focus.querySelector('.nk-check')
  check.style.animation='none'
  focus.style.visibility='hidden'
  let pulse=false
  // Temps des transitoires mesurés dans Acier, en ms par mesure de 3 s.
- const impacts=[630,595,625,625,625],locks=[2765,2785,2785,2785,2785]
+ const impacts=[630,595,625,625],locks=[2765,2785,2785,2785]
  const started=clock()
  let cardIndex=0,large,flight,tile,dx,dy,scale,last=0,still=started,previous=-1
  function syncMedals(){
@@ -340,7 +311,7 @@ function scene(cards,wins,line,r,index,valid,before,again=false){
   focus.style.visibility=''
   const elapsed=last-2850-cardIndex*3000
   if(cardIndex===cards.length){
-   if(elapsed>=0){cancelAnimationFrame(frame);recap(false)}
+   if(elapsed>=-20){cancelAnimationFrame(frame);recap(false)}
    return
   }
   if(elapsed<0)return
@@ -409,7 +380,7 @@ function replay(id){
  if(!line?.succes?.length)return false
  const wins=cat.filter(x=>line.succes.includes(x.id))
  if(!wins.length)return false
- scene(best(wins),wins,line,end,saved?.index??index,null,before,true)
+ scene(wins,line,end,null,before,true)
  return true
 }
 function replays(box,state){
