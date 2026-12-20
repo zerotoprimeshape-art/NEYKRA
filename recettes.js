@@ -2,15 +2,22 @@ function nkBm(on) { return '<svg viewBox="0 0 24 24" width="20" height="20" fill
 /* « Mes recettes » : fiches des recettes NEYKRA (quantités modifiables) + emplacements de recettes perso (actions API recettes_liste, recette_fiche, recette_qte, recette_perso, aliments). */
 (function () {
   'use strict';
-  var CL = 'nk_rcp', CF = 'nk_rcp_fav', PREF = '⭐ ';
+  var CL = 'nk_rcp_v3', CF = 'nk_rcp_fav_v3', CAT = 'nk_rcp_cat_v3', PREF = '⭐ ';
   var photos = new Map(), observateur, ficheLecture = 0, ficheEnCours = false;
-  var S = { liste: null, filtre: 'tous', q: '', fiche: null, form: null, import: null, o: null, fav: [] };
-  // Les listes personnelles ne sont jamais relues depuis l'ancien cache partagé.
-  try { S.fav = JSON.parse(localStorage.getItem(CF) || '[]') || []; } catch (e) {}
+  var S = { liste: null, categorie: 'dj', filtre: '', q: '', fiche: null, form: null, import: null, o: null, fav: [], retourY: 0 };
+  // L'ancien stockage global est conservé, mais jamais attribué à un compte sans preuve.
+  function lireFav(scope) { if (!scope) return []; try { var a=JSON.parse(localStorage.getItem(CF+':'+scope)||'[]'); return Array.isArray(a)?a.filter(x=>typeof x==='string'):[]; } catch (_) { return []; } }
+  function actifCompte(){return S.o && (!S.o.actif || S.o.actif());}
+  function categorie(f){return f.t==='pd'||(f.t==='dv'&&/pain aux graines/i.test(f.n||''))?'pd':'dj';}
+  function titreCatalogue(f){return titre(f.titreCatalogue||f.n);}
+  function recherche(s){return String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();}
+  function sauveCategorie(){if(actifCompte()&&S.o.scope)try{localStorage.setItem(CAT+':'+S.o.scope,S.categorie);}catch(_){}}
+  function basculeFavori(n){if(!actifCompte())return;var i=S.fav.indexOf(n);if(i>=0)S.fav.splice(i,1);else S.fav.push(n);sauveFav();}
+
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function f1(x) { return (Math.round(x * 10) / 10).toString().replace('.', ','); }
   function num(s) { var n = parseFloat(String(s == null ? '' : s).replace(',', '.')); return isFinite(n) ? n : null; }
-  function sauveFav() { try { localStorage.setItem(CF, JSON.stringify(S.fav)); } catch (e) {} }
+  function sauveFav() { try { if(actifCompte()&&S.o.scope)localStorage.setItem(CF+':'+S.o.scope, JSON.stringify(S.fav)); } catch (e) {} }
   function sauveListe() { try { S.o && S.o.scope && localStorage.setItem(CL+':'+S.o.scope, JSON.stringify(S.liste)); } catch (e) {} }
 
   var RE = /^(\p{Extended_Pictographic}️?(?:‍\p{Extended_Pictographic}️?)*)\s*/u;
@@ -37,7 +44,7 @@ function nkBm(on) { return '<svg viewBox="0 0 24 24" width="20" height="20" fill
     }),{root:e,rootMargin:'180px'});
     items.forEach(im=>observateur.observe(im));
   }
-  function typeTxt(t) { return t === 'pd' ? 'Petit-déj / collation' : (t === 'dv' ? 'Divers' : 'Déj / dîner'); }
+  function typeTxt(t) { return t === 'pd' ? 'Petit-déj / collation' : 'Déjeuner / dîner'; }
   var ERR = { PHOTO: 'Photo illisible ou trop volumineuse. Essaie une photo JPEG.', TITRE: 'Le nom doit contenir de 2 à 60 caractères.', DOUBLON: 'Une recette porte déjà ce nom.', ALIMENT: 'Choisis chaque aliment dans la liste proposée.', QUANTITE: 'Quantité invalide (maximum 5 000).', PORTIONS: 'Nombre de portions : de 1 à 12.', TEMPS: 'Temps invalide (0 à 600 minutes).', PREP: 'Préparation trop longue (2 500 caractères maximum).', OCCUPE: 'Cet emplacement est déjà utilisé.', EMPLACEMENT: 'Aucun emplacement disponible.', PROTEGE: 'Cette recette ne peut pas être modifiée ici.', RECETTE: 'Recette introuvable.', INDEX: 'Liste de recettes pleine : contacte ton coach.' };
 
   var st = document.createElement('style');
@@ -68,7 +75,8 @@ function nkBm(on) { return '<svg viewBox="0 0 24 24" width="20" height="20" fill
 
     '.rc-champ{display:block;margin:10px 0 4px;font:700 13px var(--font);color:var(--mut)}' +
     '.rc-2{display:grid;grid-template-columns:1fr 1fr;gap:10px}' +
-    '.rc-ing{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px;margin:8px 0}';
+    '.rc-ing{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px;margin:8px 0}' +
+    '.rc-catalogue{padding:calc(10px + env(safe-area-inset-top)) 10px calc(24px + env(safe-area-inset-bottom))}.rc-cat-corps{max-width:880px;margin:auto}.rc-catalogue .rc-tete{margin:0 0 8px}.rc-catalogue .rc-tete h1{font-size:20px}.rc-categories{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:8px 0}.rc-categories button{min-width:0;min-height:44px;font:700 13px var(--font);padding:5px 4px;line-height:1.2;border:1px solid var(--line);background:var(--card2);color:var(--txt);border-radius:10px}.rc-categories button.on{background:var(--btn);border-color:var(--btn);color:#fff}.rc-categories button:focus-visible,.rc-open:focus-visible,.rc-fav:focus-visible{outline:2px solid var(--acc2);outline-offset:2px}.rc-catalogue #rc-q{width:100%;margin:0;box-sizing:border-box;min-height:44px}.rc-outils{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:8px 0}.rc-outils button{font-size:13px;min-height:44px;padding:4px 6px}.rc-outils button.on{border-color:var(--acc2);color:var(--acc2)}.rc-catalogue .rc-actions{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:6px 0}.rc-actions button{min-height:44px;font-size:12px;padding:4px 5px}.rc-actions #rc-nouv,.rc-actions #rc-communaute{grid-column:1/-1}.rc-catalogue .rc-grille{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:8px 0}.rc-catalogue .rc-carte{padding:0;border:1px solid color-mix(in srgb,var(--acc2) 28%,var(--line));border-radius:12px;min-width:0;overflow:hidden;display:flex}.rc-open{display:flex;flex-direction:column;flex:1;align-items:stretch;min-width:0;text-align:left;background:none;border:0;color:var(--txt);border-radius:12px;padding:7px;width:100%;font:inherit;cursor:pointer}.rc-media{position:relative;display:grid;place-items:center;aspect-ratio:1.65;overflow:hidden;border-radius:8px;background:var(--card2);border:1px solid var(--line);margin-bottom:6px}.rc-media .rc-ph{position:absolute;inset:0;aspect-ratio:auto;margin:0;border-radius:0}.rc-media .rc-emo{font-size:28px;margin:0}.rc-catalogue .rc-fav{z-index:1;top:10px;right:10px;display:grid;place-items:center;width:44px;height:44px;background:#15191dde;color:white;border:1px solid #ffffff50;border-radius:50%;padding:0}.rc-catalogue .rc-fav.on{color:#fac9c9;border-color:#fac9c9}.rc-catalogue .rc-tit{font-size:13px;line-height:1.27;margin:0 0 5px;flex:1;overflow-wrap:anywhere}.rc-card-time{font:600 11px var(--font);color:var(--acc2);margin:2px 0}.rc-card-macros{display:flex;gap:4px 7px;flex-wrap:wrap;font:700 11px var(--font);line-height:1.45;margin-top:3px}.rc-card-macros .rc-k{color:#ffe9a9}.rc-card-macros .rc-p{color:#fac9c9}.rc-catalogue .rc-empty{padding:18px 6px;text-align:center;color:var(--mut);font-size:13px}@media(min-width:700px){.rc-catalogue .rc-grille{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.rc-catalogue .rc-tit{font-size:15px}.rc-catalogue .rc-card-macros{font-size:12px}}';
   document.head.appendChild(st);
 
   function toast(m) { if (S.o && S.o.toast) S.o.toast(m); }
@@ -77,57 +85,55 @@ function nkBm(on) { return '<svg viewBox="0 0 24 24" width="20" height="20" fill
   function ecran() {
     var e = document.getElementById('rc-ecran');
     if (!e) { e = document.createElement('div'); e.id = 'rc-ecran'; e.className = 'rc-ecran'; document.body.appendChild(e); }
+    e.classList.remove('rc-catalogue');
     return e;
   }
   function ferme() { ficheLecture++; ficheEnCours=false; window.NK_CUISINE?.fermer(); if(observateur)observateur.disconnect(); var e = document.getElementById('rc-ecran'); if (e && e.parentNode) e.parentNode.removeChild(e); S.fiche = null; S.form = null; S.import = null; if (S.o && S.o.maj) S.o.maj(); }
 
   /* ---------- liste ---------- */
   function visibles() {
-    var q = S.q.trim().toLowerCase();
-    return (S.liste.fiches || []).filter(function (f) {
-      if (S.filtre === 'pd' && f.t !== 'pd') return false;
-      if (S.filtre === 'dj' && f.t !== 'dj') return false;
-    if (S.filtre === 'dv' && f.t !== 'dv') return false;
-      if (S.filtre === 'fav' && S.fav.indexOf(f.n) < 0) return false;
-      if (S.filtre === 'perso' && !f.pe) return false;
-      return !q || titre(f.n).toLowerCase().indexOf(q) >= 0;
+    var q = recherche(S.q.trim());
+    return (S.liste.fiches || []).filter(function(f){
+      if(categorie(f)!==S.categorie)return false;
+      if(S.filtre==='fav'&&S.fav.indexOf(f.n)<0)return false;
+      if(S.filtre==='perso'&&!f.pe)return false;
+      return !q||recherche(titreCatalogue(f)+' '+titre(f.n)).indexOf(q)>=0;
     });
   }
   function dessinerListe() {
-    var e = ecran(), L = S.liste;
-    var h = '<div class="rc-tete"><h1>Mes recettes</h1><button class="s" id="rc-x">Fermer</button></div>';
-    if (!L) { e.innerHTML = h + '<div class="lib">Chargement…</div>'; e.querySelector('#rc-x').onclick = ferme; return; }
-    var libres = (L.libres || []).length, max = L.max || 0;
-    if(window.NK_DRAFT?.get('recette','form'))h+='<button class="s" id="rc-draft" style="width:100%">Reprendre ma recette non enregistrée</button>';
-    h += '<input class="rc-in" id="rc-q" type="search" placeholder="Rechercher une recette" value="' + esc(S.q) + '">';
-    h += '<div class="rc-puces">' + [['tous', 'Toutes'], ['pd', 'Petit-déj / collation'], ['dj', 'Déj / dîner'], ['dv', 'Divers'], ['fav', '🔖 Favoris'], ['perso', 'Mes recettes']].map(function (p) { return '<button data-fl="' + p[0] + '" class="' + (S.filtre === p[0] ? 'on' : '') + '">' + p[1] + '</button>'; }).join('') + '</div>';
-    h += '<button class="p" id="rc-nouv" style="width:100%"' + (libres ? '' : ' disabled') + '>＋ Ajouter ma recette</button>';
-    h += '<button class="s" id="rc-import" style="width:100%;margin-top:8px"'+(libres?'':' disabled')+'>Importer une recette</button>';
-    h += '<button class="s" id="rc-import-images" style="width:100%;margin-top:8px"'+(libres?'':' disabled')+'>Importer depuis des images</button>';
-    h += '<div class="lib" style="margin:6px 0 0">' + (max ? (max - libres) + ' / ' + max + ' emplacements utilisés' : '') + '</div>';
-    h += '<button class="s nk-rc-vert" id="rc-communaute" style="width:100%;margin-top:10px">Recettes de la communauté</button>';
-    var v = visibles();
-    h += v.length ? '<div class="rc-grille">' + v.map(function (f) {
-      var fav = S.fav.indexOf(f.n) >= 0;
-      return '<div class="rc-carte" data-n="' + esc(f.n) + '"><button class="rc-fav' + (fav ? ' on' : '') + '" data-f="' + esc(f.n) + '" aria-label="Favori">' + nkBm(fav) + '</button>' +
-        (f.photo ? photoPersonnelle(f) : f.img ? photo(f.img, 400) : '<div class="rc-emo">' + esc(emo(f.n)) + '</div>') + '<div class="rc-tit">' + esc(titre(f.n)) + '</div>' +
-        '<div class="rc-bad"><span>' + typeTxt(f.t) + '</span>' + (f.tt > 0 ? '<span>⏱ ' + duree(f.tt) + '</span>' : '') + (f.pe ? '<span>Perso</span>' : '') + '</div>' +
-        '<div class="lib">' + (f.k > 0 ? f.k + ' kcal · ' + f1(f.p) + ' g prot.' : 'Valeurs non disponibles') + '</div></div>';
-    }).join('') + '</div>' : '<div class="nk-etat-vide">Aucune recette pour ce filtre.</div>';
-    e.innerHTML = h;
-    e.querySelector('#rc-x').onclick = ferme;
+    if(!actifCompte())return;
+    var e=ecran(),L=S.liste, y=e.scrollTop;
+    e.classList.add('rc-catalogue');
+    var h='<div class="rc-cat-corps"><div class="rc-tete"><h1>Mes recettes</h1><button class="s" id="rc-x">Fermer</button></div>';
+    if(!L){e.innerHTML=h+'<div class="lib" role="status">Chargement…</div></div>';e.querySelector('#rc-x').onclick=ferme;return;}
+    var libres=(L.libres||[]).length;
+    h+='<div class="rc-categories" aria-label="Catégorie de recette">'+[['dj','Déjeuner / dîner'],['pd','Petit-déj / collation']].map(function(p){return '<button data-cat="'+p[0]+'" aria-pressed="'+(S.categorie===p[0])+'" class="'+(S.categorie===p[0]?'on':'')+'">'+p[1]+'</button>';}).join('')+'</div>';
+    h+='<input class="rc-in" id="rc-q" type="search" aria-label="Rechercher une recette" placeholder="Rechercher une recette" value="'+esc(S.q)+'">';
+    h+='<div class="rc-outils">'+[['fav','Favoris'],['perso','Mes recettes personnelles']].map(function(p){return '<button class="s '+(S.filtre===p[0]?'on':'')+'" data-fl="'+p[0]+'" aria-pressed="'+(S.filtre===p[0])+'">'+p[1]+'</button>';}).join('')+'</div>';
+    h+='<div class="rc-actions"><button class="p" id="rc-nouv"'+(libres?'':' disabled')+'>＋ Ajouter ma recette</button>';
+    h+='<button class="s" id="rc-import"'+(libres?'':' disabled')+'>Importer une recette</button><button class="s" id="rc-import-images"'+(libres?'':' disabled')+'>Importer des images</button>';
+    if(window.NK_DRAFT?.get('recette','form'))h+='<button class="s" id="rc-draft" style="grid-column:1/-1">Reprendre ma recette non enregistrée</button>';
+    h+='<button class="s nk-rc-vert" id="rc-communaute">Recettes de la communauté</button></div>';
+    var v=visibles();
+    h+=v.length?'<div class="rc-grille">'+v.map(function(f){
+      var fav=S.fav.indexOf(f.n)>=0, photoHTML=f.photo?photoPersonnelle(f):f.img?photo(f.img,400):'';
+      return '<div class="rc-carte" data-n="'+esc(f.n)+'"><button class="rc-open" data-open="'+esc(f.n)+'" aria-label="'+esc(titreCatalogue(f))+'"><div class="rc-media"><div class="rc-emo" aria-hidden="true">'+esc(emo(f.n))+'</div>'+photoHTML+'</div><div class="rc-tit">'+esc(titreCatalogue(f))+'</div>'+
+        (f.tt>0?'<div class="rc-card-time">⏱ '+duree(f.tt)+(f.pe?' · Perso':'')+'</div>':f.pe?'<div class="rc-card-time">Perso</div>':'')+
+        '<div class="rc-card-macros">'+(f.k>0?'<span class="rc-k">'+esc(f.k)+' kcal</span>'+(Number.isFinite(Number(f.p))?'<span class="rc-p">'+f1(f.p)+' g prot.</span>':''):'<span class="lib">Valeurs non disponibles</span>')+'</div></button><button class="rc-fav'+(fav?' on':'')+'" data-f="'+esc(f.n)+'" aria-label="'+(fav?'Retirer des favoris : ':'Ajouter aux favoris : ')+esc(titreCatalogue(f))+'" aria-pressed="'+fav+'">'+nkBm(fav)+'</button></div>';
+    }).join('')+'</div>':'<div class="rc-empty" role="status">Aucune recette dans cette catégorie'+(S.q||S.filtre?' pour ce filtre':'')+'.</div>';
+    e.innerHTML=h+'</div>';e.scrollTop=y;
+    e.querySelector('#rc-x').onclick=ferme;
     lierPhotos(e);
-    e.querySelector('#rc-communaute').onclick = function(){ window.NK_RCP_PARTAGE.communaute(S.o.api); };
-    var q = e.querySelector('#rc-q'); q.oninput = function () { S.q = q.value; var pos = q.selectionStart; dessinerListe(); var q2 = document.querySelector('#rc-q'); if (q2) { q2.focus(); try { q2.setSelectionRange(pos, pos); } catch (x) {} } };
-    e.querySelectorAll('[data-fl]').forEach(function (b) { b.onclick = function () { S.filtre = b.dataset.fl; dessinerListe(); }; });
-    e.querySelectorAll('[data-f]').forEach(function (b) {
-      b.onclick = function (ev) { ev.stopPropagation(); var i = S.fav.indexOf(b.dataset.f); if (i >= 0) S.fav.splice(i, 1); else S.fav.push(b.dataset.f); sauveFav(); dessinerListe(); };
-    });
-    e.querySelectorAll('.rc-carte').forEach(function (c) { c.onclick = function () { ouvrirFiche(c.dataset.n); }; });
-    e.querySelector('#rc-import').onclick = ouvrirImport;
-    e.querySelector('#rc-import-images').onclick = ouvrirImportImages;
+    e.querySelector('#rc-communaute').onclick=function(){window.NK_RCP_PARTAGE.communaute(S.o.api,S.categorie);};
+    var q=e.querySelector('#rc-q');q.oninput=function(){S.q=q.value;dessinerListe();var q2=e.querySelector('#rc-q');if(q2){q2.focus({preventScroll:true});try{q2.setSelectionRange(q2.value.length,q2.value.length);}catch(_){}}};
+    e.querySelectorAll('[data-cat]').forEach(function(b){b.onclick=function(){S.categorie=b.dataset.cat;sauveCategorie();dessinerListe();};});
+    e.querySelectorAll('[data-fl]').forEach(function(b){b.onclick=function(){S.filtre=S.filtre===b.dataset.fl?'':b.dataset.fl;dessinerListe();};});
+    e.querySelectorAll('[data-f]').forEach(function(b){b.onclick=function(){basculeFavori(b.dataset.f);dessinerListe();};});
+    e.querySelectorAll('[data-open]').forEach(function(b){b.onclick=function(){S.retourY=e.scrollTop;ouvrirFiche(b.dataset.open);};});
+    e.querySelector('#rc-import').onclick=ouvrirImport;
+    e.querySelector('#rc-import-images').onclick=ouvrirImportImages;
     var bd=e.querySelector('#rc-draft');if(bd)bd.onclick=reprendreRecette;
-    e.querySelector('#rc-nouv').onclick = function () { ouvrirForm(null); };
+    e.querySelector('#rc-nouv').onclick=function(){ouvrirForm(null);};
   }
 
   function recharge(ok) {
@@ -141,7 +147,7 @@ function nkBm(on) { return '<svg viewBox="0 0 24 24" width="20" height="20" fill
     var e=ecran(), o=S.o, lecture=++ficheLecture;
     ficheEnCours=true; S.fiche=null;
     function actif(){return lecture===ficheLecture && S.o===o && e.isConnected && (!o.actif||o.actif());}
-    function retour(){ficheLecture++;ficheEnCours=false;S.fiche=null;dessinerListe();}
+    function retour(){ficheLecture++;ficheEnCours=false;S.fiche=null;dessinerListe();e.scrollTop=S.retourY;}
     function attente(msg){
       e.innerHTML='<div class="rc-tete"><button class="s" id="rc-ret">← Recettes</button></div><h1>'+esc(titre(n))+'</h1><p class="lib" id="rc-etat" role="status"></p>'+(msg?'<button class="p" id="rc-reessai">Réessayer</button>':'');
       e.querySelector('#rc-ret').onclick=retour;
@@ -171,8 +177,8 @@ function nkBm(on) { return '<svg viewBox="0 0 24 24" width="20" height="20" fill
     window.NK_CUISINE?.fermer();
     var f = S.fiche, e = ecran(), fav = S.fav.indexOf(f.n) >= 0;
     var h = '<div class="rc-tete"><button class="s" id="rc-ret">← Recettes</button><span style="flex:1"></span><button class="s rc-fav-d" id="rc-fav" style="font-size:20px">' + nkBm(fav) + '</button></div>';
-    h += (f.photo ? photoPersonnelle(f,true) : f.img ? photo(f.img, 800, 1) : '<div class="rc-emo" style="font-size:56px">' + esc(emo(f.n)) + '</div>') + '<h1>' + esc(titre(f.n).replace(PREF, '')) + '</h1>';
-    h += '<div class="rc-bad" style="margin-top:8px"><span>' + typeTxt(f.t) + '</span>' + (f.tt > 0 ? '<span>⏱ ' + duree(f.tt) + '</span>' : '') + (f.pe ? '<span>Perso</span>' : '') + '</div>';
+    h += (f.photo ? photoPersonnelle(f,true) : f.img ? photo(f.img, 800, 1) : '<div class="rc-emo" style="font-size:56px">' + esc(emo(f.n)) + '</div>') + '<h1>' + esc(titreCatalogue(f).replace(PREF, '')) + '</h1>';
+    h += '<div class="rc-bad" style="margin-top:8px"><span>' + typeTxt(categorie(f)) + '</span>' + (f.tt > 0 ? '<span>⏱ ' + duree(f.tt) + '</span>' : '') + (f.pe ? '<span>Perso</span>' : '') + '</div>';
     if (f.tp > 0 || f.tc > 0) h += '<div class="lib">' + (f.tp > 0 ? 'Préparation ' + duree(f.tp) : '') + (f.tp > 0 && f.tc > 0 ? ' · ' : '') + (f.tc > 0 ? 'Cuisson ' + duree(f.tc) : '') + '</div>';
     h += '<button class="p" id="rc-cuisine" style="width:100%;margin-top:12px">Mode cuisine</button>';
     h += '<div class="lib" style="margin-top:10px">Pour 1 portion' + (f.po > 1 ? ' (recette pour ' + f.po + ' portions)' : '') + '</div>';
@@ -185,6 +191,7 @@ function nkBm(on) { return '<svg viewBox="0 0 24 24" width="20" height="20" fill
         (f.edit ? '<input class="rc-in" data-q="' + i + '" type="number" inputmode="decimal" min="0" step="any" value="' + esc(r.q) + '"><span class="lib">' + (unite(r.al) || '') + '</span>' : '<div style="font-weight:700">' + esc(r.q) + unite(r.al) + '</div>') + '</div>';
     }).join('') : '<div class="lib">Ingrédients non disponibles.</div>';
     if (f.edit && f.ing.length) h += '<div class="lib" style="margin-top:8px">Tu peux ajuster les quantités : elles sont enregistrées dans ton classeur et reprises quand tu insères cette recette dans un repas.</div><button class="p" id="rc-qs" style="width:100%;margin-top:8px" disabled>Enregistrer mes quantités</button>';
+    if(f.prepAConfirmer)h+='<p class="lib" role="status">Les ingrédients de cette copie diffèrent de la recette maître. Préparation à vérifier.</p>';
     if (f.et && f.et.length) h += '<h2 style="margin-top:18px">👩‍🍳 Préparation</h2><ol class="rc-et">' + f.et.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ol>'; else if (f.prep) h += '<h2 style="margin-top:18px">👩‍🍳 Préparation</h2><div class="rc-prep">' + esc(f.prep.replace(/^👨‍🍳\s*Préparation\s*:\s*/, '')) + '</div>';
     h += '<div class="rc-2" style="margin-top:18px"><button class="s" id="rc-visuel">Partager un visuel</button><button class="s nk-rc-vert" id="rc-proposer">Partager avec la communauté</button></div>';
     if (f.pe) h += '<div class="rc-2" style="margin-top:18px"><button class="s" id="rc-mod">Modifier</button><button class="s" id="rc-sup">Supprimer</button></div>';
@@ -233,8 +240,8 @@ function nkBm(on) { return '<svg viewBox="0 0 24 24" width="20" height="20" fill
         S.fiche=r;dessinerFiche();recharge();if(S.o.maj)S.o.maj();toast('Portions enregistrées');
       }).catch(function(er){po.disabled=false;bpo.disabled=false;toast(erreur(er));});
     };
-    e.querySelector('#rc-ret').onclick = function () { ficheLecture++;ficheEnCours=false; S.fiche = null; dessinerListe(); };
-    e.querySelector('#rc-fav').onclick = function () { var i = S.fav.indexOf(f.n); if (i >= 0) S.fav.splice(i, 1); else S.fav.push(f.n); sauveFav(); dessinerFiche(); };
+    e.querySelector('#rc-ret').onclick = function () { ficheLecture++;ficheEnCours=false; S.fiche = null; dessinerListe(); e.scrollTop=S.retourY; };
+    e.querySelector('#rc-fav').onclick = function () { basculeFavori(f.n); dessinerFiche(); };
     var qs = e.querySelector('#rc-qs');
     if (qs) {
       var init = f.ing.map(function (r) { return r.q; });
@@ -361,7 +368,7 @@ function nkBm(on) { return '<svg viewBox="0 0 24 24" width="20" height="20" fill
       if(!Number.isInteger(po)||po<1||po>12){status.textContent='Indique de 1 à 12 portions.';return;}
       if(!selected.length||selected.length>9){status.textContent='Sélectionne entre 1 et 9 ingrédients.';return;}
       if(libre==null){status.textContent='Aucun emplacement libre.';return;}
-      var photo=e.querySelector('[name="ri-photo"]:checked').value,F={s:libre,titre:e.querySelector('#ri-title').value,t:'dj',po:po,tp:d.tp,tc:d.tc,prep:e.querySelector('#ri-steps').value,importe:true,ing:selected.map(function(r){return {al:r.al||'',ok:!!r.al,q:window.NK_RECETTE_IMPORT.quantity(r,po),source:r.raw};})};
+      var photo=e.querySelector('[name="ri-photo"]:checked').value,F={s:libre,titre:e.querySelector('#ri-title').value,t:S.categorie,po:po,tp:d.tp,tc:d.tc,prep:e.querySelector('#ri-steps').value,importe:true,ing:selected.map(function(r){return {al:r.al||'',ok:!!r.al,q:window.NK_RECETTE_IMPORT.quantity(r,po),source:r.raw};})};
       if(photo!==''){
         var b=e.querySelector('#ri-next');b.disabled=true;status.textContent='Préparation de la photo…';
         try{
@@ -384,7 +391,7 @@ function nkBm(on) { return '<svg viewBox="0 0 24 24" width="20" height="20" fill
       if(!Number.isInteger(po)||po<1||po>12){status.textContent='Indique de 1 à 12 portions.';return;}
       if(!selected.length||selected.length>9){status.textContent='Sélectionne entre 1 et 9 ingrédients.';return;}
       if(libre==null){status.textContent='Aucun emplacement libre.';return;}
-      S.form={s:libre,titre:d.titre,t:'dj',po:po,tp:d.tp,tc:d.tc,prep:d.prep+'\n\nSource : '+job.source,importe:true,ing:selected.map(function(r){return {al:r.al||'',ok:!!r.al,q:window.NK_RECETTE_IMPORT.quantity(r,po),source:r.raw,revise:!!r.al&&window.NK_RECETTE_IMPORT.quantity(r,po)!==''};})};
+      S.form={s:libre,titre:d.titre,t:S.categorie,po:po,tp:d.tp,tc:d.tc,prep:d.prep+'\n\nSource : '+job.source,importe:true,ing:selected.map(function(r){return {al:r.al||'',ok:!!r.al,q:window.NK_RECETTE_IMPORT.quantity(r,po),source:r.raw,revise:!!r.al&&window.NK_RECETTE_IMPORT.quantity(r,po)!==''};})};
       S.import=null;dessinerForm();
     };
   }
@@ -417,9 +424,9 @@ function nkBm(on) { return '<svg viewBox="0 0 24 24" width="20" height="20" fill
     var libre = (S.liste && S.liste.libres || [])[0];
     if (!f && libre == null) { toast('Les emplacements sont tous utilisés : supprime une recette perso pour en ajouter une.'); return; }
     S.form = f ? {
-      s: f.s, titre: String(f.titre || f.n).replace(PREF, '').replace(RE, '').trim(), t: f.t, po: f.po || 1, tp: f.tp || '', tc: f.tc || '',
+      s: f.s, titre: String(f.titre || f.n).replace(PREF, '').replace(RE, '').trim(), t: categorie(f), po: f.po || 1, tp: f.tp || '', tc: f.tc || '',
       prep: String(f.prep || '').replace(/^👨‍🍳\s*Préparation\s*:\s*/, ''), ing: f.ing.map(function (r) { return { al: r.al, q: r.q, ok: true }; })
-    } : { s: libre, titre: '', t: 'dj', po: 1, tp: '', tc: '', prep: '', ing: [{ al: '', q: '', ok: false }] };
+    } : { s: libre, titre: '', t: S.categorie, po: 1, tp: '', tc: '', prep: '', ing: [{ al: '', q: '', ok: false }] };
     if(f){S.form.original=f.n;S.form.signature=signatureRecette(f);}
     if (f && f.photo) {
       var F=S.form;
@@ -528,11 +535,11 @@ function nkBm(on) { return '<svg viewBox="0 0 24 24" width="20" height="20" fill
   }
 
   window.NK_RCP = {
-    favoris: function () { return S.fav.slice(); },
+    favoris: function (scope) { return lireFav(scope); },
     ouvrir: function (o) {
       window.NK_CUISINE?.fermer();
       photos.clear();
-      ficheLecture++;ficheEnCours=false; S.o = o; S.q = ''; S.fiche = null; S.form = null; S.import=null; S.liste=null;
+      ficheLecture++;ficheEnCours=false; S.o = o; S.q = ''; S.filtre=''; S.fav=lireFav(o.scope); S.categorie='dj'; S.retourY=0; if(o.scope)try{if(localStorage.getItem(CAT+':'+o.scope)==='pd')S.categorie='pd';}catch(_){} S.fiche = null; S.form = null; S.import=null; S.liste=null;
       if(o.scope)try{S.liste=JSON.parse(localStorage.getItem(CL+':'+o.scope)||'null');}catch(_){}
       dessinerListe();
       if(o.reprise)recharge(function(){dessinerListe();reprendreRecette();});else recharge();

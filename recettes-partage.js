@@ -192,20 +192,23 @@
       '<h4>Ingrédients par portion</h4><ul>'+f.ing.map(x=>'<li>'+esc(x.al)+' · '+esc(qte(x))+'</li>').join('')+'</ul>'+
       (etapes(f).length?'<h4>Préparation</h4><ol>'+etapes(f).map(x=>'<li>'+esc(x)+'</li>').join('')+'</ol>':'');
   }
-  function collection(c,api,coach) {
-    let seq=0, p=0;
+  function collection(c,api,coach,initial) {
+    let seq=0, p=0, cat=initial==='pd'?'pd':'dj';
+    const tabs=()=>coach?'':'<div class="nk-rc-cat" aria-label="Catégorie">'+[['dj','Déjeuner / dîner'],['pd','Petit-déj / collation']].map(([t,l])=>'<button class="s '+(cat===t?'on':'')+'" data-rc-cat="'+t+'" aria-pressed="'+(cat===t)+'">'+l+'</button>').join('')+'</div>';
+    const bind=()=>c.querySelectorAll('[data-rc-cat]').forEach(b=>b.onclick=()=>{cat=b.dataset.rcCat;p=0;liste();});
     async function liste() {
       const seqLocale=++seq;
       c.innerHTML='<p class="lib">Chargement…</p>';
       try {
-        const r=await commun(api,coach?'moderation':'catalogue',{page:p});
+        const r=await commun(api,coach?'moderation':'catalogue',coach?{page:p}:{page:p,t:cat});
         if(seqLocale!==seq || !c.isConnected)return;
-        c.innerHTML=(r.recettes.length?r.recettes.map(x=>'<button class="s nk-rc-item" data-fiche="'+esc(x.id)+'">'+esc(titre(x))+'<span class="lib">'+(coach?esc(x.auteur)+' · '+esc(statuts[x.statut]):fmt(x.k)+' kcal par portion')+'</span></button>').join(''):'<p class="lib">'+(coach?'Aucune recette à modérer.':'Aucune recette publiée pour le moment.')+'</p>')+
+        const recettes=coach?r.recettes:r.recettes.filter(x=>(x.t==='pd'?'pd':'dj')===cat);
+        c.innerHTML=tabs()+(recettes.length?recettes.map(x=>'<button class="s nk-rc-item" data-fiche="'+esc(x.id)+'">'+esc(titre(x))+'<span class="lib">'+(coach?esc(x.auteur)+' · '+esc(statuts[x.statut]):fmt(x.k)+' kcal par portion')+'</span></button>').join(''):'<p class="lib">'+(coach?'Aucune recette à modérer.':'Aucune recette publiée pour le moment.')+'</p>')+
           (p>0?'<button class="s" data-prev>Précédent</button>':'')+(r.plus?'<button class="s" data-next>Suivant</button>':'');
-        c.querySelectorAll('[data-fiche]').forEach((b,i)=>{b.onclick=()=>fiche(r.recettes[i]);});
+        bind();c.querySelectorAll('[data-fiche]').forEach((b,i)=>{b.onclick=()=>fiche(recettes[i]);});
         const prev=c.querySelector('[data-prev]'), next=c.querySelector('[data-next]');
         if(prev)prev.onclick=()=>{p--;liste();};if(next)next.onclick=()=>{p++;liste();};
-      } catch(e) {if(c.isConnected)c.innerHTML='<button class="s" data-retry>Réessayer</button>';if(c.querySelector('[data-retry]')) c.querySelector('[data-retry]').onclick=liste;}
+      } catch(e) {if(c.isConnected)c.innerHTML=tabs()+'<button class="s" data-retry>Réessayer</button>';bind();if(c.querySelector('[data-retry]')) c.querySelector('[data-retry]').onclick=liste;}
     }
     async function fiche(x) {
       c.innerHTML='<button class="s" data-retour>← Recettes</button><article>Chargement…</article><p role="status" class="lib"></p>';
@@ -232,7 +235,7 @@
   const s=document.createElement('style');s.textContent=
     '.nk-rc-partage{width:min(100%,560px);max-width:100%;margin:auto auto 0;max-height:90dvh;box-sizing:border-box;padding:16px 16px calc(16px + env(safe-area-inset-bottom));background:var(--card);color:var(--txt);border:1px solid var(--line);border-radius:18px 18px 0 0}.nk-rc-partage::backdrop{background:#000a}'+
     '.nk-rc-partage header{display:flex;justify-content:space-between;align-items:center;gap:12px}.nk-rc-partage header h2{margin:0}.nk-rc-partage button,.nk-rc-partage select{min-height:44px}.nk-rc-partage label{display:block;margin:12px 0}.nk-rc-partage select{color:inherit;background:var(--card2);font-size:16px}.nk-rc-partage img,#nk-rc-coach img{display:block;width:100%;max-height:50vh;object-fit:contain;background:var(--bg);border-radius:10px;margin:12px auto}.nk-rc-partage a{display:block;margin:10px 0;padding:10px 0}'+
-    '.nk-rc-vert{background:#215c43!important;color:#fff!important}.nk-rc-item{display:block;width:100%;text-align:left;margin:8px 0;min-height:44px}.nk-rc-item span{display:block}.nk-rc-partage article button,#nk-rc-coach article button{min-height:44px;margin:6px 6px 6px 0}';
+    '.nk-rc-cat{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:12px 0}.nk-rc-cat button{font-size:13px;white-space:normal;min-width:0;padding:6px}.nk-rc-cat button.on{background:var(--btn);color:#fff;border-color:var(--btn)}.nk-rc-vert{background:#215c43!important;color:#fff!important}.nk-rc-item{display:block;width:100%;text-align:left;margin:8px 0;min-height:44px}.nk-rc-item span{display:block}.nk-rc-partage article button,#nk-rc-coach article button{min-height:44px;margin:6px 6px 6px 0}';
   document.head.append(s);
-  window.NK_RCP_PARTAGE={compresser,ouvrirVisuel,proposer,communaute(api){collection(dialoguer('Recettes de la communauté').corps,api,false);},moderation: (c,api)=>collection(c,api,true)};
+  window.NK_RCP_PARTAGE={compresser,ouvrirVisuel,proposer,communaute(api,cat){collection(dialoguer('Recettes de la communauté').corps,api,false,cat);},moderation: (c,api)=>collection(c,api,true)};
 })();

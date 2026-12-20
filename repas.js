@@ -173,7 +173,7 @@
         '<div class="rp-act"><button class="s" data-conf="non">Annuler</button><button class="p" data-conf="oui"' + (R.occupe ? ' disabled' : '') + '>' + (R.conf.k === 'vider' ? 'Effacer' : 'Remplacer') + '</button></div></div>';
     }
     if (!lecture && R.recettes.length) {
-      var favoris = new Set(window.NK_RCP?.favoris?.() || []);
+      var favoris = new Set(window.NK_RCP?.favoris?.(R.scope) || []);
       var favorisRepas = R.recettes.filter(function (n) { return favoris.has(n); });
       var autres = R.recettes.filter(function (n) { return !favoris.has(n); });
       function options(noms, favori) { return noms.map(function (n) { return '<option value="' + esc(n) + '">' + (favori ? '🔖 ' : '') + esc(n) + '</option>'; }).join(''); }
