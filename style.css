@@ -657,3 +657,30 @@ button.nk-consignes-fermer{flex:none;width:44px;min-height:44px;padding:0;font-s
    restent accessibles dans une simple section repliée sous les autres contenus. */
 #vue[data-tab=aujourdhui] .aj-brouillons-discrets{margin:12px 0;color:var(--mut);font-size:13px}
 #vue[data-tab=aujourdhui] .aj-brouillons-discrets summary{cursor:pointer;min-height:44px;align-content:center}
+
+/* Easter egg NEYKRA — quiz local, habillage de la marque. */
+#top .logo-client[role=button]{cursor:pointer;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+#top .logo-client[role=button]:focus-visible{outline:2px solid #8fc2ff;outline-offset:3px}
+#nk-easter{box-sizing:border-box;width:min(94vw,440px);max-width:94vw;max-height:92dvh;overflow:auto;margin:auto;padding:16px 20px 24px;border:1px solid #385878;border-radius:22px;background:radial-gradient(ellipse at 50% 15%,#132b44,#0b1017 65%);color:#e8eefb;font:500 15px/1.5 Manrope,system-ui,sans-serif;overscroll-behavior:contain}
+#nk-easter::backdrop{background:#050a12db}
+#nk-easter header{display:flex;position:static;align-items:center;justify-content:center;min-height:44px;background:none;border:0;padding:0;isolation:auto}
+#nk-easter header img{width:156px;height:auto;mix-blend-mode:screen}
+#nk-easter .nk-easter-x{position:absolute;top:10px;right:10px;width:44px;height:44px;padding:0;border:1px solid #35475b;border-radius:50%;background:#151e2a;color:#fff;font-size:23px}
+#nk-easter main{max-width:none;padding:0;margin:0;text-align:center;width:auto}
+#nk-easter h2{color:#fff;font-size:clamp(20px,5.5vw,25px);line-height:1.2;margin:12px 0}
+#nk-easter p{margin:8px 0 16px;color:#c3d9ee}
+#nk-easter .nk-easter-sym,#nk-easter .nk-easter-lettre{font-size:clamp(46px,15vw,80px);font-weight:800;line-height:1.1;color:#c4e3ff;text-shadow:0 0 24px #0770f980;margin:14px auto}
+#nk-easter .nk-easter-info{display:flex;justify-content:space-between;font-size:13px;color:#a8c9ec;gap:8px}
+#nk-easter progress{height:6px;width:100%;accent-color:#0770f9}
+#nk-easter main button{display:block;width:100%;margin-top:8px;min-height:46px;padding:10px;border:1px solid #384e66;border-radius:12px;background:#1a293a;color:#e8eefb;font:700 15px Manrope,system-ui,sans-serif}
+#nk-easter main .nk-easter-principal{background:#1b5eac;border-color:#509bff;color:#fff}
+#nk-easter main button.correct{border-color:#72d7a4;background:#193c31;color:#c9f3dc;opacity:1}
+#nk-easter main button.incorrect{border-color:#ef9c9b;background:#482a32;color:#ffcaca;opacity:1}
+#nk-easter main button:disabled:not(.correct):not(.incorrect){opacity:.55}
+#nk-easter .nk-easter-retour:empty{display:none}
+#nk-easter .nk-easter-retour{margin-top:15px;text-align:left}
+#nk-easter .nk-easter-retour strong{color:#9edbb7;display:block}
+#nk-easter .nk-easter-retour.faux strong{color:#ffb6b6}
+#nk-easter .nk-easter-retour p{margin:8px 0}
+#nk-easter .nk-easter-note{font-size:36px;font-weight:800;color:#a8d1ff}
+#nk-easter .nk-easter-rappel{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;list-style:none;padding:0;margin:0 0 18px;font-size:14px;color:#d4e5fc}
