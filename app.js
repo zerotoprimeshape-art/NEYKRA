@@ -523,6 +523,7 @@
       S.essaisTout = 0;
       S.accueilErreur = '';
       var c = { semaine: j.semaine, seances: j.seances, donnees: j.donnees };
+      window.NK4?.plan(j,api);
       appliquerPending(c);
       rgAppliquer(c); S.cache = c; cacheSauve(); rgReprendre();
       if (reset || S.s == null || !c.donnees[S.s]) { S.s = null; S.e = 0; }
@@ -913,10 +914,23 @@
   function echauffementHtml() {
     return '<div class="log-echauffements" aria-label="Échauffements">' + titresEchauffement.map(function (titre, i) {
       return '<button type="button" class="s" data-log-echauffement="' + i + '">Échauffement ' + esc(titre.toLowerCase().replace(" du corps","")) + '</button>';
-    }).join('') + '</div>';
+    }).join('') + '</div>' +
+      '<label style="display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;font-size:14px;color:#dbeaff"><input type="checkbox" data-validation-echauffement style="width:19px;height:19px;accent-color:#0770f9"'+(enPause()?' disabled':'')+'>J’ai validé mon échauffement</label>';
   }
 
   function connecterEchauffement(v) {
+    var box=v.querySelector('[data-validation-echauffement]');
+    if(box&&TOKEN&&S.data){
+      var semaine=S.data.semaine,slot=S.s,compte=TOKEN;
+      var key='nk_echauffement:'+JSON.stringify([compte,semaine,slot]);
+      box.checked=LS.g(key,false)===true;
+      box.onchange=function(){
+        if(enPause()||TOKEN!==compte||S.s!==slot||S.data?.semaine!==semaine)return;
+        LS.s(key,box.checked);
+        if(LS.g(key,false)!==box.checked){box.checked=!box.checked;toast('Validation non enregistrée.');return;}
+        window.dispatchEvent(new CustomEvent('nk-echauffement',{detail:{semaine:semaine,seance:slot,echauffement:box.checked}}));
+      };
+    }
     v.querySelectorAll('[data-log-echauffement]').forEach(function (b) {
       b.onclick = function () {
         var zone = titresEchauffement[Number(b.dataset.logEchauffement)];
@@ -942,6 +956,7 @@
           if (b.isConnected) b.focus();
         }, { once: true });
         panneau.showModal();
+        if(id||routine?.consigne?.trim())window.NK4?.action(zone==='Haut du corps'?'haut':'bas');
       };
     });
   }
@@ -1098,6 +1113,7 @@
     var key=compte+':'+nom;rgEnCours.add(key);rgStat(nom,'Enregistrement…',false);
     api(Object.assign({a:'reglages_ecrire',reglages:item.reglages},cible),25000).then(function(){
       if(compte!==TOKEN)return;
+      if(Object.values(item.reglages?.champs||{}).some(x=>String(x??'').trim()))window.NK4?.action('registre',{exercice:nom,seance:String(S.etat?.semaine)+'|'+S.s,valeur:'ok'});
       var f=rgFile();
       if(f[nom]&&f[nom].revision===item.revision){delete f[nom];LS.s(rgCle(),f);rgStat(nom,'Enregistré ✓',false);}
       cacheSauve();
@@ -1481,12 +1497,15 @@
       var d=j[0].donnees[p.s], a=A.detecter(d,p.s,j[1],j[0].donnees);
       if(!a.length){file=LS.g(cle,{});delete file[id];LS.s(cle,file);return;} // séance modifiée ou rouverte
       S.histo=j[1];S.histoVerifie=compte;S.histoErreur=false;LS.s('nk_histo:'+compte,j[1]);
+      const ident=String(p.sem)+'|'+p.s;
+      if(d.exos.some(x=>String(x.remarque||'').trim()))window.NK4?.action('note',{seance:ident,texte:'ok'});
+      for(const ex of d.exos)if(Object.values(ex.reglages?.champs||{}).some(x=>String(x??'').trim()))window.NK4?.action('reutilisation',{exercice:rgNom(ex.nom),seance:ident});
       var n=A.nouveaux(localStorage,compte,a);
       file=LS.g(cle,{});delete file[id];LS.s(cle,file);
       majAccomplissements(a);
       if(n.length){
         // Une seule célébration : le moteur du lot 8 reçoit les nouveaux et le récap complet.
-        window.dispatchEvent(new CustomEvent('nk-accomplissements',{detail:{semaine:p.sem,seance:p.s,items:n,total:a,story:donneesRecap(d,j[1],j[0].donnees,a),storyValide:()=>TOKEN===compte&&(S.accRevision||0)===revision}}));
+        window.dispatchEvent(new CustomEvent('nk-accomplissements',{detail:{echauffement:LS.g("nk_echauffement:"+JSON.stringify([compte,p.sem,p.s]),false)===true,semaine:p.sem,seance:p.s,items:n,total:a,story:donneesRecap(d,j[1],j[0].donnees,a),storyValide:()=>TOKEN===compte&&(S.accRevision||0)===revision}}));
       }
     }catch(_){/* garde l'intention ; réessai à la prochaine ouverture ou synchronisation */}
     finally{S.accEnCours=false;if(((S.accRevision||0)!==revision||TOKEN!==compte||S.data?.semaine+'|'+S.s!==id)&&!S.pending.length&&!enCours)traiterAccomplissements();}
