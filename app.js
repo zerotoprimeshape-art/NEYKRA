@@ -632,12 +632,12 @@
     var labels={logbook:'Training',tracking:'Tracking',repas:'Repas',recette:'Recette',organisation:'Organisation',mesures:'Mensurations S0',bilan:'Bilan',photos:'Photos',plan:'Plan alimentaire',seance:'Séance',roadmap:'Roadmap',communaute:'Communauté',messages:'Rappels'};
     var items=[],vus=new Set();
     drafts.forEach(function(d){var k=d.kind+'|'+JSON.stringify(d.where);if(!vus.has(k)&&items.length<4){items.push({label:'Reprendre · '+(d.kind==='mesures'&&d.where?.special==='mesures'?'Mensurations S'+numSem(S.etat.semaine):labels[d.kind]||d.kind),where:d.where,draft:d});vus.add(k);}});
-    if(S.bilan&&!S.bilan.valide&&Number.isInteger(bilanLocal.dernier)&&items.length<4){items.push({label:'Reprendre mon bilan',where:{tab:'bilan'}});}
     if(!items.length)return;
-    var bloc=document.createElement('section');bloc.id='aj-brouillons26';bloc.className='card';bloc.style.cssText='margin-top:8px';
-    var h=document.createElement('h2');h.textContent=drafts.length?'Saisies à reprendre':'Reprendre mon suivi';bloc.append(h);
+    // Uniquement les véritables brouillons non enregistrés, pas le dernier écran visité.
+    var bloc=document.createElement('details');bloc.id='aj-brouillons26';bloc.className='aj-brouillons-discrets';
+    var h=document.createElement('summary');h.textContent='Brouillons non enregistrés';bloc.append(h);
     items.forEach(function(x){var b=document.createElement('button');b.type='button';b.className='s';b.style.cssText='width:100%;margin-top:6px;min-height:44px;text-align:left';b.textContent=x.label;b.onclick=function(){reprendrePosition(x.where,x.draft);};bloc.append(b);if(x.draft){var ign=document.createElement('button');ign.type='button';ign.className='s';ign.textContent='Ignorer ce brouillon';ign.onclick=function(){if(confirm('Supprimer cette saisie locale non enregistrée ?')){window.NK_DRAFT.remove(x.draft.kind,x.draft.id);afficherReprise26(v);}};bloc.append(ign);}});
-    (v.querySelector('.aj-journee')||v.firstElementChild)?.before(bloc);
+    v.append(bloc);
   }
   // Dédupliquer seulement les lectures identiques en cours, jamais les écritures.
   function lireAccueil(req) {

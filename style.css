@@ -647,3 +647,13 @@ button.nk-consignes-fermer{flex:none;width:44px;min-height:44px;padding:0;font-s
 #vue .rc28-toggle small,#vue .rc28-last{display:block;color:#e3edfa;font-size:12px;font-weight:500;line-height:1.4;white-space:normal;overflow-wrap:anywhere;margin:6px 0 0}
 #st-bar .seances button[data-st=plan]{border:2px solid #0770f9!important;box-shadow:0 0 0 2px #0770f947,0 0 14px #0770f973;background:rgba(7,112,249,.14)!important;color:#4d9bff!important}
 #st-bar .seances button[data-st=plan].on{background:var(--btn)!important;color:#fff!important}
+
+/* Nutrition : aujourd'hui et sélection sont deux états indépendants. */
+#vue .nk-nutrition-days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin:12px 0}
+#vue .nk-nutrition-days button.s{font-size:clamp(9px,2.7vw,12px)!important;min-height:44px;min-width:0;padding:0 1px;font-weight:700}
+#vue .nk-nutrition-days button.s[aria-pressed=true]{background:var(--btn);color:#fff}
+#vue .nk-nutrition-days button.s[aria-current=date]{border:2px solid #f4f6fb;box-shadow:0 0 0 1px rgba(244,246,251,.2)}
+/* Le raccourci de reprise disparaît. Les saisies réellement non enregistrées
+   restent accessibles dans une simple section repliée sous les autres contenus. */
+#vue[data-tab=aujourdhui] .aj-brouillons-discrets{margin:12px 0;color:var(--mut);font-size:13px}
+#vue[data-tab=aujourdhui] .aj-brouillons-discrets summary{cursor:pointer;min-height:44px;align-content:center}
