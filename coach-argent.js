@@ -8,7 +8,9 @@
   const nf2 = new Intl.NumberFormat('fr-FR',{style:'currency',currency:'EUR'});
   const euros = c => (c % 100 ? nf2 : nf0).format(c / 100);
   const MC = ['janv.','févr.','mars','avr.','mai','juin','juil.','août','sept.','oct.','nov.','déc.'];
-  const jourCourt = iso => Number(iso.slice(8)) + ' ' + MC[Number(iso.slice(5,7)) - 1];
+  const jourCourt = iso => { const m = /^\d{4}-(\d{2})-(\d{2})$/.exec(iso || ''); return m && MC[m[1] - 1] ? Number(m[2]) + ' ' + MC[m[1] - 1] : 'date inconnue'; };
+  // Échappement appliqué à toute valeur enregistrée, même celles qui devraient être des dates ou des nombres.
+  const sur = v => String(v == null ? '' : v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
   const plus = (iso,n) => { const d = new Date(iso + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0,10); };
   const uid = () => crypto.randomUUID();
   const heure = () => new Intl.DateTimeFormat('fr-FR',{timeZone:'Europe/Paris',hour:'2-digit',minute:'2-digit'}).format(new Date());
@@ -117,9 +119,9 @@
     return l.filter(x => x[1]).sort((a,b) => String(b[0]).localeCompare(String(a[0])))[0]?.[1] || 'Espèces';
   }
   const champMoyen = v => '<fieldset class="v4-puces"><legend>Payé comment ?</legend>' + [...new Set(moyens().concat(v))].map(m =>
-    '<label><input type="radio" name="moyen" value="' + ctx.esc(m) + '"' + (m === v ? ' checked' : '') + '><span>' + ctx.esc(m.replace('Carte cadeau ','Carte ')) + '</span></label>').join('') + '</fieldset>';
-  const champDate = (jour, max = jour, lib = 'Reçu le') => '<label>' + lib + '<input type="date" name="date" value="' + jour + '"' + (max ? ' max="' + max + '"' : '') + ' required></label>';
-  const champMontant = (v, lib = 'Montant (€)') => '<label>' + lib + '<input name="montant" inputmode="decimal" autocomplete="off" value="' + (v ? String(v / 100).replace('.',',') : '') + '" required></label>';
+    '<label><input type="radio" name="moyen" value="' + sur(m) + '"' + (m === v ? ' checked' : '') + '><span>' + sur(m.replace('Carte cadeau ','Carte ')) + '</span></label>').join('') + '</fieldset>';
+  const champDate = (jour, max = jour, lib = 'Reçu le') => '<label>' + lib + '<input type="date" name="date" value="' + sur(jour) + '"' + (max ? ' max="' + sur(max) + '"' : '') + ' required></label>';
+  const champMontant = (v, lib = 'Montant (€)') => '<label>' + lib + '<input name="montant" inputmode="decimal" autocomplete="off" value="' + (v ? sur(String(v / 100).replace('.',',')) : '') + '" required></label>';
 
   function feuillePaiement(m) {
     const jour = G().aujourdRappels();
@@ -213,7 +215,7 @@
   function corriger(m) {
     const titre = { echeance:'Mensualité', avance:'Séances d’avance', seance:'Séance' }[m.type], actuel = m.moyen || (G().etatComplet().presentiel?.[m.type === 'avance' ? 'avances' : 'seances'] || []).find(x => x.id === (m.avance || m.seance))?.moyen || '';
     window.NK_V4.feuille({ titre:m.nom, sous:titre + ' · reçu le ' + jourCourt(m.date), famille:'argent', action:'Enregistrer la correction',
-      corps:(m.type === 'echeance' ? champMoyen(actuel || 'Espèces') : '') + '<div class="v4-duo">' + champMontant(m.montant) + '<label>Reçu le<input type="date" name="date" value="' + m.date + '" max="' + G().aujourdRappels() + '" required></label></div>',
+      corps:(m.type === 'echeance' ? champMoyen(actuel || 'Espèces') : '') + '<div class="v4-duo">' + champMontant(m.montant) + '<label>Reçu le<input type="date" name="date" value="' + sur(m.date) + '" max="' + G().aujourdRappels() + '" required></label></div>',
       valider:f => {
         const montant = centimes(f.montant.value), date = f.date.value;
         return ecrire(e => {
@@ -237,7 +239,7 @@
   function abonnement(d) {
     const nom = [d.prenom,d.nom].filter(Boolean).join(' '), n = Object.keys(d.paye).length;
     window.NK_V4.feuille({ titre:nom, sous:G().offres[d.offre].nom + ' · depuis le ' + jourCourt(d.debut), famille:'argent', action:'Enregistrer',
-      corps:champMontant(d.montant,'Montant par mois (€)') + '<label>Durée en mois<input name="duree" type="number" min="1" max="120" value="' + d.duree + '" required></label><label class="v4-case"><input type="checkbox" name="renouvelable"' + (d.renouvelable ? ' checked' : '') + '><span>Continue tant que je ne l’arrête pas</span></label><p class="v4-note">' + n + (n > 1 ? ' paiements reçus' : ' paiement reçu') + '. Le nouveau montant ne change pas les paiements déjà reçus.</p>',
+      corps:champMontant(d.montant,'Montant par mois (€)') + '<label>Durée en mois<input name="duree" type="number" min="1" max="120" value="' + sur(d.duree) + '" required></label><label class="v4-case"><input type="checkbox" name="renouvelable"' + (d.renouvelable ? ' checked' : '') + '><span>Continue tant que je ne l’arrête pas</span></label><p class="v4-note">' + n + (n > 1 ? ' paiements reçus' : ' paiement reçu') + '. Le nouveau montant ne change pas les paiements déjà reçus.</p>',
       valider:f => { const montant = centimes(f.montant.value), duree = Number(f.duree.value); return ecrire(e => {
         const x = e.dossiers.find(y => y.id === d.id); if (!x) throw Error('Ce suivi a changé.');
         Object.values(x.paye).forEach(p => { if (p.montant == null) p.montant = x.montant; });
@@ -247,9 +249,9 @@
   function nouveauSuivi() {
     const jour = G().aujourdRappels(), o = G().offres;
     window.NK_V4.feuille({ titre:'Nouveau suivi payant', famille:'argent', action:'Créer le suivi',
-      corps:'<label>Client<select name="ref"><option value="">Pas encore dans l’appli</option>' + (ctx.contacts || []).map(c => '<option value="' + ctx.esc(c.ref) + '">' + ctx.esc(c.nom) + '</option>').join('') + '</select></label>' +
+      corps:'<label>Client<select name="ref"><option value="">Pas encore dans l’appli</option>' + (ctx.contacts || []).map(c => '<option value="' + sur(c.ref) + '">' + sur(c.nom) + '</option>').join('') + '</select></label>' +
         '<label data-nom>Prénom et nom<input name="nom" maxlength="120" autocomplete="off"></label>' +
-        '<label>Formule<select name="offre">' + Object.keys(o).filter(k => k !== 'p1').map(k => '<option value="' + k + '">' + ctx.esc(o[k].nom) + '</option>').join('') + '</select></label>' +
+        '<label>Formule<select name="offre">' + Object.keys(o).filter(k => k !== 'p1').map(k => '<option value="' + k + '">' + sur(o[k].nom) + '</option>').join('') + '</select></label>' +
         '<div class="v4-duo">' + champMontant(0,'Montant (€)') + '<label data-duree>Durée (mois)<input name="duree" type="number" min="1" max="120" value="6" required></label></div><label>Début du suivi<input type="date" name="date" value="' + jour + '" required></label><p class="v4-note" data-aide></p>',
       ouvert:f => {
         const maj = () => { const x = o[f.offre.value]; f.duree.value = x.duree; if (x.prix) f.montant.value = x.prix; else if (f.offre.value === 'ligne') f.montant.value = ''; f.querySelector('[data-duree]').hidden = x.mode === 'unique';
@@ -284,10 +286,10 @@
       (prevus.length ? '<h3>Dans les 7 jours</h3><ul class="v4-liste doux">' + prevus.map((m,i) => ligneDu(m,i,'p')).join('') + '</ul>' : '') + '</section>';
     const carnets = M.carnets.filter(F1);
     if (carnets.length || !ref) h += '<section class="v4-bloc"><header><h2>Présentiel</h2></header>' + (carnets.length ? '<ul class="v4-liste">' + carnets.map(c =>
-      '<li><button type="button" class="v4-nom" data-ar-carnet="' + esc(c.ref) + '"><b>' + esc(c.nom) + '</b><small' + (c.avance || c.forfait ? ' class="ok"' : '') + '>' + esc(resumeCarnet(c)) + '</small><small>' + (c.prochaine ? 'Prochaine : ' + jourCourt(c.prochaine.date) + ' à ' + c.prochaine.heure : c.faites + (c.faites > 1 ? ' séances faites' : ' séance faite')) + '</small></button><button type="button" class="v4-ok" data-ar-faite="' + esc(c.ref) + '">Séance faite</button></li>').join('') + '</ul>' : '<p class="v4-vide">Aucun client en présentiel. Touche « Séance faite » pour en ajouter un.</p>') + '</section>';
+      '<li><button type="button" class="v4-nom" data-ar-carnet="' + esc(c.ref) + '"><b>' + esc(c.nom) + '</b><small' + (c.avance || c.forfait ? ' class="ok"' : '') + '>' + esc(resumeCarnet(c)) + '</small><small>' + (c.prochaine ? 'Prochaine : ' + jourCourt(c.prochaine.date) + ' à ' + sur(c.prochaine.heure) : c.faites + (c.faites > 1 ? ' séances faites' : ' séance faite')) + '</small></button><button type="button" class="v4-ok" data-ar-faite="' + esc(c.ref) + '">Séance faite</button></li>').join('') + '</ul>' : '<p class="v4-vide">Aucun client en présentiel. Touche « Séance faite » pour en ajouter un.</p>') + '</section>';
     h += '<section class="v4-bloc"><header><h2>Reçu en ' + MOIS[Number(mois.slice(5)) - 1] + '</h2><b>' + euros(somme(duMois)) + '</b></header>' + (duMois.length ? '<ul class="v4-liste doux">' + duMois.map((m,i) => '<li><button type="button" class="v4-nom" data-ar-recu="' + i + '"><b>' + esc(m.nom) + '</b><small>' + jourCourt(m.date) + ' · ' + ({ echeance:'Mensualité', avance:'Séances d’avance', seance:'Séance' })[m.type] + (m.moyen ? ' · ' + esc(m.moyen) : '') + '</small></button><strong>' + euros(m.montant) + '</strong></li>').join('') + '</ul>' : '<p class="v4-vide">Aucun paiement ce mois-ci.</p>') + '</section>';
     const suivis = M.dossiers.filter(d => (!ref || d.ref === ref) && d.mode === 'mensuel');
-    h += '<section class="v4-bloc"><header><h2>Suivis mensuels</h2></header>' + (suivis.length ? '<ul class="v4-liste doux">' + suivis.map(d => { const n = Object.keys(d.paye).length; return '<li><button type="button" class="v4-nom" data-ar-suivi="' + esc(d.id) + '"><b>' + esc([d.prenom,d.nom].filter(Boolean).join(' ')) + '</b><small>' + (d.renouvelable ? n + ' payés, sans date de fin' : n + ' payés sur ' + d.duree) + '</small></button><strong>' + euros(d.montant) + '<small>/mois</small></strong></li>'; }).join('') + '</ul>' : '') + (ref ? '' : '<button type="button" class="v4-ajout" data-ar="suivi">＋ Nouveau suivi payant</button>') + '</section>';
+    h += '<section class="v4-bloc"><header><h2>Suivis mensuels</h2></header>' + (suivis.length ? '<ul class="v4-liste doux">' + suivis.map(d => { const n = Object.keys(d.paye).length; return '<li><button type="button" class="v4-nom" data-ar-suivi="' + esc(d.id) + '"><b>' + esc([d.prenom,d.nom].filter(Boolean).join(' ')) + '</b><small>' + (d.renouvelable ? n + ' payés, sans date de fin' : n + ' payés sur ' + sur(d.duree)) + '</small></button><strong>' + euros(d.montant) + '<small>/mois</small></strong></li>'; }).join('') + '</ul>' : '') + (ref ? '' : '<button type="button" class="v4-ajout" data-ar="suivi">＋ Nouveau suivi payant</button>') + '</section>';
     return h + '<button type="button" class="v4-lien" data-ar="detail">Historique détaillé et anciens écrans</button>';
   }
   function lier(vue, o) {
