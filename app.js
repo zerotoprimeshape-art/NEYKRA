@@ -805,6 +805,7 @@
       return '<button data-st="' + x[0] + '" class="' + (on ? 'on' : '') + '" aria-pressed="' + on + '" style="min-height:44px;padding:6px;font-size:14px;text-align:center;font-weight:700;' + (solo ? 'pointer-events:none;' : '') + 'color:' + col + ';border:1.5px solid ' + col + (on ? '' : '66') + ';background:' + (on ? col + '36' : gk === 'chimie' ? 'var(--card)' : col + '19') + '">' + x[1] + '</button>';
     }).join('') + '</div>';
     bar.querySelectorAll('[data-st]').forEach(function (b) { b.onclick = function () { ouvrirOnglet(b.dataset.st); }; });
+    if(gk==='progression'&&!accesRefuse)window.NK_THEME_V3?.monterProgression(bar);
     badgesCorr();
   }
   // Maintien de l’écran uniquement pendant le Logbook visible.

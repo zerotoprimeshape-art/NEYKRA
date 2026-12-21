@@ -2,13 +2,18 @@
    Profil déclaré = défaut seulement ; le choix manuel est local et réversible. */
 (function(){
   'use strict';
-  const root=document.documentElement,CLE='nk_theme_v3';
+  const root=document.documentElement,CLE='nk_theme_v3',CLE_PROG='nk_progression_v3';
   const labels={auto:'Automatique', 'cosmos-stars':'Cosmos · Étoiles', 'aurore-stars':'Aurore · Étoiles',classic:'Classique'};
+  const progressionLabels={auto:'Automatique',bleu:'Bleu doux',rose:'Rose poudré'};
+  const normaliserProg=v=>Object.hasOwn(progressionLabels,v)?v:'auto';
+  let progression='auto';
+  try{progression=normaliserProg(localStorage.getItem(CLE_PROG));}catch(_){}
   let generation=0,compte=null,demande=false,profilChoix='cosmos-stars',choix='auto';
   const normaliser=v=>v==='premium'?'cosmos-stars':v==='aurore'?'aurore-stars':Object.hasOwn(labels,v)?v:'auto';
   try{choix=normaliser(localStorage.getItem(CLE));}catch(_){}
   function appliquer(){
     const v=choix==='auto'?profilChoix:choix;
+    root.dataset.nkProgression=progression==='auto'?(profilChoix==='aurore-stars'?'rose':'bleu'):progression;
     root.dataset.nkTheme=v==='classic'?'classic':'premium';
     if(v==='classic')delete root.dataset.nkWallpaper;else root.dataset.nkWallpaper=v;
   }
@@ -46,7 +51,27 @@
       document.body.append(d);try{d.showModal();}catch(_){d.remove();}
     };
   }
-  window.addEventListener('storage',e=>{if(e.key===CLE){choix=normaliser(e.newValue);appliquer();}});
+  // Préférence de Progression indépendante du ciel de l’Accueil.
+  function monterProgression(bar){
+    const groupe=bar.querySelector('.seances');if(!groupe||groupe.querySelector('#nk-progression-open'))return;
+    groupe.classList.add('nk-progression-tabs');
+    const b=document.createElement('button');b.type='button';b.id='nk-progression-open';b.className='s';b.textContent='✦';
+    b.setAttribute('aria-label','Choisir la couleur de Progression');b.setAttribute('aria-haspopup','dialog');groupe.append(b);
+    b.onclick=()=>{
+      if(document.querySelector('dialog[open]'))return;
+      const d=document.createElement('dialog');d.id='nk-progression-dialog';d.setAttribute('aria-labelledby','nk-progression-title');
+      const h=document.createElement('h2');h.id='nk-progression-title';h.textContent='Couleur de Progression';d.append(h);
+      const opts=[];
+      for(const [key,label] of Object.entries(progressionLabels)){
+        const o=document.createElement('button');o.type='button';o.className='s';o.textContent=label;o.dataset.progressionChoice=key;o.setAttribute('aria-pressed',String(progression===key));d.append(o);opts.push(o);
+        o.onclick=()=>{progression=key;appliquer();try{localStorage.setItem(CLE_PROG,key);}catch(_){};opts.forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.progressionChoice===key)));};
+      }
+      const close=document.createElement('button');close.type='button';close.className='s';close.dataset.progressionClose='';close.textContent='Fermer';close.onclick=()=>d.close();d.append(close);
+      d.addEventListener('close',()=>{d.remove();if(b.isConnected)b.focus();},{once:true});
+      document.body.append(d);try{d.showModal();}catch(_){d.remove();}
+    };
+  }
+  window.addEventListener('storage',e=>{if(e.key===CLE){choix=normaliser(e.newValue);appliquer();}else if(e.key===CLE_PROG){progression=normaliserProg(e.newValue);appliquer();}});
   appliquer();
-  window.NK_THEME_V3={contexte,monter};
+  window.NK_THEME_V3={contexte,monter,monterProgression};
 })();
