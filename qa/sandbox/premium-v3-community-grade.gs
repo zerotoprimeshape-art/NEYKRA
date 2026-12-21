@@ -12,7 +12,7 @@ function mois(t,n){
 function grade(points,ok){
  let i=seuils.filter(s=>points>=s).length-1
  if(!ok)i=Math.min(28,i)
- return {index:i,nom:i<0?'Sans rang':niveaux[Math.floor(i/6)]+' '+(i%6===5?'★':i%6+1),suivant:seuils[i+1]??null}
+ return {index:i,nom:i<0?'Sans rang':niveaux[Math.floor(i/6)]+' '+(i%6===5?'★':i%6+1),suivant:(seuils[i+1]===undefined?null:seuils[i+1])}
 }
 // Historique d'un seul profil. Dates en millisecondes UTC. Créneaux adaptés par le coach avant calcul.
 function calculer(catalogue,{debut,maintenant,plan,seances=[],actions=[]}){
@@ -35,7 +35,7 @@ function calculer(catalogue,{debut,maintenant,plan,seances=[],actions=[]}){
  let pos=0,uniques=0,brut=0
  const premierBilan=mois(debut,12),second=mois(debut,6),reussies=[],film=new Set(),corr=new Map(),reg=new Map()
  function plus(k){compte[k]=(compte[k]||0)+1}
- function distinct(k,x){if(!id(x))return;const g=groupes[k]??=new Set();g.add(x);compte[k]=g.size}
+ function distinct(k,x){if(!id(x))return;const g=groupes[k]||(groupes[k]=new Set());g.add(x);compte[k]=g.size}
  function action(e){
   if(e.type==='video'&&e.envoyeeAuCoach&&id(e.id)&&!film.has(e.id)){
    film.add(e.id);distinct('video',e.id)
@@ -44,7 +44,7 @@ function calculer(catalogue,{debut,maintenant,plan,seances=[],actions=[]}){
   if(e.type==='vue'&&id(e.id)&&e.fractionVue>=.8&&e.fractionVue<=1){
    distinct('vue',e.id);if(id(e.exercice)&&!corr.has(e.exercice))corr.set(e.exercice,e.date)
   }
-  if(e.type==='registre'&&id(e.exercice)&&String(e.valeur??'').trim()){
+  if(e.type==='registre'&&id(e.exercice)&&String(e.valeur==null?'':e.valeur).trim()){
     distinct('registre',e.exercice);if(!reg.has(e.exercice))reg.set(e.exercice,e.seance)
   }
   if(e.type==='reutilisation'&&reg.has(e.exercice)&&id(e.seance)&&id(reg.get(e.exercice))&&reg.get(e.exercice)!==e.seance)compte.reprise=1
@@ -102,7 +102,7 @@ function calculer(catalogue,{debut,maintenant,plan,seances=[],actions=[]}){
 }
 function unifier(resultat,pointsSucces=0){
  const base=Math.max(0,Number(pointsSucces)||0),xp=base+Math.max(0,Number(resultat.xp)||0)
- const annuel=resultat.annuel===true||resultat.bilans?.some(b=>b.ok)===true
+ const annuel=resultat.annuel===true||(Array.isArray(resultat.bilans)&&resultat.bilans.some(b=>b.ok))
  return {...resultat,xp,annuel,grade:grade(xp,annuel)}
 }
 return {grade,calculer,mois,seuils,niveaux,unifier}
