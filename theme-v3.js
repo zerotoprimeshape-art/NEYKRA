@@ -3,11 +3,13 @@
   'use strict';
   var CLE = 'nk_theme_v3', DEFAUT = 'premium', root = document.documentElement;
   var choix = DEFAUT, select = null, note = null, nonMemorise = false;
-  function valide(v) { return v === 'classic' || v === 'premium'; }
+  function valide(v) { return ['classic','premium','cosmos-stars','aurore','aurore-stars'].indexOf(v) !== -1; }
   function appliquer(v) {
     choix = valide(v) ? v : DEFAUT;
-    root.dataset.nkTheme = choix;
-    if (select) select.value = choix;
+    root.dataset.nkTheme = choix === 'classic' ? 'classic' : 'premium';
+    if (choix === 'classic') delete root.dataset.nkWallpaper;
+    else root.dataset.nkWallpaper = choix;
+    if (select) select.value = Array.from(select.options).some(function(o){return o.value===choix;}) ? choix : (choix==='classic'?'classic':'premium');
   }
   function lire() {
     try { appliquer(localStorage.getItem(CLE)); } catch (_) { /* Préférence en mémoire ou défaut. */ }
@@ -24,7 +26,7 @@
     select = document.getElementById('nk-theme');
     note = document.getElementById('nk-theme-note');
     if (!control || !select) return;
-    select.value = choix;
+    appliquer(choix);
     select.addEventListener('change', function () {
       if (!valide(select.value)) { select.value = choix; return; }
       appliquer(select.value);
