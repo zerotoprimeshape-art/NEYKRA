@@ -62,9 +62,18 @@
     return { mesures: mesures, poses: poses };
   }
 
+  function rappelPhotos(sem, jour, photos, verifie) {
+    if(!verifie || !JALONS.includes(sem) || !['vendredi','samedi'].includes(jour.nom)) return null;
+    var manquantes=etatJalon(null,photos,sem).poses;
+    if(manquantes==null || manquantes<=0)return null;
+    return {titre:jour.nom==='vendredi'?'Photos de progression · aujourd’hui':'Dernier délai · photos de progression',
+      texte:jour.nom==='vendredi'?'Filme tes 4 poses dans une seule vidéo, puis fais 4 captures non rognées. Ajoute-les dans Photos et renseigne tes mensurations.':'Il te reste '+manquantes+' photo'+(manquantes>1?'s':'')+' à ajouter. Filme les 4 poses, puis enregistre les captures non rognées aujourd’hui.'};
+  }
+
   var stAj = document.createElement('style');
   stAj.textContent = ':root{--aj-bleu-correction:#0770f9;--aj-fond-correction:#0770f926}.aj-st{display:inline-block;font-style:normal;font-size:12px;font-weight:800;padding:2px 10px;border-radius:999px;border:1px solid;margin-right:4px}.aj-st.fait{--aj-st:#4ade80}.aj-st.encours{--aj-st:#facc15}.aj-st.afaire{--aj-st:var(--aj-bleu-correction);color:#a5ceff}.aj-st{color:var(--aj-st);background:color-mix(in srgb,var(--aj-st) 13%,transparent);border-color:color-mix(in srgb,var(--aj-st) 45%,transparent)}.aj-serie{display:flex;align-items:center;gap:12px;margin:0 0 12px;padding:12px 14px;border-radius:14px;background:#0770F91a;border:1px solid #0770F955}.aj-serie b{display:block;font-size:19px}.aj-serie small{display:block;color:#9fb0c2;font-size:12.5px;margin-top:2px}.aj-flamme{font-size:30px;line-height:1}.aj-serie.zero .aj-flamme{filter:grayscale(1);opacity:.55}.aj-serie.fait .aj-flamme{animation:ajFlamme 1.6s ease-in-out infinite}@keyframes ajFlamme{50%{transform:scale(1.12) rotate(-3deg)}}@media (prefers-reduced-motion:reduce){.aj-serie.fait .aj-flamme{animation:none}}.aj-action[data-aj]{border:1px solid transparent;background:var(--card)}.aj-action[data-aj][data-st=afaire]{--aj-accent:var(--aj-bleu-correction);border-color:var(--aj-bleu-correction);background:var(--aj-fond-correction)}.aj-action[data-aj=logbook]{--aj-accent:#0770F9}.aj-action[data-aj=repas]{--aj-accent:#2dd4bf}.aj-action[data-aj=tracking]{--aj-accent:#a78bfa}.aj-action[data-aj=messages]{--aj-accent:#5aa2ff}.aj-action[data-aj=organisation]{--aj-accent:#94a3b8}.aj-action[data-aj=photos]{--aj-accent:#f472b6}.aj-action[data-aj=plan]{--aj-accent:#fbbf24}.aj-action[data-aj=physio]{--aj-accent:#f87171}.aj-action[data-aj=protocole]{--aj-accent:#84cc16}.aj-action[data-aj=sante]{--aj-accent:#22c55e}.aj-action[data-aj=outils]{--aj-accent:#f97316}.aj-action[data-aj=roadmap]{--aj-accent:#38bdf8}.aj-action[data-aj=bilan]{--aj-accent:#e879f9}.aj-action[data-aj=evolution]{--aj-accent:#facc15}.aj-action[data-aj=medias]{--aj-accent:#06b6d4}.aj-action[data-aj=communaute],.aj-action[data-aj=espace]{--aj-accent:#4cc38a}.aj-action[data-aj]>span:first-child{background:color-mix(in srgb,var(--aj-accent,var(--acc2)) 18%,var(--card))}.aj-action[data-aj]>span:last-child{color:var(--aj-accent,var(--acc2))}.aj-infos{margin:0 0 14px}.aj-savoir.card{border:1px solid #a78bfa;background:color-mix(in srgb,#a78bfa 13%,var(--card))}.aj-savoir>summary{cursor:pointer;color:var(--txt);line-height:1.55}.aj-savoir>summary strong{color:#c4b5fd}.aj-savoir>summary small{display:block;color:var(--mut);margin-top:3px}';
   stAj.textContent += '#vue[data-tab=aujourdhui][data-aj-score=masque] #aj-serie,#vue[data-tab=aujourdhui][data-aj-score=masque] #aj-avancement,#vue[data-tab=aujourdhui][data-aj-score=masque] #aj-compteur,#vue[data-tab=aujourdhui][data-aj-score=masque] #aj-aventure,[data-nk-maladie-accueil]:not([hidden]) ~ #aj-encouragement{display:none!important}';
+  stAj.textContent += '#aj-rappel-photos{margin:0 0 12px;border:1px solid #eaa55a;border-left:4px solid #eaa55a;background:color-mix(in srgb,#eaa55a 10%,var(--card));padding:12px;border-radius:12px}#aj-rappel-photos strong{display:block;color:#f5c48e;font-size:15px}#aj-rappel-photos p{font-size:13px;line-height:1.45;margin:6px 0 10px}#aj-rappel-photos button{width:100%;min-height:44px}#aj-rappel-photos[hidden]{display:none}';
   document.head.appendChild(stAj);
   var libelles = {
     logbook: 'Ouvrir mon Logbook', photos: 'Voir mes photos', plan: 'Consulter mon plan alimentaire',
@@ -135,6 +144,7 @@
     var sources = ['bilan'];
     if (sem) sources.push('repas', 'tracking');
     if (JALONS.includes(sem)) sources.push('photo_liste');
+    if(JALONS.includes(sem)&&['vendredi','samedi'].includes(jour.nom)) delete LC.photo_liste;
     var toutEnCache = sources.every(function (a) { return LC[a]; }), frais = toutEnCache && sources.every(function (a) { return Date.now() - LC[a].t < 60000; });
     sources.forEach(function (a) { if (LC[a]) lectures[a] = LC[a].l; });
     var onglets = boutonsOnglets();
@@ -156,7 +166,7 @@
       }
     } catch (e) {}
     v.innerHTML = '<header class="aj-entete"><h1 id="aj-bonjour">Bonjour !</h1><p class="lib">' + esc(date) + (sem ? ' · S' + sem : '') +
-      '</p><div id="aj-serie"></div></header><section class="aj-journee"><div class="aj-journee-titre"><h2>Ta journée</h2><strong id="aj-compteur" role="status">Actualisation…</strong></div><progress id="aj-avancement" value="0" max="1" hidden aria-label="Actions terminées"></progress><p id="aj-etat" class="lib" role="status"></p></section><nav id="aj-priorites" aria-label="À faire" hidden></nav><div id="aj-bilan-story" hidden></div><div id="aj-infos"></div><nav id="aj-actions" aria-label="Autres actions à faire">' +
+      '</p><div id="aj-serie"></div></header><div id="aj-rappel-photos" class="card" hidden></div><section class="aj-journee"><div class="aj-journee-titre"><h2>Ta journée</h2><strong id="aj-compteur" role="status">Actualisation…</strong></div><progress id="aj-avancement" value="0" max="1" hidden aria-label="Actions terminées"></progress><p id="aj-etat" class="lib" role="status"></p></section><nav id="aj-priorites" aria-label="À faire" hidden></nav><div id="aj-bilan-story" hidden></div><div id="aj-infos"></div><nav id="aj-actions" aria-label="Autres actions à faire">' +
       titres.map(function (o) {
         return '<button type="button" class="aj-action" data-aj="' + esc(o.id) + '"><span aria-hidden="true">' +
           esc(o.icone) + '</span><span><strong>' + esc(libelles[o.id] || o.nom) +
@@ -286,6 +296,12 @@
     function mettreAJour() {
       if (rendu !== montage || !liste.isConnected) return;
       majSerie();
+      var photosRappel=v.querySelector('#aj-rappel-photos'), message=rappelPhotos(sem,jour,donnees('photo_liste'),contexte.verifie);
+      photosRappel.hidden=!message;
+      if(message){
+        photosRappel.innerHTML='<strong>'+esc(message.titre)+' · S'+sem+'</strong><p>'+esc(message.texte)+'</p><button class="s" type="button">Ajouter mes photos</button>';
+        photosRappel.querySelector('button').onclick=function(){contexte.naviguer('photos',jour,donnees('photo_liste'));};
+      }
       var story = v.querySelector('#aj-bilan-story');
       var b = contexte.bilanValide?.() || donnees('bilan');
       var rappel = b?.valide && semaine(b.semaine) === sem && contexte.storyAPartager?.(b);
@@ -372,6 +388,7 @@
   }
 
   window.NK_AUJOURDHUI = { ouvrir: ouvrir, calendrier: calendrier, semaine: semaine, indiceJour: indiceJour,
-    etatRepas: etatRepas, etatTracking: etatTracking, etatJalon: etatJalon };
+    etatRepas: etatRepas, etatTracking: etatTracking, etatJalon: etatJalon, rappelPhotos:rappelPhotos, invaliderPhotos:function(){delete LC.photo_liste;} };
 })();
+
 

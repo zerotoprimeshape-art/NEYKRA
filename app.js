@@ -36,6 +36,22 @@
   }
   var accesRefuse = TOKEN && LS.g('nk_acces_refuse:' + TOKEN, false);
   var verificationAcces=null, accesIncertain=accesRefuse==='incertain', generationAcces=0;
+  var repriseAccesTimer=0, repriseAccesEssais=0;
+  function annulerRepriseAcces(){clearTimeout(repriseAccesTimer);repriseAccesTimer=0;repriseAccesEssais=0;}
+  function planifierRepriseAcces(immediat) {
+    if(!TOKEN||!accesIncertain||navigator.onLine===false||document.hidden)return;
+    clearTimeout(repriseAccesTimer);
+    var delai=immediat?0:Math.min(60000,5000*Math.pow(2,Math.min(repriseAccesEssais++,4)));
+    repriseAccesTimer=setTimeout(function(){
+      repriseAccesTimer=0;
+      if(!accesIncertain||navigator.onLine===false||document.hidden)return;
+      if(verificationAcces||S.chargementTout===TOKEN){planifierRepriseAcces(false);return;}
+      S.essaisTout=0;S.derniereMaj=0;charger(false);
+    },delai);
+  }
+  window.addEventListener('online',function(){planifierRepriseAcces(true);});
+  document.addEventListener('visibilitychange',function(){if(!document.hidden)planifierRepriseAcces(true);});
+  window.addEventListener('pageshow',function(){planifierRepriseAcces(true);});
   window.NK_ACCESS_READY=function(){return !!TOKEN&&!accesRefuse&&!verificationAcces&&S.accueilVerifie===true;};
   function codePersonnel(valeur) {
     var t=String(valeur||'').trim();
@@ -44,12 +60,12 @@
   }
   function ecranAcces() {
     var v=$('#vue');if(!v)return;
-    v.innerHTML='<div class="card"><h1>'+ (accesIncertain?'Accès à vérifier':'Lien invalide')+'</h1><p class="notes">'+(accesIncertain?'La connexion à ton compte n’a pas pu être confirmée.':'Le serveur refuse ce lien. Vérifie ton accès ou demande ton lien personnel à ton coach.')+'</p><button id="nk-acces-reessai" class="p" type="button" style="width:100%;margin-bottom:12px">Réessayer mon accès</button><form id="nk-acces-form"><label class="f">Nouveau lien ou code personnel<input type="password" autocomplete="off" autocapitalize="off" spellcheck="false" id="nk-acces-code" required></label><button class="s" type="submit" style="width:100%;margin-top:8px">Ouvrir mon espace</button></form><p class="lib" role="status" id="nk-acces-message"></p><p class="lib">Tes saisies locales non envoyées ne sont pas supprimées. Ne vide pas les données du navigateur.</p></div>';
-    v.querySelector('#nk-acces-reessai').onclick=function(){S.essaisTout=0;S.derniereMaj=0;charger(true);};
+    v.innerHTML='<div class="card"><h1>'+ (accesIncertain?'Accès à vérifier':'Lien invalide')+'</h1><p class="notes">'+(accesIncertain?'La connexion au serveur est momentanément indisponible. Nous réessayons automatiquement ; tu peux aussi réessayer manuellement.':'Le serveur refuse ce lien. Vérifie ton accès ou demande ton lien personnel à ton coach.')+'</p><button id="nk-acces-reessai" class="p" type="button" style="width:100%;margin-bottom:12px">Réessayer mon accès</button><form id="nk-acces-form"'+(accesIncertain?' hidden':'')+'><label class="f">Nouveau lien ou code personnel<input type="password" autocomplete="off" autocapitalize="off" spellcheck="false" id="nk-acces-code" required></label><button class="s" type="submit" style="width:100%;margin-top:8px">Ouvrir mon espace</button></form><p class="lib" role="status" id="nk-acces-message"></p><p class="lib">Tes saisies locales non envoyées ne sont pas supprimées. Ne vide pas les données du navigateur.</p></div>';
+    v.querySelector('#nk-acces-reessai').onclick=function(){S.essaisTout=0;S.derniereMaj=0;charger(false);};
     v.querySelector('#nk-acces-form').onsubmit=function(e){e.preventDefault();var c=codePersonnel(v.querySelector('#nk-acces-code').value);if(!c){v.querySelector('#nk-acces-message').textContent='Code ou lien NEYKRA incomplet.';return;}if(c===TOKEN){S.essaisTout=0;charger(true);return;}try{localStorage.setItem('nk_token',JSON.stringify(c));}catch(_){};location.replace(location.pathname+'#k='+c);location.reload();};
   }
   function invaliderAcces() {
-    accesIncertain=false; generationAcces++;
+    annulerRepriseAcces();accesIncertain=false; generationAcces++;
     illustrationsExercice?.clear(); document.getElementById('nk-vs')?.remove();
     window.NK_SUCCES?.verrouiller();
     window.NK_DRAFT?.context('',0);accesRefuse = true; LS.s('nk_acces_refuse:' + TOKEN, true);
@@ -75,10 +91,10 @@
     }
     verificationAcces=confirmer(0).catch(function(e){
       if(e?.err!=='ACCES'&&token===TOKEN&&generation===generationAcces){
-        accesRefuse=true;accesIncertain=true;LS.s('nk_acces_refuse:'+TOKEN,'incertain');
+        generationAcces++;accesRefuse=true;accesIncertain=true;LS.s('nk_acces_refuse:'+TOKEN,'incertain');
         S.accueilVerifie=false;window.NK_DRAFT?.context('',0);window.NK_SUCCES?.verrouiller();
         document.getElementById('nk-vs')?.remove();illustrationsExercice?.clear();
-        setSync('Accès à vérifier',true);ecranAcces();
+        setSync('Accès à vérifier',true);ecranAcces();planifierRepriseAcces(false);
       }
     }).finally(function(){verificationAcces=null;if(!accesRefuse)setSync(S.pending.length?'Mise à jour…':'À jour ✓');});
   }
@@ -109,7 +125,7 @@
   }
 
   function prechargerSuivi() {
-    if (!TOKEN || compteDemarrage === TOKEN || navigator.onLine===false) return;
+    if (!TOKEN || !S.accueilVerifie || accesRefuse || verificationAcces || compteDemarrage === TOKEN || navigator.onLine===false) return;
     compteDemarrage = TOKEN;
     var compte = TOKEN;
     demarrage.avecCode = true;
@@ -156,7 +172,7 @@
   function api(body, delai) {
     if (body.a === 'bilan' && bilanLecture && bilanLecture.token === TOKEN) return bilanLecture.requete;
     if (!window.NEKRA_API) return Promise.reject({ err: 'CONFIG' });
-    if ((accesRefuse || verificationAcces) && body.a !== 'tout') return Promise.reject({err:'ACCES'});
+    if ((accesRefuse || verificationAcces) && body.a !== 'tout') return Promise.reject({err:accesIncertain||verificationAcces?'VERIFICATION':'ACCES'});
     if (navigator.onLine === false) {
       if(body.a==='aliments_perso'&&['lire','chercher'].includes(body.operation)&&!accesRefuse){
         var profil=LS.g('nk_aliments_profil:'+TOKEN,null);
@@ -172,6 +188,7 @@
     }
     body.k = TOKEN;
     var action = String(body.a || ''), generationRequete=generationAcces;
+    if (/^photo_(ajout|suppr)$/.test(action)) window.NK_AUJOURDHUI?.invaliderPhotos();
     if (/^(photo_|soutien_|maladie_)/.test(action) && !['photo_liste','photo_donnee','soutien_etat','maladie_etat'].includes(action)) accueilEnCours?.clear();
     var regSeq = window.NK_REGULARITE?.debut(body) || 0;
     var modifie = /^repas_(?:ecrire|validation|vider|recette|choix|copie_jour)/.test(action) ? 'repas' :
@@ -185,8 +202,9 @@
     var debutAPI=performance.now();
     var requete = fetch(window.NEKRA_API, { signal: controle ? controle.signal : undefined, method: 'POST', body: JSON.stringify(body), cache: body.a === 'ma_communaute' ? 'no-store' : 'default', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, redirect: 'follow' })
       .then(function (r) { return r.json(); })
-      .then(function (j) { if(generationRequete!==generationAcces||body.k!==TOKEN)throw {err:'SESSION_CHANGE'}; if (!j.ok) throw j; if(accesRefuse && action!=='tout')throw {err:'ACCES'}; if(regSeq && body.k===TOKEN)window.NK_REGULARITE?.observer(body.k,body,j,regSeq); if(action==='tout'&&body.k===TOKEN){window.NK_REGULARITE?.observerTraining(body.k,j);accesRefuse=false;accesIncertain=false;LS.s('nk_acces_refuse:'+TOKEN,false);}
+      .then(function (j) { if(generationRequete!==generationAcces||body.k!==TOKEN)throw {err:'SESSION_CHANGE'}; if (!j.ok) throw j; if(accesRefuse && action!=='tout')throw {err:'ACCES'}; if(regSeq && body.k===TOKEN)window.NK_REGULARITE?.observer(body.k,body,j,regSeq); if(action==='tout'&&body.k===TOKEN){annulerRepriseAcces();window.NK_REGULARITE?.observerTraining(body.k,j);accesRefuse=false;accesIncertain=false;LS.s('nk_acces_refuse:'+TOKEN,false);}
         if(body.k===TOKEN&&!accesRefuse){
+          if(/^photo_(ajout|suppr)$/.test(action)) window.NK_AUJOURDHUI?.invaliderPhotos();
           if(action==='plan')window.NK_PLAN_CACHE?.sauver(body.k,j);
           if(action==='repas'||action==='tracking')stockerSuivi(action,j);
           if(action==='aliments_perso'&&j.profil)LS.s('nk_aliments_profil:'+TOKEN,j.profil);
@@ -502,7 +520,7 @@
       if (S.tab === 'aujourdhui') rendre();
       majCorr(); return;
     }
-    if (S.chargementTout === TOKEN) return;
+    if (S.chargementTout === TOKEN || verificationAcces) return;
     S.chargementTout = TOKEN;
     if (S.tab === 'aujourdhui') {
       S.accueilErreur = '';
@@ -515,10 +533,11 @@
     setSync('Mise à jour…');
     var avant = S.cache ? JSON.stringify(S.cache) : '';
     var lecture = S.lectureTout = (S.lectureTout || 0) + 1;
-    api({ a: 'tout' }, S.tab === 'aujourdhui' ? 20000 : 0).then(function (j) {
+    api({ a: 'tout' }, 35000).then(function (j) {
       if (lecture !== S.lectureTout) return;
       S.chargementTout = null;
       S.accueilVerifie = true; S.derniereMaj = Date.now();
+      prechargerSuivi();
       demarrage.training = 'pret';
       S.essaisTout = 0;
       S.accueilErreur = '';
@@ -551,7 +570,7 @@
       S.derniereMaj = 0;
       var acces = e && e.err === 'ACCES';
       if (acces) { window.NK_PRET = true; lecturesSuivi.clear(); }
-      var reessai = !acces && navigator.onLine !== false && (S.essaisTout || 0) < 3;
+      var reessai = !acces && !accesIncertain && navigator.onLine !== false && (S.essaisTout || 0) < 3;
       if (!reessai) demarrage.training = 'erreur';
       if (reessai) { S.essaisTout = (S.essaisTout || 0) + 1; setSync('Mise à jour…'); clearTimeout(S.retTout); S.retTout = setTimeout(function () { charger(false); }, 4000); }
       else {S.accueilVerifie=false;setSync(acces ? 'Lien invalide' : S.cache?'Copie locale · réseau indisponible':'Connexion indisponible', !!acces);}
@@ -560,6 +579,7 @@
         ecranAcces();
       }
       else if (reessai) { /* nouvel essai en cours */ }
+      else if(accesIncertain){setSync('Accès à vérifier',true);ecranAcces();planifierRepriseAcces(false);}
       else if (S.tab === 'aujourdhui') {
         signalerBilan();
         S.accueilErreur = 'Impossible d’actualiser ton suivi.';
@@ -1708,6 +1728,10 @@
 
   function texteBilan(v) { return String(v ?? ''); }
   function reponsesBilan(b) { return b.reponses.map(texteBilan); }
+  function reponsesConfirmees(envoyees,recues) {
+    var normaliser=function(v){return texteBilan(v).replace(/\r\n/g,'\n').trim();};
+    return Array.isArray(recues)&&recues.length===envoyees.length&&envoyees.every(function(v,i){var a=normaliser(v),b=normaliser(recues[i]);return a===b||(i===3&&/^\d+$/.test(a)&&/^\d+$/.test(b)&&Number(a)===Number(b));});
+  }
   function lireBilanLocal(sem) { return bilanLocal.cle ? LS.g(bilanLocal.cle + ':' + sem, null) : null; }
 
   function enregistrerBilanLocal() {
@@ -1874,6 +1898,10 @@
     try {
       var j = await api({ a: 'bilan_ecrire', sem: b.semaine, revision: b.revision, reponses: saisies, valider: valider });
       if (j.semaine !== b.semaine) throw { err: 'SEMAINE' };
+      if (!reponsesConfirmees(saisies,j.reponses)) {
+        enregistrerBilanLocal();
+        throw {err:'BILAN_REPONSE_NON_CONFIRMEE'};
+      }
       bilanLocal.base = reponsesBilan(j);
       bilanLocal.notification = j.notification || '';
       var courantes = reponsesBilan(b);
@@ -1885,8 +1913,8 @@
       if (valider && j.valide && S.tab === 'bilan') ouvrirStoryBilan(b, true);
       repartir = true;
     } catch (e) {
-      rafraichir = ['BILAN_MODIFIE', 'SEMAINE'].includes(e && e.err) || valider;
-      bilanLocal.erreur = e && e.err === 'REPONSES' ? 'Vérifie la note et le nombre de repas.' :
+      rafraichir = e?.err!=='BILAN_REPONSE_NON_CONFIRMEE' && (['BILAN_MODIFIE', 'SEMAINE'].includes(e && e.err) || valider);
+      bilanLocal.erreur = e?.err === 'BILAN_REPONSE_NON_CONFIRMEE' ? 'Le serveur n’a pas confirmé toutes tes réponses. Ta saisie est conservée ; vérifie avant de renvoyer.' : e && e.err === 'REPONSES' ? 'Vérifie la note et le nombre de repas.' :
         valider ? 'Envoi à vérifier. Tes réponses sont conservées sur cet appareil.' :
         'Synchronisation interrompue. Tes réponses sont conservées sur cet appareil.';
     } finally {
@@ -2276,7 +2304,7 @@
   document.querySelectorAll('#tabs button').forEach(function (b) {
     b.onclick = function () { ouvrirOnglet(b.dataset.t); };
   });
-  document.addEventListener('visibilitychange', function () { if (!document.hidden) { tic(); vider(); if (TOKEN && (S.tab === 'aujourdhui' || (S.etat && (S.tab === 'seance' || S.tab === 'logbook')))) charger(false); } });
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) { tic(); vider(); if (TOKEN && (accesIncertain || S.tab === 'aujourdhui' || (S.etat && (S.tab === 'seance' || S.tab === 'logbook')))) charger(false); } });
 
   // Une actualisation automatique ne compte pas comme une activité.
   var dernierGesteReprise=0;
@@ -2295,7 +2323,7 @@
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {});
   setTimeout(function () { if (window.nkMsgInit) window.nkMsgInit(api); }, 0);
   charger(false);
-  prechargerSuivi();
+  planifierRepriseAcces(false);
 })();
 
 
