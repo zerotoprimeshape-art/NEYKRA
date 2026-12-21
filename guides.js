@@ -123,7 +123,7 @@
     accueilPresente=cleCourante()==='aujourdhui';
     if(accueilPresente)noter('aujourdhui');
     majBouton();
-    if(G[e.detail])ouvrir(e.detail,false);
+    if(G[e.detail])ouvrirDirect(e.detail);
     else autoOuvrir();
   });
   function etatActuel() { return window.NK_AVENTURE?.guides() || etat; }
@@ -164,7 +164,7 @@
   function majBouton() {
     if (!btn) {
       btn = document.createElement('button'); btn.id = 'nk-gb'; btn.type = 'button'; btn.textContent = '?'; btn.setAttribute('aria-label', 'Guide de cet écran');
-      btn.addEventListener('click', function () { if (!ouvrirTracking(cleCourante()) && !ouvrirRepas(cleCourante()) && !ouvrirTraining(cleCourante())) ouvrir(cleCourante(), false); });
+      btn.addEventListener('click', function () { ouvrirDirect(cleCourante()); });
       document.body.appendChild(btn);
     }
     var occupe = !!(document.querySelector('dialog[open]') || document.getElementById('nk-splash') || document.getElementById('nk-tuto') || document.getElementById('nk-easter') || document.getElementById('nk-guide-training'));
@@ -188,7 +188,7 @@
     noter(cle);
     var dlg=document.createElement('dialog');dlg.id='nk-guide-tracking';dlg.setAttribute('aria-label','Guide interactif Tracking');
     dlg.style.cssText='position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;background:#141516;overflow:hidden';
-    var frame=document.createElement('iframe');frame.title='Guide interactif Tracking';frame.src='qa/guide-tracking.html?v=rangsfix1';frame.allow='autoplay';frame.style.cssText='display:block;width:100%;height:100%;border:0';
+    var frame=document.createElement('iframe');frame.title='Guide interactif Tracking';frame.src='qa/guide-tracking.html?v=premiumv3-fix21a';frame.allow='autoplay';frame.style.cssText='display:block;width:100%;height:100%;border:0';
     var close=document.createElement('button');close.type='button';close.textContent='×';close.setAttribute('aria-label','Fermer le tutoriel Tracking');close.style.cssText='position:absolute;top:8px;right:9px;z-index:2;width:34px;height:34px;border-radius:50%;border:1px solid #536474;color:#f5f7fa;background:#202428;font-size:23px;line-height:1';
     dlg.append(frame,close);document.body.appendChild(dlg);
     function dispose(){window.removeEventListener('message',onMessage);dlg.remove();majBouton();autoOuvrir();}
@@ -282,7 +282,11 @@
     majBouton(); charger();
     setInterval(function () { if (!etat) charger(); majBouton(); if (etatActuel()) autoOuvrir(); }, 2500);
   }
-  window.nkGuideOuvrir = function () { if(!ouvrirTracking(cleCourante())&&!ouvrirRepas(cleCourante()))ouvrir(cleCourante(), false); };
+  function ouvrirDirect(cle){
+    if(cle==='bilan' && window.NK_TUTORIEL_BILAN?.ouvrir?.()){noter(cle);return;}
+    if(!ouvrirTracking(cle)&&!ouvrirRepas(cle)&&!ouvrirTraining(cle))ouvrir(cle,false);
+  }
+  window.nkGuideOuvrir = function () { ouvrirDirect(cleCourante()); };
   window.nkGuideTrainingOuvrir = function () { if (!ouvrirTraining('logbook')) ouvrir('logbook', false); };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();

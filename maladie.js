@@ -3,7 +3,7 @@
   'use strict';
   function valide(r){return r&&r.ok===true&&typeof r.active==='boolean'&&Number.isInteger(r.revision)&&r.revision>=0;}
   function carte(v,api){
-    const box=document.createElement('details');box.className='card';box.dataset.nkMaladie='';box.innerHTML='<summary>Un épisode de maladie ?</summary><p class="notes">Ce signalement facultatif est réservé à ton coach. Aucun diagnostic ni détail médical demandé.</p><p data-maladie-etat role="status">Vérification…</p><button class="s" type="button" disabled data-maladie-action>Signaler</button>';
+    const box=document.createElement('details');box.className='card';box.dataset.nkMaladie='';box.innerHTML='<summary>Signaler un épisode de maladie</summary><p class="notes">Ce signalement facultatif est réservé à ton coach. Aucun diagnostic ni détail médical demandé.</p><p data-maladie-etat role="status">Vérification…</p><button class="s" type="button" disabled data-maladie-action>Signaler</button>';
     v.append(box);
     const status=box.querySelector('[data-maladie-etat]'), btn=box.querySelector('button');let state=null,busy=false;
     function afficher(r){state=r;status.textContent=r.active?'Épisode signalé à ton coach. Prends le temps dont tu as besoin.':'Aucun épisode en cours.';btn.textContent=r.active?'Signaler mon rétablissement':'Signaler un épisode de maladie';btn.disabled=false;btn.dataset.mode=r.active?'fin':'debut';}

@@ -171,15 +171,17 @@ function ouvrir(startKey,express=false){
  function expressMode(){
   const chapters=window.NK_TRAINING_EXPRESS, timing=window.NK_TRAINING_EXPRESS_TIMING;
   const foot=q('.nkg-foot'), skip=q('.nkg-close');
-  foot.innerHTML='<p class="nkg-audio-status">Narration ×1,40 · démonstration automatique</p><div class="nkg-express-controls"><button class="p nkg-e-play" type="button">Pause</button></div>';
+  foot.innerHTML='<p class="nkg-audio-status">Narration ×1,40 · démonstration automatique</p><div class="nkg-express-controls"><div class="nk-guide-playrow"><button class="s nkg-e-minus" aria-label="Reculer de 10 secondes" type="button" hidden>−10 s</button><button class="p nkg-e-play" type="button">Pause</button><button class="s nkg-e-plus" aria-label="Avancer de 10 secondes" type="button" hidden>+10 s</button></div></div>';
   foot.querySelector('.nkg-express-controls').appendChild(skip);
-  const play=q('.nkg-e-play');
+  const play=q('.nkg-e-play'), seekRow=q('.nk-guide-playrow'), minus=q('.nkg-e-minus'), plus=q('.nkg-e-plus');
+  let seeking=false;
+  function showPause(){seekRow.classList.toggle('nk-guide-paused',autoPaused&&!finished);minus.hidden=plus.hidden=!autoPaused||finished;}
   // render() conserve ses références aux commandes du parcours détaillé.
   foot.appendChild(next);next.hidden=true;const back=document.createElement('button');back.className='nkg-back';back.hidden=true;foot.appendChild(back);
   d.classList.add('nkg-express');
   let fallbackAt=0,baseOffset=0,finished=false;
   audio=new Audio(asset('guide-training-express-v2.mp3'));audio.preload='auto';
-  const soundOn=()=>!audio?.muted&&window.NK_SON?.estActif();
+  const soundOn=()=>!seeking&&!audio?.muted&&window.NK_SON?.estActif();
   if(window.NK_SON&&!window.NK_SON.estActif()){audio.muted=true;}
   function now(){return autoFallback?fallbackAt+(autoPaused?0:(performance.now()-baseOffset)/1000):audio.currentTime;}
   function show(c,j){
@@ -213,9 +215,9 @@ function ouvrir(startKey,express=false){
    if(a==='note')fill('[data-value=note]','Mouvement plus stable.',(ratio-.25)*2);
    if(a==='watch'){const e=scene.querySelector('.nkg-watched');if(e)e.value=Math.min(100,ratio*110);}
   }
-  function complete(){if(finished)return;finished=true;autoDone=true;audio.pause();clearInterval(expressInterval);jump(steps.findIndex(s=>s[3]==='done'));q('.nkg-chapter').textContent='Training · Guide express';q('.nkg-count').textContent='8 / 8';q('.nkg-progress').max=1;q('.nkg-progress').value=1;q('.nkg-instruction').textContent='Tu peux revoir ce tutoriel à tout moment.';play.textContent='Terminer';}
-  function tickExpress(){
-   if(finished||autoPaused||(!autoFallback&&initial&&!Number.isFinite(audio.duration)))return;const t=now();
+  function complete(){if(finished)return;finished=true;autoDone=true;audio.pause();clearInterval(expressInterval);jump(steps.findIndex(s=>s[3]==='done'));q('.nkg-chapter').textContent='Training · Guide express';q('.nkg-count').textContent='8 / 8';q('.nkg-progress').max=1;q('.nkg-progress').value=1;q('.nkg-instruction').textContent='Tu peux revoir ce tutoriel à tout moment.';play.textContent='Terminer';showPause();}
+  function tickExpress(force=false){
+   if(finished||(!force&&autoPaused)||(!autoFallback&&initial&&!Number.isFinite(audio.duration)))return;const t=now();
    if(t>=timing[timing.length-1].end+.05||audio.ended){complete();return;}
    let c=timing.findIndex(x=>t<x.end);if(c<0)c=timing.length-1;
    let time=timing[c],local=Math.max(0,t-time.start),j=0;for(let k=1;k<time.cues.length;k++)if(time.cues[k]<=local)j=k;
@@ -225,7 +227,16 @@ function ouvrir(startKey,express=false){
    if(chapters[c].scenes[j][0]==='timer'){const el=scene.querySelector('.nkg-rest-time');if(el)el.textContent=format(120-Math.min(119,Math.floor(local)));}
   }
   function fallback(){if(!audio||!d.open||autoFallback||finished)return;autoFallback=true;fallbackAt=audio.currentTime||timing[initial].start;baseOffset=performance.now();audio.pause();q('.nkg-audio-status').textContent='Voix indisponible · démonstration automatique avec texte';}
-  play.onclick=()=>{if(finished){close();return;}if(autoPaused){autoPaused=false;play.textContent='Pause';if(autoFallback)baseOffset=performance.now();else audio.play().catch(fallback);}else{if(autoFallback)fallbackAt=now();autoPaused=true;audio.pause();play.textContent='Reprendre';}};
+  play.onclick=()=>{if(finished){close();return;}if(autoPaused){autoPaused=false;play.textContent='Pause';if(autoFallback)baseOffset=performance.now();else audio.play().catch(fallback);}else{if(autoFallback)fallbackAt=now();autoPaused=true;audio.pause();play.textContent='Reprendre';}showPause();};
+  function seek(delta){
+    if(!autoPaused||finished||(!autoFallback&&!Number.isFinite(audio.duration)))return;
+    const end=Math.min(timing[timing.length-1].end,autoFallback?Infinity:audio.duration);
+    const target=Math.max(0,Math.min(Math.max(0,end-.05),now()+delta));
+    if(autoFallback){fallbackAt=target;baseOffset=performance.now();}else audio.currentTime=target;
+    // Force le rendu même en pause avec réinitialisation de la scène en cours.
+    seeking=true;autoChap=-1;autoScene=-1;try{tickExpress(true);}finally{seeking=false;}
+  }
+  minus.onclick=()=>seek(-10);plus.onclick=()=>seek(10);
   audio.addEventListener('ended',complete);audio.addEventListener('error',fallback);
   const initial=startKey==='corrections'?7:startKey==='finish'?6:0;
   if(initial)audio.addEventListener('loadedmetadata',()=>{audio.currentTime=timing[initial].start;},{once:true});
