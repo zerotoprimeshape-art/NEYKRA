@@ -367,11 +367,12 @@
     var w=(d?.semaines||[]).find(x=>numero(x.s)===Number(sem)&&/COURS/i.test(x.st));
     if(!d?.ok||!w)return null;
     var m=mesuresActivite(w), plan=strategieActivite(d.strat||[]);
-    if(!(m.ciblePas>0)||!plan||Math.abs(plan.total*7-m.ciblePas)>0.01)return null;
-    var calc=calculActivite(plan,poidsSemaine(d,Number(sem)),0,1,0,d.tailleCm);
+    if(!(m.ciblePas>0)||(plan&&Math.abs(plan.total*7-m.ciblePas)>0.01))return null;
+    var calc=plan?calculActivite(plan,poidsSemaine(d,Number(sem)),0,1,0,d.tailleCm):null;
     // The existing weekly tracker supplies its paired kcal/steps reference. Do not mix a different strategy or week.
     var cible=m.cible>0?m.cible/7:calc?.kcal;
-    return Number.isFinite(cible)&&cible>0?{cible:cible,parPas:cible/plan.total}:null;
+    var pasCible=m.ciblePas/7;
+    return {cible:Number.isFinite(cible)&&cible>0?cible:null,parPas:Number.isFinite(cible)&&cible>0?cible/pasCible:null,pasCible:pasCible};
   };
   window.NK_REPERE_PAS = function(d,sem){var w=(d?.semaines||[]).find(x=>numero(x.s)===Number(sem)&&/COURS/i.test(x.st));return w?mesuresActivite(w):null;};
   window.rendreRoadmap = function (v, api, esc, scope, lireTracking) {
