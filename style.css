@@ -927,3 +927,45 @@ button.nk-consignes-fermer{flex:none;width:44px;min-height:44px;padding:0;font-s
     gap: 3px;
   }
 }
+
+/* Premium V3 – lot 08 : sélecteur commun, indépendant de la navigation et des données. */
+#nk-apparence:not([hidden]){display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:6px 10px;width:100%;margin:12px auto 0;font-style:normal}
+#nk-apparence label{font-weight:650;font-size:13px;color:var(--mut)}
+#nk-theme{min-height:44px;min-width:116px;max-width:100%;padding:6px 9px;border:1px solid var(--line);border-radius:10px;background:var(--card2);color:var(--txt);font:600 16px var(--font);color-scheme:dark}
+#nk-theme:focus-visible{outline:2px solid var(--acc2);outline-offset:3px}
+#nk-theme-note:not([hidden]){flex-basis:100%;color:var(--mut);font-size:12px}
+
+/* Seulement le canvas de la vue chargée, jamais les champs, cartes, photos ou modales.
+   Teintes des onglets existants (CL dans app.js), fondu jusqu’au fond d’origine.
+   Pas d’image en dehors de l’Accueil, pas de transition ni animation. */
+@media (forced-colors: none) and (prefers-contrast: no-preference) {
+  html[data-nk-theme="premium"]:not(.nk-nuit-actif) #vue:is([data-tab="logbook"],[data-tab="seance"]):has(> .seances,> .log29-titre-detail):not(:has(> .vide,> .pause)),
+  html[data-nk-theme="premium"]:not(.nk-nuit-actif) #vue[data-tab="messages"]:has(> .msg-rappels),
+  html[data-nk-theme="premium"]:not(.nk-nuit-actif) #vue[data-tab="plan"]:has(> .rp-jours,> .pl-t,> .mc-fr):not(:has(> .vide)) {
+    background-image:linear-gradient(180deg,rgba(91,156,255,.15),rgba(91,156,255,.055) 136px,transparent 270px);
+  }
+  html[data-nk-theme="premium"]:not(.nk-nuit-actif) #vue[data-tab="repas"]:has(> .rp-jours):not(:has(> .vide,> .pause)),
+  html[data-nk-theme="premium"]:not(.nk-nuit-actif) #vue[data-tab="evolution"]:has(.ev-box):not(:has(> .vide)),
+  html[data-nk-theme="premium"]:not(.nk-nuit-actif) #vue[data-tab="communaute"]:has(.commun-tete) {
+    background-image:linear-gradient(180deg,rgba(76,195,138,.12),rgba(76,195,138,.045) 136px,transparent 270px);
+  }
+  html[data-nk-theme="premium"]:not(.nk-nuit-actif) #vue[data-tab="tracking"]:has(> .tk-jours):not(:has(> .vide,> .pause)),
+  html[data-nk-theme="premium"]:not(.nk-nuit-actif) #vue[data-tab="medias"]:has(.md-corrections) {
+    background-image:linear-gradient(180deg,rgba(255,138,76,.13),rgba(255,138,76,.045) 136px,transparent 270px);
+  }
+  html[data-nk-theme="premium"]:not(.nk-nuit-actif) #vue[data-tab="roadmap"]:has(> .rm-box):not(:has(> .vide)),
+  html[data-nk-theme="premium"]:not(.nk-nuit-actif) #vue[data-tab="protocole"]:has(> .pr-w):not(:has(> .vide)) {
+    background-image:linear-gradient(180deg,rgba(167,139,250,.15),rgba(167,139,250,.055) 136px,transparent 270px);
+  }
+  html[data-nk-theme="premium"]:not(.nk-nuit-actif) #vue[data-tab="photos"]:has(> #ph-depot),
+  html[data-nk-theme="premium"]:not(.nk-nuit-actif) #vue[data-tab="sante"]:has(> .ph-note):not(:has(> .vide)) {
+    background-image:linear-gradient(180deg,rgba(255,107,139,.13),rgba(255,107,139,.045) 136px,transparent 270px);
+  }
+  html[data-nk-theme="premium"]:not(.nk-nuit-actif) #vue[data-tab="bilan"]:has(#bilan-form),
+  html[data-nk-theme="premium"]:not(.nk-nuit-actif) #vue[data-tab="outils"]:has(> .ou-ct) {
+    background-image:linear-gradient(180deg,rgba(242,193,78,.12),rgba(242,193,78,.04) 136px,transparent 270px);
+  }
+  html[data-nk-theme="premium"]:not(.nk-nuit-actif) #vue[data-tab="physio"]:has(> .ph-g):not(:has(> .vide,> .pause)) {
+    background-image:linear-gradient(180deg,rgba(47,208,200,.12),rgba(47,208,200,.04) 136px,transparent 270px);
+  }
+}
