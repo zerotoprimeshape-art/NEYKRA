@@ -1,50 +1,29 @@
-/* NEYKRA Premium V3 — préférence d’apparence de cet appareil, sans données métier. */
-(function () {
+/* NEYKRA : thème local visuel, adapté uniquement au profil authentifié déclaré. */
+(function(){
   'use strict';
-  var CLE = 'nk_theme_v3', DEFAUT = 'premium', root = document.documentElement;
-  var choix = DEFAUT, select = null, note = null, nonMemorise = false;
-  function valide(v) { return ['classic','premium','cosmos-stars','aurore','aurore-stars'].indexOf(v) !== -1; }
-  function appliquer(v) {
-    choix = valide(v) ? v : DEFAUT;
-    root.dataset.nkTheme = choix === 'classic' ? 'classic' : 'premium';
-    if (choix === 'classic') delete root.dataset.nkWallpaper;
-    else root.dataset.nkWallpaper = choix;
-    if (select) select.value = Array.from(select.options).some(function(o){return o.value===choix;}) ? choix : (choix==='classic'?'classic':'premium');
+  const root=document.documentElement;
+  let generation=0, compte=null, demande=false;
+  function appliquer(choix){
+    root.dataset.nkTheme='premium';
+    root.dataset.nkWallpaper=choix;
   }
-  function lire() {
-    try { appliquer(localStorage.getItem(CLE)); } catch (_) { /* Préférence en mémoire ou défaut. */ }
+  function feminin(sexe){
+    const s=String(sexe||'').trim().normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+    return /^(f|femme|feminin|female)$/.test(s)?true:/^(h|homme|masculin|male|m)$/.test(s)?false:null;
   }
-  function statut() {
-    if (!note) return;
-    note.hidden = !nonMemorise;
-    note.textContent = nonMemorise ? 'Choix appliqué, non mémorisé sur cet appareil.' : '';
+  function contexte(token,api,profil){
+    if(compte!==token){compte=token;generation++;demande=false;appliquer('cosmos-stars');}
+    if(!token||!window.NK_ACCESS_READY?.())return;
+    const choix=feminin(profil?.sexe);
+    if(choix!==null){demande=true;appliquer(choix?'aurore-stars':'cosmos-stars');return;}
+    if(demande||typeof api!=='function')return;
+    demande=true;const g=generation;
+    api({a:'mesures_s0_lire'},18000).then(r=>{
+      if(g!==generation||!window.NK_ACCESS_READY?.()||!r?.ok)return;
+      const f=feminin(r.sexe);
+      if(f!==null)appliquer(f?'aurore-stars':'cosmos-stars');
+    }).catch(()=>{if(g===generation)demande=false;});
   }
-  // Chargé avant la feuille CSS : le choix enregistré est prêt pour le premier rendu.
-  lire();
-  function monter() {
-    var control = document.getElementById('nk-apparence');
-    select = document.getElementById('nk-theme');
-    note = document.getElementById('nk-theme-note');
-    if (!control || !select) return;
-    appliquer(choix);
-    select.addEventListener('change', function () {
-      if (!valide(select.value)) { select.value = choix; return; }
-      appliquer(select.value);
-      try { localStorage.setItem(CLE, choix); nonMemorise = false; }
-      catch (_) { nonMemorise = true; }
-      statut();
-    });
-    control.hidden = false;
-  }
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', monter, {once:true});
-  else monter();
-  // Synchroniser uniquement la préférence locale, jamais les jetons ni les brouillons.
-  window.addEventListener('storage', function (e) {
-    if (e.key !== CLE) return;
-    try { if (e.storageArea !== localStorage) return; } catch (_) { return; }
-    appliquer(e.newValue); nonMemorise = false; statut();
-  });
-  window.addEventListener('pageshow', function (e) {
-    if (e.persisted && !nonMemorise) lire();
-  });
+  appliquer('cosmos-stars');
+  window.NK_THEME_V3={contexte};
 })();

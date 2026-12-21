@@ -441,7 +441,7 @@
   /* ---------- Tuile Accueil ---------- */
   var tuiles = [];
   function tuileHtml() {
-    if (!D) return ''; if (D.besoinPseudo) return '<button class="sc-tuile" data-sc><span class="sc-a">' + badgeA(-1, 54) + '</span><div><b>Ton score</b><small>Choisis ton pseudo pour démarrer.</small></div></button>';
+    if (!window.NK_ACCESS_READY?.() || !D || tok() !== compteCharge) return ''; if (D.besoinPseudo) return '<button class="sc-tuile" data-sc><span class="sc-a">' + badgeA(-1, 54) + '</span><div><b>Ton score</b><small>Choisis ton pseudo pour démarrer.</small></div></button>';
     var S = scoreAff(), r = rangDe(S), n = suivant(S), b = nbBoites().length, pct = pctNiv(S), reste = n ? n.seuil - S : 0;
     var info = n ? 'Encore ' + nb(reste) + ' point' + (reste > 1 ? 's' : '') + ' pour le prochain rang.' : 'Tu as atteint le sommet.';
     var gc = couleurGrade(r), gs = 'border:2px solid ' + gc + ';background:#0b0c0d;padding:10px 14px;box-shadow:0 0 16px ' + gc + '33', glab = nomRang(S);
