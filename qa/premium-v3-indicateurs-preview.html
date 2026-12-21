@@ -1,0 +1,23 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; form-action 'none'; object-src 'none'"><title>NEYKRA — Roadmap · Sandbox fictive</title><link rel="stylesheet" href="../style.css"><style>header{position:static}.qa-switch{display:flex;gap:6px;justify-content:center;padding:8px 12px;color:var(--mut);font-size:12px}.qa-switch span{border:1px solid var(--line);border-radius:14px;padding:8px 12px}.qa-switch span:first-child{color:#d8c9f1;border-color:#a78bfa;background:#302943}main{padding-top:12px;padding-bottom:24px}.qa-badge{font-size:11px;color:var(--mut);margin-left:auto}</style></head>
+<body><header><b class="logo">N E Y K R A</b><span class="qa-badge">Sandbox · données fictives</span></header><div class="qa-switch"><span>Roadmap</span><span>Photos</span><span>Bilan</span></div><main id="vue" data-tab="roadmap"></main>
+<script src="../regularite.js"></script><script src="../mensuel.js"></script><script src="../indicateurs-v3.js"></script><script src="../indicateurs-ui-v3.js"></script><script src="../roadmap.js"></script><script src="../compact.js"></script>
+<script>
+'use strict';
+const q=new URLSearchParams(location.search), length=q.get('length')==='52'?52:q.get('length')==='24'?24:26, complete=Math.min(length,Math.max(0,Number(q.get('done'))||0)), empty=q.has('empty');
+const scope='fixture-premium-v3-02', phase='MAINTENANCE';
+const measures=empty?{}:{nut:[[2030,2100],[128,130],[230,240],[65,67]],jours:4,pas:[16500,35000],energie:[210,700],act:[120,700],kcalPas:90};
+const data={ok:true,semaines:Array.from({length},(_,i)=>({s:i+1,st:i<complete?'TERMINÉ':i===complete?'EN COURS':'À VENIR',ch:[['Phase',phase]],mesures:i===complete?measures:{}})),poids:empty?[]:[{s:Math.max(1,complete+1),p:70}],cartes:[{t:'Poids',champs:[['Poids initial',empty?null:70],['Dernier poids',empty?null:70]]},{t:'Mensurations nombril',champs:[['Initial',empty?null:'82 cm'],['Actuelle',empty?null:'82 cm'],['Résultat',empty?null:'0 cm']]}]};
+const safe=v=>String(v??'').replace(/[&<>"']/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[x]);
+const fields=['AI','AJ','AK','AL','AM','AR','AS','P','Q','R','S','U','V','W','X','Y','Z','AA','AB','AC','AE','BO','BP','BQ','BJ','BK','BL','BM','BW','BX'];
+const row=[80,8/24,'23:00','07:00',5,4,2,5000,'','','','','','','Vélo',20,100,'','','',100,150,100,250,2100,150,220,70,true,224.2];
+const state=q.get('state')||'full';
+function tracking(){const d={ok:true,sem:complete+1,champs:fields.map(c=>({c,t:c==='AK'?'Coucher':c==='AL'?'Réveil':c})),v:Array.from({length:7},()=>row.slice()),validations:Array.from({length:7},(_,i)=>state==='empty'?false:state==='partial'?i<3:true),indicateursV3:{version:1,semaine:complete+1,plan:{modele:'CALCU_F31_F52_BX_V1',snapshotSemaine:true,composantsSansRecouvrement:true,f31:2000,f52:200},jours:Array.from({length:7},()=>({pasHorsActivitesConfirmes:true}))}};
+if(state==='legacy'||state==='missing'){delete d.indicateursV3;d.pasActivites=d.v.map(()=>({requis:true,confirme:true,signature:JSON.stringify([5000,['velo','Vélo',20]])}));}
+if(state==='missing')d.champs[fields.indexOf('BO')].c='ABSENT';
+if(state==='wrongweek')d.sem++;
+return d;}
+window.fixtureCalls=[];let reads=0;
+const api=async x=>{window.fixtureCalls.push(x.a);if(x.a==='roadmap')return data;if(x.a==='tracking'){reads++;if(state==='error')throw Error('offline');if(state==='server'){const r=await fetch('/sandbox-tracking',{method:'POST',headers:{Authorization:'Bearer fixture-A','Content-Type':'application/json'},body:JSON.stringify({a:'tracking',indicateursV3:1})});if(!r.ok)throw Error('sandbox');return r.json();}if(state==='stale'&&reads===1)return new Promise(r=>window.resolveOld=()=>r(tracking()));return tracking();}return {ok:false};};
+window.fixtureRender=(s=scope)=>window.rendreRoadmap(document.getElementById('vue'),api,safe,s);
+window.fixtureRender();
+</script></body></html>
