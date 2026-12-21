@@ -38,20 +38,23 @@
     .nk-v3i-detail[hidden]{display:none}
     .nk-v3i-detail p{margin:5px 0}
     .nk-v3i-status{font-size:.75rem;color:var(--mut,#b8bec9);margin:7px 4px 0;text-align:center}
+    .nk-v3i-retry{display:block;width:fit-content;max-width:100%;margin:5px auto 0;min-height:44px;font-size:.8rem;padding:5px 12px}
+    .nk-v3i-retry[hidden]{display:none}
 
     `;
     document.head.append(s);
   }
   function el(tag,cls,txt){const e=document.createElement(tag);if(cls)e.className=cls;if(txt!==undefined)e.textContent=txt;return e;}
-  function mount(holder,{semaine,read,isCurrent,trend}){
+  function mount(holder,{semaine,read,isCurrent,trend,blocked=()=>false,onState=()=>{}}){
     if(!holder)return;
     style();
     if(active)active.cancel();
     const grid=el('div','nk-v3i-grid'), detail=el('div','nk-v3i-detail'), status=el('p','nk-v3i-status','Chargement des indicateurs…');
     holder.className='nk-v3i';holder.setAttribute('aria-label','Indicateurs de suivi et dépense estimée');
     detail.id='nk-v3i-detail';detail.hidden=true;status.setAttribute('role','status');
-    holder.replaceChildren(grid,detail,status);
-    let data=null,selected=null,trendData=null,cancelled=false;
+    const retry=el('button','nk-v3i-retry s','Actualiser les indicateurs');retry.type='button';retry.hidden=true;
+    holder.replaceChildren(grid,detail,status,retry);
+    let data=null,selected=null,trendData=null,cancelled=false,revision=0,timer=0,state='initial';
     const buttons=new Map();
     function current(){return !cancelled&&holder.isConnected&&isCurrent();}
     function drawDetail(){
@@ -90,15 +93,59 @@
       circle.append(face);b.append(circle,el('span','nk-v3i-label',label),el('span','nk-v3i-days','— / 7 j'));grid.append(b);buttons.set(key,b);
       b.addEventListener('click',()=>{selected=selected===key?null:key;drawDetail();});
     }
-    const session={cancel(){cancelled=true;data=null;trendData=null;if(holder.isConnected)render('Données à actualiser.');}};
+    function signal(next,message,canRetry=false){
+      state=next;holder.dataset.nkIndicateursState=next;retry.hidden=!canRetry;
+      render(message);onState(next);
+    }
+    function clear(){revision++;clearTimeout(timer);timer=0;data=null;trendData=null;}
+    function suspend(){
+      if(cancelled||!holder.isConnected)return;
+      if(state==='waiting'){clearTimeout(timer);timer=0;return;}
+      clear();signal('waiting','Saisies en cours de synchronisation.');
+    }
+    function refresh(){
+      if(cancelled||!holder.isConnected)return;
+      if(blocked()){suspend();return;}
+      if(!current()){
+        clear();signal('unavailable',navigator.onLine===false?'Hors ligne · indicateurs non actualisés.':'Indicateurs à actualiser après vérification de l’accès.');
+        return;
+      }
+      if(typeof read!=='function'||!Number.isInteger(semaine)){clear();signal('error','Indicateurs non disponibles.',false);return;}
+      clear();const rev=revision;signal('loading','Chargement des indicateurs…');
+      const valid=()=>current()&&revision===rev&&!blocked();
+      Promise.resolve().then(()=>valid()?read():null).then(raw=>{
+        if(!valid())return;
+        data=window.NK_INDICATEURS_V3.calculer(raw,semaine);
+        trendData=data.contratValide&&typeof trend==='function'?trend(raw):null;
+        if(!data.contratValide){signal('error','Données non confirmées pour cette semaine.',true);return;}
+        const ext=raw?.indicateursV3;
+        const projection=ext?.version===1&&Number(String(ext.semaine).replace(/^S/i,''))===semaine&&ext.projection==='MESURES_JOUR_V1'&&Array.isArray(ext.jours)&&ext.jours.length===7&&ext.jours.every((j,i)=>j?.index===i);
+        const items=Object.values(data.indicateurs);
+        // Legacy readings may attest native indicators only. Missing projection
+        // is not the same as a successful confirmed empty week.
+        if(!projection&&items.some(x=>x.valeur==null)){signal('error','Source serveur non confirmée pour tous les indicateurs.',true);return;}
+        const aucunJour=Array.isArray(raw.validations)&&!raw.validations.some(x=>x===true);
+        signal('ready',aucunJour?'Aucun jour de suivi validé.':items.every(x=>x.valeur==null)?'Aucune mesure confirmée cette semaine.':'');
+      }).catch(()=>{if(valid()){data=null;trendData=null;signal('error','Indicateurs momentanément indisponibles.',true);}});
+    }
+    function reevaluate(){
+      if(cancelled||!holder.isConnected)return;
+      if(blocked()){suspend();return;}
+      if(state==='waiting'&&current()&&!timer){
+        // Wait until the burst of writes and their durable queue are settled.
+        timer=setTimeout(()=>{timer=0;refresh();},350);
+      }
+    }
+    retry.addEventListener('click',refresh);
+    const session={suspend,reevaluate,accessError(){if(current()){clear();signal('error','Lecture des indicateurs non autorisée ou indisponible.',true);}},cancel(){
+      cancelled=true;clear();
+      if(holder.isConnected){retry.hidden=true;holder.dataset.nkIndicateursState='unavailable';render(navigator.onLine===false?'Hors ligne · indicateurs non actualisés.':'Données à actualiser.');}
+    }};
     active=session;
-    if(typeof read!=='function'||!Number.isInteger(semaine)){render('Indicateurs non disponibles.');return;}
-    Promise.resolve().then(()=>current()?read():null).then(raw=>{
-      if(!current())return;
-      data=window.NK_INDICATEURS_V3.calculer(raw,semaine);
-      trendData=data.contratValide&&typeof trend==='function'?trend(raw):null;
-      render(data.contratValide?'':'Données non confirmées pour cette semaine.');
-    }).catch(()=>{if(current())render('Indicateurs momentanément indisponibles.');});
+    refresh();
   }
-  window.NK_INDICATEURS_UI=Object.freeze({mount,invalider(){if(active){active.cancel();active=null;}}});
+  window.NK_INDICATEURS_UI=Object.freeze({
+    mount,suspendre(){active?.suspend();},reevaluer(){active?.reevaluate();},echecAcces(){active?.accessError();},
+    invalider(){if(active){active.cancel();active=null;}}
+  });
 })();

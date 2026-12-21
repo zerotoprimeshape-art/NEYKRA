@@ -8,7 +8,7 @@ const calls=[],saved=[],observed=[];let invalidations=0,intercept=null;
 const context=vm.createContext({TOKEN:'fixture-A',bilanLecture:null,accesRefuse:false,verificationAcces:null,accesIncertain:false,generationAcces:0,
  navigator:{onLine:true},performance:{now:()=>0},AbortController,setTimeout,clearTimeout,lecturesSuivi:new Map(),LS:{s(){}},
  window:{NEKRA_API:'http://127.0.0.1/synthetic-only',NK_MESURE(){},NK_REGULARITE:{debut:()=>1,observer:(...a)=>observed.push(a)},NK_INDICATEURS_UI:{invalider:()=>invalidations++}},
- stockerSuivi:(id,j)=>saved.push({id,j}),invaliderAcces(){},verifierAccesSecondaire(){},
+ stockerSuivi:(id,j)=>saved.push({id,j}),debutModificationIndicateurs(){invalidations++},finModificationIndicateurs(){invalidations++},invaliderAcces(){},verifierAccesSecondaire(){},
  fetch:async(url,opt)=>{const b=JSON.parse(opt.body);calls.push(b);if(intercept)return intercept(b);const {k,...request}=b;const [status,result]=dispatch('Bearer '+k,request);return {json:async()=>result};}});
 vm.runInContext(apiSource,context);
 (async()=>{
