@@ -156,6 +156,7 @@
       function fin(val,retour){if(fini)return;fini=true;if(RP_DIALOG?.d===d)RP_DIALOG=null;if(d.open)d.close();d.remove();var b=document.getElementById(source);if(b)b.setAttribute('aria-expanded','false');if(retour!==false)focusRepas(source);resolve(val);}
       RP_DIALOG={d:d,fin:fin,source:source};
       construire(d,bouton,fin);
+      if(source==='rp-copy-toggle'&&choix.querySelector('button:disabled')){var note=document.createElement('p');note.className='rp-g-unavailable';note.textContent='Les options en pointillés sont indisponibles pour les repas déjà remplis, validés ou sans source.';d.appendChild(note);}
       bouton('Annuler',function(){fin(null);},{secondaire:true});
       d.addEventListener('cancel',function(e){e.preventDefault();fin(null);});
       d.addEventListener('close',function(){fin(null);});

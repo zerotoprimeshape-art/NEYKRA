@@ -987,15 +987,14 @@ nav#tabs.nk-client-tabs button:is(.on,.grp)[data-t]:not([data-t=chimie]){color:v
 #vue:is([data-tab=repas],[data-tab=plan]) .nk-jour-valide{color:#b4e8e4}
 #vue[data-tab=repas] [data-rp-card]::before{content:none}
 #vue[data-tab=repas] [data-rp-card] .rp-tete h1{color:#d5f1ef}
-#vue[data-tab=repas] .rp-insert{display:grid;gap:6px;margin:6px 0 9px}
-#vue[data-tab=repas] .rp-insert .rp-insert-recipe{margin:0;display:block}
-#vue[data-tab=repas] .rp-insert select[data-rec]{width:100%;height:auto!important;min-height:44px!important;padding:7px 10px!important;border:1.5px solid #6bbab5;background:#203a3b;color:#e0f6f4;font-size:14px!important}
-#vue[data-tab=repas] .rp-insert button.rp-ajout{height:auto!important;min-height:44px!important;margin:0;padding:7px 10px!important;border:1.5px dashed #77c9c4;background:#172c2e;color:#bcebe8;font-size:14px!important}
+#vue[data-tab=repas] .rp-insert{display:grid;grid-template-columns:minmax(0,1fr);gap:6px;margin:6px 0 9px}
+#vue[data-tab=repas] .rp-insert .rp-insert-recipe{margin:0;display:block;width:100%;min-width:0}
+#vue[data-tab=repas] .rp-insert select[data-rec]{box-sizing:border-box;width:100%;min-width:0;height:44px!important;min-height:44px!important;padding:7px 10px!important;border:1.5px solid #6bbab5;background:#203a3b;color:#e0f6f4;font-size:14px!important}
+#vue[data-tab=repas] .rp-insert button.rp-ajout{box-sizing:border-box;width:100%;min-width:0;height:44px!important;min-height:44px!important;margin:0;padding:7px 10px!important;border:1.5px dashed #77c9c4;background:#172c2e;color:#bcebe8;font-size:14px!important}
 #vue[data-tab=repas] .rp-insert :is(button,select):focus-visible,#vue[data-tab=repas] .rp-outils button:focus-visible{outline:2px solid #b4e8e4;outline-offset:2px}
 #vue[data-tab=plan] #pl-courses{border:1px solid #64bfb9!important;color:#b8e9e5!important;background:#233c3d!important;font-weight:700}
-/* Recette terrain : colonne d'outils distincte du contenu, cibles tactiles de 44px. */
+/* Recette terrain : outils flottants, cibles tactiles de 44px, largeur du contenu conservée. */
 body:has(#vue:is([data-tab=repas],[data-tab=plan]) .nk-tuto-repas) #nk-gb{display:none!important}
-#vue[data-tab=repas]:has(.rp-outils){padding-right:max(54px,calc(54px + env(safe-area-inset-right)))}
 #vue[data-tab=repas] .rp-outils{position:fixed;right:calc(9px + env(safe-area-inset-right));bottom:calc(138px + env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center;gap:2px;z-index:25;margin:0;padding:0}
 body:has(#nk-nuit:not([hidden])) #vue[data-tab=repas] .rp-outils{bottom:calc(184px + env(safe-area-inset-bottom))}
 #vue[data-tab=repas] .rp-outils :is(#rp-rec,#rp-ph,#rp-copy-toggle){display:grid;place-items:center;min-width:44px;width:44px;min-height:44px!important;height:44px!important;margin:0;padding:0!important;border-radius:50%!important;font-size:17px!important;line-height:1!important;border:0;color:#c8eeec;background:transparent;box-shadow:none}
@@ -1005,7 +1004,7 @@ body:has(#nk-nuit:not([hidden])) #vue[data-tab=repas] .rp-outils{bottom:calc(184
 #vue[data-tab=repas] .nt-macro>:is(span,small){min-width:0;max-width:100%;overflow-wrap:anywhere}
 body:has(#vue[data-tab=repas] .rp-outils) .signature-client{padding-bottom:calc(88px + env(safe-area-inset-bottom))}
 body:has(dialog[open],#rc-ecran,#nk-splash,#nk-tuto,#nk-signature-v3) #vue[data-tab=repas] .rp-outils,#vue[data-tab=repas]:has(.rp-fond) .rp-outils{visibility:hidden;pointer-events:none}
-@media(max-height:500px){#vue[data-tab=repas]:has(.rp-outils){padding-right:16px}#vue[data-tab=repas] .rp-outils{position:static;align-items:flex-end;margin-bottom:8px}}
+@media(max-height:500px){#vue[data-tab=repas] .rp-outils{position:static;align-items:flex-end;margin-bottom:8px}}
 
 #vue[data-tab=tracking] .tk-jours button[aria-current=date]{border-color:#ff9c65!important;background:#42271b!important;color:#ffd2b4!important;box-shadow:0 0 0 2px #ff8a4c40!important}
 #vue[data-tab=tracking] .tk-jours button[aria-pressed=true]{background:#965027!important;color:#fff!important;border-color:#ff8a4c!important}
@@ -1089,7 +1088,8 @@ body:has(#vue[data-tab=tracking]) #nk-guide-ecrit .nk-guide-playrow button.p,#gu
 .rp-g-dialog .rp-g-choices button{box-sizing:border-box;width:100%;margin:0;padding:12px 10px;min-height:48px;line-height:1.3;border-radius:12px;white-space:normal;font-size:15px;font-weight:700}
 .rp-g-dialog .rp-g-option{background:#1b3537;border:1px solid #67bbb6;color:#c8eeec}
 .rp-g-dialog .rp-g-option:not(:disabled):active{background:#236360}
-.rp-g-dialog .rp-g-option:disabled{opacity:.5}
+.rp-g-dialog .rp-g-option:disabled{opacity:1;color:#c8eeec;background:#263236;border-color:#587174;border-style:dashed;cursor:not-allowed}
+.rp-g-dialog .rp-g-unavailable{font-size:12px;color:var(--mut);margin:10px 0 0;line-height:1.35}
 .rp-g-dialog .rp-g-cancel{background:var(--card2);border:1px solid var(--line);color:var(--txt)}
 .rp-g-dialog button:focus-visible{outline:2px solid #b4e8e4;outline-offset:2px}
 body:has(.rp-g-dialog[open]){overflow:hidden}
@@ -1124,26 +1124,26 @@ html[data-nk-theme=classic]{--nk-home:#bdc9d8;--nk-home-text:#dae4ee;--nk-home-b
 #nk-theme-dialog [data-theme-close]{text-align:center;margin-top:12px}
 @media (forced-colors:none) and (prefers-contrast:no-preference){
   html[data-nk-theme=premium]:not(.nk-nuit-actif) body:where(:has(#vue:is([data-tab=aujourdhui],[data-tab=communaute],[data-tab=messages],[data-tab=logbook],[data-tab=seance],[data-tab=medias],[data-tab=evolution],[data-tab=repas],[data-tab=plan],[data-tab=tracking],[data-tab=roadmap],[data-tab=photos],[data-tab=bilan]):not(:empty)):not(:has(#vue > .vide:only-child,#vue > .pause:only-child,#nk-acces-reessai))){
-    position:relative;isolation:isolate;background:#0b111c;--nk-wall:url("images/accueil-cosmos-etoiles.webp?v=1");--nk-sky-a:#223d5b;--nk-sky-b:#0a1a2e;--nk-wall-scrim:#101a28bd
+    position:relative;isolation:isolate;background:#0b111c;--nk-wall:url("images/accueil-cosmos-etoiles.webp?v=1");--nk-tint:transparent;--nk-dim-top:rgba(7,10,19,.38);--nk-dim-mid:rgba(7,10,19,.32);--nk-dim-bottom:rgba(7,10,19,.4)
   }
   html[data-nk-theme=premium][data-nk-wallpaper=aurore-stars]:not(.nk-nuit-actif) body:has(#vue:is([data-tab=aujourdhui],[data-tab=communaute],[data-tab=messages])){
-    --nk-wall:url("images/accueil-aurore-etoiles.webp?v=1");--nk-sky-a:#492e4c;--nk-sky-b:#190d27;--nk-wall-scrim:#241724bd
+    --nk-wall:url("images/accueil-aurore-etoiles.webp?v=1");--nk-tint:transparent
   }
-  html[data-nk-theme=premium]:not(.nk-nuit-actif) body:has(#vue:is([data-tab=logbook],[data-tab=seance],[data-tab=medias],[data-tab=evolution])){--nk-sky-a:#132d57;--nk-sky-b:#09152d;--nk-wall-scrim:#111d31bd}
-  html[data-nk-theme=premium]:not(.nk-nuit-actif) body:has(#vue:is([data-tab=repas],[data-tab=plan])){--nk-sky-a:#17454a;--nk-sky-b:#0b2228;--nk-wall-scrim:#102427bd}
-  html[data-nk-theme=premium]:not(.nk-nuit-actif) body:has(#vue[data-tab=tracking]){--nk-sky-a:#4a351b;--nk-sky-b:#1a160f;--nk-wall-scrim:#241d13bd}
-  html[data-nk-theme=premium]:not(.nk-nuit-actif) body:has(#vue:is([data-tab=roadmap],[data-tab=photos],[data-tab=bilan])){--nk-sky-a:#48273d;--nk-sky-b:#1d1424;--nk-wall-scrim:#271a25bd}
+  html[data-nk-theme=premium]:not(.nk-nuit-actif) body:has(#vue:is([data-tab=logbook],[data-tab=seance],[data-tab=medias],[data-tab=evolution])){--nk-tint:#365c98}
+  html[data-nk-theme=premium]:not(.nk-nuit-actif) body:has(#vue:is([data-tab=repas],[data-tab=plan])){--nk-tint:#307b78}
+  html[data-nk-theme=premium]:not(.nk-nuit-actif) body:has(#vue[data-tab=tracking]){--nk-tint:#93733a}
+  html[data-nk-theme=premium]:not(.nk-nuit-actif) body:has(#vue:is([data-tab=roadmap],[data-tab=photos],[data-tab=bilan])){--nk-tint:#975d82}
   html[data-nk-theme=premium]:not(.nk-nuit-actif) body:where(:has(#vue:is([data-tab=aujourdhui],[data-tab=communaute],[data-tab=messages],[data-tab=logbook],[data-tab=seance],[data-tab=medias],[data-tab=evolution],[data-tab=repas],[data-tab=plan],[data-tab=tracking],[data-tab=roadmap],[data-tab=photos],[data-tab=bilan]):not(:empty)):not(:has(#vue > .vide:only-child,#vue > .pause:only-child,#nk-acces-reessai)))::before{
     content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
-    background-image:linear-gradient(150deg,var(--nk-sky-a),var(--nk-sky-b) 80%),var(--nk-wall);
-    background-blend-mode:screen,normal;background-size:100% 100%,cover;background-position:center;background-repeat:no-repeat
+    background-image:linear-gradient(180deg,var(--nk-dim-top),var(--nk-dim-mid) 48%,var(--nk-dim-bottom)),linear-gradient(var(--nk-tint),var(--nk-tint)),var(--nk-wall);
+    background-blend-mode:normal,color,normal;background-size:100% 100%,100% 100%,cover;background-position:center;background-repeat:no-repeat
   }
   html[data-nk-theme=premium]:not(.nk-nuit-actif) #vue:is([data-tab=aujourdhui],[data-tab=communaute],[data-tab=messages],[data-tab=logbook],[data-tab=seance],[data-tab=medias],[data-tab=evolution],[data-tab=repas],[data-tab=plan],[data-tab=tracking],[data-tab=roadmap],[data-tab=photos],[data-tab=bilan]){background:transparent}
   html[data-nk-theme=premium]:not(.nk-nuit-actif) #vue[data-tab=aujourdhui] .aj-entete{background:transparent}
   html[data-nk-theme=premium]:not(.nk-nuit-actif) #vue[data-tab=aujourdhui] :is(.aj-entete h1,.aj-entete>p,.nk-v3i-label,.nk-v3i-days,.nk-v3i-status,.nk-v3i-detail,.aj-journee-titre,#aj-etat:not(:empty)),
   html[data-nk-theme=premium]:not(.nk-nuit-actif) #vue :is(h1,h2,.log-avancement,.exo-apercu-label,.pl-t):not(.card *):not(.mc-fr *),
   html[data-nk-theme=premium]:not(.nk-nuit-actif) body:has(#vue) .signature-client :is(.nk-slogan,label,a,small:not([hidden])){
-    background-color:var(--nk-wall-scrim,transparent);border-radius:5px;text-shadow:0 1px 3px #000;box-shadow:0 0 4px 1px var(--nk-wall-scrim,transparent)
+    background-color:transparent;text-shadow:0 1px 3px #000b;box-shadow:none
   }
   html[data-nk-theme=premium]:not(.nk-nuit-actif) #vue[data-tab=aujourdhui] .aj-entete>p{width:fit-content;max-width:100%}
   html[data-nk-theme=premium]:not(.nk-nuit-actif) #vue[data-tab=aujourdhui] .aj-entete h1{width:fit-content;max-width:calc(100% - 48px);padding-right:0}
@@ -1152,3 +1152,7 @@ html[data-nk-theme=classic]{--nk-home:#bdc9d8;--nk-home-text:#dae4ee;--nk-home-b
 }
 /* Neutraliser uniquement les anciens décors latéraux d'une carte déjà encadrée. */
 #vue[data-tab=plan] .card[style*="border"]::before{content:none}
+
+/* Correctif J — encadrés Plan et Compléments homogènes. */
+#vue[data-tab=plan] .mc-fr{border-color:var(--nk-family,#58b9b2)}
+#vue[data-tab=plan] .mc-fr>h1,#vue[data-tab=plan] .mc-fr>h2{color:#d5f1ef}
