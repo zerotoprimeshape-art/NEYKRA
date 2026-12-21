@@ -533,9 +533,6 @@ button.nk-consignes-fermer{flex:none;width:44px;min-height:44px;padding:0;font-s
 #vue .aj-action .aj-chevron{grid-row:1;grid-column:4;color:var(--aj-accent,var(--acc2))}
 #vue .aj-action[data-aj]>small{grid-row:2;grid-column:2/5;margin-top:0;text-align:left}
 
-#vue[data-tab=repas] #rp28-copy-panel[hidden]{display:none!important}
-#vue[data-tab=repas] #rp28-copy-panel .rp-act{margin-top:0}
-#vue[data-tab=repas] #rp28-copy-panel small{display:block;margin-top:8px}
 
 /* Lot 29d : largeur stable, illustrations en attente sans fond blanc. */
 #vue[data-tab=aujourdhui]{width:100%;min-width:0;align-self:stretch;box-sizing:border-box}
@@ -1183,3 +1180,20 @@ body:has(#vue:is([data-tab=aujourdhui],[data-tab=messages],[data-tab=communaute]
 #vue .rm-box[data-rm=activite] .rm-activite-barre progress::-moz-progress-bar{background:#e6b955}
 #nk-tuto-video .nk-guide-playrow button.p,body:has(#vue:is([data-tab=roadmap],[data-tab=photos],[data-tab=bilan])) #nk-guide-ecrit .nk-guide-playrow button.p{background:#79405f}
 body:has(#vue[data-tab=tracking]) #nk-guide-ecrit .nk-guide-playrow button.p,#guide-simple-controls #guide-pause{background:#806025}
+
+/* Lot G — commandes Repas au premier plan ; cibles 44 px, palette Repas existante. */
+.rp-g-copy-icon{position:relative}
+.rp-g-copy-icon::before,.rp-g-copy-icon::after{content:"";position:absolute;box-sizing:border-box;width:12px;height:15px;border:1.6px solid currentColor;border-radius:2px;background:#1b3529}
+.rp-g-copy-icon::before{top:7px;left:8px}.rp-g-copy-icon::after{top:11px;left:12px}
+.rp-g-dialog{box-sizing:border-box;position:fixed;inset:0;margin:auto;width:min(calc(100% - 32px),420px);max-width:100%;max-height:calc(100vh - 40px);max-height:calc(100dvh - 40px - env(safe-area-inset-top) - env(safe-area-inset-bottom));overflow:auto;overscroll-behavior:contain;padding:20px;border:1px solid #67bb8f;border-radius:20px;background:#202224;color:var(--txt);box-shadow:0 12px 64px #000b;font-family:var(--font);text-align:left}
+.rp-g-dialog::backdrop{background:rgba(5,9,7,.82)}
+.rp-g-dialog h2{color:#c8eed8;font-size:21px;line-height:1.2;margin:0 0 8px;outline:none}
+.rp-g-dialog p{color:var(--mut);margin:0 0 16px;font-size:15px;line-height:1.45;overflow-wrap:anywhere}
+.rp-g-dialog .rp-g-choices{display:grid;grid-template-columns:1fr;gap:8px}
+.rp-g-dialog .rp-g-choices button{box-sizing:border-box;width:100%;margin:0;padding:12px 10px;min-height:48px;line-height:1.3;border-radius:12px;white-space:normal;font-size:15px;font-weight:700}
+.rp-g-dialog .rp-g-option{background:#1b3529;border:1px solid #67bb8f;color:#c8eed8}
+.rp-g-dialog .rp-g-option:not(:disabled):active{background:#226e4c}
+.rp-g-dialog .rp-g-option:disabled{opacity:.5}
+.rp-g-dialog .rp-g-cancel{background:var(--card2);border:1px solid var(--line);color:var(--txt)}
+.rp-g-dialog button:focus-visible{outline:2px solid #a6e6c2;outline-offset:2px}
+body:has(.rp-g-dialog[open]){overflow:hidden}
