@@ -3,7 +3,7 @@ const http=require('node:http'),fs=require('node:fs'),path=require('node:path'),
 const root=path.resolve(__dirname,'../..'),sw=fs.readFileSync(process.env.QA_SW||path.join(root,'sw.js'),'utf8'),manifest=JSON.parse(sw.match(/var FICHIERS = (\[.*?\]);/)[1].replace(/'/g,'"')),ver=sw.match(/var V = '([^']+)'/)[1];
 (async()=>{let b;const s=http.createServer((req,res)=>{const u=new URL(req.url,'http://127.0.0.1'),f=u.pathname.slice(1)+u.search;let h={'Content-Type':'text/plain','Cache-Control':'public,max-age=600'};
 if(u.pathname==='/sw.js'){h['Content-Type']='application/javascript';res.writeHead(200,h);return res.end(sw)}
-if(u.pathname==='/'||u.pathname==='/index.html'){h['Content-Type']='text/html';res.writeHead(200,h);return res.end('<!doctype html><title>Fixture cache</title>')}
+if(u.pathname==='/'||u.pathname==='/index.html'){h['Content-Type']='text/html';res.writeHead(200,h);return res.end('<!doctype html><meta name="neykra-build" content="'+sw.match(/var BUILD = '([^']+)'/)[1]+'"><title>Fixture cache</title>')}
 if(u.pathname==='/app.js'&&!u.search)h['Cache-Control']='private, max-age=600';
 if(u.pathname==='/style.css'&&!u.search)h['Cache-Control']='no-store';
 if(u.pathname==='/tracking.js'&&!u.search)h.Vary='Authorization';

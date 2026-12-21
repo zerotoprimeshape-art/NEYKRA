@@ -2356,7 +2356,12 @@
   window.addEventListener('pagehide',memoriserPosition);
   window.NK_POSITION26=memoriserPosition;
   window.NK_OUVRIR = ouvrirOnglet;
-  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {});
+  // Une actualisation du code ne coupe jamais une saisie, une requête active ou un chrono.
+  window.NK_RELEASE_SAFE = function () {
+    return S.tab === 'aujourdhui' && !CR.actif && !NB && !S.pending.length &&
+      !window.NK_REPAS_PENDING?.() && !window.NK_TRACKING_PENDING?.() &&
+      !bilanLocal.occupe && !document.querySelector('dialog[open],#nk-splash,#nk-tuto,.sc-ov,.sc-scene,#nk-nuit-animation');
+  };
   setTimeout(function () { if (window.nkMsgInit) window.nkMsgInit(api); }, 0);
   charger(false);
   planifierRepriseAcces(false);
