@@ -94,12 +94,12 @@
 
   function couleurRepas(s) {
     var l = String(s.label || '').toLowerCase();
-    if (/ptit|petit/.test(l)) return '#4C9BE8';
-    if (/d[ée]jeuner|midi/.test(l)) return '#3FAE7A';
-    if (/collation 1/.test(l)) return '#C77DBA';
-    if (/d[îi]ner/.test(l)) return '#8B7BE0';
-    if (/collation 3/.test(l)) return '#E07A5F';
-    return '#90AED6';
+    if (/ptit|petit/.test(l)) return '#6da983';
+    if (/d[ée]jeuner|midi/.test(l)) return '#4fba88';
+    if (/collation 1/.test(l)) return '#83c3a2';
+    if (/d[îi]ner/.test(l)) return '#3d9e71';
+    if (/collation 3/.test(l)) return '#92baa1';
+    return '#5baf85';
   }
   function cleRepas(t) {
     var v=String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'');
@@ -172,15 +172,22 @@
       h += '<div class="rp-conf">' + (R.conf.k === 'vider' ? 'Effacer tous les aliments de ce repas ?' : 'Remplacer les aliments de ce repas par « ' + esc(R.conf.nom) + ' » ?') +
         '<div class="rp-act"><button class="s" data-conf="non">Annuler</button><button class="p" data-conf="oui"' + (R.occupe ? ' disabled' : '') + '>' + (R.conf.k === 'vider' ? 'Effacer' : 'Remplacer') + '</button></div></div>';
     }
+    if (!lecture && (R.recettes.length || s.libre >= 0)) h += '<div class="rp-insert">';
     if (!lecture && R.recettes.length) {
       var favoris = new Set(window.NK_RCP?.favoris?.(R.scope) || []);
       var favorisRepas = R.recettes.filter(function (n) { return favoris.has(n); });
       var autres = R.recettes.filter(function (n) { return !favoris.has(n); });
       function options(noms, favori) { return noms.map(function (n) { return '<option value="' + esc(n) + '">' + (favori ? '🔖 ' : '') + esc(n) + '</option>'; }).join(''); }
-      h += '<label class="log-choix" style="margin:8px 0"><span>Recette</span><select data-rec="' + s.m + '"' + bloque + '><option value="">Insérer une recette…</option>' +
+      h += '<label class="log-choix rp-insert-recipe"><span>Recette</span><select aria-label="Insérer une recette" data-rec="' + s.m + '"' + bloque + '><option value="">Insérer une recette…</option>' +
         (favorisRepas.length ? '<optgroup label="Favoris">' + options(favorisRepas, true) + '</optgroup>' : '') +
         (autres.length && favorisRepas.length ? '<optgroup label="Autres recettes">' + options(autres) + '</optgroup>' : options(autres)) + '</select></label>';
     }
+    if (!lecture && s.libre >= 0) {
+      var ajoutBloque = R.occupe && !R.file.length ? ' disabled' : '';
+      var cible = ' data-m="' + s.m + '" data-n="' + s.libre + '"';
+      h += '<button class="rp-ajout"' + cible + ajoutBloque + '>+ Insérer un aliment</button>';
+    }
+    if (!lecture && (R.recettes.length || s.libre >= 0)) h += '</div>';
     if(!lecture && vide && !R.data.validations?.[R.jour]) h+='<div class="rp-act"><button class="s" data-copy="plan" data-copy-m="'+s.m+'"'+bloque+'>Repas du plan</button>'+(R.jour>0?'<button class="s" data-copy="veille" data-copy-m="'+s.m+'"'+bloque+'>Repas de la veille</button>':'')+'</div>';
     if (window.NK_NUTRITION) h += window.NK_NUTRITION.macros(esc, s.macros);
     h += s.items.map(function (it) {
@@ -200,11 +207,6 @@
         (envoi.etat === 'erreur' ? '<span class="rp-attente-actions">'+(envoi.bloque?'':'<button class="s" data-file="reessayer">Réessayer</button>') +
           '<button class="s" data-file="retirer">Retirer de la file</button></span>' : '') + '</span><span>' + esc(envoi.edit.qa || envoi.edit.q) + '</span></div>';
     });
-    if (!lecture && s.libre >= 0) {
-      var ajoutBloque = R.occupe && !R.file.length ? ' disabled' : '';
-      var cible = ' data-m="' + s.m + '" data-n="' + s.libre + '"';
-      h += '<button class="rp-ajout"' + cible + ajoutBloque + '>+ Ajouter un aliment</button>';
-    }
     return h + '</div>';
   }
 
@@ -264,8 +266,8 @@
       h+='<div class="rp-conf" role="status"><div>'+esc(u.erreur||lib+' · '+String(d.jours[u.j]?.nom||''))+'</div><div class="rp-act"><button class="s" id="rp-undo"'+(R.undoBusy||R.file.length||R.edit||R.validation||(!u.started&&R.occupe)?' disabled':'')+'>'+(R.undoBusy?'Annulation…':u.started?'Réessayer la restauration':'Annuler')+'</button><button class="s" id="rp-undo-dismiss"'+(R.undoBusy?' disabled':'')+'>'+(u.started?'Abandonner':'Fermer')+'</button></div></div>';
     }
     h += '<div class="rp-outils" role="group" aria-label="Outils repas">'+
-      '<button type="button" class="s" id="rp-ph"'+(pause||R.occupe?' disabled':'')+' title="Au restaurant ou en déplacement : photographie ton plat">📷 Photo du plat</button>'+
-      '<button type="button" class="s" id="rp-copy-toggle" aria-expanded="'+(!pause&&copieOuverte)+'"'+(pause?' disabled':' aria-controls="rp28-copy-panel"')+'>📋 Copier des repas</button><button type="button" class="s" id="rp-rec">📖 Mes recettes</button></div>';
+      '<button type="button" class="s" id="rp-ph"'+(pause||R.occupe?' disabled':'')+' aria-label="Photo du plat" title="Photo du plat"><span aria-hidden="true">📷</span></button>'+
+      '<button type="button" class="s" id="rp-copy-toggle" aria-label="Copier des repas" title="Copier des repas" aria-expanded="'+(!pause&&copieOuverte)+'"'+(pause?' disabled':' aria-controls="rp28-copy-panel"')+'><span aria-hidden="true">📋</span></button><button type="button" class="s" id="rp-rec" aria-label="Mes recettes" title="Mes recettes"><span aria-hidden="true">📖</span></button></div>';
     if(!pause)h+='<input type="file" id="rp-phf" accept="image/*" hidden>';
     if (pause) h += '<div class="pause">Semaine clôturée. Ton coach prépare la suivante.</div>';
     var copie=R.file.find(x=>x.copie&&x.lot&&Array.isArray(x.copieJours));
@@ -273,7 +275,7 @@
       h+='<div class="rp28-copie" role="status"><b>Copie des repas : '+confirmeCopie+'/'+totalCopie+' jours confirmés</b><progress max="'+totalCopie+'" value="'+confirmeCopie+'"></progress><span>'+esc(R.file[0].etat==='erreur'?'Copie interrompue · '+(R.file[0].message||'À vérifier'):'Traitement : '+(d.jours[R.file[0].edit.j]?.nom||'jour suivant'))+'</span></div>';
     }else if(R.copieFin)h+='<div class="rp28-copie" role="status">✓ '+R.copieFin+' jours copiés et confirmés</div>';
     if(R.file.length) h+='<div class="lib" role="status">'+R.file.length+' aliment(s) en cours de synchronisation · tu peux changer d’onglet'+(R.file[0].etat==='erreur'?' · '+esc(R.file[0].message||'Envoi interrompu'):'')+'</div>';
-    if(!pause) h+='<section class="card" id="rp28-copy-panel" aria-label="Copier des repas"'+(copieOuverte?'':' hidden')+'><div class="rp-act">'+(R.jour>0?'<button class="s" data-copy="veille"'+(R.occupe?' disabled':'')+'>Journée de la veille</button>':'')+'<button class="s" data-copy="plan"'+(R.occupe?' disabled':'')+'>Plan de ce jour</button><button class="s" data-copy="semaine"'+(R.occupe?' disabled':'')+'>Plan des 7 jours</button></div><small class="lib">Uniquement les repas vides. Les journées restent à valider.</small></section>';
+    if(!pause) h+='<section class="card" id="rp28-copy-panel" tabindex="-1" aria-label="Copier des repas"'+(copieOuverte?'':' hidden')+'><div class="rp-act">'+(R.jour>0?'<button class="s" data-copy="veille"'+(R.occupe?' disabled':'')+'>Journée de la veille</button>':'')+'<button class="s" data-copy="plan"'+(R.occupe?' disabled':'')+'>Plan de ce jour</button><button class="s" data-copy="semaine"'+(R.occupe?' disabled':'')+'>Plan des 7 jours</button></div><small class="lib">Uniquement les repas vides. Les journées restent à valider.</small></section>';
     h += '<div class="rp-jours nk-nutrition-days" aria-label="Jours">' + d.jours.map(function (j, i) {
       var actif = i === R.jour, auj = i === aujourdhui(d.jours);
       return '<button data-j="' + i + '" type="button" class="s" aria-pressed="'+actif+'"' + (auj ? ' aria-current="date"' : '') + '>' +
@@ -304,6 +306,7 @@
     var copieToggle=v.querySelector('#rp-copy-toggle'),copiePanel=v.querySelector('#rp28-copy-panel');
     if(copieToggle&&copiePanel)copieToggle.onclick=function(){
       var ouvrir=copiePanel.hidden;copiePanel.hidden=!ouvrir;copieToggle.setAttribute('aria-expanded',String(ouvrir));
+      if(ouvrir){copiePanel.focus({preventScroll:true});copiePanel.scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});}
     };
     v.querySelectorAll('[data-copy]').forEach(function(b){b.onclick=function(){copier(v,esc,api,b.dataset.copy,b.dataset.copyM==null?null:Number(b.dataset.copyM));};});
 
