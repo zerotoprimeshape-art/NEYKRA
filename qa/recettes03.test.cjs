@@ -12,5 +12,6 @@ f=run({n:'Autre recette'},old);assert.equal(f.titreCatalogue,undefined);assert.e
 f=run({}, {...old,signature:'thon|pain'});assert.equal(f.prep,'');assert.equal(f.et.length,0);assert.equal(f.prepAConfirmer,true);
 assert.equal(env.rcp03Type_('dv','Pain aux graines'),'pd');assert.equal(env.rcp03Type_('dv','Autre'),'dj');assert.equal(env.rcp03Temps_(0),true);assert.equal(env.rcp03Temps_(''),false);assert.equal(env.rcp03Temps_(' '),false);
 const js=src('recettes.js');assert(!js.includes("['tous', 'Toutes']"));assert(!js.includes("['dv', 'Divers']"));assert(js.includes("categorie(f)!==S.categorie"));assert(js.includes("CF+':'+scope"));assert(src('repas.js').includes('favoris?.(R.scope)'));
-for(let p of ['index.html','qa/client.html','sw.js'])for(let x of ['recettes.js','recettes-partage.js','repas.js'])assert(src(p).includes(x+'?v='+(x==='recettes.js'?'rec08a':'rec03a')));
+for(let p of ['index.html','qa/client.html','sw.js'])for(let x of ['recettes.js','recettes-partage.js','repas.js'])assert(src(p).includes(x+'?v='+(x==='recettes.js'?'recspeed1':'rec03a')));
 console.log('PASS : alias stable, priorité texte local/maître, cuisson 0, signature différente, données client inchangées, catégories, cache et favoris isolés');
+
