@@ -114,7 +114,7 @@
   }
   function minutes(s) { var m = /^(\d{1,2}):(\d{2})$/.exec(String(s || '').trim()); return m ? (+m[1]) * 60 + (+m[2]) : -1; }
 
-  var PAL = ['#39D5A0', '#90E5C5', '#FFDA76', '#FFA669', '#FF8194'];
+  var PAL = ['#45B994', '#87C6AE', '#E3C47B', '#D99570', '#DA8291'];
   function teinte(bon, val) { var n = parseInt(val, 10); if (!(n >= 1 && n <= 5)) return ''; var col = PAL[bon === 'b' ? 5 - n : n - 1]; return 'background:' + col + ';border-color:' + col+';color:#111928;-webkit-text-fill-color:#111928;font-weight:800;color-scheme:light'; }
 
   var ERREURS = {
@@ -329,9 +329,7 @@
     h += joursSuivi(d, j, esc);
     var etat=etatJourTracking(d,j);
     if(etat?.champs.length) {
-      var haut = Array.isArray(d.validations) && (etat.nombre===0 || d.validations[j]);
       h+='<div id="tk-parcours"><button type="button" class="s" data-tk-next><span data-tk-next-label>Reprendre la saisie</span><strong data-tk-compteur>'+ (etat.champs.length-etat.nombre)+'/'+etat.champs.length+' renseignés</strong></button><progress class="tk-sr-only" aria-label="Champs renseignés" value="'+(etat.champs.length-etat.nombre)+'" max="'+etat.champs.length+'"></progress>';
-      if(Array.isArray(d.validations)) h+='<label class="tk-validation-haut"'+(haut?'':' hidden')+'><input data-tk-validation type="checkbox"'+(d.validations[j]?' checked':'')+(T.validation?' disabled':'')+'> J’ai fini mon tracking</label>';
       h+='</div>';
     }
 
@@ -532,9 +530,6 @@
       zone.querySelector('progress').value=e.champs.length-e.nombre;
       prochain.disabled=!e.nombre;
       prochain.querySelector('[data-tk-next-label]').textContent=e.nombre?'Reprendre la saisie':'Saisie complète';
-      var haut=zone.querySelector('.tk-validation-haut'), bas=v.querySelector('[data-tk-bas]'), afficher=!!haut&&(e.nombre===0||T.data.validations?.[T.j]);
-      if(haut)haut.hidden=!afficher;
-      if(bas)bas.hidden=false;
       var champs=Array.from(v.querySelectorAll('[data-c]'));
       var manquants=new Set(e.manquants.map(function(c){return c.c;}));
       var ordre=depuis?champs.slice(champs.indexOf(depuis)+1).concat(champs.slice(0,champs.indexOf(depuis))):champs;

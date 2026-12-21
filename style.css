@@ -1009,9 +1009,8 @@ body:has(dialog[open],#rc-ecran,#nk-splash,#nk-tuto,#nk-signature-v3) #vue[data-
 #vue[data-tab=tracking] .tk-jours button[aria-current=date]{border-color:#ff9c65!important;background:#42271b!important;color:#ffd2b4!important;box-shadow:0 0 0 2px #ff8a4c40!important}
 #vue[data-tab=tracking] .tk-jours button[aria-pressed=true]{background:#965027!important;color:#fff!important;border-color:#ff8a4c!important}
 #vue[data-tab=tracking] .tk-jours .nk-jour-valide{color:#ffbf95}
-#vue:is([data-tab=repas],[data-tab=tracking],[data-tab=photos]) :is(.rp-validation,.tk-validation,.card:has(#ph-validation)),#vue[data-tab=tracking] #tk-parcours:has(.tk-validation-haut:not([hidden])){background:linear-gradient(135deg,var(--nk-family-bg),#101617 90%)!important;border:1px solid var(--nk-family)!important}
+#vue:is([data-tab=repas],[data-tab=tracking],[data-tab=photos]) :is(.rp-validation,.tk-validation,.card:has(#ph-validation)){background:linear-gradient(135deg,var(--nk-family-bg),#101617 90%)!important;border:1px solid var(--nk-family)!important}
 #vue:is([data-tab=repas],[data-tab=tracking],[data-tab=photos]) :is(#rp-validation,[data-tk-validation],#ph-validation){accent-color:var(--nk-family)}
-#vue[data-tab=tracking] #tk-parcours .tk-validation-haut:not([hidden]){border-top-color:#a7673f}
 #vue:is([data-tab=repas],[data-tab=tracking],[data-tab=photos]) :is(.rp-validation,.tk-validation,.card:has(#ph-validation))::before{content:none}
 #vue[data-tab=tracking] #tk-parcours :is(progress,button){accent-color:#ff8a4c}
 
@@ -1208,3 +1207,49 @@ html[data-nk-theme=classic]{--nk-home:#bdc9d8;--nk-home-text:#dae4ee;--nk-home-b
 
 #vue[data-tab=repas] .nt-macro span{font-size:calc(clamp(9px,2.4vw,12px) * var(--rz,1))!important}
 #vue[data-tab=repas] .nt-macro small{font-size:calc(clamp(9px,2.6vw,13px) * var(--rz,1))!important}
+
+/* Premium V3 · Correctif terrain L : Tracking et Progression. */
+#vue[data-tab=tracking] .tk-g>summary,#vue[data-tab=tracking] .tk-activity-title{display:block;text-align:left}
+#vue[data-tab=tracking] .tk-titre-emoji{margin-left:.36em;display:inline-block;vertical-align:-.08em}
+#vue[data-tab=tracking] .tk-l.tk-prochain>.tk-n{color:var(--txt);font-weight:inherit;text-decoration:none}
+#vue[data-tab=tracking] .tk-l.tk-prochain>:is(input:not([type=checkbox]),select){box-shadow:0 0 0 1px #e6b95565}
+#vue[data-tab=tracking] label[for=tk-I],#vue[data-tab=tracking] label[for=tk-I] .tk-u{color:#ffe0a0!important;text-decoration:none}
+#vue[data-tab=tracking] label[for=tk-P] .tk-titre-emoji,#vue[data-tab=roadmap] [data-rm=pas] .rm-emoji{display:inline-block;filter:brightness(0) invert(1)}
+#st-bar .seances button:is([data-st=roadmap],[data-st=photos],[data-st=bilan]){color:#f9c5e1!important;border:1.5px solid #aa6089!important;background:#362337!important}
+#st-bar .seances button:is([data-st=roadmap],[data-st=photos],[data-st=bilan])[aria-pressed=true]{color:#fff0f8!important;border-color:#d878ad!important;background:#79405f!important}
+#vue[data-tab=roadmap] .rm-box[data-rm=poids]{--rm-accent:#d878ad;border:1px solid #b8739b;background:#30232f}
+#vue[data-tab=roadmap] .rm-poids-groupe{border:1px solid #996382;background:#332832}
+#vue[data-tab=roadmap] .rm-poids-groupe+.rm-poids-groupe{border-top-color:#996382}
+#vue[data-tab=roadmap] .rm-poids-groupe h2{color:#f9c5e1}
+#vue[data-tab=roadmap] :is([data-rm-metric=previous],[data-rm-metric=initial]){background:#493245;border-color:#936280}
+#vue[data-tab=roadmap] :is([data-rm-metric=current],[data-rm-metric=latest]){background:#663650;border-color:#d878ad}
+#vue[data-tab=roadmap] :is([data-rm-metric=previous],[data-rm-metric=initial])>b{color:#eed0e2}
+#vue[data-tab=roadmap] :is([data-rm-metric=current],[data-rm-metric=latest])>b{color:#ffdeef}
+#vue[data-tab=roadmap] :is([data-rm-metric=result],[data-rm-metric=total-result],[data-rm-metric=percent-result]){background:#2b252d;border:1px solid #b8739b}
+#vue[data-tab=roadmap] :is([data-rm-metric=result],[data-rm-metric=total-result],[data-rm-metric=percent-result])>b{color:#f0bddd}
+#vue[data-tab=roadmap] .rm-box[data-rm=nutrition],#vue[data-tab=roadmap] #rm-regularite.rm-box{border:1px solid #b8739b;background:#30232f}
+#vue[data-tab=roadmap] .rm-box[data-rm=nutrition] .rm-nut-entete>h2,#vue[data-tab=roadmap] #rm-regularite :is(h2,.rc28-toggle strong,.rc-month>strong,.rc-detail h3){color:#f9c5e1}
+#vue[data-tab=roadmap] #rm-regularite .rc28-toggle,#vue[data-tab=roadmap] #rm-regularite .rc-month button,#vue[data-tab=roadmap] #rm-regularite .rc-detail{border-color:#b8739b;color:#f9c5e1}
+#vue[data-tab=roadmap] #rm-regularite .rc-grid button[aria-pressed=true]{outline:2px solid #d878ad;outline-offset:-2px;border-color:#d878ad}
+#vue[data-tab=roadmap] #rm-regularite .rc-grid button[aria-current=date]{box-shadow:inset 0 0 0 1px #d878ad}
+#vue[data-tab=roadmap] .rm-box[data-rm=pas]{--rm-accent:#6fcbbc;border:1px solid #6fcbbc!important;background:#243731!important}
+#vue[data-tab=roadmap] .rm-box[data-rm=pas]::before{display:none!important}
+#vue[data-tab=roadmap] .rm-box[data-rm=pas]>h2{color:#c5f0d8}
+#vue[data-tab=roadmap] .rm-tape svg{width:1.95em;height:1.25em;vertical-align:-.21em}
+#vue[data-tab=roadmap] .rm-strat-option strong{font-weight:800;color:#fff}
+#vue[data-tab=bilan] .card{border:1px solid #b8739b;background:#30232f}
+#vue[data-tab=bilan] .card::before{content:none!important}
+#vue[data-tab=bilan] .bilan-question label,#vue[data-tab=bilan] .nk-bilan-evenements legend,#vue[data-tab=bilan] .card>summary{color:#f9c5e1}
+#vue[data-tab=bilan] .nk-bilan-evenements{border-color:#b8739b}
+#vue[data-tab=bilan] .nk-evenement input{accent-color:#d878ad}
+#vue[data-tab=bilan] :is(.bilan-question input,.bilan-question select,.bilan-question textarea,.nk-evenement,.nk-bilan-evenements textarea){border-color:#996382}
+#vue[data-tab=bilan] :is(button,input,select,textarea):focus-visible{outline-color:#d878ad}
+#vue[data-tab=bilan] .card.nk-tuto-bilan,#vue[data-tab=bilan] button.nk-tuto-bilan{border:1px solid #d878ad;background:#79405f;color:#f9e1ef}
+#vue[data-tab=bilan] .card.nk-tuto-bilan>summary,#vue[data-tab=bilan] .nk-tuto-bilan-duration,#vue[data-tab=bilan] .nk-tuto-bilan-contenu a{color:#f9e1ef!important}
+#nk-fete.nf-family-retablissement .nf-c{max-width:min(86vw,350px);padding:18px;border-color:#7dc9a0!important;background:#1f332a!important;box-shadow:0 0 25px #7dc9a055!important;font-size:17px}
+#nk-fete.nf-family-retablissement :is(.nf-rg,.nf-bords){display:none!important}
+#nk-fete .nf-retabli{position:relative;width:120px;height:120px;font-size:86px;display:grid;place-items:center;line-height:1;margin:0 auto 10px;animation:nk-maladie-doux .8s ease-out both}
+#nk-fete .nf-retabli b{position:absolute;right:4px;bottom:2px;width:32px;height:32px;display:grid;place-items:center;border:2px solid #c5f0d8;background:#286e4a;color:#fff;border-radius:50%;font-size:22px;animation:nfPop .3s .8s both}
+@media(prefers-reduced-motion:reduce){#nk-fete .nf-retabli,#nk-fete .nf-retabli b{animation:none!important}}
+/* Le style injecté par Roadmap ne doit pas rétablir le bleu du calendrier. */
+#vue[data-tab=roadmap] #rm-regularite .rc28-toggle strong,#vue[data-tab=roadmap] #rm-regularite .rc28-toggle::after,#vue[data-tab=roadmap] #rm-regularite>h2{color:#f9c5e1!important}

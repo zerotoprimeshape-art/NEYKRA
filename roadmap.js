@@ -66,7 +66,7 @@
     var autres = triplet ? champs.filter((c,i) => !indexes.includes(i)) : champs;
     if(autres.length) contenu += '<div class="rm-grid">' + autres.map(c => cellule(esc,c[0],c[1])).join('') + '</div>';
     return '<section class="rm-box"' + attribut + '><h2 class="rm-metric-heading">' + esc(titre) +
-      (mensuration ? '<span class="rm-emoji rm-tape" aria-hidden="true">&nbsp;<svg viewBox="0 0 36 24" fill="none" focusable="false"><path d="M12 19h21v-8H17" fill="#f3c2d9" stroke="#dc8db5" stroke-width="1.5" stroke-linejoin="round"/><circle cx="12" cy="12" r="9" fill="#dc8db5" stroke="#ffd6e9" stroke-width="1.5"/><circle cx="12" cy="12" r="3.5" stroke="#5b3048" stroke-width="1.5"/><path d="M23 12v4m4-4v3m4-3v4" stroke="#713e5b" stroke-width="1.2"/></svg></span>' : '') + '</h2>' + contenu + '</section>';
+      (mensuration ? '<span class="rm-emoji rm-tape" aria-hidden="true">&nbsp;<svg viewBox="0 0 48 30" fill="none" focusable="false"><path d="M16 23h26V13H19" fill="#f9d1e6" stroke="#e7a5cb" stroke-width="1.8" stroke-linejoin="round"/><circle cx="15" cy="15" r="11.5" fill="#d878ad" stroke="#ffe0ef" stroke-width="2"/><circle cx="15" cy="15" r="4.3" fill="#482c40" stroke="#ffe0ef" stroke-width="1.5"/><path d="M28 14v6m4-6v4m4-4v6m4-6v4" stroke="#69435a" stroke-width="1.7" stroke-linecap="round"/></svg></span>' : '') + '</h2>' + contenu + '</section>';
   }
   function paire(total, cible, flamme, pas) {
     return '<strong class="rm-paire"><span>' + (total == null ? '—' : entier.format(total)) + '</span>' +
@@ -362,7 +362,7 @@
     var equivAct=planAct&&longueurPas(d.tailleCm)?calculActivite(planAct,poidsSemaine(d,numero(courante.s)),planAct.base,1,0,d.tailleCm):null;
     var blocStrat = strategie.length ? '<section class="rm-box rm-strat" data-rm="strategie"><h2>' + emoji('🧭') + ' Stratégie</h2><div class="rm-strat-options">' + strategie.join('\n').split('\n').map(function(ligne) {
       var m = /(?:OPTION|STRAT[ÉE]GIE)\s*(?:N[°º]\s*)?([12])\b/i.exec(ligne);
-      return '<div class="rm-t rm-strat-option"'+(m?' data-rm-option="'+m[1]+'"':'')+'>'+esc(ligne)+'</div>';
+      return '<div class="rm-t rm-strat-option"'+(m?' data-rm-option="'+m[1]+'"':'')+'>'+esc(ligne).replace(/(OPTION\s+[12]\b)/i,'<strong>$1</strong>')+'</div>';
     }).join('') + '</div>' + (equivAct?'<p class="rm-act-ref">Équivalence personnalisée des pas : ≈ '+entier.format(Math.round(equivAct.kcal))+' kcal</p>':'') + (planAct ? '<button type="button" class="rm-act-open" data-rm-activite>🚴 Calculer mon activité</button>' : '') + '</section>' : '';
     h += nutrition(courante || !semaine ? d.macros : null, semaine?.mesures || {}) + blocStrat + activite(semaine) + poids(esc,d,semaine);
     (d.cartes || []).forEach(function (c) {
