@@ -188,7 +188,7 @@
     noter(cle);
     var dlg=document.createElement('dialog');dlg.id='nk-guide-tracking';dlg.setAttribute('aria-label','Guide interactif Tracking');
     dlg.style.cssText='position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;background:#141516;overflow:hidden';
-    var frame=document.createElement('iframe');frame.title='Guide interactif Tracking';frame.src='qa/guide-tracking.html?v=premiumv3-lotA1';frame.allow='autoplay';frame.style.cssText='display:block;width:100%;height:100%;border:0';
+    var frame=document.createElement('iframe');frame.title='Guide interactif Tracking';frame.src='qa/guide-tracking.html?v=premiumv3-lotB1';frame.allow='autoplay';frame.style.cssText='display:block;width:100%;height:100%;border:0';
     dlg.append(frame);document.body.appendChild(dlg);
     function dispose(){window.removeEventListener('message',onMessage);dlg.remove();majBouton();autoOuvrir();}
     function onMessage(e){if(e.source===frame.contentWindow&&e.origin===location.origin&&e.data?.type==='neykra:tracking-guide:close')dlg.close();}

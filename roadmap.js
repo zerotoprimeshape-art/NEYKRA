@@ -32,7 +32,7 @@
   var decimal = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 2 });
   var entier = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 0 });
   var macros = [
-    ['Calories','kcal','kcal'], ['Protéines','p','prot'], ['Glucides','g','gluc'], ['Lipides','l','lip']
+    ['Calories','kcal','kcal','🔥'], ['Protéines','p','prot','🥩'], ['Glucides','g','gluc','🍚'], ['Lipides','l','lip','🥑']
   ];
   function nombre(v) {
     if (typeof v === 'number') return Number.isFinite(v) ? v : null;
@@ -51,15 +51,27 @@
   function cellule(esc, titre, valeur, conforme, variante) {
     return '<div class="rm-c"' + (conforme ? ' data-rm-sens="conforme"' : '') + (variante?' data-rm-metric="'+variante+'"':'') + '><b>' + esc(titre) + '</b><span>' + esc(vide(valeur) ? '—' : valeur) + '</span></div>';
   }
+  function emoji(symbole) { return '<span class="rm-emoji" aria-hidden="true">' + symbole + '</span>'; }
   function cartes(esc, titre, champs) {
-    var attribut = /mensuration|tour de taille|nombril/i.test(titre) ? ' data-rm="mensurations"' : '';
-    return '<section class="rm-box"' + attribut + '><h2>' + esc(titre) + '</h2><div class="rm-grid">' + champs.map(function (c) {
-      return cellule(esc, c[0], c[1], false, attribut && /^résultat$/i.test(c[0])?'waist-result':null);
-    }).join('') + '</div></section>';
+    var mensuration = /mensuration|tour de taille|nombril/i.test(titre);
+    var attribut = mensuration ? ' data-rm="mensurations"' : '';
+    // Keep unfamiliar/duplicate fields intact; organise only the existing measurement triplet.
+    var roles = [/^initial(?:e)?$/i, /^actuel(?:le)?$/i, /^résultat$/i];
+    var indexes = mensuration ? roles.map(function (re) { return champs.findIndex(c => re.test(String(c[0]).trim())); }) : [];
+    var triplet = mensuration && indexes.some(i => i >= 0);
+    var contenu = triplet ? '<div class="rm-poids rm-mensuration-ligne">' +
+      ['Initial','Actuel','Résultat'].map(function (l,i) {
+        return cellule(esc,l,champs[indexes[i]]?.[1],false,['waist-initial','waist-current','waist-result'][i]);
+      }).join('') + '</div>' : '';
+    var autres = triplet ? champs.filter((c,i) => !indexes.includes(i)) : champs;
+    if(autres.length) contenu += '<div class="rm-grid">' + autres.map(c => cellule(esc,c[0],c[1])).join('') + '</div>';
+    return '<section class="rm-box"' + attribut + '><h2 class="rm-metric-heading">' + esc(titre) +
+      (mensuration ? emoji('📏') : '') + '</h2>' + contenu + '</section>';
   }
-  function paire(total, cible, flamme) {
+  function paire(total, cible, flamme, pas) {
     return '<strong class="rm-paire"><span>' + (total == null ? '—' : entier.format(total)) + '</span>' +
-      ' / ' + (cible == null ? '—' : entier.format(cible)) + (flamme && cible != null ? ' <span aria-hidden="true">🔥</span>' : '') + '</strong>';
+      ' / ' + (cible == null ? '—' : entier.format(cible)) + (flamme && cible != null ? ' <span aria-hidden="true">🔥</span>' : '') +
+      (pas && cible != null ? ' ' + emoji('👣') : '') + '</strong>';
   }
   function etatMacro(total, cible) {
     if (total == null || !(cible > 0)) return '';
@@ -76,7 +88,7 @@
         var valeurs = m.nut?.[i];
         var total = jours ? nombre(valeurs?.[0]) : null;
         var cible = nombre(valeurs?.[1]) ?? nombre(objectifs?.[def[2]]);
-        return '<div class="rm-macro" data-rm="' + def[1] + '"><b>' + def[0] + '</b>' +
+        return '<div class="rm-macro" data-rm="' + def[1] + '"><b>' + emoji(def[3]) + ' ' + def[0] + '</b>' +
           paire(total, cible) + etatMacro(total, cible) + '</div>';
       }).join('') + '</div></section>';
   }
@@ -104,7 +116,7 @@
     var barre=pct===null?'':'<span class="rm-activite-barre"><progress aria-label="Progression du repère d’activité estimée" value="'+pct+'" max="100"></progress><small>'+pct+' %</small></span>';
     return '<section class="rm-box" data-rm="activite"><h2 class="rm-act-title">Activité hebdomadaire <small>· kcal brûlées estimées</small></h2>' +
       '<div data-rm="global"><div class="rm-activite-chiffres">' + paire(calories, cible, true) + barre + '</div>' + '</div>' +
-      '</section><section class="rm-box" data-rm="pas"><h2>Pas</h2>' + paire(pas, ciblePas) + '</section>';
+      '</section><section class="rm-box" data-rm="pas"><h2>Pas</h2>' + paire(pas, ciblePas, false, true) + '</section>';
   }
   function numero(s) {
     var m = /^(?:S(?:emaine)?\s*)?(\d+)$/i.exec(String(s || '').trim());
@@ -262,13 +274,13 @@
     var variation = initial != null && dernier != null ? dernier - initial : null;
     var pourcentage = variation != null ? variation / initial * 100 : null;
     var phase = w && /COURS/i.test(w.st || '') ? phaseDe(w) : '';
-    return '<section class="rm-box" data-rm="poids"><h2>Poids cette semaine</h2><div class="rm-poids-groupe"><div class="rm-poids">' +
+    return '<section class="rm-box" data-rm="poids"><section class="rm-poids-groupe"><h2 class="rm-metric-heading">Poids cette semaine' + emoji('⚖️') + '</h2><div class="rm-poids">' +
       cellule(esc, 'Poids S−1', format(precedent,'kg'),false,'previous') + cellule(esc, 'Poids actuel', format(actuel,'kg'),false,'current') +
-      cellule(esc, 'Résultat', format(ecart,'kg',true), sensPhase(phase,ecart),'result') + '</div></div>' +
-      '<div class="rm-poids-groupe"><h3>Depuis le début</h3><div class="rm-grid">' +
-      cellule(esc, 'Poids initial', format(initial,'kg')) + cellule(esc, 'Dernier poids', format(dernier,'kg')) +
-      cellule(esc, 'Variation totale', format(variation,'kg',true), sensPhase(phase,variation)) + cellule(esc, 'Variation en %', format(pourcentage,'%',true), sensPhase(phase,pourcentage)) +
-      '</div></div></section>';
+      cellule(esc, 'Résultat', format(ecart,'kg',true), sensPhase(phase,ecart),'result') + '</div></section>' +
+      '<section class="rm-poids-groupe"><h2>Poids depuis le début</h2><div class="rm-grid">' +
+      cellule(esc, 'Poids initial', format(initial,'kg'),false,'initial') + cellule(esc, 'Poids actuel', format(dernier,'kg'),false,'latest') +
+      cellule(esc, 'Résultat total', format(variation,'kg',true), sensPhase(phase,variation),'total-result') + cellule(esc, 'Variation en %', format(pourcentage,'%',true), sensPhase(phase,pourcentage),'percent-result') +
+      '</div></section></section>';
   }
 
   var PH = { PRIMING: ['#FCE3A6', '#7A4A00'], DEFICIT: ['#F9CFCB', '#8A2A22'], SURPLUS: ['#CDEBCB', '#1F5E2B'], MAINTENANCE: ['#C3E8E6', '#11615C'], DELOAD: ['#E2D4F5', '#5B2A8C'] };
@@ -341,14 +353,17 @@
     var changements=changementsProgramme(recent,courante);
     if(changements.length)h+='<details class="rm-box" data-rm-programme><summary>🧪 Mon programme actualisé</summary><div class="rm-labo" aria-hidden="true">⚗️</div><h2>Semaine '+numero(recent.s)+' → '+numero(courante.s)+'</h2><p>Ton programme contient '+changements.length+' objectif(s) modifié(s). Voici les nouveaux repères enregistrés.</p><div class="lib">Synthèse automatique · objectifs du programme</div>'+changements.map(c=>cellule(esc,c.nom,format(c.avant,c.unite)+' → '+format(c.apres,c.unite))).join('')+'</details>';
     if(courante&&!window.NK_INDICATEURS_UI)h+='<details class="rm-box" data-rm-bio><summary>Mes tendances de récupération 🌙</summary><p class="lib" data-rm-bio-texte role="status">Ouvre pour consulter les horaires renseignés cette semaine.</p></details>';
-    h+='<section class="rm-box" id="rm-regularite"><h2>Mon calendrier d’entraînement</h2><p class="notes">Chargement…</p></section>';
+    h+='<section class="rm-box" id="rm-regularite"><h2>Mon calendrier d’entraînement ' + emoji('🏋️') + '</h2><p class="notes">Chargement…</p></section>';
     var strategie = (d.strat || []).filter(function (l) {
       return l && !/^(?:perdre|prendre|gagner|maintenir)\b/i.test(l.trim()) && !/poids de r[ée]f[ée]rence/i.test(l);
     });
     var planAct = courante ? strategieActivite(strategie) : null;
     // Le texte du classeur reste le repère du coach; l'équivalence personnalisée est distinguée.
     var equivAct=planAct&&longueurPas(d.tailleCm)?calculActivite(planAct,poidsSemaine(d,numero(courante.s)),planAct.base,1,0,d.tailleCm):null;
-    var blocStrat = strategie.length ? '<section class="rm-box rm-strat" data-rm="strategie"><h2>Stratégie</h2><div class="rm-t">' + esc(strategie.join('\n')) + '</div>' + (equivAct?'<p class="rm-act-ref">Équivalence personnalisée des pas : ≈ '+entier.format(Math.round(equivAct.kcal))+' kcal</p>':'') + (planAct ? '<button type="button" class="rm-act-open" data-rm-activite>🚴 Calculer mon activité</button>' : '') + '</section>' : '';
+    var blocStrat = strategie.length ? '<section class="rm-box rm-strat" data-rm="strategie"><h2>' + emoji('🧭') + ' Stratégie</h2><div class="rm-strat-options">' + strategie.join('\n').split('\n').map(function(ligne) {
+      var m = /(?:OPTION|STRAT[ÉE]GIE)\s*(?:N[°º]\s*)?([12])\b/i.exec(ligne);
+      return '<div class="rm-t rm-strat-option"'+(m?' data-rm-option="'+m[1]+'"':'')+'>'+esc(ligne)+'</div>';
+    }).join('') + '</div>' + (equivAct?'<p class="rm-act-ref">Équivalence personnalisée des pas : ≈ '+entier.format(Math.round(equivAct.kcal))+' kcal</p>':'') + (planAct ? '<button type="button" class="rm-act-open" data-rm-activite>🚴 Calculer mon activité</button>' : '') + '</section>' : '';
     h += nutrition(courante || !semaine ? d.macros : null, semaine?.mesures || {}) + blocStrat + activite(semaine) + poids(esc,d,semaine);
     (d.cartes || []).forEach(function (c) {
       if (!/^(?:poids|activit[ée]|nutrition)\b/i.test(c.t)) h += cartes(esc,c.t,c.champs || []);

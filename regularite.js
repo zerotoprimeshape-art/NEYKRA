@@ -273,7 +273,7 @@
       var focus=root.document.activeElement?.dataset?.rcDate;
       var nomMois=libDate(m+'-01',{month:'long'});
       var bilan=(/^[ao]/.test(nomMois)?'Mois d’':'Mois de ')+nomMois+' : '+count+(count>1?' séances réalisées':' séance réalisée');
-      el.innerHTML='<button type="button" class="rc28-toggle" data-rc-toggle aria-expanded="'+open+'" aria-controls="rc28-contenu"><span><strong>Mon calendrier d’entraînement</strong><small>'+echappe(bilan)+'</small></span></button>'+
+      el.innerHTML='<button type="button" class="rc28-toggle" data-rc-toggle aria-expanded="'+open+'" aria-controls="rc28-contenu"><span><strong>Mon calendrier d’entraînement <span class="rm-emoji" aria-hidden="true">🏋️</span></strong><small>'+echappe(bilan)+'</small></span></button>'+
       '<div class="rc28-last">Dernière séance : '+(last?echappe(last.titre+' · '+libDate(last.date,{day:'numeric',month:'long'})):'—')+'</div>'+
       '<div id="rc28-contenu"'+(open?'':' hidden')+'><div class="rc-month"><button type="button" class="s" data-rc-prev aria-label="Mois précédent"'+(m<=mois(ajoute(today,-730))?' disabled':'')+'>‹</button><strong aria-live="polite">'+echappe(libDate(m+'-01',{month:'long',year:'numeric'}))+'</strong><button type="button" class="s" data-rc-next aria-label="Mois suivant"'+(m>=mois(today)?' disabled':'')+'>›</button></div>'+
       '<div class="rc-grid rc28-grid" role="group" aria-label="Calendrier des entraînements">'+['D','L','M','M','J','V','S'].map((l,i)=>'<span class="rc-weekday" aria-label="'+jours[i]+'">'+l+'</span>').join('')+cal.map(d=>{
