@@ -492,13 +492,13 @@
   }
   function raccourcisDossier(x) {
     var info = etatDossier(x);
-    var routes = [['bilans','Bilans'],['semaines','Comparer les semaines'],['photos','Photos et mensurations'],['programme','Programme'],['historiqueProgramme','Historique du programme'],['corr','Corrections'],['messages','Formulaires'],['progression','Alertes et progression'],['paiements','Paiements']];
+    var routes = [['bilans','📋 Bilans'],['photos','📸 Avant / après'],['paiements','💶 Argent'],['corr','🎥 Corrections'],['programme','🏋️ Programme'],['progression','📈 Progression'],['semaines','↔️ Comparer 2 semaines'],['messages','✉️ Formulaires'],['historiqueProgramme','🗂️ Historique du programme']];
     return routes.map(function ([route,lib]) {
       var indisponible = (info.sansClasseur && ['bilans','semaines','photos','programme','historiqueProgramme'].includes(route)) || (!x.enLigne && ['bilans','semaines','photos','progression'].includes(route));
       if (indisponible) return '';
       return '<button class="s" type="button" data-dossier-route="'+route+'"'+(route==='semaines'?' aria-haspopup="dialog"':'')+(route==='programme'?' aria-expanded="'+(T.sectionDossier==='programme')+'"':'')+'>'+lib+'</button>';
-    }).join('') + (info.url?'<a class="s ad-lien" href="'+esc(info.url)+'" target="_blank" rel="noopener noreferrer">Ouvrir le classeur</a>':'')+
-      '<button class="s" type="button" data-dossier-route="acces" aria-expanded="'+(T.sectionDossier==='acces')+'">Accès et rattachement</button>';
+    }).join('') + (info.url?'<a class="s ad-lien" href="'+esc(info.url)+'" target="_blank" rel="noopener noreferrer">📊 Ouvrir le classeur</a>':'')+
+      '<button class="s" type="button" data-dossier-route="acces" aria-expanded="'+(T.sectionDossier==='acces')+'">🔑 Accès client</button>';
   }
   function reperesDossier(x) {
     var info=etatDossier(x), semaine=periodesDossier.get(x.ref);
@@ -573,24 +573,15 @@
       var memo=''; try { memo=coachLocal.getItem('nk_coach_sel') || ''; } catch (_) {}
       T.sel=contacts.find(c=>c.ref===memo)?.ref || contacts[0]?.ref;
     }
-    var h = '<div class="cl-dossier-entete"><h1>👤 Clients</h1><button class="s" type="button" id="cl-nouveau" aria-haspopup="dialog">Créer ou rattacher un suivi client</button></div>';
+    if (T.dossierMasque !== false) return window.NK_V4.clients(esc,contacts,modeleFile())+
+      '<dialog id="ad-nouveau" class="ad-dialogue" aria-labelledby="cl-nouveau-titre"><header><h2 id="cl-nouveau-titre">Créer ou rattacher un suivi client</h2><button class="s" type="button" id="cl-nouveau-fermer">Fermer</button></header>' + window.NK_ADMIN_COACH.nouveau() + '</dialog>';
+    var h = '';
     C=C||{};
-    var n = (C.aujourdhui || []).length + (C.semaine || []).length;
-    if (!n) h += '<p class="lib cl-anniv">Aucun anniversaire aujourd’hui ni dans les 7 prochains jours.</p>';
-    else {
-      h += '<div class="cl-anniv-liste">';
-      (C.aujourdhui || []).forEach(function (x) { h += '<div class="an"><span>🎂 <b>' + esc(x.nom) + '</b> fête ses ' + x.age + ' ans</span><b>Aujourd’hui</b></div>'; });
-      (C.semaine || []).forEach(function (x) { h += '<div class="an"><span>🎂 ' + esc(x.nom) + ' (' + x.age + ' ans)</span><span>' + jourTxt(x) + '</span></div>'; });
-      h += '</div>';
-    }
-    h += '<dialog id="ad-nouveau" class="ad-dialogue" aria-labelledby="cl-nouveau-titre"><header><h2 id="cl-nouveau-titre">Créer ou rattacher un suivi client</h2><button class="s" type="button" id="cl-nouveau-fermer">Fermer</button></header>' + window.NK_ADMIN_COACH.nouveau() + '</dialog>'+
-      '<div class="cl-dossier-grille"><aside class="card cl-annuaire" aria-label="Annuaire des clients"><label>Nom ou alias<input type="search" data-dossier-recherche placeholder="Rechercher un client" value="'+esc(T.rechercheDossier || '')+'"></label>'+
-      '<label>Type de suivi<select data-dossier-filtre><option value="">Tous les suivis</option><option value="enLigne">En ligne</option><option value="presentiel">Présentiel</option></select></label>'+
-      '<label for="cl-sel">Clients</label><select size="5" id="cl-sel"></select><p class="lib" data-dossier-resultats role="status"></p></aside><section aria-label="Dossier client">';
+    h += '<div><section aria-label="Dossier client">';
     var x = contactCourant();
     if (x && !T.dossierMasque) {
       var info = etatDossier(x);
-      h += '<section class="card cl-dossier-hero"><button class="s" type="button" data-retour-annuaire>Retour à la liste</button><h2>'+esc(x.nom)+'</h2>'+
+      h += '<section class="cl-dossier-hero"><button class="v4-retour" type="button" data-retour-annuaire>‹ Clients</button><div class="v4-id"><i aria-hidden="true">'+esc(window.NK_V4.initiales(x.nom))+'</i><h1>'+esc(x.nom)+'</h1></div>'+
         '<div class="cl-dossier-reperes" data-dossier-reperes>'+reperesDossier(x)+'</div><div class="cl-dossier-actions" data-dossier-actions>'+raccourcisDossier(x)+'</div></section>'+
         '<div id="cl-tuiles" data-ref="' + esc(x.ref) + '">'+
         '<details class="card ad" data-cl-tuile="acces" data-dossier-acces'+(x.enLigne?' data-admin-acces="'+esc(x.ref)+'"':'')+'><summary>Classeur et accès client</summary>'+
@@ -639,6 +630,11 @@
     return h + '</section></div>';
   }
   function lierAnnuaire() {
+    window.NK_V4.lierClients(vue,function (ref) { naviguerCoach('clients',{ref:ref}); });
+    var retourListe=vue.querySelector('[data-retour-annuaire]');
+    if (retourListe) retourListe.onclick=function () { T.dossierMasque=true; dessiner(); window.scrollTo(0,0); };
+    var ouvert=contactCourant();
+    if (ouvert && T.dossierMasque===false) { lierRaccourcis(ouvert); lectureAcces(ouvert); }
     var recherche=vue.querySelector('[data-dossier-recherche]'), filtre=vue.querySelector('[data-dossier-filtre]'), choix=$('#cl-sel');
     if (!recherche || !filtre || !choix) return;
     filtre.value=T.filtreDossier || '';
@@ -698,16 +694,20 @@
       .catch(function () { if (T.sel !== ref) return; T.fiche = { ref: ref, txt: 'Fiche indisponible pour ce client.', err: true }; dessiner(); });
   }
   var groupesCoach = [
-    ['tableau', '🏠 Aujourd’hui', ['tableau']], ['clients', '👤 Clients', ['clients']],
-    ['suivi', '📋 Suivi', ['suivi','corr','bilans','photos','messages','alertes']],
-    ['paiements', '💶 Gestion', ['paiements','presentiel']],
-    ['savoir', '📚 Contenus', ['savoir','recettes']]
+    ['tableau', '🏠', 'Accueil', ['tableau','suivi','messages','alertes','securite'], 'accueil'],
+    ['clients', '👤', 'Clients', ['clients','bilans','photos'], 'clients'],
+    ['corr', '🎥', 'Corrections', ['corr'], 'corr'],
+    ['argent', '💶', 'Argent', ['argent','paiements','presentiel'], 'argent'],
+    ['contenu', '📱', 'Contenu', ['contenu','savoir','recettes'], 'contenu']
   ];
-  var nomsCoach = {suivi:'File de suivi',corr:'Corrections',bilans:'Bilans',photos:'Photos et mensurations',messages:'Formulaires',alertes:'Alertes',paiements:'Paiements',presentiel:'Présentiel',savoir:'Savoir',recettes:'Recettes'};
-  var routesCoach = groupesCoach.flatMap(function (g) { return g[2]; }).concat('securite');
+  var nomsCoach = {contenu:'Mes stories',argent:'Argent',suivi:'File de suivi',corr:'Corrections',bilans:'Bilans',photos:'Photos et mensurations',messages:'Formulaires',alertes:'Alertes',paiements:'Paiements',presentiel:'Présentiel',savoir:'Savoir',recettes:'Recettes'};
+  var routesCoach = groupesCoach.flatMap(function (g) { return g[3]; });
   var parcoursFile = new Map(), idParcoursFile = 0;
   function naviguerCoach(route, option) {
     if (!routesCoach.includes(route)) return;
+    // Un seul écran pour l’argent. Les anciens écrans restent joignables depuis « Historique détaillé ».
+    if ((route==='paiements' || route==='presentiel') && !option?.detail && !option?.seanceNav) { route='argent'; option=option?.ref?{ref:option.ref,origine:option.origine}:undefined; }
+    if (route==='clients' && !option?.ref) T.dossierMasque=true;
     if (route !== T.onglet || option?.seanceNav) {
       var etape = option ? ++idParcoursFile : null;
       if (etape) {
@@ -723,6 +723,7 @@
     if (T.onglet==='corr') fermerCorrectionsPubliees();
     if (route==='corr') chargerBrouillonsVideo();
     T.onglet = route;
+    if (route==='argent') T.argentRef=option?.ref||'';
     T.seanceAlerte=null;
     T.lienFile = option?.origine ? option : null;
     T.lienDossier = option?.dossier ? option : null;
@@ -748,10 +749,13 @@
   function nav() {
     var n = $('#tabs'), o = T.onglet || 'tableau';
     var alertes = (T.soutien || []).length + (T.at10 || []).filter(g=>window.NK_COACH_ALERTES.trainingAction(g)).length;
+    var videos = (T.liste || []).filter(v=>!v.corr && !T.correctionsConfirmees?.has(v.id)).length;
+    document.body.dataset.famille = groupesCoach.find(g=>g[3].includes(o))?.[4] || 'accueil';
+    n.classList.add('nk-client-tabs');
     var contenu = groupesCoach.map(function (g) {
-      var actif = g[2].includes(o);
-      return '<button type="button" data-t="'+g[0]+'"'+(actif?' class="on" aria-current="page"':'')+'>'+g[1]+
-        (g[0]==='suivi'&&alertes?'<span class="cl-nav-badge" aria-label="'+alertes+' alertes">'+alertes+'</span>':'')+'</button>';
+      var actif = g[3].includes(o), nb = g[0]==='tableau' ? alertes : g[0]==='corr' ? videos : 0;
+      return '<button type="button" data-t="'+g[0]+'" data-famille="'+g[4]+'"'+(actif?' class="on" aria-current="page"':'')+'><span class="ic" aria-hidden="true">'+g[1]+'</span>'+g[2]+
+        (nb?'<span class="cl-nav-badge" aria-label="'+nb+(g[0]==='corr'?' vidéos':' alertes')+'">'+nb+'</span>':'')+'</button>';
     }).join('');
     if (n.innerHTML !== contenu) {
       var focus = n.contains(document.activeElement) ? document.activeElement?.dataset.t : '';
@@ -762,10 +766,11 @@
     $('#nk-coach-compte').hidden = !accesVerifie;
   }
   function sousNavCoach(route) {
-    var g = groupesCoach.find(function (g) { return g[2].includes(route); });
-    return !g || g[2].length === 1 ? '' : '<nav class="nk-coach-sousnav" aria-label="'+esc(g[1])+'">'+g[2].map(function (id) {
-      return '<button type="button" class="s" data-coach-route="'+id+'"'+(id===route?' aria-current="page"':'')+'>'+nomsCoach[id]+'</button>';
-    }).join('')+'</nav>';
+    // Sous-menu réservé aux contenus. Ailleurs, un simple retour vers l’écran principal de la famille.
+    if (['contenu','savoir','recettes'].includes(route)) return '<nav class="v4-onglets" aria-label="Contenu">'+[['contenu','Mes stories'],['savoir','Savoir (clients)'],['recettes','Recettes']].map(function (x) {
+      return '<button type="button" data-coach-route="'+x[0]+'"'+(x[0]===route?' aria-current="page"':'')+'>'+x[1]+'</button>'; }).join('')+'</nav>';
+    var g = groupesCoach.find(function (g) { return g[3].includes(route); });
+    return !g || g[0]===route || T.lienFile || T.lienDossier || T.seanceNavigation ? '' : '<button type="button" class="v4-retour" data-coach-route="'+g[0]+'">‹ '+g[2]+'</button>';
   }
   function chargerClients() {
     var compte = TOKEN;
@@ -1300,6 +1305,24 @@
     chargerBilansAccueil();
     chargerPhotosAccueil();
   }
+  function lierAccueilV4() {
+    var gestion = window.neykraGestionCoach;
+    T.gestionErreur = gestion.erreurConnexion();
+    window.NK_V4.lierAccueil(vue,modeleFile(),{esc,redessiner:dessiner,route:naviguerCoach,
+      ouvrir:function (ligne,suivantes) {
+        T.messageFile = '';
+        if (ligne.type==='alertes' && T.cl?.clients?.some(c=>c.ref===ligne.ref)) naviguerCoach('clients',{...ligne,suivantes,origine:T.onglet});
+        else naviguerCoach(ligne.type,{...ligne,suivantes,origine:T.onglet});
+      },
+      actualiser:function () {
+        if (T.bilansAccueil) T.bilansAccueil.date = 0;
+        charger(); chargerClients(); chargerBilansAccueil(); chargerPhotosAccueil(true); actualiserAlertesTraining(true); actualiserSoutien();
+        gestion.connecter(api,dessiner,true);
+      }});
+    gestion.connecter(api,dessiner);
+    chargerBilansAccueil();
+    chargerPhotosAccueil();
+  }
   function bilanConfirme(client,bilan) {
     T.bilanEdition = (T.bilanEdition || 0)+1;
     var ligne = window.NK_COACH_AUJOURDHUI.ligneBilan(client,bilan);
@@ -1326,7 +1349,11 @@
     var cibleLiaison=contactsCoach().find(c=>c.ref===dossierRef);
     if (T.onglet==='corr' && dossierRef && l) l=l.filter(v=>window.NK_COACH_DOSSIER.refVideo(v,contactsCoach())===dossierRef);
     var o = T.onglet || (T.onglet = 'tableau'), h = '';
-    if (vueFile()) h=blocTableau(o); else if (o === 'photos') h = blocPhotos(); else if (o === 'clients') h = blocClients(); else if (o === 'savoir') h = blocSavoir();
+    if (o === 'tableau') h = window.NK_V4.accueil(esc,modeleFile(),{anniversaires:(T.cl?.aujourdhui||[]).concat(T.cl?.semaine||[])});
+    else if (o === 'suivi') h=blocTableau(o);
+    else if (o === 'argent') h = window.NK_ARGENT.afficher(esc,contactsCoach(),T.argentRef);
+    else if (o === 'contenu') h = window.NK_CONTENU.afficher(esc);
+    else if (o === 'photos') h = blocPhotos(); else if (o === 'clients') h = blocClients(); else if (o === 'savoir') h = blocSavoir();
     else if (o === 'recettes') h = '<h1>Recettes de la communauté</h1><div id="nk-rc-coach"></div>';
     else if (o === 'presentiel') h = blocPresentiel();
     else if (o === 'securite') h = (pinEnabled()?'<div id="nk-pin-management"></div>':'')+window.NK_SECURITE_COACH.afficher(accesVerifie);
@@ -1376,7 +1403,11 @@
     vue.querySelectorAll('[data-coach-route]').forEach(function (b) { b.onclick = function () { naviguerCoach(b.dataset.coachRoute); }; });
     nav();
     if (boutonActif) vue.querySelector('[data-coach-route="'+boutonActif+'"]')?.focus({preventScroll:true});
-    if (vueFile()) {
+    if (o === 'tableau') lierAccueilV4();
+    if (o === 'argent' || o === 'contenu') window.neykraGestionCoach.connecter(api,dessiner);
+    if (o === 'argent') window.NK_ARGENT.lier(vue,{ref:T.argentRef,redessiner:dessiner,detail:function () { naviguerCoach('paiements',{detail:true}); }});
+    if (o === 'contenu') window.NK_CONTENU.lier(vue,{esc,api,redessiner:dessiner,photos:function () { naviguerCoach('photos'); }});
+    if (o === 'suivi') {
       lierTableau();
       vue.querySelector('[data-rappels-file]').onclick=function () { naviguerCoach('messages',{origine:T.onglet}); };
       vue.querySelector('[data-etat-sources]').open = !!T.sourcesOuvertes;
@@ -2137,6 +2168,7 @@
   'use strict';
   var MOIS = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
   var POSES = [['face', 'Face'], ['dos', 'Dos'], ['profil', 'Profil'], ['bras', 'Profil bras tendu']];
+  var coachLocal = window.NK_COACH_VAULT?.local || localStorage;
   var ST = Object.create(null), IMG = new Map(), file = Promise.resolve(), generation = 0;
   window.viderPhotosCoach = function () {
     generation++;
@@ -2206,7 +2238,7 @@
     var S = ST[ref] || (ST[ref] = { fmt: 'carrousel', cadre: 'remplir', flou: '0', taille: '1', vis: [], msg: '' });
     const epoch = generation;
     const racine = box;
-    racine.innerHTML = '<section class="card nk-photos" data-photos-comparer></section><details class="card" data-photos-legacy><summary>Galerie et création de visuels</summary><div></div></details>';
+    racine.innerHTML = '<section class="card" data-v4-comparateur></section><details class="card" data-v4-mesures><summary>Mensurations et calendrier</summary><section class="nk-photos" data-photos-comparer></section></details><details class="card" data-photos-legacy><summary>Galerie et création de visuels</summary><div></div></details>';
     const comparateur = racine.querySelector('[data-photos-comparer]');
     const exportation = racine.querySelector('[data-photos-legacy]');
     box = exportation.querySelector('div');
@@ -2512,6 +2544,8 @@
     }
     S.actualiser = function () {
       if (!racine.isConnected || epoch !== generation) return;
+      const zoneV4 = racine.querySelector('[data-v4-comparateur]');
+      window.NK_COMPARATEUR.monter(zoneV4,{ref,prenom:S.prenom,photos:S.liste,charge:S.charge,erreur:S.err,mesures:S.mes,source:id=>don(api,ref,id),stockage:coachLocal});
       window.NK_COACH_PHOTOS.lier(comparateur,S,semaineCible,esc,id => don(api,ref,id),() => charger(true));
       dessiner();
     };
