@@ -1,0 +1,59 @@
+<!doctype html><html lang="fr" data-nk-theme="premium"><head><meta name="robots" content="noindex,nofollow"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'none'; form-action 'none'; object-src 'none'; base-uri 'none'"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>NEYKRA Lot 07 — fixture</title><link rel="stylesheet" href="../../style.css?v=premiumv3-07b"><style>
+/* Exact navigation visibility rule injected by the existing app.js (line 732). */
+#tabs button.grp{color:var(--acc2);box-shadow:inset 0 3px 0 var(--acc)}#tabs button.sub{display:none}#rp-maj{display:none}
+/* QA-only B, no candidate change. */
+@media (forced-colors:none) and (prefers-contrast:no-preference){
+html[data-nk-theme="premium"][data-nk-accueil-variant="b"]:not(.nk-nuit-actif) #vue[data-tab="aujourdhui"]:has(>.aj-entete){background-image:none}
+html[data-nk-theme="premium"][data-nk-accueil-variant="b"]:not(.nk-nuit-actif) #vue[data-tab="aujourdhui"]:has(>.aj-entete)>.aj-entete{background-image:linear-gradient(180deg,rgba(20,21,22,.65),rgba(20,21,22,.96)),url("../../images/accueil-premium-v3.webp?v=07b");background-size:cover;background-position:center top;background-repeat:no-repeat;border-radius:12px}
+}
+</style></head><body>
+<header id="top"><span class="logo-client"><img src="../../images/logo-neykra.png" alt="NEYKRA" width="486" height="162"></span><span id="sem" class="pill"></span><span id="sync" class="sync">Sandbox · données fictives</span></header>
+<main id="vue"></main>
+<footer class="signature-client">La précision au service de ta transformation.</footer>
+<div id="chrono" class="chrono" hidden>
+  <div class="cr-main">
+    <div class="cr-info"><span class="lib">Repos</span><span id="cr-t" class="cr-t">0:00</span><span id="cr-cible" class="lib"></span></div>
+    <div class="cr-btn"><button type="button" id="cr-plus" aria-label="Ajouter 15 secondes">+15 s</button><button type="button" id="cr-modifier" aria-expanded="false" aria-controls="cr-options">Modifier</button><button type="button" id="cr-stop">Passer</button></div>
+  </div>
+  <div id="cr-options" hidden>
+    <div id="cr-options-choix" class="cr-choix"></div>
+    <form id="cr-personnalise-form"><input id="cr-personnalise" type="number" min="1" max="86400" step="1" inputmode="numeric" placeholder="Autre durée (s)" aria-label="Durée personnalisée en secondes" required><button type="submit" class="p">Appliquer</button></form>
+  </div>
+</div>
+<nav id="tabs" class="nk-client-tabs" aria-label="Navigation principale">
+  <button data-t="aujourdhui" class="on"><span class="ic">🏠</span>Accueil</button>
+  <button data-t="logbook"><span class="ic">🏋️</span>Training</button>
+  <button data-t="repas"><span class="ic">🍽️</span>Repas</button>
+  <button data-t="tracking"><span class="ic">📊</span>Tracking</button>
+  <button data-t="progression"><span class="ic">📈</span>Progression</button>
+  <button data-t="chimie" hidden><span class="ic">🧪</span>Chimie</button>
+  <button data-t="messages" class="sub"><span class="ic">🔔</span>Rappels</button>
+  <button data-t="photos" class="sub"><span class="ic">📸</span>Photos</button>
+  <button data-t="plan" class="sub"><span class="ic">🗓️</span>Plan</button>
+  <button data-t="physio" class="sub" hidden><span class="ic">🩺</span>Physio</button>
+  <button data-t="protocole" class="sub" hidden><span class="ic">🧾</span>Protocole</button>
+  <button data-t="sante" class="sub" hidden><span class="ic">🧬</span>Santé</button>
+  <button data-t="outils" class="sub" hidden><span class="ic">🧰</span>Outils</button>
+  <button data-t="roadmap" class="sub"><span class="ic">🧭</span>Roadmap</button>
+  <button data-t="bilan" class="sub"><span class="ic">📝</span>Bilan</button>
+  <button data-t="communaute" class="sub"><span class="ic">👥</span>Ma communauté</button>
+  <button data-t="medias" hidden><span class="ic">🎥</span>Corrections</button>
+  <button data-t="evolution" hidden><span class="ic">📈</span>Évolution</button>
+  <button data-t="seance" hidden><span class="ic">🏋️</span>Séance</button>
+</nav>
+<div id="toast" class="toast" hidden></div>
+
+<script src="fixture-init.js"></script>
+<script src="../../training-grade.js"></script>
+<script src="../../succes.js"></script>
+<script src="../../tracking.js"></script>
+<script src="../../photos.js"></script>
+<script src="../../messagerie.js"></script>
+<script src="../../autonomie.js"></script>
+<script src="../../reprise.js"></script>
+<script src="../../intro.js"></script>
+<script src="../../indicateurs-v3.js"></script>
+<script src="../../indicateurs-ui-v3.js"></script>
+<script src="../../aujourdhui.js"></script>
+
+<script src="fixture-run.js"></script></body></html>
