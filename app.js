@@ -766,7 +766,7 @@
     repas: [['repas', 'Repas'], ['plan', 'Plan']],
     progression: [['roadmap', 'Roadmap'], ['photos', 'Photos'], ['bilan', 'Bilan']]
   };
-  var CL = { logbook: '#5b9cff', evolution: '#4cc38a', medias: '#f5a623', physio: '#2fd0c8', protocole: '#a78bfa', sante: '#ff6b8b', outils: '#f2c14e', repas: '#4cc38a', plan: '#5b9cff', roadmap: '#a78bfa', photos: '#ff6b8b', bilan: '#f2c14e', messages: '#5b9cff', communaute: '#4cc38a', tracking: '#ff8a4c', organisation: '#38bdf8' };
+  var CL = { logbook: '#5b9cff', evolution: '#8bbcff', medias: '#8bbcff', physio: '#2fd0c8', protocole: '#a78bfa', sante: '#ff6b8b', outils: '#f2c14e', repas: '#4cc38a', plan: '#85d5a5', roadmap: '#e6b955', photos: '#f5d47e', bilan: '#edc762', messages: '#bdc9d8', communaute: '#a8b7c8', tracking: '#ff8a4c', organisation: '#38bdf8' };
   var stg = document.createElement('style');
   stg.textContent = '#tabs button.grp{color:var(--acc2);box-shadow:inset 0 3px 0 var(--acc)}#tabs button.sub{display:none}#rp-maj{display:none}';
   document.head.appendChild(stg);
@@ -801,7 +801,7 @@
     if (!ok) { bar.innerHTML = ''; return; }
     bar.innerHTML = '<div class="seances" style="display:grid;grid-template-columns:repeat(' + liste.length + ',minmax(0,1fr));gap:8px;margin:10px 0">' + liste.map(function (x) {
       var on = S.tab === x[0], col = CL[x[0]] || '#5b9cff';
-      return '<button data-st="' + x[0] + '" class="' + (on ? 'on' : '') + '" style="min-height:40px;padding:6px;font-size:14px;text-align:center;font-weight:700;' + (solo ? 'pointer-events:none;' : '') + 'color:' + col + ';border:1.5px solid ' + col + (on ? '' : '66') + ';background:' + (on ? col + '30' : 'var(--card)') + '">' + x[1] + '</button>';
+      return '<button data-st="' + x[0] + '" class="' + (on ? 'on' : '') + '" aria-pressed="' + on + '" style="min-height:44px;padding:6px;font-size:14px;text-align:center;font-weight:700;' + (solo ? 'pointer-events:none;' : '') + 'color:' + col + ';border:1.5px solid ' + col + (on ? '' : '66') + ';background:' + (on ? col + '36' : gk === 'chimie' ? 'var(--card)' : col + '19') + '">' + x[1] + '</button>';
     }).join('') + '</div>';
     bar.querySelectorAll('[data-st]').forEach(function (b) { b.onclick = function () { ouvrirOnglet(b.dataset.st); }; });
     badgesCorr();

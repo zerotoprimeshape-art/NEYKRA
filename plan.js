@@ -30,11 +30,11 @@
   function couleurPlan(m) {
     var s = String(m.label || '').toLowerCase(), t = String(m.titre || '').toLowerCase();
     if (m.supp) return /soir|coucher|sommeil/.test(t) || /collation 3/.test(s) ? '#E07A5F' : '#D9A441';
-    if (/ptit|petit/.test(s)) return '#4C9BE8';
-    if (/d[ée]jeuner|midi/.test(s)) return '#3FAE7A';
-    if (/collation 1/.test(s)) return '#C77DBA';
-    if (/d[îi]ner/.test(s)) return '#8B7BE0';
-    return '#90AED6';
+    if (/ptit|petit/.test(s)) return '#6da983';
+    if (/d[ée]jeuner|midi/.test(s)) return '#4fba88';
+    if (/collation 1/.test(s)) return '#83c3a2';
+    if (/d[îi]ner/.test(s)) return '#3d9e71';
+    return '#5baf85';
   }
   function couleurSupp(g) {
     var s = String(g || '').toLowerCase();
@@ -64,8 +64,8 @@
   function modesHtml() {
     var m = [['jour', 'Jour'], ['supp', 'Compléments']];
     return '<div class="seances" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0">' + m.map(function (x) {
-      var col = { jour: '#5b9cff', semaine: '#a78bfa', supp: '#f5a623' }[x[0]], on = P.mode === x[0];
-      return '<button data-mode="' + x[0] + '" class="' + (on ? 'on' : '') + '" style="min-height:40px;padding:6px;font-size:14px;text-align:center;font-weight:700;color:' + col + ';border:1.5px solid ' + col + (on ? '' : '66') + ';background:' + (on ? col + '30' : 'var(--card)') + '">' + x[1] + '</button>';
+      var col = { jour: '#4cc38a', semaine: '#69c995', supp: '#85d5a5' }[x[0]], on = P.mode === x[0];
+      return '<button data-mode="' + x[0] + '" class="' + (on ? 'on' : '') + '" style="min-height:44px;padding:6px;font-size:14px;text-align:center;font-weight:700;color:' + col + ';border:1.5px solid ' + col + (on ? '' : '66') + ';background:' + (on ? col + '36' : col + '19') + '">' + x[1] + '</button>';
     }).join('') + '</div><button class="s" id="pl-courses" style="width:100%;min-height:44px;margin-bottom:8px">🛒 Ma liste de courses</button>';
   }
   function lier(v, esc, api) {

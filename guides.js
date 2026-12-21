@@ -30,14 +30,14 @@
       'Retrouve les vidéos envoyées et les corrections du coach, généralement dans les 24–48 h selon les jours. Elles sont consultables 7 jours après disponibilité. Filme de préférence en Full HD 1080p à 30 images/seconde ; le menu des téléphones explique où régler ce format.',
       'Regarde-les avant ta prochaine séance sur l’exercice concerné. Les corrections consultées à 80 % minimum peuvent contribuer aux accomplissements Longue-vue.'] },
     repas: { i: '🍽️', t: 'Tes repas', p: [
-      'Le contour blanc signale aujourd’hui ; le fond bleu, le jour sélectionné. Choisis ton jour, puis touche « Ajouter un aliment ». Les récents sont affichés à l’ouverture. Tu peux aussi chercher par nom ou ouvrir tes Favoris.',
+      'Le contour vert clair signale aujourd’hui ; le fond vert, le jour sélectionné. Choisis ton jour, puis touche « Insérer un aliment ». Les récents sont affichés à l’ouverture. Tu peux aussi chercher par nom ou ouvrir tes Favoris.',
       'Mes recettes : choisis Déjeuner / dîner ou Petit-déj / collation, retrouve tes favoris et ouvre une fiche illustrée avec ses apports, ses ingrédients et sa préparation. Ajuste les quantités si la fiche est modifiable.' ,
       'En Mode cuisine, règle les portions, coche les ingrédients et suis les étapes. Lance jusqu’à cinq minuteurs, accessibles en bas. Les trois dernières secondes sont signalées par un décompte sonore lorsque le son est actif.' ,
       'La liste de courses est disponible depuis Plan. Photo du plat propose des estimations à vérifier. Copier des repas ne remplit que les repas vides.',
       'Tes apports et les moyennes de la semaine se calculent automatiquement.',
       'Quand tu as fini, coche « Valider mes repas ».'] },
     plan: { i: '🗓️', t: 'Ton plan', p: [
-      'C’est le plan alimentaire préparé par ton coach pour toi. Le contour blanc signale aujourd’hui ; le fond bleu, le jour sélectionné.',
+      'C’est le plan alimentaire préparé par ton coach pour toi. Le contour vert clair signale aujourd’hui ; le fond vert, le jour sélectionné.',
       'Jour affiche les repas prévus et leurs apports ; Compléments affiche les informations prévues par ton coach. La liste de courses est également accessible ici.',
       'Ton coach le modifie selon tes résultats et ton ressenti.'] },
     tracking: { i: '📊', t: 'Ton tracking', p: [
@@ -176,7 +176,7 @@
     noter(cle);
     var origin=document.activeElement;var dlg=document.createElement('dialog');dlg.id='nk-guide-tracking';dlg.setAttribute('aria-label','Guide interactif Tracking');
     dlg.style.cssText='position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;background:#141516;overflow:hidden';
-    var frame=document.createElement('iframe');frame.title='Guide interactif Tracking';frame.src='qa/guide-tracking.html?v=premiumv3-lotC1';frame.allow='autoplay';frame.style.cssText='display:block;width:100%;height:100%;border:0';
+    var frame=document.createElement('iframe');frame.title='Guide interactif Tracking';frame.src='qa/guide-tracking.html?v=premiumv3-lotD1';frame.allow='autoplay';frame.style.cssText='display:block;width:100%;height:100%;border:0';
     dlg.append(frame);document.body.appendChild(dlg);
     function dispose(){window.removeEventListener('message',onMessage);dlg.remove();if(origin?.isConnected)origin.focus({preventScroll:true});majBouton();autoOuvrir();}
     function onMessage(e){if(e.source===frame.contentWindow&&e.origin===location.origin&&e.data?.type==='neykra:tracking-guide:close')dlg.close();}
