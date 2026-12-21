@@ -1,10 +1,12 @@
 // Cache de l'enveloppe de l'application (jamais des données client).
-var V = 'neykra-rec08a-phalign1-first6-rangsfix1-guide2027a-suivi21a-recspeed1-actcards2-progression22a-premiumv3-polish21c-premiumv3-05b-premiumv3-07b-premiumv3-08a-premiumv3-09a-premiumv3-cosmos1-premiumv3-indicsync1-premiumv3-lotA1-premiumv3-lotB1-premiumv3-lotC1-premiumv3-lotD1';
+var V = 'neykra-rec08a-phalign1-first6-rangsfix1-guide2027a-suivi21a-recspeed1-actcards2-progression22a-premiumv3-polish21c-premiumv3-05b-premiumv3-07b-premiumv3-08a-premiumv3-09a-premiumv3-cosmos1-premiumv3-indicsync1-premiumv3-lotA1-premiumv3-lotB1-premiumv3-lotC1-premiumv3-lotD1-premiumv3-diffusion1';
+var BUILD = 'premiumv3-diffusion1';
 var PORTEE = new URL(self.registration.scope).pathname;
-var FICHIERS = ['training-grade.js?v=rangs1','training-data.js?v=tv15a','training-live.js?v=rangs1','training.css?v=tv17a','guide-training-thumbs.webp','insignes-hd.webp','neykra-blanc.png','acier-quatre.mp3','heritage.mp3','./', 'index.html', 'style.css?v=premiumv3-lotD1', 'theme-v3.js?v=premiumv3-cosmos1', 'organisation.js?v=organisation-feu1', 'communaute.js?v=rangsfix1', 'succes.js?v=rangsfix1', 'reprise.js?v=lot21a', 'autonomie.js?v=lot27a', 'aujourdhui.js?v=premiumv3-indicsync1', 'bilan-story.js?v=ux-ne4', 'confort.js?v=lot29b', 'training-progression.js?v=ui36a', 'reglages.js?v=lot4a', 'accomplissements.js?v=lot7a', 'bilan-evenements.js?v=lot29h', 'synchronisation.js?v=lot25a', 'brouillons.js?v=lot26a', 'app.js?v=premiumv3-lotD1', 'intro.js?v=premiumv3-lotC1', 'easter.js?v=rangs1', 'sons.js?v=premiumv3-polish21c','animations-seance.js?v=tv4','selecteur.js?v=seances1', 'compact.js?v=ui31a', 'guide-training-express-data.js?v=ui38a','guide-training-express-v2.mp3','guide-training.js?v=premiumv3-lotC1', 'guide-repas.js?v=premiumv3-lotD1','guide-repas-voix-v5.mp3','guides.js?v=premiumv3-lotD1','qa/guide-tracking.html?v=premiumv3-lotD1','qa/guide-tracking-v5.mp3','mensuel.js', 'evolution.js?v=coherence1', 'photos.js?v=phalign1', 'recap.js?v=lot29h', 'tutoriel-bilan.js?v=premiumv3-lotC1', 'messagerie.js?v=premiumv3-polish21c', 'connaissances.json?v=k2', 'nutrition.js?v=nutrition7', 'plan.js?v=premiumv3-lotD1', 'courses.js?v=lot29a', 'equiv.js?v=lot29a', 'portions.js?v=lot16a', 'aliments.js?v=lot26a', 'vendor/lecture-code-barres.js?v=1', 'repas-securite.js?v=lot16a', 'repas.js?v=premiumv3-lotD1', 'recettes-partage.js?v=rec03a', 'recette-import.js?v=lot12a', 'recette-images.js?v=lot13a', 'cuisine.js?v=rec07a', 'recettes-visuels.js?v=rec08a','recettes.js?v=recspeed1', 'maladie.js?v=premiumv3-fix21a', 'tracking-activite-v3.js?v=premiumv3-lotA1','tracking.js?v=premiumv3-lotA1', 'physio.js?v=lot29a', 'parcours-story.js?v=lot86b', 'regularite.js?v=premiumv3-lotB1', 'mensuel.js?v=premiumv3-05b', 'indicateurs-v3.js?v=premiumv3-source21b', 'indicateurs-ui-v3.js?v=premiumv3-indicsync1', 'roadmap.js?v=premiumv3-lotB1', 'echauffement.js?v=ech1', 'envoi.js?v=tv4', 'sous-titres.js?v=fr4', 'media.js?v=tv4', 'config.js?v=cfg2', 'manifest.webmanifest', 'icon.svg', 'images/logo-neykra.png', 'startup/1125x2436.png?v=2', 'startup/1170x2532.png?v=2', 'startup/1179x2556.png?v=2', 'startup/1206x2622.png?v=2', 'startup/1242x2208.png?v=2', 'startup/1242x2688.png?v=2', 'startup/1284x2778.png?v=2', 'startup/1290x2796.png?v=2', 'startup/1320x2868.png?v=2', 'startup/640x1136.png?v=2', 'startup/750x1334.png?v=2', 'startup/828x1792.png?v=2'];
+var FICHIERS = ['training-grade.js?v=rangs1', 'training-data.js?v=tv15a', 'training-live.js?v=rangs1', 'training.css?v=tv17a', 'neykra-blanc.png', './', 'index.html', 'style.css?v=premiumv3-lotD1', 'theme-v3.js?v=premiumv3-cosmos1', 'organisation.js?v=organisation-feu1', 'communaute.js?v=rangsfix1', 'succes.js?v=rangsfix1', 'reprise.js?v=lot21a', 'autonomie.js?v=lot27a', 'aujourdhui.js?v=premiumv3-indicsync1', 'bilan-story.js?v=ux-ne4', 'confort.js?v=lot29b', 'training-progression.js?v=ui36a', 'reglages.js?v=lot4a', 'accomplissements.js?v=lot7a', 'bilan-evenements.js?v=lot29h', 'synchronisation.js?v=lot25a', 'brouillons.js?v=lot26a', 'app.js?v=premiumv3-diffusion1', 'intro.js?v=premiumv3-lotC1', 'easter.js?v=rangs1', 'sons.js?v=premiumv3-polish21c', 'animations-seance.js?v=tv4', 'selecteur.js?v=seances1', 'compact.js?v=ui31a', 'guide-training-express-data.js?v=ui38a', 'guide-training.js?v=premiumv3-lotC1', 'guide-repas.js?v=premiumv3-lotD1', 'guides.js?v=premiumv3-lotD1', 'mensuel.js', 'evolution.js?v=coherence1', 'photos.js?v=phalign1', 'recap.js?v=lot29h', 'tutoriel-bilan.js?v=premiumv3-lotC1', 'messagerie.js?v=premiumv3-polish21c', 'nutrition.js?v=nutrition7', 'plan.js?v=premiumv3-lotD1', 'courses.js?v=lot29a', 'equiv.js?v=lot29a', 'portions.js?v=lot16a', 'aliments.js?v=lot26a', 'vendor/lecture-code-barres.js?v=1', 'repas-securite.js?v=lot16a', 'repas.js?v=premiumv3-lotD1', 'recettes-partage.js?v=rec03a', 'recette-import.js?v=lot12a', 'recette-images.js?v=lot13a', 'cuisine.js?v=rec07a', 'recettes-visuels.js?v=rec08a', 'recettes.js?v=recspeed1', 'maladie.js?v=premiumv3-fix21a', 'tracking-activite-v3.js?v=premiumv3-lotA1', 'tracking.js?v=premiumv3-lotA1', 'physio.js?v=lot29a', 'parcours-story.js?v=lot86b', 'regularite.js?v=premiumv3-lotB1', 'mensuel.js?v=premiumv3-05b', 'indicateurs-v3.js?v=premiumv3-source21b', 'indicateurs-ui-v3.js?v=premiumv3-indicsync1', 'roadmap.js?v=premiumv3-lotB1', 'echauffement.js?v=ech1', 'envoi.js?v=tv4', 'sous-titres.js?v=fr4', 'media.js?v=tv4', 'config.js?v=cfg2', 'manifest.webmanifest', 'icon.svg', 'images/logo-neykra.png', 'release-v3.js?v=premiumv3-diffusion1', 'qa/guide-tracking.html?v=premiumv3-lotD1', 'connaissances.json?v=k2'];
+var FACULTATIFS = ['guide-training-thumbs.webp', 'insignes-hd.webp', 'acier-quatre.mp3', 'heritage.mp3', 'guide-training-express-v2.mp3', 'guide-repas-voix-v5.mp3', 'qa/guide-tracking-v5.mp3', 'startup/1125x2436.png?v=2', 'startup/1170x2532.png?v=2', 'startup/1179x2556.png?v=2', 'startup/1206x2622.png?v=2', 'startup/1242x2208.png?v=2', 'startup/1242x2688.png?v=2', 'startup/1284x2778.png?v=2', 'startup/1290x2796.png?v=2', 'startup/1320x2868.png?v=2', 'startup/640x1136.png?v=2', 'startup/750x1334.png?v=2', 'startup/828x1792.png?v=2'];
 // Seules les ressources statiques déclarées sont éligibles au cache runtime.
 var ORIGINE = new URL(self.registration.scope);
-var STATIQUES = new Set(FICHIERS.concat(['images/accueil-premium-v3.webp?v=07b','images/accueil-cosmos-nebuleuse.webp?v=1','images/accueil-cosmos-etoiles.webp?v=1','images/accueil-aurore-amethyste.webp?v=1','images/accueil-aurore-etoiles.webp?v=1','icon.svg?v=2','icon-180.png?v=2','qa/client.html']).flatMap(function(f){
+var STATIQUES = new Set(FICHIERS.concat(FACULTATIFS, ['images/accueil-premium-v3.webp?v=07b','images/accueil-cosmos-nebuleuse.webp?v=1','images/accueil-cosmos-etoiles.webp?v=1','images/accueil-aurore-amethyste.webp?v=1','images/accueil-aurore-etoiles.webp?v=1','icon.svg?v=2','icon-180.png?v=2','qa/client.html']).flatMap(function(f){
   var u = new URL(f, ORIGINE); return [u.pathname, u.pathname + u.search];
 }));
 function cachePublic(r) {
@@ -12,8 +14,31 @@ function cachePublic(r) {
     !/(?:^|,)\s*(?:private|no-store|no-cache)(?:\s*[=,]|\s*$)/i.test(r.headers.get('Cache-Control') || '') &&
     !(r.headers.get('Vary') || '').split(',').some(function(v){return /^(?:\*|cookie|authorization)$/i.test(v.trim());});
 }
-self.addEventListener('install', function (e) { e.waitUntil(caches.open(V).then(function (c) { return c.addAll(FICHIERS.map(function (f) { return new Request(f, { cache: 'reload' }); })); })); self.skipWaiting(); });
-self.addEventListener('activate', function (e) { e.waitUntil(caches.keys().then(function (k) { return Promise.all(k.filter(function (x) { return x !== V && x.indexOf('neykra-') === 0; }).map(function (x) { return caches.delete(x); })); })); self.clients.claim(); });
+// Une version incohérente (HTML encore ancien sur un CDN) ne doit pas prendre le contrôle.
+function estNotrePage(r) {
+  return r.clone().text().then(function (h) {
+    return h.indexOf('<meta name="neykra-build" content="' + BUILD + '">') !== -1;
+  });
+}
+self.addEventListener('install', function (e) {
+  e.waitUntil(caches.open(V).then(async function (c) {
+    await c.addAll(FICHIERS.map(function (f) { return new Request(f, { cache: 'reload', credentials: 'omit', referrerPolicy: 'no-referrer' }); }));
+    var pages = await Promise.all(['./', 'index.html'].map(function (f) { return c.match(f).then(estNotrePage); }));
+    if (!pages.every(Boolean)) throw new Error('Enveloppe de version incomplète');
+    await self.skipWaiting();
+  }).catch(async function (err) {
+    await caches.delete(V);
+    throw err;
+  }));
+});
+self.addEventListener('activate', function (e) {
+  e.waitUntil(caches.keys().then(function (k) {
+    return Promise.all(k.filter(function (x) { return x !== V && x.indexOf('neykra-') === 0; }).map(function (x) { return caches.delete(x); }));
+  }).then(function () { return self.clients.claim(); }));
+});
+self.addEventListener('message', function (e) {
+  if (e.data === 'NK_BUILD' && e.ports[0]) e.ports[0].postMessage(BUILD);
+});
 self.addEventListener('fetch', function (e) {
   var u = new URL(e.request.url);
   if (e.request.method !== 'GET' || u.origin !== location.origin || !u.pathname.startsWith(PORTEE)) return;
@@ -30,8 +55,16 @@ self.addEventListener('fetch', function (e) {
   e.respondWith(caches.open(V).then(function (c) {
     return c.match(e.request).then(function (m) {
       if (versionne && m) return m;
-      if(e.request.mode==='navigate' && m && !u.search && (u.pathname===PORTEE||u.pathname===PORTEE+'index.html')){
-        e.waitUntil(fetch(e.request).then(function(r){if(cachePublic(r))return c.put(e.request,r.clone()).catch(function(){});}).catch(function(){}));return m;
+      // Une ouverture/réouverture en ligne doit utiliser le réseau, pas l'ancien HTML.
+      // Garder uniquement la page correspondant au worker actif comme repli hors ligne.
+      if(e.request.mode==='navigate' && !u.search && (u.pathname===PORTEE||u.pathname===PORTEE+'index.html')){
+        var navigation = fetch(e.request,{cache:'no-store'}).then(async function(r){
+          if(!r.ok && m) return m;
+          if(cachePublic(r) && await estNotrePage(r)) await c.put(e.request,r.clone()).catch(function(){});
+          return r;
+        });
+        if(!m) return navigation;
+        return Promise.race([navigation,new Promise(function(ok){setTimeout(function(){ok(m);},4000);})]).catch(function(){return m;});
       }
       var reseau = fetch(e.request).then(function (r) { if (cachePublic(r)) return c.put(e.request, r.clone()).catch(function(){}).then(function(){return r;}); return r; });
       if (!m) return reseau;
