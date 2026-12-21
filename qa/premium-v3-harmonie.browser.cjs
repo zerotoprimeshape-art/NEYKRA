@@ -4,6 +4,7 @@ const root=path.resolve(__dirname,'..'),A='A'.repeat(40),B='B'.repeat(40),X='X'.
 const days=['dimanche','lundi','mardi','mercredi','jeudi','vendredi','samedi'].map((nom,i)=>{const d=new Date();d.setDate(d.getDate()-d.getDay()+i);return {nom,date:d.toISOString().slice(0,10)}});
 const ch=['I','P','AI','AJ','AK','AL','AM','AR','AS','BO','BP','BQ','BJ','BK','BL','BM','BW','BX','AE'];
 const val=[75,5000,80,8/24,'23:00','07:00',5,4,2,150,0,150,2100,150,220,70,true,224.2,0];
+let photoRequests=0;
 const profile=k=>k===A?'Alpha fictif':'Bêta fictif';
 const states=Object.fromEntries([A,B].map(k=>[k,{v:days.map(()=>val.slice()),validated:Array(7).fill(false),meals:Array(7).fill(false),answers:['','','','']}]));
 function api(q){
@@ -26,8 +27,9 @@ function api(q){
  if(a==='photo_mesures')return {ok:true,mesures:[]};
  if(a==='mesures_s0_lire')return {ok:true,sexe:k===A?'Homme':'Femme',champs:[]};
  if(a==='succes')return {ok:true,pseudo:k===A?'AlphaDemo':'BetaDemo',score:85,succes:[],besoinPseudo:false};
- if(a==='ma_communaute'&&q.op==='profil')return {ok:true,actif:true,revision:1,mid:'moi',moi:{sp:'AlphaDemo',pseudo:'NOMPRIVE_FICTIF',rg:'v4:0',sc:20},profil:{pseudo:'NOMPRIVE_FICTIF',ville:'Ville fictive'},partage:{pseudo:true,ville:true}};
+ if(a==='ma_communaute'&&q.op==='profil')return {ok:true,actif:true,revision:1,mid:'abcdefghijklmnop',ph:1,moi:{sp:'AlphaDemo',pseudo:'NOMPRIVE_FICTIF',rg:'v4:0',sc:85},profil:{pseudo:'NOMPRIVE_FICTIF',ville:'Ville fictive'},partage:{pseudo:true,ville:true}};
  if(a==='ma_communaute'&&q.op==='annuaire')return {ok:true,membres:[{sp:'AutreDemo',pseudo:'AUTRE_NOMPRIVE_FICTIF',rg:'v4:0',sc:100,ville:'Ville fictive'},{pseudo:'SANS_PSEUDO_PRIVE',ville:'Ville fictive'}],plus:false};
+ if(a==='ma_communaute'&&q.op==='photo'){photoRequests++;return photoRequests===1?{ok:false,err:'INTROUVABLE'}:{ok:true,src:'https://example.invalid/never-load.jpg'};}
  if(a==='soutien_etat'||a==='maladie_etat')return {ok:true};
  if(a==='historique')return {ok:true,lignes:[]};
  if(a==='evolution')return {ok:true,seances:[]};
@@ -66,6 +68,15 @@ async function main(){
  await t('connexion factice et quatre indicateurs',async()=>{await p.goto(base+'/#k='+A);await p.waitForFunction(()=>window.NK_ACCESS_READY?.());await p.locator('.nk-v3i-item').first().waitFor();assert.equal(await p.locator('.nk-v3i-item').count(),4);await nav('aujourdhui','rgb(218, 228, 238)')});
  await t('Thème Cosmos authentifié, aide et pied de page simplifiés',async()=>{await p.waitForFunction(()=>document.documentElement.dataset.nkWallpaper==='cosmos-stars');assert.equal(await p.locator('#nk-theme').count(),0);assert(!(await p.locator('#nk-gb').isVisible()));assert(!(await p.locator('#nk-release').isVisible()));assert.equal(await p.locator('footer.signature-client button:visible').count(),1);assert.equal(await p.locator('footer.signature-client button:visible').innerText(),'Revoir le guide')});
  await t('Communauté : grade partagé, confidentialité des noms et couleurs Accueil',async()=>{await open('communaute','[data-apercu]');await p.locator('[data-commun-own-score] .sc-tuile').waitFor();await p.locator('.commun-liste').waitFor();assert.match(await p.locator('[data-commun-own-score]').innerText(),/AlphaDemo/);assert.match(await p.locator('[data-commun-own-score]').innerText(),/85 pts/);assert.equal(await p.locator('[data-score]').count(),0);assert(!/NOMPRIVE_FICTIF|SANS_PSEUDO_PRIVE/.test(await p.locator('.commun').innerText()));assert.match(await p.locator('.commun-liste').innerText(),/AutreDemo/);assert.equal(await css('.commun-filtres .p','backgroundColor'),'rgb(57, 72, 88)');await p.locator('[data-creer]').click();await p.locator('dialog.commun-dialogue[open]').waitFor();assert.equal(await p.locator('dialog.commun-dialogue [name=p-pseudo],dialog.commun-dialogue [name=v-pseudo]').count(),0);await p.locator('dialog.commun-dialogue [data-fermer]').click()});
+ await t('Communauté : image indisponible compacte, retry et URL arbitraire refusée',async()=>{
+ const img=p.locator('[data-apercu] .commun-ph').first();await img.waitFor();
+ await p.waitForFunction(()=>document.querySelector('[data-apercu] .commun-photo-fallback')?.textContent.includes('indisponible'));
+ assert((await img.boundingBox()).height<80);
+ const before=photoRequests;await img.click();
+ await p.waitForFunction(()=>document.querySelector('[data-apercu] .commun-photo-fallback')?.textContent.includes('indisponible'));
+ assert(photoRequests>before);assert.equal(await img.locator('img').getAttribute('src'),null);
+ assert.match(await p.locator('.commun-profil').innerText(),/pseudo NEYKRA, ton rang et tes points synchronisés/);
+ });
  await t('Training : nav et Corrections bleues',async()=>{await open('logbook','.log28-choice');await nav('logbook','rgb(181, 211, 255)');assert.equal(await css('[data-st=medias]','color'),'rgb(139, 188, 255)')});
  await t('Séance : carte bleue, progression sans encadré, échauffements et envoi vidéo',async()=>{await p.locator('.log28-choice').first().click();await p.locator('#log-seance-titre').waitFor();assert.equal(await css('#log-seance-titre','backgroundColor'),'rgb(32, 59, 96)');assert.equal(await css('.log-avancement','borderTopWidth'),'0px');assert.equal(await css('.log-zone','backgroundColor'),'rgb(36, 47, 59)');assert.match(await p.locator('[data-film]').first().textContent(),/🎥/);assert.match(await p.locator('#log-fin-partielle').textContent(),/✓/);await p.locator('#logbook-retour').click();await p.locator('.log28-choice').first().waitFor()});
  await t('Repas : deux sous-menus colorés, calendrier vert',async()=>{await open('repas','.rp-jours');await p.locator('[data-rec="1"]').waitFor();await nav('repas','rgb(166, 230, 194)');for(const sel of ['[data-st=repas]','[data-st=plan]'])await checkGreen(sel,'color');await checkGreen('.rp-jours [aria-pressed=true]','backgroundColor');await checkGreen('.rp-jours [aria-current=date]')});
