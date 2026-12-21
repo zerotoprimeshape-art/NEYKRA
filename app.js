@@ -65,7 +65,7 @@
     v.querySelector('#nk-acces-form').onsubmit=function(e){e.preventDefault();var c=codePersonnel(v.querySelector('#nk-acces-code').value);if(!c){v.querySelector('#nk-acces-message').textContent='Code ou lien NEYKRA incomplet.';return;}if(c===TOKEN){S.essaisTout=0;charger(true);return;}try{localStorage.setItem('nk_token',JSON.stringify(c));}catch(_){};location.replace(location.pathname+'#k='+c);location.reload();};
   }
   function invaliderAcces() {
-    annulerRepriseAcces();accesIncertain=false; generationAcces++;
+    annulerRepriseAcces();accesIncertain=false; generationAcces++;window.NK_INDICATEURS_UI?.invalider();
     illustrationsExercice?.clear(); document.getElementById('nk-vs')?.remove();
     window.NK_SUCCES?.verrouiller();
     window.NK_DRAFT?.context('',0);accesRefuse = true; LS.s('nk_acces_refuse:' + TOKEN, true);
@@ -77,6 +77,7 @@
   function verifierAccesSecondaire(){
     // Une route facultative peut refuser une opération sans invalider le compte. Ne jamais autoriser cette opération ; confirmer avec la lecture principale.
     if(accesRefuse||verificationAcces||S.chargementTout===TOKEN)return;
+    window.NK_INDICATEURS_UI?.invalider();lecturesSuivi.delete('tracking');
     accueilEnCours?.clear();
     var token=TOKEN, generation=generationAcces;
     // Une erreur de transport ne constitue pas un refus du serveur. La vérification
@@ -91,7 +92,7 @@
     }
     verificationAcces=confirmer(0).catch(function(e){
       if(e?.err!=='ACCES'&&token===TOKEN&&generation===generationAcces){
-        generationAcces++;accesRefuse=true;accesIncertain=true;LS.s('nk_acces_refuse:'+TOKEN,'incertain');
+        generationAcces++;window.NK_INDICATEURS_UI?.invalider();accesRefuse=true;accesIncertain=true;LS.s('nk_acces_refuse:'+TOKEN,'incertain');
         S.accueilVerifie=false;window.NK_DRAFT?.context('',0);window.NK_SUCCES?.verrouiller();
         document.getElementById('nk-vs')?.remove();illustrationsExercice?.clear();
         setSync('Accès à vérifier',true);ecranAcces();planifierRepriseAcces(false);
@@ -190,11 +191,12 @@
     var action = String(body.a || ''), generationRequete=generationAcces;
     if (/^photo_(ajout|suppr)$/.test(action)) window.NK_AUJOURDHUI?.invaliderPhotos();
     if (/^(photo_|soutien_|maladie_)/.test(action) && !['photo_liste','photo_donnee','soutien_etat','maladie_etat'].includes(action)) accueilEnCours?.clear();
-    var regSeq = window.NK_REGULARITE?.debut(body) || 0;
+    var lectureIndicateurs = action === 'tracking' && body.indicateursV3 === 1;
+    var regSeq = lectureIndicateurs ? 0 : (window.NK_REGULARITE?.debut(body) || 0);
     var modifie = /^repas_(?:ecrire|validation|vider|recette|choix|copie_jour)/.test(action) ? 'repas' :
       /^(?:tracking_ecrire|tracking_pas_confirmer)$/.test(action) ||
       (action === 'suivi_validation' && body.type === 'tracking') ? 'tracking' : '';
-    if (modifie) lecturesSuivi.delete(modifie);
+    if (modifie) { lecturesSuivi.delete(modifie); if(modifie==='repas')lecturesSuivi.delete('tracking'); window.NK_INDICATEURS_UI?.invalider(); }
     if (action === 'recette_perso' || action === 'recette_communaute') lecturesSuivi.delete('recettes');
     var suiviBilan = body.a === 'bilan' || body.a === 'bilan_ecrire';
     var controle = (suiviBilan || delai) && typeof AbortController !== 'undefined' ? new AbortController() : null;
@@ -202,11 +204,11 @@
     var debutAPI=performance.now();
     var requete = fetch(window.NEKRA_API, { signal: controle ? controle.signal : undefined, method: 'POST', body: JSON.stringify(body), cache: body.a === 'ma_communaute' ? 'no-store' : 'default', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, redirect: 'follow' })
       .then(function (r) { return r.json(); })
-      .then(function (j) { if(generationRequete!==generationAcces||body.k!==TOKEN)throw {err:'SESSION_CHANGE'}; if (!j.ok) throw j; if(accesRefuse && action!=='tout')throw {err:'ACCES'}; if(regSeq && body.k===TOKEN)window.NK_REGULARITE?.observer(body.k,body,j,regSeq); if(action==='tout'&&body.k===TOKEN){annulerRepriseAcces();window.NK_REGULARITE?.observerTraining(body.k,j);accesRefuse=false;accesIncertain=false;LS.s('nk_acces_refuse:'+TOKEN,false);}
+      .then(function (j) { if(generationRequete!==generationAcces||body.k!==TOKEN)throw {err:'SESSION_CHANGE'}; if (!j.ok) throw j; if(action==='tracking'&&!lectureIndicateurs&&Object.prototype.hasOwnProperty.call(j,'indicateursV3')){j=Object.assign({},j);delete j.indicateursV3;} if(accesRefuse && action!=='tout')throw {err:'ACCES'}; if(regSeq && body.k===TOKEN)window.NK_REGULARITE?.observer(body.k,body,j,regSeq); if(action==='tout'&&body.k===TOKEN){annulerRepriseAcces();window.NK_REGULARITE?.observerTraining(body.k,j);accesRefuse=false;accesIncertain=false;LS.s('nk_acces_refuse:'+TOKEN,false);}
         if(body.k===TOKEN&&!accesRefuse){
           if(/^photo_(ajout|suppr)$/.test(action)) window.NK_AUJOURDHUI?.invaliderPhotos();
           if(action==='plan')window.NK_PLAN_CACHE?.sauver(body.k,j);
-          if(action==='repas'||action==='tracking')stockerSuivi(action,j);
+          if(action==='repas'||action==='tracking'&&!lectureIndicateurs)stockerSuivi(action,j);
           if(action==='aliments_perso'&&j.profil)LS.s('nk_aliments_profil:'+TOKEN,j.profil);
         }
         return j; })
@@ -214,7 +216,7 @@
       .finally(function () {
         window.NK_MESURE('api-' + action,debutAPI);
         if (expiration) clearTimeout(expiration);
-        if (modifie) lecturesSuivi.delete(modifie);
+        if (modifie) { lecturesSuivi.delete(modifie); if(modifie==='repas')lecturesSuivi.delete('tracking'); window.NK_INDICATEURS_UI?.invalider(); }
         if (action === 'recette_perso' || action === 'recette_communaute') lecturesSuivi.delete('recettes');
         if (bilanLecture && bilanLecture.requete === requete) bilanLecture = null;
       });
@@ -441,7 +443,7 @@
   }
   window.addEventListener('online',function(){at10Failures=0;at10Vider();});
   document.addEventListener('visibilitychange',function(){if(!document.hidden){at10Failures=0;at10Vider();}});
-  window.addEventListener('offline', function () { if (TOKEN) { S.accueilVerifie=false;setSync('Hors connexion'); etatLogbook(); } });
+  window.addEventListener('offline', function () { if (TOKEN) { window.NK_INDICATEURS_UI?.invalider(); S.accueilVerifie=false;setSync('Hors connexion'); etatLogbook(); } });
   window.addEventListener('online', vider);
   window.addEventListener('online', function () {
     if (TOKEN) {S.derniereMaj=0;lecturesSuivi.clear();charger(false);compteDemarrage='';prechargerSuivi();}
@@ -787,7 +789,7 @@
   window.addEventListener('pageshow',actualiserEcran);
   window.addEventListener('pagehide', function(){ if(verrouEcran) { verrouEcran.release().catch(function(){}); verrouEcran=null; } });
   function rendre() {
-    var v = $('#vue'); v.setAttribute('data-tab', S.tab); actualiserEcran();
+    var v = $('#vue'); if(S.tab!=='roadmap')window.NK_INDICATEURS_UI?.invalider(); v.setAttribute('data-tab', S.tab); actualiserEcran();
     window.NK_MENSUEL?.context(TOKEN,S.etat?.semaine,S.accueilVerifie && !!S.etat && !enPause());
     if (!S.phy && TOKEN && window.nkPhysioInit) { S.phy = 1; window.nkPhysioInit(api, esc, TOKEN); if (window.nkProtocoleInit) window.nkProtocoleInit(api, esc); }
     document.querySelectorAll('#tabs button').forEach(function (b) { b.classList.toggle('on', b.dataset.t === S.tab); b.classList.toggle('grp', !!GR[S.tab] && b.dataset.t === GR[S.tab]); });
@@ -811,7 +813,7 @@
     if (S.tab === 'sante') return window.rendreSante ? window.rendreSante(v, api, esc) : null;
     if (S.tab === 'outils') return window.rendreOutils ? window.rendreOutils(v, api, esc) : null;
     if (S.tab === 'messages') return window.rendreMessagerie ? window.rendreMessagerie(v, api, esc, { naviguer: ouvrirOnglet, videoBilan: ytId(window.NK_VIDEO_BILAN || '') }) : null;
-    if (S.tab === 'roadmap') return window.rendreRoadmap ? window.rendreRoadmap(v, api, esc, TOKEN) : null;
+    if (S.tab === 'roadmap') return window.rendreRoadmap ? window.rendreRoadmap(v, api, esc, TOKEN, function(){return window.NK_ACCESS_READY() && navigator.onLine!==false ? api({a:'tracking',indicateursV3:1},18000) : Promise.reject({err:'ACCES'});}) : null;
     if (S.tab === 'evolution') return window.rendreEvolution?.(v, api, esc, function () { return S.etat.seances; });
     if (S.tab === 'photos') return window.rendrePhotos ? window.rendrePhotos(v, api, esc, { scope: bilanLocal.cle, semaine: numSem(S.etat && S.etat.semaine), ancre: S.photoAncre, repriseS0: (S.photoReprise26?(S.photoReprise26=false,true):false), ouvrirMesures: ouvrirMesuresBilan }) : null;
     if (S.s == null || !S.data) return rendreChoix(v);

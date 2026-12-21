@@ -308,7 +308,7 @@
     return {debut:Math.round(moy(debut)),fin:Math.round(moy(fin)),n:debut.length+fin.length};
   }
   window.NK_ROADMAP_SUIVI={changementsProgramme,tendanceSommeil};
-  function dessiner(v, esc, api, scope) {
+  function dessiner(v, esc, api, scope, lireTracking, frais) {
     var d = R.data;
     if (!d) { v.innerHTML = '<h1>Roadmap</h1><div class="vide">Chargement…</div>'; return; }
     if (!d.ok) { v.innerHTML = '<h1>Roadmap</h1><div class="vide">Roadmap indisponible pour le moment.</div>'; return; }
@@ -321,6 +321,7 @@
     var titre = semaine?.s ? ' · Semaine ' + (numero(semaine.s) ?? semaine.s) : '';
     var inf = phaseBandeau(esc, d);
     var h = inf ? '<div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 12px;margin-bottom:8px"><h1 style="margin:0">Roadmap · Semaine ' + inf.pos + '/' + inf.tot + '</h1>' + pastille(esc, inf.ph) + '</div>' : '<h1>Roadmap' + esc(titre) + '</h1>';
+    if(window.NK_INDICATEURS_UI&&courante)h+='<section data-rm-indicateurs></section>';
     var programme = semaines.filter(function(w){return numero(w.s)>0 && (phaseDe(w) || /COURS|TERMIN/i.test(w.st));});
     var terminees=programme.filter(function(w){return /TERMIN/i.test(w.st);}).length;
     if(programme.length){
@@ -340,7 +341,7 @@
     }
     var changements=changementsProgramme(recent,courante);
     if(changements.length)h+='<details class="rm-box" data-rm-programme><summary>🧪 Mon programme actualisé</summary><div class="rm-labo" aria-hidden="true">⚗️</div><h2>Semaine '+numero(recent.s)+' → '+numero(courante.s)+'</h2><p>Ton programme contient '+changements.length+' objectif(s) modifié(s). Voici les nouveaux repères enregistrés.</p><div class="lib">Synthèse automatique · objectifs du programme</div>'+changements.map(c=>cellule(esc,c.nom,format(c.avant,c.unite)+' → '+format(c.apres,c.unite))).join('')+'</details>';
-    if(courante)h+='<details class="rm-box" data-rm-bio><summary>Mes tendances de récupération 🌙</summary><p class="lib" data-rm-bio-texte role="status">Ouvre pour consulter les horaires renseignés cette semaine.</p></details>';
+    if(courante&&!window.NK_INDICATEURS_UI)h+='<details class="rm-box" data-rm-bio><summary>Mes tendances de récupération 🌙</summary><p class="lib" data-rm-bio-texte role="status">Ouvre pour consulter les horaires renseignés cette semaine.</p></details>';
     h+='<section class="rm-box" id="rm-regularite"><h2>Mon calendrier d’entraînement</h2><p class="notes">Chargement…</p></section>';
     var strategie = (d.strat || []).filter(function (l) {
       return l && !/^(?:perdre|prendre|gagner|maintenir)\b/i.test(l.trim()) && !/poids de r[ée]f[ée]rence/i.test(l);
@@ -355,6 +356,8 @@
     });
     v.innerHTML = h;
     window.NK_REGULARITE?.mountTraining(v.querySelector('#rm-regularite'),scope,api);
+    var indicateurs=v.querySelector('[data-rm-indicateurs]'), lectureInd=R.lecture;
+    if(indicateurs)window.NK_INDICATEURS_UI.mount(indicateurs,{semaine:numero(courante.s),read:frais?(lireTracking?()=>lireTracking('tracking'):()=>api({a:'tracking',indicateursV3:1})):null,isCurrent:()=>R.scope===scope&&R.lecture===lectureInd&&v.isConnected&&v.dataset.tab==='roadmap',trend:tendanceSommeil});
     var bio=v.querySelector('[data-rm-bio]');
     if(bio)bio.addEventListener('toggle',async function(){if(!bio.open)return;var p=bio.querySelector('[data-rm-bio-texte]');p.textContent='Chargement…';try{var t=await api({a:'tracking'});if(!bio.isConnected||R.scope!==scope)return;var r=numero(t.sem??t.semaine)===numero(courante.s)?tendanceSommeil(t):null;var fmt=n=>Math.floor(n/60)+' h '+String(n%60).padStart(2,'0');p.textContent=r?'Temps entre coucher et lever : '+fmt(r.debut)+' en début de semaine → '+fmt(r.fin)+' en fin de semaine ('+r.n+' jours validés). Ce n’est pas une mesure du sommeil.':'Il manque des horaires validés en début et en fin de semaine.';}catch(_){if(bio.isConnected)p.textContent='Données indisponibles pour le moment.';}});
     v.querySelector('[data-rm-activite]')?.addEventListener('click',function(e){if(R.scope===scope && v.dataset.tab==='roadmap')ouvrirActivite(planAct,poidsSemaine(d,numero(courante.s)),numero(courante.s),esc,e.currentTarget,d.tailleCm);});
@@ -364,15 +367,16 @@
   }
 
   window.NK_REPERE_PAS = function(d,sem){var w=(d?.semaines||[]).find(x=>numero(x.s)===Number(sem)&&/COURS/i.test(x.st));return w?mesuresActivite(w):null;};
-  window.rendreRoadmap = function (v, api, esc, scope) {
+  window.rendreRoadmap = function (v, api, esc, scope, lireTracking) {
     if(R.scope!==scope){ fermerActivite(); window.NK_PARCOURS_STORY?.fermer(); window.NK_MENSUEL?.fermer(); R.scope=scope;R.data=null;if(scope)try{R.data=JSON.parse(localStorage.getItem(CLE+':'+scope)||'null');}catch(e){} }
+    window.NK_INDICATEURS_UI?.invalider();
     var lecture=++R.lecture;
-    dessiner(v,esc,api,scope);
+    dessiner(v,esc,api,scope,lireTracking,false);
     api({a:'roadmap'}).then(function(j){
       if(lecture!==R.lecture||R.scope!==scope)return;
       R.data=j;
       if(scope)try{localStorage.setItem(CLE+':'+scope,JSON.stringify(j));}catch(e){}
-      if(v.isConnected&&v.dataset.tab==='roadmap')dessiner(v,esc,api,scope);
+      if(v.isConnected&&v.dataset.tab==='roadmap')dessiner(v,esc,api,scope,lireTracking,true);
     }).catch(function(){
       if(lecture!==R.lecture||R.scope!==scope)return;
       if(!R.data&&v.isConnected&&v.dataset.tab==='roadmap'){R.data={ok:false};dessiner(v,esc,api,scope);}

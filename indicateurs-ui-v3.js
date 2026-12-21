@@ -1,0 +1,104 @@
+/* NEYKRA Premium V3 — Roadmap, lecture seule. Pas de cache ni de données personnelles persistées. */
+(function(){
+  'use strict';
+  const definitions=[
+    ['sommeil','Sommeil','☾','#a9bfff','Indice de durée déclarée : 10 points par heure, affichage plafonné à 100. Ce n’est ni un objectif de sommeil ni une mesure de sa qualité.'],
+    ['recuperation','Récupération','✧','#c9a7f7','Indice de ressenti : 45 % énergie, 35 % sommeil perçu, 20 % stress inversé. Ce n’est pas un diagnostic.'],
+    ['depense','Dépense','≈','#a8dcd4','Estimation moyenne du programme et de la thermogenèse observée. Ne correspond pas à une mesure du métabolisme réel.'],
+    ['activite','Activité','↗','#f4bd86','Estimation moyenne des dépenses liées aux pas et aux activités renseignées, sans les compter deux fois.']
+  ];
+  const reasons={
+    jour_non_valide:'Jour non validé',contrat_ou_semaine_invalide:'Semaine ou format non confirmé',
+    donnee_absente_ou_invalide:'Donnée manquante ou incohérente',pas_absents_ou_invalides:'Pas non renseignés',
+    kcal_pas_non_confirmes:'Estimation des pas non disponible',champs_activite_absents:'Détail activité non disponible',
+    activite_incoherente:'Total activité incohérent',activite_incomplete:'Activité incomplète',kcal_activite_non_confirmes:'Estimation activité non disponible',
+    chevauchement_non_resolu:'Pas hors activité non confirmés',base_programme_semaine_absente:'Base hebdomadaire non confirmée',
+    nutrition_non_validee:'Nutrition non validée',nutrition_incomplete:'Nutrition incomplète',thermogenese_incoherente:'Thermogenèse non confirmée'
+  };
+  const nfmt=new Intl.NumberFormat('fr-FR');
+  let active=null;
+  function style(){
+    if(document.getElementById('nk-v3-indicators-css'))return;
+    const s=document.createElement('style');s.id='nk-v3-indicators-css';
+    s.textContent=`
+    .nk-v3i{container-type:inline-size;margin:8px 0 12px;padding:12px 8px 10px;border:1px solid var(--line,#444);border-radius:18px;background:linear-gradient(145deg,rgba(117,139,185,.09),transparent 82%);}
+    .nk-v3i-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;align-items:start}
+    .nk-v3i button.nk-v3i-item{box-sizing:border-box;min-width:0;width:100%;margin:0;padding:4px 1px 5px;display:flex;flex-direction:column;align-items:center;gap:4px;background:transparent;color:inherit;border:1px solid transparent;border-radius:14px;min-height:44px;font:inherit;white-space:normal;overflow-wrap:anywhere;box-shadow:none}
+    .nk-v3i button.nk-v3i-item[aria-expanded=true]{border-color:var(--tone);background:rgba(127,140,171,.12)}
+    .nk-v3i button:focus-visible{outline:2px solid var(--tone,#a9bfff);outline-offset:2px}
+    .nk-v3i-circle{width:min(100%,5.1rem);aspect-ratio:1;display:grid;place-items:center;position:relative;isolation:isolate;border-radius:50%;background:conic-gradient(var(--tone) calc(var(--score,0)*1%),rgba(140,151,179,.23) 0);color:var(--tone);padding:3px}
+    .nk-v3i-circle[data-score=false]{background:rgba(140,151,179,.23)}
+    .nk-v3i-face{width:100%;height:100%;min-width:0;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;background:linear-gradient(155deg,#303641,#1c212a);color:#f5f7fb;padding:1px}
+    .nk-v3i-symbol{color:var(--tone);font-size:clamp(14px,4vw,20px);line-height:1}
+    .nk-v3i-value{font-size:clamp(13px,3.8vw,21px);font-weight:750;line-height:1.15;font-variant-numeric:tabular-nums;white-space:nowrap;letter-spacing:-.03em}
+    .nk-v3i-unit{font-size:.61rem;line-height:1.15;color:#d4d9e3}
+    .nk-v3i-label{font-size:.68rem;font-weight:650;line-height:1.15;text-align:center;color:inherit;overflow-wrap:anywhere}
+    .nk-v3i-days{font-size:.64rem;line-height:1.15;color:var(--mut,#b8bec9)}
+    .nk-v3i-detail{margin:8px 3px 0;border-top:1px solid var(--line,#444);padding:10px 6px 2px;font-size:.86rem;line-height:1.4;overflow-wrap:anywhere}
+    .nk-v3i-detail[hidden]{display:none}
+    .nk-v3i-detail p{margin:5px 0}
+    .nk-v3i-status{font-size:.75rem;color:var(--mut,#b8bec9);margin:7px 4px 0;text-align:center}
+    @container (max-width:21.5rem){.nk-v3i-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+    @media(max-width:350px){.nk-v3i-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+    `;
+    document.head.append(s);
+  }
+  function el(tag,cls,txt){const e=document.createElement(tag);if(cls)e.className=cls;if(txt!==undefined)e.textContent=txt;return e;}
+  function mount(holder,{semaine,read,isCurrent,trend}){
+    if(!holder)return;
+    style();
+    if(active)active.cancel();
+    const grid=el('div','nk-v3i-grid'), detail=el('div','nk-v3i-detail'), status=el('p','nk-v3i-status','Chargement des indicateurs…');
+    holder.className='nk-v3i';holder.setAttribute('aria-label','Indicateurs moyens de la semaine');
+    detail.id='nk-v3i-detail';detail.hidden=true;status.setAttribute('role','status');
+    holder.replaceChildren(grid,detail,status);
+    let data=null,selected=null,trendData=null,cancelled=false;
+    const buttons=new Map();
+    function current(){return !cancelled&&holder.isConnected&&isCurrent();}
+    function drawDetail(){
+      for(const [key,b] of buttons)b.setAttribute('aria-expanded',String(key===selected));
+      detail.hidden=!selected;detail.replaceChildren();if(!selected)return;
+      const d=definitions.find(x=>x[0]===selected),item=data?.indicateurs?.[selected];
+      detail.append(el('strong','',d[1]+' · '+(item?.valeur!=null?nfmt.format(item.valeur)+' '+item.unite:'Indisponible')));
+      detail.append(el('p','',d[4]));
+      detail.append(el('p','',item?item.jours+'/7 jours retenus · semaine '+semaine:'Aucune donnée confirmée.'));
+      if(item)for(const [reason,count] of Object.entries(item.exclusions||{}))detail.append(el('p','',count+' j · '+(reasons[reason]||'Donnée non confirmée')));
+      if(selected==='depense'&&item?.detail){
+        const x=item.detail;
+        detail.append(el('p','','Base du programme : '+nfmt.format(Math.round(x.baseProgramme))+' kcal/j · cardio planifié : '+nfmt.format(Math.round(x.cardioPlanifie))+' kcal/j · thermogenèse estimée : '+nfmt.format(Math.round(x.thermogenese))+' kcal/j.'));
+      }
+      if(selected==='sommeil'){
+        if(item?.brut>100)detail.append(el('p','','Indice brut : '+nfmt.format(Math.round(item.brut))+' points (affichage plafonné).'));
+        const fmt=n=>Math.floor(n/60)+' h '+String(n%60).padStart(2,'0');
+        detail.append(el('p','',trendData?'Horaires déclarés : '+fmt(trendData.debut)+' → '+fmt(trendData.fin)+' ('+trendData.n+' jours).':'Tendance des horaires : données insuffisantes.'));
+      }
+    }
+    function render(message){
+      for(const [key,b] of buttons){
+        const d=data?.indicateurs?.[key], score=key==='sommeil'||key==='recuperation';
+        b.querySelector('.nk-v3i-value').textContent=d?.valeur!=null?nfmt.format(d.valeur):'—';
+        b.querySelector('.nk-v3i-days').textContent=d?d.jours+'/7 j':'— / 7 j';
+        const circle=b.querySelector('.nk-v3i-circle');circle.dataset.score=String(score&&d?.valeur!=null);circle.style.setProperty('--score',String(score&&d?.valeur!=null?d.valeur:0));
+        b.setAttribute('aria-label',definitions.find(x=>x[0]===key)[1]+', '+(d?.valeur!=null?nfmt.format(d.valeur)+' '+d.unite+', '+d.jours+' jours sur 7':'indisponible'));
+      }
+      status.textContent=message;status.hidden=!message;drawDetail();
+    }
+    for(const [key,label,symbol,tone] of definitions){
+      const b=el('button','nk-v3i-item');b.type='button';b.style.setProperty('--tone',tone);b.setAttribute('aria-controls',detail.id);b.setAttribute('aria-expanded','false');
+      const circle=el('span','nk-v3i-circle'),face=el('span','nk-v3i-face'),ico=el('span','nk-v3i-symbol',symbol);ico.setAttribute('aria-hidden','true');
+      face.append(ico,el('span','nk-v3i-value','—'),el('span','nk-v3i-unit',key==='sommeil'||key==='recuperation'?'/100':'kcal/j'));
+      circle.append(face);b.append(circle,el('span','nk-v3i-label',label),el('span','nk-v3i-days','— / 7 j'));grid.append(b);buttons.set(key,b);
+      b.addEventListener('click',()=>{selected=selected===key?null:key;drawDetail();});
+    }
+    const session={cancel(){cancelled=true;data=null;trendData=null;if(holder.isConnected)render('Données à actualiser.');}};
+    active=session;
+    if(typeof read!=='function'||!Number.isInteger(semaine)){render('Indicateurs non disponibles.');return;}
+    Promise.resolve().then(()=>current()?read():null).then(raw=>{
+      if(!current())return;
+      data=window.NK_INDICATEURS_V3.calculer(raw,semaine);
+      trendData=data.contratValide&&typeof trend==='function'?trend(raw):null;
+      render(data.contratValide?'':'Données non confirmées pour cette semaine.');
+    }).catch(()=>{if(current())render('Indicateurs momentanément indisponibles.');});
+  }
+  window.NK_INDICATEURS_UI=Object.freeze({mount,invalider(){if(active){active.cancel();active=null;}}});
+})();
