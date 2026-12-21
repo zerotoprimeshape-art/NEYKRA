@@ -74,10 +74,10 @@
     setSync('Lien invalide',true);
     ecranAcces();
   }
-  function verifierAccesSecondaire(){
+  function verifierAccesSecondaire(refusIndicateurs){
     // Une route facultative peut refuser une opération sans invalider le compte. Ne jamais autoriser cette opération ; confirmer avec la lecture principale.
     if(accesRefuse||verificationAcces||S.chargementTout===TOKEN)return;
-    window.NK_INDICATEURS_UI?.invalider();lecturesSuivi.delete('tracking');
+    window.NK_INDICATEURS_UI?.suspendre();lecturesSuivi.delete('tracking');revisionIndicateurs++;lectureIndicateursEnCours=null;
     accueilEnCours?.clear();
     var token=TOKEN, generation=generationAcces;
     // Une erreur de transport ne constitue pas un refus du serveur. La vérification
@@ -97,7 +97,7 @@
         document.getElementById('nk-vs')?.remove();illustrationsExercice?.clear();
         setSync('Accès à vérifier',true);ecranAcces();planifierRepriseAcces(false);
       }
-    }).finally(function(){verificationAcces=null;if(!accesRefuse)setSync(S.pending.length?'Mise à jour…':'À jour ✓');});
+    }).finally(function(){verificationAcces=null;if(!accesRefuse){if(refusIndicateurs)window.NK_INDICATEURS_UI?.echecAcces();else window.NK_INDICATEURS_UI?.reevaluer();setSync(S.pending.length?'Mise à jour…':'À jour ✓');}});
   }
   var bilanLecture = null, lecturesSuivi = new Map(), accueilEnCours = new Map(), compteDemarrage = '';
   var delaiSuivi = 45000;
@@ -170,6 +170,26 @@
       if(mesuresUX.length>120)mesuresUX.shift();
     } catch (e) {}
   };
+  // Read-only, memory-only projection: deduplicate concurrent renders and
+  // invalidate on write start, access generation and week changes.
+  var modificationsIndicateurs=0, revisionIndicateurs=0, lectureIndicateursEnCours=null, etatIndicateurs='';
+  function indicateursBloques(){return modificationsIndicateurs>0||!!window.NK_REPAS_PENDING?.()||!!window.NK_TRACKING_PENDING?.()||!!verificationAcces;}
+  function debutModificationIndicateurs(){modificationsIndicateurs++;revisionIndicateurs++;lectureIndicateursEnCours=null;window.NK_INDICATEURS_UI?.suspendre();}
+  function finModificationIndicateurs(){modificationsIndicateurs=Math.max(0,modificationsIndicateurs-1);window.NK_INDICATEURS_UI?.reevaluer();}
+  function lireIndicateursAccueil(sem){
+    if(!window.NK_ACCESS_READY()||navigator.onLine===false||S.tab!=='aujourdhui'||numSem(S.etat?.semaine)!==sem||indicateursBloques())return Promise.reject({err:'LECTURE_NON_CONFIRMEE'});
+    var cle=TOKEN+':'+generationAcces+':'+sem+':'+revisionIndicateurs;
+    if(lectureIndicateursEnCours?.cle===cle)return lectureIndicateursEnCours.requete;
+    var entree={cle};entree.requete=api({a:'tracking',indicateursV3:1},45000).finally(function(){if(lectureIndicateursEnCours===entree)lectureIndicateursEnCours=null;});
+    lectureIndicateursEnCours=entree;return entree.requete;
+  }
+  function statutIndicateurs(etat){
+    etatIndicateurs=etat;
+    if(S.tab==='aujourdhui'&&window.NK_ACCESS_READY()&&navigator.onLine!==false){
+      if(S.pending.length||indicateursBloques())setSync('Saisies en attente');
+      else setSync('À jour ✓');
+    }
+  }
   function api(body, delai) {
     if (body.a === 'bilan' && bilanLecture && bilanLecture.token === TOKEN) return bilanLecture.requete;
     if (!window.NEKRA_API) return Promise.reject({ err: 'CONFIG' });
@@ -195,10 +215,10 @@
     if (/^(photo_|soutien_|maladie_)/.test(action) && !['photo_liste','photo_donnee','soutien_etat','maladie_etat'].includes(action)) accueilEnCours?.clear();
     var lectureIndicateurs = action === 'tracking' && body.indicateursV3 === 1;
     var regSeq = lectureIndicateurs ? 0 : (window.NK_REGULARITE?.debut(body) || 0);
-    var modifie = /^repas_(?:ecrire|validation|vider|recette|choix|copie_jour)/.test(action) ? 'repas' :
+    var modifie = /^repas_(?:ecrire|validation|vider|recette|choix|copie_jour|undo_v)/.test(action) || (action === 'suivi_validation' && body.type === 'repas') ? 'repas' :
       /^(?:tracking_ecrire|tracking_pas_confirmer)$/.test(action) ||
       (action === 'suivi_validation' && body.type === 'tracking') ? 'tracking' : '';
-    if (modifie) { lecturesSuivi.delete(modifie); if(modifie==='repas')lecturesSuivi.delete('tracking'); window.NK_INDICATEURS_UI?.invalider(); }
+    if (modifie) { lecturesSuivi.delete(modifie); if(modifie==='repas')lecturesSuivi.delete('tracking'); debutModificationIndicateurs(); }
     if (action === 'recette_perso' || action === 'recette_communaute') lecturesSuivi.delete('recettes');
     var suiviBilan = body.a === 'bilan' || body.a === 'bilan_ecrire';
     var controle = (suiviBilan || delai) && typeof AbortController !== 'undefined' ? new AbortController() : null;
@@ -214,11 +234,11 @@
           if(action==='aliments_perso'&&j.profil)LS.s('nk_aliments_profil:'+TOKEN,j.profil);
         }
         return j; })
-      .catch(function(e){if(e?.err==='ACCES'&&body.k===TOKEN){if(action==='tout')invaliderAcces();else verifierAccesSecondaire();}throw e;})
+      .catch(function(e){if(e?.err==='ACCES'&&body.k===TOKEN){if(action==='tout')invaliderAcces();else verifierAccesSecondaire(lectureIndicateurs);}throw e;})
       .finally(function () {
         window.NK_MESURE('api-' + action,debutAPI);
         if (expiration) clearTimeout(expiration);
-        if (modifie) { lecturesSuivi.delete(modifie); if(modifie==='repas')lecturesSuivi.delete('tracking'); window.NK_INDICATEURS_UI?.invalider(); }
+        if (modifie) { lecturesSuivi.delete(modifie); if(modifie==='repas')lecturesSuivi.delete('tracking'); finModificationIndicateurs(); }
         if (action === 'recette_perso' || action === 'recette_communaute') lecturesSuivi.delete('recettes');
         if (bilanLecture && bilanLecture.requete === requete) bilanLecture = null;
       });
@@ -235,6 +255,10 @@
       else if(conflit && /à jour|archives locales|enregistré/i.test(t))t='À vérifier';
       else if(/archives locales/i.test(t))t=S.accueilVerifie?'À jour':'Mise à jour…';
       else if(t==='À jour ✓')t='À jour';
+    }
+    if(!ko&&S.tab==='aujourdhui'&&t==='À jour'){
+      if(etatIndicateurs==='error')t='À vérifier';
+      else if(etatIndicateurs==='loading'||etatIndicateurs==='waiting'||etatIndicateurs==='unavailable')t='Mise à jour…';
     }
     el.textContent=t;el.className='sync'+(ko?' ko':'');
     el.removeAttribute('role');el.removeAttribute('tabindex');el.style.cursor='';el.title='';el.onclick=null;el.onkeydown=null;
@@ -279,6 +303,7 @@
   }
   window.NK_SYNC_REFRESH=function(){
     if(!TOKEN||accesRefuse)return;
+    window.NK_INDICATEURS_UI?.reevaluer();
     if(navigator.onLine===false){setSync('Hors connexion');return;}
     if(S.pending.length||window.NK_REPAS_PENDING?.()||window.NK_TRACKING_PENDING?.()){setSync('Saisies en attente');return;}
     if(S.accueilVerifie)setSync('À jour ✓');
@@ -453,7 +478,7 @@
   }
   window.addEventListener('online',function(){at10Failures=0;at10Vider();});
   document.addEventListener('visibilitychange',function(){if(!document.hidden){at10Failures=0;at10Vider();}});
-  window.addEventListener('offline', function () { if (TOKEN) { window.NK_INDICATEURS_UI?.invalider(); S.accueilVerifie=false;setSync('Hors connexion'); etatLogbook(); } });
+  window.addEventListener('offline', function () { if (TOKEN) { window.NK_INDICATEURS_UI?.invalider();revisionIndicateurs++;lectureIndicateursEnCours=null;etatIndicateurs='unavailable'; S.accueilVerifie=false;setSync('Hors connexion'); etatLogbook(); } });
   window.addEventListener('online', vider);
   window.addEventListener('online', function () {
     if (TOKEN) {S.derniereMaj=0;lecturesSuivi.clear();charger(false);compteDemarrage='';prechargerSuivi();}
@@ -682,6 +707,7 @@
     return promesse;
   }
   function rendreAujourdhui(v) {
+    if(!numSem(S.etat?.semaine)||S.accueilErreur){window.NK_INDICATEURS_UI?.invalider();etatIndicateurs='';}
     if (!S.etat || S.accueilErreur) {
       v.innerHTML = '<h1>Aujourd’hui</h1><p class="notes" role="status">' +
         esc(S.accueilErreur || 'Chargement de ton suivi…') + '</p>' +
@@ -698,6 +724,7 @@
       return lireAccueil(req);
     }, esc, {
       verifie: S.accueilVerifie,
+      indicateursRead: lireIndicateursAccueil, indicateursBloques: indicateursBloques, indicateursEtat: statutIndicateurs,
       scopeRetour: bilanLocal.cle,
       suivi: function () { var bs = etatSeances(); return { semaine: S.etat.semaine, seance: seanceAReprendre(), restantes: bs.total ? bs.restantes : null, total: bs.total, pause: enPause(), confirme: S.accueilVerifie && !S.pending.length }; },
       actualiser: function () { S.derniereMaj = 0; charger(false); },
@@ -799,7 +826,7 @@
   window.addEventListener('pageshow',actualiserEcran);
   window.addEventListener('pagehide', function(){ if(verrouEcran) { verrouEcran.release().catch(function(){}); verrouEcran=null; } });
   function rendre() {
-    var v = $('#vue'); if(S.tab!=='roadmap')window.NK_INDICATEURS_UI?.invalider(); v.setAttribute('data-tab', S.tab); actualiserEcran();
+    var v = $('#vue'); if(S.tab!=='aujourdhui'){window.NK_INDICATEURS_UI?.invalider();etatIndicateurs='';} v.setAttribute('data-tab', S.tab); actualiserEcran();
     window.NK_MENSUEL?.context(TOKEN,S.etat?.semaine,S.accueilVerifie && !!S.etat && !enPause());
     if (!S.phy && TOKEN && window.nkPhysioInit) { S.phy = 1; window.nkPhysioInit(api, esc, TOKEN); if (window.nkProtocoleInit) window.nkProtocoleInit(api, esc); }
     document.querySelectorAll('#tabs button').forEach(function (b) { b.classList.toggle('on', b.dataset.t === S.tab); b.classList.toggle('grp', !!GR[S.tab] && b.dataset.t === GR[S.tab]); });
