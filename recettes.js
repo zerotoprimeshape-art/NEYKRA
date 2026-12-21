@@ -4,6 +4,47 @@ function nkBm(on) { return '<svg viewBox="0 0 24 24" width="20" height="20" fill
   'use strict';
   var CL = 'nk_rcp_v3', CF = 'nk_rcp_fav_v3', CAT = 'nk_rcp_cat_v3', PREF = '⭐ ';
   var photos = new Map(), observateur, ficheLecture = 0, ficheEnCours = false;
+  // Fiches privées : mémoire limitée à cette ouverture du catalogue, jamais sur disque.
+  var fiches = new Map(), attentePrefetch = 0, prechargeUne = false;
+  var TTL_FICHE=30000, MAX_FICHES=8;
+  function annulePrefetch(){clearTimeout(attentePrefetch);attentePrefetch=0;}
+  function videFiches(){annulePrefetch();fiches.clear();}
+  function accesFiche(o){return S.o===o && !!o && (!o.actif||o.actif()) && (!window.NK_ACCESS_READY||window.NK_ACCESS_READY());}
+  function valideFiche(f,n){
+    if(!f||f.ok===false||f.n!==n||!Array.isArray(f.ing))throw (f&&f.err?f:{err:'FORMAT'});
+    return Object.assign({},f,{et:Array.isArray(f.et)?f.et:[],prep:typeof f.prep==='string'?f.prep:''});
+  }
+  function gardeFiche(o,n,f){
+    if(!accesFiche(o))return;
+    fiches.delete(n);fiches.set(n,{date:Date.now(),donnees:f});
+    while(fiches.size>MAX_FICHES)fiches.delete(fiches.keys().next().value);
+  }
+  function lireFiche(o,n){
+    if(!accesFiche(o))return Promise.reject({err:'VERIFICATION'});
+    var entree=fiches.get(n);
+    if(entree&&(entree.promesse||Date.now()-entree.date<TTL_FICHE))return entree.promesse||Promise.resolve(entree.donnees);
+    entree={date:Date.now()};
+    entree.promesse=Promise.resolve().then(function(){
+      if(!accesFiche(o))throw {err:'VERIFICATION'};
+      return o.api({a:'recette_fiche',n:n},25000);
+    }).then(function(f){
+      f=valideFiche(f,n);
+      if(!accesFiche(o))throw {err:'SESSION_CHANGE'};
+      if(fiches.get(n)===entree)gardeFiche(o,n,f);
+      return f;
+    }).catch(function(err){if(fiches.get(n)===entree)fiches.delete(n);throw err;});
+    fiches.set(n,entree);
+    return entree.promesse;
+  }
+  function proposerPrefetch(n,o){
+    if(!n||prechargeUne||!accesFiche(o)||navigator.onLine===false||navigator.connection?.saveData)return;
+    annulePrefetch();
+    attentePrefetch=setTimeout(function(){
+      attentePrefetch=0;
+      if(ficheEnCours||S.fiche||S.form||S.import||!document.getElementById('rc-ecran')||!accesFiche(o)||prechargeUne)return;
+      prechargeUne=true;lireFiche(o,n).catch(function(){});
+    },700);
+  }
   var S = { liste: null, categorie: 'dj', filtre: '', q: '', fiche: null, form: null, import: null, o: null, fav: [], retourY: 0 };
   // L'ancien stockage global est conservé, mais jamais attribué à un compte sans preuve.
   function lireFav(scope) { if (!scope) return []; try { var a=JSON.parse(localStorage.getItem(CF+':'+scope)||'[]'); return Array.isArray(a)?a.filter(x=>typeof x==='string'):[]; } catch (_) { return []; } }
@@ -96,7 +137,7 @@ function nkBm(on) { return '<svg viewBox="0 0 24 24" width="20" height="20" fill
     e.classList.remove('rc-catalogue','rc-fiche');
     return e;
   }
-  function ferme() { ficheLecture++; ficheEnCours=false; window.NK_CUISINE?.fermer(); if(observateur)observateur.disconnect(); var e = document.getElementById('rc-ecran'); if (e && e.parentNode) e.parentNode.removeChild(e); S.fiche = null; S.form = null; S.import = null; if (S.o && S.o.maj) S.o.maj(); }
+  function ferme() { videFiches(); ficheLecture++; ficheEnCours=false; window.NK_CUISINE?.fermer(); if(observateur)observateur.disconnect(); var e = document.getElementById('rc-ecran'); if (e && e.parentNode) e.parentNode.removeChild(e); S.fiche = null; S.form = null; S.import = null; if (S.o && S.o.maj) S.o.maj(); }
 
   /* ---------- liste ---------- */
   function visibles() {
@@ -137,7 +178,10 @@ function nkBm(on) { return '<svg viewBox="0 0 24 24" width="20" height="20" fill
     e.querySelectorAll('[data-cat]').forEach(function(b){b.onclick=function(){S.categorie=b.dataset.cat;sauveCategorie();dessinerListe();};});
     e.querySelectorAll('[data-fl]').forEach(function(b){b.onclick=function(){S.filtre=S.filtre===b.dataset.fl?'':b.dataset.fl;dessinerListe();};});
     e.querySelectorAll('[data-f]').forEach(function(b){b.onclick=function(){basculeFavori(b.dataset.f);dessinerListe();};});
-    e.querySelectorAll('[data-open]').forEach(function(b){b.onclick=function(){S.retourY=e.scrollTop;ouvrirFiche(b.dataset.open);};});
+    e.querySelectorAll('[data-open]').forEach(function(b){
+      b.onclick=function(){S.retourY=e.scrollTop;ouvrirFiche(b.dataset.open);};
+      b.addEventListener('pointerenter',function(ev){if(ev.pointerType==='mouse')proposerPrefetch(b.dataset.open,S.o);});
+    });
     e.querySelector('#rc-import').onclick=ouvrirImport;
     e.querySelector('#rc-import-images').onclick=ouvrirImportImages;
     var bd=e.querySelector('#rc-draft');if(bd)bd.onclick=reprendreRecette;
@@ -145,29 +189,29 @@ function nkBm(on) { return '<svg viewBox="0 0 24 24" width="20" height="20" fill
   }
 
   function recharge(ok) {
-    var o=S.o; S.o.api({ a: 'recettes_liste' }).then(function (j) { if(S.o!==o || (o.actif&&!o.actif()))return; if (j && j.fiches) { S.liste = j; sauveListe(); } if (ok) ok(); else if (!ficheEnCours && !S.fiche && !S.form && !S.import && document.getElementById('rc-ecran')) dessinerListe(); })
+    var o=S.o; S.o.api({ a: 'recettes_liste' }).then(function (j) { if(S.o!==o || (o.actif&&!o.actif()))return; if (j && j.fiches) { S.liste = j; sauveListe(); } if (ok) ok(); else if (!ficheEnCours && !S.fiche && !S.form && !S.import && document.getElementById('rc-ecran')) {dessinerListe();var premier=visibles()[0];if(premier)proposerPrefetch(premier.n,o);} })
       .catch(function () { if (!S.liste) toast('Recettes indisponibles hors ligne.'); });
   }
 
   /* ---------- fiche ---------- */
   function unite(al) { return /1\s*=\s*1\s*\p{L}/u.test(String(al)) ? '' : ' g'; }
   function ouvrirFiche(n) {
-    var e=ecran(), o=S.o, lecture=++ficheLecture;
+    annulePrefetch();var e=ecran(), o=S.o, lecture=++ficheLecture;
     ficheEnCours=true; S.fiche=null;
     function actif(){return lecture===ficheLecture && S.o===o && e.isConnected && (!o.actif||o.actif());}
     function retour(){ficheLecture++;ficheEnCours=false;S.fiche=null;dessinerListe();e.scrollTop=S.retourY;}
     function attente(msg){
-      e.innerHTML='<div class="rc-tete"><button class="s" id="rc-ret">← Recettes</button></div><h1>'+esc(titre(n))+'</h1><p class="lib" id="rc-etat" role="status"></p>'+(msg?'<button class="p" id="rc-reessai">Réessayer</button>':'');
+      var ap=(accesFiche(o)?S.liste?.fiches||[]:[]).find(function(f){return f.n===n;});
+      e.classList.add('rc-fiche');
+      e.innerHTML='<div class="rc-fiche-corps"><div class="rc-tete"><button class="s" id="rc-ret">← Recettes</button></div><div class="rc-fiche-hero"><div><h1>'+esc(ap?titreCatalogue(ap):titre(n))+'</h1>'+(ap&&ap.tt>0?'<div class="lib">⏱ '+duree(ap.tt)+'</div>':'')+'</div>'+(ap&&!ap.pe?photoCatalogue(ap,false):'')+'</div><section class="rc-fiche-bloc ingredients" aria-busy="'+!msg+'"><p class="lib" id="rc-etat" role="status"></p>'+(msg?'<button class="p rc-fiche-plein" id="rc-reessai">Réessayer</button>':'<div style="height:5px;border-radius:4px;background:var(--line);margin:10px 0"></div><div style="height:5px;width:70%;border-radius:4px;background:var(--line);margin:10px 0"></div>')+'</section></div>';
       e.querySelector('#rc-ret').onclick=retour;
-      e.querySelector('#rc-etat').textContent=msg||'Chargement…';
+      e.querySelector('#rc-etat').textContent=msg||'Récupération des ingrédients et des quantités…';
       var b=e.querySelector('#rc-reessai');if(b)b.onclick=function(){ouvrirFiche(n);};
     }
     attente();
-    Promise.resolve().then(function(){return o.api({a:'recette_fiche',n:n},25000);}).then(function(f){
+    lireFiche(o,n).then(function(f){
       if(!actif())return;
-      if(!f || (f.ok===false) || typeof f.n!=='string')throw (f&&f.err?f:{err:'RECETTE'});
-      if(!Array.isArray(f.ing))throw {err:'FORMAT'};
-      f.et=Array.isArray(f.et)?f.et:[]; f.prep=typeof f.prep==='string'?f.prep:'';
+      if(!accesFiche(o))throw {err:'VERIFICATION'};
       S.fiche=f;dessinerFiche();ficheEnCours=false;
     }).catch(function(er){
       if(!actif())return;
@@ -289,10 +333,11 @@ function nkBm(on) { return '<svg viewBox="0 0 24 24" width="20" height="20" fill
       ['rc-balance','rc-balance-cru'].forEach(id=>{save[id]=e.querySelector('#'+id).open;});
       ['rc-cuit','rc-nb','rc-cru','rc-servi'].forEach(id=>{save[id]=e.querySelector('#'+id).value;});
       if(req.a==='recette_portions'&&+save['rc-nb']===+f.po)save['rc-nb']=req.po;
+      fiches.delete(f.n);
       o.api(req).then(function(r){
         if(!encoreActif())return;
         if(!r||!Array.isArray(r.ing)||r.n!==f.n)throw Error('FICHE');
-        S.fiche=r;dessinerFiche(save);recharge();if(o.maj)o.maj();toast(message);
+        gardeFiche(o,f.n,valideFiche(r,f.n));S.fiche=r;dessinerFiche(save);recharge();if(o.maj)o.maj();toast(message);
       }).catch(function(er){if(!encoreActif())return;enCours=false;actualiserBoutons();toast(erreur(er));});
     }
     po.oninput=actualiserBoutons;
@@ -313,7 +358,7 @@ function nkBm(on) { return '<svg viewBox="0 0 24 24" width="20" height="20" fill
     if (sup) sup.onclick = function () {
       if (sup.dataset.c !== '1') { sup.dataset.c = '1'; sup.textContent = 'Confirmer la suppression'; return; }
       sup.disabled = true;
-      S.o.api({ a: 'recette_perso', s: f.s, suppr: true }).then(function (r) { if (r && r.liste) { S.liste = r.liste; sauveListe(); } toast('Recette supprimée'); S.fiche = null; dessinerListe(); if (S.o.maj) S.o.maj(); })
+      videFiches();S.o.api({ a: 'recette_perso', s: f.s, suppr: true }).then(function (r) { if (r && r.liste) { S.liste = r.liste; sauveListe(); } toast('Recette supprimée'); S.fiche = null; dessinerListe(); if (S.o.maj) S.o.maj(); })
         .catch(function (er) { toast(erreur(er)); sup.disabled = false; });
     };
   }
@@ -577,7 +622,7 @@ function nkBm(on) { return '<svg viewBox="0 0 24 24" width="20" height="20" fill
       var o=S.o;garderRecette(e);
       try{if(F.reprise&&!await verifierRecette(F))throw Error('La recette a changé. Brouillon conservé.');}catch(err){toast(err.message||'Vérification impossible.');b.disabled=false;b.textContent='Enregistrer';return;}
       if(S.o!==o||(o.actif&&!o.actif()))return;
-      S.o.api({ a: 'recette_perso', s: F.s, titre: F.titre, t: F.t, po: po, tp: F.tp === '' ? '' : num(F.tp), tc: F.tc === '' ? '' : num(F.tc), prep: F.prep, ing: ing, photo:F.photo }).then(function (r) {
+      videFiches();S.o.api({ a: 'recette_perso', s: F.s, titre: F.titre, t: F.t, po: po, tp: F.tp === '' ? '' : num(F.tp), tc: F.tc === '' ? '' : num(F.tc), prep: F.prep, ing: ing, photo:F.photo }).then(function (r) {
         if(S.o!==o||(o.actif&&!o.actif()))return;window.NK_DRAFT?.remove('recette','form');
         if (r && r.liste) { S.liste = r.liste; sauveListe(); }
         S.form = null; S.fiche = null; toast('Recette enregistrée');
@@ -591,7 +636,7 @@ function nkBm(on) { return '<svg viewBox="0 0 24 24" width="20" height="20" fill
     favoris: function (scope) { return lireFav(scope); },
     ouvrir: function (o) {
       window.NK_CUISINE?.fermer();
-      photos.clear();
+      photos.clear();videFiches();prechargeUne=false;
       ficheLecture++;ficheEnCours=false; S.o = o; S.q = ''; S.filtre=''; S.fav=lireFav(o.scope); S.categorie='dj'; S.retourY=0; if(o.scope)try{if(localStorage.getItem(CAT+':'+o.scope)==='pd')S.categorie='pd';}catch(_){} S.fiche = null; S.form = null; S.import=null; S.liste=null;
       if(o.scope)try{S.liste=JSON.parse(localStorage.getItem(CL+':'+o.scope)||'null');}catch(_){}
       dessinerListe();
@@ -599,4 +644,5 @@ function nkBm(on) { return '<svg viewBox="0 0 24 24" width="20" height="20" fill
     }
   };
 })();
+
 
