@@ -1,0 +1,39 @@
+/* True client view modules, fake program, same-origin local static resources only. */
+const {start}=require('../premium-v3-theme/serve.cjs'),{chromium}=require('playwright'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
+const options={'premium':'accueil-cosmos-nebuleuse','cosmos-stars':'accueil-cosmos-etoiles','aurore':'accueil-aurore-amethyste','aurore-stars':'accueil-aurore-etoiles'};
+const out=path.resolve(process.env.QA_OUT||'cosmos-evidence');fs.mkdirSync(out,{recursive:true});
+const ratio=(a,b)=>{const l=x=>x.slice(0,3).map(v=>{v/=255;return v<=.04045?v/12.92:((v+.055)/1.055)**2.4}).reduce((a,v,i)=>a+v*[.2126,.7152,.0722][i],0);return (Math.max(l(a),l(b))+.05)/(Math.min(l(a),l(b))+.05)};
+const rgb=s=>s.match(/[\d.]+/g).map(Number);
+(async()=>{let b;const {base,s}=await start();let count=0;const checks=[],contrasts=[];let errors=[],external=[];const pass=t=>{console.log('PASS '+(++count)+' '+t);checks.push(t)};
+try{b=await chromium.launch({executablePath:process.env.CHROMIUM||'/tmp/chromium',headless:true,args:['--no-sandbox']});
+const ctx=await b.newContext({viewport:{width:390,height:844},timezoneId:'Europe/Paris'});
+await ctx.route('**/*',r=>{if(r.request().url().startsWith(base)||r.request().url().startsWith('data:'))return r.continue();external.push(r.request().url());return r.abort()});
+const p=await ctx.newPage();p.on('pageerror',e=>errors.push(e.message));const url=base+'/qa/premium-v3-theme/fixture.html?state=normal';await p.goto(url);
+await p.waitForFunction(()=>QA.ready && document.querySelectorAll('.nk-v3i-value').length===4 && document.querySelector('.nk-v3i-value').textContent==='80');
+const select=(p,v)=>p.locator('#nk-theme').selectOption(v),wall=p=>p.evaluate(()=>getComputedStyle(document.body,'::before').backgroundImage),mode=p=>p.locator('html').getAttribute('data-nk-theme'),values=await p.locator('.nk-v3i-value').allTextContents(),actions=await p.locator('.aj-action[data-aj]').count();
+assert.equal(await p.locator('#nk-theme option').count(),5);assert.equal(await p.locator('#nk-theme').inputValue(),'premium');pass('5 choix et rétrocompatibilité premium');
+for(const w of [320,390,430,768,1366])for(const [v,asset] of Object.entries(options)){
+ await p.setViewportSize({width:w,height:844});await select(p,v);assert.equal(await mode(p),'premium');assert.equal(await p.locator('html').getAttribute('data-nk-wallpaper'),v);
+ assert.match(await wall(p),new RegExp(asset+'\\.webp'));assert.deepEqual(await p.locator('.nk-v3i-value').allTextContents(),values);assert.equal(await p.locator('.aj-action[data-aj]').count(),actions);
+ assert(await p.locator('#nk-theme').evaluate(e=>e.getBoundingClientRect().height>=44&&document.documentElement.scrollWidth<=innerWidth));
+ const src='/images/'+asset+'.webp?v=1';assert.equal(await p.evaluate(async src=>{const im=new Image();im.src=src;await im.decode();return im.naturalHeight},src),768);
+ // Analytical conservative contrast for text backing: white source pixel, minimum global alpha .32.
+ const details=await p.evaluate(()=>[...document.querySelectorAll('.aj-entete h1,.aj-entete>p,.nk-v3i-label,.nk-v3i-days,.aj-journee-titre h2,#aj-compteur,.nk-slogan,#nk-apparence label,.aj-liens button,#nk-theme')].map(e=>{
+  const c=getComputedStyle(e), parent=getComputedStyle(e.parentElement);return {name:e.className||e.id||e.tagName,fg:c.color,bg:c.backgroundColor,parent:parent.backgroundColor}}));
+ for(const item of details){let fg=rgb(item.fg),bg=rgb(item.bg);if(bg[3]===0)bg=rgb(item.parent);const base=[255,255,255].map((x,i)=>x*.68+[7,10,19][i]*.32);let a=bg.length===4?bg[3]:1;let mixed=base.map((x,i)=>x*(1-a)+bg[i]*a);const r=ratio(fg,mixed);assert(r>=4.5,JSON.stringify({item,w,v,r}));contrasts.push({w,v,element:item.name,ratio:r});}
+ if(w===390){await p.evaluate(()=>scrollTo(0,0));await p.screenshot({path:path.join(out,v+'-390.png')});await p.locator('#nk-theme').scrollIntoViewIfNeeded();await p.screenshot({path:path.join(out,v+'-bas-390.png')});}
+ pass(w+' px : '+v+', image réelle, indicateurs, actions et contraste');
+}
+await select(p,'classic');assert.equal(await wall(p),'none');assert.equal(await mode(p),'classic');assert(!await p.locator('html').getAttribute('data-nk-wallpaper'));pass('Classique : aucun fond cosmique');
+await select(p,'aurore');await p.evaluate(()=>document.documentElement.classList.add('nk-nuit-actif'));assert.equal(await wall(p),'none');await p.evaluate(()=>document.documentElement.classList.remove('nk-nuit-actif'));await p.emulateMedia({contrast:'more'});assert.equal(await wall(p),'none');await p.emulateMedia({contrast:'no-preference',forcedColors:'active'});assert.equal(await wall(p),'none');await p.emulateMedia({contrast:'no-preference',forcedColors:'none',reducedMotion:'reduce'});assert.match(await wall(p),/amethyste/);pass('lumière rouge, contraste renforcé/forcé, mouvement réduit');
+await p.evaluate(()=>QA.navigate('tracking'));await p.waitForSelector('.tk-jours');assert.equal(await wall(p),'none');await p.locator('#tk-NOTE').fill('Observation fictive');await select(p,'cosmos-stars');assert.equal(await p.locator('#tk-NOTE').inputValue(),'Observation fictive');assert.equal(await wall(p),'none');assert.match(await p.locator('#vue').evaluate(e=>getComputedStyle(e).backgroundImage),/linear-gradient/);pass('Tracking sans image ni perte de saisie, dégradé local préservé');
+await p.evaluate(()=>QA.navigate('aujourdhui'));await p.waitForSelector('.aj-entete');assert.match(await wall(p),/cosmos-etoiles/);
+await p.evaluate(()=>{document.querySelector('#vue').innerHTML='<div class="vide">Chargement…</div>'});assert.equal(await wall(p),'none');pass('accès/chargement sans fond');
+assert.deepEqual(external,[]);assert.deepEqual(errors,[]);pass('aucune requête externe ni exception JS');await ctx.close();
+// Stockage navigateur réel mais uniquement clés sentinelles sur origine loopback.
+const c=await b.newContext(),a=await c.newPage(),q=await c.newPage();await a.goto(base+'/native');await a.evaluate(()=>{localStorage.setItem('nk_token','FAKE');localStorage.setItem('nk_draft','FAKE-DRAFT');localStorage.setItem('nk_theme_v3','premium')});await a.reload();assert.equal(await a.locator('#nk-theme').inputValue(),'premium');
+await q.goto(base+'/native');await q.locator('#f').fill('Intact');for(const v of [...Object.keys(options),'classic']){await select(a,v);await q.waitForFunction(v=>document.querySelector('#nk-theme').value===v,v);await a.reload();assert.equal(await a.locator('#nk-theme').inputValue(),v);assert.equal(await q.locator('#f').inputValue(),'Intact');assert.deepEqual(await a.evaluate(()=>[localStorage.getItem('nk_token'),localStorage.getItem('nk_draft'),localStorage.getItem('nk_theme_v3')]),['FAKE','FAKE-DRAFT',v]);pass('persistance + deux onglets : '+v);}
+await c.setOffline(true);await select(a,'aurore-stars');assert.equal(await a.locator('#nk-theme').inputValue(),'aurore-stars');await c.setOffline(false);await a.reload();assert.equal(await a.locator('#nk-theme').inputValue(),'aurore-stars');pass('changement hors ligne et persistance');await c.close();
+const blocked=await b.newContext();await blocked.addInitScript(()=>Object.defineProperty(window,'localStorage',{get(){throw new DOMException('Denied','SecurityError')}}));const bp=await blocked.newPage();await bp.goto(base+'/native');await select(bp,'aurore');assert.equal(await bp.locator('#nk-theme-note').isVisible(),true);assert.equal(await bp.locator('html').getAttribute('data-nk-wallpaper'),'aurore');pass('stockage refusé, choix en mémoire et message');await blocked.close();
+console.log(count+'/'+count+' scénarios ; '+contrasts.length+'/'+contrasts.length+' contrastes ciblés ≥4,5:1 ; min '+Math.min(...contrasts.map(x=>x.ratio)).toFixed(2)+':1');
+}finally{fs.writeFileSync(path.join(out,'results.json'),JSON.stringify({checks,contrasts},null,2));await b?.close();s.close()}})().catch(e=>{console.error(e);process.exitCode=1});

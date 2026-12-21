@@ -969,3 +969,45 @@ button.nk-consignes-fermer{flex:none;width:44px;min-height:44px;padding:0;font-s
     background-image:linear-gradient(180deg,rgba(47,208,200,.12),rgba(47,208,200,.04) 136px,transparent 270px);
   }
 }
+
+/* Premium V3 — fonds interstellaires, uniquement sur l'Accueil réel.
+   'premium' reste la valeur historique : Cosmos Nébuleuse. Les autres vues
+   conservent leurs dégradés, sans image ; le mode Classique demeure intact. */
+@media (forced-colors: none) and (prefers-contrast: no-preference) {
+  html[data-nk-theme="premium"] { --nk-wall: url("images/accueil-cosmos-nebuleuse.webp?v=1"); }
+  html[data-nk-theme="premium"][data-nk-wallpaper="cosmos-stars"] { --nk-wall: url("images/accueil-cosmos-etoiles.webp?v=1"); }
+  html[data-nk-theme="premium"][data-nk-wallpaper="aurore"] { --nk-wall: url("images/accueil-aurore-amethyste.webp?v=1"); }
+  html[data-nk-theme="premium"][data-nk-wallpaper="aurore-stars"] { --nk-wall: url("images/accueil-aurore-etoiles.webp?v=1"); }
+  html[data-nk-theme="premium"]:not(.nk-nuit-actif) body:has(#vue[data-tab="aujourdhui"] > .aj-entete) {
+    position: relative; isolation: isolate; background: #080e1a;
+    --nk-wall-scrim: rgba(7,10,19,.78);
+  }
+  html[data-nk-theme="premium"]:not(.nk-nuit-actif) body:has(#vue[data-tab="aujourdhui"] > .aj-entete)::before {
+    content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+    background-image: linear-gradient(180deg,rgba(7,10,19,.38),rgba(7,10,19,.32) 48%,rgba(7,10,19,.4)), var(--nk-wall);
+    background-size: 100% 100%, cover;
+    background-position: center; background-repeat: no-repeat;
+  }
+  html[data-nk-theme="premium"]:not(.nk-nuit-actif) #vue[data-tab="aujourdhui"]:has(> .aj-entete) {
+    background: transparent;
+  }
+  /* Le voile est local aux textes, pas à l'image complète. Les dimensions
+     des bulles, le grade, la navigation et les actions restent inchangés. */
+  html[data-nk-theme="premium"]:not(.nk-nuit-actif) #vue[data-tab="aujourdhui"] :is(.aj-entete h1,.aj-entete>p,.nk-v3i-label,.nk-v3i-days,.nk-v3i-status,.nk-v3i-detail,.aj-journee-titre,#aj-etat:not(:empty)),
+  html[data-nk-theme="premium"]:not(.nk-nuit-actif) body:has(#vue[data-tab="aujourdhui"] > .aj-entete) .signature-client :is(.nk-slogan,label,a,small:not([hidden])) {
+    background-color: var(--nk-wall-scrim);
+    border-radius: 4px;
+    box-shadow: 0 0 6px 3px var(--nk-wall-scrim);
+    text-shadow: 0 1px 3px #000;
+  }
+  html[data-nk-theme="premium"]:not(.nk-nuit-actif) #vue[data-tab="aujourdhui"] .aj-entete :is(h1,p.lib) {
+    width: fit-content; max-width: 100%;
+  }
+  html[data-nk-theme="premium"]:not(.nk-nuit-actif) #vue[data-tab="aujourdhui"] .aj-action[data-aj][data-st=afaire]:not(.aj-principale) {
+    background-color: rgba(17,29,49,.92);
+  }
+  html[data-nk-theme="premium"]:not(.nk-nuit-actif) #vue[data-tab="aujourdhui"] .aj-liens [data-aj-lien="communaute"] { background-color: #15251f; }
+  html[data-nk-theme="premium"]:not(.nk-nuit-actif) #vue[data-tab="aujourdhui"] .aj-liens [data-aj-lien="messages"] { background-color: #2a2519; }
+  html[data-nk-theme="premium"]:not(.nk-nuit-actif) body:has(#vue[data-tab="aujourdhui"] > .aj-entete) #top { background: rgba(13,16,24,.96); }
+  html[data-nk-theme="premium"]:not(.nk-nuit-actif) body:has(#vue[data-tab="aujourdhui"] > .aj-entete) #tabs { background: #151923; }
+}
