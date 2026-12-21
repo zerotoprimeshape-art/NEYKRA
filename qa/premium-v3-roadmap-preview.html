@@ -1,0 +1,13 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'none'; form-action 'none'; object-src 'none'"><title>NEYKRA — Roadmap · Sandbox fictive</title><link rel="stylesheet" href="../style.css"><style>header{position:static}.qa-switch{display:flex;gap:6px;justify-content:center;padding:8px 12px;color:var(--mut);font-size:12px}.qa-switch span{border:1px solid var(--line);border-radius:14px;padding:8px 12px}.qa-switch span:first-child{color:#d8c9f1;border-color:#a78bfa;background:#302943}main{padding-top:12px;padding-bottom:24px}.qa-badge{font-size:11px;color:var(--mut);margin-left:auto}</style></head>
+<body><header><b class="logo">N E Y K R A</b><span class="qa-badge">Sandbox · données fictives</span></header><div class="qa-switch"><span>Roadmap</span><span>Photos</span><span>Bilan</span></div><main id="vue" data-tab="roadmap"></main>
+<script src="../regularite.js"></script><script src="../mensuel.js"></script><script src="../roadmap.js"></script><script src="../compact.js"></script>
+<script>
+'use strict';
+const q=new URLSearchParams(location.search), length=q.get('length')==='52'?52:q.get('length')==='24'?24:26, complete=Math.min(length,Math.max(0,Number(q.get('done'))||0)), empty=q.has('empty');
+const scope='fixture-premium-v3-02', phase='MAINTENANCE';
+const measures=empty?{}:{nut:[[2030,2100],[128,130],[230,240],[65,67]],jours:4,pas:[16500,35000],energie:[210,700],act:[120,700],kcalPas:90};
+const data={ok:true,semaines:Array.from({length},(_,i)=>({s:i+1,st:i<complete?'TERMINÉ':i===complete?'EN COURS':'À VENIR',ch:[['Phase',phase]],mesures:i===complete?measures:{}})),poids:empty?[]:[{s:Math.max(1,complete+1),p:70}],cartes:[{t:'Poids',champs:[['Poids initial',empty?null:70],['Dernier poids',empty?null:70]]},{t:'Mensurations nombril',champs:[['Initial',empty?null:'82 cm'],['Actuelle',empty?null:'82 cm'],['Résultat',empty?null:'0 cm']]}]};
+const safe=v=>String(v??'').replace(/[&<>"']/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[x]);
+window.fixtureCalls=[];const api=async x=>{window.fixtureCalls.push(x.a);if(x.a==='roadmap')return data;if(x.a==='tracking')return {ok:true,sem:complete+1,champs:[{t:'Coucher'},{t:'Réveil'}],v:Array(7).fill(['23:00','07:00']),validations:Array(7).fill(!empty)};return {ok:false};};
+window.rendreRoadmap(document.getElementById('vue'),api,safe,scope);
+</script></body></html>
