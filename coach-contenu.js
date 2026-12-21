@@ -201,7 +201,7 @@
     $('[data-fait]').onclick = fait; dlg.addEventListener('close',() => { clearTimeout(tempo); dlg.remove(); },{ once:true });
     document.body.append(dlg); dlg.showModal(); champs(); rendre(); polices().then(rendre);
   }
-  const marquer = (iso,i,oui,id) => noter(c => { const j = c.fait[iso] ||= []; const p = j.indexOf(i); if (oui && p < 0) j.push(i); if (!oui && p >= 0) j.splice(p,1); if (!j.length) delete c.fait[iso]; if (id && oui) c.vus[id] = iso; });
+  const marquer = (iso,i,oui,id) => { if (oui) window.NK_AMBIANCE?.jouer('story'); return noter(c => { const j = c.fait[iso] ||= []; const p = j.indexOf(i); if (oui && p < 0) j.push(i); if (!oui && p >= 0) j.splice(p,1); if (!j.length) delete c.fait[iso]; if (id && oui) c.vus[id] = iso; }); };
   const FABRIQUE = ['quiz','sondage','valeur','mindset','cta','preuve','contexte'];
   function ouvrir(type, iso, i) {
     if (type === 'avap') return ctx.photos();

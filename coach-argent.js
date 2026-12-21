@@ -55,7 +55,7 @@
   const somme = l => l.reduce((n,x) => n + x.montant,0);
 
   /* ---------- Écritures ---------- */
-  async function ecrire(fn, message, motif) {
+  async function ecrire(fn, message, motif, son) {
     if (UI.occupe) return false;
     UI.occupe = true;
     const extrait = e => JSON.stringify({ d:e.dossiers, p:e.presentiel ?? null }), avant = extrait(G().etatComplet());
@@ -63,6 +63,7 @@
       await G().modifierEtat(fn,motif);
       const apres = extrait(G().etatComplet());
       UI.occupe = false; ctx?.redessiner();
+      window.NK_AMBIANCE?.jouer(son || 'argent');
       if (message) window.NK_V4.toast(typeof message === 'function' ? message() : message, avant === apres ? null : async () => {
         if (UI.occupe) return;
         UI.occupe = true;
@@ -71,12 +72,12 @@
             if (extrait(e) !== apres) throw Error('Le suivi a changé depuis. Annulation impossible.');
             const o = JSON.parse(avant); e.dossiers = o.d; if (o.p) e.presentiel = o.p; else delete e.presentiel;
           },'Annulation de la dernière action');
-          window.NK_V4.toast('Action annulée.');
+          window.NK_AMBIANCE?.jouer('annule'); window.NK_V4.toast('Action annulée.');
         } catch (x) { window.NK_V4.toast(x.message); }
         UI.occupe = false; ctx?.redessiner();
       });
       return true;
-    } catch (e) { UI.occupe = false; UI.info = e.message; throw e; }
+    } catch (e) { UI.occupe = false; UI.info = e.message; window.NK_AMBIANCE?.jouer('erreur'); throw e; }
   }
   const pre = e => (e.presentiel ||= { seances:[], avances:[] });
   function encaisser(etat, m, moyen, date, montant) {
@@ -183,7 +184,7 @@
         return ecrire(e => {
           if (pre(e).seances.some(x => x.ref === ref && x.date === s.date && x.heure === s.heure)) throw Error('Une séance existe déjà à cet horaire.');
           pre(e).seances.push({ ...s }); r = regler(e,pre(e).seances.at(-1),jour);
-        },() => issue(r,nom,prix));
+        },() => issue(r,nom,prix),undefined,'seance');
       } });
   }
   async function terminer(s, nom) {
@@ -194,7 +195,7 @@
         if (!x || x.realisee) throw Error('Cette séance a déjà été notée.');
         x.realisee = true; if (x.date > jour) x.date = jour;
         texte = issue(regler(e,x,jour),nom,x.prix);
-      },() => texte);
+      },() => texte,undefined,'seance');
     } catch (e) { window.NK_V4.toast(e.message); }
   }
   function programmer(ref, nom) {
@@ -233,7 +234,7 @@
           touchees.forEach(s => { if (s.prixInitial) { s.prix = s.prixInitial; delete s.prixInitial; } s.paiement = ''; delete s.avance; delete s.debitsCredit; });
           p.avances = p.avances.filter(a => a.id !== m.avance); touchees.forEach(s => F().affecter(p,s));
         } else { const s = pre(e).seances.find(x => x.id === m.seance); if (s) { s.paiement = ''; delete s.encaisse; delete s.encaisseMontant; delete s.moyen; } }
-      },'Paiement supprimé.','Suppression depuis Argent') } });
+      },'Paiement supprimé.','Suppression depuis Argent','annule') } });
   }
 
   function abonnement(d) {

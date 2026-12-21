@@ -33,7 +33,7 @@
     if (dg) dg.onclick = () => { if (dg.dataset.sur) lancer(o.danger.faire); else { dg.dataset.sur = '1'; dg.textContent = 'Toucher encore pour confirmer'; } };
     const q = d.querySelector('input[type=search]');
     if (q) q.oninput = () => d.querySelectorAll('.v4-choix button').forEach(b => { b.hidden = !norm(b.textContent).includes(norm(q.value)); });
-    document.body.append(d); d.showModal();
+    document.body.append(d); d.showModal(); window.NK_AMBIANCE?.jouer('feuille');
     if (o.ouvert) o.ouvert(Object.assign(f.elements,{ querySelector:s => f.querySelector(s) }));
     return d;
   }
@@ -106,8 +106,8 @@
     return h + '<div class="v4-clients">' + contacts.slice().sort((a,b) => a.nom.localeCompare(b.nom,'fr')).map(c => {
       const du = M ? M.dus.filter(d => d.ref === c.ref).reduce((n,d) => n + d.montant,0) : 0, n = t => modele.lignes.filter(l => l.type === t && l.ref === c.ref && !(l.echeance > jour)).length;
       const p = [n('bilans') && ['Bilan à faire','clients'],n('corr') && ['Vidéo à corriger','corr'],du && [window.NK_ARGENT.euros(du) + ' à encaisser','argent'],n('alertes') && ['Alerte','accueil']].filter(Boolean);
-      return '<button type="button" data-cl-ref="' + esc(c.ref) + '"><i aria-hidden="true">' + esc(initiales(c.nom)) + '</i><span><b>' + esc(c.nom) + '</b><small>' + (c.enLigne && c.presentiel ? 'En ligne et présentiel' : c.enLigne ? 'En ligne' : 'Présentiel') + '</small></span><span class="v4-badges">' + p.map(x => '<em data-famille="' + x[1] + '">' + esc(x[0]) + '</em>').join('') + '</span></button>';
-    }).join('') + '</div><p class="v4-vide" data-cl-vide hidden>Aucun client trouvé.</p>';
+      return '<button type="button" data-cl-ref="' + esc(c.ref) + '"><i aria-hidden="true">' + esc(initiales(c.nom)) + '</i><span><b>' + esc(c.nom) + '</b>' + (window.NK_SUIVI?.pastille(c.ref,esc) || '') + '<small>' + (c.enLigne && c.presentiel ? 'En ligne et présentiel' : c.enLigne ? 'En ligne' : 'Présentiel') + '</small></span><span class="v4-badges">' + p.map(x => '<em data-famille="' + x[1] + '">' + esc(x[0]) + '</em>').join('') + '</span></button>';
+    }).join('') + '</div><p class="v4-vide" data-cl-vide hidden>Aucun client trouvé.</p><p class="v4-note" data-cl-grades></p>';
   }
   function lierClients(vue, ouvrir) {
     const q = vue.querySelector('.v4-rech'); if (!q) return;

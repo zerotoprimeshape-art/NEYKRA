@@ -101,3 +101,28 @@ body.nk-coach-v4 #vue .card{background:#1c2028ee;border-color:color-mix(in srgb,
 body.nk-coach-v4 #vue :is(button.p){background:var(--fa-b);border:1px solid var(--fa)}
 :is(.v4-b,.v4-ok,.v4-nom,.v4-ajout,.v4-lien,.v4-seg button,.v4-grille button,.v4-clients>button,.v4-carte,.v4-semaine button,.v4-coche,.v4-tuile summary,.v4-choix button,.v4-x,.v4-ronds button):focus-visible{outline:2px solid #fff;outline-offset:2px}
 @media(prefers-reduced-motion:no-preference){dialog.v4-feuille[open]{animation:v4-monte .22s ease-out}@keyframes v4-monte{from{transform:translateY(40px);opacity:.3}}}
+
+/* Grades : mêmes noms que côté client */
+.v4-grade{display:inline-flex;align-items:center;gap:6px;width:fit-content;margin:4px 0 1px;padding:3px 9px;border-radius:9px;border:1px solid var(--g,#56606e);background:#0b0c0dcc;color:var(--g,#b5bcc7);font:700 12px/1.3 var(--font)}
+.v4-grade i{width:9px;height:9px;transform:rotate(45deg);background:var(--g)}.v4-clients .v4-grade i{width:9px;height:9px;border-radius:0;background:var(--g)}.v4-grade[data-niveau=aucun] i{display:none}
+.v4-grade[data-niveau=bronze]{--g:#e08a4f}.v4-grade[data-niveau=argent]{--g:#c9d3df}.v4-grade[data-niveau=or]{--g:#f2c14e}.v4-grade[data-niveau=platine]{--g:#7fd6d0}.v4-grade[data-niveau=diamant]{--g:#8fb8ff}
+
+/* Ouverture */
+#v4-ouverture{position:fixed;inset:0;z-index:99999;display:grid;place-items:center;align-content:center;background:#060b18;color:#fff;overflow:hidden;transition:opacity .4s,transform .4s}#v4-ouverture.fin{opacity:0;transform:scale(1.06);pointer-events:none}
+#v4-ouverture .ciel{position:absolute;inset:0}#v4-ouverture .ciel i{position:absolute;width:var(--t);height:var(--t);border-radius:50%;background:#cfe0ff;animation:v4-sc 2s ease-in-out infinite alternate}
+#v4-ouverture svg{position:absolute;width:min(78vw,360px);transform:rotate(-90deg)}#v4-ouverture circle{fill:none;stroke:#0770f9;stroke-width:1.6;stroke-dasharray:553;stroke-dashoffset:553;animation:v4-an 1.5s .1s cubic-bezier(.5,0,.2,1) forwards}#v4-ouverture circle.b{stroke:#90aed6;stroke-width:.7;animation-duration:1.9s;animation-delay:.3s}
+#v4-ouverture .mot{display:flex;gap:.24em;font:800 clamp(24px,7.4vw,38px) Montserrat,var(--font);z-index:1}#v4-ouverture .mot b{opacity:0;animation:v4-le .5s calc(.35s + var(--i)*.13s) cubic-bezier(.2,.9,.3,1) forwards}
+#v4-ouverture p{margin:8px 0 0;color:#b1c8e7;font:700 17px var(--font);opacity:0;animation:v4-le .5s 1.35s forwards;z-index:1}#v4-ouverture small{position:absolute;bottom:calc(26px + env(safe-area-inset-bottom));color:#8c97a8;font:600 13px var(--font)}
+@keyframes v4-sc{from{opacity:.15}to{opacity:.95}}@keyframes v4-an{to{stroke-dashoffset:0}}@keyframes v4-le{from{opacity:0;transform:translateY(16px) scale(.9)}to{opacity:1;transform:none}}
+
+/* Suivi du client, en lecture seule */
+dialog.v4-suivi,dialog.v4-studio{position:fixed;inset:0;box-sizing:border-box;width:100%;height:100dvh;max-width:none;max-height:none;margin:0;padding:env(safe-area-inset-top) 0 0;border:0;background:#0b111c;color:#eef1f5;font-family:var(--font)}
+dialog.v4-suivi[open]{display:flex;flex-direction:column}body.nk-coach-v4 :is(.v4-suivi,.v4-studio) header{position:static;display:flex;align-items:center;gap:8px;min-height:54px;padding:4px 10px;background:#362337;border:0}.v4-suivi header div{flex:1;min-width:0;text-align:center}.v4-suivi header b{display:block;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.v4-suivi header small{color:#f9c5e1;font-size:12px}.v4-suivi header small.on{color:#fff;font-weight:800}.v4-suivi :is(.v4-retour){margin:0;color:#f9c5e1}.v4-suivi .v4-b{--fa:#d878ad;--fa-d:#79405f;--fa-t:#fff}
+.v4-suivi iframe{flex:1;width:100%;border:0;background:#141516}.v4-suivi>p{margin:20vh 24px 0;text-align:center;line-height:1.5}
+
+/* Studio de bilan vidéo */
+dialog.v4-studio[open]{display:flex;flex-direction:column;align-items:stretch;padding-inline:10px;padding-bottom:calc(10px + env(safe-area-inset-bottom));overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}body.nk-coach-v4 .v4-studio header{background:none;padding:4px 0;justify-content:space-between}.v4-studio .v4-retour{margin:0;color:#f9c5e1}.v4-studio.enreg [data-t]{color:#ff7b72;font-variant-numeric:tabular-nums}.v4-studio [data-cam][aria-pressed=false]{opacity:.4}
+.v4-studio .scene{flex:1;min-height:0;display:flex;justify-content:center;align-items:center}.v4-studio canvas{max-width:100%;max-height:100%;border-radius:12px;touch-action:none}.v4-studio>p{min-height:1.3em;margin:6px 0;text-align:center;font-size:13px;color:#d5e4f7}.v4-studio>p.ko{color:#ffb0b0;font-weight:700}
+.v4-studio .pages,.v4-studio .outils{display:flex;align-items:center;justify-content:center;gap:9px;margin-bottom:7px}.v4-studio .pages span{flex:1;text-align:center;font-weight:700;font-size:14px}.v4-studio .pages button{width:74px;height:46px;border:1.5px solid #d878ad;border-radius:12px;background:#362337;color:#fff;font:800 22px var(--font)}.v4-studio .pages button:disabled{opacity:.3}
+.v4-studio .outils button{width:44px;height:44px;border-radius:50%;border:3px solid #0b111c;background:var(--c);box-shadow:0 0 0 1px #ffffff40}.v4-studio .outils button[aria-pressed=true]{box-shadow:0 0 0 3px #fff}.v4-studio .outils .t{width:auto;padding:0 13px;border-radius:12px;border:0;background:#2b313b;color:#fff;font:700 14px var(--font);box-shadow:none}.v4-studio .rec{background:#a32d2d;border-color:#e24b4a}
+.v4-resultat{display:block;max-width:100%;max-height:52vh;margin:0 auto 12px;border-radius:14px;background:#000}
