@@ -53,32 +53,37 @@
     racine.className='commun';
     v.replaceChildren(racine);
     let profil=null, annuaire=null, formulaire=null;
-    let srcs={}, promesses={};
+    let srcs=Object.create(null), promesses=Object.create(null), photoEpoch=0;
+    const compte=window.NK4?.owner?.();
+    function viderPhotos(){photoEpoch++;srcs=Object.create(null);promesses=Object.create(null);}
     let filtre={ville:'',salle:''}, page=0, retour='', messageProfil='';
-    let revisionProfil=0, revisionListe=0, retrait=false, actif=true, occupe=false;
+    let revisionProfil=0, revisionListe=0, retrait=false, actif=true, occupe=false, lectureProfil=false;
 
-    function encore() {return actif&&racine.isConnected;}
-    function appeler(op,args) {return api(Object.assign({a:'ma_communaute',op},args));}
+    function encore() {return actif&&racine.isConnected&&window.NK_ACCESS_READY?.()===true&&window.NK4?.owner?.()===compte;}
+    function appeler(op,args) {return encore()?api(Object.assign({a:'ma_communaute',op},args),25000):Promise.reject({err:'ACCES'});}
     function chargerProfil() {
+      if(lectureProfil)return;lectureProfil=true;
       const r=++revisionProfil;
-      messageProfil='Chargement…';
+      messageProfil='Chargement…';viderPhotos();revisionListe++;annuaire=null;
       dessiner();
       return appeler('profil').then(p=>{
         if(!encore()||r!==revisionProfil)return;
+        if(!p||typeof p.actif!=='boolean'||!p.profil||typeof p.profil!=='object')throw {err:'FORMAT'};
         profil=p;messageProfil='';
         if(!p.actif)annuaire=null;
         dessiner();
         if(p.actif)chargerAnnuaire();
-      }).catch(e=>{if(encore()&&r===revisionProfil){profil=null;annuaire=null;messageProfil=msg(e);dessiner();}});
+      }).catch(e=>{if(encore()&&r===revisionProfil){profil=null;annuaire=null;messageProfil=msg(e);dessiner();}}).finally(()=>{lectureProfil=false;});
     }
 
     async function chargerAnnuaire() {
       if(!encore()||!profil?.actif||retrait||occupe)return;
       const r=++revisionListe;
-      if(!annuaire)afficherAnnuaire('Chargement…');
+      annuaire=null;afficherAnnuaire('Chargement…');
       try{
         const rep=await appeler('annuaire',{...filtre,page});
         if(!encore()||r!==revisionListe||retrait)return;
+        if(!Array.isArray(rep?.membres))throw {err:'FORMAT'};
         annuaire=rep;
         afficherAnnuaire();
       }catch(e){
@@ -90,38 +95,51 @@
     }
 
     function photo(mid,i) {
-      const k=mid+':'+i;
-      if(!promesses[k])promesses[k]=appeler('photo',{mid,i}).then(r=>{srcs[k]=r.src;return r.src;}).catch(()=>{delete promesses[k];return '';});
+      if(!encore()||typeof mid!=='string'||!/^[A-Za-z0-9_-]{16}$/.test(mid)||!Number.isInteger(i)||i<0||i>=MAXPH)return Promise.resolve('');
+      const k=mid+':'+i, epoch=photoEpoch;
+      if(!promesses[k])promesses[k]=appeler('photo',{mid,i}).then(r=>{
+        if(!encore()||epoch!==photoEpoch)return '';
+        if(typeof r?.src!=='string'||r.src.length>300000||!/^data:image\/jpeg;base64,\/9j\/[A-Za-z0-9+/]+={0,2}$/.test(r.src))throw {err:'IMAGE'};
+        srcs[k]=r.src;return r.src;
+      }).catch(()=>{if(epoch===photoEpoch)delete promesses[k];return '';});
       return promesses[k];
     }
     function pastilles(n,i) {let o='';for(let j=0;j<n;j++)o+='<i'+(j===i?' class="on"':'')+'></i>';return o;}
     function montrer(el,i) {
-      const mid=el.dataset.phmid, n=Number(el.dataset.n)||1;
+      const mid=el.dataset.phmid, n=Number(el.dataset.n)||1, seq=(el.__photoSeq||0)+1;
+      el.__photoSeq=seq;
+      const image=el.querySelector('img'), fallback=el.querySelector('.commun-photo-fallback');
+      const eg=photoEpoch;
+      function courant(){return encore()&&el.isConnected&&el.__photoSeq===seq&&eg===photoEpoch;}
+      function echec(){if(!courant())return;delete srcs[mid+':'+i];delete promesses[mid+':'+i];image.hidden=true;image.removeAttribute('src');el.classList.remove('commun-photo-ok');fallback.textContent='Photo indisponible · Réessayer';fallback.hidden=false;}
+      image.hidden=true;image.removeAttribute('src');el.classList.remove('commun-photo-ok');fallback.hidden=false;fallback.textContent='Chargement de la photo…';
+      el.dataset.i=i;
       photo(mid,i).then(src=>{
-        if(!el.isConnected||!src)return;
-        el.querySelector('img').src=src;el.dataset.i=i;
-        const d=el.querySelector('.commun-dots');if(d)d.innerHTML=pastilles(n,i);
+        if(!courant())return;
+        if(!src){echec();return;}
+        image.onerror=echec;
+        image.onload=()=>{if(!courant())return;image.hidden=false;fallback.hidden=true;el.classList.add('commun-photo-ok');const d=el.querySelector('.commun-dots');if(d)d.innerHTML=pastilles(n,i);};
+        image.src=src;
       });
     }
     function hydrater(zone) {
-      zone.querySelectorAll('[data-commun-own-score]').forEach(el=>window.NK_SUCCES?.tuile(el));
       zone.querySelectorAll('[data-phmid]').forEach(el=>{
-        if(!el.querySelector('img').getAttribute('src'))montrer(el,Number(el.dataset.i)||0);
+        if(!el.__photoSeq)montrer(el,Number(el.dataset.i)||0);
       });
       if(!zone.__ph){
         zone.__ph=1;
         zone.addEventListener('click',e=>{
           const el=e.target.closest('[data-phmid]');
-          if(!el)return;
-          const n=Number(el.dataset.n)||1;
-          if(n>1)montrer(el,((Number(el.dataset.i)||0)+1)%n);
+          if(!el||!encore())return;
+          const n=Number(el.dataset.n)||1,i=Number(el.dataset.i)||0;
+          montrer(el,el.classList.contains('commun-photo-ok')&&n>1?(i+1)%n:i);
         });
       }
     }
     function blocPhoto(p) {
-      if(!(Number(p.ph)>0)||!p.mid)return '';
-      const n=Math.min(MAXPH,Number(p.ph)), s=srcs[p.mid+':0'];
-      return '<div class="commun-ph" data-phmid="'+esc(p.mid)+'" data-n="'+n+'" data-i="0"><img alt="Photo de profil"'+(s?' src="'+s+'"':'')+'>'+(n>1?'<span class="commun-dots">'+pastilles(n,0)+'</span>':'')+'</div>';
+      if(!Number.isInteger(p.ph)||p.ph<=0||typeof p.mid!=='string'||!/^[A-Za-z0-9_-]{16}$/.test(p.mid))return '';
+      const n=Math.min(MAXPH,p.ph);
+      return '<button type="button" class="commun-ph" aria-label="Photo de profil, afficher ou réessayer" data-phmid="'+esc(p.mid)+'" data-n="'+n+'" data-i="0"><img alt="Photo de profil" hidden><span class="commun-photo-fallback" role="status">Chargement de la photo…</span>'+(n>1?'<span class="commun-dots">'+pastilles(n,0)+'</span>':'')+'</button>';
     }
     function ligne(titre,valeur) {
       return '<div><dt>'+titre+'</dt><dd>'+valeur+'</dd></div>';
@@ -129,20 +147,17 @@
     function carte(p, personnel=false) {
       const ig=typeof p.instagram==='string'&&/^[a-zA-Z0-9._]{1,30}$/.test(p.instagram)
         ? '<a href="https://www.instagram.com/'+encodeURIComponent(p.instagram)+'/" target="_blank" rel="noopener noreferrer" aria-label="'+esc('Ouvrir Instagram pour @'+p.instagram)+'">@'+esc(p.instagram)+'</a>' : '';
-      const profil=personnel?window.NK_SUCCES?.profilScore?.():null;
       const match=typeof p.rg==='string'&&/^v4:(-1|[0-9]|[12][0-9])$/.exec(p.rg);
-      const synced=!!match&&Number.isFinite(p.sc)&&p.sc>=0;
-      const g=profil?window.NK_SUCCES.gradeDe(profil.score):synced?Number(match[1]):-1;
-      const ready=!!profil||synced;
+      const synced=!!match&&Number.isSafeInteger(p.sc)&&p.sc>=0;
+      const g=synced?Number(match[1]):-1;
       const tier=g<0?-1:Math.floor(g/6),names=['Bronze','Argent','Or','Platine','Diamant'];
-      const rang=profil?profil.rang:g<0?'Pas encore de rang':names[tier]+' '+(g%6===5?'★':g%6+1);
-      const points=profil?profil.score:p.sc;
+      const rang=g<0?'Pas encore de rang':names[tier]+' '+(g%6===5?'★':g%6+1);
       const couleur=window.NK_SUCCES?.couleurGrade(tier)||'#93a4b5';
-      const badge=ready&&window.NK_SUCCES?'<span style="width:40px;flex:none">'+window.NK_SUCCES.badge(tier,40,g<0?0:Math.min(5,g%6+1),g>=0&&g%6===5)+'</span>':'';
-      const sc=personnel?'<div data-commun-own-score><p class="lib">Chargement du rang…</p></div>':
-        p.sp?'<div class="sc-tuile commun-rang" style="border-color:'+couleur+';box-shadow:0 0 16px '+couleur+'33">'+badge+
-          '<div class="commun-rang-texte"><div><b>'+esc(p.sp)+'</b>'+(ready?'<strong>'+esc(String(points))+' pts</strong>':'')+'</div><small style="color:'+couleur+'">'+esc(ready?rang:'Rang non synchronisé')+'</small></div></div>':
-          '<h3>Membre NEYKRA</h3>';
+      const badge=synced&&window.NK_SUCCES?'<span style="width:40px;flex:none">'+window.NK_SUCCES.badge(tier,40,g<0?0:Math.min(5,g%6+1),g>=0&&g%6===5)+'</span>':'';
+      const officiel=typeof p.sp==='string'&&/^[A-Za-z0-9 ]{3,16}$/.test(p.sp);
+      const sc='<div'+(personnel?' data-commun-own-score':'')+'>'+(officiel?'<div class="sc-tuile commun-rang" style="border-color:'+couleur+';box-shadow:0 0 16px '+couleur+'33">'+badge+
+          '<div class="commun-rang-texte"><div><b>'+esc(p.sp)+'</b>'+(synced?'<strong>'+esc(String(p.sc))+' pts</strong>':'')+'</div><small style="color:'+couleur+'">'+esc(synced?rang:'Rang en attente de synchronisation')+'</small></div></div>':
+          '<h3>Membre NEYKRA</h3>')+'</div>';
       const musique=p.playlist&&lienPlaylist(p.playlist.lien)&&p.playlist.titre
         ? '<div class="commun-playlist"><small>Playlist</small><a href="'+esc(p.playlist.lien)+'" target="_blank" rel="noopener noreferrer">'+esc(p.playlist.titre)+' <span aria-hidden="true">↗</span></a>'+
           (p.playlist.description?'<p>'+esc(p.playlist.description)+'</p>':'')+'</div>' : '';
@@ -175,7 +190,7 @@
       if(!encore())return;
       racine.innerHTML='<div class="commun-tete"><h1>Ma communauté</h1><p>Retrouve des membres près de chez toi pour une séance ou une sortie cardio.</p>'+
         (profil?.actif&&!retrait?'<button class="commun-annuaire" type="button" data-aller-membres>Rechercher des membres <span aria-hidden="true">↓</span></button>':'')+'</div>'+
-        '<section class="card commun-profil"><h2>Mon profil</h2><p class="lib">L’annuaire est réservé aux clients NEYKRA qui choisissent d’y participer. Seules les informations que tu coches y apparaissent.</p>'+
+        '<section class="card commun-profil"><h2>Mon profil</h2><p class="lib">L’annuaire est réservé aux clients NEYKRA qui choisissent d’y participer. Ton pseudo NEYKRA, ton rang et tes points synchronisés y apparaissent avec les informations que tu choisis de partager. Ton nom et ton prénom ne sont pas ajoutés.</p>'+
         '<p class="lib" role="status">'+esc(messageProfil||retour)+'</p>'+
         (profil?.actif&&!retrait?'<h3 class="commun-apercu-titre">Ton profil tel qu’il apparaît aux membres</h3><div data-apercu>'+carte(Object.assign({},profil.moi||{},profil.profil,{mid:profil.mid,ph:profil.ph||0}),true)+'</div>'+
           '<div class="commun-actions commun-actions-profil"><button class="s" type="button" data-creer>Modifier</button><button class="s" type="button" data-retirer>Retirer mon profil</button></div>':
@@ -214,7 +229,7 @@
       try{
         const rep=await appeler('retirer');
         if(!encore())return;
-        profil=rep;srcs={};promesses={};retour='Ton profil a été retiré de l’annuaire.';messageProfil='';
+        profil=rep;viderPhotos();retour='Ton profil a été retiré de l’annuaire.';messageProfil='';
       }catch(e){if(encore())messageProfil='Le retrait n’a pas pu être confirmé. Réessaie.';}
       finally{if(encore()){retrait=false;dessiner();}}
     }
@@ -228,14 +243,14 @@
       d.setAttribute('aria-label','Choisir les informations à partager');
       d.innerHTML='<form><header><h2>Choisir les informations à partager</h2><button class="s" type="button" data-fermer>Fermer</button></header>'+
         '<p>Partage uniquement les informations que tu souhaites montrer aux autres participants NEYKRA.</p>'+
-        '<p class="lib"><b>Aperçu : ce que les autres verront</b><br>Ton pseudo est affiché avec ton profil. Le score global des autres membres nécessite une synchronisation.</p><div data-apercu2></div>'+
+        '<p class="lib"><b>Aperçu : ce que les autres verront</b><br>Ton pseudo NEYKRA, ton rang et tes points synchronisés sont partagés. Évite de saisir ton nom ou prénom dans ta présentation.</p><div data-apercu2></div>'+
         '<fieldset><legend>Mes photos (3 maximum)</legend>'+(avant.actif?'<p class="lib">Une seule photo = ta photo de profil. Avec plusieurs, les autres membres font défiler ton album en touchant l’image.</p><div class="commun-slots" data-slots></div><p class="lib" role="status" data-phst></p>':'<p class="lib">Tu pourras ajouter tes photos dès que ton profil sera publié (reviens ici juste après).</p>')+'</fieldset>'+
         champs.map(c=>{
           const val=avant.profil[c.cle]||'';
           return '<fieldset><legend>'+c.titre+'</legend><label class="commun-check"><input type="checkbox" name="p-'+c.cle+'"'+(val?' checked':'')+'> Partager '+c.titre.toLowerCase()+'</label>'+
             '<label data-saisie'+(val?'':' hidden')+'><span class="commun-nom">'+c.titre+'</span>'+(c.long?'<textarea name="v-'+c.cle+'" rows="4" maxlength="'+c.longueur+'" placeholder="'+esc(c.exemple||'')+'"'+(val?' required':'')+'>'+esc(val)+'</textarea>':'<input name="v-'+c.cle+'" maxlength="'+c.longueur+'" value="'+esc(c.cle==='instagram'&&val?'@'+val:val)+'" placeholder="'+esc(c.exemple||'')+'"'+(val?' required':'')+'>')+'</label></fieldset>';
         }).join('')+champPlaylist(avant.profil.playlist,esc)+
-        '<label class="commun-check commun-consent"><input type="checkbox" name="consentement" required> J’accepte que les informations cochées soient visibles dans l’annuaire par les clients NEYKRA qui y participent, pour faciliter les rencontres et activités sportives. Je peux retirer mon profil à tout moment.</label>'+
+        '<label class="commun-check commun-consent"><input type="checkbox" name="consentement" required> J’accepte que mon pseudo NEYKRA, mon rang, mes points synchronisés et les informations cochées soient visibles dans l’annuaire par les clients NEYKRA qui y participent, pour faciliter les rencontres et activités sportives. Je peux retirer mon profil à tout moment.</label>'+
         '<p class="lib" role="status"></p><button class="p" type="submit">'+(avant.actif?'Enregistrer mes choix':'Publier mon profil')+'</button></form>';
       document.body.append(d);
       d.addEventListener('close',()=>{d.remove();if(formulaire===d)formulaire=null;},{once:true});
@@ -268,7 +283,7 @@
       }
       function dessinerSlots() {
         if(!zoneSl)return;
-        const n=profil?.ph||0;
+        const n=Number.isInteger(profil?.ph)?Math.max(0,Math.min(MAXPH,profil.ph)):0;
         let h='';
         for(let i=0;i<MAXPH;i++){
           const k=(profil?.mid||'')+':'+i;
@@ -276,7 +291,7 @@
             '<label aria-label="'+(i<n?'Remplacer':'Ajouter')+' la photo '+(i+1)+'">'+(i<n?'':'＋')+'<input type="file" accept="image/*" data-fic="'+i+'"></label></div>';
         }
         zoneSl.innerHTML=h;
-        for(let i=0;i<n;i++)photo(profil.mid,i).then(src=>{if(src&&d.isConnected&&zoneSl.isConnected){const im=zoneSl.querySelectorAll('.commun-slot')[i];if(im&&!im.querySelector('img')){im.insertAdjacentHTML('afterbegin','<img alt="Photo '+(i+1)+'" src="'+src+'">');}}});
+        for(let i=0;i<n;i++)photo(profil.mid,i).then(src=>{if(src&&encore()&&d.isConnected&&zoneSl.isConnected){const im=zoneSl.querySelectorAll('.commun-slot')[i];if(im&&!im.querySelector('img')){im.insertAdjacentHTML('afterbegin','<img alt="Photo '+(i+1)+'" src="'+src+'">');}}});
         zoneSl.querySelectorAll('[data-fic]').forEach(inp=>{
           inp.onchange=async()=>{
             const fich=inp.files&&inp.files[0], i=Number(inp.dataset.fic);
@@ -286,7 +301,7 @@
               const b64=await reduire(fich);
               const rep=await appeler('photo_ajouter',{i,img:b64});
               if(!encore())return;
-              profil=rep;srcs={};promesses={};stPh.textContent='Photo enregistrée.';
+              profil=rep;viderPhotos();stPh.textContent='Photo enregistrée.';
             }catch(e){stPh.textContent=e&&e.err?msg(e):'Cette image n’a pas pu être lue. Essaie une autre photo.';}
             finally{occupe=false;if(d.isConnected){dessinerSlots();majApercu();}}
           };
@@ -298,7 +313,7 @@
             try{
               const rep=await appeler('photo_supprimer',{i:Number(b.dataset.sup)});
               if(!encore())return;
-              profil=rep;srcs={};promesses={};stPh.textContent='Photo supprimée.';
+              profil=rep;viderPhotos();stPh.textContent='Photo supprimée.';
             }catch(e){stPh.textContent=msg(e);}
             finally{occupe=false;if(d.isConnected){dessinerSlots();majApercu();}}
           };
@@ -347,10 +362,10 @@
 
     function actualiser() {
       if(!encore()){arreter();return;}
-      if(!document.hidden&&!formulaire&&!retrait)chargerAnnuaire();
+      if(!document.hidden&&!formulaire&&!retrait&&!occupe)chargerProfil();
     }
     function arreter() {
-      actif=false;
+      actif=false;viderPhotos();revisionProfil++;revisionListe++;racine.replaceChildren();
       clearInterval(timer);
       document.removeEventListener('visibilitychange',actualiser);
       if(formulaire?.open)formulaire.close();
@@ -364,7 +379,7 @@
   const style=document.createElement('style');style.textContent=
     '.commun h2,.commun h3{margin:0 0 8px}.commun label{display:block;margin:8px 0}.commun textarea{width:100%;min-height:96px;box-sizing:border-box;margin-top:4px;padding:8px 10px;font-size:16px;font-family:inherit;resize:vertical}.commun input:not([type=checkbox]):not([type=file]){width:100%;min-height:44px;box-sizing:border-box;margin-top:4px;padding:8px 10px;font-size:16px}.commun [hidden]{display:none!important}.commun button{min-height:44px}.commun-actions{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 0}.commun-liste{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:10px;margin-top:10px}'+
     '.commun dl{margin:6px 0}.commun dl div{display:grid;grid-template-columns:minmax(70px,auto) 1fr;gap:12px;padding:4px 0}.commun dt{color:var(--mut);font-size:13px}.commun dd{margin:0;overflow-wrap:anywhere}.commun-playlist{display:grid;gap:3px;margin-top:12px;padding:12px;border:1px solid #3c597e;border-radius:12px;background:#769feb16;overflow-wrap:anywhere}.commun-playlist small{color:var(--acc2)}.commun-playlist a{font-weight:750}.commun-playlist p{margin:0;color:var(--mut);white-space:pre-line}.commun a{color:var(--acc2)}.commun-membre h3{overflow-wrap:anywhere}.commun-filtres{display:grid;gap:4px}.commun-filtres label{margin:0 0 4px}'+
-    '.commun-ph{position:relative;aspect-ratio:4/5;max-height:340px;overflow:hidden;border-radius:12px;background:var(--card2);margin:0 0 10px;cursor:pointer}.commun-ph img{width:100%;height:100%;object-fit:cover;display:block}.commun-dots{position:absolute;bottom:8px;left:0;right:0;display:flex;justify-content:center;gap:6px}.commun-dots i{width:7px;height:7px;border-radius:50%;background:#fff6}.commun-dots i.on{background:#fff}.commun-bio{margin:8px 0;white-space:pre-line;overflow-wrap:anywhere}'+
+    '.commun-ph{position:relative;display:grid;place-items:center;width:100%;min-height:44px;overflow:hidden;border-radius:12px;background:var(--card2);margin:0 0 10px;cursor:pointer;color:var(--mut);padding:8px}.commun-ph.commun-photo-ok{aspect-ratio:4/5;max-height:340px;padding:0}.commun-photo-fallback{font-size:14px;text-align:center}.commun-ph img{width:100%;height:100%;object-fit:cover;display:block}.commun-dots{position:absolute;bottom:8px;left:0;right:0;display:flex;justify-content:center;gap:6px}.commun-dots i{width:7px;height:7px;border-radius:50%;background:#fff6}.commun-dots i.on{background:#fff}.commun-bio{margin:8px 0;white-space:pre-line;overflow-wrap:anywhere}'+
     '.commun{--commun-vert:#bdc9d8;--commun-or:#f2c14e;--commun-bleu:var(--acc2)}'+
     '.commun-tete{padding:18px 16px;margin:0 0 10px;border:1px solid #8295a966;border-radius:16px;background:radial-gradient(ellipse at 98% 0%,#8295a930,transparent 72%),var(--card)}'+
     '.commun-tete h1{color:var(--txt);margin:0 0 6px}.commun-tete p{margin:0;color:var(--mut);line-height:1.45}'+

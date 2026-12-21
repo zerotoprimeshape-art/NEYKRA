@@ -1,0 +1,32 @@
+const assert=require('node:assert/strict'),vm=require('node:vm'),fs=require('node:fs'),path=require('node:path');
+const root=path.resolve(__dirname,'..'),read=p=>fs.readFileSync(path.join(root,p),'utf8');
+const now=Date.UTC(2026,11,21),day=86400000;
+const entry=(id,extra={})=>({id,...extra}), reg={a:entry('A'),b:entry('B'),c:entry('C',{expireLe:now-1}),d:entry('D',{revoque:true}),e:entry('E',{coach:true}),f:entry('F',{expireLe:'later'}),s:entry('S'),n:entry('N'),z:entry('Z')};
+const earned={pseudo:'AlphaDemo',gagnes:{a:true,b:true},ouverts:{a:true},fondateur:100};
+const journal={debut:now-28*day,plan:[{id:'p1',date:now-day}],seances:[{id:'p1',date:now-day,confirmee:true,etat:'complete',series:[{reps:8,kg:10}]}],actions:[]};
+const data={SCP_a:'alphademo',SCP_b:'betademo',SCP_c:'expired',SCP_d:'revoked',SCP_s:'sandbox',SCP_n:'nondemo',SCP_z:'zetademo',SC_alphademo:JSON.stringify(earned),SC_betademo:JSON.stringify({...earned,pseudo:'BetaDemo'}),SC_zetademo:JSON.stringify({...earned,pseudo:'ZetaDemo'})};
+for(const id of ['A','B','C','D','E','F','S','Z'])data['NK_COMM_'+id]=JSON.stringify({consentement:1,revision:'r',profil:{pseudo:'PRIVATE_NAME',nom:'SECRET',prenom:'SECRET2',ville:'Fiction',salle:'Fiction'},photos:[]});
+data.NK_COMM_N='{}';
+const p={getProperties:()=>data,getProperty:k=>data[k]};
+const safeProfile=x=>Object.fromEntries(['instagram','ville','salle','bio','playlist'].filter(k=>typeof x[k]==='string').map(k=>[k,x[k]]));
+let reads=[];
+const ctx=vm.createContext({console,Date:class extends Date{static now(){return now}},SC_CAT:[['a',0,0,0,0,25],['b',0,0,0,0,20]],scCle_:s=>'SC_'+s,scObjLire_:id=>[{a:true,p:10,o:false}],commLire_:s=>JSON.parse(s||'{}'),commActif_:r=>r.consentement===1&&!!r.profil,commProjection_:safeProfile,commNormaliser_:s=>String(s||'').toLowerCase(),COMM_PREFIXE_:'NK_COMM_',COMM_PHOTOS_MAX_:3,bilanAppSandbox_:()=> 'S',commMid_:id=>id.padEnd(16,'x'),hash_:k=>k,commTraitement_:(client,req,p,rr)=>{
+ const r=rr();if(req.op==='photo'){if(req.throw)throw Error('SECRET_FILE');return {ok:true,src:req.src};}return {ok:true,scope:Object.keys(r)};
+}});
+vm.runInContext(read('qa/sandbox/premium-v3-community-grade.gs')+'\n'+read('qa/sandbox/premium-v3-community-core.gs'),ctx);
+ctx.nkFLireJournal_=id=>{reads.push(id);if(id==='Z')throw Error('SECRET');return journal};
+const eq=(a,b)=>assert.deepEqual(JSON.parse(JSON.stringify(a)),b);let count=0;
+function t(name,fn){fn();count++;console.log('PASS',name)}
+t('Registre : expiration, révocation, coach, malformed expiry',()=>eq(Object.keys(ctx.nkFRegistre_(reg,now)),['a','b','s','n','z']));
+t('Pseudo issu du registre, collision inter-classeurs refusée',()=>{assert.equal(ctx.nkFPseudo_(data,reg,'A'),'alphademo');assert.equal(ctx.nkFPseudo_({...data,SCP_b:'alphademo'},reg,'A'),null);assert.equal(ctx.nkFPseudo_({...data,SCP_x:'different'},{...reg,x:entry('A')},'A'),null)});
+t('Points ouverts : bonus fondateur et objectifs non ouverts',()=>assert.equal(ctx.nkFPoints_(earned,ctx.SC_CAT,[{a:true,p:10,o:false}]),70));
+const grade=require('../training-grade.js'),catctx={window:{}};vm.runInNewContext(read('training-data.js'),catctx);const cat=catctx.window.NK_TRAINING_DATA.cat;
+t('Parité exacte du moteur de rang et catalogue V4',()=>{let exp=grade.unifier(grade.calculer(cat,{...journal,maintenant:now}),70);let actual=ctx.nkFResumeServeur_(data,reg,'A');eq(actual,{pseudo:'AlphaDemo',score:exp.xp,rang:'v4:'+exp.grade.index});for(let i=0;i<30;i++)for(const ok of [true,false])eq(ctx.NK_F_GRADE.grade(grade.seuils[i],ok),grade.grade(grade.seuils[i],ok))});
+t('Source inaccessible : score absent, jamais zéro fabriqué',()=>eq(ctx.nkFResumeServeur_(data,reg,'Z'),{pseudo:'ZetaDemo',score:null,rang:null}));
+t('Annuaire : opt-in, sandbox, révoqué, expiré et coach isolés; identité structurée exclue',()=>{reads=[];const out=ctx.nkFRoute_(reg.a,{op:'annuaire',k:'a'},p,()=>reg);assert(out.ok);eq(out.membres.map(x=>x.sp),['BetaDemo','ZetaDemo']);assert(!JSON.stringify(out).includes('PRIVATE_NAME'));assert(!JSON.stringify(out).includes('SECRET'));eq(reads,['B','Z']);assert(!('sc'in out.membres[1]));});
+t('Non participant et jeton d’un autre compte refusés',()=>{assert.equal(ctx.nkFRoute_(reg.n,{op:'annuaire',k:'n'},p,()=>reg).err,'CONSENTEMENT');assert.equal(ctx.nkFRoute_(reg.a,{op:'annuaire',k:'b'},p,()=>reg).err,'ACCES')});
+t('Sandbox ne voit aucun autre environnement',()=>eq(ctx.nkFRoute_(reg.s,{op:'annuaire',k:'s'},p,()=>reg),{ok:true,membres:[],plus:false}));
+t('Filtrage avant lecture du journal',()=>{reads=[];eq(ctx.nkFRoute_(reg.a,{op:'annuaire',k:'a',ville:'inconnue'},p,()=>reg).membres,[]);eq(reads,[])});
+t('Photo invalide ou erreur Drive : code neutre, aucun détail',()=>{for(const req of [{src:'https://example.invalid'},{src:'data:image/svg+xml;base64,abc'},{throw:true}])eq(ctx.nkFRoute_(reg.a,{...req,k:'a',op:'photo'},p,()=>reg),{ok:false,err:'INTROUVABLE'});assert(ctx.nkFRoute_(reg.a,{src:'data:image/jpeg;base64,/9j/AAAA',k:'a',op:'photo'},p,()=>reg).ok)});
+t('Registre filtré appliqué à toutes les opérations natives',()=>eq(ctx.nkFRoute_(reg.a,{op:'profil',k:'a'},p,()=>reg).scope,['a','b','s','n','z']));
+console.log(count+'/'+count+' contrôles serveur fictifs');
