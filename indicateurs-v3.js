@@ -162,10 +162,24 @@
       };
       ss.push(result(sleep(get),null));rr.push(result(recovery(get),null));
       const proof=ext?.projection==='MESURES_JOUR_V1'?(projected?ext.jours[i].pasHorsActivitesConfirmes:false):ext?.jours?.[i]?.pasHorsActivitesConfirmes;
-      aa.push(activity(get,typeof proof==='boolean'?proof:confirmationServeur(get,d.pasActivites?.[i])));
+      // The authenticated extension can return an already checked, strictly
+      // validated activity estimate without exposing hidden activity inputs.
+      const serverActivity=ext?.projection==='MESURES_JOUR_V1'&&ext.jours?.length===NB&&ext.jours[i]?.index===i?ext.jours[i].activiteJournalisee:null;
+      const activityReasons=['pas_absents_ou_invalides','kcal_pas_non_confirmes','activite_incoherente','activite_incomplete','kcal_activite_non_confirmes','chevauchement_non_resolu','jour_non_valide'];
+      if(serverActivity&&typeof serverActivity==='object'){
+        const v=serverActivity.valeur;
+        aa.push(v===null?result(null,activityReasons.includes(serverActivity.raison)?serverActivity.raison:'donnee_absente_ou_invalide'):
+          typeof v==='number'&&Number.isFinite(v)&&v>=0&&serverActivity.raison===null?result(v,null):result(null,'activite_incoherente'));
+      }else aa.push(activity(get,typeof proof==='boolean'?proof:confirmationServeur(get,d.pasActivites?.[i])));
       dd.push(expenditure(get,plan));
     }
-    const depense=aggregate(dd,'kcal/j','estimation_programme_et_thermogenese_observee',false,reason);
+    let depense=aggregate(dd,'kcal/j','estimation_programme_et_thermogenese_observee',false,reason);
+    const current=ext?.programmeActuel;
+    if(!plan&&current?.modele==='CALCU_F32_PROGRAMME_ACTUEL_V1'&&current.semaine===sem&&
+      [current.f31,current.f52,current.f33,current.f32].every(v=>typeof v==='number'&&Number.isFinite(v)&&v>=0)&&
+      current.f31>0&&current.f32>0&&Math.abs(current.f32-Math.round(current.f31+current.f52+current.f33))<=.01){
+      depense={valeur:Math.round(current.f32),brut:current.f32,jours:0,total:0,unite:'kcal/j',source:'estimation_programme_actuel_calcu',etat:'estime_actuel',exclusions:{},raison:null,detail:{baseProgramme:current.f31,cardioPlanifie:current.f52,thermogenese:current.f33}};
+    }
     if(plan&&depense.brut!==null)depense.detail={baseProgramme:plan.f31,cardioPlanifie:plan.f52,thermogenese:depense.brut-plan.f31-plan.f52};
     return {version:VERSION,semaine:sem,contratValide:validResponse,indicateurs:{
       sommeil:aggregate(ss,'/100','duree_sommeil_tracking',true,reason),
