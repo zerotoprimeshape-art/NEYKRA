@@ -86,7 +86,7 @@ nav#tabs button .ic{display:block;font-size:19px;line-height:1.1;margin-bottom:2
 .bilan-etat[data-etat="a-faire"]{color:#fbbf24}
 .bilan-etat[data-etat="brouillon"]{color:var(--acc2)}
 .bilan-etat[data-etat="envoye"]{color:#4ade80}
-#bilan-reprendre,#bilan-sync-retry{margin:0 6px 12px 0}
+#bilan-sync-retry{margin:0 6px 12px 0}
 .bilan-mesures-detail{margin:10px 0}
 .bilan-mesures-detail form{margin-top:12px}
 
@@ -813,3 +813,21 @@ button.nk-consignes-fermer{flex:none;width:44px;min-height:44px;padding:0;font-s
 #nk-guide-training.nkg-express .nkg-express-controls button,#nk-guide-repas .nkg-simple-controls button{box-sizing:border-box;width:100%;min-height:44px;height:auto;padding:10px 12px;font-size:16px;border-radius:12px;margin:0}
 #nk-guide-training.nkg-express .nkg-top,#nk-guide-repas .nkg-top{justify-content:center}
 #nk-guide-repas .nkg-foot [hidden]{display:none!important}
+
+/* Progression : repères visuels sur la carte Bilan et les valeurs réelles. */
+#vue[data-tab="bilan"] .card.nk-tuto-bilan{background:#eab308;border:1px solid #eab308;color:#211900}
+#vue[data-tab="bilan"] .card.nk-tuto-bilan::before{display:none}
+#vue[data-tab="bilan"] .card.nk-tuto-bilan>summary{display:flex;align-items:center;gap:7px;min-height:44px;cursor:pointer;font-weight:800;color:#211900;line-height:1.25}
+#vue[data-tab="bilan"] .nk-tuto-bilan>summary::before{content:"▸";flex:none}
+#vue[data-tab="bilan"] .nk-tuto-bilan[open]>summary::before{content:"▾"}
+#vue[data-tab="bilan"] .nk-tuto-bilan-label{flex:1;min-width:0;overflow-wrap:break-word}
+#vue[data-tab="bilan"] .nk-tuto-bilan-duration{font-size:12px;font-weight:700;white-space:nowrap;color:#211900}
+#vue[data-tab="bilan"] .nk-tuto-bilan-contenu a{color:#211900!important}
+.nk-tuto-bilan-summary{cursor:pointer;font-weight:800;color:#B1C8E7;min-height:24px}
+.nk-tuto-bilan-duration{font-size:12px;font-weight:600;color:var(--mut);margin-left:4px}
+#vue .rm-box:is([data-rm=activite],[data-rm=pas]) .rm-paire>span:first-child{color:var(--rm-accent)}
+#vue .rm-activite-chiffres{flex-wrap:wrap;gap:6px 12px}
+#vue .rm-activite-barre{flex:1 1 78px}
+#vue .rm-box[data-rm=poids] .rm-c[data-rm-sens=conforme]>span{color:#86e3a8}
+#vue .rm-box[data-rm=poids] .rm-c{min-width:0}
+#vue .rm-box[data-rm=poids] .rm-c>span{font-variant-numeric:tabular-nums}

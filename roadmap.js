@@ -46,8 +46,8 @@
     var arrondi = Math.round(v * 100) / 100 || 0;
     return (signe && arrondi > 0 ? '+' : '') + decimal.format(arrondi) + ' ' + unite;
   }
-  function cellule(esc, titre, valeur) {
-    return '<div class="rm-c"><b>' + esc(titre) + '</b><span>' + esc(vide(valeur) ? '—' : valeur) + '</span></div>';
+  function cellule(esc, titre, valeur, conforme) {
+    return '<div class="rm-c"' + (conforme ? ' data-rm-sens="conforme"' : '') + '><b>' + esc(titre) + '</b><span>' + esc(vide(valeur) ? '—' : valeur) + '</span></div>';
   }
   function cartes(esc, titre, champs) {
     var attribut = /mensuration|tour de taille|nombril/i.test(titre) ? ' data-rm="mensurations"' : '';
@@ -55,9 +55,9 @@
       return cellule(esc, c[0], c[1]);
     }).join('') + '</div></section>';
   }
-  function paire(total, cible) {
+  function paire(total, cible, flamme) {
     return '<strong class="rm-paire"><span>' + (total == null ? '—' : entier.format(total)) + '</span>' +
-      ' / ' + (cible == null ? '—' : entier.format(cible)) + '</strong>';
+      ' / ' + (cible == null ? '—' : entier.format(cible)) + (flamme && cible != null ? ' <span aria-hidden="true">🔥</span>' : '') + '</strong>';
   }
   function etatMacro(total, cible) {
     if (total == null || !(cible > 0)) return '';
@@ -101,7 +101,7 @@
     var pct=calories!=null&&cible>0?Math.max(0,Math.min(100,Math.floor(calories/cible*100))):null;
     var barre=pct===null?'':'<span class="rm-activite-barre"><progress aria-label="Progression du repère d’activité estimée" value="'+pct+'" max="100"></progress><small>'+pct+' %</small></span>';
     return '<section class="rm-box" data-rm="activite"><h2>Activité hebdomadaire</h2>' +
-      '<div data-rm="global"><span class="lib">Calories brûlées estimées · kcal</span><div class="rm-activite-chiffres">' + paire(calories, cible) + barre + '</div>' + '</div>' +
+      '<div data-rm="global"><span class="lib">Calories brûlées estimées · kcal</span><div class="rm-activite-chiffres">' + paire(calories, cible, true) + barre + '</div>' + '</div>' +
       '</section><section class="rm-box" data-rm="pas"><h2>Pas</h2>' + paire(pas, ciblePas) + '</section>';
   }
   function numero(s) {
@@ -235,6 +235,15 @@
     var ligne = (w?.ch || []).find(function (c) { return /^(?:dernier )?poids(?: moyen)?$/i.test(c[0]); });
     return poidsValide(p?.p) ?? poidsValide(ligne?.[1]);
   }
+  // Indicateur directionnel uniquement : aucune validation de l'amplitude.
+  function sensPhase(phase, delta) {
+    if (!Number.isFinite(delta)) return false;
+    var valeur = Math.round(delta * 100) / 100;
+    var ph = normPh(phase);
+    if (/^(DEFICIT(?: CALORIQUE)?|PERTE DE GRAS)$/.test(ph)) return valeur < 0;
+    if (/^(SURPLUS(?: CALORIQUE)?|PRISE DE MASSE)$/.test(ph)) return valeur > 0;
+    return false;
+  }
   function poids(esc, d, w) {
     var carte = (d.cartes || []).find(function (c) { return /^poids$/i.test(c.t); });
     function valeur(label) {
@@ -250,12 +259,13 @@
     var ecart = precedent != null && actuel != null ? actuel - precedent : null;
     var variation = initial != null && dernier != null ? dernier - initial : null;
     var pourcentage = variation != null ? variation / initial * 100 : null;
-    return '<section class="rm-box" data-rm="poids"><h2>Poids</h2><div class="rm-poids-groupe"><h3>Cette semaine</h3><div class="rm-poids">' +
+    var phase = w ? phaseDe(w) : '';
+    return '<section class="rm-box" data-rm="poids"><h2>Poids cette semaine</h2><div class="rm-poids-groupe"><div class="rm-poids">' +
       cellule(esc, 'Poids S−1', format(precedent,'kg')) + cellule(esc, 'Poids actuel', format(actuel,'kg')) +
-      cellule(esc, 'Écart', format(ecart,'kg',true)) + '</div></div>' +
+      cellule(esc, 'Écart', format(ecart,'kg',true), sensPhase(phase,ecart)) + '</div></div>' +
       '<div class="rm-poids-groupe"><h3>Depuis le début</h3><div class="rm-grid">' +
       cellule(esc, 'Poids initial', format(initial,'kg')) + cellule(esc, 'Dernier poids', format(dernier,'kg')) +
-      cellule(esc, 'Variation totale', format(variation,'kg',true)) + cellule(esc, 'Variation en %', format(pourcentage,'%',true)) +
+      cellule(esc, 'Variation totale', format(variation,'kg',true), sensPhase(phase,variation)) + cellule(esc, 'Variation en %', format(pourcentage,'%',true), sensPhase(phase,pourcentage)) +
       '</div></div></section>';
   }
 

@@ -1963,7 +1963,6 @@
     var html = '<style>#bilan-form ::placeholder{color:#8a93a3;opacity:1}#bilan-form select.ph{color:#8a93a3}.nk-bilan-evenements{min-width:0;border:1px solid var(--line);margin:0 0 12px}.nk-bilan-evenements legend{font-weight:700;padding:0 6px;max-width:100%;white-space:normal}.nk-evenements-choix{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;margin:8px 0}.nk-evenement{display:flex;align-items:center;gap:6px;min-height:44px;box-sizing:border-box;padding:5px 7px;font-size:12px;line-height:1.2;overflow-wrap:anywhere;border:1px solid var(--line);border-radius:8px;background:var(--card2);cursor:pointer}.nk-evenement input{width:18px;height:18px;min-height:18px;padding:0;flex:none;accent-color:#70a9ff;margin:0}.nk-evenement-detail{display:block;margin:10px 0 6px;font-weight:600}.nk-bilan-evenements textarea{width:100%;min-height:64px}.nk-bilan-evenements legend{font-size:15px;line-height:1.25}@media(max-width:350px){.nk-evenement{font-size:11px;padding:4px}}</style><h1>📝 Bilan hebdomadaire</h1><p class="pill bilan-etat" id="bilan-etat"></p><p class="notes" id="bilan-sync" role="status"></p>' +
       '<button class="s" id="bilan-sync-retry" type="button" hidden>Réessayer la synchronisation</button>';
     if (window.NK_TUTORIEL_BILAN) html += window.NK_TUTORIEL_BILAN.carte();
-    if (!b.valide && bilanLocal.dernier != null) html += '<button class="s" id="bilan-reprendre" type="button">Reprendre au dernier champ</button>';
     if (bilanLocal.conflit) html += '<div class="card"><p class="notes">Certaines réponses ont aussi été modifiées ailleurs. Choisis la version à garder pour ces réponses.</p>' +
       '<button class="s" id="bilan-serveur" type="button">Garder la version en ligne</button> <button class="s" id="bilan-local" type="button">Garder ma saisie</button></div>';
     var ancien = bilanLocal.incompatible;
@@ -2069,8 +2068,6 @@
       panneau.showModal();
     };
     v.querySelector('#bilan-sync-retry').onclick = function () { signalerBilan(true); };
-    var reprise = v.querySelector('#bilan-reprendre');
-    if (reprise) reprise.onclick = function () { reprendreBilan(v); };
     if (bilanLocal.conflit) [false, true].forEach(function (garderLocal) {
       v.querySelector(garderLocal ? '#bilan-local' : '#bilan-serveur').onclick = function () {
         var c = bilanLocal.conflit;
