@@ -32,6 +32,25 @@
     '.tk-note,.tk-aide{color:var(--mut);font-size:13px;line-height:1.45;margin:6px 0 0}' +
     '.tk-l .tk-aide{grid-column:1/-1;margin:0 0 4px}' +
     '.tk-consigne{margin:8px 0 10px;padding:8px 10px;border-left:0;position:relative;background:var(--card2);border-radius:0 8px 8px 0}';
+  // Sous-blocs visuels uniquement : les identifiants de cellules et les écritures restent inchangés.
+  st.textContent +=
+    '#vue[data-tab="tracking"] .tk-activity-stack{display:grid;gap:8px;margin:6px 0 2px;min-width:0}' +
+    '#vue[data-tab="tracking"] .tk-activity-block{min-width:0;padding:9px 10px 7px;border:1px solid #3b494d;border-radius:12px;background:linear-gradient(125deg,#77d4ce09,transparent 65%),var(--bg)}' +
+    '#vue[data-tab="tracking"] .tk-activity-block[aria-label="Pas"] .tk-n{color:#92ded9;font-weight:750;font-size:14px!important}' +
+    '#vue[data-tab="tracking"] .tk-activity-title{color:#92ded9;font-size:14px;font-weight:750;line-height:1.35;margin:0 0 4px;overflow-wrap:anywhere}' +
+    '#vue[data-tab="tracking"] .tk-activity-block .tk-l{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px 9px;padding:3px 0!important;min-height:0!important;border:0;align-items:center}' +
+    '#vue[data-tab="tracking"] .tk-activity-block .tk-l[hidden]{display:none!important}' +
+    '#vue[data-tab="tracking"] .tk-activity-block .tk-l>.tk-n{min-width:0!important;overflow-wrap:anywhere}' +
+    '#vue[data-tab="tracking"] .tk-activity-block .tk-l>input:not([type=checkbox]),#vue[data-tab="tracking"] .tk-activity-block .tk-l>select{width:100%!important;max-width:100%!important;min-width:0!important;min-height:44px!important;height:44px!important;font-size:16px!important;padding-inline:8px!important}' +
+    '#vue[data-tab="tracking"] .tk-activity-block .tk-l>.tk-aide{grid-column:1/-1;order:0!important;margin:0!important;line-height:1.35}' +
+    '#vue[data-tab="tracking"] .tk-activity-block .tk-l.ro{grid-template-columns:minmax(0,1fr) auto;min-height:32px!important;margin-top:3px;border-top:1px solid var(--line);padding-top:6px!important}' +
+    '#vue[data-tab="tracking"] .tk-activity-block .tk-val{font-size:13px;min-width:0;max-width:100%;overflow-wrap:anywhere}' +
+    '#vue[data-tab="tracking"] .tk-activity-block .tk-val.tk-activity-energy{color:#ffbd66;font-weight:800;font-size:15px;white-space:nowrap;display:flex;align-items:center;justify-content:flex-end;gap:5px}' +
+    '#vue[data-tab="tracking"] .tk-activity-block .tk-val.tk-activity-energy::before{content:"🔥";font-size:14px}' +
+    '#vue[data-tab="tracking"] .tk-activity-block.tk-activity-total{border-color:#705337;background:linear-gradient(120deg,#ffbd6610,transparent 75%),var(--bg)}' +
+    '#vue[data-tab="tracking"] .tk-activity-block.tk-activity-total .tk-l.ro{border-top:0;margin:0}' +
+    '#vue[data-tab="tracking"] .tk-activity-block .tk-l.ro:has(.tk-val:not(.tk-activity-energy)){grid-template-columns:minmax(0,1fr) minmax(0,1fr)}' +
+    '#vue[data-tab="tracking"] .tk-activity-block .tk-l.ro .tk-val:not(.tk-activity-energy){color:var(--mut)}';
   document.head.appendChild(st);
 
   function maj(s) { s = String(s || '').trim(); return s.charAt(0).toUpperCase() + s.slice(1).toLowerCase(); }
@@ -166,6 +185,7 @@
   })();
   function afficherCalculee(el, c, i, d, j) {
     var raw = d.v[j][i], aff = d.a[j][i];
+    el.classList.remove('tk-activity-energy');
     if (c.c === 'S' && !tapisIncline(brut(d,j,'Q'))) {
       el.textContent = '—';
       return;
@@ -182,7 +202,16 @@
     } else {
       el.classList.remove('tk-score', 'tk-top');
       el.classList.toggle('tk-kcal', KCAL.includes(c.c) && typeof raw === 'number' && raw > 0);
-      el.textContent = valeurCalculee(c,aff,d,j);
+      var valeur = valeurCalculee(c,aff,d,j);
+      // Seul le résultat fourni par le serveur est présenté, jamais recalculé ici.
+      if (el.closest('.tk-activity-block') && ['S','W','Z','AC','AE'].includes(c.c) &&
+          /^\s*\d+(?:[ \u00a0\u202f]\d{3})*(?:[.,]\d+)?(?:\s*kcal)?\s*$/i.test(String(valeur))) {
+        valeur = String(valeur).trim();
+        var energie = Number(valeur.replace(/kcal$/i,'').replace(/\s/g,'').replace(',','.'));
+        if (energie > 0) el.classList.add('tk-activity-energy');
+        if (!/kcal$/i.test(valeur)) valeur += ' kcal';
+      }
+      el.textContent = valeur;
     }
   }
   var AIDES = {
@@ -190,10 +219,11 @@
     Q: 'Pour la marche à plat, renseigne tes pas.'
   };
 
-  function champ(c, i, j, d, esc, aideGroupe) {
+  function champ(c, i, j, d, esc, aideGroupe, titreActivite, nomActivite) {
     var raw = d.v[j][i], id = 'tk-' + c.c;
     var duree = DUREES.includes(c.c);
     var titre = duree ? 'Minutes' : c.c === 'Q' ? 'Tapis (marche inclinée)' : c.c === 'P' ? 'Pas' : nettoyer(c.t);
+    if (titreActivite) titre = titreActivite;
     var u = c.u && !duree && c.c !== 'P' && c.c !== 'AH' ? '<span class="tk-u">' + esc(c.u) + '</span>' : '';
     if (c.l || c.c === 'AI') return '<div class="tk-l ro"><div class="tk-n">' + esc(titre) + '</div><div class="tk-val" data-ro="' + c.c + '"></div></div>';
     var ko = T.pend[j + '|' + c.c]?.echec ? ' ko' : '';
@@ -207,6 +237,7 @@
     if (aideGroupe === 'tk-sommeil' && (c.c === 'AK' || c.c === 'AL')) descriptions.push(aideGroupe);
     if (aideGroupe === 'tk-boissons' && c.y === 'bool') descriptions.push(aideGroupe);
     var attributs = ' id="' + id + '" data-c="' + c.c + '"' +
+      (nomActivite && (duree || titreActivite) ? ' aria-label="' + esc(nomActivite + ' : ' + titre) + '"' : '') +
       (descriptions.length ? ' aria-describedby="' + descriptions.join(' ') + '"' : '');
     var tapisSansDuree = c.c === 'R' && !tapisIncline(brut(d,j,'Q'));
     var h = '<div class="tk-l' + ko + '" data-ligne="' + c.c + '"' + (tapisSansDuree ? ' hidden' : '') +
@@ -239,6 +270,44 @@
     }
     if (aide) h += '<p class="tk-aide" id="' + id + '-aide">' + esc(aide) + '</p>';
     return h + '</div>';
+  }
+
+  var BLOCS_ACTIVITE = [
+    { cols:['P'], nom:'Pas' },
+    { cols:['Q','R','S'], nom:'Marche inclinée', saisie:'Intensité' },
+    { cols:['U','V','W'], nom:'Escaliers', saisie:'Intensité' },
+    { cols:['X','Y','Z'], nom:'Vélo d’appartement', saisie:'Intensité' },
+    { cols:['AA','AB','AC'], nom:'Activité secondaire', saisie:'Activité' },
+    { cols:['AD','AE'], nom:'Synthèse', total:true }
+  ];
+  function contenuGroupe(G,j,d,esc,idAide) {
+    var rendre = function(x,titre,nom) { return champ(x.c,x.i,j,d,esc,idAide,titre,nom); };
+    if (!/activit/i.test(G.g)) return G.items.map(function(x){return rendre(x);}).join('');
+    var blocs = BLOCS_ACTIVITE.map(function(b) {
+      // Inclure aussi les dépendances kcal déclarées par le serveur.
+      var calc = G.items.find(function(x){return x.c.c === b.cols[2];});
+      var cols = calc && Array.isArray(calc.c.kcal) ? Array.from(new Set(b.cols.concat(calc.c.kcal))) : b.cols;
+      return {b:b,cols:cols,items:[]};
+    });
+    var ordre = [], vus = new Set();
+    G.items.forEach(function(x) {
+      var bloc = blocs.find(function(z){return z.cols.includes(x.c.c);});
+      if (!bloc) { ordre.push({html:rendre(x)}); return; }
+      bloc.items.push(x);
+      if (!vus.has(bloc)) { vus.add(bloc); ordre.push(bloc); }
+    });
+    if (!vus.size) return G.items.map(function(x){return rendre(x);}).join('');
+    return '<div class="tk-activity-stack">'+ordre.map(function(z) {
+      if (!z.b) return z.html;
+      var b=z.b, simple=b.cols.length===1;
+      return '<section class="tk-activity-block'+(b.total?' tk-activity-total':'')+'" aria-label="'+esc(b.nom)+'">'+
+        (simple?'':'<h3 class="tk-activity-title">'+esc(b.nom)+'</h3>')+
+        z.items.map(function(x){
+          var col=x.c.c, titre=col==='AE'?'Total estimé':b.cols[2]===col?'Calories estimées':
+            (b.saisie && x.c.y==='list' && !x.c.l && !DUREES.includes(col) ? b.saisie : '');
+          return rendre(x,titre,b.nom);
+        }).join('')+'</section>';
+    }).join('')+'</div>';
   }
 
   function dessiner(v, esc, api) {
@@ -277,9 +346,7 @@
       }
       var aide = consigne ? '<p class="tk-aide tk-consigne" id="' + idAide + '">' + esc(consigne) + '</p>' : '';
       h += '<details class="card tk-g" style="--tk-accent:' + couleurGroupe(G.g) + '" open><summary>' +
-        esc(maj(nettoyer(G.g))) + '</summary>' + aide + G.items.map(function (x) {
-          return champ(x.c, x.i, j, d, esc, idAide);
-        }).join('') + '</details>';
+        esc(maj(nettoyer(G.g))) + '</summary>' + aide + contenuGroupe(G,j,d,esc,idAide) + '</details>';
     });
     if (!groupes.length) h += '<div class="vide">Aucun suivi actif pour le moment. Ton coach les ajoutera ici.</div>';
     if (Array.isArray(d.validations)) h += '<div class="card tk-validation" data-tk-bas><label style="display:flex;gap:12px;align-items:center;min-height:44px;font-weight:600;cursor:pointer"><input id="tk-validation" data-tk-validation type="checkbox" style="width:24px;height:24px;flex:none"' + (d.validations[j] ? ' checked' : '') + (T.validation ? ' disabled' : '') + '> J’ai fini mon tracking</label></div>';

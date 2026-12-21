@@ -77,6 +77,24 @@ if (/(?:^|[?&])lot=19(?:&|$)/.test(location.search)) {
   d.bilan.reponses=d.bilan.questions.map(()=> '');
  }
 }
+// Tracking : fixture isolée, sans donnée client ni formule de production.
+const actCards=/(?:^|[?&])lot=actcards(?:&|$)/.test(location.search);
+if(actCards&&role!=='coach'){
+ for(const d of [accounts[tokenA],accounts[tokenB]]){
+  const g='ACTIVITÉ QUOTIDIENNE',t=d.tracking;
+  const cols=[
+   {c:'Q',t:'Tapis',y:'list',o:['Marche inclinée — test','Marche à plat — test']},{c:'R',t:'Minutes',y:'num'},{c:'S',t:'Tapis · kcal estimées',y:'num',l:true,kcal:['Q','R']},
+   {c:'U',t:'Escaliers',y:'list',o:['Intensité modérée — test','Intensité élevée — test']},{c:'V',t:'Minutes',y:'num'},{c:'W',t:'Escaliers · kcal estimées',y:'num',l:true,kcal:['U','V']},
+   {c:'X',t:'Vélo d’appartement',y:'list',o:['Intensité modérée — test']},{c:'Y',t:'Minutes',y:'num'},{c:'Z',t:'Vélo · kcal estimées',y:'num',l:true,kcal:['X','Y']},
+   {c:'AA',t:'Activité secondaire',y:'list',o:['Natation — test']},{c:'AB',t:'Minutes',y:'num'},{c:'AC',t:'Activité secondaire · kcal estimées',y:'num',l:true,kcal:['AA','AB']},
+   {c:'AD',t:'Stratégie',y:'text',l:true},{c:'AE',t:'Résultat',y:'num',l:true}
+  ].map(c=>({...c,g,obligatoire:false}));
+  t.champs.find(c=>c.c==='P').g=g;t.champs.push(...cols);
+  const a=['Marche inclinée — test',30,250,'Intensité modérée — test',20,180,'Intensité modérée — test',15,90,'', '', '', '—',520];
+  t.v.forEach((r,j)=>r.push(...(j===0&&d===accounts[tokenA]?a:cols.map(c=>c.c==='AE'?0:''))));
+  t.a.forEach((r,j)=>r.push(...t.v[j].slice(-cols.length).map((v,k)=>typeof v==='number'&&cols[k].l?v+' kcal':v)));
+ }
+}
 // Lot 18 : états datés fictifs et comptes distincts, sans données personnelles.
 if(location.search.includes('lot=18')&&role!=='coach'){
  const a=accounts[tokenA],b=accounts[tokenB];
@@ -401,7 +419,7 @@ function handle(q){
   out={...d.bilan,retourCoach:dernier?{semaine:dernier.semaine,texte:dernier.retour,date:dernier.valideLe}:undefined};break;
  }
  case 'ecrire':if(d.training.donnees[q.s]?.cloturePartielle)return {ok:false,err:'SEANCE_CLOTUREE'};for(const c of q.cells||[]){const e=d.training.donnees[q.s]?.exos.find(x=>x.e===c.e);if(!e)continue;if(c.c==='rem')e.remarque=c.v;else if(e.series[c.n])e.series[c.n][c.c]=c.v===''?null:c.v;}break;
- case 'tracking_ecrire':{let i=d.tracking.champs.findIndex(x=>x.c===q.c);if(i>=0){let ch=d.tracking.champs[i],v=q.v;if(ch.y==='num'&&v!=='')v=Number(v);if(ch.y==='time'&&typeof v==='string'&&v.includes(':')){let [h,m]=v.split(':').map(Number);v=(h*60+m)/1440;}d.tracking.v[q.j][i]=v;}out={jour:{v:d.tracking.v[q.j],a:d.tracking.a[q.j],kc:[0,0]}};break;}
+ case 'tracking_ecrire':{let i=d.tracking.champs.findIndex(x=>x.c===q.c);if(i>=0){let ch=d.tracking.champs[i],v=q.v;if(ch.y==='num'&&v!=='')v=Number(v);if(ch.y==='time'&&typeof v==='string'&&v.includes(':')){let [h,m]=v.split(':').map(Number);v=(h*60+m)/1440;}d.tracking.v[q.j][i]=v;}if(actCards){const t=d.tracking,rv=t.v[q.j],ra=t.a[q.j],ix=c=>t.champs.findIndex(x=>x.c===c);let total=0;for(const [a,b,c] of [['Q','R','S'],['U','V','W'],['X','Y','Z'],['AA','AB','AC']]){const n=rv[ix(a)]&&Number(rv[ix(b)])>0?Math.round(Number(rv[ix(b)])*5):'';rv[ix(c)]=n;ra[ix(c)]=n===''?'':n+' kcal';total+=Number(n)||0;}rv[ix('AE')]=total;ra[ix('AE')]=total+' kcal';}out={jour:{v:d.tracking.v[q.j],a:d.tracking.a[q.j],kc:[0,0]}};break;}
  case 'suivi_validation':d.tracking.validations[q.j]=!!q.valide;out={valide:!!q.valide};break;
  case 'repas_validation':d.repas.validations[q.j]=!!q.valide;out={valide:!!q.valide};break;
  case 'repas_copie_jour':{const j=d.repas.jours[q.j];if(!j||d.repas.validations[q.j]||!q.blocs?.length)return {ok:false,err:'COPIE_CONFLIT'};for(const b of q.blocs){if(!j.sections[b.m]||b.m<1||j.sections[b.m].items.length)return {ok:false,err:'COPIE_CONFLIT'};}for(const b of q.blocs){const sec=j.sections[b.m];sec.items=b.items.map((x,n)=>({n,a:x.aliment,q:x.q,note:x.note||''}));sec.libre=sec.items.length;}out={jour:j};break;}
