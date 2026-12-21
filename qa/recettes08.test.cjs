@@ -16,6 +16,7 @@ test('Insertion dans catalogue et fiche, fallback et épinglage cache',()=>{
  const a={...api.entries[0],img:'source 123'};
  assert.match(env.window.qa.photoCatalogue(a,false),/4-480.webp/);assert.match(env.window.qa.photoCatalogue(a,true),/4-1200.webp/);
  assert.match(env.window.qa.photoCatalogue(a,true),/source%20123/);assert.match(env.window.qa.photoCatalogue({...a,pe:true},true),/drive.google.com/);
- for(const p of ['index.html','qa/client.html','sw.js']){assert(src(p).includes('recettes-visuels.js?v=rec08a'));assert(src(p).includes('recettes.js?v=rec08a'));}
+ for(const p of ['index.html','qa/client.html','sw.js']){assert(src(p).includes('recettes-visuels.js?v=rec08a'));assert(src(p).includes('recettes.js?v=recspeed1'));}
  assert(!src('sw.js').includes('7680'));assert(!src('sw.js').includes('4-480.webp'));
 });
+
