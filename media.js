@@ -67,7 +67,7 @@
     if (!actif()) return;
     var h = '<h1>Corrections</h1>';
     var consignes = v.querySelector('#md-consignes');
-    h += '<details class="card nk-video-alerte" id="md-consignes"' + (consignes && consignes.open ? ' open' : '') + '><summary>⚠️ Consignes vidéo · 1080p</summary>' +
+    h += '<details class="card nk-video-alerte" id="md-consignes"' + (consignes && consignes.open ? ' open' : '') + '><summary>⚠️ Consignes vidéo · 1080p ⚠️</summary>' +
       '<div class="lib">Pour envoyer une série à ton coach, utilise le bouton « Envoyer une vidéo à mon coach » dans ton logbook. Tes vidéos envoyées et les corrections de ton coach apparaissent ici.</div>' +
       (window.NK_VIDEO_GUIDE?.html() || '<p>Filme en 1080p à 30 i/s.</p>') +
       '<div class="lib" style="margin-top:8px"><b>Placement du téléphone.</b> Dans la mesure du possible, place ton téléphone à hauteur de ton nombril (pas posé au sol) et garde-le fixe.</div>' +

@@ -70,7 +70,7 @@
     window.NK_SUCCES?.verrouiller();
     window.NK_DRAFT?.context('',0);accesRefuse = true; LS.s('nk_acces_refuse:' + TOKEN, true);
     ['nk_cache','nk_repas','nk_trk','nk_plan','nk_aliments_profil'].forEach(function(k){try{localStorage.removeItem(k+':'+TOKEN);}catch(_){}});
-    accueilEnCours?.clear(); lecturesSuivi.clear(); S.cache=null; S.etat=null; S.data=null; S.accueilVerifie=false; S.histo=null;
+    accueilEnCours?.clear(); lecturesSuivi.clear(); S.cache=null; S.etat=null; S.data=null; S.accueilVerifie=false; S.histo=null; window.NK_THEME_V3?.contexte(null);
     setSync('Lien invalide',true);
     ecranAcces();
   }
@@ -574,6 +574,7 @@
       if (lecture !== S.lectureTout) return;
       S.chargementTout = null;
       S.accueilVerifie = true; S.derniereMaj = Date.now();
+      window.NK_THEME_V3?.contexte(TOKEN,api,j);
       prechargerSuivi();
       demarrage.training = 'pret';
       S.essaisTout = 0;
@@ -766,7 +767,7 @@
     repas: [['repas', 'Repas'], ['plan', 'Plan']],
     progression: [['roadmap', 'Roadmap'], ['photos', 'Photos'], ['bilan', 'Bilan']]
   };
-  var CL = { logbook: '#5b9cff', evolution: '#8bbcff', medias: '#8bbcff', physio: '#2fd0c8', protocole: '#a78bfa', sante: '#ff6b8b', outils: '#f2c14e', repas: '#4cc38a', plan: '#85d5a5', roadmap: '#e6b955', photos: '#f5d47e', bilan: '#edc762', messages: '#bdc9d8', communaute: '#a8b7c8', tracking: '#ff8a4c', organisation: '#38bdf8' };
+  var CL = { logbook: '#5b9cff', evolution: '#8bbcff', medias: '#8bbcff', physio: '#2fd0c8', protocole: '#a78bfa', sante: '#ff6b8b', outils: '#f2c14e', repas: '#4cc38a', plan: '#85d5a5', roadmap: '#d878ad', photos: '#eda8ce', bilan: '#e18ebc', messages: '#bdc9d8', communaute: '#a8b7c8', tracking: '#e6b955', organisation: '#38bdf8' };
   var stg = document.createElement('style');
   stg.textContent = '#tabs button.grp{color:var(--acc2);box-shadow:inset 0 3px 0 var(--acc)}#tabs button.sub{display:none}#rp-maj{display:none}';
   document.head.appendChild(stg);
@@ -1350,7 +1351,7 @@
         '<label class="f"><span>Reps</span><input inputmode="numeric" type="text" enterkeyhint="next" autocomplete="off" pattern="[0-9]*" data-n="' + n + '" data-c="reps" value="' + (x.reps == null ? '' : x.reps) + '"></label>' +
         '<label class="f"><span>Poids (kg)</span><input inputmode="decimal" type="text" enterkeyhint="done" autocomplete="off" data-n="' + n + '" data-c="kg" value="' + (x.kg == null ? '' : x.kg) + '"></label>' +
         '<div class="info">Objectif <b>' + esc(x.cible || '—') + '</b> · <b class="rir">' + esc(x.rir || '') + '</b> · repos ' + esc(x.repos || '—') + (enPause() && x.indic ? '<br>' + esc(x.indic) : '') + '<div class="lib" data-hs="' + n + '" style="margin-top:5px"></div><div class="lib" data-prog="' + n + '" style="font-weight:700;color:var(--txt);margin-top:5px" hidden></div></div></div>' +
-        '<button class="p" style="width:100%" data-ok="' + n + '">' + (fait(x) ? 'Relancer le repos' : 'Série terminée') + '</button><button class="s" style="width:100%;margin-top:8px" data-film="' + n + '">Envoyer une vidéo à mon coach</button>'+(enPause()?'':'<button type="button" class="log-annuler-serie" data-annuler-sr="'+n+'"'+(fait(x)?'':' hidden')+'>Annuler cette série</button>')+'</details>';
+        '<button class="p" style="width:100%" data-ok="' + n + '">' + (fait(x) ? 'Relancer le repos' : 'Série terminée') + '</button><button class="s" style="width:100%;margin-top:8px" data-film="' + n + '">🎥 Envoyer une vidéo à mon coach</button>'+(enPause()?'':'<button type="button" class="log-annuler-serie" data-annuler-sr="'+n+'"'+(fait(x)?'':' hidden')+'>Annuler cette série</button>')+'</details>';
     });
     h += '<div id="log-sync" class="nk-etat-saisie" role="status" hidden><span></span><button class="s" type="button" hidden>Réessayer</button></div>';
     h += '<details class="card sr" id="log-remarques"' + (remarques ? ' open' : '') + '><summary>Remarques pour ton coach</summary>' +
@@ -1358,7 +1359,7 @@
       esc(ex.remarque) + '</textarea></label></details>';
     h += '<div id="log-exercice-fini" class="log-exercice-fini" role="status"'+(ex.series.every(fait)?'':' hidden')+'>✓ Exercice terminé</div>';
     h += '<div class="nav"><button class="s" id="prec"' + (S.e === 0 ? ' disabled' : '') + '>← Précédent</button><button class="p" id="suiv">' + (S.e >= D.exos.length - 1 ? 'Terminer' : 'Suivant →') + '</button></div>';
-    if(!enPause()) h += '<button class="s log-fin-partielle" id="log-fin-partielle" type="button">Terminer ma séance</button>';
+    if(!enPause()) h += '<button class="s log-fin-partielle" id="log-fin-partielle" type="button">✓ Terminer ma séance</button>';
     v.innerHTML = h;
     if(window.NK_REGLAGES){window.NK_REGLAGES.connecter(v.querySelector('#nk-reglages'),ex,esc,function(r){rgSauver(ex,r);});if(rgFile()[rgNom(ex.nom)])rgStat(rgNom(ex.nom),'En attente de synchronisation',true);}
     var boutonConsignes=v.querySelector('#exo-consignes');
