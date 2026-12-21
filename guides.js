@@ -10,11 +10,11 @@
     aujourdhui: { i: '🏠', t: 'Ton accueil', p: [
       'Les pastilles À faire, En cours et Fait signalent tes tâches. Les raccourcis restent disponibles pendant la mise à jour.',
       'Touche une tâche pour ouvrir la section correspondante.',
-      'Touche ta tuile Score pour ouvrir Mes récompenses : tes succès et tes accomplissements alimentent le même score.',
+      'Touche ta tuile Score pour ouvrir Mes récompenses : tes succès et tes accomplissements alimentent le même score. Les cartes des 30 rangs affichent les seuils et distinguent ton rang actuel.',
       'Les 30 rangs NEYKRA vont du bronze au diamant, avec cinq A empilés puis une étoile par niveau. L’étoile Diamant exige 12 375 points, au moins 12 mois et les objectifs annuels de régularité, d’échauffement et de progression.',
       'Les défis lancés par ton coach apparaissent ici.'] },
     logbook: { i: '🏋️', t: 'Ton logbook', p: [
-      'Choisis ta séance. La loupe à droite affiche tous ses exercices et permet d’en ouvrir un directement.',
+      'Le bouton « Consulter le tutoriel » est au-dessus du compteur des séances restantes. Choisis ta séance ; la loupe à droite affiche ses exercices et permet d’en ouvrir un directement.',
       'Les boutons d’échauffement haut et bas ouvrent les vidéos disponibles. Coche la case à droite de la zone réellement échauffée.',
       'Sous la photo, ouvre la vidéo d’exécution si elle est disponible. Les consignes d’exécution expliquent le mouvement. Consigne tes repères dans « Mes réglages personnels » et tes observations dans « Remarques pour ton coach ».',
       'Ouvre une série, saisis tes répétitions et ta charge, puis touche « Série terminée ». Respecte les répétitions cibles, le RIR (répétitions encore possibles) et le repos prévus. Le chrono se lance entre les séries si un repos est prévu, sauf après la dernière série du dernier exercice. ⏱ permet d’ajuster la durée ou d’ajouter 15 s.',
@@ -31,7 +31,9 @@
       'Regarde-les avant ta prochaine séance sur l’exercice concerné. Les corrections consultées à 80 % minimum peuvent contribuer aux accomplissements Longue-vue.'] },
     repas: { i: '🍽️', t: 'Tes repas', p: [
       'Le contour blanc signale aujourd’hui ; le fond bleu, le jour sélectionné. Choisis ton jour, puis touche « Ajouter un aliment ». Les récents sont affichés à l’ouverture. Tu peux aussi chercher par nom ou ouvrir tes Favoris.',
-      'Mes recettes permet de retrouver ou créer des recettes. La liste de courses se trouve dans Plan. Photo du plat et Copier des repas sont accessibles en haut ; au restaurant, photographie ton plat puis vérifie les estimations. La copie ne remplit que les repas vides : vérifie les quantités.',
+      'Mes recettes : choisis Déjeuner / dîner ou Petit-déj / collation, retrouve tes favoris et ouvre une fiche illustrée avec ses apports, ses ingrédients et sa préparation. Ajuste les quantités si la fiche est modifiable.' ,
+      'En Mode cuisine, règle les portions, coche les ingrédients et suis les étapes. Lance jusqu’à cinq minuteurs, accessibles en bas. Les trois dernières secondes sont signalées par un décompte sonore lorsque le son est actif.' ,
+      'La liste de courses est disponible depuis Plan. Photo du plat propose des estimations à vérifier. Copier des repas ne remplit que les repas vides.',
       'Tes apports et les moyennes de la semaine se calculent automatiquement.',
       'Quand tu as fini, coche « Valider mes repas ».'] },
     plan: { i: '🗓️', t: 'Ton plan', p: [
@@ -47,7 +49,8 @@
       'Ouvre le calendrier pour revoir les séances terminées ou partielles et les jours de repos estimé. Les tendances de récupération et le calculateur d’activité sont accessibles lorsque disponibles.'] },
     photos: { i: '📸', t: 'Tes photos', p: [
       'Prends tes photos de suivi dans les mêmes conditions : même lieu, même lumière, mêmes poses.',
-      'Renseigne tes mensurations de semaine 0 lorsqu’elles sont demandées. « Comparer mon évolution » permet de retrouver et comparer les photos enregistrées.'] },
+      'Renseigne tes mensurations de semaine 0 lorsqu’elles sont demandées. Dans « Comparer mon évolution », sélectionne les dates et la même pose. Choisis Côte à côte, Balayage ou Superposition ; le curseur de transparence règle la visibilité des photos.' ,
+      'Si les cadrages diffèrent, touche « Aligner les photos » puis indique le sommet de la tête et le milieu entre les chevilles sur chaque photo. L’alignement ne modifie pas les photos originales ; tu peux le réinitialiser.'] },
     bilan: { i: '📝', t: 'Ton bilan', p: [
       'Chaque samedi, remplis ton bilan de la semaine.',
       'Réponds honnêtement. Le bilan permet de communiquer ton ressenti, tes difficultés et tes progrès. Vérifie les informations puis valide et transmets-le selon les indications affichées.',
@@ -57,14 +60,14 @@
       'Pour écrire à ton coach, utilise WhatsApp.'] },
     communaute: { i: '👥', t: 'Ma communauté', p: [
       'Choisis un pseudo : il remplace ton nom pour les autres membres.',
-      'Ton score et ton rang peuvent y être affichés.',
+      '« Mon score et mon rang » ouvre tes récompenses : 30 rangs classés par niveau. Ton score n’est partagé avec les membres que si tu le choisis.',
       'Tu peux ajouter une présentation et un album de 3 photos.',
       'Tu décides de ce que tu partages.'] },
     organisation: { i: '📋', t: 'Ton organisation', p: [
       'Deux espaces : Organisation (tâches, notes, Ma liste d’achat) et Compétition (préparation, à emporter, inscriptions, dépenses, échéances, notes).',
       'Choisis une rubrique, ajoute un élément avec le bouton prévu, puis coche-le quand c’est fait.',
       'Touche Actualiser pour recharger.'] },
-    progression: { i: '📈', t: 'Ta progression', p: ['Ouvre Roadmap pour consulter tes objectifs et le calendrier, Photos pour comparer tes visuels et Bilan pour transmettre ton suivi hebdomadaire.'] },
+    progression: { i: '📈', t: 'Ta progression', p: ['Ouvre Roadmap pour consulter tes objectifs et le calendrier, Photos pour comparer tes visuels (côte à côte, balayage, superposition avec transparence et alignement) et Bilan pour transmettre ton suivi hebdomadaire.'] },
     chimie: { i: '🧪', t: 'Tes outils de suivi', p: ['Les rubriques disponibles dépendent de ton accompagnement : Physio, Protocole et Outils. Renseigne seulement les informations demandées et signale toute anomalie à un professionnel de santé.'] },
     protocole: { i: '📋', t: 'Ton journal de protocole', p: ['Consulte les semaines et renseigne les éléments déclaratifs demandés. Le journal ne remplace pas un suivi médical et ne constitue pas une prescription.'] },
     sante: { i: '🩺', t: 'Tes bilans de santé', p: ['Consulte tes résultats et importe un bilan si la fonction est disponible. Vérifie les valeurs, unités et dates avant de confirmer. Demande à un professionnel de santé d’interpréter les résultats.'] },
