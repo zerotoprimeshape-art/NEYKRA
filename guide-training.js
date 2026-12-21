@@ -40,7 +40,7 @@ const steps=[
 ['Corrections','Consulte et applique les conseils','La correction reste consultable 7 jours après sa disponibilité ; conserve une copie si nécessaire. Regarde au moins 80 % des corrections : les envois, consultations et corrections appliquées peuvent débloquer des accomplissements lors d’une prochaine séance.','watch'],
 ['Corrections','Tu es prêt','Retrouve le guide quand tu veux avec le bouton ?. Tu peux aussi revoir tes vidéos corrigées et leurs conseils depuis le Logbook de l’exercice lorsqu’ils sont disponibles.','done']
 ];
-function ouvrir(startKey,express=false){
+function ouvrir(startKey,express=true){
  if(document.getElementById('nk-guide-training'))return;
  const d=document.createElement('dialog');d.id='nk-guide-training';d.setAttribute('aria-labelledby','nkg-title');
  d.innerHTML='<div class="nkg-shell"><div class="nkg-top"><img src="'+asset('neykra-blanc.png')+'" alt="NEYKRA"><button type="button" class="s nkg-close">Passer le guide</button></div><div class="nkg-copy"><div class="nkg-meta"><span class="nkg-chapter"></span><span class="nkg-count"></span></div><progress class="nkg-progress" max="'+steps.length+'" value="1"></progress><h2 id="nkg-title"></h2><p class="nkg-instruction" aria-live="polite"></p></div><div class="nkg-scroll"><div class="nkg-scene"></div></div><div class="nkg-foot"><p>Exemple fictif · rien n’est transmis au coach</p><div><button class="s nkg-back" type="button">Précédent</button><button class="p nkg-next" type="button">Me montrer</button></div></div></div>';
@@ -215,7 +215,7 @@ function ouvrir(startKey,express=false){
    if(a==='note')fill('[data-value=note]','Mouvement plus stable.',(ratio-.25)*2);
    if(a==='watch'){const e=scene.querySelector('.nkg-watched');if(e)e.value=Math.min(100,ratio*110);}
   }
-  function complete(){if(finished)return;finished=true;autoDone=true;audio.pause();clearInterval(expressInterval);jump(steps.findIndex(s=>s[3]==='done'));q('.nkg-chapter').textContent='Training · Guide express';q('.nkg-count').textContent='8 / 8';q('.nkg-progress').max=1;q('.nkg-progress').value=1;q('.nkg-instruction').textContent='Tu peux revoir ce tutoriel à tout moment.';play.textContent='Terminer';showPause();}
+  function complete(){if(finished)return;finished=true;autoDone=true;audio.pause();clearInterval(expressInterval);jump(steps.findIndex(s=>s[3]==='done'));q('.nkg-chapter').textContent='Training · Guide express';q('.nkg-count').textContent='8 / 8';q('.nkg-progress').max=1;q('.nkg-progress').value=1;q('.nkg-instruction').textContent='Tu peux revoir ce tutoriel à tout moment.';close();}
   function tickExpress(force=false){
    if(finished||(!force&&autoPaused)||(!autoFallback&&initial&&!Number.isFinite(audio.duration)))return;const t=now();
    if(t>=timing[timing.length-1].end+.05||audio.ended){complete();return;}

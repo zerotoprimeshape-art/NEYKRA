@@ -125,7 +125,7 @@
     if (!d || !d.jours || !d.jours.length) { v.innerHTML = '<h1>Plan alimentaire</h1>' + modesHtml() + '<div class="vide">' + (P.charge ? 'Chargement…' : 'Plan indisponible.') + '</div>'; lier(v, esc, api); return; }
     if (P.jour == null || P.jour >= d.jours.length) P.jour = jourAujourdhui(d.jours);
     var h = P.mode === 'jour' ? '' : '<h1>Plan alimentaire</h1>';
-    h += modesHtml();
+    h += '<button type="button" class="nk-tuto-repas" data-nk-guide="plan" aria-haspopup="dialog"><span aria-hidden="true">▶</span><span>Tutoriel Repas et Plan</span><small>1 min 59</small></button>'+modesHtml();
     if (P.mode === 'jour') {
       h += '<div class="rp-jours nk-nutrition-days" aria-label="Jours">' + d.jours.map(function (j, i) {
         var actif = i === P.jour, auj = i === jourAujourdhui(d.jours);

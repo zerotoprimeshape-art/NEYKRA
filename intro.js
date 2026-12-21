@@ -335,8 +335,9 @@
   if (pied) {
     var b = document.createElement('button');
     b.type = 'button'; b.className = 'nk-guide'; b.textContent = 'Revoir le guide';
-    b.onclick = tuto;
+    b.onclick = function(){if(window.nkGuideOuvrir)window.nkGuideOuvrir();else tuto();};
     pied.appendChild(b);
+    var all=document.createElement('button');all.type='button';all.className='nk-guide';all.textContent='Tous les guides';all.onclick=function(){tuto(true);};pied.appendChild(all);
   }
 })();
 
