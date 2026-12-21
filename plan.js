@@ -27,25 +27,8 @@
     for (var i = 0; i < jours.length; i++) if (String(jours[i].nom).toLowerCase().indexOf(n) === 0) return i;
     return 0;
   }
-  function couleurPlan(m) {
-    var s = String(m.label || '').toLowerCase(), t = String(m.titre || '').toLowerCase();
-    if (m.supp) return /soir|coucher|sommeil/.test(t) || /collation 3/.test(s) ? '#E07A5F' : '#D9A441';
-    if (/ptit|petit/.test(s)) return '#70aaa7';
-    if (/d[ée]jeuner|midi/.test(s)) return '#58b9b2';
-    if (/collation 1/.test(s)) return '#83c3c4';
-    if (/d[îi]ner/.test(s)) return '#439f9c';
-    return '#60ada9';
-  }
-  function couleurSupp(g) {
-    var s = String(g || '').toLowerCase();
-    if (/r[ée]v[ée]il/.test(s)) return '#D9A441';
-    if (/sommeil|coucher/.test(s)) return '#6C7BD6';
-    if (/shaker/.test(s)) return '#2BB5B5';
-    if (/petit|ptit/.test(s)) return '#4C9BE8';
-    if (/midi/.test(s)) return '#3FAE7A';
-    if (/soir/.test(s)) return '#E07A5F';
-    return '#90AED6';
-  }
+  function couleurPlan() { return '#58b9b2'; }
+  function couleurSupp() { return '#58b9b2'; }
   function jourHtml(esc, j, reperes) {
     var nutrition = window.NK_NUTRITION;
     var h = nutrition.macros(esc, j.totaux, j.objectifs, reperes);
