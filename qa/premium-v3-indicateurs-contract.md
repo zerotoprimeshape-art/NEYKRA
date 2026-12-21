@@ -26,3 +26,6 @@ Exemple fictif, pas un payload actuellement garanti. Les attributs de preuve ne 
 
 ## Contrôles
 `node qa/premium-v3-indicateurs.test.cjs` : cas zéro/1/3/7, valeurs manquantes et zéros, bornes, moyennes, incohérences, validation stricte, changement compte/semaine, requête en vol, invalidation et erreur réseau. Aucun appel au vrai serveur. Ne pas fusionner sans validation propriétaire. Tant que le script propriétaire et la preuve de non-recouvrement n'ont pas été vérifiés, ne pas annoncer les quatre indicateurs comme opérationnels en production.
+
+## Compatibilité du contrat serveur natif (audit lecture seule)
+Le handler Tracking du projet Apps Script propriétaire inspecté renvoie les validations et pasActivites par jour sur la semaine active. La confirmation native est acceptée uniquement avec requis et confirme strictement vrais et la signature exacte reconstruite à partir des pas, types, activités et durées courants. Aucun clic ni écriture de confirmation automatique. BO reste indispensable pour des pas positifs. Les colonnes masquées et la projection historique du plan ne sont pas garanties ; le serveur inspecté ne produit pas indicateursV3. La dépense demeure indisponible sans extension attestée. Inspection du code éditeur, non preuve du déploiement ni d'un payload authentifié.
