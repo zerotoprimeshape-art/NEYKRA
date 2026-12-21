@@ -146,17 +146,32 @@
       if(!validResponse||d.validations[i]!==true||!Array.isArray(d.v[i])){
         [ss,rr,aa,dd].forEach(a=>a.push(result(null,reason||'jour_non_valide')));continue;
       }
-      const get=k=>{const idx=cols.get(k);return idx===undefined||idx<0||idx>=d.v[i].length?ABSENT:d.v[i][idx];};
+      const projected=ext?.projection==='MESURES_JOUR_V1'&&Array.isArray(ext.jours)&&ext.jours.length===NB&&ext.jours[i]?.index===i?ext.jours[i].mesures:null;
+      const allowed=['BO','BJ','BK','BL','BM','BW','BX'];
+      const get=k=>{const idx=cols.get(k);
+        // In the projected contract, the server must attest the semantics of BW;
+        // the native checkbox alone is not proof of nutrition validation.
+        if(k==='BW'&&ext?.projection==='MESURES_JOUR_V1'){
+          return projected&&typeof projected.BW==='boolean'&&(idx===undefined||idx>=0&&d.v[i][idx]===projected.BW)?projected.BW:ABSENT;
+        }
+        if(idx!==undefined)return idx<0||idx>=d.v[i].length?ABSENT:d.v[i][idx];
+        if(projected&&allowed.includes(k)&&Object.prototype.hasOwnProperty.call(projected,k)){
+          const x=projected[k];return k==='BW'?(typeof x==='boolean'?x:ABSENT):(typeof x==='number'&&Number.isFinite(x)&&x>=0?x:ABSENT);
+        }
+        return ABSENT;
+      };
       ss.push(result(sleep(get),null));rr.push(result(recovery(get),null));
-      const proof=ext?.jours?.[i]?.pasHorsActivitesConfirmes;
+      const proof=ext?.projection==='MESURES_JOUR_V1'?(projected?ext.jours[i].pasHorsActivitesConfirmes:false):ext?.jours?.[i]?.pasHorsActivitesConfirmes;
       aa.push(activity(get,typeof proof==='boolean'?proof:confirmationServeur(get,d.pasActivites?.[i])));
       dd.push(expenditure(get,plan));
     }
+    const depense=aggregate(dd,'kcal/j','estimation_programme_et_thermogenese_observee',false,reason);
+    if(plan&&depense.brut!==null)depense.detail={baseProgramme:plan.f31,cardioPlanifie:plan.f52,thermogenese:depense.brut-plan.f31-plan.f52};
     return {version:VERSION,semaine:sem,contratValide:validResponse,indicateurs:{
       sommeil:aggregate(ss,'/100','duree_sommeil_tracking',true,reason),
       recuperation:aggregate(rr,'/100','biofeedback_45_35_20',true,reason),
       activite:aggregate(aa,'kcal/j','pas_et_activite_journalisee_sans_recouvrement',false,reason),
-      depense:aggregate(dd,'kcal/j','estimation_programme_et_thermogenese_observee',false,reason)
+      depense
     }};
   }
   // An instance belongs to one UI lifecycle; invalidate on account/week change,
@@ -170,7 +185,7 @@
       if(!pending||pending.scope!==scope||pending.sem!==sem||pending.api!==api){
         invalidate();
         const entry={scope,sem,api,gen:generation};
-        entry.promise=Promise.resolve().then(()=>api({a:'tracking'}));
+        entry.promise=Promise.resolve().then(()=>api({a:'tracking',indicateursV3:1}));
         pending=entry;
       }
       const entry=pending;
