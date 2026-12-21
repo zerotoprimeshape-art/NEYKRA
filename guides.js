@@ -86,19 +86,7 @@
   css.textContent =
     '#nk-gb{position:fixed;z-index:9990;width:38px;height:38px;border-radius:50%;border:1px solid #2a2f35;background:rgba(11,12,13,.88);color:#8fbdff;font:800 17px Manrope,system-ui,sans-serif;display:none;align-items:center;justify-content:center;padding:0;-webkit-tap-highlight-color:transparent}' +
     '#nk-gb.on{display:flex}' +
-    '#nk-gf{position:fixed;left:0;right:0;top:0;bottom:0;z-index:100001;display:none;background:rgba(0,0,0,.62)}' +
-    '#nk-gf.on{display:block}' +
-    '#nk-gf .gf-c{position:absolute;left:0;right:0;bottom:0;max-height:82vh;overflow:auto;background:#15171a;border-top:1px solid #2a2d33;border-radius:18px 18px 0 0;padding:20px 20px calc(env(safe-area-inset-bottom) + 18px);font-family:Manrope,system-ui,sans-serif;color:#fff;transform:translateY(100%);transition:transform .25s cubic-bezier(.2,.8,.2,1)}' +
-    '#nk-gf.on .gf-c{transform:none}' +
-    '#nk-gf h2{margin:0 0 12px;font-size:20px;font-weight:800}' +
-    '#nk-gf ul{margin:0 0 14px;padding:0;list-style:none}' +
-    '#nk-gf li{position:relative;padding:8px 0 8px 22px;font-size:15px;line-height:1.45;color:#d8dbe0;border-bottom:1px solid #20242a}' +
-    '#nk-gf li:last-child{border-bottom:0}' +
-    '#nk-gf li::before{content:"";position:absolute;left:2px;top:15px;width:8px;height:8px;border-radius:50%;background:#0770F9}' +
-    '#nk-gf label{display:flex;gap:10px;align-items:center;min-height:44px;font-size:14px;color:#9aa0a6}' +
-    '#nk-gf label input{width:22px;height:22px;accent-color:#0770F9;flex:none}' +
-    '#nk-gf button.gf-ok{width:100%;min-height:50px;border:0;border-radius:14px;background:#0770F9;color:#fff;font:800 16px Manrope,system-ui,sans-serif;margin-top:6px}';
-  css.textContent += '#nk-gf .gf-ecrit{margin-top:12px}#nk-gf .gf-ecrit summary{color:#a7c7f7}#nk-gf .gf-demo{margin:0 0 8px}';
+    '';
   css.textContent += '#vue .log-tutoriel{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;margin:12px 0 0;padding:10px 12px;border:1px solid #516b89;border-radius:12px;background:#1d2938;color:#b9d5fa;text-align:left;font-size:14px;font-weight:700}#vue .log-tutoriel small{margin-left:auto;white-space:nowrap;color:#a8b8cd;font-size:12px;font-weight:600}#vue .log-tutoriel:focus-visible{outline:2px solid #8fbdff;outline-offset:3px}';
   document.head.appendChild(css);
 
@@ -169,7 +157,7 @@
     }
     var occupe = !!(document.querySelector('dialog[open]') || document.getElementById('nk-splash') || document.getElementById('nk-tuto') || document.getElementById('nk-easter') || document.getElementById('nk-guide-training'));
     btn.classList.toggle('on', !!G[cleActive] && !occupe && !ouvert);
-    placerBouton();
+    placerBouton();window.nkGuidePrefs?.();
   }
 
   // Un geste explicite lance immédiatement la narration (y compris sur Safari iOS).
@@ -186,11 +174,11 @@
     if(ouvert||document.querySelector('dialog[open]')||document.getElementById('nk-guide-tracking'))return true;
     clearTimeout(timer);
     noter(cle);
-    var dlg=document.createElement('dialog');dlg.id='nk-guide-tracking';dlg.setAttribute('aria-label','Guide interactif Tracking');
+    var origin=document.activeElement;var dlg=document.createElement('dialog');dlg.id='nk-guide-tracking';dlg.setAttribute('aria-label','Guide interactif Tracking');
     dlg.style.cssText='position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;background:#141516;overflow:hidden';
-    var frame=document.createElement('iframe');frame.title='Guide interactif Tracking';frame.src='qa/guide-tracking.html?v=premiumv3-lotB1';frame.allow='autoplay';frame.style.cssText='display:block;width:100%;height:100%;border:0';
+    var frame=document.createElement('iframe');frame.title='Guide interactif Tracking';frame.src='qa/guide-tracking.html?v=premiumv3-lotC1';frame.allow='autoplay';frame.style.cssText='display:block;width:100%;height:100%;border:0';
     dlg.append(frame);document.body.appendChild(dlg);
-    function dispose(){window.removeEventListener('message',onMessage);dlg.remove();majBouton();autoOuvrir();}
+    function dispose(){window.removeEventListener('message',onMessage);dlg.remove();if(origin?.isConnected)origin.focus({preventScroll:true});majBouton();autoOuvrir();}
     function onMessage(e){if(e.source===frame.contentWindow&&e.origin===location.origin&&e.data?.type==='neykra:tracking-guide:close')dlg.close();}
     dlg.addEventListener('close',dispose,{once:true});window.addEventListener('message',onMessage);
     dlg.showModal();majBouton();return true;
@@ -207,43 +195,23 @@
     return true;
   }
 
-  function ouvrir(cle, auto) {
-    var g = G[cle]; if (!g || ouvert || document.querySelector('dialog[open]') || document.getElementById('nk-guide-training')) return;
-    ouvert = true;
-    if (!feuille) {
-      feuille = document.createElement('div'); feuille.id = 'nk-gf';
-      feuille.addEventListener('click', function (e) { if (e.target === feuille) fermer(); });
-      document.body.appendChild(feuille);
-    }
-    var choix = etatActuel();
-    if (!choix) choix = { off:false, vus:{} };
-    var off = choix.off;
-    var nutrition = ['repas','plan'].includes(cle) && window.NK_GUIDE_REPAS;
-    var tracking = cle === 'tracking';
-    var interactif = tracking || nutrition || (cle === 'logbook' || cle === 'seance' || cle === 'medias') && window.NK_GUIDE_TRAINING;
-    feuille.innerHTML = '<div class="gf-c" role="dialog" aria-modal="true"><button type="button" class="gf-skip" style="display:block;position:sticky;top:0;z-index:2;margin:0 0 8px auto;background:#253347;color:#e5efff;min-height:44px;padding:8px 14px;border:0;border-radius:12px">Passer le guide</button><h2></h2>' +
-      (tracking ? '<button type="button" class="gf-ok gf-demo">Guide interactif · 1 min 11</button><details class="gf-ecrit"><summary>Consulter le guide écrit</summary><ul></ul></details>' : interactif ? '<button type="button" class="gf-ok gf-demo">Guide express · '+(nutrition?'1 min 59':'1 min 30')+'</button><details class="gf-ecrit"><summary>Consulter le guide écrit</summary><ul></ul></details>' : '<ul></ul>') +
-      '<label><input type="checkbox" class="gf-off"> Ne plus afficher les guides à l’ouverture des écrans</label>' +
-      '<button type="button" class="gf-ok">Compris</button></div>';
-    feuille.querySelector('.gf-c').scrollTop=0;feuille.querySelector('.gf-skip').onclick=fermer;
-    feuille.querySelector('h2').textContent = g.i + ' ' + g.t;
-    var ul = feuille.querySelector('ul');
-    g.p.forEach(function (x) { var li = document.createElement('li'); li.textContent = x; ul.appendChild(li); });
-    var ck = feuille.querySelector('.gf-off'); ck.checked = off;
-    ck.addEventListener('change', function () { choix.off = ck.checked; sauver(choix); });
-    feuille.querySelector('.gf-ok:not(.gf-demo)').addEventListener('click', fermer);
-    if(interactif)feuille.querySelectorAll('.gf-demo').forEach(function(b){b.addEventListener('click',function(){fermer();if(tracking){ouvrirTracking(cle);return;}if(nutrition){if(b.classList.contains('gf-complet'))window.NK_GUIDE_REPAS.ouvrirDetail();else window.NK_GUIDE_REPAS.ouvrir();majBouton();return;}var g=window.NK_GUIDE_TRAINING,start=cle==='medias'?'corrections':cle==='seance'?'finish':undefined;if(b.classList.contains('gf-complet')||!g.ouvrirExpress)g.ouvrir(start);else g.ouvrirExpress(start);majBouton();});});
-    feuille.classList.add('on');
-    if (btn) btn.classList.remove('on');
-    noter(cle);
-    try { if (window.NK_SON && window.NK_SON.jouer) window.NK_SON.jouer('ouvreSel', true); } catch (e) {}
-  }
-
-  function fermer() {
-    if (!ouvert) return;
-    ouvert = false;
-    if (feuille) feuille.classList.remove('on');
-    majBouton();
+  // Lecture chronométrée des guides qui étaient uniquement écrits. Aucun média externe.
+  function ouvrir(cle) {
+    var g=G[cle];if(!g||ouvert||document.querySelector('dialog[open]'))return;
+    clearTimeout(timer);ouvert=true;noter(cle);
+    var origin=document.activeElement,dlg=document.createElement('dialog');feuille=dlg;dlg.id='nk-guide-ecrit';
+    dlg.setAttribute('aria-label',g.t);dlg.innerHTML='<header><img src="neykra-blanc.png" alt="NEYKRA"></header><section class="nk-ge-head"><div class="nk-ge-meta"><b></b><span></span></div><progress aria-label="Progression du guide"></progress></section><div class="nk-ge-scene"><div><h2></h2><p></p></div></div><footer class="nk-guide-footer"><div class="nk-guide-playrow"><button class="s" type="button" aria-label="Reculer de 10 secondes" hidden>−10 s</button><button class="p" type="button">Pause</button><button class="s" type="button" aria-label="Avancer de 10 secondes" hidden>+10 s</button></div><button class="s nk-guide-skip" type="button">Passer le guide</button></footer>';
+    var q=x=>dlg.querySelector(x),row=q('.nk-guide-playrow'),[minus,play,plus]=row.children,progress=q('progress');
+    var cues=[0];g.p.forEach(x=>cues.push(cues[cues.length-1]+Math.max(8,Math.ceil(x.split(/\s+/).length*.43+2))));
+    var end=cues[cues.length-1],time=0,last=performance.now(),paused=false,index=-1,raf=0;
+    progress.max=end;q('.nk-ge-meta b').textContent=g.t;q('h2').textContent=g.i+' '+g.t;
+    function render(){var i=cues.findIndex((v,j)=>j<g.p.length&&time<cues[j+1]);if(i<0)i=g.p.length-1;if(i!==index){index=i;q('.nk-ge-meta span').textContent=(i+1)+' / '+g.p.length;q('.nk-ge-scene p').textContent=g.p[i];q('.nk-ge-scene').scrollTop=0;}progress.value=time;}
+    function tick(now){if(!dlg.open)return;if(!paused){time+=Math.max(0,now-last)/1000;if(time>=end){dlg.close();return;}render();}last=now;raf=requestAnimationFrame(tick);}
+    play.onclick=()=>{paused=!paused;last=performance.now();play.textContent=paused?'Reprendre':'Pause';minus.hidden=plus.hidden=!paused;row.classList.toggle('nk-guide-paused',paused);};
+    function seek(delta){if(paused){time=Math.max(0,Math.min(end-.05,time+delta));render();}}
+    minus.onclick=()=>seek(-10);plus.onclick=()=>seek(10);q('.nk-guide-skip').onclick=()=>dlg.close();
+    dlg.addEventListener('close',()=>{cancelAnimationFrame(raf);dlg.remove();feuille=null;ouvert=false;if(origin?.isConnected)origin.focus({preventScroll:true});majBouton();autoOuvrir();},{once:true});
+    document.body.append(dlg);dlg.showModal();render();raf=requestAnimationFrame(tick);majBouton();
   }
 
   function autoOuvrir() {
@@ -256,7 +224,7 @@
       var courant = etatActuel();
       if (document.hidden || !window.NK_ACCESS_READY?.() || cle !== cleCourante() || ouvert || !courant || courant.off || courant.vus[cle] === true) return;
       if (document.querySelector('dialog[open]') || document.getElementById('nk-splash') || document.getElementById('nk-tuto') || document.getElementById('nk-easter') || document.getElementById('nk-guide-training')) { autoOuvrir(); return; }
-      if(!ouvrirTracking(cle))ouvrir(cle, true);
+      ouvrirDirect(cle);
     }, 900);
   }
 
@@ -265,7 +233,7 @@
     if (c === cleActive) { majBouton(); return; }
     cleActive = c; fermerSansSon(); majBouton(); autoOuvrir();
   }
-  function fermerSansSon() { if (ouvert) { ouvert = false; if (feuille) feuille.classList.remove('on'); } }
+  function fermerSansSon() { document.querySelectorAll('#nk-guide-ecrit[open],#nk-guide-training[open],#nk-guide-repas[open],#nk-guide-tracking[open],#nk-tuto-video[open]').forEach(d=>d.close()); }
 
   function init() {
     var nav = document.getElementById('tabs');
@@ -277,15 +245,20 @@
     nav.addEventListener('click', function () { setTimeout(changement, 50); });
     window.addEventListener('resize', placerBouton);
     window.addEventListener('nk-aventure', function () { accueilPresente=false;fermerSansSon(); majBouton(); autoOuvrir(); });
+    var pied=document.querySelector('footer.signature-client');
+    if(pied){var pref=document.createElement('label');pref.className='nk-guide-preference';pref.innerHTML='<input type="checkbox"> Désactiver le lancement automatique des guides';pref.hidden=true;pied.append(pref);var ck=pref.querySelector('input');ck.onchange=()=>{var choix=etatActuel();if(choix){choix.off=ck.checked;sauver(choix);if(!choix.off)autoOuvrir();}};window.nkGuidePrefs=()=>{var choix=etatActuel();pref.hidden=!choix;if(choix)ck.checked=!!choix.off;};}
     cleActive = cleCourante();
     majBouton(); charger();
-    setInterval(function () { if (!etat) charger(); majBouton(); if (etatActuel()) autoOuvrir(); }, 2500);
+    setInterval(function () { if (!etat) charger(); if(window.NK_ACCESS_READY?.()===false)fermerSansSon(); majBouton(); if (etatActuel()) autoOuvrir(); }, 2500);
   }
   function ouvrirDirect(cle){
-    if(cle==='bilan' && window.NK_TUTORIEL_BILAN?.ouvrir?.()){noter(cle);return;}
+    if(!G[cle]||document.querySelector('dialog[open]')||ouvert)return;
+    cleActive=cleCourante();
+    if(cle==='bilan' && window.NK_TUTORIEL_BILAN?.ouvrir?.(document.activeElement)){noter(cle);return;}
     if(!ouvrirTracking(cle)&&!ouvrirRepas(cle)&&!ouvrirTraining(cle))ouvrir(cle,false);
   }
   window.nkGuideOuvrir = function () { ouvrirDirect(cleCourante()); };
+  document.addEventListener('click',e=>{var b=e.target.closest('button[data-nk-guide]');if(b)ouvrirDirect(b.dataset.nkGuide);});
   window.nkGuideTrainingOuvrir = function () { if (!ouvrirTraining('logbook')) ouvrir('logbook', false); };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();

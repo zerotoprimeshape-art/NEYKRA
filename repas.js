@@ -258,7 +258,7 @@
     if (!d || !d.jours || !d.jours.length) { v.innerHTML = '<div class="vide">' + (R.charge ? 'Chargement…' : 'Repas indisponibles hors ligne.') + '</div>'; return; }
     if (R.jour == null || R.jour >= d.jours.length) { R.jour = parseInt(localStorage.getItem(CLE_J+':'+R.scope+':'+R.semaine), 10); if (isNaN(R.jour) || R.jour >= d.jours.length) R.jour = aujourdhui(d.jours); }
     var pause = !d.semaine;
-    var h = '<button class="s" id="rp-maj" hidden aria-label="Actualiser">↻</button>';
+    var h = '<button class="s" id="rp-maj" hidden aria-label="Actualiser">↻</button><button type="button" class="nk-tuto-repas" data-nk-guide="repas" aria-haspopup="dialog"><span aria-hidden="true">▶</span><span>Tutoriel Repas</span><small>1 min 59</small></button>';
     if(undoVisible()){
       var u=R.undo,lib=u.kind==='ajout'?'Aliment ajouté':u.kind==='suppression'?'Aliment supprimé':'Recette insérée';
       h+='<div class="rp-conf" role="status"><div>'+esc(u.erreur||lib+' · '+String(d.jours[u.j]?.nom||''))+'</div><div class="rp-act"><button class="s" id="rp-undo"'+(R.undoBusy||R.file.length||R.edit||R.validation||(!u.started&&R.occupe)?' disabled':'')+'>'+(R.undoBusy?'Annulation…':u.started?'Réessayer la restauration':'Annuler')+'</button><button class="s" id="rp-undo-dismiss"'+(R.undoBusy?' disabled':'')+'>'+(u.started?'Abandonner':'Fermer')+'</button></div></div>';
