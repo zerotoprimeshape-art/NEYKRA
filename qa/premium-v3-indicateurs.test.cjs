@@ -51,6 +51,16 @@ test('pas + activité sans exclusion certifiée = indisponible',()=>{
   const d=fixture(1);delete d.indicateursV3.jours;const x=scores(d).activite;
   assert.equal(x.valeur,null);assert.equal(x.exclusions.chevauchement_non_resolu,1);
 });
+test('confirmation native tracking, signature exacte et absence de plan',()=>{
+  const d=fixture(1);delete d.indicateursV3;d.pasActivites=[{requis:true,confirme:true,signature:JSON.stringify([5000,['velo','Vélo',20]])}];
+  assert.equal(scores(d).activite.valeur,250);assert.equal(scores(d).depense.valeur,null);
+  d.pasActivites[0].signature=JSON.stringify([5000,['velo','Vélo',21]]);
+  assert.equal(scores(d).activite.valeur,null);
+  d.pasActivites[0].signature=JSON.stringify([5000,['velo','Vélo',20]]);d.pasActivites[0].confirme=false;
+  assert.equal(scores(d).activite.valeur,null);
+  d.pasActivites[0].confirme=true;d.champs[fields.indexOf('BO')].c='BO_ABSENT';
+  assert.equal(scores(d).activite.valeur,null);
+});
 test('pas seul / sport seul calculables sans preuve chevauchement',()=>{
   const d=fixture(2,{0:{...noAct,P:5000,BO:150,BQ:150},1:{P:0,BO:0,BQ:100}});
   delete d.indicateursV3.jours;const x=scores(d).activite;assert.equal(x.valeur,125);assert.equal(x.jours,2);
