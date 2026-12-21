@@ -163,6 +163,8 @@
   function tapisIncline(valeur) {
     return /^marche inclin[eé]e\b/i.test(String(valeur || '').trim());
   }
+  function emojiTitre(nom){var n=String(nom).toLowerCase();return /poids|mesure/.test(n)?'⚖️':/marche|^pas$/.test(n)?'👣':/escalier/.test(n)?'🪜':/vélo|velo/.test(n)?'🚲':/secondaire/.test(n)?'🏃':/activit/.test(n)?'🏃':/récup|recup|sommeil/.test(n)?'🌙':/ressenti|biofeedback/.test(n)?'🧠':/hydrat|boisson/.test(n)?'💧':/écart|ecart|aliment/.test(n)?'🍽️':/observation/.test(n)?'📝':/training|muscu/.test(n)?'🏋️':'';}
+  function iconeTitre(nom){var ico=emojiTitre(nom);return ico?'<span class="tk-titre-emoji" aria-hidden="true">'+ico+'</span>':'';}
   function couleurGroupe(nom) {
     if (/activit|entra[iî]n/i.test(nom)) return COULEURS[1];
     if (/r[ée]cup[ée]ration|sommeil/i.test(nom)) return COULEURS[2];
@@ -243,7 +245,7 @@
       (descriptions.length ? ' aria-describedby="' + descriptions.join(' ') + '"' : '');
     var tapisSansDuree = c.c === 'R' && !tapisIncline(brut(d,j,'Q'));
     var h = '<div class="tk-l' + ko + '" data-ligne="' + c.c + '"' + (tapisSansDuree ? ' hidden' : '') +
-      '><label class="tk-n" for="' + id + '">' + esc(titre) + u + '</label>';
+      '><label class="tk-n" for="' + id + '">' + esc(titre) + u + (c.c==='P'?iconeTitre(titre):'') + '</label>';
     if (c.y === 'bool') {
       var suite = d.champs.map(function (x, k) { return { x: x, k: k }; }).filter(function (o) { return o.x.s === c.c; });
       if (suite.length) {
@@ -302,10 +304,10 @@
     return '<div class="tk-activity-stack">'+ordre.map(function(z) {
       if (!z.b) return z.html;
       var b=z.b, simple=b.cols.length===1;
-      if(b.total)return '<section class="tk-activity-block tk-activity-total" aria-label="Stratégie et total estimé"><div class="tk-l ro"><div class="tk-n">Stratégie (kcal/j)</div><div class="tk-val" data-tk-strategie>—</div></div><div class="tk-l ro"><div class="tk-n">Total estimé · pas + activités</div><div class="tk-val" data-tk-total>—</div></div><p data-tk-activity-info role="status"></p></section>';
+      if(b.total)return '<section class="tk-activity-block tk-activity-total" aria-label="Stratégie et total estimé"><div class="tk-total-grid"><div class="tk-total-card tk-target-card"><span>Stratégie (kcal/j)</span><strong data-tk-strategie>—</strong></div><div class="tk-total-card tk-result-card"><span>Total estimé</span><strong data-tk-total>—</strong><small data-tk-quality hidden></small></div></div><p class="tk-sr-only" data-tk-activity-info role="status"></p></section>';
 
       return '<section class="tk-activity-block'+(b.total?' tk-activity-total':'')+'" aria-label="'+esc(b.nom)+'">'+
-        (simple?'':'<h3 class="tk-activity-title">'+esc(b.nom)+'</h3>')+
+        (simple?'':'<h3 class="tk-activity-title">'+esc(b.nom)+iconeTitre(b.nom)+'</h3>')+
         z.items.map(function(x){
           var col=x.c.c, titre=col==='AE'?'Total estimé':b.cols[2]===col?'Calories estimées':
             (b.saisie && x.c.y==='list' && !x.c.l && !DUREES.includes(col) ? b.saisie : '');
@@ -348,7 +350,7 @@
       }
       var aide = consigne ? '<p class="tk-aide tk-consigne" id="' + idAide + '">' + esc(consigne) + '</p>' : '';
       h += '<details class="card tk-g" style="--tk-accent:' + couleurGroupe(G.g) + '" open><summary>' +
-        esc(maj(nettoyer(G.g))) + '</summary>' + aide + contenuGroupe(G,j,d,esc,idAide) + '</details>';
+        esc(/ressenti/i.test(G.g)?'Biofeedback':maj(nettoyer(G.g))) + iconeTitre(G.g) + '</summary>' + aide + contenuGroupe(G,j,d,esc,idAide) + '</details>';
     });
     if (!groupes.length) h += '<div class="vide">Aucun suivi actif pour le moment. Ton coach les ajoutera ici.</div>';
     if (Array.isArray(d.validations)) h += '<div class="card tk-validation" data-tk-bas><label style="display:flex;gap:12px;align-items:center;min-height:44px;font-weight:600;cursor:pointer"><input id="tk-validation" data-tk-validation type="checkbox" style="width:24px;height:24px;flex:none"' + (d.validations[j] ? ' checked' : '') + (T.validation ? ' disabled' : '') + '> J’ai fini mon tracking</label></div>';
@@ -448,6 +450,7 @@
     if(target==null)reason+=' Stratégie indisponible.';
     else if(est.target==null)reason+=' Stratégie issue du programme.';
     info.textContent=reason;
+    var quality=v.querySelector('[data-tk-quality]');if(quality){var label=mismatch?'Écart à vérifier':est.total==null&&est.partial!=null?'Partiel':est.total==null?'Non disponible':'';quality.textContent=label;quality.hidden=!label;quality.title=reason;}b.title=reason;
     return true;
   }
   // Keep the before-state of an explicit activity edit only. No celebration on data load.
@@ -456,10 +459,7 @@
   function flammeLocale(avant,apres,j,c){
     if(!activiteModifiee(c)||!window.NK_TRACKING_ESTIMATION?.franchissement(avant,apres))return false;
     if(!actif()||T.j!==j||!T.scope||Object.values(T.pend).some(p=>p.j===j&&p.bloque))return false;
-    var scope=T.scope,sem=T.semaine,key=CLE+':flamme:'+scope+':'+sem+':'+j;
-    if(T.flammes?.has(j))return false;
-    try{if(localStorage.getItem(key))return false;localStorage.setItem(key,'1');}catch(_){}
-    (T.flammes??=new Set()).add(j);
+    var scope=T.scope,sem=T.semaine;
     feteNk('flamme',()=>T.scope===scope&&T.semaine===sem&&T.j===j&&actif()&&!Object.values(T.pend).some(p=>p.j===j&&p.bloque)&&window.NK_TRACKING_ESTIMATION?.repereAtteint(estimation(T.data,j)));
     return true;
   }
@@ -468,13 +468,16 @@
     var p=T.flammeAttente?.get(j);
     if(!p){
       // A resumed offline edit may carry a snapshot; old queues without one cannot prove a crossing.
-      p=Object.values(T.pend).filter(x=>x.j===j&&x.flammeAvant&&!x.bloque).sort((a,b)=>(b.flammeOrdre||0)-(a.flammeOrdre||0))[0];
+      p=Object.values(T.pend).filter(x=>x.j===j&&x.flammeAvant&&!x.flammeTraitee&&!x.bloque).sort((a,b)=>(b.flammeOrdre||0)-(a.flammeOrdre||0))[0];
     }
-    if(!p||p.bloque||p.sem!==T.data.sem||String(brut(T.data,j,p.c)??'')!==String(p.brute??''))return;
+    if(!p||p.flammeTraitee||p.bloque||p.sem!==T.data.sem||String(brut(T.data,j,p.c)??'')!==String(p.brute??''))return;
     var apres=estimation(T.data,j);
     if(apres?.target==null)return;
+    // Migration : une ancienne saisie déjà célébrée avant ce build ne doit pas se rejouer.
+    if(p.flammeTraitee===undefined){try{if(localStorage.getItem(CLE+':flamme:'+T.scope+':'+T.semaine+':'+j)){p.flammeTraitee=true;T.flammeAttente?.delete(j);garderSaisies();return;}}catch(_){}}
+    p.flammeTraitee=true;T.flammeAttente?.delete(j);
+    if(!garderSaisies())return;
     flammeLocale(p.flammeAvant,apres,j,p.c);
-    T.flammeAttente?.delete(j);
   }
   function afficherStrategie(v,d,j){
     if(afficherLocal(v,d,j))return;
@@ -484,6 +487,7 @@
     var total=pending?null:totalActiviteJour(d,j,rep),fmt=x=>new Intl.NumberFormat('fr-FR').format(Math.round(x))+' kcal';
     a.textContent=rep?.cible>0?fmt(rep.cible):'—';
     b.textContent=total==null?'—':fmt(total);
+    var quality=v.querySelector('[data-tk-quality]');if(quality){quality.textContent=total==null?'Non disponible':'';quality.hidden=total!=null;}
     info.textContent=pending?'Saisie en cours de synchronisation.':!rep?'Référence de la semaine non disponible.':total==null?'Total non confirmé : renseigne les pas et les activités sans doublon.':total>=rep.cible?'✓ Repère du programme atteint (estimation).':'Estimation du suivi journalier.';
   }
   function chargerStrategie(api){
@@ -585,8 +589,9 @@
     v.querySelectorAll('[data-c]').forEach(function (el) {
       var ch=T.data.champs.find(function(c){return c.c===el.dataset.c;});
       if(ch&&el.tagName==='INPUT'&&el.type!=='checkbox'&&!T.data.validations?.[T.j])window.NK_DRAFT?.field(el,'tracking',idBrouillonTracking(T.j,ch),{tab:'tracking',j:T.j,c:ch.c});
-      if(COLS_ESTIM.includes(el.dataset.c))el.addEventListener('input',()=>afficherLocal(v,T.data,T.j,{[el.dataset.c]:el.value}));
+      if(COLS_ESTIM.includes(el.dataset.c)){el.addEventListener('input',()=>afficherLocal(v,T.data,T.j,{[el.dataset.c]:el.value}));el.addEventListener('focus',()=>window.NK_SON?.preparer?.());}
       el.onchange = async function () {
+        if(COLS_ESTIM.includes(el.dataset.c))window.NK_SON?.preparer?.();
         var val = el.type === 'checkbox' ? el.checked : el.value;
         if (el.dataset.ress) el.style.cssText = teinte(el.dataset.ress, el.value);
         if (el.dataset.c === 'Q') {
@@ -678,7 +683,7 @@
     d.v[j][i] = (ch.y === 'num' && val !== '' && !isNaN(parseFloat(val))) ? parseFloat(val) : (ch.y === 'list' && ch.n && val !== '' ? parseFloat(val) : valeurBrute);
     var p = { j: j, c: c, sem: d.sem, val: val, brute: d.v[j][i], pasAvant:pasAvant, bases:bases, type:ch.y, bloque:!!precedent?.bloque, echec:!!precedent?.bloque };
     if(activiteModifiee(c)&&String(avant??'')!==String(p.brute??'')){
-      p.flammeAvant=instantaneFlamme(avantLocal);p.flammeOrdre=Date.now();
+      p.flammeAvant=instantaneFlamme(avantLocal);p.flammeOrdre=Date.now();p.flammeTraitee=false;
     }
     T.version++; T.pend[cle] = p; T.confirmation = '';
     if(!garderSaisies()){p.echec=true;etatTracking();return;} var vue=document.querySelector('#vue');if(actif()&&vue){mettreAJourCalcules(vue,d,j);
@@ -716,7 +721,7 @@
         if(T.pend[cle]===p){delete T.pend[cle];if(!garderSaisies()){T.pend[cle]=p;throw {err:'STOCKAGE'};}}
         T.native=JSON.parse(JSON.stringify(d));
         appliquerJour(p.j,{v:d.v[p.j],a:d.a?.[p.j],kc:d.kc?.[p.j],pasActivites:d.pasActivites?.[p.j],poidsActivite:d.poidsActivite});
-        if(p.flammeAvant&&!Object.values(T.pend).some(x=>x.j===p.j&&activiteModifiee(x.c))){
+        if(p.flammeAvant&&!p.flammeTraitee&&!Object.values(T.pend).some(x=>x.j===p.j&&activiteModifiee(x.c))){
           if(!T.flammeAttente?.has(p.j))(T.flammeAttente??=new Map()).set(p.j,p);
           revoirFlamme(p.j);
         }
@@ -789,7 +794,7 @@
       if (T.scope !== scope) {
         try { T.data = JSON.parse(localStorage.getItem(CLE + ':' + scope) || 'null'); } catch (e) { T.data = null; }
       }
-      T.version++; T.scope = scope; T.semaine = semaine; T.confirmation = '';T.repere=null;T.repereCharge=null;T.flammes=new Set();T.flammeAttente=new Map();T.native=null;
+      T.version++; T.scope = scope; T.semaine = semaine; T.confirmation = '';T.repere=null;T.repereCharge=null;T.flammeAttente=new Map();T.native=null;
       if (T.data && numeroSemaine(T.data.sem) !== semaine) T.data = null;
       var cle = cleSaisies();
       try { T.pend = cle ? JSON.parse(localStorage.getItem(cle) || '{}') : {}; } catch (e) { T.pend = {}; }
