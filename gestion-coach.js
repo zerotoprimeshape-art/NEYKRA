@@ -267,7 +267,7 @@
     const {debut,fin}=finance.semaine(aujourd), pr=presentielV2();
     const noms=new Map(clients.concat(clientsPresentiel()).map(c=>[c.ref,c.nom]));
     const tous=[...finance.mouvements(etat).values()].filter(m=>!ref||m.ref===ref);
-    const dus=etat.dossiers.filter(d=>!ref||d.ref===ref).flatMap(d=>echeances(d,fin).filter(date=>!d.paye[date]).map(date=>
+    const dus=etat.dossiers.filter(d=>!ref||d.ref===ref).flatMap(d=>echeances(d,fin).filter(date=>date<=fin&&!d.paye[date]).map(date=>
       ({type:'echeance',ref:d.ref,nom:nom(d),dossier:d.id,echeance:date,date,montant:d.montant})));
     for(const s of pr.seances){
       if((!ref||s.ref===ref)&&!s.paiement&&s.prix>0&&s.date<=fin&&(s.realisee||s.date>=aujourd)){
@@ -711,7 +711,7 @@
     }
     const rappelsActions = lignesAtraiter();
     return {paiements:actions.length,rappels:rappelsActions.length,paiementsActions:actions,rappelsActions,rappelsLocauxOK:!erreurRappels};
-  }, presentiel:presentielV2, clientsPresentiel:clientsPresentiel, conseils, modifierConseils, tarifPresentiel, tarifPonctuel, erreurSuivi:function(){return erreur;}, erreurConnexion:function(){return erreurConnexion;}, modifierPresentiel:modifierPresentiel, encaisseHistorique:encaisseHistorique, connecter: connecter, entrainement: entrainement, paiements: paiements, messages: messages, questionnaire: questionnaire, lier: lier, ouvrirEcriture, nbRappels: function () { return lignesAtraiter().length; }, cleRappels:rappelsCoach.CLE, aujourdRappels:rappelsCoach.aujourdhui };
+  }, presentiel:presentielV2, clientsPresentiel:clientsPresentiel, conseils, modifierConseils, tarifPresentiel, tarifPonctuel, erreurSuivi:function(){return erreur;}, erreurConnexion:function(){return erreurConnexion;}, modifierPresentiel:modifierPresentiel, offres, moyens, echeances, apresMois, etatComplet:function(){return revision===undefined?null:etat;}, modifierEtat:async function(fn,motif){if(!await enregistrer(fn,motif))throw Error(erreur);}, encaisseHistorique:encaisseHistorique, connecter: connecter, entrainement: entrainement, paiements: paiements, messages: messages, questionnaire: questionnaire, lier: lier, ouvrirEcriture, nbRappels: function () { return lignesAtraiter().length; }, cleRappels:rappelsCoach.CLE, aujourdRappels:rappelsCoach.aujourdhui };
 }());
 
 
