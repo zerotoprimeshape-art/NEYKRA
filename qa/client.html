@@ -6,7 +6,7 @@
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#141516">
 <meta name="color-scheme" content="dark">
-<meta name="neykra-build" content="premiumv3-diffusion1">
+<meta name="neykra-build" content="premiumv3-terrain1">
 <style>/* Fond disponible avant toute ressource externe. */:root{color-scheme:only dark;background-color:#141516}html,body{background-color:#141516;color:#E4E5E7;margin:0}html{min-height:100%}body{min-height:100vh;min-height:100dvh}</style>
 <link rel="apple-touch-startup-image" href="startup/640x1136.png?v=2" media="(device-width: 320px) and (device-height: 568px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)">
 <link rel="apple-touch-startup-image" href="startup/750x1334.png?v=2" media="(device-width: 375px) and (device-height: 667px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)">
@@ -33,7 +33,7 @@
 
 
 <script src="theme-v3.js?v=premiumv3-cosmos1"></script>
-<link rel="stylesheet" href="style.css?v=premiumv3-lotD1">
+<link rel="stylesheet" href="style.css?v=premiumv3-terrain1">
 <link rel="stylesheet" href="training.css?v=tv6a">
 </head>
 <body>
@@ -73,10 +73,10 @@
 </nav>
 <div id="toast" class="toast" hidden></div>
 <script id="nk-signature-v3-boot">
-/* Lot 06 corrigé — signature blanche courte, décorative et interruptible. Le premier guide reste dans intro.js. */
+/* Lot 06 corrigé — signature blanche lisible, décorative et interruptible. Le premier guide reste dans intro.js. */
 (function () {
   'use strict';
-  var D=900, ABSENCE=5*60*1000, vue=document.getElementById('vue'), volet=null, timer=0, raf=0, obs=null, depuis=null;
+  var D=2000, ABSENCE=5*60*1000, vue=document.getElementById('vue'), volet=null, timer=0, raf=0, obs=null, depuis=null;
   var motion;
   // Seule la préférence d'introduction existante est lue, jamais le code d'accès.
   function preferences() {
@@ -88,15 +88,19 @@
   try { motion=window.matchMedia('(prefers-reduced-motion: reduce)'); } catch (_) { return; }
   if (!vue || !preferences()) return;
   function visible() { return !document.hidden && document.visibilityState!=='hidden'; }
-  function attente() {
+  function attente(enCours) {
     if (!visible() || motion.matches || navigator.onLine===false ||
         document.documentElement.classList.contains('nk-nuit-actif') ||
         document.querySelector('#nk-splash,#nk-tuto,#nk-easter,#nk-gf.on,.sc-ov,.sc-scene,#nk-nuit-animation,dialog[open]')) return false;
     try {
-      if (window.NK_ACCESS_READY?.()===true || window.NK_PRET===true || window.NK_DEMARRAGE?.avecCode===false) return false;
+      if (window.NK_DEMARRAGE?.avecCode===false) return false;
     } catch (_) { return false; }
-    // Ne jamais masquer une vue utilisable, un formulaire, un cache ni un écran d'erreur.
+    // Une signature déjà lancée peut se terminer sur l'accueil normal, même si les données arrivent vite.
+    // Ne jamais démarrer sur une vue utilisable ni masquer un accès refusé ou un formulaire.
     if (!vue.isConnected || (vue.dataset.tab && vue.dataset.tab!=='aujourdhui') ||
+        vue.querySelector('#nk-acces-reessai,#nk-acces-form,#code,#codeok,#aj-reessayer')) return false;
+    if (enCours && vue.dataset.tab==='aujourdhui' && vue.querySelector(':scope > .aj-entete')) return true;
+    if (window.NK_ACCESS_READY?.()===true || window.NK_PRET===true ||
         vue.querySelector('button,input,textarea,select,a,form,[contenteditable=true]')) return false;
     if (!vue.childElementCount && !vue.textContent.trim()) return true;
     var charge=vue.querySelector(':scope > .nk-sq,:scope > p[role="status"],:scope > .vide');
@@ -106,7 +110,7 @@
     return charge.classList.contains('nk-sq') ||
       /^(Chargement…|Chargement de ton suivi…)$/.test(charge.textContent.trim());
   }
-  var annuleurs=['pointerdown','touchstart','keydown','focusin','wheel'];
+  var annuleurs=['keydown','focusin','wheel'];
   function fermer() {
     if (!volet) return;
     clearTimeout(timer); cancelAnimationFrame(raf); obs?.disconnect(); obs=null;
@@ -116,21 +120,22 @@
   }
   function verifier() {
     if (!volet) return;
-    if (!attente()) { fermer(); return; }
+    if (!attente(true)) { fermer(); return; }
     raf=requestAnimationFrame(verifier);
   }
   function jouer() {
     if (volet || !preferences() || !attente()) return;
     var st=document.createElement('style'); st.id='nk-signature-v3-style';
-    st.textContent='#nk-signature-v3{position:fixed;inset:0;box-sizing:border-box;z-index:99997;display:grid;place-items:center;overflow:hidden;background:radial-gradient(ellipse at 50% 50%,#182337 0%,#141516 66%);pointer-events:none;animation:nkV3Voile 900ms ease-out both}#nk-signature-v3 svg{display:block;width:clamp(72px,27vw,122px);height:auto;color:#fff;animation:nkV3A 900ms cubic-bezier(.22,.7,.21,1) both;filter:drop-shadow(0 0 15px #0770f932)}@keyframes nkV3A{0%{opacity:.38;transform:scale(.88)}32%,76%{opacity:1;transform:scale(1)}100%{opacity:.6;transform:scale(1.035)}}@keyframes nkV3Voile{0%,74%{opacity:1;visibility:visible}99%{visibility:visible}100%{opacity:0;visibility:hidden}}@media(prefers-reduced-motion:reduce){#nk-signature-v3{display:none!important;animation:none!important}#nk-signature-v3 svg{animation:none!important}}';
+    st.textContent='#nk-signature-v3{position:fixed;inset:0;box-sizing:border-box;z-index:99997;display:grid;place-items:center;overflow:hidden;background:radial-gradient(ellipse at 50% 50%,#182337 0%,#141516 66%);pointer-events:auto;touch-action:manipulation;animation:nkV3Voile 2000ms ease-out both}#nk-signature-v3 svg{display:block;width:clamp(84px,29vw,128px);height:auto;color:#fff;animation:nkV3A 2000ms cubic-bezier(.22,.7,.21,1) both;filter:drop-shadow(0 0 15px #0770f932)}@keyframes nkV3A{0%{opacity:0;transform:scale(.94)}14%,85%{opacity:1;transform:scale(1)}100%{opacity:1;transform:scale(1.015)}}@keyframes nkV3Voile{0%,85%{opacity:1;visibility:visible}99%{visibility:visible}100%{opacity:0;visibility:hidden}}@media(prefers-reduced-motion:reduce){#nk-signature-v3{display:none!important;animation:none!important}#nk-signature-v3 svg{animation:none!important}}';
     document.head.appendChild(st);
-    volet=document.createElement('div'); volet.id='nk-signature-v3'; volet.setAttribute('aria-hidden','true'); volet.setAttribute('inert','');
+    volet=document.createElement('div'); volet.id='nk-signature-v3'; volet.setAttribute('aria-hidden','true'); // Le tap passe la signature sans activer par erreur une commande masquée.
+    volet.addEventListener('click',function(e){e.preventDefault();e.stopPropagation();fermer();});
     // Géométrie exacte du polygone officiel icon.svg ; pas de soulignement ni d'asset tiers.
     volet.innerHTML='<svg xmlns="http://www.w3.org/2000/svg" viewBox="190 147 513 290" aria-hidden="true" focusable="false"><polygon fill="currentColor" points="190,437 262,437 446,228 632,437 703,437 447,147"/></svg>';
     volet.addEventListener('animationend',function(e){if(e.target===volet)fermer();});
     document.body.appendChild(volet);
     annuleurs.forEach(function (type) { document.addEventListener(type,fermer,{capture:true,passive:true}); });
-    obs=new MutationObserver(function(){if(volet&&!attente())fermer();});
+    obs=new MutationObserver(function(){if(volet&&!attente(true))fermer();});
     obs.observe(vue,{childList:true,subtree:true,attributes:true,characterData:true});
     obs.observe(document.body,{childList:true}); obs.observe(document.documentElement,{attributes:true,attributeFilter:['class']});
     timer=setTimeout(fermer,D); raf=requestAnimationFrame(verifier);

@@ -1100,13 +1100,20 @@ nav#tabs.nk-client-tabs button:is(.on,.grp)[data-t]:not([data-t=chimie]){color:v
 #vue[data-tab=repas] .rp-insert button.rp-ajout{height:auto!important;min-height:44px!important;margin:0;padding:7px 10px!important;border:1.5px dashed #75cba1;background:#172b23;color:#b9edd0;font-size:14px!important}
 #vue[data-tab=repas] .rp-insert :is(button,select):focus-visible,#vue[data-tab=repas] .rp-outils button:focus-visible{outline:2px solid #a6e6c2;outline-offset:2px}
 #vue[data-tab=plan] #pl-courses{border:1px solid #65be8e!important;color:#b8e9cb!important;background:#243d30!important;font-weight:700}
-#vue[data-tab=repas] .rp-outils{position:fixed;right:12px;bottom:calc(184px + env(safe-area-inset-bottom));display:flex;gap:6px;z-index:25;margin:0;padding:0}
-body:has(#nk-nuit:not([hidden])) #vue[data-tab=repas] .rp-outils{bottom:calc(230px + env(safe-area-inset-bottom))}
-#vue[data-tab=repas] .rp-outils :is(#rp-rec,#rp-ph,#rp-copy-toggle){display:grid;place-items:center;min-width:44px;width:44px;min-height:44px!important;height:44px!important;margin:0;padding:0!important;border-radius:50%!important;font-size:21px!important;line-height:1!important;border:1px solid #67bb8f;color:#c8eed8;background:#1b3529;box-shadow:0 3px 12px #0006}
-#vue[data-tab=repas] .rp-outils #rp-copy-toggle[aria-expanded=true]{background:#226e4c;border-color:#a6e6c2}
-body:has(#vue[data-tab=repas] .rp-outils) .signature-client{padding-bottom:calc(245px + env(safe-area-inset-bottom))}
-body:has(dialog[open],#rc-ecran,#nk-splash,#nk-tuto) #vue[data-tab=repas] .rp-outils,#vue[data-tab=repas]:has(.rp-fond) .rp-outils{visibility:hidden;pointer-events:none}
-@media(max-height:500px){#vue[data-tab=repas] .rp-outils{position:static;justify-content:flex-end;margin-bottom:8px}body:has(#vue[data-tab=repas] .rp-outils) .signature-client{padding-bottom:calc(88px + env(safe-area-inset-bottom))}}
+/* Recette terrain : colonne d'outils distincte du contenu, cibles tactiles de 44px. */
+body:has(#vue:is([data-tab=repas],[data-tab=plan]) .nk-tuto-repas) #nk-gb{display:none!important}
+#vue[data-tab=repas]:has(.rp-outils){padding-right:max(54px,calc(54px + env(safe-area-inset-right)))}
+#vue[data-tab=repas] .rp-outils{position:fixed;right:calc(9px + env(safe-area-inset-right));bottom:calc(138px + env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center;gap:2px;z-index:25;margin:0;padding:0}
+body:has(#nk-nuit:not([hidden])) #vue[data-tab=repas] .rp-outils{bottom:calc(184px + env(safe-area-inset-bottom))}
+#vue[data-tab=repas] .rp-outils :is(#rp-rec,#rp-ph,#rp-copy-toggle){display:grid;place-items:center;min-width:44px;width:44px;min-height:44px!important;height:44px!important;margin:0;padding:0!important;border-radius:50%!important;font-size:17px!important;line-height:1!important;border:0;color:#c8eed8;background:transparent;box-shadow:none}
+#vue[data-tab=repas] .rp-outils button>span{display:grid;place-items:center;width:32px;height:32px;border-radius:50%;border:1px solid #67bb8f;background:#1b3529;box-shadow:0 2px 6px #0005}
+#vue[data-tab=repas] .rp-outils #rp-copy-toggle[aria-expanded=true]>span{background:#226e4c;border-color:#a6e6c2}
+#vue[data-tab=repas] .nt-macro{font-size:clamp(10px,2.6vw,13px)}
+#vue[data-tab=repas] .nt-macro>:is(span,small){min-width:0;max-width:100%;overflow-wrap:anywhere}
+body:has(#vue[data-tab=repas] .rp-outils) .signature-client{padding-bottom:calc(88px + env(safe-area-inset-bottom))}
+body:has(dialog[open],#rc-ecran,#nk-splash,#nk-tuto,#nk-signature-v3) #vue[data-tab=repas] .rp-outils,#vue[data-tab=repas]:has(.rp-fond) .rp-outils{visibility:hidden;pointer-events:none}
+@media(max-height:500px){#vue[data-tab=repas]:has(.rp-outils){padding-right:16px}#vue[data-tab=repas] .rp-outils{position:static;align-items:flex-end;margin-bottom:8px}}
+
 #vue[data-tab=tracking] .tk-jours button[aria-current=date]{border-color:#ff9c65!important;background:#42271b!important;color:#ffd2b4!important;box-shadow:0 0 0 2px #ff8a4c40!important}
 #vue[data-tab=tracking] .tk-jours button[aria-pressed=true]{background:#965027!important;color:#fff!important;border-color:#ff8a4c!important}
 #vue[data-tab=tracking] .tk-jours .nk-jour-valide{color:#ffbf95}
