@@ -48,13 +48,13 @@
     var arrondi = Math.round(v * 100) / 100 || 0;
     return (signe && arrondi > 0 ? '+' : '') + decimal.format(arrondi) + ' ' + unite;
   }
-  function cellule(esc, titre, valeur, conforme) {
-    return '<div class="rm-c"' + (conforme ? ' data-rm-sens="conforme"' : '') + '><b>' + esc(titre) + '</b><span>' + esc(vide(valeur) ? '—' : valeur) + '</span></div>';
+  function cellule(esc, titre, valeur, conforme, variante) {
+    return '<div class="rm-c"' + (conforme ? ' data-rm-sens="conforme"' : '') + (variante?' data-rm-metric="'+variante+'"':'') + '><b>' + esc(titre) + '</b><span>' + esc(vide(valeur) ? '—' : valeur) + '</span></div>';
   }
   function cartes(esc, titre, champs) {
     var attribut = /mensuration|tour de taille|nombril/i.test(titre) ? ' data-rm="mensurations"' : '';
     return '<section class="rm-box"' + attribut + '><h2>' + esc(titre) + '</h2><div class="rm-grid">' + champs.map(function (c) {
-      return cellule(esc, c[0], c[1]);
+      return cellule(esc, c[0], c[1], false, attribut && /^résultat$/i.test(c[0])?'waist-result':null);
     }).join('') + '</div></section>';
   }
   function paire(total, cible, flamme) {
@@ -102,8 +102,8 @@
     var m=mesuresActivite(w), calories=m.calories,cible=m.cible,pas=m.pas,ciblePas=m.ciblePas;
     var pct=calories!=null&&cible>0?Math.max(0,Math.min(100,Math.floor(calories/cible*100))):null;
     var barre=pct===null?'':'<span class="rm-activite-barre"><progress aria-label="Progression du repère d’activité estimée" value="'+pct+'" max="100"></progress><small>'+pct+' %</small></span>';
-    return '<section class="rm-box" data-rm="activite"><h2>Activité hebdomadaire</h2>' +
-      '<div data-rm="global"><span class="lib">Calories brûlées estimées · kcal</span><div class="rm-activite-chiffres">' + paire(calories, cible, true) + barre + '</div>' + '</div>' +
+    return '<section class="rm-box" data-rm="activite"><h2 class="rm-act-title">Activité hebdomadaire <small>· kcal brûlées estimées</small></h2>' +
+      '<div data-rm="global"><div class="rm-activite-chiffres">' + paire(calories, cible, true) + barre + '</div>' + '</div>' +
       '</section><section class="rm-box" data-rm="pas"><h2>Pas</h2>' + paire(pas, ciblePas) + '</section>';
   }
   function numero(s) {
@@ -263,8 +263,8 @@
     var pourcentage = variation != null ? variation / initial * 100 : null;
     var phase = w && /COURS/i.test(w.st || '') ? phaseDe(w) : '';
     return '<section class="rm-box" data-rm="poids"><h2>Poids cette semaine</h2><div class="rm-poids-groupe"><div class="rm-poids">' +
-      cellule(esc, 'Poids S−1', format(precedent,'kg')) + cellule(esc, 'Poids actuel', format(actuel,'kg')) +
-      cellule(esc, 'Écart', format(ecart,'kg',true), sensPhase(phase,ecart)) + '</div></div>' +
+      cellule(esc, 'Poids S−1', format(precedent,'kg'),false,'previous') + cellule(esc, 'Poids actuel', format(actuel,'kg'),false,'current') +
+      cellule(esc, 'Résultat', format(ecart,'kg',true), sensPhase(phase,ecart),'result') + '</div></div>' +
       '<div class="rm-poids-groupe"><h3>Depuis le début</h3><div class="rm-grid">' +
       cellule(esc, 'Poids initial', format(initial,'kg')) + cellule(esc, 'Dernier poids', format(dernier,'kg')) +
       cellule(esc, 'Variation totale', format(variation,'kg',true), sensPhase(phase,variation)) + cellule(esc, 'Variation en %', format(pourcentage,'%',true), sensPhase(phase,pourcentage)) +
@@ -321,7 +321,6 @@
     var titre = semaine?.s ? ' · Semaine ' + (numero(semaine.s) ?? semaine.s) : '';
     var inf = phaseBandeau(esc, d);
     var h = inf ? '<div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 12px;margin-bottom:8px"><h1 style="margin:0">Roadmap · Semaine ' + inf.pos + '/' + inf.tot + '</h1>' + pastille(esc, inf.ph) + '</div>' : '<h1>Roadmap' + esc(titre) + '</h1>';
-    if(window.NK_INDICATEURS_UI&&courante)h+='<section data-rm-indicateurs></section>';
     var programme = semaines.filter(function(w){return numero(w.s)>0 && (phaseDe(w) || /COURS|TERMIN/i.test(w.st));});
     var terminees=programme.filter(function(w){return /TERMIN/i.test(w.st);}).length;
     if(programme.length){
@@ -356,8 +355,6 @@
     });
     v.innerHTML = h;
     window.NK_REGULARITE?.mountTraining(v.querySelector('#rm-regularite'),scope,api);
-    var indicateurs=v.querySelector('[data-rm-indicateurs]'), lectureInd=R.lecture;
-    if(indicateurs)window.NK_INDICATEURS_UI.mount(indicateurs,{semaine:numero(courante.s),read:frais?(lireTracking?()=>lireTracking('tracking'):()=>api({a:'tracking',indicateursV3:1})):null,isCurrent:()=>R.scope===scope&&R.lecture===lectureInd&&v.isConnected&&v.dataset.tab==='roadmap',trend:tendanceSommeil});
     var bio=v.querySelector('[data-rm-bio]');
     if(bio)bio.addEventListener('toggle',async function(){if(!bio.open)return;var p=bio.querySelector('[data-rm-bio-texte]');p.textContent='Chargement…';try{var t=await api({a:'tracking'});if(!bio.isConnected||R.scope!==scope)return;var r=numero(t.sem??t.semaine)===numero(courante.s)?tendanceSommeil(t):null;var fmt=n=>Math.floor(n/60)+' h '+String(n%60).padStart(2,'0');p.textContent=r?'Temps entre coucher et lever : '+fmt(r.debut)+' en début de semaine → '+fmt(r.fin)+' en fin de semaine ('+r.n+' jours validés). Ce n’est pas une mesure du sommeil.':'Il manque des horaires validés en début et en fin de semaine.';}catch(_){if(bio.isConnected)p.textContent='Données indisponibles pour le moment.';}});
     v.querySelector('[data-rm-activite]')?.addEventListener('click',function(e){if(R.scope===scope && v.dataset.tab==='roadmap')ouvrirActivite(planAct,poidsSemaine(d,numero(courante.s)),numero(courante.s),esc,e.currentTarget,d.tailleCm);});
@@ -366,6 +363,16 @@
     v.querySelector('[data-rm-final]')?.addEventListener('click',function(){window.NK_OUVRIR?.('photos');});
   }
 
+  window.NK_REPERE_ACTIVITE_JOUR = function(d,sem){
+    var w=(d?.semaines||[]).find(x=>numero(x.s)===Number(sem)&&/COURS/i.test(x.st));
+    if(!d?.ok||!w)return null;
+    var m=mesuresActivite(w), plan=strategieActivite(d.strat||[]);
+    if(!(m.ciblePas>0)||!plan||Math.abs(plan.total*7-m.ciblePas)>0.01)return null;
+    var calc=calculActivite(plan,poidsSemaine(d,Number(sem)),0,1,0,d.tailleCm);
+    // The existing weekly tracker supplies its paired kcal/steps reference. Do not mix a different strategy or week.
+    var cible=m.cible>0?m.cible/7:calc?.kcal;
+    return Number.isFinite(cible)&&cible>0?{cible:cible,parPas:cible/plan.total}:null;
+  };
   window.NK_REPERE_PAS = function(d,sem){var w=(d?.semaines||[]).find(x=>numero(x.s)===Number(sem)&&/COURS/i.test(x.st));return w?mesuresActivite(w):null;};
   window.rendreRoadmap = function (v, api, esc, scope, lireTracking) {
     if(R.scope!==scope){ fermerActivite(); window.NK_PARCOURS_STORY?.fermer(); window.NK_MENSUEL?.fermer(); R.scope=scope;R.data=null;if(scope)try{R.data=JSON.parse(localStorage.getItem(CLE+':'+scope)||'null');}catch(e){} }

@@ -1,33 +1,22 @@
-/* Guide vidéo NEYKRA, disponible à la demande dans Bilan et Rappels. */
-(function () {
+/* Tutoriel vidéo à la demande : lecteur plein écran, aucune extension de tuile. */
+(function(){
   'use strict';
-  var URL = 'videos/tutoriel-bilan.mp4?v=1';
-  function contenu() {
-    return '<div class="nk-tuto-bilan-contenu" style="max-width:380px;margin:12px auto 0">' +
-      '<video controls playsinline preload="none" style="display:block;width:100%;aspect-ratio:9/16;max-height:70vh;background:#090c13;border-radius:12px" aria-label="Tutoriel pour compléter ton bilan" src="' + URL + '">Ton navigateur ne lit pas cette vidéo.</video>' +
-      '<div class="nk-guide-playrow nk-guide-paused" data-bilan-seek hidden><button class="s" type="button" data-seek="-10">−10 s</button><button class="p" type="button" data-bilan-play>Reprendre</button><button class="s" type="button" data-seek="10">+10 s</button></div>' +
-      '<p class="notes" style="margin:8px 0 0;text-align:center"><a style="color:#fff;text-decoration:underline" href="' + URL + '" target="_blank" rel="noopener noreferrer">Ouvrir la vidéo en plein écran</a></p>' +
-      '</div>';
+  var URL='videos/tutoriel-bilan.mp4?v=1';
+  function carte(){return '<button type="button" class="card nk-tuto-bilan nk-tuto-bilan-summary" data-nk-tuto-bilan aria-haspopup="dialog"><span aria-hidden="true">▶</span><span class="nk-tuto-bilan-label">Tutoriel Bilan</span><span class="nk-tuto-bilan-duration">1 min 11</span></button>';}
+  function ouvrir(origine){
+    if(document.querySelector('dialog[open]'))return false;
+    var dlg=document.createElement('dialog');dlg.id='nk-tuto-video';dlg.setAttribute('aria-label','Tutoriel Bilan');
+    dlg.innerHTML='<button class="nk-tuto-close" type="button" aria-label="Fermer le tutoriel">✕</button><video controls playsinline preload="metadata" aria-label="Tutoriel pour compléter ton bilan" src="'+URL+'"></video><div class="nk-guide-playrow nk-guide-paused" data-bilan-seek hidden><button class="s" type="button" data-seek="-10" aria-label="Reculer de 10 secondes">−10 s</button><button class="p" type="button" data-bilan-play>Reprendre</button><button class="s" type="button" data-seek="10" aria-label="Avancer de 10 secondes">+10 s</button></div>';
+    var v=dlg.querySelector('video'),row=dlg.querySelector('[data-bilan-seek]'),vue=document.querySelector('#vue'),tab=vue?.dataset.tab;
+    var obs=new MutationObserver(()=>{if(vue?.dataset.tab!==tab||window.NK_ACCESS_READY?.()===false)dlg.close();});
+    function update(){row.hidden=!v.paused||v.ended;}
+    ['pause','play','loadedmetadata'].forEach(e=>v.addEventListener(e,update));
+    v.addEventListener('ended',()=>dlg.close());
+    dlg.querySelector('.nk-tuto-close').onclick=()=>dlg.close();
+    dlg.addEventListener('click',e=>{var b=e.target.closest('[data-seek],[data-bilan-play]');if(!b)return;if(b.hasAttribute('data-bilan-play'))v.play().catch(update);else if(v.paused&&Number.isFinite(v.duration))v.currentTime=Math.max(0,Math.min(v.duration,v.currentTime+Number(b.dataset.seek)));});
+    dlg.addEventListener('close',()=>{obs.disconnect();v.pause();v.removeAttribute('src');v.load();dlg.remove();if(origine?.isConnected)origine.focus({preventScroll:true});},{once:true});
+    document.body.append(dlg);dlg.showModal();if(vue)obs.observe(vue,{childList:true,subtree:true,attributes:true,attributeFilter:['data-tab']});update();v.play().catch(update);return true;
   }
-  function carte() {
-    return '<details class="card nk-tuto-bilan" data-nk-tuto-bilan><summary class="nk-tuto-bilan-summary"><span class="nk-tuto-bilan-label">Tutoriel Bilan</span><span class="nk-tuto-bilan-duration">1 min 11</span></summary>' +
-      contenu() + '</details>';
-  }
-  document.addEventListener('ended', function(e){var video=e.target, bloc=video.closest?.('[data-nk-tuto-bilan]');if(!bloc||bloc.tagName!=='DETAILS')return;bloc.open=false;try{video.currentTime=0;}catch(_){}},true);
-  function blocVideo(v){return v?.closest?.('.nk-tuto-bilan-contenu');}
-  function afficherCommandes(v){var ligne=blocVideo(v)?.querySelector('[data-bilan-seek]');if(ligne)ligne.hidden=!v.paused||v.ended;}
-  ['pause','play','loadedmetadata','ended'].forEach(function(evt){document.addEventListener(evt,function(e){if(blocVideo(e.target))afficherCommandes(e.target);},true);});
-  document.addEventListener('click',function(e){var b=e.target.closest('[data-seek],[data-bilan-play]'),v=b?.closest('.nk-tuto-bilan-contenu')?.querySelector('video');if(!v)return;
-    if(b.hasAttribute('data-bilan-play')){v.play().catch(function(){});return;}
-    if(v.paused&&Number.isFinite(v.duration))v.currentTime=Math.max(0,Math.min(v.duration,v.currentTime+Number(b.dataset.seek)));
-  });
-  document.addEventListener('toggle',function(e){var d=e.target;if(d.matches?.('[data-nk-tuto-bilan]')&&d.open){var v=d.querySelector('video');if(v){afficherCommandes(v);v.play().catch(function(){});}}else if(d.matches?.('[data-nk-tuto-bilan]'))d.querySelector('video')?.pause();},true);
-  function ouvrir(){
-    var d=document.querySelector('#vue [data-nk-tuto-bilan]');
-    if(!d)return false;
-    d.open=true;d.scrollIntoView({block:'nearest'});var v=d.querySelector('video');if(v)v.play().catch(function(){afficherCommandes(v);});
-    return true;
-  }
-  window.NK_TUTORIEL_BILAN = { contenu: contenu, carte: carte, ouvrir: ouvrir };
+  document.addEventListener('click',e=>{var b=e.target.closest('button[data-nk-tuto-bilan]');if(b)ouvrir(b);});
+  window.NK_TUTORIEL_BILAN={carte,contenu:carte,ouvrir};
 })();
-

@@ -166,12 +166,17 @@
       }
     } catch (e) {}
     v.innerHTML = '<header class="aj-entete"><h1 id="aj-bonjour">Bonjour !</h1><p class="lib">' + esc(date) + (sem ? ' · S' + sem : '') +
-      '</p><div id="aj-serie"></div></header><div id="aj-rappel-photos" class="card" hidden></div><section class="aj-journee"><div class="aj-journee-titre"><h2>Ta journée</h2><strong id="aj-compteur" role="status">Actualisation…</strong></div><progress id="aj-avancement" value="0" max="1" hidden aria-label="Actions terminées"></progress><p id="aj-etat" class="lib" role="status"></p></section><nav id="aj-priorites" aria-label="À faire" hidden></nav><div id="aj-bilan-story" hidden></div><div id="aj-infos"></div><nav id="aj-actions" aria-label="Autres actions à faire">' +
+      '</p><section id="aj-indicateurs"></section><div id="aj-serie"></div></header><div id="aj-rappel-photos" class="card" hidden></div><section class="aj-journee"><div class="aj-journee-titre"><h2>Ta journée</h2><strong id="aj-compteur" role="status">Actualisation…</strong></div><progress id="aj-avancement" value="0" max="1" hidden aria-label="Actions terminées"></progress><p id="aj-etat" class="lib" role="status"></p></section><nav id="aj-priorites" aria-label="À faire" hidden></nav><div id="aj-bilan-story" hidden></div><div id="aj-infos"></div><nav id="aj-actions" aria-label="Autres actions à faire">' +
       titres.map(function (o) {
         return '<button type="button" class="aj-action" data-aj="' + esc(o.id) + '"><span aria-hidden="true">' +
           esc(o.icone) + '</span><span><strong>' + esc(libelles[o.id] || o.nom) +
           '</strong></span><span class="aj-st-slot" hidden></span><span class="aj-chevron" aria-hidden="true">›</span><small hidden></small></button>';
       }).join('') + '</nav><div class="aj-liens"><button class="s" data-aj-lien="communaute">👥 Communauté</button><button class="s" data-aj-lien="messages">🔔 Rappels</button></div><div id="aj-aventure" hidden></div>' + premiersPas;
+    var holder=v.querySelector('#aj-indicateurs');
+    if(sem && window.NK_INDICATEURS_UI){
+      var isCurrent=()=>rendu===montage&&holder.isConnected&&v.dataset.tab==='aujourdhui'&&contexte.verifie&&window.NK_ACCESS_READY?.()===true&&navigator.onLine!==false;
+      window.NK_INDICATEURS_UI.mount(holder,{semaine:sem,read:isCurrent()?()=>window.nkApi({a:'tracking',indicateursV3:1},18000):null,isCurrent,trend:window.NK_ROADMAP_SUIVI?.tendanceSommeil});
+    }
     if(contexte.verifie)window.NK_MALADIE?.accueil(v,lire);
     v.querySelectorAll('[data-aj-lien]').forEach(function(b){b.onclick=function(){contexte.naviguer?.(b.dataset.ajLien,jour);};});
     var autonomie=window.NK_AUTONOMIE, preference={ton:'guide',score:true,focus:''};
@@ -370,7 +375,7 @@
       boutons.forEach(function(b){if(b.dataset.st)window.NK_ST[b.dataset.aj]=b.dataset.st;});
       bulleAccueil();
       var infos=v.querySelector('#aj-infos');
-      if(infos?._rafraichir && !infos.querySelector('details[open]')) infos._rafraichir();
+      if(infos?._rafraichir && !infos.querySelector('details[open]') && !document.getElementById('nk-savoir-dialog')?.open) infos._rafraichir();
     }
     mettreAJour();
     window.NK_ACC = true;

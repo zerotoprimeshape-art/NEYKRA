@@ -1,11 +1,11 @@
-/* NEYKRA Premium V3 — Roadmap, lecture seule. Pas de cache ni de données personnelles persistées. */
+/* NEYKRA Premium V3 — Accueil, lecture seule. Pas de cache ni de données personnelles persistées. */
 (function(){
   'use strict';
   const definitions=[
-    ['sommeil','Sommeil','☾','#a9bfff','Indice de durée déclarée : 10 points par heure, affichage plafonné à 100. Ce n’est ni un objectif de sommeil ni une mesure de sa qualité.'],
-    ['recuperation','Récupération','✧','#c9a7f7','Indice de ressenti : 45 % énergie, 35 % sommeil perçu, 20 % stress inversé. Ce n’est pas un diagnostic.'],
-    ['depense','Dépense','≈','#a8dcd4','Estimation moyenne du programme et de la thermogenèse observée. Ne correspond pas à une mesure du métabolisme réel.'],
-    ['activite','Activité','↗','#f4bd86','Estimation moyenne des dépenses liées aux pas et aux activités renseignées, sans les compter deux fois.']
+    ['sommeil','Sommeil','🌙','#a9bfff','Indice de durée déclarée : 10 points par heure, affichage plafonné à 100. Ce n’est ni un objectif de sommeil ni une mesure de sa qualité.'],
+    ['recuperation','Récupération','⭐','#c9a7f7','Indice de ressenti : 45 % énergie, 35 % sommeil perçu, 20 % stress inversé. Ce n’est pas un diagnostic.'],
+    ['depense','Dépense','🔥','#a8dcd4','Estimation moyenne du programme et de la thermogenèse observée. Ne correspond pas à une mesure du métabolisme réel.'],
+    ['activite','Activité','🏃','#f4bd86','Estimation moyenne des dépenses liées aux pas et aux activités renseignées, sans les compter deux fois.']
   ];
   const reasons={
     jour_non_valide:'Jour non validé',contrat_ou_semaine_invalide:'Semaine ou format non confirmé',
@@ -21,25 +21,24 @@
     if(document.getElementById('nk-v3-indicators-css'))return;
     const s=document.createElement('style');s.id='nk-v3-indicators-css';
     s.textContent=`
-    .nk-v3i{container-type:inline-size;margin:8px 0 12px;padding:12px 8px 10px;border:1px solid var(--line,#444);border-radius:18px;background:linear-gradient(145deg,rgba(117,139,185,.09),transparent 82%);}
-    .nk-v3i-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;align-items:start}
+    .nk-v3i{container-type:inline-size;margin:4px 0 9px;padding:2px 0 4px;}
+    .nk-v3i-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:2px;align-items:start}
     .nk-v3i button.nk-v3i-item{box-sizing:border-box;min-width:0;width:100%;margin:0;padding:4px 1px 5px;display:flex;flex-direction:column;align-items:center;gap:4px;background:transparent;color:inherit;border:1px solid transparent;border-radius:14px;min-height:44px;font:inherit;white-space:normal;overflow-wrap:anywhere;box-shadow:none}
     .nk-v3i button.nk-v3i-item[aria-expanded=true]{border-color:var(--tone);background:rgba(127,140,171,.12)}
     .nk-v3i button:focus-visible{outline:2px solid var(--tone,#a9bfff);outline-offset:2px}
-    .nk-v3i-circle{width:min(100%,5.1rem);aspect-ratio:1;display:grid;place-items:center;position:relative;isolation:isolate;border-radius:50%;background:conic-gradient(var(--tone) calc(var(--score,0)*1%),rgba(140,151,179,.23) 0);color:var(--tone);padding:3px}
+    .nk-v3i-circle{box-sizing:border-box;width:min(100%,5.1rem);aspect-ratio:1;display:grid;place-items:center;position:relative;isolation:isolate;border-radius:50%;background:conic-gradient(var(--tone) calc(var(--score,0)*1%),rgba(140,151,179,.23) 0);color:var(--tone);padding:3px}
     .nk-v3i-circle[data-score=false]{background:rgba(140,151,179,.23)}
     .nk-v3i-face{width:100%;height:100%;min-width:0;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;background:linear-gradient(155deg,#303641,#1c212a);color:#f5f7fb;padding:1px}
-    .nk-v3i-symbol{color:var(--tone);font-size:clamp(14px,4vw,20px);line-height:1}
-    .nk-v3i-value{font-size:clamp(13px,3.8vw,21px);font-weight:750;line-height:1.15;font-variant-numeric:tabular-nums;white-space:nowrap;letter-spacing:-.03em}
-    .nk-v3i-unit{font-size:.61rem;line-height:1.15;color:#d4d9e3}
-    .nk-v3i-label{font-size:.68rem;font-weight:650;line-height:1.15;text-align:center;color:inherit;overflow-wrap:anywhere}
-    .nk-v3i-days{font-size:.64rem;line-height:1.15;color:var(--mut,#b8bec9)}
+    .nk-v3i-symbol{color:var(--tone);font-size:clamp(18px,5.6vw,25px);line-height:1}
+    .nk-v3i-value{font-size:clamp(12px,3.8vw,19px);font-weight:750;line-height:1.15;font-variant-numeric:tabular-nums;white-space:nowrap;letter-spacing:-.03em}
+    .nk-v3i-unit{font-size:clamp(9px,2.6vw,11px);line-height:1.15;color:#d4d9e3}
+    .nk-v3i-label{font-size:clamp(9px,2.85vw,12px);font-weight:650;line-height:1.15;text-align:center;color:inherit;overflow-wrap:anywhere}
+    .nk-v3i-days{font-size:clamp(9px,2.6vw,11px);line-height:1.15;color:var(--mut,#b8bec9)}
     .nk-v3i-detail{margin:8px 3px 0;border-top:1px solid var(--line,#444);padding:10px 6px 2px;font-size:.86rem;line-height:1.4;overflow-wrap:anywhere}
     .nk-v3i-detail[hidden]{display:none}
     .nk-v3i-detail p{margin:5px 0}
     .nk-v3i-status{font-size:.75rem;color:var(--mut,#b8bec9);margin:7px 4px 0;text-align:center}
-    @container (max-width:21.5rem){.nk-v3i-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
-    @media(max-width:350px){.nk-v3i-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
     `;
     document.head.append(s);
   }

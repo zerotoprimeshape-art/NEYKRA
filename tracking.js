@@ -237,7 +237,6 @@
       aide = 'Un repas libre est un repas dont tu ne connais pas assez précisément les quantités pour le renseigner, par exemple au restaurant ou chez des amis.';
     }
     if (aide) descriptions.push(id + '-aide');
-    if (aideGroupe === 'tk-sommeil' && (c.c === 'AK' || c.c === 'AL')) descriptions.push(aideGroupe);
     if (aideGroupe === 'tk-boissons' && c.y === 'bool') descriptions.push(aideGroupe);
     var attributs = ' id="' + id + '" data-c="' + c.c + '"' +
       (nomActivite && (duree || titreActivite) ? ' aria-label="' + esc(nomActivite + ' : ' + titre) + '"' : '') +
@@ -295,7 +294,7 @@
     var ordre = [], vus = new Set();
     G.items.forEach(function(x) {
       var bloc = blocs.find(function(z){return z.cols.includes(x.c.c);});
-      if (!bloc) { ordre.push({html:rendre(x)}); return; }
+      if (!bloc) { if(!/^(?:stratégie|strategie)$/i.test(String(x.c.t).trim()))ordre.push({html:rendre(x)}); return; }
       bloc.items.push(x);
       if (!vus.has(bloc)) { vus.add(bloc); ordre.push(bloc); }
     });
@@ -303,6 +302,8 @@
     return '<div class="tk-activity-stack">'+ordre.map(function(z) {
       if (!z.b) return z.html;
       var b=z.b, simple=b.cols.length===1;
+      if(b.total)return '<section class="tk-activity-block tk-activity-total" aria-label="Stratégie et total estimé"><div class="tk-l ro"><div class="tk-n">Stratégie (kcal/j)</div><div class="tk-val" data-tk-strategie>—</div></div><div class="tk-l ro"><div class="tk-n">Total estimé · pas + activités</div><div class="tk-val" data-tk-total>—</div></div><p data-tk-activity-info role="status"></p></section>';
+
       return '<section class="tk-activity-block'+(b.total?' tk-activity-total':'')+'" aria-label="'+esc(b.nom)+'">'+
         (simple?'':'<h3 class="tk-activity-title">'+esc(b.nom)+'</h3>')+
         z.items.map(function(x){
@@ -340,10 +341,7 @@
     });
     groupes.forEach(function (G) {
       var idAide = '', consigne = '';
-      if (G.items.some(function (x) { return x.c.c === 'AK' || x.c.c === 'AL'; })) {
-        idAide = 'tk-sommeil';
-        consigne = 'Format des heures XX:XX';
-      } else if (G.g === 'HYDRATATION' && G.items.some(function (x) { return x.c.y === 'bool'; })) {
+      if (G.g === 'HYDRATATION' && G.items.some(function (x) { return x.c.y === 'bool'; })) {
         idAide = 'tk-boissons';
         consigne = 'Coche une case par demi-litre réellement bu. Le total se met à jour au fil de la journée.';
       }
@@ -366,7 +364,52 @@
       var el = v.querySelector('[data-ro="' + c.c + '"]');
       if (el) afficherCalculee(el, c, i, d, j);
     });
+    afficherStrategie(v,d,j);
   }
+
+  // La référence vient de la Roadmap de la même semaine; les calories d'activité
+  // sont contrôlées à partir des champs natifs, incluant la preuve anti-doublon.
+  function totalActiviteJour(d,j,rep){
+    if(!rep||!Number.isFinite(rep.parPas)||rep.parPas<=0||!d?.v?.[j])return null;
+    var get=c=>brut(d,j,c), n=x=>typeof x==='number'&&Number.isFinite(x)&&x>=0, vide=x=>x==null||x==='', p=get('P');
+    if(!n(p)||!Number.isInteger(p)||d.poidsActivite===false)return null;
+    var somme=0, sig=[p];
+    for(var [id,type,duree,kcal] of [['tapis','Q','R','S'],['escaliers','U','V','W'],['velo','X','Y','Z'],['autres','AA','AB','AC']]){
+      if(!d.champs.some(c=>c.c===type)||!d.champs.some(c=>c.c===duree))return null;
+      var t=get(type),minutes=get(duree),k=get(kcal);
+      if(vide(t)&&vide(minutes)){if(!vide(k)&&k!==0)return null;continue;}
+      if(typeof t!=='string'||!t.trim()||!n(minutes)||minutes<=0||!n(k)||k<=0||(type==='Q'&&!tapisIncline(t)))return null;
+      sig.push([id,t,minutes]);somme+=k;
+    }
+    var ae=get('AE');if(!n(ae)||Math.abs(ae-somme)>.01)return null;
+    var conf=d.pasActivites?.[j];
+    if(p>0&&somme>0&&!(conf?.requis===true&&conf?.confirme===true&&conf.signature===JSON.stringify(sig)))return null;
+    var bo=get('BO'),pasKcal=p*rep.parPas;
+    if(!vide(bo)){if(!n(bo)||(p>0&&bo===0)||(p===0&&bo!==0))return null;pasKcal=bo;}
+    var total=pasKcal+somme,bq=get('BQ');
+    if(!vide(bq)&&(!n(bq)||Math.abs(bq-total)>1))return null;
+    return total;
+  }
+  window.NK_TRACKING_ACTIVITE_JOUR=totalActiviteJour;
+  function afficherStrategie(v,d,j){
+    var a=v.querySelector('[data-tk-strategie]'),b=v.querySelector('[data-tk-total]'),info=v.querySelector('[data-tk-activity-info]');
+    if(!a||!b||!info)return;
+    var rep=navigator.onLine!==false?T.repere:null, pending=Object.values(T.pend).some(p=>p.j===j);
+    var total=pending?null:totalActiviteJour(d,j,rep),fmt=x=>new Intl.NumberFormat('fr-FR').format(Math.round(x))+' kcal';
+    a.textContent=rep?fmt(rep.cible):'—';
+    b.textContent=total==null?'—':fmt(total);
+    info.textContent=pending?'Saisie en cours de synchronisation.':!rep?'Référence de la semaine non disponible.':total==null?'Total non confirmé : renseigne les pas et les activités sans doublon.':total>=rep.cible?'✓ Repère du programme atteint (estimation).':'Estimation du suivi journalier.';
+  }
+  function chargerStrategie(api){
+    if(navigator.onLine===false||T.repereCharge)return;
+    var scope=T.scope,sem=T.semaine,request={};T.repereCharge=request;
+    Promise.resolve().then(()=>api({a:'roadmap'})).then(d=>{
+      if(T.scope!==scope||T.semaine!==sem||T.repereCharge!==request)return;
+      T.repere=window.NK_REPERE_ACTIVITE_JOUR?.(d,sem)||null;
+      if(actif()&&T.data&&T.j!=null)afficherStrategie(document.querySelector('#vue'),T.data,T.j);
+    }).catch(()=>{}).finally(()=>{if(T.repereCharge===request)T.repereCharge=null;});
+  }
+
 
   function idBrouillonTracking(j,ch){return JSON.stringify([j,ch.c,ch.t,ch.y]);}
   window.NK_TRACKING_JOUR=function(){return T.j;};
@@ -489,17 +532,15 @@
   function nombreKc(x) { var n = Number(String(x).replace(',', '.').replace(/[^0-9.\-]/g, '')); return (String(x) !== '' && x != null && isFinite(n)) ? n : null; }
   function litresBus(j) { var d = T.data, t = 0; if (!d || !d.v || !d.v[j]) return 0; d.champs.forEach(function (ch, i) { if (ch.y === 'bool' && /hydrat/i.test(ch.g || '') && d.v[j][i] === true) t += 0.5; }); return t; }
   function eauOk(j) { var c = T.data && T.data.cibles && T.data.cibles.eau; return !!c && litresBus(j) >= c - 1e-9; }
-  function flammeOk(j) { var k = T.data && T.data.kc && T.data.kc[j]; return !!k && k[0] > 0 && k[1] != null && k[1] >= k[0]; }
   function feteNk(t) { try { window.dispatchEvent(new CustomEvent('nk-fete', { detail: { type: t } })); } catch (e) {} }
   function indice(c) { var k = -1; T.data.champs.forEach(function (x, i) { if (x.c === c) k = i; }); return k; }
 
   function appliquerJour(j, r) {
     if (!T.data || !r) return;
-    var flAv = flammeOk(j);
     if (r.v) T.data.v[j] = r.v;
     restaurerJour(j);
     if (r.a) T.data.a[j] = r.a;
-    if (r.kc) { if (!T.data.kc) T.data.kc = []; T.data.kc[j] = r.kc.map(nombreKc); if (!flAv && flammeOk(j) && actif()) setTimeout(function () { feteNk('flamme'); }, 500); }
+    if (r.kc) { if (!T.data.kc) T.data.kc = []; T.data.kc[j] = r.kc.map(nombreKc); }
     if (r.pasActivites) {
       if (!T.data.pasActivites) T.data.pasActivites = [];
       T.data.pasActivites[j] = r.pasActivites;
@@ -546,7 +587,7 @@
     d.v[j][i] = (ch.y === 'num' && val !== '' && !isNaN(parseFloat(val))) ? parseFloat(val) : (ch.y === 'list' && ch.n && val !== '' ? parseFloat(val) : valeurBrute);
     var p = { j: j, c: c, sem: d.sem, val: val, brute: d.v[j][i], pasAvant:pasAvant, bases:bases, type:ch.y, bloque:!!precedent?.bloque, echec:!!precedent?.bloque };
     T.version++; T.pend[cle] = p; T.confirmation = '';
-    if(!garderSaisies()){p.echec=true;etatTracking();return;} window.NK_DRAFT?.remove('tracking',idBrouillonTracking(j,ch));sauve(); etatTracking();
+    if(!garderSaisies()){p.echec=true;etatTracking();return;} var vue=document.querySelector('#vue');if(actif()&&vue)afficherStrategie(vue,d,j); window.NK_DRAFT?.remove('tracking',idBrouillonTracking(j,ch));sauve(); etatTracking();
     if (!eauAv && eauOk(j)) setTimeout(function () { feteNk('eau'); }, 1100);
     return envoyerSaisie(p, esc, api);
   }
@@ -562,14 +603,16 @@
       try {
         if (navigator.onLine === false) throw { err: 'RESEAU' };
         p.started=true;if(!garderSaisies())throw {err:'STOCKAGE'};
+        var avantActivite=null, ecrit=false;
         var d=await window.NK_SYNC.locked(scope,async function(){
           var remote=await api({a:'tracking'},18000),check=window.NK_SYNC.tracking(remote,p);
           if(check.state==='closed')throw {err:'SEMAINE'};
           if(check.state==='conflict')throw {err:'CONFLIT',remote:check.remote,local:check.local};
           if(check.state==='write'){
+            avantActivite=totalActiviteJour(remote,p.j,T.repere);
             await api({a:'tracking_ecrire',sem:p.sem,j:p.j,c:p.c,v:p.val},18000);
             remote=await api({a:'tracking'},18000);
-            if(window.NK_SYNC.tracking(remote,p).state!=='done')throw {err:'CONFLIT'};
+            if(window.NK_SYNC.tracking(remote,p).state!=='done')throw {err:'CONFLIT'};ecrit=true;
           }
           return remote;
         });
@@ -577,6 +620,13 @@
         T.version++;
         if(T.pend[cle]===p){delete T.pend[cle];if(!garderSaisies()){T.pend[cle]=p;throw {err:'STOCKAGE'};}}
         appliquerJour(p.j,{v:d.v[p.j],a:d.a?.[p.j],kc:d.kc?.[p.j],pasActivites:d.pasActivites?.[p.j],poidsActivite:d.poidsActivite});
+        var rep=T.repere, apres=totalActiviteJour(d,p.j,rep);
+        if(ecrit && rep && avantActivite!=null && avantActivite<rep.cible && apres!=null && apres>=rep.cible &&
+          actif() && T.j===p.j && !Object.values(T.pend).some(x=>x.j===p.j) &&
+          ['P','Q','R','U','V','X','Y','AA','AB'].includes(p.c) && !T.flammes?.has(p.j)){
+          (T.flammes??=new Set()).add(p.j);feteNk('flamme');
+        }
+        if(p.c==='I'){T.repere=null;chargerStrategie(api);}
         if(p.c==='P' && T.pend[cle]===undefined) verifierReperePas(p,api,scope);
         if (p.c === 'AK' || p.c === 'AL') setTimeout(function () { if (!Object.keys(T.pend).length && actif()) charger(esc, api, true); }, 2500);
         return true;
@@ -643,7 +693,7 @@
       if (T.scope !== scope) {
         try { T.data = JSON.parse(localStorage.getItem(CLE + ':' + scope) || 'null'); } catch (e) { T.data = null; }
       }
-      T.version++; T.scope = scope; T.semaine = semaine; T.confirmation = '';
+      T.version++; T.scope = scope; T.semaine = semaine; T.confirmation = '';T.repere=null;T.repereCharge=null;T.flammes=new Set();
       if (T.data && numeroSemaine(T.data.sem) !== semaine) T.data = null;
       var cle = cleSaisies();
       try { T.pend = cle ? JSON.parse(localStorage.getItem(cle) || '{}') : {}; } catch (e) { T.pend = {}; }
@@ -666,6 +716,7 @@
     if (Number.isInteger(entree?.j)) T.j = entree.j;
     else if (T.data && T.data.jours) T.j = aujourdhui(T.data.jours); else T.j = null;
     charger(esc, api, false, lireSuivi);
+    chargerStrategie(api);
     dessiner(v, esc, api);
     if(entree?.reprise?.where?.c){var c=entree.reprise.where.c;requestAnimationFrame(function(){if(actif())document.getElementById('tk-'+c)?.scrollIntoView({block:'center'});});}
     else if(entree?.y)requestAnimationFrame(function(){if(actif())scrollTo(0,entree.y);});
