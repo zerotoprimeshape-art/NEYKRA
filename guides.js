@@ -188,7 +188,7 @@
     noter(cle);
     var dlg=document.createElement('dialog');dlg.id='nk-guide-tracking';dlg.setAttribute('aria-label','Guide interactif Tracking');
     dlg.style.cssText='position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;background:#141516;overflow:hidden';
-    var frame=document.createElement('iframe');frame.title='Guide interactif Tracking';frame.src='qa/guide-tracking.html?v=premiumv3-fix21a';frame.allow='autoplay';frame.style.cssText='display:block;width:100%;height:100%;border:0';
+    var frame=document.createElement('iframe');frame.title='Guide interactif Tracking';frame.src='qa/guide-tracking.html?v=premiumv3-polish21c';frame.allow='autoplay';frame.style.cssText='display:block;width:100%;height:100%;border:0';
     var close=document.createElement('button');close.type='button';close.textContent='×';close.setAttribute('aria-label','Fermer le tutoriel Tracking');close.style.cssText='position:absolute;top:8px;right:9px;z-index:2;width:34px;height:34px;border-radius:50%;border:1px solid #536474;color:#f5f7fa;background:#202428;font-size:23px;line-height:1';
     dlg.append(frame,close);document.body.appendChild(dlg);
     function dispose(){window.removeEventListener('message',onMessage);dlg.remove();majBouton();autoOuvrir();}

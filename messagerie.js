@@ -57,7 +57,7 @@
       ? window.NK_TUTORIEL_BILAN.contenu() : video
       ? '<iframe style="width:100%;aspect-ratio:16/9;border:0;border-radius:10px" loading="lazy" src="https://www.youtube-nocookie.com/embed/'+video+'?playsinline=1" title="Tutoriel pour compléter ton bilan" allow="encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>'
       : '<p class="notes">La vidéo du coach sera disponible ici.</p>');
-    return '<details class="card" data-nk-tuto-bilan><summary>📝 Ton bilan</summary>'+
+    return '<details class="card"><summary>📝 Ton bilan</summary>'+
       '<p class="notes">Le questionnaire est à compléter chaque samedi.</p><ol>'+
       '<li><b>Repas</b> · Renseigne tes repas chaque jour.</li>'+
       '<li><b>Tracking</b> · Renseigne tes données quotidiennes, par exemple ton poids, tes pas et ton sommeil.</li>'+
@@ -321,7 +321,7 @@
   function rafraichirInfosAccueil() {
     window.dispatchEvent(new Event('nk-infos-accueil'));
     var v = document.querySelector('#aj-infos');
-    if (v && v._rafraichir && !v.querySelector('details[open]')) v._rafraichir();
+    if (v && v._rafraichir && !v.querySelector('details[open]') && !document.getElementById('nk-savoir-dialog')?.open) v._rafraichir();
   }
 
   window.rendreInfosAccueil = function (v, esc, ouvrirOnglet) {
@@ -333,20 +333,26 @@
       ms.filter(function (x) { return !x.kn && !x.bilan && !(!x.bilan && window.NK_ST?.photos==='fait' && window.NK_ST?.mesures==='fait'); }).map(function (x) {
         return '<article class="card" data-rappel="' + esc(x.id) + '"><strong>' + esc(x.t) + '</strong><p class="notes">' + esc(x.x) + '</p>' +
           (x.bilan ? boutonOnglet('bilan','Accéder à mon bilan') : boutonOnglet('photos','Ouvrir mes photos')) + '</article>';
-      }).join('') + (fiche ? '<details class="card aj-savoir"><summary><strong>📚 Fiche Savoir du jour</strong><small>' +
-        esc(fiche.t) + '</small></summary><div data-aj-fiche></div></details>' : '') + '</section>' : '';
+      }).join('') + (fiche ? '<button type="button" class="card aj-savoir aj-savoir-open" aria-haspopup="dialog"><strong>📚 Fiche Savoir du jour</strong><small>' +
+        esc(fiche.t) + '</small></button>' : '') + '</section>' : '';
     v.querySelectorAll('[data-msg-onglet]').forEach(function (b) {
       b.onclick = function () { noterLecture(b.closest('[data-rappel]').dataset.rappel); ouvrirOnglet(b.dataset.msgOnglet); };
     });
-    var details = v.querySelector('.aj-savoir');
-    if (details) details.addEventListener('toggle', function () {
-      var contenu = details.querySelector('[data-aj-fiche]');
-      if (!details.open || contenu.hasChildNodes()) return;
-      contenu.innerHTML = knJour(fiche.kn, esc);
-      brancherQuiz(contenu, fiche.kn);
+    var bouton = v.querySelector('.aj-savoir');
+    if (bouton) bouton.onclick = function () {
+      if(document.querySelector('dialog[open]'))return;
+      var dlg=document.createElement('dialog');dlg.id='nk-savoir-dialog';dlg.setAttribute('aria-labelledby','nk-savoir-title');
+      dlg.innerHTML='<header><strong id="nk-savoir-title">Fiche Savoir du jour</strong><button type="button" class="s" aria-label="Fermer">✕</button></header><div data-aj-fiche></div>';
+      var contenu=dlg.querySelector('[data-aj-fiche]');
+      contenu.innerHTML=carteKn(fiche.kn,esc);brancherBib(dlg);brancherQuiz(contenu,fiche.kn);contenu.querySelectorAll('details[data-kid]').forEach(d=>d.open=true);
+      var vue=v.closest('#vue'), observer=new MutationObserver(function(){if(!v.isConnected||vue?.dataset.tab!=='aujourdhui'||window.NK_ACCESS_READY?.()!==true)dlg.close();});
+      dlg.addEventListener('close',function(){observer.disconnect();dlg.remove();if(bouton.isConnected)bouton.focus({preventScroll:true});},{once:true});
+      dlg.querySelector('button').onclick=()=>dlg.close();
+      document.body.append(dlg);dlg.showModal();
+      if(vue)observer.observe(vue,{childList:true,subtree:true,attributes:true,attributeFilter:['data-tab']});
       noterLecture(fiche.id);
-      if (window.NK_SUCCES) window.NK_SUCCES.savoirLu();
-    });
+      if(window.NK_SUCCES)window.NK_SUCCES.savoirLu();
+    };
   };
 
   window.rendreMessagerie = function (v, api, esc, navigation) {

@@ -17,7 +17,7 @@ const root=path.join(__dirname,'..'), output=process.env.QA_OUTPUT||path.join(ro
  const expected=state==='programme'?['80','89','2 420','250']:state==='programme-empty'?['—','—','2 420','—']:['empty','wrongweek','error'].includes(state)?['—','—','—','—']:state==='legacy'?['80','89','—','250']:state==='missing'?['80','89','—','—']:['80','89','2 424','250'];
  assert.deepEqual(actual,expected);
  assert.equal(await page.locator('[data-rm-bio]').count(),0);
- assert.ok((await page.locator('.nk-v3i').boundingBox()).y<(await page.locator('.rm-aventure').boundingBox()).y);
+ assert.ok(await page.locator('.aj-entete > p + #aj-indicateurs + #aj-serie').count());assert.equal(await page.locator('.nk-v3i-item').evaluateAll(items=>new Set(items.map(i=>Math.round(i.getBoundingClientRect().top))).size),1);
  assert.equal(await page.evaluate(()=>window.fixtureCalls.filter(x=>x==='tracking').length),state==='stale'?2:1);
  await page.locator('.nk-v3i-item').first().focus();await page.keyboard.press('Enter');assert.equal(await page.locator('.nk-v3i-item').first().getAttribute('aria-expanded'),'true');
  assert.ok(await page.locator('.nk-v3i-detail').isVisible());assert.match(await page.locator('.nk-v3i-detail').innerText(),/Horaires déclarés|Tendance des horaires/);
@@ -29,6 +29,6 @@ const root=path.join(__dirname,'..'), output=process.env.QA_OUTPUT||path.join(ro
  await page.addStyleTag({content:'html{font-size:32px!important}'});assert.deepEqual(await geometry(),{overflow:false,bad:[]});
  await page.evaluate(()=>window.NK_INDICATEURS_UI.invalider());assert.deepEqual(await page.locator('.nk-v3i-value').allTextContents(),['—','—','—','—']);
  assert.equal(await page.evaluate(()=>Object.values(localStorage).some(v=>v.includes('MESURES_JOUR_V1'))),false);assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
- console.log('PASS',w,state);await page.close();}
+ await page.evaluate(()=>window.fixtureRoadmap());await page.locator('.rm-aventure').waitFor();assert.equal(await page.locator('.nk-v3i').count(),0);console.log('PASS',w,state);await page.close();}
  }finally{await browser.close();server.close();}
 })().catch(err=>{console.error(err);process.exit(1)});
