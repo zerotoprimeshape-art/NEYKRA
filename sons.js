@@ -265,16 +265,29 @@ var CSSX = '.nf-rise{animation:nfRs 1.5s ease-in-out both}@keyframes nfRs{from{t
       if (p.animate) p.animate([{ transform: 'translate(0,0) scale(1)', opacity: 1 }, { transform: 'translate(' + Math.cos(a) * d + 'px,' + (Math.sin(a) * d + 60) + 'px) scale(.2)', opacity: 0 }], { duration: 900 + Math.random() * 900, delay: Math.random() * 250, easing: 'cubic-bezier(.1,.7,.3,1)', fill: 'both' });
     }
   }
-  function fete(type) {
+  var fileFetes=[], feteActive=false;
+  function valideFete(detail){try{return typeof detail.valide!=='function'||detail.valide();}catch(_){return false;}}
+  function prochaineFete(){
+    if(feteActive)return;
+    while(fileFetes.length){
+      var detail=fileFetes.shift();
+      if(!valideFete(detail)||detail.type!=='flamme'&&!on())continue;
+      fete(detail.type,detail);return;
+    }
+  }
+  function fete(type,detail) {
     try {
-      var vieux = document.getElementById('nk-fete'); if (vieux) vieux.remove();
-      if (!document.getElementById('nk-fete-st')) { var st = document.createElement('style'); st.id = 'nk-fete-st'; st.textContent = CSSF + CSSX + '.nf-emoji-fire{position:relative;width:140px;height:140px;margin:0 auto 8px;display:grid;place-items:center;font-size:105px;line-height:1}.nf-emoji-fire>span{position:absolute;filter:grayscale(1);opacity:.28}.nf-emoji-fire>span.nf-fire-fill{filter:none;opacity:1;animation:nfFireFill 1.15s .15s ease-out both}@keyframes nfFireFill{from{clip-path:inset(100% 0 0)}to{clip-path:inset(0)}}.nf-fire-check{position:absolute;right:4px;bottom:9px;background:#269b61;color:white;border:2px solid white;border-radius:50%;width:35px;height:35px;display:grid;place-items:center;font-size:25px;animation:nfPop .3s 1.3s both}@media(prefers-reduced-motion:reduce){#nk-fete *,#vue.nf-sh{animation:none!important}#nk-fete .nf-rg,#nk-fete .nf-fl,#nk-fete .nf-bords,#nk-fete i{display:none!important}}'; document.head.appendChild(st); }
-      var rep = type === 'repas', o = document.createElement('div'); o.id = 'nk-fete';
-      var FT = FTf(), ft = FT[type] || FT.tracking; o.innerHTML = (type==='pas'?'':'<div class="nf-fl"></div>')+'<div class="nf-rg"></div><div class="nf-rg" style="animation-delay:.18s"></div><div class="nf-bords"></div><div class="nf-c">' + ft[0] + '<span>' + ft[1] + '</span></div>';
-      document.body.appendChild(o); if(type!=='pas'&&!matchMedia('(prefers-reduced-motion:reduce)').matches)etincelles(o, type);
-      var vu = document.getElementById('vue'); if (vu && type!=='pas') { vu.classList.remove('nf-sh'); void vu.offsetWidth; vu.classList.add('nf-sh'); setTimeout(function () { vu.classList.remove('nf-sh'); }, 1000); }
-      setTimeout(function () { o.style.opacity = 0; setTimeout(function () { o.remove(); }, 420); }, type === 'physio' ? 4800 : 3600);
-    } catch (e) {}
+      feteActive=true;
+      if (!document.getElementById('nk-fete-st')) { var st = document.createElement('style'); st.id = 'nk-fete-st'; st.textContent = CSSF + CSSX + '.nf-emoji-fire{position:relative;width:140px;height:140px;margin:0 auto 8px;display:grid;place-items:center;font-size:105px;line-height:1}.nf-emoji-fire>span{position:absolute;filter:grayscale(1);opacity:.28}.nf-emoji-fire>span.nf-fire-fill{filter:none;opacity:1;animation:nfFireFill 1.15s .15s ease-out both}@keyframes nfFireFill{from{clip-path:inset(100% 0 0)}to{clip-path:inset(0)}}.nf-fire-check{position:absolute;right:4px;bottom:9px;background:#269b61;color:white;border:2px solid white;border-radius:50%;width:35px;height:35px;display:grid;place-items:center;font-size:25px;animation:nfPop .3s 1.3s both}@media(prefers-reduced-motion:reduce){#nk-fete *,#vue.nf-sh{animation:none!important}#nk-fete .nf-rg,#nk-fete .nf-fl,#nk-fete .nf-bords,#nk-fete i{display:none!important}}#nk-fete.nf-flamme .nf-c{border-color:#e6b955;background:#211a12;box-shadow:0 0 30px #e6b95540}#nk-fete.nf-flamme .nf-bords{box-shadow:inset 0 0 44px 3px #e6b95565}#nk-fete.nf-flamme .nf-rg{border-color:#e6b955;box-shadow:0 0 12px #e6b95570}#vue.nf-sh.nf-sh-doux{animation:nfShDoux .38s ease-out}@keyframes nfShDoux{0%,100%{transform:none}20%{transform:translateX(-4px)}45%{transform:translateX(4px)}70%{transform:translateX(-2px)}}@media(prefers-reduced-motion:reduce){#vue.nf-sh.nf-sh-doux{animation:none!important}}'; document.head.appendChild(st); }
+      var rep = type === 'repas', o = document.createElement('div'); o.id = 'nk-fete';o.setAttribute('role','status');o.dataset.type=type;if(type==='flamme')o.className='nf-flamme';
+      var FT = FTf(), ft = FT[type] || FT.tracking; o.innerHTML = (type==='pas'||type==='flamme'?'':'<div class="nf-fl"></div>')+'<div class="nf-rg"></div><div class="nf-rg" style="animation-delay:.18s"></div><div class="nf-bords"></div><div class="nf-c">' + ft[0] + '<span>' + ft[1] + '</span></div>';
+      document.body.appendChild(o); if(type!=='pas'&&type!=='flamme'&&!matchMedia('(prefers-reduced-motion:reduce)').matches)etincelles(o, type);
+      var vu = document.getElementById('vue'); if (vu && type!=='pas') { vu.classList.remove('nf-sh'); void vu.offsetWidth; vu.classList.toggle('nf-sh-doux',type==='flamme');vu.classList.add('nf-sh'); setTimeout(function () { vu.classList.remove('nf-sh','nf-sh-doux'); }, 1000); }
+      if(type==='flamme'){
+        setTimeout(function(){if(o.isConnected&&valideFete(detail)&&on())jouer('caseOn',true);},matchMedia('(prefers-reduced-motion:reduce)').matches?80:1350);
+      }else if(on())jouer(type==='seance'||type==='pas'?'tampon':type,true);
+      setTimeout(function () { o.style.opacity = 0; setTimeout(function () { o.remove();feteActive=false;prochaineFete(); }, 420); }, type === 'physio' ? 4800 : type==='flamme'?2450:3600);
+    } catch (e) {feteActive=false;prochaineFete();}
   }
 
   /* Menus déroulants et horloges : retour sonore (ouverture, défilement, choix, fermeture) */
@@ -287,7 +300,7 @@ var CSSX = '.nf-rise{animation:nfRs 1.5s ease-in-out both}@keyframes nfRs{from{t
     document.addEventListener('change', function (e) { var t = e.target; if (!on() || !t) return; if (t.tagName === 'SELECT' || horloge(t)) { dernierChoix = Date.now(); jouer('choixSel', true); } }, true);
   })();
 
-  window.addEventListener('nk-fete', function (e) { var t = e.detail && e.detail.type; if (!t) return;if(t==='flamme'){fete(t);if(on())setTimeout(()=>{if(on()&&document.getElementById('nk-fete')?.querySelector('.nf-fire-check'))jouer('caseOn',true);},1350);return;}if(!on())return; jouer(t === 'seance' || t==='pas' ? 'tampon' : t, true); fete(t); });
+  window.addEventListener('nk-fete', function(e){var d=e.detail;if(!d?.type||!valideFete(d)||d.type!=='flamme'&&!on())return;fileFetes.push(d);prochaineFete();});
 
   /* Hydratation : jauge ronde qui monte de 0 à 0,5 L */
   function animEau(t) {

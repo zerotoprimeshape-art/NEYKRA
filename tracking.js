@@ -430,7 +430,7 @@
     var target=est.target??T.repere?.cible??null;
     a.textContent=target!=null?fmtKcal(target):'—';
     a.title=est.target==null&&target!=null?'Repère du programme fourni par le serveur':'';
-    b.textContent=est.total!=null?fmtKcal(est.total):est.partial!=null?'≥ '+fmtKcal(est.partial):'—';
+    b.textContent=est.total!=null?fmtKcal(est.total):est.partial!=null?fmtKcal(est.partial):'—';
     var serverTotal=native?totalActiviteJour(native,j,T.repere):null;
     // The historic reference may use stride length instead of the sheet step formula.
     // Compare the native BQ only, or AE + BO when both are exposed, not a reconstruction.
@@ -439,7 +439,8 @@
       var exact=typeof bq==='number'?bq:typeof bo==='number'&&typeof ae==='number'?bo+ae:null;
       if(exact!=null&&serverTotal!=null){compared++;if(exact!==est.total){mismatch=true;diffs.push('Total : '+fmtKcal(exact)+' (local '+fmtKcal(est.total)+')');b.textContent=fmtKcal(exact);}}
     }
-    var reason=est.weight==null?'Poids moyen non disponible.':est.incomplete?'Estimation partielle : activité incomplète.':est.overlap?'Minimum estimé : pas et activités possiblement en doublon.':est.pas==null?'Activités seules : renseigne les pas, même 0.':est.total!=null&&est.target>0&&est.total>=est.target?'✓ Repère du programme atteint (estimation).':'Estimation locale.';
+    var reason=est.weight==null?'Poids moyen non disponible.':est.incomplete?'Estimation partielle : activité incomplète.':est.overlap?'Estimation partielle : pas et activités non additionnés (doublon possible).':est.pas==null?'Estimation partielle : pas non renseignés.':'Estimation locale.';
+    if(window.NK_TRACKING_ESTIMATION.repereAtteint(est))reason+=' ✓ Repère estimé atteint.';
     if(mismatch)reason='Résultats Google Sheets affichés. Écart : '+diffs.map(x=>x.replace(/^S:/,'Marche :').replace(/^W:/,'Escaliers :').replace(/^Z:/,'Vélo :').replace(/^AC:/,'Activité :')).join(' · ')+'. Vérification nécessaire.';
     else if(pending||dirty)reason+=' Synchronisation en arrière-plan.';
     else if(navigator.onLine===false)reason+=' Hors ligne.';
@@ -449,16 +450,31 @@
     info.textContent=reason;
     return true;
   }
+  // Keep the before-state of an explicit activity edit only. No celebration on data load.
+  function activiteModifiee(c){return COLS_ESTIM.includes(c)&&c!=='I';}
+  function instantaneFlamme(est){return est?{weight:est.weight,target:est.target,total:est.total,partial:est.partial}:null;}
   function flammeLocale(avant,apres,j,c){
-    if(!COLS_ESTIM.includes(c)||c==='I'||!avant||!apres||!apres.complete||!(apres.target>0)||apres.total<apres.target)return;
-    // A previous complete total, or a known partial below threshold, does not prove a crossing.
-    // First valid user entry reaching the threshold is accepted only if its preceding
-    // estimate was complete OR no positive activity was recorded yet.
-    if(avant.complete?avant.total>=avant.target:avant.partial>0)return;
-    if(!actif()||T.j!==j||T.pend[j+'|'+c]?.bloque)return;
-    var key=CLE+':flamme:'+T.scope+':'+T.semaine+':'+j;
-    try{if(localStorage.getItem(key))return;localStorage.setItem(key,'1');}catch(_){}
-    if(T.flammes?.has(j))return;(T.flammes??=new Set()).add(j);feteNk('flamme');
+    if(!activiteModifiee(c)||!window.NK_TRACKING_ESTIMATION?.franchissement(avant,apres))return false;
+    if(!actif()||T.j!==j||!T.scope||Object.values(T.pend).some(p=>p.j===j&&p.bloque))return false;
+    var scope=T.scope,sem=T.semaine,key=CLE+':flamme:'+scope+':'+sem+':'+j;
+    if(T.flammes?.has(j))return false;
+    try{if(localStorage.getItem(key))return false;localStorage.setItem(key,'1');}catch(_){}
+    (T.flammes??=new Set()).add(j);
+    feteNk('flamme',()=>T.scope===scope&&T.semaine===sem&&T.j===j&&actif()&&!Object.values(T.pend).some(p=>p.j===j&&p.bloque)&&window.NK_TRACKING_ESTIMATION?.repereAtteint(estimation(T.data,j)));
+    return true;
+  }
+  function revoirFlamme(j){
+    if(!actif()||T.j!==j||!T.data)return;
+    var p=T.flammeAttente?.get(j);
+    if(!p){
+      // A resumed offline edit may carry a snapshot; old queues without one cannot prove a crossing.
+      p=Object.values(T.pend).filter(x=>x.j===j&&x.flammeAvant&&!x.bloque).sort((a,b)=>(b.flammeOrdre||0)-(a.flammeOrdre||0))[0];
+    }
+    if(!p||p.bloque||p.sem!==T.data.sem||String(brut(T.data,j,p.c)??'')!==String(p.brute??''))return;
+    var apres=estimation(T.data,j);
+    if(apres?.target==null)return;
+    flammeLocale(p.flammeAvant,apres,j,p.c);
+    T.flammeAttente?.delete(j);
   }
   function afficherStrategie(v,d,j){
     if(afficherLocal(v,d,j))return;
@@ -477,7 +493,7 @@
     Promise.resolve().then(()=>api({a:'roadmap'})).then(d=>{
       if(T.scope!==scope||T.semaine!==sem||T.repereCharge!==request)return;
       T.repere=window.NK_REPERE_ACTIVITE_JOUR?.(d,sem)||null;
-      if(actif()&&T.data&&T.j!=null)afficherStrategie(document.querySelector('#vue'),T.data,T.j);
+      if(actif()&&T.data&&T.j!=null){afficherStrategie(document.querySelector('#vue'),T.data,T.j);revoirFlamme(T.j);}
     }).catch(()=>{}).finally(()=>{if(T.repereCharge===request)T.repereCharge=null;});
   }
 
@@ -606,7 +622,7 @@
   function nombreKc(x) { var n = Number(String(x).replace(',', '.').replace(/[^0-9.\-]/g, '')); return (String(x) !== '' && x != null && isFinite(n)) ? n : null; }
   function litresBus(j) { var d = T.data, t = 0; if (!d || !d.v || !d.v[j]) return 0; d.champs.forEach(function (ch, i) { if (ch.y === 'bool' && /hydrat/i.test(ch.g || '') && d.v[j][i] === true) t += 0.5; }); return t; }
   function eauOk(j) { var c = T.data && T.data.cibles && T.data.cibles.eau; return !!c && litresBus(j) >= c - 1e-9; }
-  function feteNk(t) { try { window.dispatchEvent(new CustomEvent('nk-fete', { detail: { type: t } })); } catch (e) {} }
+  function feteNk(t,valide) { try { window.dispatchEvent(new CustomEvent('nk-fete', { detail: { type: t, valide: valide } })); } catch (e) {} }
   function indice(c) { var k = -1; T.data.champs.forEach(function (x, i) { if (x.c === c) k = i; }); return k; }
 
   function appliquerJour(j, r) {
@@ -661,8 +677,14 @@
     if(precedent?.started&&!precedent.bloque)bases.push(precedent.brute);
     d.v[j][i] = (ch.y === 'num' && val !== '' && !isNaN(parseFloat(val))) ? parseFloat(val) : (ch.y === 'list' && ch.n && val !== '' ? parseFloat(val) : valeurBrute);
     var p = { j: j, c: c, sem: d.sem, val: val, brute: d.v[j][i], pasAvant:pasAvant, bases:bases, type:ch.y, bloque:!!precedent?.bloque, echec:!!precedent?.bloque };
+    if(activiteModifiee(c)&&String(avant??'')!==String(p.brute??'')){
+      p.flammeAvant=instantaneFlamme(avantLocal);p.flammeOrdre=Date.now();
+    }
     T.version++; T.pend[cle] = p; T.confirmation = '';
-    if(!garderSaisies()){p.echec=true;etatTracking();return;} var vue=document.querySelector('#vue');if(actif()&&vue){mettreAJourCalcules(vue,d,j);flammeLocale(avantLocal,estimation(d,j),j,c);} window.NK_DRAFT?.remove('tracking',idBrouillonTracking(j,ch));sauve(); etatTracking();
+    if(!garderSaisies()){p.echec=true;etatTracking();return;} var vue=document.querySelector('#vue');if(actif()&&vue){mettreAJourCalcules(vue,d,j);
+      if(c==='I')T.flammeAttente?.delete(j);
+      if(p.flammeAvant&&!p.bloque){(T.flammeAttente??=new Map()).set(j,p);revoirFlamme(j);}
+    } window.NK_DRAFT?.remove('tracking',idBrouillonTracking(j,ch));sauve(); etatTracking();
     if (!eauAv && eauOk(j)) setTimeout(function () { feteNk('eau'); }, 1100);
     return envoyerSaisie(p, esc, api);
   }
@@ -678,16 +700,14 @@
       try {
         if (navigator.onLine === false) throw { err: 'RESEAU' };
         p.started=true;if(!garderSaisies())throw {err:'STOCKAGE'};
-        var avantActivite=null, ecrit=false;
         var d=await window.NK_SYNC.locked(scope,async function(){
           var remote=await api({a:'tracking'},18000),check=window.NK_SYNC.tracking(remote,p);
           if(check.state==='closed')throw {err:'SEMAINE'};
           if(check.state==='conflict')throw {err:'CONFLIT',remote:check.remote,local:check.local};
           if(check.state==='write'){
-            avantActivite=totalActiviteJour(remote,p.j,T.repere);
             await api({a:'tracking_ecrire',sem:p.sem,j:p.j,c:p.c,v:p.val},18000);
             remote=await api({a:'tracking'},18000);
-            if(window.NK_SYNC.tracking(remote,p).state!=='done')throw {err:'CONFLIT'};ecrit=true;
+            if(window.NK_SYNC.tracking(remote,p).state!=='done')throw {err:'CONFLIT'};
           }
           return remote;
         });
@@ -696,11 +716,9 @@
         if(T.pend[cle]===p){delete T.pend[cle];if(!garderSaisies()){T.pend[cle]=p;throw {err:'STOCKAGE'};}}
         T.native=JSON.parse(JSON.stringify(d));
         appliquerJour(p.j,{v:d.v[p.j],a:d.a?.[p.j],kc:d.kc?.[p.j],pasActivites:d.pasActivites?.[p.j],poidsActivite:d.poidsActivite});
-        var rep=T.repere, apres=totalActiviteJour(d,p.j,rep);
-        if(!window.NK_TRACKING_ESTIMATION && ecrit && rep && avantActivite!=null && avantActivite<rep.cible && apres!=null && apres>=rep.cible &&
-          actif() && T.j===p.j && !Object.values(T.pend).some(x=>x.j===p.j) &&
-          ['P','Q','R','U','V','X','Y','AA','AB'].includes(p.c) && !T.flammes?.has(p.j)){
-          (T.flammes??=new Set()).add(p.j);feteNk('flamme');
+        if(p.flammeAvant&&!Object.values(T.pend).some(x=>x.j===p.j&&activiteModifiee(x.c))){
+          if(!T.flammeAttente?.has(p.j))(T.flammeAttente??=new Map()).set(p.j,p);
+          revoirFlamme(p.j);
         }
         if(p.c==='I'){chargerStrategie(api);}
         if(p.c==='P' && T.pend[cle]===undefined) verifierReperePas(p,api,scope);
@@ -711,7 +729,7 @@
           var code = er?.err;
           p.echec=true;
           if(code==='CONFLIT'||ERREURS[code]||code==='ACCES'){
-            p.bloque=true;p.conflit={remote:er.remote,local:er.local,code:code};
+            p.bloque=true;T.flammeAttente?.delete(p.j);p.conflit={remote:er.remote,local:er.local,code:code};
             toast(ERREURS[code]||'Conflit : saisie locale conservée.');
           } else if(navigator.onLine!==false&&(p.essais=(p.essais||0)+1)<=3){
             setTimeout(function(){if(T.scope===scope&&T.pend[cle]===p)envoyerSaisie(p,esc,api);},3000*p.essais);
@@ -771,7 +789,7 @@
       if (T.scope !== scope) {
         try { T.data = JSON.parse(localStorage.getItem(CLE + ':' + scope) || 'null'); } catch (e) { T.data = null; }
       }
-      T.version++; T.scope = scope; T.semaine = semaine; T.confirmation = '';T.repere=null;T.repereCharge=null;T.flammes=new Set();T.native=null;
+      T.version++; T.scope = scope; T.semaine = semaine; T.confirmation = '';T.repere=null;T.repereCharge=null;T.flammes=new Set();T.flammeAttente=new Map();T.native=null;
       if (T.data && numeroSemaine(T.data.sem) !== semaine) T.data = null;
       var cle = cleSaisies();
       try { T.pend = cle ? JSON.parse(localStorage.getItem(cle) || '{}') : {}; } catch (e) { T.pend = {}; }

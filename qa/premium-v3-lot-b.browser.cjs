@@ -14,8 +14,8 @@ const labels=await p.locator('[data-rm=poids] .rm-c b').allTextContents();assert
 assert.equal(await p.locator('[data-rm=poids] > section.rm-poids-groupe').count(),2);assert.deepEqual(await p.locator('[data-rm=mensurations] .rm-c b').allTextContents(),['Initial','Actuel','Résultat']);
 assert.deepEqual(await p.locator('[data-rm=poids] .rm-c span').allTextContents(),['80 kg','81 kg','+1 kg','80 kg','81 kg','+1 kg','+1,25 %']);assert.deepEqual(await p.locator('[data-rm=mensurations] .rm-c>span').allTextContents(),['82,10 cm','80,30 cm','−1,80 cm']);n++;
 assert.deepEqual(await p.locator('.rm-macro .rm-emoji').allTextContents(),['🔥','🥩','🍚','🥑']);
-for(const [s,e] of [['#rm-regularite','🏋️'],['[data-rm=strategie] h2','🧭'],['[data-rm=pas] .rm-paire','👣'],['[data-rm=mensurations] h2','📏'],['[data-rm=poids] h2','⚖️']])assert.equal(await p.locator(s+' .rm-emoji').first().textContent(),e);
-assert.equal(await p.locator('.rm-emoji:not([aria-hidden=true])').count(),0);
+for(const [s,e] of [['#rm-regularite','🏋️'],['[data-rm=strategie] h2','🧭'],['[data-rm=pas] .rm-paire','👣'],['[data-rm=poids] h2','⚖️']])assert.equal(await p.locator(s+' .rm-emoji').first().textContent(),e);
+assert.equal(await p.locator('[data-rm=mensurations] h2 .rm-tape svg').count(),1);assert.equal(await p.locator('.rm-emoji:not([aria-hidden=true])').count(),0);
 assert.deepEqual(await p.locator('.rm-strat-option').allTextContents(),await p.evaluate(()=>fixture().strat));n++;
 const color=async s=>p.locator(s).first().evaluate(e=>getComputedStyle(e).backgroundColor);
 for(const [phase,value,count] of [['DEFICIT',79,3],['DEFICIT',81,0],['DEFICIT',80,0],['SURPLUS',81,3],['SURPLUS',79,0],['SURPLUS',80,0],['MAINTENANCE',81,0],['MAINTENANCE',79,0],['PRIMING',79,0],['INCONNU',81,0]]){
@@ -32,8 +32,10 @@ for(const w of [320,360,390,430,1366])for(const theme of ['classic','premium','c
  const opts=['1','2'].map(s=>get('[data-rm-option="'+s+'"]').getBoundingClientRect());
  const styles=['previous','current','result','initial','latest','total-result','percent-result','waist-initial','waist-current','waist-result'].flatMap(s=>Array.from(document.querySelectorAll('[data-rm-metric="'+s+'"]'),e=>({id:s,bg:getComputedStyle(e).backgroundColor,ratios:['b','span'].map(k=>contrast(rgb(getComputedStyle(e.querySelector(k)).color),rgb(getComputedStyle(e).backgroundColor)))})));
  const outline=getComputedStyle(get('[data-rm=mensurations]'));
- return {rows,strategies:opts.map(x=>[x.width,x.height]),styles,scroll:document.documentElement.scrollWidth,width:innerWidth,overflow:Array.from(document.querySelectorAll('.rm-c,.rm-strat-option,.rm-macro,.rm-activite-chiffres')).filter(e=>e.scrollWidth>e.clientWidth+1).map(e=>e.innerText),outline:[outline.borderLeftWidth,outline.borderRightWidth],waistResult:getComputedStyle(get('[data-rm-metric=waist-result]>span')).color,waistOutline:outline.borderTopColor}
+ const iconPlacement=['[data-rm=poids] h2','[data-rm=mensurations] h2'].map(s=>{const el=get(s),r=document.createRange();r.selectNodeContents(el.firstChild);const t=r.getBoundingClientRect(),i=el.querySelector('.rm-emoji').getBoundingClientRect();return {gap:i.left-t.right,wrap:Math.abs(i.top-t.top),right:i.right<=el.getBoundingClientRect().right+1}});
+ return {iconPlacement,gold:getComputedStyle(get('[data-rm=activite]')).borderTopColor,rows,strategies:opts.map(x=>[x.width,x.height]),styles,scroll:document.documentElement.scrollWidth,width:innerWidth,overflow:Array.from(document.querySelectorAll('.rm-c,.rm-strat-option,.rm-macro,.rm-activite-chiffres')).filter(e=>e.scrollWidth>e.clientWidth+1).map(e=>e.innerText),outline:[outline.borderLeftWidth,outline.borderRightWidth],waistResult:getComputedStyle(get('[data-rm-metric=waist-result]>span')).color,waistOutline:outline.borderTopColor}
  });
+ assert.equal(checks.gold,'rgb(230, 185, 85)');for(const i of checks.iconPlacement){assert(i.gap>=-3&&i.gap<12&&i.wrap<8&&i.right,JSON.stringify(i));}
  for(const row of checks.rows){assert.equal(row.length,3);assert(Math.max(...row)-Math.min(...row)<1,'single row '+w)}
  assert.deepEqual(checks.strategies[0],checks.strategies[1]);assert.notEqual(await color('[data-rm-option="1"]'),await color('[data-rm-option="2"]'));
  assert.notEqual(await color('[data-rm-metric=previous]'),await color('[data-rm-metric=current]'));assert.notEqual(await color('[data-rm-metric=waist-initial]'),await color('[data-rm-metric=waist-current]'));

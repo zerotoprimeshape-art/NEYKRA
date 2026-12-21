@@ -1014,7 +1014,8 @@ button.nk-consignes-fermer{flex:none;width:44px;min-height:44px;padding:0;font-s
 
 /* Premium V3 lot B — Roadmap uniquement : hiérarchie et lisibilité. */
 #vue[data-tab=roadmap] .rm-emoji{display:inline;white-space:nowrap;line-height:1;font-family:inherit;font-weight:400}
-#vue[data-tab=roadmap] .rm-metric-heading{display:flex;align-items:center;justify-content:space-between;gap:6px}
+#vue[data-tab=roadmap] .rm-metric-heading{display:block}
+#vue[data-tab=roadmap] .rm-tape svg{width:1.55em;height:1.05em;vertical-align:-.18em;display:inline-block}
 #vue[data-tab=roadmap] .rm-box[data-rm=poids]{border:1px solid #536e92;padding:8px;background:color-mix(in srgb,#84adf0 8%,var(--card))}
 #vue[data-tab=roadmap] .rm-poids-groupe{border:1px solid #58749c;border-radius:12px;padding:8px;background:color-mix(in srgb,#84adf0 5%,var(--card))}
 #vue[data-tab=roadmap] .rm-poids-groupe+.rm-poids-groupe{margin-top:8px;padding-top:8px;border-top:1px solid #58749c}
@@ -1197,3 +1198,7 @@ body:has(#vue[data-tab=tracking]) #nk-guide-ecrit .nk-guide-playrow button.p,#gu
 .rp-g-dialog .rp-g-cancel{background:var(--card2);border:1px solid var(--line);color:var(--txt)}
 .rp-g-dialog button:focus-visible{outline:2px solid #a6e6c2;outline-offset:2px}
 body:has(.rp-g-dialog[open]){overflow:hidden}
+
+/* Lot H — même doré que le repère Tracking, contour unique. */
+#vue[data-tab=roadmap] .rm-box[data-rm=activite]{--rm-accent:#e6b955!important;border:1px solid #e6b955!important;background:linear-gradient(125deg,#624a20,#352817 75%)!important}
+#vue[data-tab=roadmap] .rm-box[data-rm=activite]::before{display:none!important}
