@@ -2,9 +2,10 @@
 const assert=require('node:assert/strict'),http=require('node:http'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm'),{chromium,devices}=require('playwright');
 const root=path.resolve(__dirname,'..'),source=fs.readFileSync(path.join(root,'sw.js'),'utf8'),client=fs.readFileSync(path.join(root,'release-v3.js'),'utf8');
 const env={URL,self:{registration:{scope:'http://127.0.0.1/NEYKRA/'},addEventListener(){}}};vm.runInNewContext(source,env);
-const build=env.BUILD,oldBuild='premiumv3-lotD1',futureBuild='premiumv3-fixture-next';
+const build=env.BUILD,futureBuild='premiumv3-fixture-next';
 const oldSW=process.env.QA_OLD_SW?fs.readFileSync(process.env.QA_OLD_SW,'utf8'):`
 var V='neykra-fixture-lotD1';self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(c=>c.addAll(['./','index.html'])));self.skipWaiting()});self.addEventListener('activate',e=>e.waitUntil(self.clients.claim()));self.addEventListener('fetch',e=>{var u=new URL(e.request.url);if(e.request.mode==='navigate'&&!u.search)e.respondWith(caches.open(V).then(async c=>{var m=await c.match(e.request);if(m){e.waitUntil(fetch(e.request).then(r=>c.put(e.request,r)).catch(()=>{}));return m}return fetch(e.request)}))});`;
+const oldBuild=oldSW.match(/var BUILD = '([^']+)'/)?.[1]||'premiumv3-lotD1';
 let release='old',mismatch=false,missing='',optionalFail=false,requests=[],passes=0,navCount=0;
 function pass(s){console.log('PASS '+(++passes)+' '+s)}
 function fixtureHtml(v){return '<!doctype html><meta charset="utf-8"><meta name="neykra-build" content="'+v+'"><title>'+v+'</title><meta name="viewport" content="width=device-width,initial-scale=1"><main id="vue" data-tab="aujourdhui"><h1>'+v+'</h1><input id="f" value=""></main><footer class="signature-client"></footer><script>window.NK_RELEASE_SAFE=()=>!window.fixtureBusy;document.querySelector("#f").addEventListener("input",e=>localStorage.setItem("nk_fixture_draft",e.target.value));document.querySelector("#f").value=localStorage.getItem("nk_fixture_draft")||"";</script>'+(v===oldBuild?'':'<script src="release-v3.js?v='+build+'"></script>')}
