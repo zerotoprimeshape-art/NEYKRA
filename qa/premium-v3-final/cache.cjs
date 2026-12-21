@@ -18,6 +18,10 @@ await t('réponses private, no-store, no-cache, Vary Authorization exclues',[['/
 await t('autorisation explicite, jeton URL, POST, portail coach exclus',[['/roadmap.js',{headers:{Authorization:'Bearer FICTION'}}],['/index.html?k=FICTION'],['/fixture-post',{method:'POST',body:'fiction'}],['/coach.html']]);
 assert(await p.evaluate(async v=>{let k=await caches.keys();return k.includes(v)&&!k.includes('neykra-fixture-old')&&k.includes('independent-fixture')},ver));console.log('PASS migration conserve cache indépendant');
 await p.evaluate(async()=>await fetch('/images/accueil-premium-v3.webp?v=07b'));await p.waitForFunction(async()=>!!await caches.match('/images/accueil-premium-v3.webp?v=07b'));console.log('PASS décor facultatif public conservé');
-await c.setOffline(true);assert.equal(await p.evaluate(async f=>await(await fetch('/'+f)).text(),manifest.find(x=>x.startsWith('app.js?v='))),'FICTION ONLY');await p.reload();assert.equal(await p.title(),'Fixture cache');console.log('PASS app versionnée et page racine disponibles hors ligne');
-console.log('6/6 contrôles de sécurité cache');await c.close();
+await c.setOffline(true);
+for(const img of ['images/accueil-cosmos-etoiles.webp?v=1','images/accueil-aurore-etoiles.webp?v=1']){
+assert(manifest.includes(img));assert(await p.evaluate(async f=>!!await caches.match('/'+f),img));assert.equal(await p.evaluate(async f=>await(await fetch('/'+f)).text(),img),'FICTION ONLY')}
+console.log('PASS Cosmos et Aurore disponibles hors ligne');
+assert.equal(await p.evaluate(async f=>await(await fetch('/'+f)).text(),manifest.find(x=>x.startsWith('app.js?v='))),'FICTION ONLY');await p.reload();assert.equal(await p.title(),'Fixture cache');console.log('PASS app versionnée et page racine disponibles hors ligne');
+console.log('7/7 contrôles de sécurité cache');await c.close();
 }finally{await b?.close();s.close()}})().catch(e=>{console.error(e);process.exitCode=1});

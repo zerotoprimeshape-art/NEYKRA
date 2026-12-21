@@ -94,12 +94,12 @@
 
   function couleurRepas(s) {
     var l = String(s.label || '').toLowerCase();
-    if (/ptit|petit/.test(l)) return '#6da983';
-    if (/d[ée]jeuner|midi/.test(l)) return '#4fba88';
-    if (/collation 1/.test(l)) return '#83c3a2';
-    if (/d[îi]ner/.test(l)) return '#3d9e71';
-    if (/collation 3/.test(l)) return '#92baa1';
-    return '#5baf85';
+    if (/ptit|petit/.test(l)) return '#70aaa7';
+    if (/d[ée]jeuner|midi/.test(l)) return '#58b9b2';
+    if (/collation 1/.test(l)) return '#83c3c4';
+    if (/d[îi]ner/.test(l)) return '#439f9c';
+    if (/collation 3/.test(l)) return '#92b9bb';
+    return '#60ada9';
   }
   function cleRepas(t) {
     var v=String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'');

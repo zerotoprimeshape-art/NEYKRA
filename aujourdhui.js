@@ -172,6 +172,7 @@
           esc(o.icone) + '</span><span><strong>' + esc(libelles[o.id] || o.nom) +
           '</strong></span><span class="aj-st-slot" hidden></span><span class="aj-chevron" aria-hidden="true">›</span><small hidden></small></button>';
       }).join('') + '</nav><div class="aj-liens"><button class="s" data-aj-lien="communaute">👥 Communauté</button><button class="s" data-aj-lien="messages">🔔 Rappels</button></div><div id="aj-aventure" hidden></div>' + premiersPas;
+    window.NK_THEME_V3?.monter(v);
     var holder=v.querySelector('#aj-indicateurs');
     if(sem && window.NK_INDICATEURS_UI){
       var isCurrent=()=>rendu===montage&&holder.isConnected&&v.dataset.tab==='aujourdhui'&&contexte.verifie&&window.NK_ACCESS_READY?.()===true&&navigator.onLine!==false;
