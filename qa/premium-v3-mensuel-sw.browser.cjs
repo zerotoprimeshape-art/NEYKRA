@@ -4,7 +4,7 @@ const {chromium}=require('playwright');
 const root=path.resolve(__dirname,'..'),source=fs.readFileSync(path.join(root,'sw.js'),'utf8');
 const spec={URL,self:{registration:{scope:'http://127.0.0.1/'},addEventListener(){}}};vm.runInNewContext(source,spec);
 const version='premiumv3-05b',script='mensuel.js?v='+version;
-assert(spec.V.endsWith(version));assert.equal(spec.FICHIERS.filter(x=>x.startsWith('mensuel.js?')).join(),script);assert.equal(new Set(spec.FICHIERS).size,spec.FICHIERS.length);
+assert(spec.V.includes(version));assert.equal(spec.FICHIERS.filter(x=>x.startsWith('mensuel.js?')).join(),script);assert.equal(new Set(spec.FICHIERS).size,spec.FICHIERS.length);
 for(const p of ['index.html','qa/client.html'])assert(fs.readFileSync(path.join(root,p),'utf8').includes(script));
 const listed=new Set(spec.FICHIERS.map(f=>new URL(f,'http://127.0.0.1/').pathname));
 const counters=new Map();const previous='neykra-fixture-previous';

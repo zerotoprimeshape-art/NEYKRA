@@ -173,6 +173,8 @@
   function api(body, delai) {
     if (body.a === 'bilan' && bilanLecture && bilanLecture.token === TOKEN) return bilanLecture.requete;
     if (!window.NEKRA_API) return Promise.reject({ err: 'CONFIG' });
+    // Aucun appel et aucune vérification d'accès secondaire sans code personnel.
+    if (!TOKEN) return Promise.reject({ err: 'ACCES' });
     if ((accesRefuse || verificationAcces) && body.a !== 'tout') return Promise.reject({err:accesIncertain||verificationAcces?'VERIFICATION':'ACCES'});
     if (navigator.onLine === false) {
       if(body.a==='aliments_perso'&&['lire','chercher'].includes(body.operation)&&!accesRefuse){
