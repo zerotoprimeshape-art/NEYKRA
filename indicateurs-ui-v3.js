@@ -49,7 +49,7 @@
     style();
     if(active)active.cancel();
     const grid=el('div','nk-v3i-grid'), detail=el('div','nk-v3i-detail'), status=el('p','nk-v3i-status','Chargement des indicateurs…');
-    holder.className='nk-v3i';holder.setAttribute('aria-label','Indicateurs moyens de la semaine');
+    holder.className='nk-v3i';holder.setAttribute('aria-label','Indicateurs de suivi et dépense estimée');
     detail.id='nk-v3i-detail';detail.hidden=true;status.setAttribute('role','status');
     holder.replaceChildren(grid,detail,status);
     let data=null,selected=null,trendData=null,cancelled=false;
@@ -60,8 +60,9 @@
       detail.hidden=!selected;detail.replaceChildren();if(!selected)return;
       const d=definitions.find(x=>x[0]===selected),item=data?.indicateurs?.[selected];
       detail.append(el('strong','',d[1]+' · '+(item?.valeur!=null?nfmt.format(item.valeur)+' '+item.unite:'Indisponible')));
-      detail.append(el('p','',d[4]));
-      detail.append(el('p','',item?item.jours+'/7 jours retenus · semaine '+semaine:'Aucune donnée confirmée.'));
+      const programme=item?.etat==='estime_actuel';
+      detail.append(el('p','',programme?'Estimation du maintien du programme actuel (CALCU). Le modèle du coach inclut la base, les activités prévues et la thermogenèse cible. Ce chiffre n’est ni une mesure réelle ni une moyenne de jours observés.':d[4]));
+      detail.append(el('p','',programme?'Programme actuel · S'+semaine+' · non historisé':item?item.jours+'/7 jours retenus · semaine '+semaine:'Aucune donnée confirmée.'));
       if(item)for(const [reason,count] of Object.entries(item.exclusions||{}))detail.append(el('p','',count+' j · '+(reasons[reason]||'Donnée non confirmée')));
       if(selected==='depense'&&item?.detail){
         const x=item.detail;
@@ -77,9 +78,9 @@
       for(const [key,b] of buttons){
         const d=data?.indicateurs?.[key], score=key==='sommeil'||key==='recuperation';
         b.querySelector('.nk-v3i-value').textContent=d?.valeur!=null?nfmt.format(d.valeur):'—';
-        b.querySelector('.nk-v3i-days').textContent=d?d.jours+'/7 j':'— / 7 j';
+        b.querySelector('.nk-v3i-days').textContent=d?.etat==='estime_actuel'?'Programme':d?d.jours+'/7 j':'— / 7 j';
         const circle=b.querySelector('.nk-v3i-circle');circle.dataset.score=String(score&&d?.valeur!=null);circle.style.setProperty('--score',String(score&&d?.valeur!=null?d.valeur:0));
-        b.setAttribute('aria-label',definitions.find(x=>x[0]===key)[1]+', '+(d?.valeur!=null?nfmt.format(d.valeur)+' '+d.unite+', '+d.jours+' jours sur 7':'indisponible'));
+        b.setAttribute('aria-label',definitions.find(x=>x[0]===key)[1]+', '+(d?.valeur!=null?nfmt.format(d.valeur)+' '+d.unite+', '+(d.etat==='estime_actuel'?'estimation du programme actuel':d.jours+' jours sur 7'):'indisponible'));
       }
       status.textContent=message;status.hidden=!message;drawDetail();
     }

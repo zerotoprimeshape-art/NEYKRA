@@ -15,6 +15,13 @@ function tracking(){const d={ok:true,sem:complete+1,champs:fields.map(c=>({c,t:c
 if(state==='legacy'||state==='missing'){delete d.indicateursV3;d.pasActivites=d.v.map(()=>({requis:true,confirme:true,signature:JSON.stringify([5000,['velo','Vélo',20]])}));}
 if(state==='missing')d.champs[fields.indexOf('BO')].c='ABSENT';
 if(state==='wrongweek')d.sem++;
+if(state==='programme'||state==='programme-empty'){
+  const n=complete+1;d.sem='S'+n;
+  d.validations=d.validations.map(()=>state==='programme');
+  d.indicateursV3={version:1,semaine:n,projection:'MESURES_JOUR_V1',plan:null,
+    jours:d.validations.map((valid,index)=>({index,mesures:{},pasHorsActivitesConfirmes:true,activiteJournalisee:{valeur:valid?250:null,raison:valid?null:'jour_non_valide'}})),
+    programmeActuel:{modele:'CALCU_F32_PROGRAMME_ACTUEL_V1',semaine:n,f31:2000,f52:200,f33:220,f32:2420}};
+}
 return d;}
 window.fixtureCalls=[];let reads=0;
 const api=async x=>{window.fixtureCalls.push(x.a);if(x.a==='roadmap')return data;if(x.a==='tracking'){reads++;if(state==='error')throw Error('offline');if(state==='server'){const r=await fetch('/sandbox-tracking',{method:'POST',headers:{Authorization:'Bearer fixture-A','Content-Type':'application/json'},body:JSON.stringify({a:'tracking',indicateursV3:1})});if(!r.ok)throw Error('sandbox');return r.json();}if(state==='stale'&&reads===1)return new Promise(r=>window.resolveOld=()=>r(tracking()));return tracking();}return {ok:false};};
