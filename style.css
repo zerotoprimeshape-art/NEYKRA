@@ -1253,3 +1253,102 @@ html[data-nk-theme=classic]{--nk-home:#bdc9d8;--nk-home-text:#dae4ee;--nk-home-b
 @media(prefers-reduced-motion:reduce){#nk-fete .nf-retabli,#nk-fete .nf-retabli b{animation:none!important}}
 /* Le style injecté par Roadmap ne doit pas rétablir le bleu du calendrier. */
 #vue[data-tab=roadmap] #rm-regularite .rc28-toggle strong,#vue[data-tab=roadmap] #rm-regularite .rc28-toggle::after,#vue[data-tab=roadmap] #rm-regularite>h2{color:#f9c5e1!important}
+
+/* Premium V3 · M — Progression à deux ambiances, accents Training moins saturés.
+   Les états métier, couleurs des macros, stratégies et alertes ne sont pas recolorés. */
+:root{
+ --nk-train:#819ec2;--nk-train-text:#d4e4f6;--nk-train-bg:#344b65;--nk-train-dark:#233143;
+ --nk-prog:#819ec2;--nk-prog-text:#d4e4f6;--nk-prog-bg:#344b65;--nk-prog-dark:#233143;--nk-prog-line:#6a829e;--nk-prog-tint:#40566e;--nk-prog-current:#2d3e50
+}
+html[data-nk-progression=rose]{
+ --nk-prog:#c48eae;--nk-prog-text:#f2d5e5;--nk-prog-bg:#5e3e52;--nk-prog-dark:#362c36;--nk-prog-line:#9a758b;--nk-prog-tint:#79576d;--nk-prog-current:#443440
+}
+html:not([data-nk-wallpaper=aurore-stars]):not([data-nk-theme=classic]){
+ --nk-home:#91a9c5;--nk-home-text:#e0e9f4;--nk-home-bg:#344c66;--nk-home-dark:#233347
+}
+#tabs [data-t=logbook],#vue:is([data-tab=logbook],[data-tab=seance],[data-tab=medias],[data-tab=evolution]){
+ --nk-family:var(--nk-train);--nk-family-text:var(--nk-train-text);--nk-family-bg:var(--nk-train-bg);--nk-family-dark:var(--nk-train-dark)
+}
+#tabs [data-t=progression],#vue:is([data-tab=roadmap],[data-tab=photos],[data-tab=bilan]){
+ --nk-family:var(--nk-prog);--nk-family-text:var(--nk-prog-text);--nk-family-bg:var(--nk-prog-bg);--nk-family-dark:var(--nk-prog-dark)
+}
+#st-bar .seances.nk-progression-tabs{grid-template-columns:repeat(3,minmax(0,1fr)) 44px!important;gap:6px!important;padding-inline:8px;align-items:stretch}
+#st-bar .seances.nk-progression-tabs>button[data-st]{min-width:0;font-size:clamp(11px,3.35vw,14px)!important;padding:6px 3px!important;color:var(--nk-prog-text)!important;border-color:var(--nk-prog-line)!important;background:var(--nk-prog-dark)!important}
+#st-bar .seances.nk-progression-tabs>button[data-st].on{background:var(--nk-prog-bg)!important;border-color:var(--nk-prog)!important}
+#nk-progression-open{width:44px;min-width:44px;height:44px;min-height:44px;padding:0;display:grid;place-items:center;font-size:23px;border:1px solid var(--nk-prog);background:var(--nk-prog-dark);color:var(--nk-prog-text);border-radius:12px}
+#nk-progression-dialog{margin:auto;box-sizing:border-box;width:min(92%,380px);max-height:85dvh;overflow:auto;padding:20px;border:1px solid var(--nk-prog);border-radius:18px;background:#202225;color:var(--txt)}
+#nk-progression-dialog::backdrop{background:#080b13cf}
+#nk-progression-dialog h2{margin:0 0 12px;color:var(--nk-prog-text)}
+#nk-progression-dialog button{display:block;width:100%;margin:7px 0;min-height:44px;text-align:left}
+#nk-progression-dialog button[aria-pressed=true]{border:2px solid var(--nk-prog);background:var(--nk-prog-dark);color:var(--nk-prog-text)}
+#nk-progression-dialog [data-progression-close]{text-align:center;margin-top:12px}
+#nk-progression-open:focus-visible,#nk-progression-dialog button:focus-visible{outline:2px solid var(--nk-prog-text);outline-offset:2px}
+@media (forced-colors:none) and (prefers-contrast:no-preference){
+ html[data-nk-theme=premium]:not(.nk-nuit-actif) body:has(#vue:is([data-tab=logbook],[data-tab=seance],[data-tab=medias],[data-tab=evolution])){--nk-tint:#40566e}
+ html[data-nk-theme=premium]:not(.nk-nuit-actif) body:has(#vue:is([data-tab=roadmap],[data-tab=photos],[data-tab=bilan])){--nk-tint:var(--nk-prog-tint)}
+}
+/* Cadre extérieur anthracite, référence neutre, valeur actuelle légèrement teintée. */
+#vue[data-tab=roadmap] .rm-box:is([data-rm=poids],[data-rm=mensurations]){border:1px solid #626872;background:#202225;--rm-accent:var(--nk-prog);padding:10px}
+#vue[data-tab=roadmap] .rm-poids-groupe{background:#24272b;border:1px solid #3e454f;padding:8px}
+#vue[data-tab=roadmap] .rm-poids-groupe+.rm-poids-groupe{border-top-color:#3e454f}
+#vue[data-tab=roadmap] .rm-poids-groupe h2,#vue[data-tab=roadmap] .rm-box[data-rm=mensurations]>h2{color:#e8eaf0}
+#vue[data-tab=roadmap] :is([data-rm-metric=previous],[data-rm-metric=initial],[data-rm-metric=waist-initial]){background:#292d33;border-color:#555c65}
+#vue[data-tab=roadmap] :is([data-rm-metric=current],[data-rm-metric=latest],[data-rm-metric=waist-current]){background:var(--nk-prog-current);border-color:var(--nk-prog-line)}
+#vue[data-tab=roadmap] :is([data-rm-metric=previous],[data-rm-metric=initial],[data-rm-metric=waist-initial])>b{color:#c3c8d0}
+#vue[data-tab=roadmap] :is([data-rm-metric=current],[data-rm-metric=latest],[data-rm-metric=waist-current])>b{color:var(--nk-prog-text)}
+#vue[data-tab=roadmap] :is([data-rm-metric=result],[data-rm-metric=total-result],[data-rm-metric=percent-result],[data-rm-metric=waist-result]){background:#202225;border:1px solid #555c65}
+#vue[data-tab=roadmap] :is([data-rm-metric=result],[data-rm-metric=total-result],[data-rm-metric=percent-result],[data-rm-metric=waist-result])>b{color:#c3c8d0}
+#vue[data-tab=roadmap] :is([data-rm=poids],[data-rm=mensurations]) .rm-c>span{color:#f3f5f8}
+#vue[data-tab=roadmap] [data-rm=poids] .rm-c[data-rm-sens=conforme]{background:#20372c;border-color:#457d57}
+#vue[data-tab=roadmap] [data-rm=poids] .rm-c[data-rm-sens=conforme]>span{color:#86e3a8}
+#vue[data-tab=roadmap] .rm-box[data-rm=nutrition],#vue[data-tab=roadmap] #rm-regularite.rm-box{border:1px solid var(--nk-prog-line);background:#202225}
+#vue[data-tab=roadmap] .rm-box[data-rm=nutrition] .rm-nut-entete>h2,#vue[data-tab=roadmap] #rm-regularite :is(h2,.rc28-toggle strong,.rc-month>strong,.rc-detail h3){color:var(--nk-prog-text)}
+#vue[data-tab=roadmap] #rm-regularite .rc28-toggle strong,#vue[data-tab=roadmap] #rm-regularite .rc28-toggle::after,#vue[data-tab=roadmap] #rm-regularite>h2{color:var(--nk-prog-text)!important}
+#vue[data-tab=roadmap] #rm-regularite .rc28-toggle,#vue[data-tab=roadmap] #rm-regularite .rc-month button,#vue[data-tab=roadmap] #rm-regularite .rc-detail{border-color:var(--nk-prog-line);color:var(--nk-prog-text)}
+#vue[data-tab=roadmap] #rm-regularite .rc-grid button[aria-pressed=true]{outline-color:var(--nk-prog);border-color:var(--nk-prog)}
+#vue[data-tab=roadmap] #rm-regularite .rc-grid button[aria-current=date]{box-shadow:inset 0 0 0 1px var(--nk-prog)}
+#vue[data-tab=roadmap] .rm-box.rm-aventure{border:1px solid var(--nk-prog-line);background:linear-gradient(115deg,var(--nk-prog-dark),#202225 75%)}
+#vue[data-tab=roadmap] .rm-parcours-fill{background:var(--nk-prog)}
+#vue[data-tab=roadmap] .rm-aventure .rm-act-open{background:var(--nk-prog-dark);border-color:var(--nk-prog-line)}
+#vue[data-tab=bilan] .card{border:1px solid var(--nk-prog-line);background:#202225}
+#vue[data-tab=bilan] .bilan-question label,#vue[data-tab=bilan] .nk-bilan-evenements legend,#vue[data-tab=bilan] .card>summary{color:var(--nk-prog-text)}
+#vue[data-tab=bilan] .nk-bilan-evenements{border-color:var(--nk-prog-line)}
+#vue[data-tab=bilan] .nk-evenement input{accent-color:var(--nk-prog)}
+#vue[data-tab=bilan] :is(.bilan-question input,.bilan-question select,.bilan-question textarea,.nk-evenement,.nk-bilan-evenements textarea){border-color:var(--nk-prog-line)}
+#vue[data-tab=bilan] :is(button,input,select,textarea):focus-visible{outline-color:var(--nk-prog)}
+#vue[data-tab=bilan] .card.nk-tuto-bilan,#vue[data-tab=bilan] button.nk-tuto-bilan{border:1px solid var(--nk-prog);background:var(--nk-prog-bg);color:var(--nk-prog-text)}
+#vue[data-tab=bilan] .card.nk-tuto-bilan>summary,#vue[data-tab=bilan] .nk-tuto-bilan-duration,#vue[data-tab=bilan] .nk-tuto-bilan-contenu a{color:var(--nk-prog-text)!important}
+body:has(#vue:is([data-tab=roadmap],[data-tab=photos],[data-tab=bilan])) :is(#nk-guide-ecrit,#nk-tuto-video) .nk-guide-playrow button.p{background:var(--nk-prog-bg)}
+/* Training : bordure acier, pas de bleu électrique sur les séances à faire.
+   Les séances en cours/terminées restent orange/vert. */
+#st-bar .seances button:is([data-st=logbook],[data-st=medias]){color:var(--nk-train-text)!important;border-color:var(--nk-train)!important;background:var(--nk-train-dark)!important}
+#st-bar .seances button:is([data-st=logbook],[data-st=medias]).on{background:var(--nk-train-bg)!important}
+#vue .seances .log28-choice:not([data-state=faite],[data-state=encours],[data-state=partielle]){--etat:var(--nk-train);--etat-texte:var(--nk-train-text)}
+#vue[data-tab=logbook] .log29-resume{border-left-color:var(--nk-train)}
+#vue[data-tab=logbook] :is(button.log-consignes-bouton,.card)::before,#vue[data-tab=evolution] .card::before,#vue[data-tab=medias] .card::before{background:linear-gradient(180deg,var(--nk-train),color-mix(in srgb,var(--nk-train) 15%,transparent))}
+#vue .log29-titre-detail #log-seance-titre,#vue .log29-titre-detail #vue-seance{background:var(--nk-train-dark);border-color:var(--nk-train);color:var(--nk-train-text)}
+#vue .log-zone:has(input:checked){background:var(--nk-train-dark);border-color:var(--nk-train)}
+#vue .log-avancement .log29-nombre,#vue .exo-apercu-suivant .exo-apercu-label{color:var(--nk-train-text)}
+#vue .log-avancement progress{accent-color:var(--nk-train)}
+#vue .log-avancement progress::-webkit-progress-value{background:var(--nk-train)}
+#vue .log-avancement progress::-moz-progress-bar{background:var(--nk-train)}
+#vue details#vid{border-color:var(--nk-train)!important;background:var(--nk-train-dark)!important}
+#vue[data-tab=seance] [data-film],#vue[data-tab=seance] #log-fin-partielle{color:var(--nk-train-text);border-color:var(--nk-train);background:var(--nk-train-dark)}
+#vue[data-tab=medias] .md-titre,#vue[data-tab=medias] .md-attente{color:var(--nk-train-text)}
+#vue[data-tab=medias] .md-corrections,#vue[data-tab=medias] details#md-consignes.nk-video-alerte{background:var(--nk-train-dark);border-color:var(--nk-train)!important;color:var(--nk-train-text)}
+#vue[data-tab=medias] details#md-consignes.nk-video-alerte>summary{color:var(--nk-train-text)}
+#vue[data-tab=medias] .md-corrections :is(.nk-etat-vide,.md-corr,.md-corr.vue){background:var(--nk-train-dark);border-color:var(--nk-train);color:var(--nk-train-text)}
+#nk-fete.nf-family-seance{--nf-accent:var(--nk-train);--nf-rgb:129,158,194}
+body:has(#vue:is([data-tab=logbook],[data-tab=seance],[data-tab=medias],[data-tab=evolution])) :is(#nk-sel .nk-st button.ok,#nk-sel .nk-ok){color:var(--nk-train-text)}
+body:has(#vue:is([data-tab=logbook],[data-tab=seance])) #nk-sel .nk-ok{background:var(--nk-train-bg)}
+body:has(#vue:is([data-tab=logbook],[data-tab=seance])) #nk-sel .nk-sd{background:#819ec219;border-color:var(--nk-train)}
+#vue[data-tab=roadmap] #rm-regularite .rc-grid button[aria-current=date]:not([aria-pressed=true]){color:var(--nk-prog-text);background:var(--nk-prog-dark)}
+#vue[data-tab=roadmap] #rm-regularite .rc28-check{color:var(--nk-prog-text)}
+#vue[data-tab=photos] .card{border:1px solid var(--nk-prog-line);background:#202225}
+#vue[data-tab=photos] .card::before{content:none!important}
+#vue[data-tab=aujourdhui] #aj-avancement::-webkit-progress-value{background:var(--nk-home)}
+#vue[data-tab=aujourdhui] #aj-avancement::-moz-progress-bar{background:var(--nk-home)}
+#vue[data-tab=roadmap] .rm-aventure .rm-parcours-fill{background:var(--nk-prog)}
+#vue[data-tab=logbook] #log-tutoriel{background:var(--nk-train-bg)!important;border-color:var(--nk-train)!important;color:var(--nk-train-text)!important}
+#vue[data-tab=aujourdhui] :is(.aj-action[data-aj=logbook],.aj-action[data-aj=medias],.aj-action[data-aj=messages]){--aj-accent:var(--nk-home)}
+#vue[data-tab=aujourdhui] .aj-serie{background:var(--nk-home-dark);border-color:var(--nk-home)}

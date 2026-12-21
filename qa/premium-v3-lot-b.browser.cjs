@@ -24,8 +24,8 @@ for(const [phase,value,count] of [['DEFICIT',79,3],['DEFICIT',81,0],['DEFICIT',8
 }
 await p.evaluate(()=>render(fixture()));
 const rep=await p.evaluate(()=>NK_REPERE_ACTIVITE_JOUR(fixture(),5));assert.equal(rep.pasCible,8000);assert.equal(rep.cible,1440/7);assert.equal(rep.parPas,(1440/7)/8000);n++;
-for(const w of [320,360,390,430,1366])for(const theme of ['classic','premium','cosmos-stars','aurore','aurore-stars']){
- await p.setViewportSize({width:w,height:844});await p.locator('#nk-theme').selectOption(theme);
+for(const w of [320,360,390,430,1366])for(const theme of ['classic','premium','cosmos-stars','aurore','aurore-stars'])for(const prog of ['bleu','rose']){
+ await p.setViewportSize({width:w,height:844});await p.locator('#nk-theme').selectOption(theme);await p.evaluate(prog=>document.documentElement.dataset.nkProgression=prog,prog);
  const checks=await p.evaluate(()=>{
  const get=s=>document.querySelector(s),rgb=s=>s.match(/[\d.]+/g).map(Number),L=c=>c.slice(0,3).map(v=>{v/=255;return v<=.04045?v/12.92:((v+.055)/1.055)**2.4}).reduce((a,v,i)=>a+v*[.2126,.7152,.0722][i],0),contrast=(a,b)=>(Math.max(L(a),L(b))+.05)/(Math.min(L(a),L(b))+.05);
  const rows=['.rm-poids-groupe .rm-poids','.rm-mensuration-ligne'].map(s=>Array.from(get(s).children,e=>e.getBoundingClientRect().top));
@@ -39,12 +39,12 @@ for(const w of [320,360,390,430,1366])for(const theme of ['classic','premium','c
  for(const row of checks.rows){assert.equal(row.length,3);assert(Math.max(...row)-Math.min(...row)<1,'single row '+w)}
  assert.deepEqual(checks.strategies[0],checks.strategies[1]);assert.notEqual(await color('[data-rm-option="1"]'),await color('[data-rm-option="2"]'));
  assert.notEqual(await color('[data-rm-metric=previous]'),await color('[data-rm-metric=current]'));assert.notEqual(await color('[data-rm-metric=waist-initial]'),await color('[data-rm-metric=waist-current]'));
- assert.deepEqual(checks.outline,['1px','1px']);assert.equal(checks.waistResult,checks.waistOutline);assert(checks.scroll<=w,JSON.stringify(checks));assert.deepEqual(checks.overflow,[]);
+ assert.deepEqual(checks.outline,['1px','1px']);assert.equal(checks.waistResult,"rgb(243, 245, 248)");assert.equal(checks.waistOutline,"rgb(98, 104, 114)");assert(checks.scroll<=w,JSON.stringify(checks));assert.deepEqual(checks.overflow,[]);
  for(const m of checks.styles)for(const r of m.ratios)assert(r>=4.5,m.id+' contraste '+r);
  const palette=await p.evaluate(()=>{const st=s=>getComputedStyle(document.querySelector(s)),steps=st('[data-rm=pas]');return {calendarTitle:st('#rm-regularite .rc28-toggle strong').color,pink:['[data-rm=poids]','[data-rm=nutrition]','#rm-regularite'].map(s=>st(s).borderTopColor),green:[steps.borderTopColor,steps.borderLeftColor,steps.borderRightColor],widths:[steps.borderTopWidth,steps.borderLeftWidth,steps.borderRightWidth],feet:st('[data-rm=pas] .rm-emoji').filter,bold:[...document.querySelectorAll('.rm-strat-option strong')].map(e=>[e.textContent,getComputedStyle(e).fontWeight]),tape:document.querySelector('.rm-tape svg').getBoundingClientRect().width,initial:st('[data-rm-metric=initial]').backgroundColor,latest:st('[data-rm-metric=latest]').backgroundColor}});
- assert.equal(palette.calendarTitle,'rgb(249, 197, 225)');assert.deepEqual(palette.pink,Array(3).fill('rgb(184, 115, 155)'));assert.deepEqual(palette.green,Array(3).fill('rgb(111, 203, 188)'));assert.deepEqual(palette.widths,Array(3).fill('1px'));assert.match(palette.feet,/invert\(1\)/);assert.equal(palette.bold.length,2);assert(palette.bold.every((v,i)=>v[0]==='OPTION '+(i+1)&&+v[1]>=700));assert(palette.tape>20);assert.notEqual(palette.initial,palette.latest);
+ assert.equal(palette.calendarTitle,prog==='rose'?'rgb(242, 213, 229)':'rgb(212, 228, 246)');assert.deepEqual(palette.pink,['rgb(98, 104, 114)',...Array(2).fill(prog==='rose'?'rgb(154, 117, 139)':'rgb(106, 130, 158)')]);assert.equal(palette.initial,'rgb(41, 45, 51)');assert.equal(palette.latest,prog==='rose'?'rgb(68, 52, 64)':'rgb(45, 62, 80)');assert.deepEqual(palette.green,Array(3).fill('rgb(111, 203, 188)'));assert.deepEqual(palette.widths,Array(3).fill('1px'));assert.match(palette.feet,/invert\(1\)/);assert.equal(palette.bold.length,2);assert(palette.bold.every((v,i)=>v[0]==='OPTION '+(i+1)&&+v[1]>=700));assert(palette.tape>20);assert.notEqual(palette.initial,palette.latest);
  n++;
-}console.log('PASS 25 combinaisons largeur/thème, contrastes et disposition');
+}console.log('PASS 50 combinaisons largeur/thème, contrastes et disposition');
 await p.setViewportSize({width:390,height:844});await p.locator('#nk-theme').selectOption('premium');
 if(process.env.QA_OUT){await p.locator('#vue').screenshot({path:path.join(process.env.QA_OUT,'roadmap-390.png')});await p.setViewportSize({width:320,height:844});await p.locator('#vue').screenshot({path:path.join(process.env.QA_OUT,'roadmap-320.png')});await p.setViewportSize({width:390,height:844})}
 await p.locator('[data-rc-toggle]').click();assert.equal(await p.locator('[data-rc-toggle]').getAttribute('aria-expanded'),'true');assert(await p.locator('.rc28-grid button').count()>25);await p.locator('[data-rc-toggle]').click();assert.equal(await p.locator('[data-rc-toggle]').getAttribute('aria-expanded'),'false');n++;
