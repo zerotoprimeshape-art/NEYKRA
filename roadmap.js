@@ -261,7 +261,7 @@
     var ecart = precedent != null && actuel != null ? actuel - precedent : null;
     var variation = initial != null && dernier != null ? dernier - initial : null;
     var pourcentage = variation != null ? variation / initial * 100 : null;
-    var phase = w ? phaseDe(w) : '';
+    var phase = w && /COURS/i.test(w.st || '') ? phaseDe(w) : '';
     return '<section class="rm-box" data-rm="poids"><h2>Poids cette semaine</h2><div class="rm-poids-groupe"><div class="rm-poids">' +
       cellule(esc, 'Poids S−1', format(precedent,'kg')) + cellule(esc, 'Poids actuel', format(actuel,'kg')) +
       cellule(esc, 'Écart', format(ecart,'kg',true), sensPhase(phase,ecart)) + '</div></div>' +
@@ -272,9 +272,9 @@
   }
 
   var PH = { PRIMING: ['#FCE3A6', '#7A4A00'], DEFICIT: ['#F9CFCB', '#8A2A22'], SURPLUS: ['#CDEBCB', '#1F5E2B'], MAINTENANCE: ['#C3E8E6', '#11615C'], DELOAD: ['#E2D4F5', '#5B2A8C'] };
-  function normPh(s) { return String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().trim(); }
+  function normPh(s) { return String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[\u200b-\u200d\ufeff]/g,'').toUpperCase().trim().replace(/\s+/g,' '); }
   function pastille(esc, s) { var c = PH[normPh(s)]; return '<span class="rm-ph"' + (c ? ' style="background:' + c[0] + ';color:' + c[1] + '"' : '') + '>' + esc(s) + '</span>'; }
-  function phaseDe(w) { var p = ''; (w.ch || []).forEach(function (c) { if (c[0] === 'Phase') p = c[1]; }); return vide(p) ? '' : String(p).trim(); }
+  function phaseDe(w) { var p = ''; (w?.ch || []).forEach(function (c) { if (normPh(c[0]) === 'PHASE') p = c[1]; }); return vide(p) ? '' : String(p).trim(); }
   function phaseBandeau(esc, d) {
     var S = d.semaines || [], cur = -1, i;
     for (i = 0; i < S.length; i++) if (/COURS/i.test(S[i].st)) { cur = i; break; }

@@ -225,9 +225,17 @@
   }
   function setSyncBrut(t, ko) {
     var el=$('#sync'),alertes=TOKEN&&!accesRefuse?window.NK_SYNC.collect(localStorage,TOKEN,numSem(S.etat?.semaine)):[];
+    // Le statut du serveur n'est pas le journal des archives. Aucune saisie locale supprimée.
+    var conflit=alertes.some(function(x){return x.etat==='conflit';});
+    if(/hors connexion|hors ligne|réseau indisponible|connexion indisponible/i.test(t) || (!ko && navigator.onLine===false))t='Hors ligne';
+    else if(!ko){
+      if(/saisies à vérifier/i.test(t))t='À vérifier';
+      else if(conflit && /à jour|archives locales|enregistré/i.test(t))t='À vérifier';
+      else if(/archives locales/i.test(t))t=S.accueilVerifie?'À jour':'Mise à jour…';
+      else if(t==='À jour ✓')t='À jour';
+    }
     el.textContent=t;el.className='sync'+(ko?' ko':'');
-    if(alertes.length&&!ko){el.textContent=alertes.some(function(x){return x.etat==='conflit';})?'Saisies à vérifier':'Archives locales';el.setAttribute('role','button');el.tabIndex=0;el.style.cursor='pointer';el.title='Consulter les saisies conservées';el.onclick=ouvrirJournalSync;el.onkeydown=function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();ouvrirJournalSync();}};}
-    else{el.removeAttribute('role');el.removeAttribute('tabindex');el.style.cursor='';el.title='';el.onclick=null;el.onkeydown=null;}
+    el.removeAttribute('role');el.removeAttribute('tabindex');el.style.cursor='';el.title='';el.onclick=null;el.onkeydown=null;
   }
   function ouvrirJournalSync(){
     if(!TOKEN||accesRefuse)return;
@@ -353,7 +361,7 @@
       if(!window.NK_SYNC.archive(localStorage,cleFileLogbook()+':cloture:'+ancien,files)){erreurLog='Archivage impossible : saisies conservées.';etatLogbook();return;}
       var precedente=S.pending;S.pending=S.pending.filter(function(x){return x.sem!==ancien;});
       if(!garderLog()){S.pending=precedente;erreurLog='Stockage indisponible : saisies conservées.';etatLogbook();return;}
-      erreurLog='Ancienne semaine : saisies archivées.';setSync('Archives locales');etatLogbook();vider();return;
+      erreurLog='Ancienne semaine : saisies archivées.';setSync(S.accueilVerifie?'À jour ✓':'Mise à jour…');etatLogbook();vider();return;
     }
     if(S.pending[0].bloque){erreurLog='Conflit de synchronisation : vérifie la saisie.';etatLogbook();setSync('Saisies à vérifier');return;}
     if(S.cache?.semaine===S.pending[0].sem && S.cache.donnees[S.pending[0].s]?.cloturePartielle)return;

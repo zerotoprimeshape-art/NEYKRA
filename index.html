@@ -32,7 +32,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&family=Barlow+Condensed:ital,wght@0,500;0,700;1,500;1,800&family=Anton&family=Montserrat:wght@500;700;800&family=Roboto+Condensed:ital,wght@1,600&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <noscript><link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&family=Barlow+Condensed:ital,wght@0,500;0,700;1,500;1,800&family=Anton&family=Montserrat:wght@500;700;800&family=Roboto+Condensed:ital,wght@1,600&display=swap" rel="stylesheet"></noscript>
-<link rel="stylesheet" href="style.css?v=progression22a">
+<link rel="stylesheet" href="style.css?v=premiumv3-fix21a">
 <link rel="stylesheet" href="training.css?v=tv17a">
 </head>
 <body>
@@ -71,6 +71,84 @@
   <button data-t="seance" hidden><span class="ic">🏋️</span>Séance</button>
 </nav>
 <div id="toast" class="toast" hidden></div>
+<script id="nk-signature-v3-boot">
+/* Lot 06 corrigé — signature blanche courte, décorative et interruptible. Le premier guide reste dans intro.js. */
+(function () {
+  'use strict';
+  var D=900, ABSENCE=5*60*1000, vue=document.getElementById('vue'), volet=null, timer=0, raf=0, obs=null, depuis=null;
+  var motion;
+  // Seule la préférence d'introduction existante est lue, jamais le code d'accès.
+  function preferences() {
+    try {
+      return localStorage.getItem('nk_splash_v2')==='1' &&
+        JSON.parse(localStorage.getItem('nk_confort_nuit')||'null')?.actif!==true;
+    } catch (_) { return false; }
+  }
+  try { motion=window.matchMedia('(prefers-reduced-motion: reduce)'); } catch (_) { return; }
+  if (!vue || !preferences()) return;
+  function visible() { return !document.hidden && document.visibilityState!=='hidden'; }
+  function attente() {
+    if (!visible() || motion.matches || navigator.onLine===false ||
+        document.documentElement.classList.contains('nk-nuit-actif') ||
+        document.querySelector('#nk-splash,#nk-tuto,#nk-easter,#nk-gf.on,.sc-ov,.sc-scene,#nk-nuit-animation,dialog[open]')) return false;
+    try {
+      if (window.NK_ACCESS_READY?.()===true || window.NK_PRET===true || window.NK_DEMARRAGE?.avecCode===false) return false;
+    } catch (_) { return false; }
+    // Ne jamais masquer une vue utilisable, un formulaire, un cache ni un écran d'erreur.
+    if (!vue.isConnected || (vue.dataset.tab && vue.dataset.tab!=='aujourdhui') ||
+        vue.querySelector('button,input,textarea,select,a,form,[contenteditable=true]')) return false;
+    if (!vue.childElementCount && !vue.textContent.trim()) return true;
+    var charge=vue.querySelector(':scope > .nk-sq,:scope > p[role="status"],:scope > .vide');
+    if (!charge) return false;
+    // Le seul autre élément permis est le titre de la vue initiale.
+    if (Array.from(vue.children).some(function (el) { return el!==charge && el.tagName!=='H1'; })) return false;
+    return charge.classList.contains('nk-sq') ||
+      /^(Chargement…|Chargement de ton suivi…)$/.test(charge.textContent.trim());
+  }
+  var annuleurs=['pointerdown','touchstart','keydown','focusin','wheel'];
+  function fermer() {
+    if (!volet) return;
+    clearTimeout(timer); cancelAnimationFrame(raf); obs?.disconnect(); obs=null;
+    annuleurs.forEach(function (type) { document.removeEventListener(type,fermer,true); });
+    volet.remove(); volet=null;
+    document.getElementById('nk-signature-v3-style')?.remove();
+  }
+  function verifier() {
+    if (!volet) return;
+    if (!attente()) { fermer(); return; }
+    raf=requestAnimationFrame(verifier);
+  }
+  function jouer() {
+    if (volet || !preferences() || !attente()) return;
+    var st=document.createElement('style'); st.id='nk-signature-v3-style';
+    st.textContent='#nk-signature-v3{position:fixed;inset:0;box-sizing:border-box;z-index:99997;display:grid;place-items:center;overflow:hidden;background:radial-gradient(ellipse at 50% 50%,#182337 0%,#141516 66%);pointer-events:none;animation:nkV3Voile 900ms ease-out both}#nk-signature-v3 svg{display:block;width:clamp(72px,27vw,122px);height:auto;color:#fff;animation:nkV3A 900ms cubic-bezier(.22,.7,.21,1) both;filter:drop-shadow(0 0 15px #0770f932)}@keyframes nkV3A{0%{opacity:.38;transform:scale(.88)}32%,76%{opacity:1;transform:scale(1)}100%{opacity:.6;transform:scale(1.035)}}@keyframes nkV3Voile{0%,74%{opacity:1;visibility:visible}99%{visibility:visible}100%{opacity:0;visibility:hidden}}@media(prefers-reduced-motion:reduce){#nk-signature-v3{display:none!important;animation:none!important}#nk-signature-v3 svg{animation:none!important}}';
+    document.head.appendChild(st);
+    volet=document.createElement('div'); volet.id='nk-signature-v3'; volet.setAttribute('aria-hidden','true'); volet.setAttribute('inert','');
+    // Géométrie exacte du polygone officiel icon.svg ; pas de soulignement ni d'asset tiers.
+    volet.innerHTML='<svg xmlns="http://www.w3.org/2000/svg" viewBox="190 147 513 290" aria-hidden="true" focusable="false"><polygon fill="currentColor" points="190,437 262,437 446,228 632,437 703,437 447,147"/></svg>';
+    volet.addEventListener('animationend',function(e){if(e.target===volet)fermer();});
+    document.body.appendChild(volet);
+    annuleurs.forEach(function (type) { document.addEventListener(type,fermer,{capture:true,passive:true}); });
+    obs=new MutationObserver(function(){if(volet&&!attente())fermer();});
+    obs.observe(vue,{childList:true,subtree:true,attributes:true,characterData:true});
+    obs.observe(document.body,{childList:true}); obs.observe(document.documentElement,{attributes:true,attributeFilter:['class']});
+    timer=setTimeout(fermer,D); raf=requestAnimationFrame(verifier);
+  }
+  function cacher() { if (depuis===null) depuis=Date.now(); fermer(); }
+  function revenir() {
+    if (!visible()) return;
+    var debut=depuis; depuis=null;
+    if (debut!==null && Date.now()-debut>=ABSENCE) jouer();
+  }
+  document.addEventListener('visibilitychange',function(){if(visible())revenir();else cacher();});
+  window.addEventListener('pagehide',cacher);
+  window.addEventListener('pageshow',function(e){if(e.persisted)revenir();});
+  window.addEventListener('offline',fermer);
+  if (motion.addEventListener) motion.addEventListener('change',function(){if(motion.matches)fermer();});
+  else if (motion.addListener) motion.addListener(function(){if(motion.matches)fermer();});
+  if (visible()) jouer(); else cacher();
+})();
+</script>
 <script src="config.js?v=cfg2"></script>
 <script src="nutrition.js?v=nutrition7"></script>
 <script src="plan.js?v=ui32a"></script>
@@ -86,7 +164,7 @@
 <script src="cuisine.js?v=rec07a"></script>
 <script src="recettes-visuels.js?v=rec08a"></script>
 <script src="recettes.js?v=recspeed1"></script>
-<script src="maladie.js?v=lot20a"></script>
+<script src="maladie.js?v=premiumv3-fix21a"></script>
 <script src="tracking.js?v=actcards2"></script>
 <script src="physio.js?v=lot29a"></script>
 <script src="parcours-story.js?v=lot86b"></script>
@@ -94,7 +172,7 @@
 <script src="mensuel.js?v=lot23a"></script>
 <script src="indicateurs-v3.js?v=premiumv3-04b"></script>
 <script src="indicateurs-ui-v3.js?v=premiumv3-04b"></script>
-<script src="roadmap.js?v=premiumv3-04b"></script>
+<script src="roadmap.js?v=premiumv3-fix21a"></script>
 <script src="echauffement.js?v=ech1"></script>
 <script src="training-grade.js?v=rangs1"></script>
 <script src="training-data.js?v=tv15a"></script>
@@ -105,7 +183,7 @@
 <script src="evolution.js?v=coherence1"></script>
 <script src="photos.js?v=phalign1"></script>
 <script src="recap.js?v=lot29h"></script>
-<script src="tutoriel-bilan.js?v=progression22a"></script>
+<script src="tutoriel-bilan.js?v=premiumv3-fix21a"></script>
 <script src="messagerie.js?v=lot29d"></script>
 <script src="organisation.js?v=organisation-feu1"></script>
 <script src="communaute.js?v=rangsfix1"></script>
@@ -121,7 +199,7 @@
 <script src="bilan-evenements.js?v=lot29h"></script>
 <script src="synchronisation.js?v=lot25a"></script>
 <script src="brouillons.js?v=lot26a"></script>
-<script src="app.js?v=premiumv3-04b"></script>
+<script src="app.js?v=premiumv3-fix21a"></script>
 <script src="intro.js?v=guide2027a"></script>
 <script src="sons.js?v=lot29g-lot8a"></script>
 <script src="easter.js?v=rangs1"></script>
@@ -129,9 +207,9 @@
 <script src="selecteur.js?v=seances1"></script>
 <script src="compact.js?v=ui31a"></script>
     <script src="guide-training-express-data.js?v=ui38a"></script>
-    <script src="guide-training.js?v=guide2027a"></script>
-    <script src="guide-repas.js?v=guide2027a"></script>
-    <script src="guides.js?v=guide2027a"></script>
+    <script src="guide-training.js?v=premiumv3-fix21a"></script>
+    <script src="guide-repas.js?v=premiumv3-fix21a"></script>
+    <script src="guides.js?v=premiumv3-fix21a"></script>
 </body>
 </html>
 
