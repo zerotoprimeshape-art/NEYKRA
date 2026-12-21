@@ -66,7 +66,7 @@
     var autres = triplet ? champs.filter((c,i) => !indexes.includes(i)) : champs;
     if(autres.length) contenu += '<div class="rm-grid">' + autres.map(c => cellule(esc,c[0],c[1])).join('') + '</div>';
     return '<section class="rm-box"' + attribut + '><h2 class="rm-metric-heading">' + esc(titre) +
-      (mensuration ? emoji('📏') : '') + '</h2>' + contenu + '</section>';
+      (mensuration ? '<span class="rm-emoji rm-tape" aria-hidden="true">&nbsp;<svg viewBox="0 0 36 24" fill="none" focusable="false"><path d="M12 19h21v-8H17" fill="#f3c2d9" stroke="#dc8db5" stroke-width="1.5" stroke-linejoin="round"/><circle cx="12" cy="12" r="9" fill="#dc8db5" stroke="#ffd6e9" stroke-width="1.5"/><circle cx="12" cy="12" r="3.5" stroke="#5b3048" stroke-width="1.5"/><path d="M23 12v4m4-4v3m4-3v4" stroke="#713e5b" stroke-width="1.2"/></svg></span>' : '') + '</h2>' + contenu + '</section>';
   }
   function paire(total, cible, flamme, pas) {
     return '<strong class="rm-paire"><span>' + (total == null ? '—' : entier.format(total)) + '</span>' +
@@ -274,7 +274,7 @@
     var variation = initial != null && dernier != null ? dernier - initial : null;
     var pourcentage = variation != null ? variation / initial * 100 : null;
     var phase = w && /COURS/i.test(w.st || '') ? phaseDe(w) : '';
-    return '<section class="rm-box" data-rm="poids"><section class="rm-poids-groupe"><h2 class="rm-metric-heading">Poids cette semaine' + emoji('⚖️') + '</h2><div class="rm-poids">' +
+    return '<section class="rm-box" data-rm="poids"><section class="rm-poids-groupe"><h2 class="rm-metric-heading">Poids cette semaine&nbsp;' + emoji('⚖️') + '</h2><div class="rm-poids">' +
       cellule(esc, 'Poids S−1', format(precedent,'kg'),false,'previous') + cellule(esc, 'Poids actuel', format(actuel,'kg'),false,'current') +
       cellule(esc, 'Résultat', format(ecart,'kg',true), sensPhase(phase,ecart),'result') + '</div></section>' +
       '<section class="rm-poids-groupe"><h2>Poids depuis le début</h2><div class="rm-grid">' +

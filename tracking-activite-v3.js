@@ -40,5 +40,13 @@ function estimate(d,j,rep,overlay={}){
  const partial=pas!=null&&any?Math.max(pas,activity):pas!=null?pas:any?activity:null;
  return {rows,weight,pas,activity:any?activity:null,target,total,partial,complete,overlap,incomplete,signature:sig};
 }
-return Object.freeze({estimate,stepKcal,fields:Object.freeze(fields.map(Object.freeze)),catalog:Object.freeze(Object.fromEntries(Object.entries(catalog).map(([k,v])=>[k,Object.freeze(v.map(Object.freeze))])))});
+// A partial subtotal is a lower bound, not a confirmed complete total.
+function montant(est){const x=est?.total??est?.partial;return typeof x==='number'&&Number.isFinite(x)&&x>=0?x:null;}
+function repereAtteint(est){const n=montant(est);return typeof est?.target==='number'&&Number.isFinite(est.target)&&est.target>0&&n!=null&&n>=est.target;}
+function franchissement(avant,apres){
+ if(!avant||!apres||!(apres.weight>0)||avant.weight!==apres.weight||!repereAtteint(apres))return false;
+ if(avant.target!=null&&avant.target!==apres.target)return false;
+ return (montant(avant)??0)<apres.target;
+}
+return Object.freeze({estimate,stepKcal,montant,repereAtteint,franchissement,fields:Object.freeze(fields.map(Object.freeze)),catalog:Object.freeze(Object.fromEntries(Object.entries(catalog).map(([k,v])=>[k,Object.freeze(v.map(Object.freeze))])))});
 });
