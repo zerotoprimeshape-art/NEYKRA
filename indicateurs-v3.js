@@ -54,6 +54,19 @@
     return 9*e+7*s+4*(6-t);
   }
   function result(value,reason){return {value,reason};}
+  function confirmationServeur(get,entry){
+    if(entry?.requis!==true||entry?.confirme!==true||typeof entry.signature!=='string')return false;
+    const steps=get('P');
+    if(typeof steps!=='number'||!Number.isFinite(steps)||steps<=0)return false;
+    const ids=['tapis','escaliers','velo','autres'], sig=[steps];
+    for(let i=0;i<PAIRS.length;i++){
+      const [type,minutes]=PAIRS[i], name=get(type), n=get(minutes);
+      if(blank(name)&&blank(n))continue;
+      if(typeof name!=='string'||blank(name)||typeof n!=='number'||!Number.isFinite(n)||n<=0)return false;
+      sig.push([ids[i],name,n]);
+    }
+    return sig.length>1&&JSON.stringify(sig)===entry.signature;
+  }
   function activity(get,proof){
     const stepCount=nonneg(get('P'));
     if(stepCount===null||!Number.isInteger(stepCount))return result(null,'pas_absents_ou_invalides');
@@ -135,7 +148,8 @@
       }
       const get=k=>{const idx=cols.get(k);return idx===undefined||idx<0||idx>=d.v[i].length?ABSENT:d.v[i][idx];};
       ss.push(result(sleep(get),null));rr.push(result(recovery(get),null));
-      aa.push(activity(get,ext?.jours?.[i]?.pasHorsActivitesConfirmes));
+      const proof=ext?.jours?.[i]?.pasHorsActivitesConfirmes;
+      aa.push(activity(get,typeof proof==='boolean'?proof:confirmationServeur(get,d.pasActivites?.[i])));
       dd.push(expenditure(get,plan));
     }
     return {version:VERSION,semaine:sem,contratValide:validResponse,indicateurs:{
