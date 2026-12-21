@@ -333,7 +333,7 @@
     }).join('') + '</div>';
     var nutrition = window.NK_NUTRITION, reperes = d.micro || R.reperes;
     var j = d.jours[R.jour];
-    h += '<h1>' + esc(maj(j.nom)) + '</h1>' + nutrition.macros(esc,j.totaux,j.objectifs,j.micro || reperes);
+    h += '<div class="rp-jour-titre"><h1>' + esc(maj(j.nom)) + '</h1><span class="rp-zoom" role="group" aria-label="Taille du texte des repas"><button type="button" data-rz="-1" aria-label="Réduire le texte des repas">A−</button><button type="button" data-rz="1" aria-label="Agrandir le texte des repas">A+</button></span></div>' + nutrition.macros(esc,j.totaux,j.objectifs,j.micro || reperes);
     var prochain=j.sections.find(function(s){return s.m!==0 && s.libre>=0 && !s.items.length && !s.recette;});
     if(!pause && !d.validations?.[R.jour] && prochain && !R.occupe) h+='<button type="button" class="p" id="rp-reprendre" data-rp-section="'+prochain.m+'" style="width:100%;margin:8px 0;min-height:44px">+ Renseigner '+esc(prochain.label||'un repas')+'</button>';
 
@@ -350,6 +350,9 @@
   function relire(v, esc, api) { if (actif()){var vue=document.querySelector('#vue');dessiner(vue,esc,api);if(R.reprise&&R.data)reprendreBrouillonRepas(vue,esc,api);} }
 
   function lier(v, esc, api) {
+    var rz=1;try{var z=Number(localStorage.getItem('nk_repas_zoom'));if(z>=.8&&z<=1.6)rz=z;}catch(_){}
+    function zoomRepas(){v.style.setProperty('--rz',rz);v.querySelectorAll('[data-rz]').forEach(b=>b.disabled=+b.dataset.rz<0?rz<=.8:rz>=1.6);}
+    zoomRepas();v.querySelectorAll('[data-rz]').forEach(b=>b.onclick=()=>{rz=Math.max(.8,Math.min(1.6,Math.round((rz+(+b.dataset.rz)*.1)*10)/10));try{localStorage.setItem('nk_repas_zoom',String(rz));}catch(_){}zoomRepas();});
     var undo=v.querySelector('#rp-undo'),dismiss=v.querySelector('#rp-undo-dismiss');
     if(undo)undo.onclick=function(){annulerRepas(v,esc,api);};
     if(dismiss)dismiss.onclick=function(){if(R.undoBusy)return;if(R.undo?.started&&!window.confirm('Abandonner la restauration ? Les lignes déjà restaurées restent en place. Vérifie le repas après actualisation.'))return;R.undo=null;garderUndo(null);R.occupe=!!R.file.length;charger(esc,api,true);relire(v,esc,api);};

@@ -211,7 +211,7 @@
     var a = ctx(); if (a && a.state !== 'running') { try { a.resume().catch(function () {}); } catch (e) {} }
     
   }
-  ['touchend', 'click'].forEach(function (e) { document.addEventListener(e, debloquer, { capture: true, passive: true }); });
+  ['touchend', 'click', 'keydown'].forEach(function (e) { document.addEventListener(e, debloquer, { capture: true, passive: true }); });
 
   /* Ouverture : si le navigateur autorise déjà le son, on le joue tout de suite ; sinon au premier toucher pendant l'écran d'accueil. */
   if (document.getElementById('nk-splash')) {
@@ -252,12 +252,12 @@
   var SVG_CARNET = '<svg viewBox="0 0 100 90" aria-hidden="true"><line x1="6" y1="80" x2="94" y2="80" stroke="#2a2f35" stroke-width="2"/><rect class="nf-bar" style="animation-delay:.15s" x="10" y="62" width="12" height="18" rx="3" fill="#0770F9" opacity=".55"/><rect class="nf-bar" style="animation-delay:.3s" x="28" y="52" width="12" height="28" rx="3" fill="#0770F9" opacity=".65"/><rect class="nf-bar" style="animation-delay:.45s" x="46" y="56" width="12" height="24" rx="3" fill="#0770F9" opacity=".75"/><rect class="nf-bar" style="animation-delay:.6s" x="64" y="42" width="12" height="38" rx="3" fill="#0770F9" opacity=".88"/><rect class="nf-bar" style="animation-delay:.75s" x="82" y="30" width="12" height="50" rx="3" fill="#0770F9"/><path class="nf-tl" d="M16 52 L34 42 L52 46 L70 32 L88 20" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><circle class="nf-pop" style="animation-delay:1.8s" cx="22" cy="20" r="13" fill="#2fbf6b"/><path class="nf-chk" style="animation-delay:1.9s" d="M15 20 L20 25 L29 14" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 var CSSX = '.nf-rise{animation:nfRs 1.5s ease-in-out both}@keyframes nfRs{from{transform:translateY(64px)}to{transform:translateY(0)}}.nf-fl2{transform-box:fill-box;transform-origin:50% 100%;animation:nfFl 1.6s ease-out both}@keyframes nfFl{0%{transform:scale(0);opacity:0}30%{transform:scale(.55);opacity:1}60%{transform:scale(1.15,1.28)}100%{transform:scale(1)}}.nf-em{animation:nfEm 1.2s ease-out both}@keyframes nfEm{from{transform:translateY(0);opacity:1}to{transform:translateY(-36px);opacity:0}}.nf-st{transform-box:fill-box;transform-origin:center;animation:nfSt .35s cubic-bezier(.5,0,.3,1) 1s both}@keyframes nfSt{0%{transform:rotate(-12deg) scale(3.2);opacity:0}70%{transform:rotate(-12deg) scale(.94);opacity:1}100%{transform:rotate(-12deg) scale(1);opacity:1}}.nf-ath{animation:nfAth .5s ease-in-out infinite alternate}@keyframes nfAth{from{transform:translateY(0)}to{transform:translateY(-3px)}}.nf-sk{transform-box:fill-box;transform-origin:center;animation:nfSk .8s ease-out 1.25s both}@keyframes nfSk{from{transform:scale(.6);opacity:.9}to{transform:scale(2.2);opacity:0}}';
   var SVG_PAS='<svg viewBox="0 0 100 100" aria-hidden="true"><g class="nf-ath"><text x="50" y="62" text-anchor="middle" font-size="54">👟</text></g><circle class="nf-pop" cx="76" cy="76" r="15" fill="#287d69"/><path class="nf-chk" d="M66 76 L73 83 L86 69" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-  function FTf() { return { pas: [SVG_PAS, 'Repère hebdomadaire de pas atteint'], physio: [SVG_PHYSIO, 'Physio terminée'], repas: [SVG_REPAS, 'Repas validés'], tracking: [SVG_CARNET, 'Tracking terminé'], eau: [SVG_EAU, 'Objectif d’eau atteint'], flamme: [SVG_FLAMME, 'Repère d’activité atteint'], seance: [SVG_SEANCE, 'Séance validée'] }; }
+  function FTf() { return { maladie: ['<div class="nf-malade" aria-hidden="true">🤒</div>', 'Épisode signalé · prends soin de toi'], pas: [SVG_PAS, 'Repère hebdomadaire de pas atteint'], physio: [SVG_PHYSIO, 'Physio terminée'], repas: [SVG_REPAS, 'Repas validés'], tracking: [SVG_CARNET, 'Tracking terminé'], eau: [SVG_EAU, 'Objectif d’eau atteint'], flamme: [SVG_FLAMME, 'Repère d’activité atteint'], seance: [SVG_SEANCE, 'Séance validée'] }; }
   var SVG_EAU = "<svg viewBox=\"0 0 100 100\" aria-hidden=\"true\"><defs><clipPath id=\"nfcp\"><circle cx=\"50\" cy=\"50\" r=\"34\"/></clipPath></defs><circle cx=\"50\" cy=\"50\" r=\"37\" fill=\"none\" stroke=\"#2a2f35\" stroke-width=\"3\"/><g clip-path=\"url(#nfcp)\"><g class=\"nf-rise\"><rect x=\"10\" y=\"32\" width=\"80\" height=\"80\" fill=\"#0770F9\"/><path d=\"M10 32 Q22 24 34 32 T58 32 T82 32 T106 32 V42 H10Z\" fill=\"#3b8cff\"/></g></g><path class=\"nf-chk\" style=\"animation-delay:1.4s\" d=\"M36 50 L46 60 L65 38\" fill=\"none\" stroke=\"#fff\" stroke-width=\"6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg>";
   var SVG_FLAMME = '<div class="nf-emoji-fire" aria-hidden="true"><span>🔥</span><span class="nf-fire-fill">🔥</span><b class="nf-fire-check">✓</b></div>';
   var SVG_SEANCE = "<svg viewBox=\"0 0 100 100\" aria-hidden=\"true\"><circle class=\"nf-sk\" cx=\"50\" cy=\"20\" r=\"24\" fill=\"none\" stroke=\"#0770F9\" stroke-width=\"3\"/><g class=\"nf-ath\" stroke=\"#fff\" stroke-width=\"3.5\" stroke-linecap=\"round\" fill=\"none\"><circle cx=\"50\" cy=\"57\" r=\"5.5\" fill=\"#fff\" stroke=\"none\"/><path d=\"M50 63v16M50 79L43 95M50 79L57 95M50 66L36 48M50 66L64 48M24 47h52\"/><circle cx=\"24\" cy=\"47\" r=\"6\" fill=\"#0770F9\" stroke=\"none\"/><circle cx=\"76\" cy=\"47\" r=\"6\" fill=\"#0770F9\" stroke=\"none\"/></g><g class=\"nf-st\"><rect x=\"12\" y=\"8\" width=\"76\" height=\"26\" rx=\"5\" fill=\"rgba(11,12,13,.85)\" stroke=\"#0770F9\" stroke-width=\"3.5\"/><text x=\"50\" y=\"27\" text-anchor=\"middle\" font-size=\"16\" font-weight=\"800\" fill=\"#0770F9\" font-family=\"sans-serif\" letter-spacing=\"1.5\">VALIDÉ</text></g></svg>";
   function etincelles(o, type) {
-    var k, n = 30, cx = innerWidth / 2, cy = innerHeight / 2, cols = ['#0770F9', '#6aa9ff', '#ffffff', type === 'physio' ? '#F2C14E' : '#2fbf6b'];
+    var k, n = 30, cx = innerWidth / 2, cy = innerHeight / 2, cols = type==='repas'?['#58b9b2','#b4e8e4','#ffffff','#2fbf6b']:type==='tracking'?['#e6b955','#ffe0a0','#ffffff','#2fbf6b']:['#0770F9', '#6aa9ff', '#ffffff', type === 'physio' ? '#F2C14E' : '#2fbf6b'];
     for (k = 0; k < n; k++) {
       var p = document.createElement('i'), a = Math.random() * 6.283, d = 90 + Math.random() * 200, z = 3 + Math.random() * 5, col = cols[k % 4];
       p.style.cssText = 'position:absolute;left:' + cx + 'px;top:' + cy + 'px;width:' + z + 'px;height:' + z + 'px;border-radius:50%;background:' + col + ';box-shadow:0 0 8px ' + col;
@@ -271,7 +271,7 @@ var CSSX = '.nf-rise{animation:nfRs 1.5s ease-in-out both}@keyframes nfRs{from{t
     if(feteActive)return;
     while(fileFetes.length){
       var detail=fileFetes.shift();
-      if(!valideFete(detail)||detail.type!=='flamme'&&!on())continue;
+      if(!valideFete(detail)||!['flamme','maladie','repas','tracking'].includes(detail.type)&&!on())continue;
       fete(detail.type,detail);return;
     }
   }
@@ -279,14 +279,15 @@ var CSSX = '.nf-rise{animation:nfRs 1.5s ease-in-out both}@keyframes nfRs{from{t
     try {
       feteActive=true;
       if (!document.getElementById('nk-fete-st')) { var st = document.createElement('style'); st.id = 'nk-fete-st'; st.textContent = CSSF + CSSX + '.nf-emoji-fire{position:relative;width:140px;height:140px;margin:0 auto 8px;display:grid;place-items:center;font-size:105px;line-height:1}.nf-emoji-fire>span{position:absolute;filter:grayscale(1);opacity:.28}.nf-emoji-fire>span.nf-fire-fill{filter:none;opacity:1;animation:nfFireFill 1.15s .15s ease-out both}@keyframes nfFireFill{from{clip-path:inset(100% 0 0)}to{clip-path:inset(0)}}.nf-fire-check{position:absolute;right:4px;bottom:9px;background:#269b61;color:white;border:2px solid white;border-radius:50%;width:35px;height:35px;display:grid;place-items:center;font-size:25px;animation:nfPop .3s 1.3s both}@media(prefers-reduced-motion:reduce){#nk-fete *,#vue.nf-sh{animation:none!important}#nk-fete .nf-rg,#nk-fete .nf-fl,#nk-fete .nf-bords,#nk-fete i{display:none!important}}#nk-fete.nf-flamme .nf-c{border-color:#e6b955;background:#211a12;box-shadow:0 0 30px #e6b95540}#nk-fete.nf-flamme .nf-bords{box-shadow:inset 0 0 44px 3px #e6b95565}#nk-fete.nf-flamme .nf-rg{border-color:#e6b955;box-shadow:0 0 12px #e6b95570}#vue.nf-sh.nf-sh-doux{animation:nfShDoux .38s ease-out}@keyframes nfShDoux{0%,100%{transform:none}20%{transform:translateX(-4px)}45%{transform:translateX(4px)}70%{transform:translateX(-2px)}}@media(prefers-reduced-motion:reduce){#vue.nf-sh.nf-sh-doux{animation:none!important}}'; document.head.appendChild(st); }
-      var rep = type === 'repas', o = document.createElement('div'); o.id = 'nk-fete';o.setAttribute('role','status');o.dataset.type=type;if(type==='flamme')o.className='nf-flamme';
-      var FT = FTf(), ft = FT[type] || FT.tracking; o.innerHTML = (type==='pas'||type==='flamme'?'':'<div class="nf-fl"></div>')+'<div class="nf-rg"></div><div class="nf-rg" style="animation-delay:.18s"></div><div class="nf-bords"></div><div class="nf-c">' + ft[0] + '<span>' + ft[1] + '</span></div>';
-      document.body.appendChild(o); if(type!=='pas'&&type!=='flamme'&&!matchMedia('(prefers-reduced-motion:reduce)').matches)etincelles(o, type);
-      var vu = document.getElementById('vue'); if (vu && type!=='pas') { vu.classList.remove('nf-sh'); void vu.offsetWidth; vu.classList.toggle('nf-sh-doux',type==='flamme');vu.classList.add('nf-sh'); setTimeout(function () { vu.classList.remove('nf-sh','nf-sh-doux'); }, 1000); }
+      var rep = type === 'repas', o = document.createElement('div'); o.id = 'nk-fete';o.setAttribute('role','status');o.dataset.type=type;if(type==='flamme')o.className='nf-flamme';if(type==='repas'||type==='tracking'||type==='pas'||type==='seance'||type==='maladie')o.classList.add('nf-family-'+type);
+      var FT = FTf(), ft = FT[type] || FT.tracking; o.innerHTML = (['pas','flamme','maladie'].includes(type)?'':'<div class="nf-fl"></div>')+'<div class="nf-rg"></div><div class="nf-rg" style="animation-delay:.18s"></div><div class="nf-bords"></div><div class="nf-c">' + (type==='repas'?ft[0].replace(/#0770F9/g,'#58b9b2'):type==='tracking'||type==='pas'?ft[0].replace(/#0770F9/g,'#e6b955'):ft[0]) + '<span>' + ft[1] + '</span></div>';
+      document.body.appendChild(o); if(!['pas','flamme','maladie'].includes(type)&&!matchMedia('(prefers-reduced-motion:reduce)').matches)etincelles(o, type);
+      var vu = document.getElementById('vue'); if (vu && !['pas','maladie'].includes(type)) { vu.classList.remove('nf-sh'); void vu.offsetWidth; vu.classList.toggle('nf-sh-doux',type==='flamme');vu.classList.add('nf-sh'); setTimeout(function () { vu.classList.remove('nf-sh','nf-sh-doux'); }, 1000); }
       if(type==='flamme'){
+        if(on())jouer('flamme',true);
         setTimeout(function(){if(o.isConnected&&valideFete(detail)&&on())jouer('caseOn',true);},matchMedia('(prefers-reduced-motion:reduce)').matches?80:1350);
-      }else if(on())jouer(type==='seance'||type==='pas'?'tampon':type,true);
-      setTimeout(function () { o.style.opacity = 0; setTimeout(function () { o.remove();feteActive=false;prochaineFete(); }, 420); }, type === 'physio' ? 4800 : type==='flamme'?2450:3600);
+      }else if(type!=='maladie'&&on())jouer(type==='tracking'?'carnet':type==='seance'||type==='pas'?'tampon':type,true);
+      setTimeout(function () { o.style.opacity = 0; setTimeout(function () { o.remove();feteActive=false;prochaineFete(); }, 420); }, type === 'physio' ? 4800 : type==='flamme'?4450:type==='maladie'?3000:3600);
     } catch (e) {feteActive=false;prochaineFete();}
   }
 
@@ -300,7 +301,9 @@ var CSSX = '.nf-rise{animation:nfRs 1.5s ease-in-out both}@keyframes nfRs{from{t
     document.addEventListener('change', function (e) { var t = e.target; if (!on() || !t) return; if (t.tagName === 'SELECT' || horloge(t)) { dernierChoix = Date.now(); jouer('choixSel', true); } }, true);
   })();
 
-  window.addEventListener('nk-fete', function(e){var d=e.detail;if(!d?.type||!valideFete(d)||d.type!=='flamme'&&!on())return;fileFetes.push(d);prochaineFete();});
+  window.addEventListener('nk-fete', function(e){var d=e.detail;if(!d?.type||!valideFete(d)||!['flamme','maladie','repas','tracking'].includes(d.type)&&!on())return;fileFetes.push(d);prochaineFete();});
+
+  window.addEventListener('nk-valid',function(e){var d=e.detail;if(d?.valide===true&&['repas','tracking'].includes(d.id)&&document.querySelector('#vue')?.dataset.tab===d.id){fileFetes.push({type:d.id,valide:()=>document.querySelector('#vue')?.dataset.tab===d.id});prochaineFete();}});
 
   /* Hydratation : jauge ronde qui monte de 0 à 0,5 L */
   function animEau(t) {
@@ -356,9 +359,9 @@ var CSSX = '.nf-rise{animation:nfRs 1.5s ease-in-out both}@keyframes nfRs{from{t
     var lab = (t.getAttribute('aria-label') || '');
     if (!lab && t.id) { var l = document.querySelector('label[for="' + t.id + '"]'); if (l) lab = l.textContent || ''; }
     if (!lab && t.closest('label')) lab = t.closest('label').textContent || '';
-    if (t.id === 'rp-validation') { if (t.checked) { jouer('repas', true); fete('repas'); } else jouer('caseOff', true); return; }
+    if (t.id === 'rp-validation' || t.hasAttribute('data-tk-validation')) { debloquer();if(!t.checked)jouer('caseOff',true);return; }
     if (t.id === 'ph-validation') { if (t.checked) { jouer('seringue', true); fete('physio'); } else jouer('caseOff', true); return; }
-    if (t.id === 'tk-validation') { if (t.checked) { jouer('carnet', true); fete('tracking'); } else jouer('caseOff', true); return; }
+
     if (/hydrat|\beau\b|boisson|0,5 ?l/i.test(lab)) { if (t.checked) { jouer('glou', true); animEau(t); } else jouer('caseOff', true); return; }
     var tv = document.getElementById('vue'), tt = tv && tv.getAttribute('data-tab');
     if (tt === 'physio' || tt === 'protocole') { jouer(t.checked ? (/injection|pique|aiguille|seringue/i.test(lab) ? 'aiguille' : 'fiole') : 'caseOff', true); return; }
