@@ -1,0 +1,21 @@
+/* Fixtures only, no accounts, no network. Audited net MET and native Sheet rounding. */
+const assert=require('node:assert/strict'),E=require('../tracking-activite-v3.js');
+const cols=['I','P','Q','R','S','U','V','W','X','Y','Z','AA','AB','AC','AE','BO','BQ'];
+const d=()=>({champs:cols.map(c=>({c})),v:Array.from({length:7},()=>cols.map(()=>'')),pasActivites:[]});
+const set=(f,j,c,v)=>f.v[j][cols.indexOf(c)]=v,rep={pasCible:10000};
+let n=0;const test=(name,f)=>{f();n++;console.log('PASS',name)};
+const base=()=>{let f=d();set(f,0,'I',72);set(f,1,'I',68);set(f,0,'P',0);return f};
+test('121 exact catalog entries',()=>{assert.equal(Object.values(E.catalog).flat().length,121);for(const [id,t,m,k] of E.fields)for(const [label,met] of E.catalog[id]){const f=base();set(f,0,t,label);set(f,0,m,37);const r=E.estimate(f,0,rep);assert.equal(r.rows[k],Math.round(met*3.5*70/200*37));assert.equal(r.total,r.rows[k]);}});
+test('known net natation: 367.5 -> 368',()=>{const f=base();set(f,0,'AA','Natation loisir (6.0)');set(f,0,'AB',60);assert.equal(E.estimate(f,0,rep).rows.AC,368)});
+test('target and steps: average, not selected-day weight',()=>{const f=base();set(f,0,'P',10000);const r=E.estimate(f,0,rep);assert.equal(r.weight,70);assert.equal(r.target,263);assert.equal(r.total,263)});
+test('typing override, no mutation',()=>{const f=base(),before=JSON.stringify(f);assert.equal(E.estimate(f,0,rep,{I:'80',P:'10000'}).total,278);assert.equal(JSON.stringify(f),before)});
+test('all four activities rounded individually',()=>{let f=base(),sum=0;for(const [id,t,m,k] of E.fields){const [label,met]=E.catalog[id][0];set(f,0,t,label);set(f,0,m,21);sum+=Math.round(met*3.5*70/200*21)}assert.equal(E.estimate(f,0,rep).total,sum)});
+test('blank steps not zero, partial only',()=>{let f=base();set(f,0,'P','');set(f,0,'AA','Rameur modéré (6.5)');set(f,0,'AB',20);let r=E.estimate(f,0,rep);assert.equal(r.total,null);assert.equal(r.partial,135)});
+test('mixed steps and sport require exact native signature',()=>{let f=base();set(f,0,'P',10000);set(f,0,'AA','Natation loisir (6.0)');set(f,0,'AB',60);let r=E.estimate(f,0,rep);assert.equal(r.total,null);assert.equal(r.partial,368);f.pasActivites[0]={requis:true,confirme:true,signature:r.signature};assert.equal(E.estimate(f,0,rep).total,631);assert.equal(E.estimate(f,0,rep,{AB:'61'}).total,null)});
+test('invalid input, label unknown, no guessed MET or zero',()=>{let f=base();set(f,0,'AA','Fiction (999)');set(f,0,'AB',60);assert.equal(E.estimate(f,0,rep).total,null);assert.equal(E.estimate(f,0,rep).rows.AC,null);assert.equal(E.estimate(f,0,rep,{P:'1.2'}).pas,null);assert.equal(E.estimate(f,0,rep,{P:'-1'}).pas,null)});
+test('incomplete duration, flat walking excluded',()=>{let f=base();set(f,0,'Q','Marche à plat 4.0 km/h (3.0)');set(f,0,'R',60);assert.equal(E.estimate(f,0,rep).total,null);assert.equal(E.estimate(f,0,rep).rows.S,null);set(f,0,'Q',E.catalog.tapis[0][0]);set(f,0,'R','');assert.equal(E.estimate(f,0,rep).total,null)});
+test('missing weight or target does not invent defaults',()=>{let f=d();set(f,0,'P',10000);assert.equal(E.estimate(f,0,rep).total,null);assert.equal(E.estimate(f,0,rep).target,null);assert.equal(E.estimate(base(),0,{pasCible:0}).target,null);assert.equal(E.estimate(base(),0,null).target,null)});
+test('hidden activity group prevents complete total',()=>{let f=base();f.champs=f.champs.filter(c=>c.c!=='AA');assert.equal(E.estimate(f,0,rep).total,null)});
+test('real zero and no inputs distinct',()=>{assert.equal(E.estimate(base(),0,rep).total,0);assert.equal(E.estimate(d(),0,rep).total,null)});
+test('independent day and account',()=>{const f=base();set(f,0,'AA','Natation loisir (6.0)');set(f,0,'AB',60);assert.equal(E.estimate(f,1,rep).rows.AC,null);assert.equal(E.estimate(d(),0,rep).rows.AC,null)});
+console.log(n+'/13 unit scenarios; 121 catalog rows');

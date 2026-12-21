@@ -1011,3 +1011,18 @@ button.nk-consignes-fermer{flex:none;width:44px;min-height:44px;padding:0;font-s
   html[data-nk-theme="premium"]:not(.nk-nuit-actif) body:has(#vue[data-tab="aujourdhui"] > .aj-entete) #top { background: rgba(13,16,24,.96); }
   html[data-nk-theme="premium"]:not(.nk-nuit-actif) body:has(#vue[data-tab="aujourdhui"] > .aj-entete) #tabs { background: #151923; }
 }
+
+/* Premium V3 · lot A · Tracking — local-first, sans modification des saisies. */
+#vue[data-tab=tracking] #tk-parcours{padding:0!important;margin:6px 0 12px;border:0!important;background:none!important;box-shadow:none!important}
+#vue[data-tab=tracking] #tk-parcours::before{content:none!important}
+#vue[data-tab=tracking] #tk-parcours [data-tk-next]{display:flex;align-items:center;justify-content:space-between;gap:8px;width:fit-content;max-width:100%;margin:0;padding:8px 12px;min-height:44px;background:#30261d;border:1px solid #a56c3b;color:#ffddbb;font-size:clamp(11px,3.4vw,14px);white-space:nowrap}
+#vue[data-tab=tracking] #tk-parcours [data-tk-compteur]{font-size:clamp(10px,3vw,12px);color:#ffc886;white-space:nowrap}
+#vue[data-tab=tracking] #tk-parcours [data-tk-next]:disabled{opacity:1;color:#e4e6e9}
+.tk-sr-only{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip-path:inset(50%);white-space:nowrap}
+#vue[data-tab=tracking] .tk-tuto{display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%;min-height:44px;margin:6px 0 8px;padding:8px 12px;background:#d97729;color:#201306;border:1px solid #ffbc76;font-size:14px;font-weight:800;text-align:left;border-radius:12px}
+#vue[data-tab=tracking] .tk-tuto small{font-size:12px;color:inherit;white-space:nowrap}
+#vue[data-tab=tracking] .tk-activity-block.tk-activity-total{background:linear-gradient(125deg,#674020,#382916 70%)!important;border:1px solid #e6a14e!important}
+#vue[data-tab=tracking] .tk-activity-total .tk-l+.tk-l{border-top-color:#bd864b!important}
+#vue[data-tab=tracking] .tk-activity-total .tk-val{color:#ffda99!important;font-size:clamp(13px,4vw,18px)!important;font-variant-numeric:tabular-nums;white-space:nowrap}
+#vue[data-tab=tracking] .tk-activity-total [data-tk-activity-info]{color:#ffdfb4;font-size:12px;line-height:1.35}
+#vue[data-tab=tracking] details[data-nk-maladie]>summary{justify-content:center;text-align:center;padding-inline:8px}
