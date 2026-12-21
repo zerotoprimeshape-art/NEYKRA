@@ -9,7 +9,7 @@
       '</div>';
   }
   function carte() {
-    return '<details class="card nk-tuto-bilan" data-nk-tuto-bilan><summary style="cursor:pointer;font-weight:800;color:#B1C8E7;min-height:24px">🎬 Tutoriel : compléter mon bilan <span style="font-size:12px;font-weight:600;color:var(--mut);margin-left:4px">1 min 11</span></summary>' +
+    return '<details class="card nk-tuto-bilan" data-nk-tuto-bilan><summary class="nk-tuto-bilan-summary"><span class="nk-tuto-bilan-label">🎬 Tutoriel : compléter mon bilan</span><span class="nk-tuto-bilan-duration">1 min 11</span></summary>' +
       contenu() + '</details>';
   }
   document.addEventListener('ended', function(e){var video=e.target, bloc=video.closest?.('[data-nk-tuto-bilan]');if(!bloc||bloc.tagName!=='DETAILS')return;bloc.open=false;try{video.currentTime=0;}catch(_){}},true);
