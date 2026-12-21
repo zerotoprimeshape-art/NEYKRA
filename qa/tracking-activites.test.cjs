@@ -15,8 +15,8 @@ function render(d){return contenuGroupe({g:'ACTIVITÉ QUOTIDIENNE',items:d.champ
 test('Six sous-blocs : chaque champ conserve son identifiant et sa catégorie',()=>{
  const d=data(),h=render(d);
  const sections=[...h.matchAll(/<section[^>]*aria-label="([^"]+)">([\s\S]*?)<\/section>/g)];
- assert.deepEqual(sections.map(x=>x[1]),['Pas','Marche inclinée','Escaliers','Vélo d’appartement','Activité secondaire','Synthèse']);
- for(const [i,ids] of [['0',['P']],['1',['Q','R','S']],['2',['U','V','W']],['3',['X','Y','Z']],['4',['AA','AB','AC']],['5',['AD','AE']]]){
+ assert.deepEqual(sections.map(x=>x[1]),['Pas','Marche inclinée','Escaliers','Vélo d’appartement','Activité secondaire','Total estimé']);
+ for(const [i,ids] of [['0',['P']],['1',['Q','R','S']],['2',['U','V','W']],['3',['X','Y','Z']],['4',['AA','AB','AC']],['5',['AE']]]){
   for(const id of ids) assert.match(sections[i][2],new RegExp('data-(?:c|ro)="'+id+'"'));
  }
  for(const id of cols)assert.equal([...h.matchAll(new RegExp('data-(?:c|ro)="'+id+'"','g'))].length,1,id);
@@ -42,6 +42,6 @@ test('Flamme et unité uniquement sur les calories estimées positives du serveu
 });
 test('Les champs masqués et requêtes de synchronisation restent identiques',()=>{
  assert(source.includes('.tk-activity-block .tk-l[hidden]{display:none!important}'));
- for(const f of ['index.html','qa/client.html','sw.js'])assert(fs.readFileSync(f,'utf8').includes('tracking.js?v=actcards1'));
+ for(const f of ['index.html','qa/client.html','sw.js'])assert(fs.readFileSync(f,'utf8').includes('tracking.js?v=actcards2'));
  assert(source.includes("a: 'tracking_ecrire'")||source.includes("a:'tracking_ecrire'"));
 });

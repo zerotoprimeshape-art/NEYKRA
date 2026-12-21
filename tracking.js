@@ -38,17 +38,20 @@
     '#vue[data-tab="tracking"] .tk-activity-block{min-width:0;padding:9px 10px 7px;border:1px solid #3b494d;border-radius:12px;background:linear-gradient(125deg,#77d4ce09,transparent 65%),var(--bg)}' +
     '#vue[data-tab="tracking"] .tk-activity-block[aria-label="Pas"] .tk-n{color:#92ded9;font-weight:750;font-size:14px!important}' +
     '#vue[data-tab="tracking"] .tk-activity-title{color:#92ded9;font-size:14px;font-weight:750;line-height:1.35;margin:0 0 4px;overflow-wrap:anywhere}' +
-    '#vue[data-tab="tracking"] .tk-activity-block .tk-l{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px 9px;padding:3px 0!important;min-height:0!important;border:0;align-items:center}' +
+    '#vue[data-tab="tracking"] .tk-activity-block .tk-l{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:6px 9px;padding:3px 0!important;min-height:0!important;border:0;align-items:center}' +
     '#vue[data-tab="tracking"] .tk-activity-block .tk-l[hidden]{display:none!important}' +
     '#vue[data-tab="tracking"] .tk-activity-block .tk-l>.tk-n{min-width:0!important;overflow-wrap:anywhere}' +
     '#vue[data-tab="tracking"] .tk-activity-block .tk-l>input:not([type=checkbox]),#vue[data-tab="tracking"] .tk-activity-block .tk-l>select{width:100%!important;max-width:100%!important;min-width:0!important;min-height:44px!important;height:44px!important;font-size:16px!important;padding-inline:8px!important}' +
+    '@media(max-width:360px){#vue[data-tab="tracking"] .tk-activity-block .tk-l:has(>select){grid-template-columns:minmax(0,1fr)}#vue[data-tab="tracking"] .tk-activity-block .tk-l:has(>select)>.tk-n{padding-top:2px}}' +
     '#vue[data-tab="tracking"] .tk-activity-block .tk-l>.tk-aide{grid-column:1/-1;order:0!important;margin:0!important;line-height:1.35}' +
     '#vue[data-tab="tracking"] .tk-activity-block .tk-l.ro{grid-template-columns:minmax(0,1fr) auto;min-height:32px!important;margin-top:3px;border-top:1px solid var(--line);padding-top:6px!important}' +
     '#vue[data-tab="tracking"] .tk-activity-block .tk-val{font-size:13px;min-width:0;max-width:100%;overflow-wrap:anywhere}' +
     '#vue[data-tab="tracking"] .tk-activity-block .tk-val.tk-activity-energy{color:#ffbd66;font-weight:800;font-size:15px;white-space:nowrap;display:flex;align-items:center;justify-content:flex-end;gap:5px}' +
     '#vue[data-tab="tracking"] .tk-activity-block .tk-val.tk-activity-energy::before{content:"🔥";font-size:14px}' +
-    '#vue[data-tab="tracking"] .tk-activity-block.tk-activity-total{border-color:#705337;background:linear-gradient(120deg,#ffbd6610,transparent 75%),var(--bg)}' +
-    '#vue[data-tab="tracking"] .tk-activity-block.tk-activity-total .tk-l.ro{border-top:0;margin:0}' +
+    '#vue[data-tab="tracking"] .tk-activity-block.tk-activity-total{border-color:#705337;background:#27221c;padding:11px 10px}' +
+    '#vue[data-tab="tracking"] .tk-activity-block.tk-activity-total .tk-l.ro{border-top:0;margin:0;padding:0!important;min-height:36px!important}' +
+    '#vue[data-tab="tracking"] .tk-activity-total .tk-l.ro>.tk-n{font-size:14px!important;font-weight:800;color:var(--txt)}' +
+    '#vue[data-tab="tracking"] .tk-activity-total .tk-val.tk-activity-energy{font-size:19px}' +
     '#vue[data-tab="tracking"] .tk-activity-block .tk-l.ro:has(.tk-val:not(.tk-activity-energy)){grid-template-columns:minmax(0,1fr) minmax(0,1fr)}' +
     '#vue[data-tab="tracking"] .tk-activity-block .tk-l.ro .tk-val:not(.tk-activity-energy){color:var(--mut)}';
   document.head.appendChild(st);
@@ -278,7 +281,7 @@
     { cols:['U','V','W'], nom:'Escaliers', saisie:'Intensité' },
     { cols:['X','Y','Z'], nom:'Vélo d’appartement', saisie:'Intensité' },
     { cols:['AA','AB','AC'], nom:'Activité secondaire', saisie:'Activité' },
-    { cols:['AD','AE'], nom:'Synthèse', total:true }
+    { cols:['AE'], nom:'Total estimé', total:true }
   ];
   function contenuGroupe(G,j,d,esc,idAide) {
     var rendre = function(x,titre,nom) { return champ(x.c,x.i,j,d,esc,idAide,titre,nom); };
