@@ -6,7 +6,7 @@
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#141516">
 <meta name="color-scheme" content="dark">
-<meta name="neykra-build" content="premiumv3-flamme1">
+<meta name="neykra-build" content="premiumv3-signature1">
 <style>/* Fond disponible avant toute ressource externe. */:root{color-scheme:only dark;background-color:#141516}html,body{background-color:#141516;color:#E4E5E7;margin:0}html{min-height:100%}body{min-height:100vh;min-height:100dvh}</style>
 <link rel="apple-touch-startup-image" href="startup/640x1136.png?v=2" media="(device-width: 320px) and (device-height: 568px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)">
 <link rel="apple-touch-startup-image" href="startup/750x1334.png?v=2" media="(device-width: 375px) and (device-height: 667px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)">
@@ -73,11 +73,11 @@
 </nav>
 <div id="toast" class="toast" hidden></div>
 <script id="nk-signature-v3-boot">
-/* Lot 06 corrigé — signature blanche lisible, décorative et interruptible. Le premier guide reste dans intro.js. */
+/* Lot I — signature fixe : ancrage au premier layout, fondu de flou seul. Le premier guide reste dans intro.js. */
 (function () {
   'use strict';
   var D=2000, ABSENCE=5*60*1000, vue=document.getElementById('vue'), volet=null, timer=0, raf=0, obs=null, depuis=null;
-  var motion;
+  var motion, ancre=null;
   // Seule la préférence d'introduction existante est lue, jamais le code d'accès.
   function preferences() {
     try {
@@ -115,18 +115,21 @@
     if (!volet) return;
     clearTimeout(timer); cancelAnimationFrame(raf); obs?.disconnect(); obs=null;
     annuleurs.forEach(function (type) { document.removeEventListener(type,fermer,true); });
-    volet.remove(); volet=null;
+    volet.remove(); volet=null; ancre=null;
     document.getElementById('nk-signature-v3-style')?.remove();
   }
   function verifier() {
     if (!volet) return;
     if (!attente(true)) { fermer(); return; }
+    // Si une rotation ou un clavier réduit fortement la fenêtre, sortir plutôt que déplacer le logo.
+    var r=volet.getBoundingClientRect();
+    if (ancre && (r.width<ancre.x+ancre.w/2 || r.height<ancre.y+ancre.h/2)) { fermer(); return; }
     raf=requestAnimationFrame(verifier);
   }
   function jouer() {
     if (volet || !preferences() || !attente()) return;
     var st=document.createElement('style'); st.id='nk-signature-v3-style';
-    st.textContent='#nk-signature-v3{position:fixed;inset:0;box-sizing:border-box;z-index:99997;display:grid;place-items:center;overflow:hidden;background:radial-gradient(ellipse at 50% 50%,#182337 0%,#141516 66%);pointer-events:auto;touch-action:manipulation;animation:nkV3Voile 2000ms ease-out both}#nk-signature-v3 svg{display:block;width:clamp(84px,29vw,128px);height:auto;color:#fff;animation:nkV3A 2000ms cubic-bezier(.22,.7,.21,1) both;filter:drop-shadow(0 0 15px #0770f932)}@keyframes nkV3A{0%{opacity:0;transform:scale(.94)}14%,85%{opacity:1;transform:scale(1)}100%{opacity:1;transform:scale(1.015)}}@keyframes nkV3Voile{0%,85%{opacity:1;visibility:visible}99%{visibility:visible}100%{opacity:0;visibility:hidden}}@media(prefers-reduced-motion:reduce){#nk-signature-v3{display:none!important;animation:none!important}#nk-signature-v3 svg{animation:none!important}}';
+    st.textContent='#nk-signature-v3{position:fixed;inset:0;box-sizing:border-box;z-index:99997;overflow:hidden;background:radial-gradient(ellipse at var(--nk-sign-x,50%) var(--nk-sign-y,50%),#182337 0%,#141516 66%);pointer-events:auto;touch-action:manipulation;animation:nkV3Voile 2000ms linear both}#nk-signature-v3 svg{position:absolute;display:block;left:var(--nk-sign-x,50%);top:var(--nk-sign-y,50%);width:var(--nk-sign-w,114px);height:auto;transform:translate(-50%,-50%);color:#fff;animation:nkV3A 275ms cubic-bezier(.22,.7,.21,1) both;filter:blur(0px) drop-shadow(0 0 15px #0770f932)}@keyframes nkV3A{from{opacity:.42;filter:blur(4px) drop-shadow(0 0 15px #0770f932)}to{opacity:1;filter:blur(0px) drop-shadow(0 0 15px #0770f932)}}@keyframes nkV3Voile{0%,88.75%{opacity:1;visibility:visible}99%{visibility:visible}100%{opacity:0;visibility:hidden}}@media(prefers-reduced-motion:reduce){#nk-signature-v3{display:none!important;animation:none!important}#nk-signature-v3 svg{animation:none!important}}';
     document.head.appendChild(st);
     volet=document.createElement('div'); volet.id='nk-signature-v3'; volet.setAttribute('aria-hidden','true'); // Le tap passe la signature sans activer par erreur une commande masquée.
     volet.addEventListener('click',function(e){e.preventDefault();e.stopPropagation();fermer();});
@@ -134,6 +137,14 @@
     volet.innerHTML='<svg xmlns="http://www.w3.org/2000/svg" viewBox="190 147 513 290" aria-hidden="true" focusable="false"><polygon fill="currentColor" points="190,437 262,437 446,228 632,437 703,437 447,147"/></svg>';
     volet.addEventListener('animationend',function(e){if(e.target===volet)fermer();});
     document.body.appendChild(volet);
+    // Figer la position ET la taille avant la première peinture. La couche peut suivre
+    // le viewport, mais jamais son symbole (barres de Safari, petit resize, etc.).
+    var r=volet.getBoundingClientRect(), w=Math.max(84,Math.min(r.width*.29,128));
+    if (r.width<w || r.height<w*290/513) { fermer(); return; }
+    ancre={x:r.width/2,y:r.height/2,w:w,h:w*290/513};
+    volet.style.setProperty('--nk-sign-x',ancre.x+'px');
+    volet.style.setProperty('--nk-sign-y',ancre.y+'px');
+    volet.style.setProperty('--nk-sign-w',ancre.w+'px');
     annuleurs.forEach(function (type) { document.addEventListener(type,fermer,{capture:true,passive:true}); });
     obs=new MutationObserver(function(){if(volet&&!attente(true))fermer();});
     obs.observe(vue,{childList:true,subtree:true,attributes:true,characterData:true});
