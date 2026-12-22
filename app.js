@@ -209,6 +209,7 @@
       }
       return Promise.reject({err:'RESEAU'});
     }
+    if(/^(photo_ajout|media_init)$/.test(body.a)&&window.NK_RGPD?.imagesAValider())return window.NK_RGPD.demanderImages().then(function(){return api(body,delai);});
     body.k = TOKEN;
     var action = String(body.a || ''), generationRequete=generationAcces;
     if (/^photo_(ajout|suppr)$/.test(action)) window.NK_AUJOURDHUI?.invaliderPhotos();
@@ -598,6 +599,7 @@
       S.chargementTout = null;
       S.accueilVerifie = true; S.derniereMaj = Date.now();
       window.NK_THEME_V3?.contexte(TOKEN,api,j);
+      window.NK_RGPD?.verifier(TOKEN,j.rgpd,api);
       prechargerSuivi();
       demarrage.training = 'pret';
       S.essaisTout = 0;

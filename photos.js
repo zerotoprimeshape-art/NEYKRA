@@ -563,7 +563,7 @@
         }
         P.msg = nom + ' enregistrée ✓';
       })
-      .catch(function (e) { if (P.scope !== scope) return; P.msg = 'Envoi impossible' + (e && e.err ? ' (' + e.err + ')' : '') + '. Réessaie.'; })
+      .catch(function (e) { if (P.scope !== scope) return; P.msg = e?.err === 'RGPD_IMAGES' ? 'Photo non envoyée : ton accord pour les photos est nécessaire.' : 'Envoi impossible. Réessaie.'; })
       .finally(function () { P.occupe = false; if (actif()) { dessiner(); msg(P.msg); } });
   }
   function supprimer(id) {

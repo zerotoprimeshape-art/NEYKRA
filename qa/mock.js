@@ -393,7 +393,8 @@ function handle(q){
  case 'coach_soutien_liste':if(lotCoach05&&mfaCoach05)return {ok:false,err:'COACH_MFA_REQUISE'};out={alertes:(coach02&&!coach01Vide&&!lotCoach09?[signalCoach02]:Array.from(soutien.values())).filter(x=>x.statut==='a-traiter').concat([...maladieQA.values()].filter(x=>x.type),lotCoach09&&recupCoach09?[recupCoach09]:[])};break;
  case 'coach_soutien_traiter':{if(lotCoach09&&q.id===recupCoach09?.id){recupCoach09=null;out={traite:true};break;}if(String(q.id).startsWith('maladie-')){maladieQA.delete(q.id);sauverMaladie();out={traite:true};break;}const signal=coach02&&q.id===signalCoach02.id?signalCoach02:soutien.get(q.id);if(!signal)return {ok:false,err:'ACCES'};signal.statut='traite';if(!coach02)sauverSoutien();out={traite:true};break;}
  case 'training_v4':out={journal:structuredClone(q.journal)};break;
- case 'tout':out=structuredClone(d.training);for(const sec of Object.values(out.donnees))for(const ex of sec.exos){const r=d.reglages?.[ex.nom.toLowerCase().trim()];if(r)ex.reglages=r;}break;
+ case 'tout':out=structuredClone(d.training);for(const sec of Object.values(out.donnees))for(const ex of sec.exos){const r=d.reglages?.[ex.nom.toLowerCase().trim()];if(r)ex.reglages=r;}if(location.search.includes('rgpd=1'))out.rgpd=window.__rgpd||false;break;
+ case 'rgpd':if(window.__rgpdPanne)return {ok:false,err:'OCCUPE'};if(q.op==='signer')window.__rgpd={v:q.v,nom:q.nom,sante:new Date().toISOString(),images:q.images?new Date().toISOString():null};else if(q.op==='images')window.__rgpd={...window.__rgpd,images:q.images?new Date().toISOString():null};else window.__rgpd={...window.__rgpd,sante:null,images:null};out={rgpd:window.__rgpd};break;
  case 'reglages_ecrire':{
   if(q.id||q.ref)return {ok:false,err:'ACCES'};
   const ex=d.training.donnees[q.s]?.exos.find(x=>x.e===q.e);

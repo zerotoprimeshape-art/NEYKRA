@@ -5,7 +5,7 @@
 const ACTIONS={repas:1,tracking:1,plan:1,media_liste:1,maladie_etat:1,bilan:1,photo_liste:1,soutien_etat:1,kn_public:1,mesures_s0_lire:1,physio:1,protocole:1,sante:1,roadmap:1,historique:1,succes:1,supplementation:1,photo_mesures:1,aliments_perso:{operation:'lire'},guide_etat:{op:'lire'},kn_etat:{op:'lire'}};
 // Ce que l'accueil affiche d'abord part dans le premier lot.
 const PRIORITE=['repas','tracking','plan','bilan','aliments_perso'];
-const MAX=5,PARALLELES=2,ATTENTE=30,RELANCES=6;
+const MAX=8,PARALLELES=2,ATTENTE=30,RELANCES=6;
 let file=[],timer=0,enVol=0,lotAccepte=true;
 function groupable(b){
  const r=Object.prototype.hasOwnProperty.call(ACTIONS,b?.a)?ACTIONS[b.a]:null;

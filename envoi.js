@@ -28,6 +28,7 @@
     TYPE: 'Ce fichier n’est pas reconnu comme une vidéo.',
     TAILLE: 'Vidéo trop lourde (300 Mo maximum). Rogne-la dans l’app Photos de ton téléphone.',
     DRIVE: 'Le stockage est momentanément indisponible. Réessaie dans quelques minutes.',
+    RGPD_IMAGES: 'Vidéo non envoyée : ton accord pour les photos et vidéos est nécessaire.',
     ENVOI: 'Envoi interrompu. Reste sur cette page avec l’écran allumé, vérifie ta connexion et réessaie.',
     ACCES: 'Accès refusé : ouvre l’application avec ton lien personnel.'
   };
