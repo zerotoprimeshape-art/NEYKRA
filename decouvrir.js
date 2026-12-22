@@ -6,7 +6,9 @@
   var HUE = { Nutrition: -80, 'Entraînement': 0, Corps: 120, Sommeil: 15, Mindset: 35, 'Matériel': -175, 'Santé': -50 };
   var EMO = { Nutrition: '🥗', 'Entraînement': '🏋️', Corps: '🫀', Sommeil: '😴', Mindset: '🧠', 'Matériel': '🧰', 'Santé': '🌿' };
   var PROCHE = { Corps: ['Corps', 'Santé'], Nutrition: ['Nutrition', 'Santé'], 'Santé': ['Santé', 'Corps'] };
-  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  /* Espaces insécables : « g », « » » et les ponctuations doubles ne passent plus seuls à la ligne. */
+  function typo(s) { return s.replace(/« /g, '«\u00a0').replace(/ ([»:;?!%])/g, '\u00a0$1').replace(/(\d) (?=(?:g|kg|mg|kcal|ml|cl|cm|h)(?![A-Za-zÀ-ÿ]))/g, '$1\u00a0'); }
+  function esc(s) { return typo(String(s == null ? '' : s)).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function lire(k, d) { try { var x = JSON.parse(localStorage.getItem(k)); return x == null ? d : x; } catch (e) { return d; } }
   function ecrire(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
   function visibles(liste, etat) {
@@ -46,12 +48,13 @@
       (x.a ? '<p>— ' + esc(x.a) + '</p>' : '') + (x.vo ? '<p class="dc-note"><i>' + esc(x.vo) + '</i></p>' : '') + (x.c ? '<p class="dc-note">' + esc(x.c) + '</p>' : '');
     else couv = rubrique + '<h2' + (fiche ? ' class="dc-titre"' : '') + '>' + esc(x.t) + '</h2>' + (fiche && kn ? kn.image(x) : '') +
       (x.ac ? '<p>' + esc(x.ac) + '</p>' : fiche && x.p && x.p[0] ? '<p>' + esc(x.p[0]) + '</p>' : '');
+    var schema = fiche && window.NK_VISUELS ? window.NK_VISUELS(x.id) : '';
     var reste = suites(x), achat = fiche && kn ? kn.achat(x) : '', suivant = i < n - 1 ? '<span class="dc-glisse" aria-hidden="true"><i></i>Sujet suivant</span>' : '';
-    var h = '<section class="dc-p dc-une" data-s="' + i + '" data-n="0"' + st + '><div class="dc-in">' + couv + (reste.length ? '' : achat) + '</div>' +
+    var h = '<section class="dc-p dc-une" data-s="' + i + '" data-n="0"' + st + '><div class="dc-in">' + couv + (reste.length ? '' : schema + achat) + '</div>' +
       (reste.length ? '<span class="dc-glisse" aria-hidden="true"><i></i>Glisse vers le haut</span>' : suivant) + '</section>';
     reste.forEach(function (t, k) {
       var c = t.indexOf('\n'), titre = c > 0 ? t.slice(0, c).trim() : '', txt = c > 0 ? t.slice(c + 1).trim() : t, fin = k === reste.length - 1;
-      h += '<section class="dc-p" data-s="' + i + '" data-n="' + (k + 1) + '"' + st + '><div class="dc-in">' + (titre ? '<h3>' + esc(titre) + '</h3>' : '') + '<p>' + esc(txt) + '</p>' + (fin ? achat : '') + '</div>' + (fin ? suivant : '') + '</section>';
+      h += '<section class="dc-p' + (!k && schema ? ' dc-avec' : '') + '" data-s="' + i + '" data-n="' + (k + 1) + '"' + st + '><div class="dc-in">' + (titre ? '<h3>' + esc(titre) + '</h3>' : '') + (k ? '' : schema) + '<p>' + esc(txt) + '</p>' + (fin ? achat : '') + '</div>' + (fin ? suivant : '') + '</section>';
     });
     return h;
   }
@@ -59,7 +62,8 @@
     options = options || {};
     if (dlg) dlg.close();
     var retour = document.activeElement, d = dlg = document.createElement('dialog'), courant = -1, tout = [], vue = 'tout', attente = 0, lecture = false;
-    d.className = 'dc'; d.setAttribute('aria-label', 'Connaissances');
+    d.className = 'dc';
+    if (!document.getElementById('dc-schema-css')) { var css = document.createElement('style'); css.id = 'dc-schema-css'; css.textContent = '.dc .dc-schema{display:block;width:100%;max-width:420px;height:auto;max-height:38dvh;margin:14px auto;flex:none;font-family:Manrope,system-ui,sans-serif}.dc .dc-avec .dc-in>p{font-size:17px;line-height:1.5}'; document.head.append(css); } d.setAttribute('aria-label', 'Connaissances');
     d.innerHTML = '<div class="dc-haut"><div class="dc-barres" aria-hidden="true"></div><div class="dc-ligne"><button type="button" data-dc-vue="tout" aria-pressed="true">Tout</button><button type="button" data-dc-vue="quiz" aria-pressed="false">Quiz</button><span></span><button type="button" data-dc-suivant>Passer</button><button type="button" class="dc-x" data-dc-fermer aria-label="Fermer">✕</button></div></div><div class="dc-fil" tabindex="0"></div>';
     document.body.append(d); d.showModal();
     var fil = d.querySelector('.dc-fil'), barres = d.querySelector('.dc-barres'), suivant = d.querySelector('[data-dc-suivant]'), onglets = d.querySelectorAll('[data-dc-vue]');
