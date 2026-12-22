@@ -62,10 +62,11 @@
     return { mesures: mesures, poses: poses };
   }
 
-  function rappelPhotos(sem, jour, photos, verifie) {
+  function rappelPhotos(sem, jour, photos, verifie, bilan) {
     if(!verifie || !JALONS.includes(sem) || !['vendredi','samedi'].includes(jour.nom)) return null;
-    var manquantes=etatJalon(null,photos,sem).poses;
-    if(manquantes==null || manquantes<=0)return null;
+    var manquantes=etatJalon(null,photos,sem).poses, mesures=etatJalon(bilan,null,sem).mesures;
+    if(!(manquantes>0) && !(mesures>0))return null;
+    if(!(manquantes>0))return {titre:'Mensurations à renseigner',texte:'Tes photos sont là, il manque tes mensurations.',mensurations:true};
     return {titre:jour.nom==='vendredi'?'Photos de progression · aujourd’hui':'Dernier délai · photos de progression',
       texte:jour.nom==='vendredi'?'Filme tes 4 poses dans une seule vidéo, puis fais 4 captures non rognées. Ajoute-les dans Photos et renseigne tes mensurations.':'Il te reste '+manquantes+' photo'+(manquantes>1?'s':'')+' à ajouter. Filme les 4 poses, puis enregistre les captures non rognées aujourd’hui.'};
   }
@@ -80,6 +81,7 @@
   stAj.textContent += '#vue[data-tab=aujourdhui][data-aj-score=masque] #aj-serie,#vue[data-tab=aujourdhui][data-aj-score=masque] #aj-avancement,#vue[data-tab=aujourdhui][data-aj-score=masque] #aj-compteur,#vue[data-tab=aujourdhui][data-aj-score=masque] #aj-aventure,[data-nk-maladie-accueil]:not([hidden]) ~ #aj-encouragement{display:none!important}';
   stAj.textContent += '#aj-rappel-photos{margin:0 0 12px;border:1px solid #eaa55a;border-left:4px solid #eaa55a;background:color-mix(in srgb,#eaa55a 10%,var(--card));padding:12px;border-radius:12px}#aj-rappel-photos strong{display:block;color:#f5c48e;font-size:15px}#aj-rappel-photos p{font-size:13px;line-height:1.45;margin:6px 0 10px}#aj-rappel-photos button{width:100%;min-height:44px}#aj-rappel-photos[hidden]{display:none}';
   stAj.textContent += '#aj-rappel-photos summary{cursor:pointer;list-style:none;min-height:44px}#aj-rappel-photos summary::-webkit-details-marker{display:none}#aj-rappel-photos summary small{display:block;margin-top:4px;color:var(--mut);font-size:12px}#aj-rappel-photos details{margin-bottom:10px}#aj-rappel-photos ul{margin:4px 0 0;padding-left:20px;font-size:13px;line-height:1.5}.aj-victoires{margin:12px 0 0}.aj-victoires summary{cursor:pointer;font-weight:800;min-height:32px}';
+  stAj.textContent += '#vue[data-tab=aujourdhui] .aj-action[data-aj]{min-height:68px;padding:12px 14px;margin-bottom:10px;gap:4px 10px}#vue[data-tab=aujourdhui] .aj-action[data-aj]>span:first-child{width:38px;height:38px;font-size:20px}#vue[data-tab=aujourdhui] .aj-action[data-aj] strong{font-size:17px}#vue[data-tab=aujourdhui] .aj-action[data-aj]{grid-template-columns:38px minmax(0,1fr) auto 12px}#vue[data-tab=aujourdhui] .aj-action .aj-st{font-size:13px;padding:4px 10px}';
   /* Bulle Communauté, entre le son et les lunettes. */
   var commu = document.createElement('button'); commu.id = 'nk-commu'; commu.type = 'button'; commu.textContent = '👥'; commu.hidden = true;
   commu.setAttribute('aria-label', 'Ma communauté');
@@ -165,10 +167,9 @@
     sources.forEach(function (a) { if (LC[a]) lectures[a] = LC[a].l; });
     var onglets = boutonsOnglets();
     var titres = [
-      {id:'logbook',icone:'🏋️'}, {id:'repas',icone:'🍽️'}, {id:'tracking',icone:'📊'},
-      {id:'bilan',icone:'📝'}, {id:'mesures',icone:'📏'}, {id:'photos',icone:'📸'}
+      {id:'logbook',icone:'🏋️'}, {id:'repas',icone:'🍽️'}, {id:'tracking',icone:'📊'}
     ];
-    if (contexte.onglets) titres = titres.filter(function(o){return contexte.onglets.some(function(t){return t.id===o.id;}) || o.id==='mesures';});
+    if (contexte.onglets) titres = titres.filter(function(o){return contexte.onglets.some(function(t){return t.id===o.id;});});
     // Chimie est un espace personnel distinct, jamais une tâche pour les autres comptes.
     var date = jour.date.charAt(0).toUpperCase() + jour.date.slice(1);
     var premiersPas = '';
@@ -215,7 +216,7 @@
       };
     }
     if(contexte.verifie){
-      var soutien=document.createElement('details');soutien.className='card';soutien.hidden=true;soutien.innerHTML='<summary>Une journée compliquée ?</summary><p>Tu peux demander à ton coach de prendre contact, sans expliquer pourquoi.</p><button class="s" type="button">Prévenir mon coach</button><p class="lib" role="status"></p>';v.querySelector('.aj-liens').after(soutien);
+      var soutien=document.createElement('details');soutien.className='card';soutien.hidden=true;soutien.innerHTML='<summary>Une journée compliquée ?</summary><p>Tu peux demander à ton coach de prendre contact, sans expliquer pourquoi.</p><button class="s" type="button">Prévenir mon coach</button><p class="lib" role="status"></p>';v.querySelector('.aj-victoires').after(soutien);
       var envoyer=soutien.querySelector('button'),etat=soutien.querySelector('[role=status]');
       function recu(){envoyer.disabled=true;etat.textContent='Ton signalement a été transmis à ton coach. Tu peux reprendre à ton rythme.';}
       Promise.resolve().then(()=>lire({a:'soutien_etat'})).then(r=>{if(r?.ok&&soutien.isConnected&&rendu===montage){soutien.hidden=false;if(r.recu)recu();}}).catch(()=>{});
@@ -318,14 +319,14 @@
     function mettreAJour() {
       if (rendu !== montage || !liste.isConnected) return;
       majSerie();
-      var photosRappel=v.querySelector('#aj-rappel-photos'), message=rappelPhotos(sem,jour,donnees('photo_liste'),contexte.verifie);
+      var photosRappel=v.querySelector('#aj-rappel-photos'), message=rappelPhotos(sem,jour,donnees('photo_liste'),contexte.verifie,donnees('bilan'));
       photosRappel.hidden=!message;
       /* La tuile n'est réécrite que si son contenu change : les consignes ouvertes restent ouvertes. */
       var cle=message?sem+message.titre+message.texte:'';
       if(message && photosRappel.dataset.cle!==cle){
         photosRappel.dataset.cle=cle;
-        photosRappel.innerHTML='<details><summary><strong>📸 Rappel : photos d’évolution pour ton bilan · S'+sem+'</strong><small>'+(jour.nom==='samedi'?'Dernier délai aujourd’hui':'À faire ce matin')+' · touche pour voir les consignes</small></summary>'+CONSIGNES_PHOTOS+'</details><button class="s" type="button">Ajouter mes photos</button>';
-        photosRappel.querySelector('button').onclick=function(){contexte.naviguer('photos',jour,donnees('photo_liste'));};
+        photosRappel.innerHTML='<details><summary><strong>📸 Rappel : photos d’évolution pour ton bilan · S'+sem+'</strong><small>'+(jour.nom==='samedi'?'Dernier délai aujourd’hui':'À faire ce matin')+' · touche pour voir les consignes</small></summary>'+CONSIGNES_PHOTOS+'</details><button class="s" type="button">'+(message.mensurations?'Renseigner mes mensurations':'Ajouter mes photos')+'</button>';
+        photosRappel.querySelector('button').onclick=function(){contexte.naviguer(message.mensurations?'mesures':'photos',jour,donnees(message.mensurations?'bilan':'photo_liste'));};
       }
       var story = v.querySelector('#aj-bilan-story');
       var b = contexte.bilanValide?.() || donnees('bilan');
@@ -365,14 +366,14 @@
         if(repriseAction)btn.textContent=({logbook:'Reprendre mon entraînement',repas:'Reprendre mes repas du jour',tracking:'Reprendre mon tracking du jour',bilan:'Reprendre mon bilan',photos:'Reprendre mes photos'})[cible];
       }
       var focus = document.activeElement;
-      boutons.forEach(function(b){ b.hidden = !aFaire.includes(b); b.classList.remove('aj-principale'); });
+      boutons.forEach(function(b){ b.hidden = false; b.classList.remove('aj-principale'); });
       // Les actions à faire gardent la même apparence ; leur ordre indique la priorité.
       var maxPriorites=reprise?2:4;
       priorites.setAttribute('aria-label',reprise?'L’essentiel aujourd’hui':'À faire');
       rangerBoutons(priorites,aFaire.slice(0,maxPriorites));
       rangerBoutons(liste,aFaire.slice(maxPriorites).concat(boutons.filter(function(b){return !aFaire.includes(b);})));
       priorites.hidden = !aFaire.length;
-      liste.hidden = aFaire.length<=maxPriorites;
+      liste.hidden = !liste.children.length;
       var connus=boutons.filter(function(b){return ['afaire','encours','fait'].includes(b.dataset.st);});
       var faits=connus.filter(function(b){return b.dataset.st==='fait';}).length;
       var compteur=v.querySelector('#aj-compteur'), barre=v.querySelector('#aj-avancement'), etat=v.querySelector('#aj-etat');

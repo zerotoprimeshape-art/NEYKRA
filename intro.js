@@ -10,6 +10,23 @@
 
   function ecrire(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
 
+  /* ---------- Aucun message de chargement visible par le client, dans toute l’application ----------
+     Le texte reste en place (l’application s’en sert), il est seulement rendu invisible. Les envois et les erreurs restent affichés. */
+  var ATTENTE = /^(Chargement|Actualisation|Mise à jour|Synchronisation|Vérification|Lecture)\b[^.!?…]{0,60}(…|\.\.\.)(\s*\d+\s*%)?$/;
+  function masquerAttente(el) {
+    if (!el || el.nodeType !== 1 || el.children.length || /^(SCRIPT|STYLE|TEXTAREA)$/.test(el.tagName)) return;
+    el.toggleAttribute('data-nk-attente', ATTENTE.test((el.textContent || '').trim()));
+  }
+  var stAtt = document.createElement('style'); stAtt.textContent = '[data-nk-attente],.nk-sq{visibility:hidden!important}'; document.head.appendChild(stAtt);
+  new MutationObserver(function (ms) {
+    ms.forEach(function (m) {
+      if (m.type === 'characterData') return masquerAttente(m.target.parentNode);
+      masquerAttente(m.target);
+      m.addedNodes.forEach(function (n) { if (n.nodeType !== 1) return; masquerAttente(n); n.querySelectorAll('*').forEach(masquerAttente); });
+    });
+  }).observe(document.documentElement, { childList: true, subtree: true, characterData: true });
+  document.querySelectorAll('body *').forEach(masquerAttente);
+
   /* ---------- Blocs de chargement (remplacent les textes Chargement…) ---------- */
   function squelette(n) { var h = '<div class="nk-sq" role="status" aria-label="Chargement"><i class="t"></i>'; for (var k = 0; k < n; k++) h += '<i></i>'; return h + '</div>'; }
   var vueSq = document.getElementById('vue');
