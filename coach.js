@@ -208,6 +208,7 @@
     Object.values(T.joints || {}).forEach(l => { if (l.url) URL.revokeObjectURL(l.url); });
     T.lecture={}; T.joints={}; T.pts={}; T.brouillonsVideo={}; T.brouillonsVideoReq=null; T.ouvert=null; T.retranscrit=''; T.occupe={}; T.envoyes={};
     window.viderPhotosCoach?.();
+    window.NK_SUIVI?.vider();
     T.soutien=null; T.soutienTraites=null; T.at10=null; T.at10Records=null; T.at10Date=null; T.at10Traites=null;
     T.programmesUI=null;
     T.photosAccueil = null;
@@ -492,9 +493,9 @@
   }
   function raccourcisDossier(x) {
     var info = etatDossier(x);
-    var routes = [['bilans','📋 Bilans'],['photos','📸 Avant / après'],['paiements','💶 Argent'],['corr','🎥 Corrections'],['programme','🏋️ Programme'],['progression','📈 Progression'],['semaines','↔️ Comparer 2 semaines'],['messages','✉️ Formulaires'],['historiqueProgramme','🗂️ Historique du programme']];
+    var routes = [['ouvrirsuivi','📱 Ouvrir son suivi'],['bilanvideo','🎬 Bilan vidéo'],['bilans','📋 Bilans'],['photos','📸 Avant / après'],['paiements','💶 Argent'],['corr','🎥 Corrections'],['programme','🏋️ Programme'],['progression','📈 Progression'],['semaines','↔️ Comparer 2 semaines'],['messages','✉️ Formulaires'],['historiqueProgramme','🗂️ Historique du programme']];
     return routes.map(function ([route,lib]) {
-      var indisponible = (info.sansClasseur && ['bilans','semaines','photos','programme','historiqueProgramme'].includes(route)) || (!x.enLigne && ['bilans','semaines','photos','progression'].includes(route));
+      var indisponible = (info.sansClasseur && ['bilans','semaines','photos','programme','historiqueProgramme'].includes(route)) || (!x.enLigne && ['ouvrirsuivi','bilanvideo','bilans','semaines','photos','progression'].includes(route));
       if (indisponible) return '';
       return '<button class="s" type="button" data-dossier-route="'+route+'"'+(route==='semaines'?' aria-haspopup="dialog"':'')+(route==='programme'?' aria-expanded="'+(T.sectionDossier==='programme')+'"':'')+'>'+lib+'</button>';
     }).join('') + (info.url?'<a class="s ad-lien" href="'+esc(info.url)+'" target="_blank" rel="noopener noreferrer">📊 Ouvrir le classeur</a>':'')+
@@ -517,10 +518,27 @@
     if (historique) historique.hidden=!!etatDossier(x).sansClasseur;
     lierRaccourcis(x);
   }
+  function connexionComplete() { if (pinEnabled()) pinComplete(); else location.reload(); }
+  function ouvrirSuivi(x) { window.NK_SUIVI.ouvrir(x,api,{complete:connexionComplete,bilan:function () { window.NK_BILAN_VIDEO.preparer(x,api); }}); }
+  function chargerGrades(force) {
+    if (!T.cl?.clients || !window.NK_SUIVI) return;
+    window.NK_SUIVI.actualiserGrades(contactsCoach(),api,function (r) {
+      T.gradesFort=r.fort;
+      if (T.onglet!=='clients') return;
+      if (r.change && !document.querySelector('dialog[open]') && !vue.contains(document.activeElement)) dessiner(); else etatGrades();
+    },force);
+  }
+  function etatGrades() {
+    var p=vue.querySelector('[data-cl-grades]'); if (!p) return;
+    p.innerHTML=T.gradesFort?'Pour mettre les grades à jour, il faut une connexion complète. <button type="button" class="v4-lien">Me connecter</button>':'';
+    var b=p.querySelector('button'); if (b) b.onclick=function () { window.NK_SUIVI.connexion(connexionComplete); };
+  }
   function lierRaccourcis(x) {
     vue.querySelectorAll('[data-dossier-route]').forEach(function (b) {
       b.onclick=function () {
         var route=b.dataset.dossierRoute, semaine=periodesDossier.get(x.ref);
+        if (route==='ouvrirsuivi') { ouvrirSuivi(x); return; }
+        if (route==='bilanvideo') { window.NK_BILAN_VIDEO.preparer(x,api); return; }
         if (route==='semaines') {
           window.NK_COACH_SEMAINES.ouvrir(x,semaine,api,esc,b);
           return;
@@ -582,7 +600,7 @@
     if (x && !T.dossierMasque) {
       var info = etatDossier(x);
       h += '<section class="cl-dossier-hero"><button class="v4-retour" type="button" data-retour-annuaire>‹ Clients</button><div class="v4-id"><i aria-hidden="true">'+esc(window.NK_V4.initiales(x.nom))+'</i><h1>'+esc(x.nom)+'</h1></div>'+
-        '<div class="cl-dossier-reperes" data-dossier-reperes>'+reperesDossier(x)+'</div><div class="cl-dossier-actions" data-dossier-actions>'+raccourcisDossier(x)+'</div></section>'+
+        (window.NK_SUIVI?.pastille(x.ref,esc)||'')+'<div class="cl-dossier-reperes" data-dossier-reperes>'+reperesDossier(x)+'</div><div class="cl-dossier-actions" data-dossier-actions>'+raccourcisDossier(x)+'</div></section>'+
         '<div id="cl-tuiles" data-ref="' + esc(x.ref) + '">'+
         '<details class="card ad" data-cl-tuile="acces" data-dossier-acces'+(x.enLigne?' data-admin-acces="'+esc(x.ref)+'"':'')+'><summary>Classeur et accès client</summary>'+
           (x.enLigne?'<p role="status" class="lib">Chargement…</p>':(info.url?'<p class="lib">Suivi présentiel rattaché à Google Sheets.</p>':'<p class="lib">Suivi présentiel sans classeur. Les séances et paiements restent disponibles.</p>')+
@@ -630,6 +648,7 @@
     return h + '</section></div>';
   }
   function lierAnnuaire() {
+    if (T.dossierMasque!==false) { etatGrades(); chargerGrades(); }
     window.NK_V4.lierClients(vue,function (ref) { naviguerCoach('clients',{ref:ref}); });
     var retourListe=vue.querySelector('[data-retour-annuaire]');
     if (retourListe) retourListe.onclick=function () { T.dossierMasque=true; dessiner(); window.scrollTo(0,0); };
