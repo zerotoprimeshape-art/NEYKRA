@@ -53,9 +53,15 @@ async function envoyerLot(k,lot){
  let essai=0;
  while(lot.length){
   let j;
-  try{j=await brut({a:'lot',k,l:lot.map(x=>{const c=Object.assign({},x.corps);delete c.k;return c;})});}
+  try{j=await brut({a:'lot',k,p:1,l:lot.map(x=>{const c=Object.assign({},x.corps);delete c.k;return c;})});}
   catch(e){if(!estOccupe(e)){lot.forEach(x=>x.ko(e));return;}j={ok:false,err:'OCCUPE'};}
   if(inconnue(j)){lotAccepte=false;return isoler(lot);} // fonctionnement d'avant
+  if(j.ok&&Array.isArray(j.r)&&j.r.length&&j.r.length<lot.length){ // le serveur a rendu ce qui était prêt : demander la suite tout de suite
+   const fait=j.r;lot=lot.filter((x,i)=>{if(i>=fait.length||estOccupe(fait[i]))return !x.fini;x.ok(fait[i]);return false;});
+   if(fait.every(estOccupe)&&++essai>RELANCES){lot.forEach(x=>x.ok({ok:false,err:'OCCUPE'}));return;}
+   if(fait.some(estOccupe))await pause(essai);
+   continue;
+  }
   if(j.ok&&Array.isArray(j.r)&&j.r.length===lot.length){
    lot=lot.filter((x,i)=>{if(estOccupe(j.r[i])&&essai<RELANCES)return !x.fini;x.ok(j.r[i]);return false;});
   }else if(!estOccupe(j)){

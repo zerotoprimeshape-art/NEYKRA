@@ -47,7 +47,7 @@ function field(el,kind,id,where){
  }
  if(state==='restore'){el.after(signal);restore();}
  else if(state==='conflict'){
-  el.after(signal);signal.append(document.createTextNode('La valeur distante a changé. Brouillon conservé. '));
+  el.after(signal);signal.append(document.createTextNode('La valeur a changé entre-temps. Ton brouillon est gardé. '));
   const b=document.createElement('button');b.type='button';b.className='s';b.textContent='Reprendre mon brouillon';b.onclick=()=>{if(confirm('Reprendre cette saisie locale à partir de la nouvelle valeur affichée ? Aucun envoi automatique.')){restore();save(kind,id,{base,value:el.value},where);}};signal.append(b);
   const x=document.createElement('button');x.type='button';x.className='s';x.textContent='Ignorer';x.onclick=()=>{engine.remove(kind,id);pending=null;clearNote();};signal.append(x);
  }else if(state==='applied'){engine.remove(kind,id);}

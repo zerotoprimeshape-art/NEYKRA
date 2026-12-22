@@ -60,7 +60,7 @@
   }
   function ecranAcces() {
     var v=$('#vue');if(!v)return;
-    v.innerHTML='<div class="card"><h1>'+ (accesIncertain?'Accès à vérifier':'Lien invalide')+'</h1><p class="notes">'+(accesIncertain?'La connexion au serveur est momentanément indisponible. Nous réessayons automatiquement ; tu peux aussi réessayer manuellement.':'Le serveur refuse ce lien. Vérifie ton accès ou demande ton lien personnel à ton coach.')+'</p><button id="nk-acces-reessai" class="p" type="button" style="width:100%;margin-bottom:12px">Réessayer mon accès</button><form id="nk-acces-form"'+(accesIncertain?' hidden':'')+'><label class="f">Nouveau lien ou code personnel<input type="password" autocomplete="off" autocapitalize="off" spellcheck="false" id="nk-acces-code" required></label><button class="s" type="submit" style="width:100%;margin-top:8px">Ouvrir mon espace</button></form><p class="lib" role="status" id="nk-acces-message"></p><p class="lib">Tes saisies locales non envoyées ne sont pas supprimées. Ne vide pas les données du navigateur.</p></div>';
+    v.innerHTML='<div class="card"><h1>'+ (accesIncertain?'Accès à vérifier':'Lien invalide')+'</h1><p class="notes">'+(accesIncertain?'La connexion est momentanément indisponible. Nous réessayons automatiquement ; tu peux aussi réessayer manuellement.':'Le serveur refuse ce lien. Vérifie ton accès ou demande ton lien personnel à ton coach.')+'</p><button id="nk-acces-reessai" class="p" type="button" style="width:100%;margin-bottom:12px">Réessayer mon accès</button><form id="nk-acces-form"'+(accesIncertain?' hidden':'')+'><label class="f">Nouveau lien ou code personnel<input type="password" autocomplete="off" autocapitalize="off" spellcheck="false" id="nk-acces-code" required></label><button class="s" type="submit" style="width:100%;margin-top:8px">Ouvrir mon espace</button></form><p class="lib" role="status" id="nk-acces-message"></p><p class="lib">Tes saisies locales non envoyées ne sont pas supprimées. Ne vide pas les données du navigateur.</p></div>';
     v.querySelector('#nk-acces-reessai').onclick=function(){S.essaisTout=0;S.derniereMaj=0;charger(false);};
     v.querySelector('#nk-acces-form').onsubmit=function(e){e.preventDefault();var c=codePersonnel(v.querySelector('#nk-acces-code').value);if(!c){v.querySelector('#nk-acces-message').textContent='Code ou lien NEYKRA incomplet.';return;}if(c===TOKEN){S.essaisTout=0;charger(true);return;}try{localStorage.setItem('nk_token',JSON.stringify(c));}catch(_){};location.replace(location.pathname+'#k='+c);location.reload();};
   }
@@ -221,8 +221,10 @@
     if (modifie) { lecturesSuivi.delete(modifie); if(modifie==='repas')lecturesSuivi.delete('tracking'); debutModificationIndicateurs(); }
     if (action === 'recette_perso' || action === 'recette_communaute') lecturesSuivi.delete('recettes');
     var suiviBilan = body.a === 'bilan' || body.a === 'bilan_ecrire';
+    // Une lecture groupée partage la durée de son groupe : elle ne doit pas être abandonnée trop tôt.
+    var patience = window.NK_CAPACITE.groupable(body) ? Math.max(delai || 0, 45000) : delai || 25000;
     var controle = (suiviBilan || delai) && typeof AbortController !== 'undefined' ? new AbortController() : null;
-    var expiration = controle ? setTimeout(function () { controle.abort(); }, delai || 25000) : 0;
+    var expiration = controle ? setTimeout(function () { controle.abort(); }, patience) : 0;
     var debutAPI=performance.now();
     var requete = window.NK_CAPACITE.envoyer(body, { signal: controle ? controle.signal : undefined, cache: body.a === 'ma_communaute' ? 'no-store' : 'default' })
       .then(function (j) { if(generationRequete!==generationAcces||body.k!==TOKEN)throw {err:'SESSION_CHANGE'}; if (!j.ok) throw j; if(action==='tracking'&&!lectureIndicateurs&&Object.prototype.hasOwnProperty.call(j,'indicateursV3')){j=Object.assign({},j);delete j.indicateursV3;} if(accesRefuse && action!=='tout')throw {err:'ACCES'}; if(regSeq && body.k===TOKEN)window.NK_REGULARITE?.observer(body.k,body,j,regSeq); if(action==='tout'&&body.k===TOKEN){annulerRepriseAcces();window.NK_REGULARITE?.observerTraining(body.k,j);accesRefuse=false;accesIncertain=false;LS.s('nk_acces_refuse:'+TOKEN,false);}
@@ -353,7 +355,7 @@
           return !nouveaux.some(function (x) { return memeCellule(p, x); });
         }).concat(nouveaux);
       } else S.pending.push({ sem: sem, s: seance, dateTraining:dateTraining, heureTraining:heureTraining, cells: nouveaux });
-      if(!garderLog()){toast('Stockage local indisponible : garde l’application ouverte.');return;}
+      if(!garderLog()){toast('Mémoire du téléphone indisponible : garde l’application ouverte.');return;}
     }
     cells.forEach(function(x){var ex=S.data.exos.find(function(z){return z.e===x.e;});if(ex)window.NK_DRAFT?.remove('logbook',idBrouillonLog(seance,ex,x.n,x.c));});
     cacheSauve();
@@ -372,7 +374,7 @@
     bouton.onclick = function () {
       var p=S.pending[0];
       if(p?.bloque){
-        if(!confirm('Une valeur a changé dans ton suivi distant.'+(p.conflit?.remote!==undefined?'\nServeur : '+p.conflit.remote+'\nSaisie locale : '+p.conflit.local:'')+'\nConserver la version serveur et archiver ta saisie locale ?'))return;
+        if(!confirm('Une valeur a changé dans ton suivi.'+(p.conflit?.remote!==undefined?'\nDans ton suivi : '+p.conflit.remote+'\nTa saisie : '+p.conflit.local:'')+'\nGarder la valeur de ton suivi et mettre ta saisie de côté ?'))return;
         if(!window.NK_SYNC.archive(localStorage,cleFileLogbook()+':conflits', [p])){toast('Archivage impossible : saisie conservée.');return;}
         S.pending.shift();if(!garderLog()){S.pending.unshift(p);return;}erreurLog='';S.derniereMaj=0;charger(false);return;
       }
@@ -386,10 +388,10 @@
       var ancien=S.pending[0].sem,files=S.pending.filter(function(x){return x.sem===ancien;});
       if(!window.NK_SYNC.archive(localStorage,cleFileLogbook()+':cloture:'+ancien,files)){erreurLog='Archivage impossible : saisies conservées.';etatLogbook();return;}
       var precedente=S.pending;S.pending=S.pending.filter(function(x){return x.sem!==ancien;});
-      if(!garderLog()){S.pending=precedente;erreurLog='Stockage indisponible : saisies conservées.';etatLogbook();return;}
+      if(!garderLog()){S.pending=precedente;erreurLog='Mémoire du téléphone indisponible : saisies conservées.';etatLogbook();return;}
       erreurLog='Ancienne semaine : saisies archivées.';setSync(S.accueilVerifie?'À jour ✓':'Mise à jour…');etatLogbook();vider();return;
     }
-    if(S.pending[0].bloque){erreurLog='Conflit de synchronisation : vérifie la saisie.';etatLogbook();setSync('Saisies à vérifier');return;}
+    if(S.pending[0].bloque){erreurLog='Une valeur a changé entre-temps : vérifie ta saisie.';etatLogbook();setSync('Saisies à vérifier');return;}
     if(S.cache?.semaine===S.pending[0].sem && S.cache.donnees[S.pending[0].s]?.cloturePartielle)return;
     clearTimeout(repriseLog);
     if (navigator.onLine === false) {
@@ -400,7 +402,7 @@
     enCours = true; erreurLog = ''; etatLogbook(); setSync('Envoi…');
     var p = S.pending[0], debut = performance.now();
     p.started=true;
-    if(!garderLog()){enCours=false;erreurLog='Stockage local indisponible : garde l’application ouverte.';etatLogbook();return;}
+    if(!garderLog()){enCours=false;erreurLog='Mémoire du téléphone indisponible : garde l’application ouverte.';etatLogbook();return;}
     window.NK_SYNC.locked(TOKEN,async function(){
       // Vérification, écriture et confirmation en une demande ; ancien serveur : trois demandes, comme avant.
       if(serieAcceptee){
@@ -438,7 +440,7 @@
         toast(erreurLog);
         setTimeout(function () { charger(true); }, 1500);
       } else if(e?.err==='CONFLIT'){
-        p.bloque=true;p.conflit={remote:e.remote,local:e.local};garderLog();erreurLog='Conflit : valeur distante différente. Saisie locale conservée.';setSync('Saisies à vérifier');toast(erreurLog);
+        p.bloque=true;p.conflit={remote:e.remote,local:e.local};garderLog();erreurLog='La valeur a changé entre-temps. Ta saisie est gardée.';setSync('Saisies à vérifier');toast(erreurLog);
       } else if (e && e.err === 'SEANCE_CLOTUREE') {
         erreurLog='Séance clôturée sur un autre appareil. Rouvre-la pour envoyer les saisies en attente.';toast(erreurLog);S.derniereMaj=0;charger(false);
       } else if (e && (e.err === 'ACCES' || e.err === 'CONFIG')) {
@@ -446,7 +448,7 @@
         erreurLog = 'Envoi en attente. Vérifie ton accès.';
       } else {
         var occupe=window.NK_CAPACITE.estOccupe(e);
-        erreurLog = occupe ? 'Serveur occupé : ta saisie est gardée, nouvel envoi automatique.' : 'Envoi en attente. Tu peux réessayer.';
+        erreurLog = occupe ? 'Ta saisie est gardée, elle part automatiquement dans un instant.' : 'Envoi en attente. Tu peux réessayer.';
         setSync('Envoi en attente');
         if (navigator.onLine !== false && ++logEchecs <= (occupe?8:3)) repriseLog = setTimeout(vider, Math.min(30000, 3000 * logEchecs) * (occupe ? .7+Math.random()*.6 : 1));
       }
@@ -488,6 +490,19 @@
   document.addEventListener('visibilitychange',function(){if(!document.hidden){at10Failures=0;at10Vider();}});
   window.addEventListener('offline', function () { if (TOKEN) { window.NK_INDICATEURS_UI?.invalider();revisionIndicateurs++;lectureIndicateursEnCours=null;etatIndicateurs='unavailable'; S.accueilVerifie=false;setSync('Hors connexion'); etatLogbook(); } });
   window.addEventListener('online', vider);
+  // Rien ne doit rester en attente après une panne : reprise automatique des séries, du tracking et des repas.
+  var derniereReprise=0;
+  function reprendreAttente(){
+    if(document.hidden||!TOKEN||accesRefuse||verificationAcces||navigator.onLine===false||Date.now()-derniereReprise<20000)return;
+    if(!S.accueilVerifie){if(S.etat||S.cache){derniereReprise=Date.now();S.essaisTout=0;charger(false);}return;}
+    if(!S.etat?.semaine)return;
+    derniereReprise=Date.now();
+    if(S.pending.length&&!enCours&&!S.pending[0].bloque){logEchecs=0;vider();}
+    if(window.NK_TRACKING_PENDING?.())window.NK_TRACKING_REPRENDRE?.(api,esc,TOKEN,S.etat.semaine);
+    if(window.NK_REPAS_PENDING?.())window.NK_REPAS_REPRENDRE?.(api,esc,TOKEN,S.etat.semaine);
+  }
+  setInterval(reprendreAttente,30000+Math.floor(Math.random()*15000));
+  document.addEventListener('visibilitychange',function(){if(!document.hidden)setTimeout(reprendreAttente,1500);});
   window.addEventListener('online', function () {
     if (TOKEN) {S.derniereMaj=0;lecturesSuivi.clear();charger(false);compteDemarrage='';prechargerSuivi();}
     if (S.bilan || S.tab === 'bilan') signalerBilan(true);
@@ -619,7 +634,7 @@
       var reessai = !acces && !accesIncertain && navigator.onLine !== false && (S.essaisTout || 0) < 3;
       if (!reessai) demarrage.training = 'erreur';
       if (reessai) { S.essaisTout = (S.essaisTout || 0) + 1; setSync('Mise à jour…'); clearTimeout(S.retTout); S.retTout = setTimeout(function () { charger(false); }, 4000); }
-      else {S.accueilVerifie=false;setSync(acces ? 'Lien invalide' : S.cache?'Copie locale · réseau indisponible':'Connexion indisponible', !!acces);}
+      else {S.accueilVerifie=false;setSync(acces ? 'Lien invalide' : S.cache?'Hors ligne · dernières données':'Connexion indisponible', !!acces);}
       if (e && e.err === 'ACCES') {
         S.etat=null;S.cache=null;S.data=null;S.bilan=null;S.accueilVerifie=false;S.histo=null;
         ecranAcces();
@@ -881,7 +896,7 @@
     var prochaine=S.etat.seances.find(x=>bs.par[x.i]==='encours')||S.etat.seances.find(x=>bs.par[x.i]==='afaire');
     S.etat.seances.forEach(function(x,i){var st=bs.par[x.i],d=S.cache?.donnees?.[x.i],a=d?avancementSeance(d):null;
       var label=({faite:'✓ Terminée',partielle:'◐ Partielle',encours:'◐ En cours',afaire:'À faire'})[st];
-      if(!S.accueilVerifie||S.pending.some(p=>p.s===+x.i&&p.sem===S.etat.semaine)) label+=' · à synchroniser';
+      if(!S.accueilVerifie||S.pending.some(p=>p.s===+x.i&&p.sem===S.etat.semaine)) label+=' · en attente d’envoi';
       var titre=x.titre||'Séance '+(i+1), detail=x.nbExo+' exercices'+(a?.total?' · '+a.faites+'/'+a.total+' séries':'')+(prochaine===x?' · Priorité':'');
       h+='<div class="log29-choix-ligne"><button type="button" class="log28-choice" data-state="'+st+'" data-s="'+x.i+'" aria-label="'+esc(NUM(i)+' '+titre+' · '+detail+' · '+label)+'"><span class="log29-titre"><span aria-hidden="true">'+NUM(i)+'</span><b title="'+esc(titre)+'">'+esc(titre)+'</b></span><small>'+esc(detail)+'</small><span class="log28-state">'+esc(label)+'</span></button><button type="button" class="log29-apercu" data-vue-seance="'+x.i+'" aria-label="'+esc('Voir les exercices de '+titre)+'"'+(!d?.exos?.length?' disabled':'')+'>🔍</button></div>';
     });
@@ -1212,7 +1227,7 @@
       var f=rgFile();
       if(f[nom]&&f[nom].revision===item.revision){delete f[nom];LS.s(rgCle(),f);rgStat(nom,'Enregistré ✓',false);}
       cacheSauve();
-    }).catch(function(){if(compte===TOKEN)rgStat(nom,'Non synchronisé · réessayer',true);}).finally(function(){
+    }).catch(function(){if(compte===TOKEN)rgStat(nom,'Pas encore enregistré · réessayer',true);}).finally(function(){
       rgEnCours.delete(key);
       if(compte===TOKEN&&rgFile()[nom]&&rgFile()[nom].revision!==item.revision)rgEnvoyer(nom,compte);
     });
@@ -1370,7 +1385,7 @@
     h += '<div class="nav"><button class="s" id="prec"' + (S.e === 0 ? ' disabled' : '') + '>← Précédent</button><button class="p" id="suiv">' + (S.e >= D.exos.length - 1 ? 'Terminer' : 'Suivant →') + '</button></div>';
     if(!enPause()) h += '<button class="s log-fin-partielle" id="log-fin-partielle" type="button">✓ Terminer ma séance</button>';
     v.innerHTML = h;
-    if(window.NK_REGLAGES){window.NK_REGLAGES.connecter(v.querySelector('#nk-reglages'),ex,esc,function(r){rgSauver(ex,r);});if(rgFile()[rgNom(ex.nom)])rgStat(rgNom(ex.nom),'En attente de synchronisation',true);}
+    if(window.NK_REGLAGES){window.NK_REGLAGES.connecter(v.querySelector('#nk-reglages'),ex,esc,function(r){rgSauver(ex,r);});if(rgFile()[rgNom(ex.nom)])rgStat(rgNom(ex.nom),'En attente d’envoi',true);}
     var boutonConsignes=v.querySelector('#exo-consignes');
     boutonConsignes.onclick=function(){
       window.NK_REGLAGES.ouvrirConsignes(ex,esc,musHtml(ex),boutonConsignes,
@@ -1615,7 +1630,7 @@
       v.innerHTML='<section class="log-fin29g"><h1>SÉANCE TERMINÉE<br>BRAVO !</h1><p class="lib">'+esc(D.titre||'Ma séance')+'</p><button class="p" id="rcp" type="button">Partager ma séance</button><button class="s" id="log-rejouer" type="button">Rejouer la fin de séance</button><button class="s" id="log-fin-retour" type="button">Retour au Logbook</button></section>';
       v.querySelector('#rcp').onclick=ouvrirPartageSeance;
       v.querySelector('#log-rejouer').onclick=function(){
-        if(!window.NK4?.replay(S.data.semaine+'|'+S.s))toast('Animation indisponible pour cette séance. Vérifie la synchronisation.');
+        if(!window.NK4?.replay(S.data.semaine+'|'+S.s))toast('Animation indisponible pour cette séance.');
       };
       v.querySelector('#log-fin-retour').onclick=retourChoix;
       traiterAccomplissements();return;
@@ -1630,7 +1645,7 @@
     h += (tot && fts === tot ? '<p class="pill" style="color:#4ade80">✓ Séance terminée · Bravo !</p>' : '') + '<div class="card"><h2>Bilan de la séance</h2><div><b>' + fts + '</b> / ' + tot + ' séries · tonnage <b>' + Math.round(ton).toLocaleString('fr-FR') + ' kg</b></div><div id="log-tonnage-prev" class="lib"></div></div><div id="log-accomplissements" class="card" hidden></div>';
     if(!enPause() && fts<tot && !partielle)h += '<button class="p" id="log-continuer" type="button" style="width:100%;margin-bottom:8px">Continuer ma séance</button>';
     if(!enPause() && fts<tot)h += partielle?'<button class="p" id="log-reprendre-partielle" type="button">Reprendre ma séance</button>':fts?'<button class="s log-fin-partielle" id="log-cloturer-partielle" type="button">Clôturer cette séance</button>':'';
-    h += (fts ? '<button class="p" id="rcp" style="width:100%;margin-bottom:8px">📤 Partager ma séance</button>' : '') + '<button class="s" id="rl" style="width:100%">Actualiser depuis le serveur</button>';
+    h += (fts ? '<button class="p" id="rcp" style="width:100%;margin-bottom:8px">📤 Partager ma séance</button>' : '') + '<button class="s" id="rl" style="width:100%">Actualiser</button>';
     v.innerHTML = h;
     if(!partielle)v.querySelectorAll('[data-i]').forEach(function (c) { c.onclick = function () { S.e = +c.dataset.i; LS.s('nk_e:'+TOKEN, S.e); S.tab = 'logbook'; rendre(); scrollTo(0, 0); }; });
     var cloturer=v.querySelector('#log-cloturer-partielle'), reprendre=v.querySelector('#log-reprendre-partielle');
@@ -1660,7 +1675,7 @@
       if(fermer)planifierAccomplissements(D,idx);
       at10Planifier();
       S.derniereMaj=0;toast(fermer?'Séance clôturée. Tes performances sont conservées.':'Séance rouverte.'); 
-    }catch(e){toast(e?.err==='SEMAINE'?'La semaine a changé. Actualise ton suivi.':'Clôture non confirmée. Réessaie après actualisation.');}
+    }catch(e){toast(e?.err==='SEMAINE'?'La semaine a changé. Actualise ton suivi.':'La clôture n’est pas passée. Actualise puis réessaie.');}
     finally{S.clotureEnCours=false;b.disabled=false;}
   }
 
@@ -1906,8 +1921,8 @@
     sync.textContent = S.bilanErreur || bilanLocal.erreur || (bilanLocal.occupe ? 'Enregistrement en cours…' :
       b.valide ? (bilanLocal.notification === 'ECHEC' ? 'Bilan reçu. La notification par e-mail a échoué.' : 'Ton bilan est disponible pour ton coach.') :
       bilanLocal.stockageImpossible && attente ? 'Le navigateur n’a pas pu garder une copie locale de cette saisie.' :
-      attente ? 'Enregistré sur cet appareil · synchronisation en attente.' :
-      b.horsLigne ? 'Dernier état connu · hors ligne.' : brouillon ? 'Brouillon synchronisé.' : '');
+      attente ? 'Enregistré sur ton téléphone · envoi en attente.' :
+      b.horsLigne ? 'Dernier état connu · hors ligne.' : brouillon ? 'Brouillon enregistré.' : '');
     var retry = v.querySelector('#bilan-sync-retry');
     if (retry) retry.hidden = !(S.bilanErreur || b.horsLigne || bilanLocal.erreur) || bilanLocal.occupe || !!bilanLocal.conflit;
     var submit = v.querySelector('#bilan-envoyer');
@@ -1963,7 +1978,7 @@
       repartir = true;
     } catch (e) {
       rafraichir = e?.err!=='BILAN_REPONSE_NON_CONFIRMEE' && (['BILAN_MODIFIE', 'SEMAINE'].includes(e && e.err) || valider);
-      bilanLocal.erreur = e?.err === 'BILAN_REPONSE_NON_CONFIRMEE' ? 'Le serveur n’a pas confirmé toutes tes réponses. Ta saisie est conservée ; vérifie avant de renvoyer.' : e && e.err === 'REPONSES' ? 'Vérifie la note et le nombre de repas.' :
+      bilanLocal.erreur = e?.err === 'BILAN_REPONSE_NON_CONFIRMEE' ? 'Certaines réponses ne sont pas encore enregistrées. Ta saisie est gardée ; vérifie avant de renvoyer.' : e && e.err === 'REPONSES' ? 'Vérifie la note et le nombre de repas.' :
         valider ? 'Envoi à vérifier. Tes réponses sont conservées sur cet appareil.' :
         'Synchronisation interrompue. Tes réponses sont conservées sur cet appareil.';
     } finally {
@@ -2010,7 +2025,7 @@
       return;
     }
     var html = '<style>#bilan-form ::placeholder{color:#8a93a3;opacity:1}#bilan-form select.ph{color:#8a93a3}.nk-bilan-evenements{min-width:0;border:1px solid var(--line);margin:0 0 12px}.nk-bilan-evenements legend{font-weight:700;padding:0 6px;max-width:100%;white-space:normal}.nk-evenements-choix{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;margin:8px 0}.nk-evenement{display:flex;align-items:center;gap:6px;min-height:44px;box-sizing:border-box;padding:5px 7px;font-size:12px;line-height:1.2;overflow-wrap:anywhere;border:1px solid var(--line);border-radius:8px;background:var(--card2);cursor:pointer}.nk-evenement input{width:18px;height:18px;min-height:18px;padding:0;flex:none;accent-color:#70a9ff;margin:0}.nk-evenement-detail{display:block;margin:10px 0 6px;font-weight:600}.nk-bilan-evenements textarea{width:100%;min-height:64px}.nk-bilan-evenements legend{font-size:15px;line-height:1.25}@media(max-width:350px){.nk-evenement{font-size:11px;padding:4px}}</style><h1>📝 Bilan hebdomadaire</h1><p class="pill bilan-etat" id="bilan-etat"></p><p class="notes" id="bilan-sync" role="status"></p>' +
-      '<button class="s" id="bilan-sync-retry" type="button" hidden>Réessayer la synchronisation</button>';
+      '<button class="s" id="bilan-sync-retry" type="button" hidden>Réessayer l’envoi</button>';
     if (window.NK_TUTORIEL_BILAN) html += window.NK_TUTORIEL_BILAN.carte();
     if (bilanLocal.conflit) html += '<div class="card"><p class="notes">Certaines réponses ont aussi été modifiées ailleurs. Choisis la version à garder pour ces réponses.</p>' +
       '<button class="s" id="bilan-serveur" type="button">Garder la version en ligne</button> <button class="s" id="bilan-local" type="button">Garder ma saisie</button></div>';
@@ -2156,7 +2171,7 @@
     section.querySelector('#bilan-ouvrir-photos').onclick = function () { ouvrirOnglet('photos', 'ph-jalon-' + sem); };
     var avancement = section.querySelector('#bilan-mesures-avancement');
     if (!p || !p.champs) {
-      avancement.textContent = p && p.erreur === 'PROFIL' ? 'Choisis le profil Homme ou Femme dans ton classeur de suivi, puis recharge le bilan.' : 'Mensurations indisponibles pour le moment.';
+      avancement.textContent = p && p.erreur === 'PROFIL' ? 'Choisis le profil Homme ou Femme avec ton coach, puis recharge le bilan.' : 'Mensurations indisponibles pour le moment.';
       return;
     }
     function mesurerAvancement() {

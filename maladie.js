@@ -15,7 +15,7 @@
       if(!root.confirm(active?'Signaler cet épisode à ton coach ?':'Informer ton coach de ton rétablissement ?'))return;
       root.NK_SON?.preparer?.();busy=true;btn.disabled=true;status.textContent='Envoi…';
       try{const r=await api({a:active?'maladie_debut':'maladie_fin',revision:state.revision});if(!valide(r)||r.active!==active)throw Error();if(box.isConnected){afficher(r);status.textContent=active?'Épisode signalé à ton coach. Prends le temps dont tu as besoin.':'Rétablissement signalé à ton coach. Reprends à ton rythme.';root.dispatchEvent(new CustomEvent('nk-fete',{detail:{type:active?'maladie':'retablissement',valide:()=>box.isConnected&&state?.active===active}}));}}
-      catch(_){if(box.isConnected){title.textContent='Épisode de maladie · état à vérifier';status.textContent='Envoi non confirmé. Vérifie l’état avant de réessayer.';btn.textContent='Vérifier l’état';btn.dataset.mode='lire';btn.disabled=false;}}
+      catch(_){if(box.isConnected){title.textContent='Épisode de maladie · état à vérifier';status.textContent='L’envoi n’est pas passé. Vérifie avant de réessayer.';btn.textContent='Vérifier l’état';btn.dataset.mode='lire';btn.disabled=false;}}
       finally{busy=false;}
     };
     lire();
