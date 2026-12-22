@@ -38,7 +38,6 @@
     ['Tu as déjà tout essayé ?','Envoie-moi « BILAN » en message privé. On regarde ensemble ce qui bloque vraiment.'],
     ['Tu t’entraînes sans progresser ?','Envoie-moi « SÉANCE ». Je te dis ce que je vérifierais en premier dans ton programme.']
   ];
-  const FONDS = { cosmos:['Bleu nuit','#050c26','#0a2a63','#90aed6'], bleu:['Bleu NEYKRA','#06245c','#0770f9','#d9e8ff'], petrole:['Pétrole','#071a1c','#236360','#b4e8e4'], or:['Or','#1b1408','#6b4f1c','#ffe0a0'], prune:['Prune','#1a0f19','#6a3553','#f9c5e1'] };
   const REELS = [
     ['Entraînement',['Les bases de la musculation','Haltères, machine ou poulie : que choisir ?','Combien de temps de repos prendre ?','Faut-il changer de programme souvent ?','Quel volume d’entraînement choisir ?','Comment standardiser ses répétitions, et pourquoi ?','Pourquoi noter tes réglages sur une machine','Comment utiliser ton logbook pour progresser','Comment se placer sur une machine','Quel exercice pour le grand dorsal ?','Comment rattraper un retard de pectoraux ?','Pourquoi l’échauffement n’est pas une perte de temps','Pourquoi te filmer pendant tes séances','Adapter ta séance quand tu manques de temps','Pourquoi la montée en gamme ne devrait pas dépasser 15 répétitions','Pourquoi utiliser des sangles de tirage','Pourquoi utiliser une cuff','S’entraîner avec des courbatures ?','Est-ce dangereux de soulever lourd ?','Les 10 règles en salle de musculation','Reprendre après une longue pause','Marche inclinée : pourquoi ne pas te tenir','Top 5 des accessoires']],
     ['Nutrition',['Combien de protéines dois-je manger ?','Comment créer un déficit ?','Les glucides font-ils grossir ?','Des glucides le soir : à éviter ?','Pourquoi peser tes aliments ?','Manger sain ne veut pas dire perdre du poids','Combien de repas par jour ?','Dois-je couper le sucre ?','Régime rime-t-il avec privation ?','Comment faire au restaurant ?','Calories : raisonner par jour ou par semaine ?','La thermogenèse des protéines','L’alcool et ton physique : que faire ?','S’hydrater quand on n’a pas soif','Comment prendre du poids facilement ?','Le jaune d’œuf et le cholestérol','Les aliments les plus riches en calories','Faim ou envie de manger ?']],
@@ -68,8 +67,8 @@
     Promise.all([fetch('connaissances.json?v=4').then(r => r.json()),api ? api({ a:'coach_kn_get' }).then(r => r.d || {}).catch(() => ({})) : {}]).then(([l,t]) => {
       // Fiches corrigées par le coach, sans la corbeille. Dès qu’il en a publié assez, seules les publiées servent.
       const x = l.filter(f => !['s','d'].includes(t[f.id]?.st)).map(f => ({ ...f, ...(t[f.id]?.ed || {}), ok2:t[f.id]?.st === 'g' }));
-      S.lib = {}; ['quiz','astuce','citation'].forEach(k => { const tous = x.filter(f => f.type === k), v = tous.filter(f => f.ok2); S.lib[k] = v.length >= 10 ? v : tous; });
-    }).catch(() => { S.lib = { quiz:[], astuce:[], citation:[] }; S.msg = 'Bibliothèque indisponible.'; }).finally(() => { S.attente = false; ctx?.redessiner?.(); });
+      S.lib = { fiches:x.filter(f => f.type === 'article' && f.t && (f.p || []).length) }; ['quiz','astuce','citation'].forEach(k => { const tous = x.filter(f => f.type === k), v = tous.filter(f => f.ok2); S.lib[k] = v.length >= 10 ? v : tous; });
+    }).catch(() => { S.lib = { quiz:[], astuce:[], citation:[], fiches:[] }; S.msg = 'Bibliothèque indisponible.'; }).finally(() => { S.attente = false; ctx?.redessiner?.(); });
   }
   const liste = type => ({ quiz:S.lib?.quiz, valeur:S.lib?.astuce, mindset:S.lib?.citation, sondage:SONDAGES, cta:CTAS, opinion:OPINION })[type] || FILMER[type] || [];
   // Choix stable pour un jour donné, en commençant par ce qui n’a pas encore servi.
@@ -83,7 +82,7 @@
   const phrase = t => { const p = String(t || '').trim(); if (p.length <= 230) return p; const c = p.slice(0,230), i = Math.max(c.lastIndexOf('. '),c.lastIndexOf(' ? '),c.lastIndexOf(' ! ')); return i > 90 ? c.slice(0,i + 1) : c.slice(0,c.lastIndexOf(' ')) + '…'; };
 
   function brouillon(type, iso, d) {
-    const x = proposer(type,iso,d), base = { type, fond:{ quiz:'cosmos', sondage:'bleu', valeur:'petrole', mindset:'cosmos', cta:'or', preuve:'prune', contexte:'prune' }[type] || 'cosmos', id:x?.id };
+    const x = proposer(type,iso,d), base = { type, fond:{ quiz:'cosmos', sondage:'bleu', valeur:'emeraude', mindset:'violet', cta:'ambre', preuve:'rose', contexte:'rose' }[type] || 'cosmos', id:x?.id };
     if (type === 'quiz') return { ...base, titre:x?.q || '', options:x?.o.slice() || ['','','',''], bon:x?.ok || 0, texte:x?.e || '' };
     if (type === 'sondage') return { ...base, titre:x[0], options:[x[1],x[2]] };
     if (type === 'valeur') return { ...base, titre:x?.t || '', texte:phrase((x?.p || []).join(' ').split('À appliquer :').reverse()[0]) };
@@ -94,59 +93,20 @@
     return base;
   }
 
-  /* ---------- Dessin des visuels ---------- */
-  function lignes(g, t, max) { const l = []; String(t || '').replace(/ ([?!:;»])/g,'\u00a0$1').replace(/« /g,'«\u00a0').split('\n').forEach(p => { let c = ''; p.split(/[ \t]+/).forEach(m => { const n = c ? c + ' ' + m : m; if (c && g.measureText(n).width > max) { l.push(c); c = m; } else c = n; }); l.push(c); }); return l; }
-  function bloc(g, t, o) {
-    let s = o.taille, l;
-    do { g.font = (o.graisse || 800) + ' ' + s + 'px ' + (o.police || 'Montserrat') + ', Manrope, system-ui, sans-serif'; l = lignes(g,t,o.max); if (l.length * s * (o.inter || 1.2) <= o.haut && l.every(x => g.measureText(x).width <= o.max)) break; s -= 2; } while (s > 24);
-    g.fillStyle = o.couleur || '#fff'; g.textAlign = o.align || 'left'; g.textBaseline = 'top';
-    const p = s * (o.inter || 1.2); l.forEach((x,i) => g.fillText(x,o.x,o.y + i * p)); g.textBaseline = 'alphabetic';
-    return o.y + l.length * p;
+  /* ---------- Dessin des visuels : charte commune, voir coach-modeles.js ---------- */
+  const M = () => window.NK_MODELES;
+  const ETIQ = { quiz:'Quiz', sondage:'Sondage', valeur:'À retenir', mindset:'Mindset', cta:'À toi', preuve:'Avis client', contexte:'Son histoire' };
+  function enPage(b, page) {
+    if (b.type === 'quiz') return page ? { k:'reponse', t:b.titre, r:b.options[b.bon] || '', x:b.texte } : { k:'quiz', t:b.titre, i:b.options, sticker:b.sticker };
+    if (b.type === 'sondage') return { k:'s', t:b.titre, i:b.options };
+    if (b.type === 'mindset') return { k:'citation', t:b.titre };
+    if (b.type === 'preuve') return { k:'avis', t:b.titre, x:b.texte };
+    return { k:b.type === 'cta' ? 'cta' : 't', t:b.titre, x:b.texte };
   }
-  const hautBloc = (g,t,o) => { const c = document.createElement('canvas').getContext('2d'); return bloc(c,t,{ ...o, y:0 }); };
-  function carre(g, x, y, l, h, r) { g.beginPath(); g.roundRect(x,y,l,h,r); }
-  function fond(g, b) {
-    const f = FONDS[b.fond] || FONDS.cosmos;
-    if (b.photo) {
-      const r = Math.max(W / b.photo.naturalWidth,H / b.photo.naturalHeight); g.drawImage(b.photo,(W - b.photo.naturalWidth * r) / 2,(H - b.photo.naturalHeight * r) / 2,b.photo.naturalWidth * r,b.photo.naturalHeight * r);
-      g.fillStyle = 'rgba(5,9,20,.62)'; g.fillRect(0,0,W,H); return f;
-    }
-    let d = g.createLinearGradient(0,0,W * .5,H); d.addColorStop(0,f[1]); d.addColorStop(.55,f[2]); d.addColorStop(1,f[1]); g.fillStyle = d; g.fillRect(0,0,W,H);
-    let n = 7; const alea = () => (n = (n * 16807) % 2147483647) / 2147483647;
-    for (let i = 0; i < 190; i++) { g.globalAlpha = .15 + alea() * .6; g.fillStyle = '#fff'; g.beginPath(); g.arc(alea() * W,alea() * H,.7 + alea() * alea() * 3,0,7); g.fill(); }
-    g.globalAlpha = 1; return f;
-  }
-  /* Zones de sécurité Instagram : rien d’important au-dessus de 250 px ni sous 1600 px. */
-  function peindre(cv, b, page) {
-    cv.width = W; cv.height = H; const g = cv.getContext('2d'), f = fond(g,b), X = 90, L = W - 180;
-    if (S.logo) { const l = 340; g.drawImage(S.logo,(W - l) / 2,235,l,l * S.logo.naturalHeight / S.logo.naturalWidth); }
-    const pastille = t => { g.font = '800 34px Montserrat, Manrope, sans-serif'; const l = g.measureText(t).width + 64; g.fillStyle = f[3]; carre(g,X,430,l,70,35); g.fill(); g.fillStyle = f[1]; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText(t,X + 32,467); g.textBaseline = 'alphabetic'; };
-    if (b.type === 'quiz') {
-      pastille(page ? 'Réponse' : 'Quiz');
-      let y = bloc(g,b.titre,{ x:X, y:545, max:L, haut:page ? 260 : 330, taille:page ? 50 : 66 }) + 45;
-      if (page) {
-        const t = b.options[b.bon] || '', o = { max:L - 160, haut:170, taille:52 }, h = hautBloc(g,t,o) + 70;
-        g.fillStyle = '#1f7a55'; carre(g,X,y,L,h,34); g.fill(); g.strokeStyle = '#7ddab0'; g.lineWidth = 4; g.stroke(); bloc(g,t,{ ...o, x:X + 45, y:y + 35 }); g.fillStyle = '#fff'; g.font = '800 60px system-ui'; g.textAlign = 'right'; g.fillText('✓',X + L - 40,y + h / 2 + 22);
-        bloc(g,b.texte,{ x:X, y:y + h + 50, max:L, haut:1590 - y - h - 50, taille:42, graisse:600, police:'Manrope', inter:1.4 });
-      } else if (!b.sticker) {
-        const o = b.options.filter(t => t.trim()), h = Math.min(165,(1590 - y) / o.length - 24);
-        o.forEach((t,i) => { g.fillStyle = 'rgba(255,255,255,.1)'; carre(g,X,y,L,h,32); g.fill(); g.strokeStyle = f[3]; g.lineWidth = 3; g.stroke(); g.fillStyle = f[3]; g.beginPath(); g.arc(X + 75,y + h / 2,36,0,7); g.fill(); g.fillStyle = f[1]; g.font = '800 38px Montserrat, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('ABCDEF'[i],X + 75,y + h / 2 + 2); g.textBaseline = 'alphabetic';
-          const z = { max:L - 180, haut:h - 24, taille:44 }; bloc(g,t,{ ...z, x:X + 140, y:y + (h - hautBloc(g,t,z)) / 2 + 4 }); y += h + 24; });
-      }
-    } else if (b.type === 'sondage') { pastille('Sondage'); bloc(g,b.titre,{ x:X, y:560, max:L, haut:420, taille:84 }); }
-    else if (b.type === 'mindset') { const o = { max:L, haut:900, taille:88, inter:1.22 }, h = hautBloc(g,b.titre,o); g.fillStyle = f[3]; g.fillRect(X,Math.max(480,960 - h / 2) - 50,120,10); bloc(g,b.titre,{ ...o, x:X, y:Math.max(480,960 - h / 2) }); }
-    else if (b.type === 'preuve') {
-      pastille('Avis client'); const o = { max:L - 110, haut:760, taille:56, graisse:600, police:'Manrope', inter:1.38 }, h = hautBloc(g,b.texte,o) + 130;
-      g.fillStyle = 'rgba(255,255,255,.1)'; carre(g,X,560,L,h,44); g.fill(); g.strokeStyle = f[3]; g.lineWidth = 3; g.stroke(); bloc(g,b.texte,{ ...o, x:X + 55, y:625 }); if (b.titre) bloc(g,b.titre,{ x:X, y:560 + h + 40, max:L, haut:70, taille:50, couleur:f[3] });
-    } else {
-      pastille({ valeur:'À retenir', cta:'À toi', contexte:'Son histoire' }[b.type] || 'NEYKRA');
-      const y = bloc(g,b.titre,{ x:X, y:550, max:L, haut:420, taille:86, inter:1.14 }) + 50; bloc(g,b.texte,{ x:X, y, max:L, haut:1580 - y, taille:50, graisse:600, police:'Manrope', inter:1.42 });
-    }
-    g.textAlign = 'center'; g.fillStyle = f[3]; g.font = '700 32px Manrope, sans-serif'; g.fillText('@neykra_coaching',W / 2,1655);
-  }
+  function peindre(cv, b, page, apercu) { M().dessiner(cv,{ id:b.type, cat:'transfo', etiquette:b.type === 'quiz' && page ? 'Réponse' : ETIQ[b.type], theme:b.fond, format:'story', apercu, photo:b.photo, pages:[enPage(b,page)] },0); }
   const pages = b => b.type === 'quiz' ? 2 : 1;
   const enFichier = (b,p,nom) => new Promise(ok => { const c = document.createElement('canvas'); peindre(c,b,p); c.toBlob(x => ok(new File([x],nom + (pages(b) > 1 ? '-' + (p + 1) : '') + '.jpg',{ type:'image/jpeg' })),'image/jpeg',.93); });
-  const polices = () => Promise.race([Promise.all(['800 60px Montserrat','600 40px Manrope','700 32px Manrope'].map(f => document.fonts.load(f))).catch(() => {}),new Promise(ok => setTimeout(ok,1500))]);
+  const polices = () => M().polices();
 
   async function partager(fichiers) {
     try { if (navigator.canShare?.({ files:fichiers })) { await navigator.share({ files:fichiers }); return true; } }
@@ -161,12 +121,11 @@
     let d = 0, b = brouillon(type,iso,0), page = 0, prets = [], tour = 0, tempo;
     const esc = V().esc, dlg = document.createElement('dialog');
     dlg.className = 'v4-feuille v4-editeur'; dlg.dataset.famille = 'contenu'; dlg.setAttribute('aria-label','Créer : ' + TYPES[type][1]);
-    dlg.innerHTML = '<form><header><div><h2>' + TYPES[type][1] + '</h2></div><button type="button" class="v4-x" aria-label="Fermer">✕</button></header><div class="v4-apercu"><canvas></canvas><div class="v4-sticker" hidden></div></div><div class="v4-ed-barre" data-pages></div><div class="v4-f-corps" data-champs></div><p class="v4-erreur" role="alert"></p><button type="button" class="v4-b plein" data-partager>Partager</button><button type="button" class="v4-lien" data-fait>Marquer comme publiée</button></form>';
+    dlg.innerHTML = '<form><header><div><h2>' + TYPES[type][1] + '</h2></div><button type="button" class="v4-x" aria-label="Fermer">✕</button></header><div class="v4-apercu"><canvas></canvas></div><div class="v4-ed-barre" data-pages></div><div class="v4-f-corps" data-champs></div><p class="v4-erreur" role="alert"></p><button type="button" class="v4-b plein" data-partager>Partager</button><button type="button" class="v4-lien" data-fait>Marquer comme publiée</button></form>';
     const $ = s => dlg.querySelector(s), cv = $('canvas');
     function rendre() {
       if (!dlg.isConnected) return;
-      peindre(cv,b,page); const st = $('.v4-sticker'), vide = !page && (b.type === 'sondage' || b.type === 'quiz' && b.sticker);
-      st.hidden = !vide; st.textContent = b.type === 'quiz' ? 'Pose ici le sticker Quiz' : 'Pose ici le sticker Sondage'; st.style.top = b.type === 'quiz' ? '52%' : '56%';
+      peindre(cv,b,page,true);
       // Les fichiers sont prêts avant le toucher : iOS refuse le partage si l’image se calcule après.
       const t = ++tour; clearTimeout(tempo); prets = []; tempo = setTimeout(async () => { const l = []; for (let p = 0; p < pages(b); p++) l.push(await enFichier(b,p,'neykra-' + type)); if (t === tour) prets = l; },150);
     }
@@ -177,7 +136,7 @@
       if (type === 'quiz') c.push('<fieldset class="v4-reponses"><legend>Réponses, coche la bonne</legend>' + b.options.map((o,i) => '<div><input type="radio" name="bon" value="' + i + '" aria-label="Bonne réponse"' + (i === b.bon ? ' checked' : '') + '><input data-o="' + i + '" maxlength="120" value="' + esc(o) + '" aria-label="Réponse ' + (i + 1) + '"></div>').join('') + '</fieldset>' + zone('texte','Explication (2e story)',3) + '<label class="v4-case"><input type="checkbox" data-sticker' + (b.sticker ? ' checked' : '') + '><span>Laisser la place au sticker Quiz d’Instagram</span></label>');
       if (type === 'sondage') c.push('<p class="v4-note">Réponses à taper dans le sticker : <b>' + esc(b.options.join(' / ')) + '</b></p>');
       if (type === 'valeur' || type === 'cta' || type === 'contexte') c.push(zone('texte','Texte',4));
-      c.push('<fieldset class="v4-fonds"><legend>Fond</legend>' + Object.entries(FONDS).map(([k,f]) => '<button type="button" data-fond="' + k + '" aria-label="' + f[0] + '" aria-pressed="' + (!b.photo && b.fond === k) + '" style="background:linear-gradient(160deg,' + f[1] + ',' + f[2] + ')"></button>').join('') + '<button type="button" data-photo aria-pressed="' + !!b.photo + '">Photo</button><input type="file" accept="image/*" hidden></fieldset>');
+      c.push('<fieldset class="v4-fonds"><legend>Fond</legend>' + Object.entries(M().THEMES).map(([k,f]) => '<button type="button" data-fond="' + k + '" aria-label="' + f[0] + '" aria-pressed="' + (!b.photo && b.fond === k) + '" style="background:radial-gradient(circle at 70% 25%,' + f[1] + ',' + f[2] + ' 45%,#050b20)"></button>').join('') + '<button type="button" data-photo aria-pressed="' + !!b.photo + '">Photo</button><input type="file" accept="image/*" hidden></fieldset>');
       $('[data-champs]').innerHTML = c.join('');
       $('[data-pages]').innerHTML = pages(b) > 1 ? '<div class="v4-seg">' + ['Question','Réponse'].map((t,i) => '<button type="button" data-p="' + i + '" aria-pressed="' + (i === page) + '">' + t + '</button>').join('') + '</div>' : '';
       dlg.querySelectorAll('[data-p]').forEach(x => { x.onclick = () => { page = Number(x.dataset.p); champs(); rendre(); }; });
@@ -235,8 +194,12 @@
       const rf = (c.fait[sel] || []).includes('reel');
       h += '<section class="v4-bloc"><header><h2>Reel</h2></header><ul class="v4-liste"><li class="' + (rf ? 'fait' : '') + '"><button type="button" class="v4-coche" data-ct-fait="' + sel + '|reel" aria-pressed="' + rf + '" aria-label="Marquer le Reel comme publié">' + (rf ? '✓' : '') + '</button><button type="button" class="v4-nom" data-ct-onglet="reels"><b>🎬 ' + esc(prog(sel).reel) + '</b><small>Choisir un sujet</small></button></li></ul></section>';
     } else if (S.onglet === 'modeles') {
+      h += '<details class="v4-tuile" data-famille="contenu"' + (S.vierges ? ' open' : '') + ' data-ct-vierges><summary><i aria-hidden="true">✍️</i><span><b>À remplir moi-même</b><small>Quiz, sondage, avis client, avant / après…</small></span></summary><div>';
       h += '<div class="v4-grille">' + ['quiz','sondage','valeur','mindset','avap','preuve','contexte','cta'].map(t => '<button type="button" data-ct-modele="' + t + '"><i aria-hidden="true">' + TYPES[t][0] + '</i><b>' + TYPES[t][1] + '</b><small>' + ({ quiz:(S.lib?.quiz.length || 0) + ' quiz prêts', valeur:(S.lib?.astuce.length || 0) + ' conseils prêts', mindset:(S.lib?.citation.length || 0) + ' phrases prêtes', sondage:SONDAGES.length + ' sondages prêts', avap:'Balayage, transparence, vidéo', preuve:'Message client mis en forme', contexte:'À glisser après un avant / après', cta:CTAS.length + ' textes prêts' })[t] + '</small></button>').join('') + '</div><p class="v4-note">Le bouton Partager ouvre le menu de ton téléphone : choisis Instagram, puis ajoute le sticker Quiz ou Sondage. Instagram ne laisse pas une appli le poser à ta place.</p>';
+      h += '</div></details>' + M().afficher(esc);
     } else {
+      const prets = window.NK_MODELES_DATA.carrousels;
+      h += '<details class="v4-tuile" data-famille="contenu"' + (S.prets ? ' open' : '') + ' data-ct-prets><summary><i aria-hidden="true">🎬</i><span><b>Prêts à filmer</b><small>Accroche, points clés et fin déjà rédigés</small></span><em>' + prets.length + '</em></summary><div>' + prets.map((x,i) => '<button type="button" data-ct-script="' + i + '"><span><b>' + esc(x.t.replace(/\*/g,'')) + '</b><small>' + esc(window.NK_MODELES_DATA.categories[x.cat].nom) + '</small></span></button>').join('') + '</div></details>';
       const tous = REELS.flatMap(([cat,l]) => l.map(t => ({ cat, t, st:c.reels[t] || '' }))), n = s => tous.filter(x => x.st === s).length;
       h += '<p class="v4-note">Touche un sujet pour le faire avancer : à faire, tourné, publié. ' + 'Tournés : ' + n('t') + '. Publiés : ' + n('p') + '. Total : ' + tous.length + '.</p>' + REELS.map(([cat,l],k) => '<details class="v4-tuile" data-famille="contenu"' + (S['r' + k] ? ' open' : '') + ' data-ct-cat="' + k + '"><summary><span><b>' + cat + '</b></span><em>' + l.filter(t => !c.reels[t]).length + '</em></summary><div>' + l.map(t => { const s = c.reels[t]; return '<button type="button" data-ct-reel="' + esc(t) + '"><span><b>' + esc(t) + '</b></span><em class="v4-pastille' + (s === 'p' ? ' ok' : '') + '">' + ({ t:'Tourné', p:'Publié' }[s] || 'À faire') + '</em></button>'; }).join('') + '</div></details>').join('');
     }
@@ -246,6 +209,9 @@
     ctx = o; bibliotheque(o.api);
     if (!S.logo && !S.logoReq) { S.logoReq = true; const i = new Image(); i.onload = () => { S.logo = i; }; i.src = 'neykra-blanc.png'; }
     const tous = (s,fn) => vue.querySelectorAll(s).forEach(b => { b.onclick = () => fn(b); });
+    if (S.onglet === 'modeles') M().lier(vue,o);
+    [['vierges','[data-ct-vierges]'],['prets','[data-ct-prets]']].forEach(([k,q]) => { const d = vue.querySelector(q); if (d) d.ontoggle = () => { S[k] = d.open; }; });
+    tous('[data-ct-script]',b => M().lireScript(M().duCarrousel(window.NK_MODELES_DATA.carrousels[Number(b.dataset.ctScript)])));
     tous('[data-ct-onglet]',b => { S.onglet = b.dataset.ctOnglet; o.redessiner(); });
     tous('[data-ct-jour]',b => { S.jour = b.dataset.ctJour; o.redessiner(); });
     tous('[data-ct-sem]',b => { S.jour = plus(S.jour || G().aujourdRappels(),Number(b.dataset.ctSem)); o.redessiner(); });
@@ -263,5 +229,5 @@
     });
   }
   window.NK_V4.partager = partager;
-  window.NK_CONTENU = { afficher, lier, resume, lierResume, TRAME, _peindre:peindre, _brouillon:brouillon };
+  window.NK_CONTENU = { etat, noter, fiches:() => S.lib?.fiches, afficher, lier, resume, lierResume, TRAME, _peindre:peindre, _brouillon:brouillon };
 })();
