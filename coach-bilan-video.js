@@ -148,5 +148,5 @@
     d.querySelector('[data-env]').onclick = () => V.partager([new File([blob],nom,{ type })]);
     d.addEventListener('close',() => setTimeout(() => URL.revokeObjectURL(u),60000),{ once:true });
   }
-  window.NK_BILAN_VIDEO = { preparer, _pages:pagesDe };
+  window.NK_BILAN_VIDEO = { preparer, resultat, cleDe, duree, MIMES, _pages:pagesDe };
 })();

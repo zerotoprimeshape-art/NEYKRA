@@ -7,7 +7,7 @@
   const local = () => window.NK_COACH_VAULT?.local || localStorage;
   const lire = () => { try { return JSON.parse(local().getItem(CLE) || '{}'); } catch (_) { return {}; } };
   const ecrire = v => { try { local().setItem(CLE,JSON.stringify(v)); } catch (_) {} };
-  function vider() { purge++; jetons.clear(); encours.clear(); document.querySelector('.v4-suivi')?.fermer?.(); }
+  function vider() { purge++; jetons.clear(); encours.clear(); document.querySelector('.v4-suivi')?.fermer?.(true); }
 
   async function jeton(ref, api) {
     if (jetons.has(ref)) return jetons.get(ref);
@@ -83,14 +83,15 @@
     XMLHttpRequest.prototype.open = function (m) { if (!/^(GET|HEAD)$/i.test(m)) throw Error('Lecture seule'); return X.apply(this,arguments); };
   }
   async function ouvrir(client, api, o) {
-    document.querySelector('.v4-suivi')?.fermer?.();
+    document.querySelector('.v4-suivi')?.fermer?.(true);
     const d = document.createElement('dialog'), esc = window.NK_V4.esc; d.className = 'v4-suivi'; d.setAttribute('aria-label','Suivi de ' + client.nom);
-    d.innerHTML = '<header><button type="button" class="v4-retour" data-f>‹ Retour</button><div><b>' + esc(client.nom) + '</b><small>Lecture seule</small></div><button type="button" class="v4-b court" data-b>🎬 Bilan</button></header><p role="status">Ouverture de son suivi…</p>';
-    d.fermer = () => { d.close(); }; d.addEventListener('close',() => { removeEventListener('message',ecoute); d.remove(); },{ once:true });
+    d.innerHTML = '<header><button type="button" class="v4-retour" data-f>‹ Retour</button><div><b>' + esc(client.nom) + '</b><small>Lecture seule</small></div><button type="button" class="v4-b court" data-b disabled>● Filmer</button></header><p role="status">Ouverture de son suivi…</p>';
+    d.fermer = force => { if (force === true || !d.garder?.()) d.close(); }; d.addEventListener('close',() => { removeEventListener('message',ecoute); d.remove(); },{ once:true });
     let f = null, dernier = 0;
-    const ecoute = e => { if (e.source === f?.contentWindow && e.data?.v4 === 'lecture' && Date.now() - dernier > 6000 && Date.now() - ouvert > 9000) { dernier = Date.now(); const s = d.querySelector('small'); s.textContent = 'Rien n’est enregistré ici'; s.classList.add('on'); setTimeout(() => { s.textContent = 'Lecture seule'; s.classList.remove('on'); },3500); } };
+    const ecoute = e => { if (e.source === f?.contentWindow && e.data?.v4 === 'lecture' && Date.now() - dernier > 6000 && Date.now() - ouvert > 9000) { dernier = Date.now(); const s = d.querySelector('small'); s.textContent = 'Lecture seule : rien ne change chez lui'; s.classList.add('on'); setTimeout(() => { s.textContent = 'Lecture seule'; s.classList.remove('on'); },3500); } };
     const ouvert = Date.now(); addEventListener('message',ecoute);
-    d.querySelector('[data-f]').onclick = d.fermer; d.querySelector('[data-b]').onclick = () => { d.fermer(); o.bilan(); };
+    d.addEventListener('cancel',e => { if (d.garder?.()) e.preventDefault(); });
+    d.querySelector('[data-f]').onclick = () => d.fermer();
     document.body.append(d); d.showModal();
     try {
       const p = purge, k = await jeton(client.ref,api);
@@ -101,10 +102,11 @@
       if (!/<head[^>]*>/i.test(page)) throw Error();
       f = document.createElement('iframe'); f.title = 'Application de ' + client.nom; f.referrerPolicy = 'no-referrer';
       f.srcdoc = page.replace(/<head[^>]*>/i,m => m + debut);
-      d.querySelector('[role=status]').replaceWith(f);
+      const scene = document.createElement('div'); scene.className = 'v4-scene-suivi'; scene.append(f); d.querySelector('[role=status]').replaceWith(scene);
+      const b = d.querySelector('[data-b]'); f.addEventListener('load',() => { b.disabled = false; },{ once:true }); b.onclick = () => window.NK_ECRAN.basculer(d,scene,f,client,b);
     } catch (e) {
       const s = d.querySelector('[role=status]'); if (!s) return;
-      if (e?.err === 'COACH_PIN_AUTH_FORTE') { d.fermer(); connexion(o.complete); }
+      if (e?.err === 'COACH_PIN_AUTH_FORTE') { d.fermer(true); connexion(o.complete); }
       else s.textContent = e?.err === 'LIEN_INDISPONIBLE' ? 'Son lien personnel ne peut pas être récupéré. Dans sa fiche : Accès client, puis « Générer un lien personnel ». L’ancien lien continue de marcher.' : 'Suivi indisponible. Vérifie ta connexion et réessaie.';
     }
   }
