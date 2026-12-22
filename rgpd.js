@@ -4,7 +4,7 @@
 'use strict';
 // Changer VERSION redemande l'accord à tout le monde. À faire seulement si le texte change sur le fond.
 const VERSION='2026-12-22';
-const RESPONSABLE={nom:'Jérôme Manissier, coach NEYKRA',mail:'zerotoprimeshape@gmail.com'};
+const RESPONSABLE={nom:'Jérôme Manissier, entrepreneur individuel (EI), coach NEYKRA. SIRET : 930 059 365 00013',mail:'zerotoprimeshape@gmail.com'};
 const CONTACT='<a href="mailto:'+RESPONSABLE.mail+'">'+RESPONSABLE.mail+'</a>';
 const TEXTE=[
  ['Qui est responsable de tes données ?','<p>'+RESPONSABLE.nom+'. Pour toute question ou demande : '+CONTACT+'.</p>'],
