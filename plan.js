@@ -85,7 +85,7 @@
           (sub ? '<div class="sp-sub">' + sub + '</div>' : '') + ((lien || it.i || it.u || it.p) ? '<div class="sp-m">' + lien + infoHtml(it, esc) + '</div>' : '<div class="sp-m">' + lien + infoHtml(it, esc) + '</div>') + '</div>';
       }).join('') + '</div>';
     });
-    return h + '<p class="lib">Plan établi avec ton coach. Lecture seule : les modifications se font avec lui. Un complément ne remplace pas l’avis d’un professionnel de santé.</p>';
+    return h;
   }
   function chargerSupp(esc, api) {
     SP.charge = true;
