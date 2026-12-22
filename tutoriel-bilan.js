@@ -1,8 +1,8 @@
 /* Tutoriel vidéo à la demande : lecteur plein écran, aucune extension de tuile. */
 (function(){
   'use strict';
-  var URL='videos/tutoriel-bilan.mp4?v=1';
-  function carte(){return '<button type="button" class="card nk-tuto-bilan nk-tuto-bilan-summary" data-nk-tuto-bilan aria-haspopup="dialog"><span aria-hidden="true">▶</span><span class="nk-tuto-bilan-label">Tutoriel Bilan</span><span class="nk-tuto-bilan-duration">1 min 11</span></button>';}
+  var URL='videos/tutoriel-bilan.mp4?v=2';
+  function carte(){return '<button type="button" class="card nk-tuto-bilan nk-tuto-bilan-summary" data-nk-tuto-bilan aria-haspopup="dialog"><span aria-hidden="true">▶</span><span class="nk-tuto-bilan-label">Tutoriel Bilan</span><span class="nk-tuto-bilan-duration">1 min 02</span></button>';}
   function ouvrir(origine){
     if(document.querySelector('dialog[open]'))return false;
     var dlg=document.createElement('dialog');dlg.id='nk-tuto-video';dlg.setAttribute('aria-label','Tutoriel Bilan');
