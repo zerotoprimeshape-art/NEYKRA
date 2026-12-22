@@ -7,12 +7,14 @@
   window.NK_GUIDES = true;
 
   var G = {
-    aujourdhui: { i: '🏠', t: 'Ton accueil', p: [
-      'Les pastilles À faire, En cours et Fait signalent tes tâches. Les raccourcis restent disponibles pendant la mise à jour.',
-      'Touche une tâche pour ouvrir la section correspondante.',
-      'Touche ta tuile Score pour ouvrir Mes récompenses : tes succès et tes accomplissements alimentent le même score. Les cartes des 30 rangs affichent les seuils et distinguent ton rang actuel.',
-      'Les 30 rangs NEYKRA vont du bronze au diamant, avec cinq A empilés puis une étoile par niveau. L’étoile Diamant exige 12 375 points, au moins 12 mois et les objectifs annuels de régularité, d’échauffement et de progression.',
-      'Les défis lancés par ton coach apparaissent ici.'] },
+    aujourdhui: { i: '🏠', t: 'Remplir ta semaine', p: [
+      'Tes séances : à chaque entraînement, ouvre Training, note chaque série (répétitions et charge), puis touche « Terminer ma séance ».',
+      'Ton tracking, chaque jour : poids, sommeil, pas, ressentis. Puis coche « J’ai fini mon tracking ».',
+      'Tes repas, chaque jour : ajoute tes aliments et leurs quantités, puis coche « Valider mes repas ».',
+      'Ton bilan, le samedi : réponds au questionnaire et envoie-le.',
+      'Semaines 8, 16 et 24 : photos et mensurations le vendredi, au plus tard le samedi. Le matin, à jeun, après les toilettes. Même endroit, même distance, même lumière, téléphone à hauteur du nombril.',
+      'Mensurations : contracte les bras, les cuisses et les mollets. Le reste se mesure décontracté, sans forcer : taille en respirant normalement, hanches, épaules, pectoraux.',
+      'Ta semaine est remplie. Ton coach fait ton bilan : tu trouveras tes objectifs de la semaine suivante dans son retour.'] },
     logbook: { i: '🏋️', t: 'Ton logbook', p: [
       'Le bouton « Consulter le tutoriel » est au-dessus du compteur des séances restantes. Choisis ta séance ; la loupe à droite affiche ses exercices et permet d’en ouvrir un directement.',
       'Les boutons d’échauffement haut et bas ouvrent les vidéos disponibles. Coche la case à droite de la zone réellement échauffée.',

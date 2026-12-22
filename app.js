@@ -674,7 +674,7 @@
   }
   function memoriserPosition(){
     if(!TOKEN||accesRefuse||!S.etat?.semaine||S.tab==='aujourdhui')return;
-    if(!['logbook','seance','tracking','repas','plan','bilan','photos','organisation','roadmap','communaute','messages'].includes(S.tab))return;
+    if(!['logbook','seance','tracking','repas','plan','bilan','photos','organisation','roadmap','communaute'].includes(S.tab))return;
     var where={tab:S.tab,y:Math.max(0,Math.round(scrollY||0))};
     if(S.tab==='logbook'||S.tab==='seance'){
       if(!S.data||S.data.semaine!==S.etat.semaine)return;

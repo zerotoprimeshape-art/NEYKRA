@@ -243,11 +243,6 @@
     }).catch(function () {});
   }
 
-  window.nkInfosNonLues = function () {
-    var lus = vus();
-    return messages().filter(function (x) { return !lus.includes(x.id); }).length;
-  };
-
   function noterLecture(id) {
     var lus = vus();
     if (!lus.includes(id)) lss(CLE, lus.concat(id).slice(-60));
@@ -260,18 +255,10 @@
     if (v && v._rafraichir && !v.querySelector('details[open]')) v._rafraichir();
   }
 
-  window.rendreInfosAccueil = function (v, esc, ouvrirOnglet) {
+  window.rendreInfosAccueil = function (v, esc) {
     ESC = esc;
-    var ms = messages();
-    v._rafraichir = function () { window.rendreInfosAccueil(v, esc, ouvrirOnglet); };
-    v.innerHTML = ms.length ? '<section class="aj-infos" aria-label="Rappels">' +
-      ms.filter(function (x) { return !x.bilan && !(window.NK_ST?.photos==='fait' && window.NK_ST?.mesures==='fait'); }).map(function (x) {
-        return '<article class="card" data-rappel="' + esc(x.id) + '"><strong>' + esc(x.t) + '</strong><p class="notes">' + esc(x.x) + '</p>' + boutonOnglet('photos','Ouvrir mes photos') + '</article>';
-      }).join('') + '</section>' : '';
-    if (window.NK_DECOUVRIR) v.insertAdjacentHTML('beforeend', window.NK_DECOUVRIR.bouton(''));
-    v.querySelectorAll('[data-msg-onglet]').forEach(function (b) {
-      b.onclick = function () { noterLecture(b.closest('[data-rappel]').dataset.rappel); ouvrirOnglet(b.dataset.msgOnglet); };
-    });
+    v._rafraichir = function () { window.rendreInfosAccueil(v, esc); };
+    v.innerHTML = window.NK_DECOUVRIR ? window.NK_DECOUVRIR.bouton('') : '';
   };
 
   /* Ce que l'écran Connaissances (decouvrir.js) utilise : les fiches validées et leur état, conservé côté serveur. */

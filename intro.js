@@ -111,7 +111,7 @@
       { i: '🎯', t: 'Les défis de la semaine', x: 'Ton coach peut te lancer des défis : un objectif de poids, une performance sur un exercice ou autre chose. Les réussir rapporte des points de succès.' },
       { i: '📅', t: 'Ta semaine', x: 'Une semaine va du dimanche au samedi. Organise tes séances dans Organisation et retrouve-les dans ton calendrier.' },
       { i: '📚', t: 'Connaissances', x: 'Fais défiler vers le haut des fiches, citations et astuces sur la nutrition, l’entraînement, le sommeil et plus encore. L’onglet Quiz te permet de te tester.' },
-      { i: '👥', t: 'Ma communauté', x: 'Retrouve les membres NEYKRA et ton score. Tu choisis ce que tu partages : ton profil n’est jamais publié automatiquement.' }
+      { i: '👥', t: 'Ma communauté', x: 'Touche la bulle 👥 à droite pour retrouver les membres NEYKRA et ton score. Tu choisis ce que tu partages : ton profil n’est jamais publié automatiquement.' }
     ];
     if (!standalone()) p.push({ i: '📲', t: 'Installe l’application', x: 'Sur iPhone : touche le bouton Partager, puis « Sur l’écran d’accueil ». Tu retrouveras NEYKRA comme une vraie application.' });
     p.push({ fin: 1 });

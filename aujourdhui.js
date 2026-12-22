@@ -70,11 +70,26 @@
       texte:jour.nom==='vendredi'?'Filme tes 4 poses dans une seule vidéo, puis fais 4 captures non rognées. Ajoute-les dans Photos et renseigne tes mensurations.':'Il te reste '+manquantes+' photo'+(manquantes>1?'s':'')+' à ajouter. Filme les 4 poses, puis enregistre les captures non rognées aujourd’hui.'};
   }
 
+  var CONSIGNES_PHOTOS = '<p><b>Quand</b> : le vendredi matin, au plus tard le samedi. Toujours à jeun, après être passé aux toilettes.</p>' +
+    '<p><b>Photos</b></p><ul><li>Même endroit, même lumière, même distance.</li><li>Téléphone à hauteur du nombril, corps entier dans le cadre.</li><li>Filme les quatre poses en une seule vidéo, puis fais une capture de chaque pose sans la rogner.</li></ul>' +
+    '<p><b>Mensurations</b> (en cm)</p><ul><li><b>Contracté</b> : bras, cuisses, mollets.</li><li><b>Décontracté, sans forcer</b> : tour de taille (respiration normale), hanches, épaules, pectoraux.</li></ul><p>Reporte-les dans Bilan.</p>';
+
   var stAj = document.createElement('style');
   var CAJ = '#vue .aj-action[data-aj][data-st=encours]{border:1.5px solid #facc15!important;background:color-mix(in srgb,#facc15 11%,var(--card))!important;color:var(--txt)}#vue .aj-action[data-aj][data-st=afaire]{border:1.5px solid #0770f9!important;background:color-mix(in srgb,#0770f9 15%,var(--card))!important;color:var(--txt)}#vue .aj-action[data-aj][data-st=fait]{border:1.5px solid #4ade80!important;background:color-mix(in srgb,#4ade80 10%,var(--card))!important;color:var(--txt)}#vue .aj-action[data-aj][data-st] small{color:var(--mut)}';
   stAj.textContent = ':root{--aj-bleu-correction:#0770f9;--aj-fond-correction:#0770f926}.aj-st{display:inline-block;font-style:normal;font-size:12px;font-weight:800;padding:2px 10px;border-radius:999px;border:1px solid;margin-right:4px}.aj-st.fait{--aj-st:#4ade80}.aj-st.encours{--aj-st:#facc15}.aj-st.afaire{--aj-st:var(--aj-bleu-correction);color:#a5ceff}.aj-st{color:var(--aj-st);background:color-mix(in srgb,var(--aj-st) 13%,transparent);border-color:color-mix(in srgb,var(--aj-st) 45%,transparent)}.aj-serie{display:flex;align-items:center;gap:12px;margin:0 0 12px;padding:12px 14px;border-radius:14px;background:#0770F91a;border:1px solid #0770F955}.aj-serie b{display:block;font-size:19px}.aj-serie small{display:block;color:#9fb0c2;font-size:12.5px;margin-top:2px}.aj-flamme{font-size:30px;line-height:1}.aj-serie.zero .aj-flamme{filter:grayscale(1);opacity:.55}.aj-serie.fait .aj-flamme{animation:ajFlamme 1.6s ease-in-out infinite}@keyframes ajFlamme{50%{transform:scale(1.12) rotate(-3deg)}}@media (prefers-reduced-motion:reduce){.aj-serie.fait .aj-flamme{animation:none}}.aj-action[data-aj]{border:1px solid transparent;background:var(--card)}.aj-action[data-aj][data-st=afaire]{--aj-accent:var(--aj-bleu-correction);border-color:var(--aj-bleu-correction);background:var(--aj-fond-correction)}.aj-action[data-aj=logbook]{--aj-accent:#0770F9}.aj-action[data-aj=repas]{--aj-accent:#2dd4bf}.aj-action[data-aj=tracking]{--aj-accent:#a78bfa}.aj-action[data-aj=messages]{--aj-accent:#5aa2ff}.aj-action[data-aj=organisation]{--aj-accent:#94a3b8}.aj-action[data-aj=photos]{--aj-accent:#f472b6}.aj-action[data-aj=plan]{--aj-accent:#fbbf24}.aj-action[data-aj=physio]{--aj-accent:#f87171}.aj-action[data-aj=protocole]{--aj-accent:#84cc16}.aj-action[data-aj=sante]{--aj-accent:#22c55e}.aj-action[data-aj=outils]{--aj-accent:#f97316}.aj-action[data-aj=roadmap]{--aj-accent:#38bdf8}.aj-action[data-aj=bilan]{--aj-accent:#e879f9}.aj-action[data-aj=evolution]{--aj-accent:#facc15}.aj-action[data-aj=medias]{--aj-accent:#06b6d4}.aj-action[data-aj=communaute],.aj-action[data-aj=espace]{--aj-accent:#4cc38a}.aj-action[data-aj]>span:first-child{background:color-mix(in srgb,var(--aj-accent,var(--acc2)) 18%,var(--card))}.aj-action[data-aj]>span:last-child{color:var(--aj-accent,var(--acc2))}.aj-infos{margin:0 0 14px}.aj-savoir.card{border:1px solid #a78bfa;background:color-mix(in srgb,#a78bfa 13%,var(--card))}.aj-savoir>summary{cursor:pointer;color:var(--txt);line-height:1.55}.aj-savoir>summary strong{color:#c4b5fd}.aj-savoir>summary small{display:block;color:var(--mut);margin-top:3px}' + CAJ;
   stAj.textContent += '#vue[data-tab=aujourdhui][data-aj-score=masque] #aj-serie,#vue[data-tab=aujourdhui][data-aj-score=masque] #aj-avancement,#vue[data-tab=aujourdhui][data-aj-score=masque] #aj-compteur,#vue[data-tab=aujourdhui][data-aj-score=masque] #aj-aventure,[data-nk-maladie-accueil]:not([hidden]) ~ #aj-encouragement{display:none!important}';
   stAj.textContent += '#aj-rappel-photos{margin:0 0 12px;border:1px solid #eaa55a;border-left:4px solid #eaa55a;background:color-mix(in srgb,#eaa55a 10%,var(--card));padding:12px;border-radius:12px}#aj-rappel-photos strong{display:block;color:#f5c48e;font-size:15px}#aj-rappel-photos p{font-size:13px;line-height:1.45;margin:6px 0 10px}#aj-rappel-photos button{width:100%;min-height:44px}#aj-rappel-photos[hidden]{display:none}';
+  stAj.textContent += '#aj-rappel-photos summary{cursor:pointer;list-style:none;min-height:44px}#aj-rappel-photos summary::-webkit-details-marker{display:none}#aj-rappel-photos summary small{display:block;margin-top:4px;color:var(--mut);font-size:12px}#aj-rappel-photos details{margin-bottom:10px}#aj-rappel-photos ul{margin:4px 0 0;padding-left:20px;font-size:13px;line-height:1.5}.aj-victoires{margin:12px 0 0}.aj-victoires summary{cursor:pointer;font-weight:800;min-height:32px}';
+  /* Bulle Communauté, entre le son et les lunettes. */
+  var commu = document.createElement('button'); commu.id = 'nk-commu'; commu.type = 'button'; commu.textContent = '👥'; commu.hidden = true;
+  commu.setAttribute('aria-label', 'Ma communauté');
+  commu.onclick = function () { var t = document.querySelector('#tabs [data-t="communaute"]'); if (t) t.click(); };
+  stAj.textContent += '#nk-commu{position:fixed;right:12px;bottom:calc(env(safe-area-inset-bottom) + 138px);width:38px;height:38px;min-height:0;border-radius:50%;border:1px solid rgba(255,255,255,.18);background:rgba(20,22,24,.72);color:#e8eefb;font-size:18px;z-index:30;padding:0;display:grid;place-items:center}#nk-commu[hidden],body:has(#nk-cuisine) #nk-commu{display:none}';
+  function majCommu() {
+    if (!commu.isConnected && document.body) document.body.appendChild(commu);
+    commu.hidden = !(window.NK_ACCESS_READY && window.NK_ACCESS_READY() === true && document.querySelector('#tabs [data-t="communaute"]')) || !!document.getElementById('nk-splash');
+  }
+  setInterval(majCommu, 800);
   document.head.appendChild(stAj);
   var libelles = {
     logbook: 'Ouvrir mon Logbook', photos: 'Voir mes photos', plan: 'Consulter mon plan alimentaire',
@@ -172,7 +187,7 @@
         return '<button type="button" class="aj-action" data-aj="' + esc(o.id) + '"><span aria-hidden="true">' +
           esc(o.icone) + '</span><span><strong>' + esc(libelles[o.id] || o.nom) +
           '</strong></span><span class="aj-st-slot" hidden></span><span class="aj-chevron" aria-hidden="true">›</span><small hidden></small></button>';
-      }).join('') + '</nav><div class="aj-liens"><button class="s" data-aj-lien="communaute">👥 Communauté</button><button class="s" data-aj-lien="messages">🔔 Rappels</button></div><div id="aj-aventure" hidden></div>' + premiersPas;
+      }).join('') + '</nav><details class="card aj-victoires"><summary>⭐ Partage tes victoires</summary><p>Un pantalon qui flotte, un repas, une vidéo dont tu es fier : tague @neykra_coaching sur Instagram, avec une petite annotation. Je pourrai le partager en story.</p></details><button type="button" class="log-tutoriel" data-nk-guide="aujourdhui">▶ Tutoriel : remplir ma semaine</button><div id="aj-aventure" hidden></div>' + premiersPas;
     window.NK_THEME_V3?.monter(v);
     var holder=v.querySelector('#aj-indicateurs');
     if(sem && window.NK_INDICATEURS_UI){
@@ -305,8 +320,11 @@
       majSerie();
       var photosRappel=v.querySelector('#aj-rappel-photos'), message=rappelPhotos(sem,jour,donnees('photo_liste'),contexte.verifie);
       photosRappel.hidden=!message;
-      if(message){
-        photosRappel.innerHTML='<strong>'+esc(message.titre)+' · S'+sem+'</strong><p>'+esc(message.texte)+'</p><button class="s" type="button">Ajouter mes photos</button>';
+      /* La tuile n'est réécrite que si son contenu change : les consignes ouvertes restent ouvertes. */
+      var cle=message?sem+message.titre+message.texte:'';
+      if(message && photosRappel.dataset.cle!==cle){
+        photosRappel.dataset.cle=cle;
+        photosRappel.innerHTML='<details><summary><strong>📸 Rappel : photos d’évolution pour ton bilan · S'+sem+'</strong><small>'+(jour.nom==='samedi'?'Dernier délai aujourd’hui':'À faire ce matin')+' · touche pour voir les consignes</small></summary>'+CONSIGNES_PHOTOS+'</details><button class="s" type="button">Ajouter mes photos</button>';
         photosRappel.querySelector('button').onclick=function(){contexte.naviguer('photos',jour,donnees('photo_liste'));};
       }
       var story = v.querySelector('#aj-bilan-story');
