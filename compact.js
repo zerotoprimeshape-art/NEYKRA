@@ -143,7 +143,7 @@
     '#vue:is([data-tab=roadmap],[data-tab=photos],[data-tab=bilan]) .card{padding:10px 12px!important;margin:0 0 8px!important}',
     '#vue:is([data-tab=roadmap],[data-tab=photos],[data-tab=bilan]) .card h2{font-size:15px!important;margin:0 0 6px!important}',
     '#vue:is([data-tab=roadmap],[data-tab=photos],[data-tab=bilan]) .ph-up:not(.ok){border:1.5px dashed var(--nk-prog,#819ec2)!important}',
-    '#vue .log-zone label{position:relative;border-left:0!important}#vue .log-zone label::before{content:"";position:absolute;left:0;top:27%;bottom:27%;width:1px;background:#5d7189}',
+    '#vue .log-zone{display:flex!important;justify-content:center;align-items:center;gap:6px;padding:0 4px}#vue .log-zone button.s{width:auto!important;flex:0 1 auto;padding:3px 0!important}#vue .log-zone label{border-left:0!important;flex:none;min-width:28px;align-self:stretch}',
     '#vue .log-zone input[type=checkbox]{-webkit-appearance:none;appearance:none;width:22px;height:22px;border-radius:7px;background:#34465b;border:1.5px solid #8ea8c6;display:grid;place-items:center;transition:background .15s,border-color .15s}',
     '#vue .log-zone input[type=checkbox]:checked{background:var(--nk-train,#819ec2);border-color:var(--nk-train-text,#d4e4f6)}',
     '#vue .log-zone input[type=checkbox]:checked::after{content:"";width:6px;height:11px;margin-top:-2px;border:solid #fff;border-width:0 2.5px 2.5px 0;transform:rotate(45deg)}',
