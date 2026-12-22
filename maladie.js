@@ -25,7 +25,7 @@
     try{const r=await api({a:'maladie_etat'});if(!valide(r)||!marker.isConnected||!r.active)return;
       marker.className='card';marker.textContent='Prends soin de toi. Ton épisode est signalé à ton coach : avance à ton rythme, sans pression.';marker.hidden=false;
       const titre=v.querySelector('.aj-journee-titre h2'); if(titre)titre.textContent='Ton suivi, à ton rythme';
-      const style=document.createElement('style');style.textContent='[data-nk-maladie-accueil]:not([hidden]) ~ .aj-journee #aj-compteur,[data-nk-maladie-accueil]:not([hidden]) ~ .aj-journee #aj-avancement,[data-nk-maladie-accueil]:not([hidden]) ~ #aj-aventure, .aj-entete:has(+ [data-nk-maladie-accueil]:not([hidden])) #aj-serie{display:none!important}';marker.append(style);
+      const style=document.createElement('style');style.textContent='#vue [data-nk-maladie-accueil].card{font-size:clamp(11px,3.4vw,14px);line-height:1.4;padding:11px 12px;text-wrap:balance}#vue [data-nk-maladie-accueil] p{margin:0}[data-nk-maladie-accueil]:not([hidden]) ~ .aj-journee #aj-compteur,[data-nk-maladie-accueil]:not([hidden]) ~ .aj-journee #aj-avancement,[data-nk-maladie-accueil]:not([hidden]) ~ #aj-aventure, .aj-entete:has(+ [data-nk-maladie-accueil]:not([hidden])) #aj-serie{display:none!important}';marker.append(style);
     }catch(_){}
   }
   root.NK_MALADIE=Object.freeze({carte,accueil,valide});
