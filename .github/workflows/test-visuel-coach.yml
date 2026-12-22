@@ -1,0 +1,41 @@
+name: Recette visuelle coach
+on:
+  push:
+    branches: [test-visuel-coach-v3]
+permissions:
+  contents: read
+jobs:
+  recette:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: npm install --prefix /tmp/vis playwright-core@1.51.1 --ignore-scripts
+      - run: |
+          node <<'NODE'
+          const fs=require('fs'),{chromium}=require('/tmp/vis/node_modules/playwright-core')
+          const read=p=>fs.readFileSync(p,'utf8')
+          ;(async()=>{
+          const b=await chromium.launch({channel:'chrome'})
+          for(const width of [390,1366,320]){
+           const p=await b.newPage({viewport:{width,height:844}})
+           await p.route('**/*',r=>r.request().url()==='https://test.invalid/'?r.fulfill({contentType:'text/html',body:'<!doctype html><meta charset=utf-8><body class="nk-coach-v2 nk-coach-v4" data-famille="clients"><main id="vue"><div id="cl-tuiles"><details class="card ad"></details></div></main>'}):r.abort())
+           await p.goto('https://test.invalid/')
+           for(const path of ['style.css','coach-aujourdhui.css','coach-v4.css'])await p.addStyleTag({path})
+           for(const m of read('coach.html').matchAll(/<style>([\s\S]*?)<\/style>/g))await p.addStyleTag({content:m[1]})
+           for(const path of ['coach-dossier.js','admin-coach.js'])await p.addScriptTag({path})
+           const s=read('coach.js')
+           await p.addScriptTag({content:s.slice(s.indexOf('function monterParcoursCoach'),s.indexOf('  function chargerClients()'))})
+           await p.evaluate(()=>monterParcoursCoach(document.querySelector('details'),'fiction',localStorage,{}, {nom:'Test'}, async()=>({nom:'Test',statut:'gere',classeur:'A'.repeat(35)}),()=>true))
+           await p.click('summary',{timeout:3000})
+           await p.locator('input').first().check({timeout:3000})
+           if(await p.locator('input').count()!=13||await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth))throw Error('mise en page '+width)
+           console.log(width,await p.innerText('summary'))
+           if(width===390)console.log('VISUEL'+(await p.screenshot({type:'jpeg',quality:45})).toString('base64')+'FINVISUEL')
+           await p.close()
+          }
+          await b.close()
+          })().catch(e=>{console.error(e);process.exit(1)})
+          NODE
