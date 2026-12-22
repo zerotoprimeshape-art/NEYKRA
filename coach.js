@@ -588,6 +588,7 @@
     if (!C && !contacts.length) return '<h1>👤 Clients</h1><p class="lib">'+(T.clErreur?'Annuaire indisponible.':'Chargement…')+'</p>'+
       (T.clErreur?'<button class="s" type="button" data-reessayer-clients>Réessayer</button>':'');
     if (!contacts.some(c=>c.ref===T.sel)) {
+      if(T.ouvrirOnboarding){T.dossierMasque=true;T.ouvrirOnboarding=null;toast("Suivi absent de l’annuaire. Actualise avant de continuer.");}
       var memo=''; try { memo=coachLocal.getItem('nk_coach_sel') || ''; } catch (_) {}
       T.sel=contacts.find(c=>c.ref===memo)?.ref || contacts[0]?.ref;
     }
@@ -791,6 +792,120 @@
     var g = groupesCoach.find(function (g) { return g[3].includes(route); });
     return !g || g[0]===route || T.lienFile || T.lienDossier || T.seanceNavigation ? '' : '<button type="button" class="v4-retour" data-coach-route="'+g[0]+'">‹ '+g[2]+'</button>';
   }
+function monterParcoursCoach(root,ref,store,access,client,api,actif){
+const steps=[
+['14 h 30','Contrôler la réception','Une réponse initiale complète, une seule copie au bon nom. Attendre le rapport de la seconde étape. En cas de retard, vérifier les exécutions avant toute relance.'],
+['14 h 34','Valider le dossier','Comparer le nom BILAN C5, le profil P10, la durée CONFIG B23 et les photos S0. Vérifier la ligne 2 de Réponses au formulaire 5 et l’absence de données tierces dans les deux feuilles de réponses.'],
+['14 h 37','Fixer le départ','ROADMAP E7 doit être un dimanche. Vérifier B15 et la première semaine active. Si le départ tombe en semaine, décider du rattachement avant envoi.'],
+['14 h 40','Valider CALCU','C16 à C20, B8 et B9, F9, F10 et F16. Contrôler le poids réel, la stratégie proposée et C24, C25, C27. Stop si E36 ou E43 à E46 sont vides, incohérents ou en erreur. Ne jamais écraser leurs formules.'],
+['14 h 45','Personnaliser le training','Comparer jours, durée, matériel, exclusions et priorités. Ajuster exercices, séries, répétitions et repos. Ouvrir les vidéos depuis le téléphone et compléter les liens manquants.'],
+['14 h 57','Relire les sept jours','Vérifier PROFIL C16, relire C17 et confirmer les allergies avant toute remise. Examiner chaque ingrédient, allergènes et substitutions, quantités, préférences et jours ON/OFF. Comparer UX68 du plan à E36, écart absolu maximal de 50 kcal/j. Revérifier après tout changement de CALCU.'],
+['15 h 07','Revoir la supplémentation','Retirer les entrées héritées et vérifier les quantités. Ne laisser que ce qui est validé pour ce client.'],
+['15 h 10','Contrôler les automatismes','Sur la copie, vérifier BILAN F4 et les déclencheurs gererBilanHebdomadaire et traiterClotureTraining. Si absents, vérifier les exécutions avant initialiserBilanHebdomadaire puis installerAutomatisations. Contrôler la bascule Repas, les notifications et AA21:AC21 pour les photos.'],
+['15 h 15','Vérifier la confidentialité','Inspecter le partage, les onglets internes et les protections, notamment BILAN P13:S13. Garder le dossier privé. Ne jamais transmettre de feuille de réponses ni de notes coach.'],
+['15 h 18','Confirmer le rattachement','Ouvre le classeur ci-dessus et compare le nom et le dossier avec la copie issue du questionnaire.'],
+['15 h 21','Contrôler le lien personnel','Vérifie le statut de l’accès. Aucun lien n’est envoyé automatiquement.'],
+['15 h 24','Tester côté client','Vérifier identité, S1, accueil, séances et vidéos, sept jours, Tracking, Progression, photos et bilan écrit. Sur un vrai dossier, ne valider aucune série. Bloquer au moindre écart.'],
+['15 h 28','Préparer la remise','Confirmer le destinataire et le canal individuel, les dates photos et la première séance. Test fictif sans aucun envoi.']
+]
+
+const summary=document.createElement('summary')
+const hint=document.createElement('p')
+hint.className='lib'
+hint.setAttribute('role','status')
+summary.textContent='Onboarding · Préparer ce suivi'
+root.append(summary,hint)
+let busy=false,version=0
+async function ouvrir(){
+ if(!root.open||busy)return
+ if(!actif()){hint.textContent='Connexion complète requise. Utilise la connexion coach sans PIN.';return}
+ busy=true
+ const generation=++version
+ root.replaceChildren(summary,hint)
+ hint.textContent='Vérification du classeur…'
+ try{
+  const info=await api({a:'coach_admin_acces',op:'lire',ref})
+  if(!actif())return
+  const admin=window.NK_ADMIN_COACH
+  const url=window.NK_COACH_DOSSIER.urlClasseur(info.classeur)
+  const id=admin.idClasseur(url||'')
+  if(!/^[a-z0-9_-]{20,}$/i.test(id)||!info.nom||info.nom.trim().normalize()!==client.nom.trim().normalize()||
+     (info.ref!=null&&info.ref!==ref)||(client.classeur&&admin.idClasseur(client.classeur)!==id))throw Error()
+  const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify([ref,id,info.nom])))
+  if(!actif())return
+  const key='nk_rep_onboarding_v3_'+Array.from(new Uint8Array(digest),n=>n.toString(16).padStart(2,'0')).join('')
+  let saved=store.getItem(key)
+  let done=Number(saved||0)
+  if(!Number.isInteger(done)||done<0||done>steps.length)throw Error()
+  const ready=['gere','historique'].includes(info.statut)
+  if(!ready&&done>10){done=10;await store.setItem(key,'10');saved='10'}
+  if(!actif())return
+  const sheet=document.createElement('a')
+  sheet.href=url;sheet.rel='noopener noreferrer';sheet.target='_blank';sheet.className='s ad-lien'
+  sheet.textContent='Ouvrir le classeur de '+info.nom
+  const open=document.createElement('button')
+  open.type='button';open.className='s'
+  open.textContent=info.statut==='gere'?'Accéder au lien personnel':'Gérer les accès'
+  open.onclick=()=>{access.open=true;access.ontoggle?.();access.scrollIntoView()}
+  const status=document.createElement('p')
+  status.textContent=({gere:'Lien actif et récupérable',historique:'Ancien accès actif, conservé',absent:'Aucun lien actif',revoque:'Accès révoqué. Réactivation manuelle uniquement.'})[info.statut]||'État inconnu'
+  root.append(sheet,status,open)
+  hint.textContent='Sur cet appareil · Décoche une étape pour reprendre à cet endroit.'
+  const inputs=[]
+  let saving=false
+  const create=document.createElement('button')
+  create.type='button';create.className='p';create.textContent='Créer et rattacher le jeton'
+  function refresh(){
+   summary.textContent='Onboarding · '+done+' / '+steps.length+' · '+(steps[done]?.[1]||'Vérifications terminées')
+   inputs.forEach((c,j)=>{c.checked=j<done;c.disabled=saving||j>done||(j===10&&!ready)})
+   create.disabled=saving||done!==10
+  }
+  steps.forEach(([time,name,desc],i)=>{
+    const box=document.createElement('div')
+    box.className='ad-ligne'
+    const label=document.createElement('label')
+    label.className='ad-check'
+    const check=document.createElement('input')
+    check.type='checkbox'
+    inputs.push(check)
+    const offset=Number(time.slice(0,2))*60+Number(time.slice(-2))-870
+    label.append(check,' +'+offset+' min · '+name)
+    const detail=document.createElement('p')
+    detail.className='lib';detail.textContent=desc
+    box.append(label,detail)
+    if(i===10&&info.statut==='absent')box.append(create)
+    check.onchange=async()=>{
+      if(saving||check.disabled||!actif()||generation!==version)return
+      const next=check.checked?i+1:i
+      saving=true;refresh()
+      try{
+        if(store.getItem(key)!==saved)throw Error()
+        await store.setItem(key,String(next))
+        saved=String(next);done=next
+      }catch{hint.textContent='Progression non confirmée. Ferme et rouvre le parcours.'}
+      finally{saving=false;refresh()}
+    }
+    root.append(box)
+  })
+  create.onclick=async()=>{
+    if(generation!==version||create.disabled||!actif()||info.statut!=='absent'||!create.isConnected)return
+    saving=true;refresh()
+    try{
+      await admin.preparerAcces(api,ref,{id,nom:info.nom},actif)
+      if(!actif()||generation!==version)return
+      access.open=false
+      access.dispatchEvent(new Event('acces-actualiser'))
+      await ouvrir()
+    }catch{hint.textContent='Accès non confirmé. Vérifie le dossier et ta connexion complète puis rouvre le parcours.'}
+    finally{saving=false;refresh()}
+  }
+  refresh()
+ }catch{
+   hint.textContent='Parcours indisponible. Vérifie la connexion complète, le nom, le classeur et le stockage. Ferme puis rouvre cette rubrique.'
+ }finally{busy=false}
+}
+root.ontoggle=ouvrir
+}
   function chargerClients() {
     var compte = TOKEN;
     api({ a: 'coach_clients' }).then(function (r) {
@@ -1544,6 +1659,16 @@
     }
     ouvrirCibleFile();
     var accesAdmin = vue.querySelector("[data-admin-acces]");
+    if(accesAdmin && accesAdmin.dataset.adminAcces){
+      const parcours=document.createElement('details');
+      parcours.className='card ad';
+      parcours.dataset.clTuile='onboarding';
+      accesAdmin.before(parcours);
+      const ref=accesAdmin.dataset.adminAcces, compte=TOKEN, session=sessionCoach;
+      const actif=()=>!pinMode&&parcours.isConnected&&compte===TOKEN&&session===sessionCoach&&T.sel===ref;
+      monterParcoursCoach(parcours,ref,coachLocal,accesAdmin,contactCourant(),api,actif);
+      if(ouvertes.includes('onboarding')||T.ouvrirOnboarding===ref){parcours.open=true;T.ouvrirOnboarding=null;}
+    }
     if (accesAdmin) window.NK_ADMIN_COACH.lierAcces(accesAdmin,api,esc,function (info) {
       var url=window.NK_COACH_DOSSIER.urlClasseur(info.classeur);
       fichesAcces.set(accesAdmin.dataset.adminAcces,{url,etat:url?'Classeur rattaché':'Sans classeur',sansClasseur:!url,alias:info.alias||info.pseudo});
@@ -1555,11 +1680,19 @@
     if(nouveauAdmin) {
       $('#cl-nouveau').onclick = function () { nouveauAdmin.showModal(); };
       $('#cl-nouveau-fermer').onclick = function () { nouveauAdmin.close(); };
-      window.NK_ADMIN_COACH.lierNouveau(nouveauAdmin,api,function(ref){
+      const compteCreation=TOKEN,sessionCreation=sessionCoach;
+      window.NK_ADMIN_COACH.lierNouveau(nouveauAdmin,api,function(ref,etat){
+        if(etat==='incertain'){
+          nouveauAdmin.close();T.dossierMasque=true;T.ouvrirOnboarding=null;
+          toast('Suivi enregistré, accès non confirmé. Vérifie le classeur dans Clients avant toute remise.');
+          chargerClients();return;
+        }
+        T.ouvrirOnboarding=ref;
+        toast(etat==='historique'?'Accès historique conservé.':'Lien personnel vérifié.');
         nouveauAdmin.close();T.sel=ref;T.dossierMasque=false;fichesAcces.delete(ref);
         try{coachLocal.setItem("nk_coach_sel",ref);}catch(e){}
         chargerClients();
-      });
+      },()=>!pinMode&&!!compteCreation&&compteCreation===TOKEN&&sessionCreation===sessionCoach);
     }
     var org = vue.querySelector("[data-compet-client]");
     if (org) {

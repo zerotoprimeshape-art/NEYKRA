@@ -502,13 +502,17 @@
       };
       zone.querySelectorAll('[data-op]').forEach(b=>b.onclick=async()=>{
         const op=b.dataset.op;
+        if(enPreparation.has(ref)){status.textContent='Un accès est déjà en cours de préparation.';return;}
         if(op!=='generer'&&!window.confirm(op==='rotation'?'Remplacer l’accès ? Tous les anciens liens de ce client cesseront de fonctionner.':'Révoquer l’accès ? Tous les liens de ce client cesseront de fonctionner.'))return;
         cacher();zone.querySelectorAll('button').forEach(x=>x.disabled=true);
+        enPreparation.add(ref);
         try{info=await acces(op);afficher();if(zone.isConnected)zone.querySelector('[role=status]').textContent='Accès mis à jour.';}
         catch(e){status.textContent=msg(e);zone.querySelectorAll('button').forEach(x=>x.disabled=false);}
+        finally{enPreparation.delete(ref);}
       });
     }
     let charge=false;
+    zone.addEventListener('acces-actualiser',()=>{charge=false;cacher();});
     zone.ontoggle=()=>{
       if(zone.open&&!charge){charge=true;lire();}else if(!zone.open)cacher();
     };
@@ -528,34 +532,76 @@
     return '';
   }
 
-  function lierNouveau(zone,api,selectionner){
+  // Un seul traitement par référence, avec relecture après une réponse perdue.
+  const enPreparation=new Set();
+  async function preparerAcces(api,ref,attendu,actif){
+    const erreur=()=>Error('Vérifie le dossier et le classeur avant de reprendre.');
+    if(!ref||!actif()||enPreparation.has(ref))throw erreur();
+    enPreparation.add(ref);
+    try{
+      const appel=op=>api({a:'coach_admin_acces',op,ref});
+      async function lire(){
+        if(!actif())throw erreur();
+        const info=await appel('lire');
+        const id=idClasseur(String(info.classeur||''));
+        if(!actif()||!/^[a-z0-9_-]{20,}$/i.test(id)||(info.ref!=null&&info.ref!==ref)||
+           (attendu.id&&id!==attendu.id)||!info.nom||
+           String(info.nom).trim().normalize()!==attendu.nom.trim().normalize())throw erreur();
+        return info;
+      }
+      const initial=await lire();
+      if(['gere','historique'].includes(initial.statut))return initial.statut;
+      if(initial.statut!=='absent')throw erreur();
+      attendu={...attendu,id:idClasseur(String(initial.classeur))};
+      try{await appel('generer');}catch(e){if(e?.err)throw e;}
+      const apres=await lire();
+      if(apres.statut!=='gere')throw erreur();
+      return apres.statut;
+    }finally{enPreparation.delete(ref);}
+  }
+
+  function lierNouveau(zone,api,selectionner,autorise=()=>true){
     const f=zone.querySelector('form'), champs=f.elements, statut=zone.querySelector('[role=status]'), besoin=zone.querySelector('[data-fichier]');
-    let demande=crypto.randomUUID(), derniere='';
+    const demandes=new Map();
+    let enCours=false;
     champs.mode.onchange=()=>{besoin.hidden=champs.mode.value==='creer';champs.fichier.required=!besoin.hidden;};
     f.onsubmit=async e=>{
       e.preventDefault();
       const op=champs.mode.value, nom=champs.nom.value.trim(), lien=champs.fichier.value.trim();
-      const id=idClasseur(lien);
+      if(enCours)return;
+      if(!autorise()){statut.textContent='Connexion complète requise pour préparer un accès.';return;}
+      const id=op==='rattacher'?idClasseur(lien):'';
       if(op==='rattacher'&&!/^[a-z0-9_-]{20,}$/i.test(id)){statut.textContent='Indique l’URL ou l’identifiant Google Sheets.';return;}
-      if(derniere&&derniere!==nom)demande=crypto.randomUUID();
-      derniere=nom;
+      const cle=JSON.stringify([op,nom,id]);
+      if(!demandes.has(cle))demandes.set(cle,crypto.randomUUID());
+      const demande=demandes.get(cle);
+      enCours=true;
       const b=f.querySelector('button');b.disabled=true;statut.textContent='Enregistrement…';
+      const actif=()=>zone.isConnected && autorise();
+      const champsFixes=[champs.nom,champs.mode,champs.fichier];
+      champsFixes.forEach(x=>x.disabled=true);
       try{
         const r=await api({a:'coach_admin_acces',op,nom,id,demande});
-        selectionner(r.ref);
-      }catch(e2){statut.textContent=msg(e2);b.disabled=false;}
+        if(!r.ref)throw Error('Référence absente. Vérifie l’annuaire avant de reprendre.');
+        statut.textContent='Suivi enregistré. Vérification du lien personnel…';
+        let etat;
+        try{etat=await preparerAcces(api,r.ref,{nom,id},actif);}
+        catch{etat='incertain';}
+        if(actif())selectionner(r.ref,etat);
+
+      }catch(e2){enCours=false;champsFixes.forEach(x=>x.disabled=false);statut.textContent=msg(e2);b.disabled=false;}
     };
   }
 
   function nouveau(){
     return '<form class="ad-form"><label>Nom du client<input name="nom" required maxlength="120"></label>'+
       '<label>Classeur<select name="mode"><option value="rattacher">Rattacher un fichier de suivi existant</option><option value="creer">Créer à partir du modèle Homme 6 mois</option></select></label>'+
-      '<label data-fichier>URL Google Sheets ou identifiant<input name="fichier" required></label><p class="lib" role="status"></p><button class="p">Enregistrer le suivi et l’accès</button></form>';
+      '<label data-fichier>URL Google Sheets ou identifiant<input name="fichier" required></label><p class="lib" role="status"></p><button class="p">Enregistrer et préparer le lien personnel</button></form>';
   }
   const style=document.createElement('style');style.textContent=
     '.ad button,.ad-dialogue button,.ad-lien{min-height:44px}.ad-interieur,.ad-form{padding-top:10px}.ad select,.ad-form input,.ad-form select,[data-secret] input{display:block;width:100%;box-sizing:border-box;min-height:44px;color-scheme:dark;font-size:16px;margin:4px 0 10px}.ad-check{min-height:42px;display:flex;align-items:center;gap:8px}.ad-check input,.ad-form .ad-check input{width:20px;min-height:0;margin:0;flex:none}.ad-actions{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}.ad-ligne{border-top:1px solid var(--line);padding:10px 0}.ad-ligne summary{cursor:pointer}.ad-ligne summary span{display:block;margin-left:10px}.ad-chiffres{display:grid;grid-template-columns:repeat(auto-fit,minmax(98px,1fr));gap:10px}.ad-chiffres div{background:var(--card2);border-radius:8px;padding:8px}.ad-chiffres dt{color:var(--mut);font-size:12px}.ad-chiffres dd{margin:4px 0 0;font-weight:800;overflow-wrap:anywhere}.ad-lien{display:inline-flex;align-items:center}.ad-dialogue{width:min(100%,520px);box-sizing:border-box;max-width:100%;max-height:90dvh;margin:auto auto 0;background:var(--card);color:var(--txt);border:1px solid var(--line);border-radius:18px 18px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom))}.ad-dialogue::backdrop{background:#000a}.ad-dialogue header{display:flex;justify-content:space-between;align-items:center;gap:10px}.ad-total{display:flex;justify-content:space-between;gap:8px}[data-pr-manuel]{padding:0;border:0;margin:0;min-width:0}[data-pr-manuel] textarea{display:block;width:100%;box-sizing:border-box}';
   document.head.append(style);
-  window.NK_ADMIN_COACH={ajouterPresentiel,lierPresentielRapide,lierPresentiel,lierAcces,lierNouveau,nouveau};
+  window.NK_ADMIN_COACH={preparerAcces,idClasseur,ajouterPresentiel,lierPresentielRapide,lierPresentiel,lierAcces,lierNouveau,nouveau};
 })();
 
 ;(function(){
