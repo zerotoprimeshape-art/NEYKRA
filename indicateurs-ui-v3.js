@@ -16,6 +16,13 @@
     nutrition_non_validee:'Nutrition non validée',nutrition_incomplete:'Nutrition incomplète',thermogenese_incoherente:'Dépense à recalculer'
   };
   const nfmt=new Intl.NumberFormat('fr-FR');
+  /* Couleur de l'anneau : 5 niveaux d'affichage, pas un diagnostic. Seuils = valeur minimale des niveaux 2 à 5. */
+  const teintes=['#ef5f62','#f59a45','#f3d34a','#a6d96a','#3fc77a'];
+  const seuils={sommeil:[60,65,70,80],recuperation:[40,55,70,85],activite:[40,60,75,95]};
+  const legendes={sommeil:'Couleur selon la durée : rouge sous 6 h, orange 6 h, jaune 6 h 30, vert clair 7 h, vert 8 h et plus.',
+    recuperation:'Couleur selon la note : rouge sous 40, orange dès 40, jaune dès 55, vert clair dès 70, vert dès 85.',
+    activite:'Couleur selon ton objectif du jour : rouge sous 40 %, orange dès 40 %, jaune dès 60 %, vert clair dès 75 %, vert dès 95 %.'};
+  const niveau=(cle,n)=>teintes[seuils[cle].filter(x=>n>=x).length];
   let active=null;
   function style(){
     if(document.getElementById('nk-v3-indicators-css'))return;
@@ -31,6 +38,7 @@
     .nk-v3i-circle{padding:4px}
     html[data-nk-progression=rose] .nk-v3i-circle[data-score=true]{background:conic-gradient(#e59ac8 0,#7fa6ee calc(var(--score,0)*1%),rgba(196,142,174,.3) 0)}
     html[data-nk-progression=rose] .nk-v3i-circle[data-score=false]{background:rgba(196,142,174,.3)}
+    html .nk-v3i button .nk-v3i-circle[data-niveau][data-score=true]{background:conic-gradient(var(--niveau) calc(var(--score,0)*1%),rgba(140,151,179,.23) 0)}
     .nk-v3i-face{width:100%;height:100%;min-width:0;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;background:linear-gradient(155deg,#303641,#1c212a);color:#f5f7fb;padding:1px}
     .nk-v3i-symbol{color:var(--tone);font-size:clamp(18px,5.6vw,25px);line-height:1}
     .nk-v3i-value{font-size:clamp(12px,3.8vw,19px);font-weight:750;line-height:1.15;font-variant-numeric:tabular-nums;white-space:nowrap;letter-spacing:-.03em}
@@ -57,7 +65,7 @@
     detail.id='nk-v3i-detail';detail.hidden=true;status.setAttribute('role','status');status.hidden=true;
     const retry=el('button','nk-v3i-retry s','Actualiser les indicateurs');retry.type='button';retry.hidden=true;
     holder.replaceChildren(grid,detail,status,retry);
-    let data=null,selected=null,trendData=null,cancelled=false,revision=0,timer=0,state='initial';
+    let cible=null,data=null,selected=null,trendData=null,cancelled=false,revision=0,timer=0,state='initial';
     const buttons=new Map();
     function current(){return !cancelled&&holder.isConnected&&isCurrent();}
     function drawDetail(){
@@ -68,6 +76,8 @@
       const programme=item?.etat==='estime_actuel';
       detail.append(el('p','',programme?'Estimation de ton maintien avec le programme actuel. Elle inclut la base, les activités prévues et la thermogenèse cible. Ce chiffre n’est ni une mesure réelle ni une moyenne de jours observés.':d[4]));
       detail.append(el('p','',programme?'Programme actuel · S'+semaine+' · non historisé':item?item.jours+'/7 jours retenus · semaine '+semaine:'Pas encore de donnée.'));
+      if(selected==='activite'&&cible)detail.append(el('p','','Objectif du jour : '+nfmt.format(Math.round(cible))+' kcal.'));
+      if(legendes[selected]&&(selected!=='activite'||cible))detail.append(el('p','',legendes[selected]));
       if(item)for(const [reason,count] of Object.entries(item.exclusions||{}))detail.append(el('p','',count+' j · '+(reasons[reason]||'Donnée à compléter')));
       if(selected==='depense'&&item?.detail){
         const x=item.detail;
@@ -85,8 +95,11 @@
         b.querySelector('.nk-v3i-value').textContent=d?.valeur!=null?nfmt.format(d.valeur):'—';
         b.querySelector('.nk-v3i-days').textContent=d?.etat==='estime_actuel'?'Programme':d?d.jours+'/7 j':'— / 7 j';
         /* Anneau : la note sur 100 pour le sommeil et la récupération ; les jours renseignés sur 7 pour les calories (complet pour l'estimation du programme). */
-        const avance=score?(d?.valeur??0):d?.etat==='estime_actuel'&&d.valeur!=null?100:(d?.jours||0)*100/7;
+        const pct=key==='activite'&&cible&&d?.valeur!=null?d.valeur*100/cible:null;
+        const avance=pct!==null?Math.max(pct,3):score?(d?.valeur??0):d?.etat==='estime_actuel'&&d.valeur!=null?100:(d?.jours||0)*100/7;
         const circle=b.querySelector('.nk-v3i-circle');circle.dataset.score=String(avance>0);circle.style.setProperty('--score',String(Math.min(100,avance)));
+        const note=score?d?.valeur:pct, couleur=note==null?null:niveau(key,note);
+        if(couleur){circle.dataset.niveau='1';circle.dataset.score='true';circle.style.setProperty('--niveau',couleur);if(note===0)circle.style.setProperty('--score','3');}else delete circle.dataset.niveau;
         b.setAttribute('aria-label',definitions.find(x=>x[0]===key)[1]+', '+(d?.valeur!=null?nfmt.format(d.valeur)+' '+d.unite+', '+(d.etat==='estime_actuel'?'estimation du programme actuel':d.jours+' jours sur 7'):'indisponible'));
       }
       status.textContent=message;status.hidden=!message;drawDetail();
@@ -142,6 +155,10 @@
       }
     }
     retry.addEventListener('click',refresh);
+    /* Objectif d'activité : lu sur le serveur avec la Roadmap, sans rien garder sur le téléphone. */
+    if(window.nkApi&&window.NK_ROADMAP_SUIVI?.cibleActiviteJour&&isCurrent())Promise.resolve().then(()=>window.nkApi({a:'roadmap'},45000)).then(j=>{
+      if(!current())return;cible=window.NK_ROADMAP_SUIVI.cibleActiviteJour(j,semaine);render(status.textContent);
+    }).catch(()=>{});
     const session={suspend,reevaluate,accessError(){if(current()){clear();signal('error','Indicateurs momentanément indisponibles.',true);}},cancel(){
       cancelled=true;clear();
       if(holder.isConnected){retry.hidden=true;holder.dataset.nkIndicateursState='unavailable';render(navigator.onLine===false?'Hors ligne':'');}

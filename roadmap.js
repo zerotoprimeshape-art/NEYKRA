@@ -319,7 +319,9 @@
     var moy=x=>x.reduce((a,b)=>a+b,0)/x.length;
     return {debut:Math.round(moy(debut)),fin:Math.round(moy(fin)),n:debut.length+fin.length};
   }
-  window.NK_ROADMAP_SUIVI={changementsProgramme,tendanceSommeil};
+  /* Objectif d'activité d'un jour (kcal) : l'objectif hebdomadaire de la Roadmap divisé par 7. */
+  function cibleActiviteJour(d,sem){var w=(d?.semaines||[]).find(function(x){return numero(x.s)===sem;}),c=w?mesuresActivite(w).cible:null;return c>0?c/7:null;}
+  window.NK_ROADMAP_SUIVI={changementsProgramme,tendanceSommeil,cibleActiviteJour};
 
   /* ---------- Courbes poids et mensurations (bas de Roadmap) ---------- */
   (function(){var st=document.createElement('style');st.textContent='.rm-graph{--gc:var(--nk-prog,#819ec2)}.rm-graph>h2{margin:0 0 6px}.rm-g{margin:0 0 14px}.rm-g h3{margin:0 0 6px;font-size:14px;color:var(--nk-prog-text,#d4e4f6)}.rm-g svg{display:block;width:100%;height:auto;overflow:visible}.rm-g .ax{stroke:#3e454f;stroke-width:1}.rm-g .ln{fill:none;stroke:var(--gc);stroke-width:2.4;stroke-linejoin:round;stroke-linecap:round}.rm-g .pt{fill:#202225;stroke:var(--gc);stroke-width:2}.rm-g .pt.last{fill:var(--gc)}.rm-g text{fill:#b5b8be;font:600 10px system-ui,sans-serif}.rm-g text.v{fill:#e4e5e7;font-weight:800}.rm-g .ar{fill:var(--gc);opacity:.14}.rm-g-n{margin:6px 0 0;font-size:12.5px;color:#b5b8be}.rm-g-pills{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px}.rm-g-pills button{min-height:34px;padding:4px 12px;border-radius:99px;border:1px solid var(--nk-prog-line,#6a829e);background:var(--nk-prog-dark,#233143);color:var(--nk-prog-text,#d4e4f6);font:700 13px system-ui,sans-serif}.rm-g-pills button[aria-pressed=true]{background:var(--nk-prog-bg,#344b65);border-color:var(--gc)}';document.head.appendChild(st);})();
