@@ -171,6 +171,28 @@
       valider:() => marquer(iso,i,true) });
   }
 
+  /* ---------- Scripts de Reels : textes dans reels-instagram.js ---------- */
+  const NU = t => String(t).replace(/\*/g,''), ETATS = { '':'À faire', t:'Tourné', p:'Publié' };
+  const couleur = (t,esc) => esc(t).replace(/\*([^*]+)\*/g,'<mark>$1</mark>');
+  const finReel = r => 'Commente « ' + r.mot + ' » et je t’envoie la méthode en message privé.';
+  const secondes = r => Math.round((NU(r.h[0]) + ' ' + r.d.map(x => NU(x[0])).join(' ') + ' ' + finReel(r)).split(/\s+/).length / 2.7 / 5) * 5;
+  const texteReel = (r,a) => [NU(r.h[a]),...r.d.map(x => NU(x[0])),finReel(r)].join('\n\n');
+  const legendeReel = (r,a) => NU(r.h[a]) + '\n\nCommente « ' + r.mot + ' » : je t’envoie la méthode en message privé 📩\nEnregistre cette vidéo pour y revenir 📌\n\n' + window.NK_MODELES_DATA.categories[r.cat].tags;
+  function lireReel(r) {
+    const esc = V().esc; let a = 0;
+    V().feuille({ titre:r.t, sous:window.NK_MODELES_DATA.categories[r.cat].nom + ' · environ ' + secondes(r) + ' secondes', famille:'contenu',
+      corps:'<fieldset class="v6-accroches"><legend>Ton accroche (3 premières secondes)</legend>' + r.h.map((h,i) => '<label><input type="radio" name="accroche" value="' + i + '"' + (i ? '' : ' checked') + '><span>' + couleur(h,esc) + '</span></label>').join('') + '</fieldset><ol class="v6-script">' + r.d.map(x => '<li><p>' + esc(NU(x[0])) + '</p><small>À l’écran : ' + couleur(x[1],esc) + '</small></li>').join('') + '<li><p>' + esc(finReel(r)) + '</p><small>À l’écran : <mark>' + esc(r.mot) + '</mark></small></li></ol>' +
+        '<div class="v4-actions"><button type="button" class="v4-b plein" data-rl="script">Copier le script</button><button type="button" class="v4-b" data-rl="legende">Copier la légende</button></div>' +
+        '<details class="v4-tuile" data-famille="contenu"><summary><span><b>Réponse à envoyer en privé</b><small>À ceux qui commentent « ' + esc(r.mot) + ' »</small></span></summary><div><div class="v5-script">' + esc(r.r).replace(/\n/g,'<br>') + '</div><button type="button" data-rl="reponse"><span><b>Copier la réponse</b></span></button></div></details>' +
+        '<div class="v4-seg" role="group" aria-label="Avancement">' + Object.entries(ETATS).map(([k,n]) => '<button type="button" data-rs="' + k + '" aria-pressed="' + ((etat().reels[r.id] || '') === k) + '">' + n + '</button>').join('') + '</div><p class="v4-note">Source : ' + esc(r.s) + '</p>',
+      ouvert:() => {
+        const d = document.querySelector('dialog.v4-feuille'), copie = { script:() => [texteReel(r,a),'Script copié.'], legende:() => [legendeReel(r,a),'Légende copiée.'], reponse:() => [r.r,'Réponse copiée. Colle-la en message privé.'] };
+        d.querySelectorAll('[name=accroche]').forEach(x => { x.onchange = () => { a = Number(x.value); }; });
+        d.querySelectorAll('[data-rl]').forEach(b => { b.onclick = () => M().copier(...copie[b.dataset.rl]()); });
+        d.querySelectorAll('[data-rs]').forEach(b => { b.onclick = async () => { const s = b.dataset.rs; if (await noter(c => { if (s) c.reels[r.id] = s; else delete c.reels[r.id]; })) d.querySelectorAll('[data-rs]').forEach(x => x.setAttribute('aria-pressed',x === b)); }; });
+      } });
+  }
+
   /* ---------- Écran ---------- */
   function ligne(type, iso, i, esc) {
     const f = (etat().fait[iso] || []).includes(i), x = proposer(type,iso,0);
@@ -198,8 +220,9 @@
       h += '<div class="v4-grille">' + ['quiz','sondage','valeur','mindset','avap','preuve','contexte','cta'].map(t => '<button type="button" data-ct-modele="' + t + '"><i aria-hidden="true">' + TYPES[t][0] + '</i><b>' + TYPES[t][1] + '</b><small>' + ({ quiz:(S.lib?.quiz.length || 0) + ' quiz prêts', valeur:(S.lib?.astuce.length || 0) + ' conseils prêts', mindset:(S.lib?.citation.length || 0) + ' phrases prêtes', sondage:SONDAGES.length + ' sondages prêts', avap:'Balayage, transparence, vidéo', preuve:'Message client mis en forme', contexte:'À glisser après un avant / après', cta:CTAS.length + ' textes prêts' })[t] + '</small></button>').join('') + '</div><p class="v4-note">Le bouton Partager ouvre le menu de ton téléphone : choisis Instagram, puis ajoute le sticker Quiz ou Sondage. Instagram ne laisse pas une appli le poser à ta place.</p>';
       h += '</div></details>' + M().afficher(esc);
     } else {
-      const prets = window.NK_MODELES_DATA.carrousels;
-      h += '<details class="v4-tuile" data-famille="contenu"' + (S.prets ? ' open' : '') + ' data-ct-prets><summary><i aria-hidden="true">🎬</i><span><b>Prêts à filmer</b><small>Accroche, points clés et fin déjà rédigés</small></span><em>' + prets.length + '</em></summary><div>' + prets.map((x,i) => '<button type="button" data-ct-script="' + i + '"><span><b>' + esc(x.t.replace(/\*/g,'')) + '</b><small>' + esc(window.NK_MODELES_DATA.categories[x.cat].nom) + '</small></span></button>').join('') + '</div></details>';
+      const prets = window.NK_MODELES_DATA.carrousels, scripts = window.NK_REELS || [], K = window.NK_MODELES_DATA.categories, rang = { '':0, t:1, p:2 };
+      h += '<section class="v4-bloc"><header><h2>Scripts à filmer</h2></header><p class="v4-note">Une idée par vidéo, 40 à 50 secondes. Choisis ton accroche, filme, puis envoie la réponse à ceux qui commentent.</p>' + Object.entries(K).map(([k,x]) => { const l = scripts.filter(r => r.cat === k).sort((a,b) => rang[c.reels[a.id] || ''] - rang[c.reels[b.id] || '']); return '<details class="v4-tuile" data-famille="contenu"' + ((S['s' + k] ?? k === 'gras') ? ' open' : '') + ' data-ct-sc="' + k + '"><summary><i aria-hidden="true">' + x.ic + '</i><span><b>' + esc(x.nom) + '</b></span><em>' + l.filter(r => !c.reels[r.id]).length + '</em></summary><div>' + l.map(r => { const s = c.reels[r.id] || ''; return '<button type="button" data-ct-lire="' + r.id + '"><span><b>' + esc(r.t) + '</b><small>' + esc(NU(r.h[0])) + '</small></span><em class="v4-pastille' + (s === 'p' ? ' ok' : '') + '">' + ETATS[s] + '</em></button>'; }).join('') + '</div></details>'; }).join('') + '</section>';
+      h += '<details class="v4-tuile" data-famille="contenu"' + (S.prets ? ' open' : '') + ' data-ct-prets><summary><i aria-hidden="true">🎬</i><span><b>Version Reel des carrousels</b><small>Plus long, plus détaillé</small></span><em>' + prets.length + '</em></summary><div>' + prets.map((x,i) => '<button type="button" data-ct-script="' + i + '"><span><b>' + esc(x.t.replace(/\*/g,'')) + '</b><small>' + esc(window.NK_MODELES_DATA.categories[x.cat].nom) + '</small></span></button>').join('') + '</div></details>';
       const tous = REELS.flatMap(([cat,l]) => l.map(t => ({ cat, t, st:c.reels[t] || '' }))), n = s => tous.filter(x => x.st === s).length;
       h += '<p class="v4-note">Touche un sujet pour le faire avancer : à faire, tourné, publié. ' + 'Tournés : ' + n('t') + '. Publiés : ' + n('p') + '. Total : ' + tous.length + '.</p>' + REELS.map(([cat,l],k) => '<details class="v4-tuile" data-famille="contenu"' + (S['r' + k] ? ' open' : '') + ' data-ct-cat="' + k + '"><summary><span><b>' + cat + '</b></span><em>' + l.filter(t => !c.reels[t]).length + '</em></summary><div>' + l.map(t => { const s = c.reels[t]; return '<button type="button" data-ct-reel="' + esc(t) + '"><span><b>' + esc(t) + '</b></span><em class="v4-pastille' + (s === 'p' ? ' ok' : '') + '">' + ({ t:'Tourné', p:'Publié' }[s] || 'À faire') + '</em></button>'; }).join('') + '</div></details>').join('');
     }
@@ -211,6 +234,8 @@
     const tous = (s,fn) => vue.querySelectorAll(s).forEach(b => { b.onclick = () => fn(b); });
     if (S.onglet === 'modeles') M().lier(vue,o);
     [['vierges','[data-ct-vierges]'],['prets','[data-ct-prets]']].forEach(([k,q]) => { const d = vue.querySelector(q); if (d) d.ontoggle = () => { S[k] = d.open; }; });
+    vue.querySelectorAll('[data-ct-sc]').forEach(d => { d.ontoggle = () => { S['s' + d.dataset.ctSc] = d.open; }; });
+    tous('[data-ct-lire]',b => lireReel(window.NK_REELS.find(r => r.id === b.dataset.ctLire)));
     tous('[data-ct-script]',b => M().lireScript(M().duCarrousel(window.NK_MODELES_DATA.carrousels[Number(b.dataset.ctScript)])));
     tous('[data-ct-onglet]',b => { S.onglet = b.dataset.ctOnglet; o.redessiner(); });
     tous('[data-ct-jour]',b => { S.jour = b.dataset.ctJour; o.redessiner(); });

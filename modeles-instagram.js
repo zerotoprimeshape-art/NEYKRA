@@ -2,33 +2,71 @@
    Pages : t = titre et texte, n = grand chiffre, l = liste, e = étapes, x = idée reçue / réalité, c = comparaison, o = question ouverte, s = sondage. */
 window.NK_MODELES_DATA = {
   categories:{
-    transfo:{ nom:'Transformation', ic:'🔥', theme:'rose', mot:'BILAN', tags:'#transformationphysique #avantapres #coachingenligne #musculation #neykra' },
-    gras:{ nom:'Perte de gras', ic:'⚖️', theme:'ambre', mot:'DÉFICIT', tags:'#pertedegras #pertedepoids #deficitcalorique #nutritionsportive #neykra' },
-    muscle:{ nom:'Prise de muscle', ic:'💪', theme:'bleu', mot:'MUSCLE', tags:'#prisedemuscle #hypertrophie #musculation #progression #neykra' },
-    exos:{ nom:'Exercices', ic:'🏋️', theme:'emeraude', mot:'TECHNIQUE', tags:'#exercicemusculation #techniquemusculation #execution #musculation #neykra' },
-    mental:{ nom:'Développement personnel', ic:'🧠', theme:'violet', mot:'NEYKRA', tags:'#developpementpersonnel #discipline #mindset #habitudes #neykra' }
+    transfo:{ nom:'Transformation', ic:'🔥', theme:'rose', mot:'BILAN', cadeau:'mes 5 questions pour trouver ce qui te bloque', rep:'Réponds à ces 5 questions :\n1. Quel est ton objectif, en une phrase ?\n2. Depuis combien de temps tu essaies ?\n3. Combien de séances tu fais vraiment par semaine ?\n4. Combien d’heures tu dors ?\n5. Qu’est-ce qui te fait arrêter, en général ?\nJe te dis ce que je changerais en premier.', tags:'#transformationphysique #avantapres #coachingenligne #musculation #neykra' },
+    gras:{ nom:'Perte de gras', ic:'⚖️', theme:'ambre', mot:'DÉFICIT', cadeau:'ma liste à vérifier avant de baisser tes calories', rep:'À vérifier avant de baisser tes calories :\n1. Ta moyenne de poids sur 2 à 3 semaines\n2. L’huile, les sauces, l’alcool, le week-end\n3. Tes pas par rapport au début\n4. Tes protéines à chaque repas\n5. Ton sommeil\nLequel est le plus bancal chez toi ?', tags:'#pertedegras #pertedepoids #deficitcalorique #nutritionsportive #neykra' },
+    muscle:{ nom:'Prise de muscle', ic:'💪', theme:'bleu', mot:'MUSCLE', cadeau:'mes 5 contrôles quand tu stagnes', rep:'Mes 5 contrôles quand tu stagnes :\n1. Tu notes tes charges ?\n2. Tu finis tes séries à 1 à 3 répétitions de l’échec ?\n3. Tu gardes tes exercices au moins 8 semaines ?\n4. Ton poids monte un peu, si tu veux prendre du muscle ?\n5. Tu dors au moins 7 h ?\nDis-moi lequel te manque.', tags:'#prisedemuscle #hypertrophie #musculation #progression #neykra' },
+    exos:{ nom:'Exercices', ic:'🏋️', theme:'emeraude', mot:'TECHNIQUE', cadeau:'comment te filmer pour que je te corrige', rep:'Pour que je regarde ton exécution :\n1. Téléphone à hauteur de hanche\n2. Tout ton corps dans le cadre\n3. De profil pour squat et RDL, de trois quarts pour développés et tirages\n4. Ta série la plus dure\nEnvoie-la-moi ici, avec l’endroit où tu sens l’exercice.', tags:'#exercicemusculation #techniquemusculation #execution #musculation #neykra' },
+    mental:{ nom:'Développement personnel', ic:'🧠', theme:'violet', mot:'MINIMUM', cadeau:'mon plan minimum pour les semaines de fou', rep:'Ton plan minimum :\n1. 2 séances de 30 minutes\n2. Des protéines à chaque repas\n3. Une marche par jour\n4. Une heure de coucher fixe\nÉcris-le un jour calme. Le jour du chaos, tu l’appliques sans réfléchir.', tags:'#developpementpersonnel #discipline #mindset #habitudes #neykra' }
   },
   carrousels:[
+    /* ---------- Nouveaux, sur la trame des Reels ---------- */
+    { id:'c-g8', cat:'gras', t:'Ton métabolisme n’est pas *cassé*', s:'Ton carnet, peut-être.', p:[
+      ['n','1 200 kcal','par jour, et le poids ne bouge plus. C’est ce que disaient dix personnes suivies par des chercheurs en 1992.'],
+      ['x','Ce qu’on a trouvé','Un métabolisme en panne.','Un métabolisme normal, et presque deux fois plus de calories que ce qui était noté.'],
+      ['t','Elles ne mentaient pas','Elles oubliaient. L’huile dans la poêle, la sauce, les bouchées debout, le samedi.'],
+      ['l','Ce que tu oublies peut-être',['L’huile de cuisson','Les sauces et le fromage râpé','Ce que tu goûtes en cuisinant','L’alcool et les jus','Le week-end']],
+      ['t','Ton test de *7 jours*','Note tout, sans rien changer. Tu ne corriges pas encore. Tu regardes.\nSource : Lichtman et al., 1992. Petit groupe, en obésité.']] },
+    { id:'c-g9', cat:'gras', t:'Même régime. *Deux fois moins de gras perdu.*', s:'La différence ? L’heure du coucher.', p:[
+      ['c','Mêmes calories, 14 jours',['8 h 30 au lit',['1,4 kg de gras perdu','1,5 kg de masse maigre']],['5 h 30 au lit',['0,6 kg de gras perdu','2,4 kg de masse maigre']]],
+      ['t','La balance n’a *rien vu*','Environ 3 kg de moins dans les deux cas. Ce n’étaient pas les mêmes kilos.'],
+      ['t','Et la faim monte','Avec des nuits courtes, les participants avaient aussi plus faim. Tenir devient plus dur.'],
+      ['e','Ce soir',['Avance ton coucher de 30 minutes','Téléphone hors du lit','Même heure de lever demain']],
+      ['t','À garder en tête','Étude courte, sur dix personnes en surpoids. La masse maigre comprend aussi de l’eau.\nSource : Nedeltcheva et al., 2010.']] },
+    { id:'c-m8', cat:'muscle', t:'Tu te reposes *1 minute* ? Tu te freines.', s:'Transpirer plus ne veut pas dire construire plus.', p:[
+      ['c','8 semaines, même programme',['1 minute',['Séries finies fatigué','Moins de gains']],['3 minutes',['Plus de force','Plus de muscle']]],
+      ['t','Pourquoi ?','Tu recommences frais. Donc tu fais plus de répétitions avec la même charge.'],
+      ['l','Combien de repos ?',['Squat, presse, développé : 2 à 3 min','Rowing, tirage, RDL : 2 à 3 min','Curls, élévations, mollets : 1 à 2 min']],
+      ['t','Pas le temps ?','Alterne deux muscles opposés, dos et pecs par exemple. Tu gagnes des minutes sans perdre en qualité.'],
+      ['t','La nuance','L’écart semble plus faible quand le travail total est le même. Le repos sert surtout à garder de bonnes séries.\nSource : Schoenfeld et al., 2016.']] },
+    { id:'c-e8', cat:'exos', t:'300 kg à la presse. *Sur 10 centimètres.*', s:'Ta charge monte, ton exercice disparaît.', p:[
+      ['t','Le piège','Tu ajoutes un disque. Tu descends un peu moins. Tu recommences. Sur ton carnet, tu progresses.'],
+      ['t','Ce que tu viens de couper','Le bas du mouvement. Là où ton muscle est étiré et sous tension.'],
+      ['e','Vérifie-le en vidéo',['Filme-toi de profil','Compare la première et la dernière répétition','Regarde le point bas']],
+      ['t','Elles sont différentes ?','Retire 20 %. Descends jusqu’où tu contrôles, bassin collé. Reconstruis à partir de là.'],
+      ['x','Change ta question','« Combien j’ai mis ? »','« Jusqu’où je suis descendu ? »']] },
+    { id:'c-t7', cat:'transfo', t:'Maigrir, tu sais faire. *Tu l’as déjà fait.*', s:'C’est le lendemain qui casse tout.', p:[
+      ['t','Le scénario','Tu serres les dents, tu atteins ton chiffre. Trois mois après, tout est revenu.'],
+      ['x','Le vrai problème','« Je n’ai pas de volonté. »','Tu avais un plan pour descendre. Aucun pour rester.'],
+      ['t','Ta vie d’avant','Elle fabriquait ton poids d’avant. Si tu y retournes, il revient.'],
+      ['e','Ton plan de sortie',['Remonte tes calories sur 2 à 4 semaines','Garde tes protéines et tes pas','Continue ta moyenne sur 7 jours','Fixe une limite : 2 kg repris, tu réajustes']],
+      ['t','La question à te poser *avant*','Est-ce que je peux encore vivre comme ça dans un an ?']] },
+    { id:'c-d7', cat:'mental', t:'21 jours pour une habitude ? *Faux.*', s:'Tu abandonnes quand ça commence à marcher.', p:[
+      ['n','66 jours','en moyenne, dans une étude menée à Londres. De 18 à plus de 250 jours selon les gens.'],
+      ['t','Au jour 22','C’est encore dur, et tu te crois faible. Tu es seulement au premier tiers.'],
+      ['t','Rater *un jour*','Dans cette étude, une fois ratée n’a presque rien changé. Ce qui compte, c’est de revenir.'],
+      ['e','Écris ton contrat',['Choisis une seule habitude','Accroche-la à un geste que tu fais déjà','« Après mon café, je prépare mon sac »']],
+      ['x','Ce que tu te dis','« J’ai raté hier, c’est fini. »','« J’ai raté hier. Aujourd’hui, je reviens. »']] },
+
     /* ---------- Transformation ---------- */
-    { id:'c-t1', cat:'transfo', t:'Tu as déjà *tout essayé* ?', s:'Alors commence par ces 4 choses. Dans cet ordre.', p:[
+    { id:'c-t1', cat:'transfo', t:'Tu n’as pas *tout essayé*.', s:'Tu as essayé plein de choses, trop peu de temps. Voilà l’ordre.', p:[
       ['t','1. Mesure ton point de départ','Une semaine normale, sans rien changer. Tu notes ce que tu manges, tes pas, ton sommeil et ton poids. On ne corrige pas ce qu’on ne voit pas.'],
       ['t','2. Choisis *un seul* objectif','Perdre du gras ou prendre du muscle. Tu peux faire un peu des deux au début, mais ton plan doit avoir une priorité claire.'],
       ['t','3. Garde trois habitudes','Des protéines à chaque repas, un nombre de pas fixe, trois séances notées. Rien d’autre pendant quatre semaines.'],
       ['t','4. Ajuste avec tes chiffres','Pas avec ton humeur du lundi. Regarde tes moyennes toutes les deux semaines, puis change une seule chose.'],
       ['x','Le vrai blocage','« Il me faut un meilleur programme. »','Il te faut un plan simple, suivi assez longtemps pour savoir s’il marche.']] },
-    { id:'c-t2', cat:'transfo', t:'Ce que les *avant / après* ne montrent pas', s:'Et ce que tu dois savoir avant de te comparer.', p:[
+    { id:'c-t2', cat:'transfo', t:'Cette photo *te ment* un peu', s:'Ce qu’un avant / après ne te montre jamais.', p:[
       ['l','Ce qui change une photo en 5 minutes',['La lumière','La posture','La contraction','Le moment de la journée','Un repas salé la veille']],
       ['t','Les semaines sans résultat','Entre les deux photos, il y a presque toujours des semaines où rien ne bouge. Elles font partie du chemin.'],
       ['t','La vie autour','Un déménagement, une maladie, des vacances. Une transformation réelle avance par à-coups, pas en ligne droite.'],
       ['x','Comment regarder une transformation','« Il a fait ça en 12 semaines, je suis nul. »','Quelles habitudes a-t-il gardées pendant 12 semaines ?'],
       ['t','Compare-toi à *toi*','Même lumière, même pose, même heure, toutes les huit semaines. C’est la seule comparaison qui t’apprend quelque chose.']] },
-    { id:'c-t3', cat:'transfo', t:'6 mois de transformation : *à quoi t’attendre*', s:'Sans promesse magique.', p:[
+    { id:'c-t3', cat:'transfo', t:'Au 4e mois, *tu vas vouloir arrêter*', s:'À quoi t’attendre pendant 6 mois, sans promesse magique.', p:[
       ['t','Mois 1 : tu poses les bases','Tu apprends les mouvements, tu trouves tes repas. Ton poids bouge beaucoup, surtout à cause de l’eau.'],
       ['t','Mois 2 et 3 : ça se voit un peu','Tes vêtements changent avant le miroir. Tes charges montent. Tes proches ne disent encore rien.'],
       ['t','Mois 4 : la zone molle','La nouveauté est passée, les résultats ralentissent. C’est ici que beaucoup abandonnent.'],
       ['t','Mois 5 et 6 : les autres le voient','Tu récoltes ce que tu as répété quand personne ne regardait.'],
       ['t','Le rythme dépend de *toi*','Ton point de départ, ton sommeil, ton stress et ton expérience changent la vitesse. Pas la méthode.']] },
-    { id:'c-t4', cat:'transfo', t:'La balance *ne dit pas tout*', s:'4 mesures qui racontent la vraie histoire.', p:[
+    { id:'c-t4', cat:'transfo', t:'Ta balance *ne voit pas* ton muscle', s:'4 mesures qui racontent la vraie histoire.', p:[
       ['t','Ton tour de nombril','Mesure-le au réveil, ventre relâché, toujours au même endroit. S’il descend alors que ton poids stagne, tu progresses.'],
       ['t','Tes photos','Face, dos, profil. Même lumière, même distance. Toutes les huit semaines suffisent.'],
       ['t','Tes performances','Tu gardes ou tu augmentes tes charges pendant une perte de poids ? C’est bon signe pour ton muscle.'],
@@ -40,7 +78,7 @@ window.NK_MODELES_DATA = {
       ['l','Les poses',['Face, bras le long du corps','Dos','Profil','Profil, bras tendu devant']],
       ['x','L’erreur classique','Contracter sur l’après, relâcher sur l’avant.','La même posture sur les deux. Sinon tu compares ta contraction.'],
       ['t','Tous les combien ?','Toutes les huit semaines. Avant, tu cherches un changement que ton œil ne peut pas encore voir.']] },
-    { id:'c-t6', cat:'transfo', t:'À quoi sert *vraiment* un coach ?', s:'Pas à te donner un PDF.', p:[
+    { id:'c-t6', cat:'transfo', t:'Un PDF n’est pas *un coaching*', s:'À quoi sert vraiment un coach ? Et quand tu n’en as pas besoin.', p:[
       ['x','Un programme','Un document que tu suis tout seul, sans savoir quoi changer.','Un point de départ, ajusté chaque semaine avec tes résultats.'],
       ['t','Voir ce que tu ne vois plus','Tu as le nez dedans. Un regard extérieur repère vite le détail qui bloque.'],
       ['t','T’éviter les virages à 180°','Mauvaise semaine ? On ajuste. On ne jette pas tout pour repartir de zéro.'],
@@ -48,24 +86,24 @@ window.NK_MODELES_DATA = {
       ['l','Tu n’en as pas besoin si…',['Tu progresses déjà','Tu sais lire tes chiffres','Tu tiens ton plan sans aide']]] },
 
     /* ---------- Perte de gras ---------- */
-    { id:'c-g1', cat:'gras', t:'Tu ne perds *plus de poids* ?', s:'Vérifie ces 5 points avant de baisser tes calories.', p:[
+    { id:'c-g1', cat:'gras', t:'Ne baisse pas *tes calories*. Pas encore.', s:'Ton poids ne bouge plus ? Vérifie d’abord ces 5 points.', p:[
       ['t','1. Regarde ta moyenne','Un chiffre isolé ne dit rien. Compare la moyenne de cette semaine à celle d’il y a deux ou trois semaines.'],
       ['l','2. Ce qu’on oublie de noter',['L’huile de cuisson','Les sauces','Ce qu’on grignote debout','L’alcool et les boissons sucrées','Le week-end']],
       ['t','3. Tes pas ont baissé','En déficit, on bouge souvent moins sans s’en rendre compte. Compare tes pas à ceux du début.'],
       ['t','4. Tu retiens peut-être de l’eau','Sel, stress, mauvaise nuit, grosse séance : l’eau peut masquer une perte de gras pendant plusieurs jours.'],
       ['t','5. Alors seulement, *ajuste*','Ta moyenne ne bouge pas depuis trois semaines, avec un suivi précis ? Baisse un peu les calories ou augmente tes pas. Une chose à la fois.']] },
-    { id:'c-g2', cat:'gras', t:'Les glucides le soir *font grossir* ?', s:'Non. Voilà ce qui compte.', p:[
+    { id:'c-g2', cat:'gras', t:'Ce ne sont pas tes *pâtes du soir*', s:'Les glucides ne regardent pas l’heure. Voilà ce qui compte.', p:[
       ['x','L’idée reçue','« Après 18 h, les glucides se transforment en gras. »','Ton corps ne regarde pas l’heure. Il compte surtout le total de tes journées.'],
       ['t','Pourquoi ça semble marcher','Supprimer les pâtes du soir retire des calories. C’est la baisse du total qui fait maigrir, pas l’horaire.'],
       ['t','Et la balance du lendemain ?','Les glucides stockés retiennent de l’eau. Tu peux peser plus lourd le matin sans avoir pris de gras.'],
       ['t','Le soir peut même t’aider','Un dîner qui te cale et qui te plaît évite souvent le grignotage de 23 h.'],
       ['l','Ce qui compte vraiment',['Ton total sur la semaine','Tes protéines','Tes fibres','Un plan que tu peux tenir']]] },
-    { id:'c-g3', cat:'gras', t:'3 erreurs qui *cassent* ton déficit', s:'La deuxième est la plus fréquente.', p:[
+    { id:'c-g3', cat:'gras', t:'Ton week-end *efface* ta semaine', s:'3 erreurs qui cassent ton déficit.', p:[
       ['t','1. Couper trop fort','Moins 1 000 kcal dès le lundi, frigo vidé le jeudi. Un déficit modéré, tenu longtemps, gagne presque toujours.'],
       ['t','2. Compter cinq jours sur sept','Un week-end libre peut effacer le déficit de toute la semaine. Ton corps ne fait pas de pause le samedi.'],
       ['t','3. Oublier les protéines','Tu as plus faim et tu protèges moins bien ton muscle. Commence chaque repas par ta source de protéines.'],
       ['c','La différence',['Régime',['Tout interdire','Tenir 2 semaines','Reprendre']],['Déficit',['Garder ce que tu aimes','Tenir 3 mois','Stabiliser']]]] },
-    { id:'c-g4', cat:'gras', t:'Perds du gras, *pas ton muscle*', s:'4 règles simples pendant un déficit.', p:[
+    { id:'c-g4', cat:'gras', t:'Tu maigris… mais *de quoi* ?', s:'4 règles pour perdre du gras et garder ton muscle.', p:[
       ['t','Garde tes charges lourdes','Ton muscle a besoin d’une raison de rester. Ne remplace pas ta séance par des séries légères « pour sécher ».'],
       ['n','1,6 g/kg','de protéines par jour, c’est un bon repère minimum. Exemple : 128 g pour 80 kg.'],
       ['t','Ne descends pas trop vite','Une perte autour de 0,5 à 1 % de ton poids par semaine est un rythme raisonnable pour la plupart des gens.'],
@@ -82,7 +120,7 @@ window.NK_MODELES_DATA = {
       ['l','Ce qui a vraiment changé',['Un repas plus salé','Plus de glucides','Une grosse séance','Du stress ou une nuit courte','Un transit plus lent']],
       ['t','Ce que tu fais','Rien. Tu gardes ton plan et tu regardes la moyenne de ta semaine.'],
       ['x','La mauvaise réaction','Sauter des repas pour « rattraper ».','Attendre trois jours et regarder à nouveau.']] },
-    { id:'c-g7', cat:'gras', t:'Cardio ou alimentation : *par quoi commencer* ?', s:'La réponse dépend d’une chose : ce que tu peux tenir.', p:[
+    { id:'c-g7', cat:'gras', t:'Arrête de courir pour *brûler ton dîner*', s:'Cardio ou alimentation : par quoi commencer ?', p:[
       ['c','Pour créer un déficit',['Alimentation',['Effet rapide','Demande de la précision','Peut donner faim']],['Activité',['Demande du temps','Bon pour ton cœur','Garde plus de marge à table']]],
       ['t','Commence par l’assiette','C’est souvent plus simple de ne pas manger 300 kcal que de les dépenser.'],
       ['t','Puis ajoute des pas','La marche fatigue peu et se place partout. Ajoute 2 000 pas par jour à ta moyenne actuelle.'],
@@ -95,13 +133,13 @@ window.NK_MODELES_DATA = {
       ['t','3. Tu changes tout le temps','Garde tes exercices principaux assez longtemps pour progresser dessus. Deux mois, c’est un minimum.'],
       ['t','4. Tu manges trop peu','Ton poids ne bouge pas depuis trois mois ? Tu n’es probablement pas en surplus.'],
       ['t','5. Tu dors mal','Ta séance donne le signal. C’est ensuite, en récupérant, que tu construis.']] },
-    { id:'c-m2', cat:'muscle', t:'Combien de *séries par muscle* ?', s:'Un repère simple, et comment l’ajuster.', p:[
+    { id:'c-m2', cat:'muscle', t:'25 séries de pecs ? *Probablement trop.*', s:'Combien de séries par muscle, et comment l’ajuster.', p:[
       ['n','10 séries','par muscle et par semaine : un bon point de départ pour la plupart des pratiquants.'],
       ['t','Répartis-les','Deux séances de cinq séries se récupèrent souvent mieux qu’une seule de dix.'],
       ['t','Compte les vraies','L’échauffement ne compte pas. Une série compte si elle se termine près de l’échec.'],
       ['c','Ajuste avec tes résultats',['Ajoute si…',['Tu récupères bien','Tu stagnes','Tu dors assez']],['Retire si…',['Tes charges baissent','Tes articulations tirent','Tu traînes ta fatigue']]],
       ['x','Le piège du volume','« 25 séries de pecs, sinon ça ne pousse pas. »','Le minimum qui te fait progresser. Le reste, c’est de la fatigue.']] },
-    { id:'c-m3', cat:'muscle', t:'Aller à l’échec : *obligatoire* ?', s:'Non. Mais tu dois t’en approcher.', p:[
+    { id:'c-m3', cat:'muscle', t:'Tu crois être à l’échec. *Tu en es peut-être loin.*', s:'Faut-il y aller ? Non. Mais tu dois t’en approcher.', p:[
       ['t','C’est quoi, le RIR ?','Les répétitions qu’il te reste en réserve à la fin d’une série. RIR 2 : tu aurais pu en faire deux de plus.'],
       ['t','La bonne zone','Entre zéro et trois répétitions en réserve, tu stimules bien ton muscle. Plus loin, le signal baisse.'],
       ['c','Où pousser ?',['Garde de la marge',['Squat','Soulevé de terre','Développé lourd']],['Va plus près',['Élévations latérales','Curls','Machines guidées']]],
@@ -111,12 +149,12 @@ window.NK_MODELES_DATA = {
       ['l','Environ 30 g de protéines',['130 g de blanc de poulet cru','150 g de poisson blanc cru','300 g de skyr','Une dose et quart de whey','5 œufs moyens']],
       ['t','Répartis sans stress','Trois ou quatre prises dans la journée. Le total passe avant l’horaire.'],
       ['x','L’idée reçue','« Sans shaker dans les 30 minutes, ta séance est perdue. »','Un repas avant ou dans les heures qui suivent fait très bien le travail.']] },
-    { id:'c-m5', cat:'muscle', t:'Progresser *sans ajouter de poids*', s:'6 façons de battre ta dernière séance.', p:[
+    { id:'c-m5', cat:'muscle', t:'Même charge. *Et pourtant tu progresses.*', s:'6 façons de battre ta dernière séance.', p:[
       ['l','Tu as progressé si tu fais…',['Une répétition de plus','La même charge, plus propre','Plus d’amplitude','Une descente mieux contrôlée','Le même travail, moins fatigué','Une série de qualité en plus']],
       ['t','La double progression','Choisis une fourchette, par exemple 8 à 12. Quand tu fais 12 partout, tu montes la charge et tu repars à 8.'],
       ['t','Les petits muscles vont moins vite','Sur une élévation latérale, passer de 10 à 12 kg représente 20 % de plus. Gagne d’abord des répétitions.'],
       ['x','L’erreur','Monter la charge et raccourcir le mouvement.','Garder l’amplitude, puis monter la charge.']] },
-    { id:'c-m6', cat:'muscle', t:'Machines ou *poids libres* ?', s:'Fin du débat.', p:[
+    { id:'c-m6', cat:'muscle', t:'Ton muscle ne lit pas *la marque de la machine*', s:'Machines ou poids libres ? Fin du débat.', p:[
       ['t','Pour prendre du muscle','À effort égal, les deux donnent des résultats proches. Ton muscle sent une tension, pas une marque de machine.'],
       ['c','Ce que chacun apporte',['Machines',['Stables','Rapides à régler','Faciles à pousser loin']],['Poids libres',['Équilibre','Beaucoup de variantes','Tu les trouves partout']]],
       ['t','Le vrai critère','Tu sens le bon muscle, tu n’as pas mal, tu peux progresser. Alors garde cet exercice.'],
@@ -128,19 +166,19 @@ window.NK_MODELES_DATA = {
       ['l','Des calories faciles à ajouter',['Huile d’olive','Riz ou pâtes','Fruits secs','Beurre de cacahuète','Lait']]] },
 
     /* ---------- Exercices ---------- */
-    { id:'c-e1', cat:'exos', t:'Élévations latérales : *4 réglages*', s:'Pour enfin sentir tes épaules.', p:[
+    { id:'c-e1', cat:'exos', t:'Ce sont tes trapèzes *qui bossent*', s:'Élévations latérales : 4 réglages pour sentir tes épaules.', p:[
       ['t','1. Avance un peu les bras','Lève en diagonale, légèrement devant toi. C’est souvent plus confortable pour l’épaule.'],
       ['t','2. Pousse *loin*, pas haut','Imagine que tu veux toucher les murs. Tes trapèzes prendront moins le relais.'],
       ['t','3. Contrôle la descente','Si la charge retombe toute seule, elle est trop lourde.'],
       ['t','4. Essaie à la poulie','Le câble garde de la tension en bas, là où l’haltère ne pèse presque rien.'],
       ['x','L’erreur','20 kg avec un élan du dos.','10 kg que ton épaule lève seule.']] },
-    { id:'c-e2', cat:'exos', t:'RDL : tu le sens *dans le dos* ?', s:'Corrige ça dès ta prochaine série.', p:[
+    { id:'c-e2', cat:'exos', t:'Ton RDL n’est pas *un exercice de dos*', s:'Tu le sens dans les lombaires ? 4 corrections.', p:[
       ['t','1. Recule les fesses','Ce n’est pas une flexion vers le bas. Imagine fermer une porte derrière toi avec tes hanches.'],
       ['t','2. Garde la barre collée','Elle glisse le long de tes cuisses. Dès qu’elle s’éloigne, ton dos travaille plus.'],
       ['t','3. Arrête-toi au bon endroit','Quand tes hanches ne reculent plus, remonte. Aller plus bas ne fait souvent qu’arrondir ton dos.'],
       ['t','4. Déverrouille les genoux','Légère flexion, qui ne change presque plus. Ce n’est ni un squat, ni jambes tendues.'],
       ['l','Ton contrôle',['Tu sens tes ischios s’étirer','Tes talons restent au sol','Ton dos ne bouge pas','La barre touche tes cuisses']]] },
-    { id:'c-e3', cat:'exos', t:'Tirage vertical : *sens tes dorsaux*', s:'Si tes bras lâchent en premier, lis ça.', p:[
+    { id:'c-e3', cat:'exos', t:'Tes mains *volent* le travail de ton dos', s:'Tirage vertical : 4 réglages pour sentir tes dorsaux.', p:[
       ['t','1. Règle les cuissards','Tes hanches ne doivent pas décoller. Sans appui, tu tires avec tout ton corps.'],
       ['t','2. Pense à tes *coudes*','Descends-les vers tes poches. Tes mains ne sont que des crochets.'],
       ['t','3. Laisse remonter','Garde le contrôle en haut et laisse tes omoplates monter. L’amplitude fait partie du travail.'],
@@ -157,7 +195,7 @@ window.NK_MODELES_DATA = {
       ['t','Tes coudes','Ni collés, ni à 90°. Entre les deux, là où ton épaule est à l’aise.'],
       ['t','Touche, sans rebondir','Un contact léger et contrôlé. Le rebond triche et secoue tes épaules.'],
       ['l','Pour ta sécurité',['Barres de sécurité réglées','Un partenaire si tu charges lourd','Pas de prise pouces dehors']]] },
-    { id:'c-e6', cat:'exos', t:'Ton échauffement en *5 minutes*', s:'Simple, et il change ta séance.', p:[
+    { id:'c-e6', cat:'exos', t:'Tes 15 minutes d’étirements *ne servent pas à ça*', s:'L’échauffement qui prépare vraiment ta séance, en 5 minutes.', p:[
       ['e','La recette',['2 minutes pour monter en température','1 mouvement de mobilité utile à ta séance','2 à 4 séries de montée en charge']],
       ['t','La montée en charge','Exemple pour 100 kg : 40 kg × 8, 60 kg × 5, 80 kg × 3, puis ta première vraie série.'],
       ['t','Ne te fatigue pas','Tu prépares, tu ne performes pas. Aucune série d’échauffement ne doit être difficile.'],
