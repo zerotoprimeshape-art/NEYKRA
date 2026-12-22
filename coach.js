@@ -853,7 +853,7 @@
   function blocSavoir() {
     if (!T.kn && !T.knCharge && !T.knErr) {
       T.knCharge = true;
-      var p1 = fetch('connaissances.json?z=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.json(); });
+      var p1 = Promise.all(['connaissances.json', 'decouvrir.json'].map(function (f) { return fetch(f + '?z=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.json(); }); })).then(function (l) { return l[0].concat(l[1]); });
       var p2 = api({ a: 'coach_kn_get' }).then(function (j) { return j.d || {}; }).catch(function () { return null; });
       Promise.all([p1, p2]).then(function (r) {
         T.kn = r[0]; T.knS = r[1] || {}; T.knSErr = (r[1] === null);
@@ -863,6 +863,8 @@
             Object.keys(lo).forEach(function (id) { var q = lo[id] || {}; if (q.s || q.n) { T.knS[id] = { st: q.s === 'x' ? 's' : (q.s || ''), n: q.n || '' }; sauver(id); } });
           } catch (e) {}
         }
+        /* Sujets Découvrir en ligne d'office : affichés « Publié » tant que le coach n'a rien changé. */
+        T.kn.forEach(function (x) { if (x.v === 1 && !(T.knS[x.id] || {}).st) T.knS[x.id] = Object.assign({}, T.knS[x.id], { st: 'g' }); });
         T.kn = T.kn.filter(function (fiche) { return T.knS[fiche.id]?.st !== 'd'; });
       }).catch(function () { T.knErr = true; }).then(function () { T.knCharge = false; dessiner(); });
     }
@@ -906,7 +908,9 @@
       var e = d.querySelector('[data-env]'); if (e) e.textContent = st === 'g' ? '· 🟢 envoyé aux clients' : '· non envoyé';
     }
     function majCompteur() { var c = { g: 0, m: 0, s: 0 }, n = (T.kn || []).length; (T.kn || []).forEach(function (x) { var s = Sx(x.id).st; if (c[s] != null) c[s]++; }); var e = document.getElementById('kn-cpt'); if (e) e.textContent = '✅ ' + c.g + ' · ✏️ ' + c.m + ' · 🗑️ ' + c.s + ' · ⚪ ' + (n - c.g - c.m - c.s) + ' non triés'; }
-    function dansFiltre(st, filtre) {
+    function dansFiltre(st, filtre, nv, type) {
+      if (filtre === 'dc') return type === 'sujet' && st !== 's';
+      if (filtre === 'nv') return !st && !!nv;
       if (filtre === '-') return !st;
       return filtre ? st === filtre : st !== 's';
     }
@@ -916,6 +920,7 @@
       if (T.knVidage || T.knTri[id]) return;
       var e = T.knS[id] = T.knS[id] || {};
       var avant = e.st || '', apres = avant === st ? '' : st;
+      if (!apres && avant === 'g' && (T.kn.find(x => x.id === id) || {}).v === 1) apres = 'm';
       var d = el.closest('details');
       if (T.knTm) clearTimeout(T.knTm[id]);
       e.st = apres;
@@ -933,7 +938,7 @@
         }
         if (d && d.isConnected) {
           if (apres==='m'||avant==='m') {T.knO=d.open?id:null;dessiner();}
-          else if (!dansFiltre(apres, T.kns || '')) d.remove();
+          else if (!dansFiltre(apres, T.kns || '', (T.kn.find(x => x.id === id) || {}).nv, (T.kn.find(x => x.id === id) || {}).type)) d.remove();
           else majBoutons(d, apres);
           majCompteur();
           majCorbeille();
@@ -1131,6 +1136,7 @@
     function apercuMobile(id) {
       const b=T.kn.find(x=>x.id===id);
       if(!b)return;
+      if(b.type==='sujet'&&window.NK_DECOUVRIR){window.NK_DECOUVRIR.montrer([Object.assign({},b,eff(b))],{apercu:true});return;}
       const x=eff(b), photo=Sx(id).im?'<img data-cimg="'+esc(id)+'" alt="" hidden>':illustration(b,320);
       const etiquette={quiz:'Mini-quiz',citation:'Mindset',astuce:'Astuce',produit:x.r==='Nutrition'?'Complément':'Accessoire'}[x.type];
       const ent='<span class="ck-apercu-rubrique">'+esc(x.r)+(etiquette?' · '+esc(etiquette):'')+'</span>';
@@ -1170,20 +1176,20 @@
     if (!T.kn) return h + '<p class="lib">' + (T.knErr ? 'Contenus indisponibles.' : 'Chargement…') + '</p>';
     var rub = {};
     T.kn.forEach(function (x) { rub[x.r] = (rub[x.r] || 0) + 1; });
-    var f = T.knf || '', fs = T.kns || '', ty = { citation: '🧠 Citation', article: '📖 Article', quiz: '❓ Quiz', astuce: '💡 Astuce', produit: '🛒 Accessoire' };
+    var f = T.knf || '', fs = T.kns || '', ty = { citation: '🧠 Citation', article: '📖 Article', quiz: '❓ Quiz', astuce: '💡 Astuce', produit: '🛒 Accessoire', sujet: '✨ Découvrir' };
     h += '<div class="ck-savoir"><section class="ck-fiches" aria-label="Fiches Savoir">'+
       (T.knSErr?'<p class="lib">Le serveur ne répond pas. Recharge la page pour modifier les fiches.</p>':'')+
       '<div class="ck-barre"><label>Chercher une fiche<input type="search" data-kn-recherche placeholder="Titre ou rubrique" value="'+esc(T.knRecherche||'')+'"></label>'+
       '<label>Rubrique<select id="kn-f" class="ph-sel"><option value="">Toutes ('+T.kn.length+')</option>'+
       Object.keys(rub).sort().map(r=>'<option value="'+esc(r)+'"'+(f===r?' selected':'')+'>'+esc(r)+' ('+rub[r]+')</option>').join('')+
       '</select></label><label>Statut<select class="ph-sel" onchange="window.nkFiltre(this.value)">'+
-      [['','Fiches actives'],['m','À modifier'],['-','À trier'],['g','Publiées'],['s','Corbeille']].map(o=>'<option value="'+o[0]+'"'+(fs===o[0]?' selected':'')+'>'+o[1]+'</option>').join('')+
+      [['','Fiches actives'],['m','À modifier'],['nv','Nouvelles à relire'],['-','À trier'],['g','Publiées'],['dc','Découvrir'],['s','Corbeille']].map(o=>'<option value="'+o[0]+'"'+(fs===o[0]?' selected':'')+'>'+o[1]+'</option>').join('')+
       '</select></label></div><div class="ck-toolbar"><p class="lib" id="kn-cpt"></p>'+
       '<button type="button" class="s" data-kn-corbeille aria-pressed="'+(fs==='s')+'">Corbeille</button>'+
       (fs==='s'?'<button type="button" class="s" data-kn-vider>Vider la corbeille</button>':'')+
       '<button class="s" onclick="window.nkCopier()">Copier mon tri</button></div><p class="lib" id="kn-m" role="status"></p>'+
       '<div class="ck-fiches-liste" role="region" aria-label="Liste des fiches" tabindex="0"><p class="lib" data-kn-vide hidden>Aucune fiche trouvée.</p>';
-    T.kn.filter(x=>(!f||x.r===f)&&dansFiltre(Sx(x.id).st||'',fs))
+    T.kn.filter(x=>(!f||x.r===f)&&dansFiltre(Sx(x.id).st||'',fs,x.nv,x.type))
       .sort((a,b)=>Number(Sx(b.id).st==='m')-Number(Sx(a.id).st==='m')).forEach(function(b){
       var x = eff(b), q = Sx(b.id), ouvert = T.knO === b.id, edition = T.knE === b.id, corps;
       if (edition) {
@@ -1202,7 +1208,7 @@
           (q.ed ? '<button class="s" style="width:100%;min-height:44px;margin-top:6px" onclick="window.nkEdOrig(\'' + esc(b.id) + '\')">↩️ Revenir au texte original</button>' : '') + '</div>';
       } else {
         corps = b.type === 'quiz' ? '<p style="margin:8px 0"><b>' + esc(x.q) + '</b></p><ol type="A" style="margin:0 0 8px;padding-left:22px">' + x.o.map(function (o, k) { return '<li style="margin:3px 0' + (k === x.ok ? ';font-weight:800;color:#4ade80' : '') + '">' + esc(o) + '</li>'; }).join('') + '</ol><p style="margin:0">' + esc(x.e) + '</p>'
-          : (x.p || []).map(function (t) { return '<p style="margin:8px 0 0">' + esc(t) + '</p>'; }).join('') + (x.a ? '<p style="margin:8px 0 0;font-weight:700">— ' + esc(x.a) + '</p>' : '') + (x.vo ? '<p class="lib" style="margin:4px 0 0;font-style:italic">' + esc(x.vo) + '</p>' : '') + (x.c ? '<p class="lib" style="margin:8px 0 0">Commentaire : ' + esc(x.c) + '</p>' : '');
+          : (x.p || []).map(function (t) { return '<p style="margin:8px 0 0;white-space:pre-line">' + esc(t) + '</p>'; }).join('') + (x.a ? '<p style="margin:8px 0 0;font-weight:700">— ' + esc(x.a) + '</p>' : '') + (x.vo ? '<p class="lib" style="margin:4px 0 0;font-style:italic">' + esc(x.vo) + '</p>' : '') + (x.c ? '<p class="lib" style="margin:8px 0 0">Commentaire : ' + esc(x.c) + '</p>' : '');
       }
       if (!edition) corps = (q.im ? '' : illustration(b, 480)) + corps + vueExtra(b, x);
       var src = (b.s || []).length ? '<p class="lib" style="margin:10px 0 0">Sources (non visibles par les clients) : ' + b.s.map(esc).join(' · ') + '</p>' : '';

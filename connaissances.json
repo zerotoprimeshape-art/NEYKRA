@@ -4536,5 +4536,453 @@
   ],
   "lk": []
  },
-{"id":"K279","r":"Corps","type":"article","min":2,"t":"Sèche : la déplétion en glycogène vide aussi tes réserves d’eau","p":["Tu es en sèche, tu urines plus souvent et la balance chute vite les premiers jours ? En général, ce n’est pas de la graisse. C’est la déplétion du glycogène.","Le glycogène est la forme de stockage du glucose, dans les muscles et dans le foie. Il est stocké avec de l’eau : environ 3 g d’eau pour 1 g de glycogène, selon les estimations (de 3 à 4 g selon les sources).","Quand le déficit est marqué ou que tu manges moins de glucides, ces réserves baissent. L’eau qui les accompagnait est libérée, puis éliminée par les reins. Résultat fréquent : tu urines plus souvent, la balance perd vite 1 à 2 kg environ, et tes muscles paraissent un peu plus plats.","Tu ne perds pas tout ton glycogène : il baisse puis se stabilise, et la perte d’eau se calme. Une recharge en glucides remplit de nouveau les réserves, et l’eau revient avec.","À appliquer : ne juge pas ta sèche sur les premiers kilos. Appuie-toi sur la moyenne de la semaine et sur tes mensurations, et bois normalement. Une soif intense, des urines très abondantes qui durent, des vertiges ou des crampes inhabituelles : parles-en à un professionnel de santé."],"s":["Olsson KE, Saltin B. Variation in total body water with muscle glycogen changes in man. Acta Physiologica Scandinavica, 1970 – à vérifier","Kreitzman SN, Coxon AY, Szaz KF. Glycogen storage: illusions of easy weight loss, excessive weight regain, and distortions in estimates of body composition. American Journal of Clinical Nutrition, 1992 – à vérifier"],"lk":[]}
+ {
+  "id": "K279",
+  "r": "Corps",
+  "type": "article",
+  "min": 2,
+  "t": "Sèche : la déplétion en glycogène vide aussi tes réserves d’eau",
+  "p": [
+   "Tu es en sèche, tu urines plus souvent et la balance chute vite les premiers jours ? En général, ce n’est pas de la graisse. C’est la déplétion du glycogène.",
+   "Le glycogène est la forme de stockage du glucose, dans les muscles et dans le foie. Il est stocké avec de l’eau : environ 3 g d’eau pour 1 g de glycogène, selon les estimations (de 3 à 4 g selon les sources).",
+   "Quand le déficit est marqué ou que tu manges moins de glucides, ces réserves baissent. L’eau qui les accompagnait est libérée, puis éliminée par les reins. Résultat fréquent : tu urines plus souvent, la balance perd vite 1 à 2 kg environ, et tes muscles paraissent un peu plus plats.",
+   "Tu ne perds pas tout ton glycogène : il baisse puis se stabilise, et la perte d’eau se calme. Une recharge en glucides remplit de nouveau les réserves, et l’eau revient avec.",
+   "À appliquer : ne juge pas ta sèche sur les premiers kilos. Appuie-toi sur la moyenne de la semaine et sur tes mensurations, et bois normalement. Une soif intense, des urines très abondantes qui durent, des vertiges ou des crampes inhabituelles : parles-en à un professionnel de santé."
+  ],
+  "s": [
+   "Olsson KE, Saltin B. Variation in total body water with muscle glycogen changes in man. Acta Physiologica Scandinavica, 1970 – à vérifier",
+   "Kreitzman SN, Coxon AY, Szaz KF. Glycogen storage: illusions of easy weight loss, excessive weight regain, and distortions in estimates of body composition. American Journal of Clinical Nutrition, 1992 – à vérifier"
+  ],
+  "lk": []
+ },
+ {
+  "id": "K280",
+  "r": "Corps",
+  "type": "article",
+  "min": 2,
+  "t": "Prise de sang : évite la grosse séance juste avant",
+  "p": [
+   "Tu as fait des jambes lundi, tu fais ta prise de sang mercredi, et des valeurs dites « du foie » sortent trop hautes. Avant de t’inquiéter, regarde ton agenda.",
+   "Les ASAT et les ALAT sont surtout connues pour parler du foie. Mais tes muscles en contiennent aussi. Après une séance dure, ils en libèrent dans le sang, comme ils libèrent des CK, une autre enzyme du muscle.",
+   "Dans une étude, quinze hommes en bonne santé, peu habitués à la musculation, ont fait une heure de charges. Leurs ASAT et leurs ALAT sont restées élevées pendant au moins sept jours. La GGT et la bilirubine, elles, sont restées normales.",
+   "À appliquer : si ta prise de sang est programmée, demande à ton médecin ou au laboratoire combien de jours lever le pied avant. Et dis toujours que tu fais de la musculation. Une valeur anormale se discute avec un médecin : ne conclus pas tout seul que « c’est juste le sport »."
+  ],
+  "s": [
+   "Pettersson et al., British Journal of Clinical Pharmacology, 2008, étude sur 15 hommes en bonne santé"
+  ],
+  "lk": [],
+  "nv": 1
+ },
+ {
+  "id": "K281",
+  "r": "Corps",
+  "type": "article",
+  "min": 2,
+  "t": "Ferritine : ta réserve de fer, avec un piège",
+  "p": [
+   "La ferritine donne une idée de tes réserves de fer. Le fer sert notamment à transporter l’oxygène : quand il manque, tu peux te sentir vidé et moins performant.",
+   "Quand elle est basse, le message est clair. Pour la Haute Autorité de Santé, une ferritine abaissée suffit à affirmer un manque de fer.",
+   "Le piège est de l’autre côté. La ferritine monte aussi en cas d’inflammation ou d’infection. Une valeur normale ou haute ne prouve donc pas toujours que tes réserves sont bonnes. Dans ce cas, le médecin peut regarder d’autres marqueurs, comme le coefficient de saturation de la transferrine.",
+   "À appliquer : fatigue qui dure, essoufflement inhabituel, règles abondantes ou alimentation sans viande ? Parles-en à ton médecin. Ne prends pas de fer « au cas où » : un excès peut être nocif, et un manque a une cause à trouver."
+  ],
+  "s": [
+   "Haute Autorité de Santé, 2011, « Suspicion de carence en fer : quels examens prescrire ? »",
+   "Haute Autorité de Santé, 2026, rapport sur le coefficient de saturation de la transferrine dans les maladies inflammatoires chroniques"
+  ],
+  "lk": [],
+  "nv": 1
+ },
+ {
+  "id": "K282",
+  "r": "Nutrition",
+  "type": "article",
+  "min": 2,
+  "t": "Gluten : ne l’enlève pas avant d’avoir vérifié",
+  "p": [
+   "Tu as souvent mal au ventre et tu penses au gluten ? Le réflexe, c’est de le supprimer. C’est justement ce qu’il ne faut pas faire en premier.",
+   "La maladie cœliaque est une vraie maladie, qui touche environ 1 % de la population. Elle se recherche d’abord avec une prise de sang. Si tu as déjà arrêté le gluten, le test peut devenir faussement négatif, et le diagnostic passe à côté.",
+   "Certaines personnes n’ont pas cette maladie et se sentent quand même mieux sans gluten. Cela existe, mais c’est encore débattu : le problème vient parfois d’autres composants du blé, pas du gluten.",
+   "Et si tu le digères bien ? Rien ne montre que l’enlever te fera perdre du gras ou progresser. Un produit sans gluten n’est pas forcément moins calorique.",
+   "À appliquer : des symptômes qui durent, une perte de poids non voulue, une anémie ou un parent cœliaque ? Vois ton médecin avant de changer ton alimentation."
+  ],
+  "s": [
+   "Haute Autorité de Santé, 2026, recommandations sur le diagnostic de la maladie cœliaque",
+   "Revue Médicale Suisse, 2015, synthèse sur la sensibilité au gluten non cœliaque"
+  ],
+  "lk": [],
+  "nv": 1
+ },
+ {
+  "id": "K283",
+  "r": "Nutrition",
+  "type": "quiz",
+  "min": 1,
+  "t": "Gluten et prise de sang",
+  "q": "Tu veux savoir si tu as une maladie cœliaque. Que fais-tu avant la prise de sang ?",
+  "o": [
+   "Tu arrêtes le gluten deux semaines",
+   "Tu continues à manger du gluten normalement",
+   "Tu manges uniquement du riz",
+   "Tu arrêtes aussi les produits laitiers"
+  ],
+  "ok": 1,
+  "e": "Le test cherche des anticorps que ton corps produit quand tu manges du gluten. Si tu l’as déjà supprimé, le résultat peut être faussement négatif. La Haute Autorité de Santé recommande de ne pas commencer de régime sans gluten avant le diagnostic.",
+  "s": [
+   "Haute Autorité de Santé, 2026, recommandations sur le diagnostic de la maladie cœliaque"
+  ],
+  "nv": 1
+ },
+ {
+  "id": "K284",
+  "r": "Nutrition",
+  "type": "article",
+  "min": 2,
+  "t": "Lactose : tu n’as peut-être pas à tout supprimer",
+  "p": [
+   "Le lactose est le sucre du lait. Pour le digérer, il faut une enzyme, la lactase. Beaucoup d’adultes en produisent moins qu’enfants. Le lactose non digéré peut alors donner des gaz, un ventre gonflé ou une diarrhée.",
+   "Digérer moins bien ne veut pas dire « zéro produit laitier ». La plupart des personnes concernées tolèrent environ 12 g de lactose, soit à peu près un grand verre de lait, surtout au cours d’un repas.",
+   "Tous les produits ne se valent pas. Les yaourts passent souvent mieux, car leurs bactéries aident à digérer le lactose. Les fromages affinés n’en contiennent presque plus. Une whey isolat en contient en général moins qu’une concentrée.",
+   "À appliquer : note ce que tu manges et ce que tu ressens pendant une semaine, puis teste des petites quantités. Des troubles forts ou qui durent se voient avec un médecin. L’allergie aux protéines du lait, elle, est différente : elle demande un avis médical et une exclusion stricte."
+  ],
+  "s": [
+   "EFSA, 2010, avis scientifique sur les seuils de lactose",
+   "La Revue du Praticien, « Intolérance au lactose : bannir aussi le fromage ? »"
+  ],
+  "lk": [],
+  "nv": 1
+ },
+ {
+  "id": "K285",
+  "r": "Mindset",
+  "type": "article",
+  "min": 2,
+  "t": "Respirer lentement : ce que ça change vraiment",
+  "p": [
+   "Avant une série lourde, un rendez-vous ou au coucher, ton cœur s’accélère. Tu ne peux pas lui donner un ordre. Tu peux passer par ta respiration.",
+   "Quand tu ralentis vers six respirations par minute, ton cœur et ta tension se calent mieux sur ton souffle. Une synthèse de 31 études a trouvé un effet immédiat sur la tension et sur la variabilité du cœur, un signe d’activité du système qui te calme.",
+   "La méthode 4-7-8, très partagée en ligne, repose sur la même idée : une expiration longue. Aucun chiffre n’est magique. Si retenir ton souffle te gêne, enlève la pause.",
+   "Reste mesuré : c’est un outil pour redescendre, pas un traitement. Une anxiété qui t’empêche de vivre normalement mérite l’aide d’un professionnel.",
+   "À appliquer : inspire 4 secondes par le nez, expire 6 secondes, pendant 5 minutes. Arrête si tu as la tête qui tourne."
+  ],
+  "s": [
+   "Shao et al., Mindfulness, 2024, méta-analyse de 31 études sur la respiration lente",
+   "Laborde et al., Neuroscience and Biobehavioral Reviews, 2022, méta-analyse sur la respiration lente et la variabilité cardiaque"
+  ],
+  "lk": [],
+  "nv": 1
+ },
+ {
+  "id": "K286",
+  "r": "Sommeil",
+  "type": "astuce",
+  "min": 1,
+  "t": "Cinq minutes pour redescendre avant de dormir",
+  "p": [
+   "Allonge-toi, une main sur le ventre. Inspire par le nez en comptant jusqu’à 4, expire doucement en comptant jusqu’à 6. Continue cinq minutes, sans chercher à dormir.",
+   "Fais-le après avoir posé ton téléphone, toujours au même moment. Si ta tête part ailleurs, reviens simplement au compte. Tu rentres d’une soirée de travail ? C’est aussi une bonne coupure entre le travail et le lit."
+  ],
+  "s": [
+   "Laborde et al., Neuroscience and Biobehavioral Reviews, 2022, méta-analyse sur la respiration lente et la variabilité cardiaque"
+  ],
+  "lk": [],
+  "nv": 1
+ },
+ {
+  "id": "K287",
+  "r": "Nutrition",
+  "type": "quiz",
+  "min": 1,
+  "t": "Café au réveil",
+  "q": "Faut-il attendre 90 minutes après le réveil pour boire ton café ?",
+  "o": [
+   "Oui, sinon tu bloques ton cortisol toute la journée",
+   "Oui, c’est prouvé contre le coup de barre de l’après-midi",
+   "Non, aucune étude directe ne le montre",
+   "Non, car le café ne réveille pas avant midi"
+  ],
+  "ok": 2,
+  "e": "L’idée circule beaucoup, mais une synthèse publiée en 2024 n’a pas trouvé de preuve qu’attendre évite le coup de barre de l’après-midi. Si attendre te convient, garde cette habitude. L’heure qui compte davantage, c’est celle du dernier café : trop tard, il peut gêner ton sommeil.",
+  "s": [
+   "Antonio et al., Journal of the International Society of Sports Nutrition, 2024, questions fréquentes et idées reçues sur la caféine"
+  ],
+  "nv": 1
+ },
+ {
+  "id": "K288",
+  "r": "Nutrition",
+  "type": "article",
+  "min": 2,
+  "t": "Magnésium : la forme change ce que tu absorbes",
+  "p": [
+   "Deux boîtes affichent « magnésium », et elles ne se valent pas forcément. Le magnésium est toujours lié à autre chose : oxyde, citrate, bisglycinate… C’est ce qu’on appelle sa forme.",
+   "L’oxyde est concentré et peu cher, mais il s’absorbe mal. Dans une petite étude, environ 4 % seulement étaient absorbés. Les formes organiques, comme le citrate, sont en général mieux absorbées. Pour le bisglycinate, les données existent, mais elles sont moins nombreuses.",
+   "Plus la dose prise en une fois est forte, moins tu en absorbes en proportion. Et une dose trop élevée peut donner la diarrhée.",
+   "À appliquer : regarde d’abord ton assiette, avec les légumineuses, les oléagineux, les céréales complètes et le cacao. Sur une boîte, lis la forme et la quantité de magnésium élément. Maladie des reins ou traitement en cours ? Demande à ton médecin ou à ton pharmacien avant d’en prendre."
+  ],
+  "s": [
+   "Pardo et al., Nutrition, 2021, revue systématique sur la biodisponibilité du magnésium",
+   "Firoz et Graber, Magnesium Research, 2001, comparaison de quatre formes",
+   "Walker et al., Magnesium Research, 2003, essai randomisé citrate, chélate et oxyde"
+  ],
+  "lk": [],
+  "nv": 1
+ },
+ {
+  "id": "K289",
+  "r": "Nutrition",
+  "type": "article",
+  "min": 2,
+  "t": "Marcher après manger : petit effort, vrai effet",
+  "p": [
+   "Après un repas, le sucre passe dans ton sang. C’est normal. Tes muscles peuvent en utiliser une partie tout de suite, à condition de travailler un peu.",
+   "Une synthèse d’essais montre que bouger après le repas réduit davantage la hausse de sucre que bouger avant. Une marche d’environ 20 minutes, commencée assez vite après le repas, suffit pour voir un effet. Même de courtes pauses de marche font mieux que rester assis.",
+   "Soyons clairs : ce n’est pas une technique pour effacer un repas. L’effet est surtout immédiat. L’intérêt pour toi, c’est aussi de placer des pas faciles, sans fatigue pour ta séance.",
+   "À appliquer : choisis un repas par jour et sors marcher 10 à 20 minutes. Si tu prends un traitement contre le diabète, demande à ton médecin comment organiser tes repas et ton activité."
+  ],
+  "s": [
+   "Engeroff et al., Sports Medicine, 2023, méta-analyse sur l’exercice avant ou après le repas",
+   "Buffey et al., Sports Medicine, 2022, méta-analyse sur les pauses debout et la marche légère"
+  ],
+  "lk": [],
+  "nv": 1
+ },
+ {
+  "id": "K290",
+  "r": "Nutrition",
+  "type": "astuce",
+  "min": 1,
+  "t": "Accroche tes pas à ton repas",
+  "p": [
+   "Tu peines à atteindre tes pas ? N’ajoute pas une longue marche le soir. Ajoute dix minutes juste après un repas, toujours le même.",
+   "Le repas sert de rappel, donc tu n’as rien à décider. Pluie ou travail ? Range la cuisine, monte des escaliers ou téléphone en marchant."
+  ],
+  "s": [
+   "Engeroff et al., Sports Medicine, 2023, méta-analyse sur l’exercice avant ou après le repas"
+  ],
+  "lk": [],
+  "nv": 1
+ },
+ {
+  "id": "K291",
+  "r": "Corps",
+  "type": "article",
+  "min": 2,
+  "t": "Résistance à l’insuline : le muscle fait partie de la réponse",
+  "p": [
+   "L’insuline aide le sucre du sang à entrer dans tes cellules. Quand elles répondent moins bien, ton corps doit en produire davantage : on parle de résistance à l’insuline. Elle s’installe souvent sans symptôme clair.",
+   "Tes muscles sont l’un des principaux endroits où ce sucre est utilisé. Une séance, une marche ou une activité régulière les rend plus réceptifs. La perte de gras, quand il y en a trop, et un sommeil suffisant aident aussi.",
+   "Ce n’est pas une raison d’avoir peur des glucides ni de l’insuline. Son augmentation après un repas est normale. Et un coup de fatigue après manger ne suffit pas à conclure que tu es concerné.",
+   "À appliquer : garde tes séances, tes pas et tes horaires de sommeil. Des antécédents de diabète dans ta famille, un tour de taille qui augmente, une soif inhabituelle ? Parles-en à ton médecin : cela se vérifie avec un bilan, pas avec une vidéo."
+  ],
+  "s": [
+   "Holten et al., Diabetes, 2004, musculation et utilisation du glucose par le muscle – à vérifier",
+   "Engeroff et al., Sports Medicine, 2023, méta-analyse sur l’exercice et la glycémie après le repas"
+  ],
+  "lk": [],
+  "nv": 1
+ },
+ {
+  "id": "K292",
+  "r": "Nutrition",
+  "type": "article",
+  "min": 2,
+  "t": "Fibres : nourris tes bactéries, mais doucement",
+  "p": [
+   "Une partie des fibres que tu manges n’est pas digérée par toi. Elle nourrit les bactéries de ton gros intestin. En échange, elles fabriquent notamment du butyrate, une substance utilisée par les cellules de ta paroi intestinale.",
+   "C’est l’une des raisons de varier légumes, fruits, légumineuses et céréales complètes. L’Anses retient un repère de 30 g de fibres par jour pour les adultes. Beaucoup de gens sont en dessous.",
+   "L’erreur classique : passer de presque rien à une grande assiette de lentilles. Tu gonfles, tu as des gaz, et tu conclus que les fibres ne te vont pas. Ton ventre a surtout besoin de temps.",
+   "À appliquer : ajoute une portion par semaine, bois suffisamment, et rince bien les légumineuses en conserve. Certaines personnes au ventre sensible doivent adapter les types de fibres. Douleurs fortes, sang dans les selles ou transit qui change durablement : consulte."
+  ],
+  "s": [
+   "Anses, 2016, références nutritionnelles pour la population adulte – à vérifier",
+   "Revue sur les prébiotiques, probiotiques et acides gras à chaîne courte, 2024 (PMC10975713)"
+  ],
+  "lk": [],
+  "nv": 1
+ },
+ {
+  "id": "K293",
+  "r": "Nutrition",
+  "type": "article",
+  "min": 2,
+  "t": "Probiotiques : utiles pour qui ?",
+  "p": [
+   "Une gélule remplie de bonnes bactéries pour réparer ton ventre : l’idée plaît. La réalité est plus précise que ça.",
+   "Un probiotique agit selon sa souche, sa dose et la situation. Un résultat obtenu avec l’un ne vaut pas pour les autres. En 2020, une grande société américaine de gastro-entérologie n’a pas trouvé assez de preuves pour les recommander dans la plupart des troubles digestifs, dont l’intestin irritable, en dehors d’essais cliniques. D’autres spécialistes acceptent un essai ciblé, à arrêter s’il n’aide pas.",
+   "Si tu digères bien, rien ne montre que tu en as besoin pour progresser.",
+   "À appliquer : avant d’acheter, commence par les bases, avec des fibres variées, des repas calmes et un sommeil régulier. Un produit t’intéresse ? Demande à ton pharmacien quelle souche a été étudiée pour ton problème. Si tes défenses sont affaiblies par une maladie ou un traitement, demande d’abord un avis médical."
+  ],
+  "s": [
+   "Su et al., Gastroenterology, 2020, recommandations de l’American Gastroenterological Association",
+   "FMC-HGE, 2024, « Y a-t-il une place pour les probiotiques dans le syndrome de l’intestin irritable ? »"
+  ],
+  "lk": [],
+  "nv": 1
+ },
+ {
+  "id": "K294",
+  "r": "Nutrition",
+  "type": "article",
+  "min": 2,
+  "t": "Pourquoi certains aliments se mangent sans s’arrêter",
+  "p": [
+   "Vingt personnes ont vécu deux semaines avec des repas très transformés, puis deux semaines avec des repas peu transformés, ou l’inverse. Elles mangeaient à volonté.",
+   "Avec les repas très transformés, elles ont mangé environ 500 kcal de plus par jour. Sans le chercher.",
+   "L’une des explications possibles : la vitesse. Un aliment mou et dense se mange vite, et tu avales beaucoup de calories avant de te sentir rassasié. D’autres travaux montrent que manger plus lentement réduit en général la quantité prise au repas.",
+   "Cela ne rend pas un aliment interdit. Une pizza garde sa place. Mais si tu as faim en déficit, la texture de tes repas compte.",
+   "À appliquer : mets dans chaque repas un élément à mâcher, comme des crudités, un fruit entier, des pommes de terre ou une viande en morceaux. Et pose ta fourchette de temps en temps."
+  ],
+  "s": [
+   "Hall et al., Cell Metabolism, 2019, essai contrôlé sur 20 adultes",
+   "Robinson et al., American Journal of Clinical Nutrition, 2014, méta-analyse de 22 études sur la vitesse de repas",
+   "Forde et al., Current Developments in Nutrition, 2020, vitesse d’ingestion et aliments transformés"
+  ],
+  "lk": [],
+  "nv": 1
+ },
+ {
+  "id": "K295",
+  "r": "Nutrition",
+  "type": "article",
+  "min": 2,
+  "t": "Cadmium : varie tes féculents, sans paniquer",
+  "p": [
+   "Le cadmium est un métal présent dans les sols. Il passe dans certaines plantes et s’accumule dans le corps au fil des années. L’Anses a publié un nouveau rapport en mars 2026.",
+   "Son constat : près de la moitié des adultes en France dépassent la valeur de référence. En dehors du tabac, l’alimentation est de loin la première source. Pas à cause d’un aliment terrible, mais parce qu’on mange souvent les mêmes : pain, céréales, pâtes, biscuits, pommes de terre.",
+   "L’Anses demande surtout d’agir sur les sols et les engrais. À ton échelle, le but n’est pas de supprimer les féculents. Tu en as besoin pour t’entraîner.",
+   "À appliquer : remplace plusieurs fois par semaine une partie des pâtes ou du pain par des lentilles, des pois chiches ou des haricots. Limite les biscuits et gâteaux sucrés. Et si tu fumes, arrêter réduit aussi cette exposition."
+  ],
+  "s": [
+   "Anses, 25 mars 2026, « Cadmium : agir dès à présent à la source de la contamination des sols »",
+   "Santé publique France, étude Esteban 2014-2016"
+  ],
+  "lk": [],
+  "nv": 1
+ },
+ {
+  "id": "K296",
+  "r": "Nutrition",
+  "type": "astuce",
+  "min": 1,
+  "t": "Spiruline : regarde d’où elle vient",
+  "p": [
+   "La spiruline est vendue comme un super-aliment. L’Anses rappelle que certains produits peuvent être contaminés par des toxines, des bactéries ou des métaux comme le plomb, le mercure et l’arsenic. Elle conseille de choisir les circuits les mieux contrôlés.",
+   "Aux doses habituelles, elle apporte peu de protéines dans ta journée. Elle ne remplace pas un repas, et ce n’est pas une source fiable de vitamine B12. Allergies ou phénylcétonurie : évite-la et demande un avis médical."
+  ],
+  "s": [
+   "Anses, 2017, avis sur les compléments alimentaires à base de spiruline"
+  ],
+  "lk": [],
+  "nv": 1
+ },
+ {
+  "id": "K297",
+  "r": "Corps",
+  "type": "astuce",
+  "min": 1,
+  "t": "Biotine : préviens avant ta prise de sang",
+  "p": [
+   "La biotine, ou vitamine B8, est fréquente dans les compléments pour les cheveux et les ongles. À forte dose, elle peut fausser certains dosages, dont ceux de la thyroïde, et faire croire à un problème qui n’existe pas.",
+   "À appliquer : fais la liste de tes compléments, avec les doses, et donne-la au laboratoire et à ton médecin avant la prise de sang. Ils te diront s’il faut faire une pause et combien de temps. N’arrête jamais un traitement prescrit de toi-même."
+  ],
+  "s": [
+   "American Thyroid Association, Clinical Thyroidology for the Public, à partir de Ylli et al., Thyroid, 2021",
+   "Biscolla et al., Thyroid, 2017, effet d’une dose unique de 10 mg"
+  ],
+  "lk": [],
+  "nv": 1
+ },
+ {
+  "id": "K298",
+  "r": "Corps",
+  "type": "article",
+  "min": 2,
+  "t": "Bilan sanguin : ce que veulent dire les chiffres entre parenthèses",
+  "p": [
+   "À côté de chaque résultat, ton laboratoire imprime un intervalle. On l’appelle souvent « la norme ». En réalité, c’est un repère construit à partir d’un groupe de personnes jugées en bonne santé.",
+   "En général, il couvre 95 % de ce groupe. Donc une personne en bonne santé peut se retrouver légèrement en dehors, surtout si elle fait beaucoup d’analyses d’un coup. À l’inverse, être dedans n’explique pas tout : tes symptômes comptent aussi.",
+   "Les intervalles changent d’un laboratoire à l’autre, et selon l’âge ou le sexe. Compare plutôt tes résultats entre eux, faits au même endroit et dans les mêmes conditions.",
+   "À appliquer : garde tes anciens bilans, note ta séance de la veille, tes compléments et ton sommeil. Puis apporte tes questions à ton médecin. Méfie-toi des « valeurs optimales » trouvées en ligne : elles reposent souvent sur peu de preuves."
+  ],
+  "s": [
+   "CLSI, guide EP28 sur l’établissement des intervalles de référence – à vérifier"
+  ],
+  "lk": [],
+  "nv": 1
+ },
+ {
+  "id": "K299",
+  "r": "Corps",
+  "type": "article",
+  "min": 2,
+  "t": "Stress et ventre : ils se parlent dans les deux sens",
+  "p": [
+   "Un entretien important, et ton ventre se noue. Ce n’est pas « dans ta tête ». Ton cerveau et ton intestin communiquent en permanence, par les nerfs, les hormones et le système immunitaire.",
+   "Le stress peut modifier ton transit et te rendre plus sensible à des sensations normales. Et un ventre douloureux peut, à son tour, jouer sur ton humeur.",
+   "Attention au raccourci : cela ne veut pas dire que ton intestin est la cause d’une anxiété ou d’une dépression, ni qu’un régime peut les soigner. Les recherches avancent, mais elles ne permettent pas de l’affirmer.",
+   "À appliquer : mange assis, sans te presser, et marche un peu après. Note les jours où ton ventre réagit, avec ton niveau de stress et ton sommeil. Si ça dure, ou si ton moral est touché, parles-en à un professionnel de santé. N’arrête jamais un traitement seul."
+  ],
+  "s": [
+   "Cryan et al., Physiological Reviews, 2019, revue sur l’axe microbiote, intestin et cerveau – à vérifier"
+  ],
+  "lk": [],
+  "nv": 1
+ },
+ {
+  "id": "K300",
+  "r": "Nutrition",
+  "type": "astuce",
+  "min": 1,
+  "t": "Vitamine D : compte toutes tes sources",
+  "p": [
+   "Multivitamine, gouttes, gélules D3 + K2, lait enrichi : tu peux prendre de la vitamine D plusieurs fois par jour sans le voir. Elle se stocke, et un excès prolongé peut faire trop monter le calcium dans le sang.",
+   "À appliquer : note la quantité indiquée sur chaque produit et additionne. Tu cumules plusieurs produits, tu prends un traitement ou tu as eu des calculs rénaux ? Montre ta liste à ton médecin ou à ton pharmacien. Pour un enfant, passe toujours par un professionnel de santé."
+  ],
+  "s": [
+   "Anses et ANSM, 2021, alerte sur le surdosage en vitamine D chez l’enfant",
+   "Anses, 2017, recommandation d’éviter de multiplier les sources de vitamines"
+  ],
+  "lk": [],
+  "nv": 1
+ },
+ {
+  "id": "K301",
+  "r": "Nutrition",
+  "type": "quiz",
+  "min": 1,
+  "t": "Miel ou sucre ?",
+  "q": "Tu remplaces le sucre de ton yaourt par la même quantité de miel. Qu’est-ce que ça change pour ton déficit ?",
+  "o": [
+   "Tout, le miel ne compte pas",
+   "Pas grand-chose : le miel compte aussi dans ta journée",
+   "Le miel fait maigrir",
+   "Le miel est interdit en déficit"
+  ],
+  "ok": 1,
+  "e": "Le miel contient de l’eau, donc un peu moins de calories que le sucre à poids égal : environ 300 à 330 kcal pour 100 g, contre 400. Mais il reste surtout fait de sucres, et l’Organisation mondiale de la santé le classe avec les sucres libres. Choisis celui que tu préfères, et pèse-le.",
+  "s": [
+   "OMS, 2015, recommandations sur l’apport en sucres",
+   "Anses, table Ciqual, valeurs du miel et du sucre – à vérifier"
+  ],
+  "nv": 1
+ },
+ {
+  "id": "K302",
+  "r": "Nutrition",
+  "type": "article",
+  "min": 2,
+  "t": "Vitamine B12 : qui doit vraiment y penser ?",
+  "p": [
+   "La vitamine B12 sert à fabriquer les globules rouges et à protéger tes nerfs. On la trouve presque uniquement dans les produits d’origine animale : viande, poisson, œufs, produits laitiers.",
+   "Si tu en manges régulièrement, tu en as probablement assez, et en prendre plus ne te donnera pas d’énergie supplémentaire.",
+   "Certaines situations demandent de la vigilance : une alimentation végétalienne, l’âge, certaines maladies digestives, une chirurgie de l’estomac, ou des médicaments pris longtemps, comme la metformine et certains traitements contre l’acidité.",
+   "À appliquer : tu ne manges aucun produit animal ? Une source fiable de B12, aliment enrichi ou complément, est indispensable. Fourmillements, fatigue inhabituelle ou troubles de l’équilibre : consulte vite, car un manque prolongé peut laisser des traces sur les nerfs."
+  ],
+  "s": [
+   "Anses, recommandations sur l’alimentation végétarienne et la vitamine B12 – à vérifier",
+   "NICE, 2024, recommandation NG239 sur la carence en vitamine B12 – à vérifier"
+  ],
+  "lk": [],
+  "nv": 1
+ }
 ]

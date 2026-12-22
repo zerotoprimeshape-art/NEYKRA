@@ -191,14 +191,14 @@
   function carteKn(it, esc) {
     var ent = '<span style="font-size:12px;font-weight:700;letter-spacing:.04em;color:#c4b5fd;text-transform:uppercase">' + (RUB[it.r] || '💡') + ' ' + esc(it.r) + (it.type === 'quiz' ? ' · mini-quiz' : it.type === 'citation' ? ' · mindset' : it.type === 'astuce' ? ' · astuce' : it.type === 'produit' ? (it.r === 'Nutrition' ? ' · complément' : ' · accessoire') : '') + '</span>';
     var st = 'margin-bottom:10px;border-color:#a78bfa;background:#242132';
-    if (it.type === 'citation') return '<div class="card" style="' + st + '">' + ent + '<p style="margin:10px 0 0;font-size:20px;line-height:1.35;font-weight:700">' + (it.a ? '« ' : '') + esc(it.p[0]) + (it.a ? ' »' : '') + '</p>' + (it.a ? '<p style="margin:8px 0 0;font-weight:700">— ' + esc(it.a) + '</p>' : '') + (it.vo ? '<p class="notes" style="margin:4px 0 0;font-style:italic">' + esc(it.vo) + '</p>' : '') + (it.c ? '<p class="notes" style="margin:10px 0 0">' + esc(it.c) + '</p>' : '') + btnLu(it) + '</div>';
+    if (it.type === 'citation') return '<div class="card" style="' + st + '">' + ent + '<p style="margin:10px 0 0;font-size:20px;line-height:1.35;font-weight:700">' + (it.a ? '« ' : '') + esc(it.p[0]) + (it.a ? ' »' : '') + '</p>' + (it.a ? '<p style="margin:8px 0 0;font-weight:700">— ' + esc(it.a) + '</p>' : '') + (it.vo ? '<p class="notes" style="margin:4px 0 0;font-style:italic">' + esc(it.vo) + '</p>' : '') + (it.c ? '<p class="notes" style="margin:10px 0 0">' + esc(it.c) + '</p>' : '') + btnLu(it) + (window.NK_DECOUVRIR ? window.NK_DECOUVRIR.bouton(it.r) : '') + '</div>';
     if (it.type === 'quiz') {
       var rep = lsj('nk_kn_rep', {})[it.id];
       return '<div class="card" style="' + st + '" data-kn="' + esc(it.id) + '">' + ent + '<p style="margin:10px 0;font-weight:700">' + esc(it.q) + '</p>' +
-        it.o.map(function (o, i) { return '<button class="s" data-qi="' + i + '" style="width:100%;margin-bottom:6px;text-align:left"' + (rep != null ? ' disabled' : '') + '>' + esc(o) + '</button>'; }).join('') + '<p class="notes" data-qe style="margin:8px 0 0"></p></div>';
+        it.o.map(function (o, i) { return '<button class="s" data-qi="' + i + '" style="width:100%;margin-bottom:6px;text-align:left"' + (rep != null ? ' disabled' : '') + '>' + esc(o) + '</button>'; }).join('') + '<p class="notes" data-qe style="margin:8px 0 0"></p><div data-plus' + (rep != null ? '' : ' hidden') + '>' + (window.NK_DECOUVRIR ? window.NK_DECOUVRIR.bouton(it.r) : '') + '</div></div>';
     }
     return '<details class="card" data-kid="' + esc(it.id) + '" style="' + st + '"><summary style="list-style:none;cursor:pointer">' + ent + imgKn(it, esc) + '<div style="font-weight:700;font-size:17px;margin-top:6px">' + esc(it.t) + '</div><div class="notes" style="margin-top:4px">⏱ Lecture ' + (it.min || 1) + ' min · touche pour lire</div></summary>' +
-      it.p.map(function (t) { return '<p style="margin:10px 0 0">' + esc(t) + '</p>'; }).join('') + achatKn(it, esc) + '</details>';
+      it.p.map(function (t) { return '<p style="margin:10px 0 0">' + esc(t) + '</p>'; }).join('') + achatKn(it, esc) + (window.NK_DECOUVRIR ? window.NK_DECOUVRIR.bouton(it.r) : '') + '</details>';
   }
   var AC2 = null;
   function sonQ(t) {
@@ -224,6 +224,7 @@
         else if (i === choix || i === tent()) { b.style.borderColor = '#e5484d'; b.style.background = 'rgba(229,72,77,.16)'; }
       });
       bloc.querySelector('[data-qe]').textContent = (choix === it.ok ? (tent() != null ? '✅ Bonne réponse, à la deuxième tentative. ' : '✅ Bonne réponse. ') : '❌ Pas cette fois. ') + it.e;
+      var plus = bloc.querySelector('[data-plus]'); if (plus) plus.hidden = false;
       if (!calme) sonQ(choix === it.ok ? 'ok' : 'fin');
     };
     var erreur1 = function (i) {
@@ -335,6 +336,7 @@
           (x.bilan ? boutonOnglet('bilan','Accéder à mon bilan') : boutonOnglet('photos','Ouvrir mes photos')) + '</article>';
       }).join('') + (fiche ? '<button type="button" class="card aj-savoir aj-savoir-open" aria-haspopup="dialog"><strong>📚 Fiche Savoir du jour</strong><small>' +
         esc(fiche.t) + '</small></button>' : '') + '</section>' : '';
+    if (window.NK_DECOUVRIR) v.insertAdjacentHTML('beforeend', '<button type="button" class="dc-plus" data-decouvrir=""><strong>✨ Découvrir</strong><small>Des sujets courts à faire défiler</small></button>');
     v.querySelectorAll('[data-msg-onglet]').forEach(function (b) {
       b.onclick = function () { noterLecture(b.closest('[data-rappel]').dataset.rappel); ouvrirOnglet(b.dataset.msgOnglet); };
     });
@@ -358,7 +360,7 @@
   window.rendreMessagerie = function (v, api, esc, navigation) {
     ESC = esc; if (api && !API) { API = api; chargerKn(api); }
     var h = '<h1>Rappels essentiels</h1>';
-    h += '<button type="button" class="s" id="kn-bib-btn" style="width:100%;min-height:48px;margin:6px 0 4px;text-align:left">📚 Bibliothèque des fiches de savoir (' + bibItems().length + ')</button><div id="kn-bib" style="display:none"></div>';
+    h += '<button type="button" class="s" id="kn-bib-btn" style="width:100%;min-height:48px;margin:6px 0 4px;text-align:left">📚 Bibliothèque des fiches de savoir (' + bibItems().length + ')</button><div id="kn-bib" style="display:none"></div>' + (window.NK_DECOUVRIR ? window.NK_DECOUVRIR.bouton('') : '');
     var video = navigation && /^[A-Za-z0-9_-]{11}$/.test(navigation.videoBilan || '') ? navigation.videoBilan : '';
     v.innerHTML = h + '<div class="msg-rappels">'+rappels(video)+'</div>';
     v.querySelectorAll('[data-msg-onglet]').forEach(function (b) {
