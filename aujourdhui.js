@@ -171,7 +171,7 @@
         return '<button type="button" class="aj-action" data-aj="' + esc(o.id) + '"><span aria-hidden="true">' +
           esc(o.icone) + '</span><span><strong>' + esc(libelles[o.id] || o.nom) +
           '</strong></span><span class="aj-st-slot" hidden></span><span class="aj-chevron" aria-hidden="true">›</span><small hidden></small></button>';
-      }).join('') + '</nav><div class="aj-liens"><button class="s" data-aj-lien="communaute">👥 Communauté</button><button class="s" data-aj-lien="messages">🔔 Rappels</button></div><div id="aj-aventure" hidden></div>' + premiersPas;
+      }).join('') + '</nav><div class="aj-liens"><button class="s" data-aj-lien="communaute">👥 Communauté</button><button class="s" data-aj-lien="messages">🔔 Rappels</button><button class="s" type="button" data-rgpd>🔒 Mes données</button></div><div id="aj-aventure" hidden></div>' + premiersPas;
     window.NK_THEME_V3?.monter(v);
     var holder=v.querySelector('#aj-indicateurs');
     if(sem && window.NK_INDICATEURS_UI){

@@ -9,9 +9,9 @@ function monter(serveur){
 const un=b=>({ok:true,a:b.a});
 const nouveau=b=>b.a==='lot'?{ok:true,r:b.l.map(un)}:un(b);
 const L=['repas','tracking','plan','physio','sante','bilan','protocole'];
-test('sept lectures partent en deux lots, chacune reçoit sa réponse',async()=>{
+test('sept lectures partent en un seul lot, chacune reçoit sa réponse',async()=>{
  const {cap,appels}=monter(nouveau),r=await Promise.all(L.map(a=>cap.envoyer({a,k:'K'})));
- assert.deepEqual(r.map(x=>x.a),L);assert.equal(appels.length,2);assert(appels.every(b=>b.a==='lot'&&b.l.every(x=>!('k' in x))));
+ assert.deepEqual(r.map(x=>x.a),L);assert.equal(appels.length,1);assert(appels.every(b=>b.a==='lot'&&b.l.every(x=>!('k' in x))));
 });
 test('les écritures et le programme ne sont jamais regroupés',async()=>{
  const {cap,appels}=monter(nouveau);await Promise.all([{a:'tout'},{a:'ecrire'},{a:'tracking_ecrire'},{a:'kn_etat',op:'sauver'},{a:'aliments_perso',operation:'favori'}].map(b=>cap.envoyer({...b,k:'K'})));
@@ -36,7 +36,7 @@ test('délai dépassé : seule la lecture concernée échoue',async()=>{
  await assert.rejects(p,e=>e.name==='AbortError');assert.equal((await q).a,'plan');
 });
 test('accès refusé transmis à chaque lecture',async()=>{const {cap}=monter(()=>({ok:false,err:'ACCES'}));for(const r of await Promise.all(['repas','plan'].map(a=>cap.envoyer({a,k:'K'}))))assert.equal(r.err,'ACCES');});
-test('module présent dans la page, le bac à sable et le cache',()=>{for(const f of ['index.html','qa/client.html','sw.js'])assert(fs.readFileSync(__dirname+'/../'+f,'utf8').includes('capacite.js?v=lot1a'));});
+test('module présent dans la page, le bac à sable et le cache',()=>{for(const f of ['index.html','qa/client.html','sw.js'])assert(fs.readFileSync(__dirname+'/../'+f,'utf8').includes('capacite.js?v=lot2a'));});
 test('réponse partielle : la suite est redemandée, rien n’est perdu',async()=>{
  const {cap,appels}=monter(b=>b.a==='lot'?{ok:true,r:b.l.slice(0,2).map(un)}:un(b)),r=await Promise.all(L.map(a=>cap.envoyer({a,k:'K'})));
  assert.deepEqual(r.map(x=>x.a),L);assert(appels.every(b=>b.a!=='lot'||b.p===1));

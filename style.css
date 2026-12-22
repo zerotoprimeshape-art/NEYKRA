@@ -244,8 +244,9 @@ nav#tabs.nk-client-tabs [hidden],#vue [hidden]{display:none!important}
 .aj-action[data-aj].aj-principale{background:#086ff9!important;border-color:#509bff!important;color:#fff}
 .aj-action[data-aj].aj-principale small,.aj-action[data-aj].aj-principale>span:last-child{color:#fff}
 .aj-action[data-aj]:not(.aj-principale){background:var(--card);border-color:var(--line)}
-.aj-liens{display:flex;gap:8px;margin:12px 0}
+.aj-liens{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
 .aj-liens button{flex:1;min-height:44px;font-size:13px}
+.aj-liens [data-rgpd]{flex-basis:100%}
 #vue[data-tab=logbook] details[data-sr]>summary{min-height:44px!important;align-content:center}
 #vue[data-tab=logbook] [data-ok]{min-height:50px}
 body:has(#chrono:not([hidden])) .signature-client{padding-bottom:calc(180px + env(safe-area-inset-bottom))}
@@ -980,7 +981,7 @@ nav#tabs.nk-client-tabs button:is(.on,.grp)[data-t]:not([data-t=chimie]){color:v
 }
 #vue[data-tab=aujourdhui] .aj-action[data-aj][data-st=afaire]:not(.aj-principale){--aj-accent:var(--nk-home);border-color:var(--nk-home)!important;background:var(--nk-home-dark)!important;color:var(--nk-home-text)}
 #vue[data-tab=aujourdhui] .aj-action[data-aj].aj-principale{background:var(--nk-home-bg)!important;border-color:var(--nk-home)!important;color:var(--nk-home-text)}
-#vue[data-tab=aujourdhui] .aj-liens [data-aj-lien]{color:var(--nk-home-text)!important;border-color:var(--nk-home)!important;background:var(--nk-home-dark)!important}
+#vue[data-tab=aujourdhui] .aj-liens :is([data-aj-lien],[data-rgpd]){color:var(--nk-home-text)!important;border-color:var(--nk-home)!important;background:var(--nk-home-dark)!important}
 #vue:is([data-tab=repas],[data-tab=plan]) .nk-nutrition-days button.s{background:#1c3032;border-color:#376365;color:#cce8e7}
 #vue:is([data-tab=repas],[data-tab=plan]) .nk-nutrition-days button.s[aria-pressed=true]{background:#236360;color:#fff;border-color:#58b9b2}
 #vue:is([data-tab=repas],[data-tab=plan]) .nk-nutrition-days button.s[aria-current=date]{border:2px solid #84d2cf;box-shadow:0 0 0 1px #84d2cf4d}
