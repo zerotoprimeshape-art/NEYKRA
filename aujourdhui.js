@@ -85,7 +85,7 @@
   /* Bulle Communauté, entre le son et les lunettes. */
   var commu = document.createElement('button'); commu.id = 'nk-commu'; commu.type = 'button'; commu.textContent = '👥'; commu.hidden = true;
   commu.setAttribute('aria-label', 'Ma communauté');
-  commu.onclick = function () { var t = document.querySelector('#tabs [data-t="communaute"]'); if (t) t.click(); };
+  commu.onclick = function () { var v = document.getElementById('vue'), ouverte = v && v.dataset.tab === 'communaute', t = document.querySelector('#tabs [data-t="' + (ouverte ? 'aujourdhui' : 'communaute') + '"]'); if (t) t.click(); };
   stAj.textContent += '#nk-commu{position:fixed;right:12px;bottom:calc(env(safe-area-inset-bottom) + 138px);width:38px;height:38px;min-height:0;border-radius:50%;border:1px solid rgba(255,255,255,.18);background:rgba(20,22,24,.72);color:#e8eefb;font-size:18px;z-index:30;padding:0;display:grid;place-items:center}#nk-commu[hidden],body:has(#nk-cuisine) #nk-commu{display:none}';
   function majCommu() {
     if (!commu.isConnected && document.body) document.body.appendChild(commu);
