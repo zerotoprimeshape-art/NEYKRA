@@ -224,8 +224,7 @@
     var controle = (suiviBilan || delai) && typeof AbortController !== 'undefined' ? new AbortController() : null;
     var expiration = controle ? setTimeout(function () { controle.abort(); }, delai || 25000) : 0;
     var debutAPI=performance.now();
-    var requete = fetch(window.NEKRA_API, { signal: controle ? controle.signal : undefined, method: 'POST', body: JSON.stringify(body), cache: body.a === 'ma_communaute' ? 'no-store' : 'default', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, redirect: 'follow' })
-      .then(function (r) { return r.json(); })
+    var requete = window.NK_CAPACITE.envoyer(body, { signal: controle ? controle.signal : undefined, cache: body.a === 'ma_communaute' ? 'no-store' : 'default' })
       .then(function (j) { if(generationRequete!==generationAcces||body.k!==TOKEN)throw {err:'SESSION_CHANGE'}; if (!j.ok) throw j; if(action==='tracking'&&!lectureIndicateurs&&Object.prototype.hasOwnProperty.call(j,'indicateursV3')){j=Object.assign({},j);delete j.indicateursV3;} if(accesRefuse && action!=='tout')throw {err:'ACCES'}; if(regSeq && body.k===TOKEN)window.NK_REGULARITE?.observer(body.k,body,j,regSeq); if(action==='tout'&&body.k===TOKEN){annulerRepriseAcces();window.NK_REGULARITE?.observerTraining(body.k,j);accesRefuse=false;accesIncertain=false;LS.s('nk_acces_refuse:'+TOKEN,false);}
         if(body.k===TOKEN&&!accesRefuse){
           if(/^photo_(ajout|suppr)$/.test(action)) window.NK_AUJOURDHUI?.invaliderPhotos();
@@ -361,7 +360,7 @@
     vider();
   }
   function garderLog(){return window.NK_SYNC.durable(localStorage,cleFileLogbook(),S.pending,false);}
-  var enCours = false, erreurLog = '', repriseLog, logEchecs = 0;
+  var enCours = false, erreurLog = '', repriseLog, logEchecs = 0, serieAcceptee = true;
   function etatLogbook() {
     var zone = $('#log-sync');
     if (!zone) return;
@@ -403,6 +402,14 @@
     p.started=true;
     if(!garderLog()){enCours=false;erreurLog='Stockage local indisponible : garde l’application ouverte.';etatLogbook();return;}
     window.NK_SYNC.locked(TOKEN,async function(){
+      // Vérification, écriture et confirmation en une demande ; ancien serveur : trois demandes, comme avant.
+      if(serieAcceptee){
+        try{
+          var confirme=await api({a:'serie',sem:p.sem,s:p.s,cells:p.cells},25000);
+          if(window.NK_SYNC.training(confirme,p).state!=='done')throw {err:'CONFLIT'};
+          return confirme;
+        }catch(e){if(!window.NK_CAPACITE.inconnue(e))throw e;serieAcceptee=false;}
+      }
       var distant=await api({a:'tout'},18000),controle=window.NK_SYNC.training(distant,p);
       if(controle.state==='closed')throw {err:'SEMAINE'};
       if(controle.state==='conflict')throw {err:'CONFLIT',remote:controle.remote,local:controle.local};
@@ -438,9 +445,10 @@
         setSync('Lien invalide', true);
         erreurLog = 'Envoi en attente. Vérifie ton accès.';
       } else {
-        erreurLog = 'Envoi en attente. Tu peux réessayer.';
+        var occupe=window.NK_CAPACITE.estOccupe(e);
+        erreurLog = occupe ? 'Serveur occupé : ta saisie est gardée, nouvel envoi automatique.' : 'Envoi en attente. Tu peux réessayer.';
         setSync('Envoi en attente');
-        if (navigator.onLine !== false && ++logEchecs <= 3) repriseLog = setTimeout(vider, 3000 * logEchecs);
+        if (navigator.onLine !== false && ++logEchecs <= (occupe?8:3)) repriseLog = setTimeout(vider, Math.min(30000, 3000 * logEchecs) * (occupe ? .7+Math.random()*.6 : 1));
       }
       etatLogbook();
     });

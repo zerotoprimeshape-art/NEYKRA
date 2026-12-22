@@ -15,8 +15,8 @@
   function tok() { if(location.pathname.endsWith("/qa/training.html"))return ""; try { return JSON.parse(localStorage.getItem('nk_token')) || ''; } catch (e) { return ''; } }
   function appel(a, extra) {
     if (!window.NEKRA_API || !tok() || !window.NK_ACCESS_READY?.()) return Promise.reject({ err: 'CONFIG' });
-    return fetch(window.NEKRA_API, { method: 'POST', body: JSON.stringify(Object.assign({ a: a, k: tok() }, extra || {})), headers: { 'Content-Type': 'text/plain;charset=utf-8' }, redirect: 'follow' })
-      .then(function (r) { return r.json(); }).then(function (j) { if (!j.ok) throw j; return j; });
+    return window.NK_CAPACITE.envoyer(Object.assign({ a: a, k: tok() }, extra || {}))
+      .then(function (j) { if (!j.ok) throw j; return j; });
   }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function nb(n) { return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '\u202f'); }

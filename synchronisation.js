@@ -39,7 +39,7 @@ function tracking(d,p){
 }
 function archive(storage,key,p){try{const old=JSON.parse(storage.getItem(key)||'[]');if(!Array.isArray(old))return false;storage.setItem(key,JSON.stringify(old.concat(p)));return true;}catch(_){return false;}}
 function durable(storage,key,value,empty){try{if(empty)storage.removeItem(key);else storage.setItem(key,JSON.stringify(value));return true;}catch(_){return false;}}
-function retryable(e){return !e?.err||['RESEAU','STOCKAGE','TIMEOUT'].includes(e.err);}
+function retryable(e){return !e?.err||['RESEAU','STOCKAGE','TIMEOUT','OCCUPE'].includes(e.err);}
 function locked(scope,fn){const nav=typeof navigator==='undefined'?null:navigator;return nav?.locks?.request?nav.locks.request('neykra-sync:'+scope,fn):Promise.resolve().then(fn);}
 function collect(storage,scope,week){
  if(!scope)return [];
