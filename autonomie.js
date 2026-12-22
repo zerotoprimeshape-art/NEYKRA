@@ -24,7 +24,6 @@
     if(c.tracking===true)return 'Ton tracking du jour est validé. Tu as pris le temps d’observer tes habitudes.';
     if(c.repas===true)return 'Tes repas du jour sont renseignés. Tu as pris le temps de noter tes habitudes.';
     if(c.training===true)return 'Tes séances prévues cette semaine sont clôturées. Tes données de séance restent disponibles pour suivre tes progrès.';
-    if(c.repriseSeance===true)return 'Ta séance est en cours. Tu peux reprendre là où tu en étais, ou organiser la suite à ton rythme.';
     return '';
   }
   root.NK_AUTONOMIE=Object.freeze({cle,lire,sauver,prioriser,message});
