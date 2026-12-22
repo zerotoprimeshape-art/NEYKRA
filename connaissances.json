@@ -3669,7 +3669,7 @@
   "min": 1,
   "t": "Mesurer ta régularité avec les séances prévues",
   "p": [
-   "À la fin de la semaine, note les séances réalisées sur celles prévues. Trois séances faites sur quatre donnent une information concrète sur la place de l’entraînement dans ton agenda.",
+   "Note chaque séance le jour même où tu la fais : tes séries dans le Logbook et ton Tracking du jour. Tu vois ensuite combien de séances prévues tu as réellement faites, ce qui montre la place de l’entraînement dans ton agenda.",
    "Si le même créneau saute souvent, change ce créneau pour la semaine suivante et regarde ce qui se passe."
   ],
   "s": [

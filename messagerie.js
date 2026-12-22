@@ -224,7 +224,7 @@
   }
   function chargerItems(api) {
     if (!api) return Promise.resolve();
-    var p1 = fetch('connaissances.json?v=k2', { cache: 'no-store' }).then(function (r) { return r.json(); });
+    var p1 = fetch('connaissances.json?v=k3', { cache: 'no-store' }).then(function (r) { return r.json(); });
     var p2 = api({ a: 'kn_public' }).then(function (j) { return j.d || {}; }).catch(function () { return null; });
     return Promise.all([p1, p2]).then(function (r) {
       var a = r[0], d = r[1];
