@@ -99,23 +99,30 @@
   }
   function pages() {
     var p = [
-      { i: '🏠', t: 'Bienvenue sur NEYKRA', x: 'Ton accueil rassemble tes actions du jour. Touche une tuile pour accéder directement à ton suivi. Découvre les guides à la première visite, puis retrouve-les avec le bouton ?.' },
-      { i: '🏋️', t: 'Ton entraînement', x: 'Dans Training, ouvre le Logbook. Le tutoriel est au-dessus des séances restantes. Choisis ta séance, valide ton échauffement, renseigne tes séries et termine ta séance. La loupe montre ses exercices.' },
-      { i: '🎥', t: 'Tes corrections', x: 'Envoie une vidéo depuis une série et retrouve la réponse de ton coach dans Training → Corrections. Les consignes pour filmer sont disponibles dans cet espace.' },
-      { i: '🏆', t: 'Tes récompenses', x: 'Tes succès et les accomplissements Training alimentent le même score NEYKRA. Touche ton score pour voir les 30 rangs, du Bronze au Diamant. Tu peux revoir les animations de fin de séance sans perdre tes points.' },
-      { i: '🍽️', t: 'Repas et plan', x: 'Repas enregistre ce que tu consommes ; Plan affiche ce que ton coach a prévu. Ajoute tes aliments, copie un repas ou utilise Photo du plat pour obtenir une estimation à vérifier. Valide ta journée.' },
-      { i: '👨‍🍳', t: 'Mes recettes', x: 'Choisis Déjeuner / dîner ou Petit-déj / collation, puis ouvre une fiche. En Mode cuisine, ajuste les portions, coche les ingrédients et suis les étapes. Jusqu’à cinq minuteurs restent accessibles en bas.' },
-      { i: '📊', t: 'Ton tracking', x: 'Renseigne ton poids, tes pas et tes heures de coucher et de réveil, puis tes autres indicateurs. Le champ suivant est mis en évidence sans zoom. Valide ton tracking quand tu as fini.' },
-      { i: '📈', t: 'Ta progression', x: 'Roadmap présente tes objectifs et ton calendrier. Dans Photos, compare tes poses côte à côte, par balayage ou par superposition réglable. Aligne les photos si nécessaire. Chaque samedi, complète ton bilan.' },
-      { i: '👥', t: 'Ma communauté', x: 'Retrouve les membres NEYKRA et ton score depuis Communauté. Tu choisis les informations que tu souhaites partager ; ton profil n’est pas publié automatiquement.' }
+      { i: '🚀', t: 'Bienvenue sur NEYKRA', x: 'La précision au service de ta transformation. Voici l’essentiel en quelques écrans. Tu pourras le revoir quand tu veux avec « Revoir le guide », et chaque écran a son bouton « ? ».' },
+      { i: '🏠', t: 'Ton Accueil', x: 'Chaque jour, tes tâches apparaissent ici avec leur pastille : À faire, En cours ou Terminé. Touche une tuile pour y aller directement. La pastille de l’onglet Accueil te montre ce qu’il te reste à faire aujourd’hui.' },
+      { i: '🏋️', t: 'Ton entraînement', x: 'Dans Training, ouvre le Logbook, choisis ta séance, valide ton échauffement puis renseigne tes séries. Un chrono de repos t’accompagne et la loupe te montre les exercices de la séance. Tu choisis quand tu t’entraînes : l’application compte simplement les séances restantes de la semaine.' },
+      { i: '🎥', t: 'Tes vidéos et corrections', x: 'Au moindre doute sur ta technique, envoie une vidéo depuis une série. Ton coach te répond dans Training → Corrections, avec les consignes pour bien filmer.' },
+      { i: '🍽️', t: 'Repas et plan', x: 'Repas enregistre ce que tu manges ; Plan montre ce que ton coach a prévu. Ajoute tes aliments, copie un repas ou utilise Photo du plat pour une estimation à vérifier. Dans Mes recettes, le mode cuisine règle les portions et lance tes minuteurs.' },
+      { i: '📊', t: 'Ton tracking', x: 'Renseigne poids, pas, coucher et réveil, puis tes autres indicateurs. Quand tu as fini, coche « J’ai fini mon tracking » : tout est validé instantanément. En cas de maladie, tu peux signaler un épisode à ton coach, et signaler ton rétablissement ensuite.' },
+      { i: '✅', t: 'Valider ta journée', x: 'Une fois tes repas et ton tracking remplis, valide ta journée. Tu peux décocher à tout moment pour corriger.' },
+      { i: '📈', t: 'Ta progression', x: 'Roadmap rassemble tes objectifs, tes graphiques de poids et de mensurations et ton calendrier. Dans Photos, compare tes poses côte à côte ou par superposition. Chaque samedi, complète ton bilan : ton coach prépare ensuite la semaine suivante.' },
+      { i: '🏆', t: 'Succès, score et grades', x: 'Chaque action régulière (séances, repas, pas, sommeil, bilans, photos) débloque des succès et des points. Ton score ne baisse jamais et fait évoluer ton grade, du bronze au diamant. Touche ton score pour voir tous les rangs.' },
+      { i: '🎯', t: 'Les défis de la semaine', x: 'Ton coach peut te lancer des défis : un objectif de poids, une performance sur un exercice ou autre chose. Les réussir rapporte des points de succès.' },
+      { i: '📅', t: 'Ta semaine', x: 'Une semaine va du dimanche au samedi. Organise tes séances dans Organisation et retrouve-les dans ton calendrier.' },
+      { i: '📚', t: 'Découvrir', x: 'Touche « Tu veux plus de savoir ? » pour faire défiler vers le haut des sujets courts sur la nutrition, l’entraînement, le sommeil et plus encore, une idée par écran.' },
+      { i: '👥', t: 'Ma communauté', x: 'Retrouve les membres NEYKRA et ton score. Tu choisis ce que tu partages : ton profil n’est jamais publié automatiquement.' }
     ];
-    if (!standalone()) p.push({ i: '📲', t: 'Installe l’application', x: 'Sur iPhone : dans Safari, touche Partager puis « Sur l’écran d’accueil ». Sur Android, utilise le menu du navigateur et choisis l’installation si elle est proposée.' });
+    if (!standalone()) p.push({ i: '📲', t: 'Installe l’application', x: 'Sur iPhone : touche le bouton Partager, puis « Sur l’écran d’accueil ». Tu retrouveras NEYKRA comme une vraie application.' });
     p.push({ fin: 1 });
     return p;
   }
   var TXT_FIN = [
-    'Merci pour ta confiance. Je suis là pour t’aider : pose tes questions, partage tes difficultés et tes progrès.',
-    'Ton aventure NEYKRA commence maintenant.'
+    'Merci pour ta confiance. Je suis persuadé qu’on va aller très loin ensemble.',
+    'N’oublie pas : je suis là pour t’aider. Il n’y a aucune question bête. Si tu t’impliques, tu auras des résultats à la hauteur de ton implication.',
+    'Pose tes questions dès que tu en as. Dis-moi tes difficultés. Remplis ton bilan chaque samedi. Travaille ta technique et envoie-moi une vidéo au moindre doute. Ne me cache rien : un écart noté vaut mieux qu’un écart caché.',
+    'Applique ton plan avec rigueur, organise-toi chaque semaine et investis dans ta transformation. Partage tes micro-victoires avec moi, ou sur Instagram en me taguant.',
+    'Désormais, tu commences l’aventure NEYKRA. Merci pour ta confiance. C’est parti !'
   ];
   // Finale de la première aventure : fusées sifflantes, bouquets de lumière et accueil personnalisé.
   function spectacleFeu(f, sortir) {
@@ -224,11 +231,12 @@
       document.head.appendChild(sf);
     }
     o.innerHTML = '<div class="nk-f"><img class="nk-fl" src="images/logo-neykra.png" alt="NEYKRA"><div class="nk-fli"></div><div class="nk-ft"></div><div class="nk-fb"><button type="button" class="nk-n nk-fgo">Commencer l’aventure</button></div></div>';
-    var img = o.querySelector('.nk-fl'), box = o.querySelector('.nk-ft'), fb = o.querySelector('.nk-fb'), go = o.querySelector('.nk-fgo');
+    var img = o.querySelector('.nk-fl'), box = o.querySelector('.nk-ft'), fb = o.querySelector('.nk-fb'), go = o.querySelector('.nk-fgo'), pi = 0, ci = 0, p = null, vite = false;
     var lance = false, fini = false, deco = null;
+    function T(fn, ms) { setTimeout(function () { if (o.parentNode && !fini) fn(); }, ms); }
     function sortir() { if (fini) return; fini = true; if (deco) deco(); fin(); }
     function lancer() {
-      if (lance) return; lance = true;
+      if (lance) return; lance = true; vite = true;
       var f = o.querySelector('.nk-f');
       [img, o.querySelector('.nk-fli'), box, fb].forEach(function (e) {
         try { e.animate([{ opacity: parseFloat(getComputedStyle(e).opacity) || 0 }, { opacity: 0 }], { duration: 900, fill: 'forwards' }); } catch (x) { e.style.opacity = 0; }
@@ -236,9 +244,21 @@
       deco = spectacleFeu(f, sortir);
     }
     go.onclick = lancer;
-    TXT_FIN.forEach(function (txt) { var p = document.createElement('p'); p.textContent = txt; box.appendChild(p); });
-    img.classList.add('up');
-    fb.classList.add('on');
+    o.querySelector('.nk-f').onclick = function (e) { if (e.target === go) return; if (lance) { sortir(); return; } vite = true; };
+    function tape() {
+      if (!o.parentNode || lance || fini) return;
+      if (pi >= TXT_FIN.length) { fb.classList.add('on'); return; }
+      if (!p) { p = document.createElement('p'); box.appendChild(p); ci = 0; }
+      var txt = TXT_FIN[pi];
+      if (vite) { ci = txt.length; p.textContent = txt; }
+      else { ci++; p.textContent = txt.slice(0, ci); if (txt.charAt(ci - 1) !== ' ') snd('frappeFin'); }
+      if (ci >= txt.length) { pi++; p = null; setTimeout(tape, vite ? 40 : 1200); } else setTimeout(tape, vite ? 0 : 32);
+    }
+    function snd(n) { try { if (window.NK_SON) window.NK_SON.jouer(n, true); } catch (e) {} }
+    snd('logoIn');
+    setTimeout(function () { if (o.parentNode) snd('logoUp'); }, 2700);
+    setTimeout(function () { img.classList.add('up'); }, 2700);
+    setTimeout(tape, 3900);
   }
   var premierGuideLance = false;
   function tuto(reprise) {
@@ -264,18 +284,6 @@
       liste.forEach(function (x, k) { if(!x.fin)dots += '<i' + (k === n ? ' class="on"' : '') + '></i>'; });
       o.innerHTML = '<div class="nk-c"><div class="nk-i" aria-hidden="true">' + p.i + '</div><h2>' + p.t + '</h2><p class="nk-x">' + p.x + '</p><div class="nk-p" aria-label="Étape '+(n+1)+' sur '+(liste.length-1)+'">' + dots + '</div><div class="nk-b">' +
         '<button type="button" class="nk-n">'+(liste[n+1]?.fin?'Terminer':'Suivant')+'</button><button type="button" class="nk-s">Passer le guide</button>' + '</div></div>';
-      if(n===0 && window.nkListeGuides) {
-        const c=o.querySelector('.nk-c');
-        c.style.maxHeight='90dvh';c.style.overflowY='auto';
-        const menu=document.createElement('details');menu.open=true;
-        menu.innerHTML='<summary style="color:#a7cdff;padding:12px;cursor:pointer;font-weight:700">Tous les guides</summary>';
-        const grid=document.createElement('div');grid.style.cssText='display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;max-height:24dvh;overflow:auto';
-        window.nkListeGuides().forEach(([key,title])=>{
-          const b=document.createElement('button');b.type='button';b.textContent=title;b.style.cssText='background:#253347;color:#e5efff;font-size:13px;overflow-wrap:anywhere';
-          b.onclick=()=>fin(key);grid.appendChild(b);
-        });
-        menu.appendChild(grid);c.insertBefore(menu,c.querySelector('.nk-p'));
-      }
       var s = o.querySelector('.nk-s'); if (s) s.onclick = fin;
       o.querySelector('.nk-n').onclick = function () { if (n < liste.length - 1) { n++; dessiner(); } else fin(); };
     }
@@ -335,7 +343,7 @@
   if (pied) {
     var b = document.createElement('button');
     b.type = 'button'; b.className = 'nk-guide'; b.textContent = 'Revoir le guide';
-    b.onclick = function(){if(window.nkGuideOuvrir)window.nkGuideOuvrir();else tuto();};
+    b.onclick = function(){tuto();};
     pied.appendChild(b);
   }
 })();

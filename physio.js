@@ -36,8 +36,8 @@
   document.head.appendChild(st);
 
   var COULEURS = ['#9bbce5', '#77d4ce', '#cfb1ef', '#a5b6fb', '#e9c687', '#9dceb3', '#e9a7b6', '#d1e2fc'];
-  var PAL = ['#2E8B57', '#7FA83A', '#D1B02F', '#D9812F', '#C94A44'];
-  function teinte(val) { var n = parseInt(val, 10); if (!(n >= 1 && n <= 5)) return ''; var col = PAL[n - 1]; return 'background:' + col + '40;border-color:' + col; }
+  var PAL = ['#6BB38F', '#A3C07E', '#D9C885', '#DDB07F', '#D18782'];
+  function teinte(val) { var n = parseInt(val, 10); if (!(n >= 1 && n <= 5)) return ''; var col = PAL[n - 1]; return 'background:' + col + '33;border-color:' + col + '99'; }
   function maj(s) { s = String(s || '').trim(); return s.charAt(0).toUpperCase() + s.slice(1).toLowerCase(); }
   function sauve() { ecrireCompte(CLE, P.data); }
   function toast(t) { var el = document.querySelector('#toast'); if (!el) return; el.textContent = t; el.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(function () { el.hidden = true; }, 3500); }

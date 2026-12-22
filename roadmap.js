@@ -320,6 +320,64 @@
     return {debut:Math.round(moy(debut)),fin:Math.round(moy(fin)),n:debut.length+fin.length};
   }
   window.NK_ROADMAP_SUIVI={changementsProgramme,tendanceSommeil};
+
+  /* ---------- Courbes poids et mensurations (bas de Roadmap) ---------- */
+  (function(){var st=document.createElement('style');st.textContent='.rm-graph{--gc:var(--nk-prog,#819ec2)}.rm-graph>h2{margin:0 0 6px}.rm-g{margin:0 0 14px}.rm-g h3{margin:0 0 6px;font-size:14px;color:var(--nk-prog-text,#d4e4f6)}.rm-g svg{display:block;width:100%;height:auto;overflow:visible}.rm-g .ax{stroke:#3e454f;stroke-width:1}.rm-g .ln{fill:none;stroke:var(--gc);stroke-width:2.4;stroke-linejoin:round;stroke-linecap:round}.rm-g .pt{fill:#202225;stroke:var(--gc);stroke-width:2}.rm-g .pt.last{fill:var(--gc)}.rm-g text{fill:#b5b8be;font:600 10px system-ui,sans-serif}.rm-g text.v{fill:#e4e5e7;font-weight:800}.rm-g .ar{fill:var(--gc);opacity:.14}.rm-g-n{margin:6px 0 0;font-size:12.5px;color:#b5b8be}.rm-g-pills{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px}.rm-g-pills button{min-height:34px;padding:4px 12px;border-radius:99px;border:1px solid var(--nk-prog-line,#6a829e);background:var(--nk-prog-dark,#233143);color:var(--nk-prog-text,#d4e4f6);font:700 13px system-ui,sans-serif}.rm-g-pills button[aria-pressed=true]{background:var(--nk-prog-bg,#344b65);border-color:var(--gc)}';document.head.appendChild(st);})();
+  function fmtG(n,u){return (Math.round(n*10)/10).toFixed(1).replace('.',',')+(u?'\u00a0'+u:'');}
+  function courbe(pts,unit){
+    if(!pts.length)return '';
+    var W=320,H=150,L=34,Rr=14,T=16,B=26,ys=pts.map(function(p){return p.y;}),mn=Math.min.apply(null,ys),mx=Math.max.apply(null,ys);
+    if(mx-mn<0.6){var c=(mx+mn)/2;mn=c-.5;mx=c+.5;}else{var m=(mx-mn)*.12;mn-=m;mx+=m;}
+    var xs=pts.map(function(p){return p.n;}),x0=Math.min.apply(null,xs),x1=Math.max.apply(null,xs);
+    function X(n){return x1===x0?(L+(W-L-Rr)/2):L+(n-x0)/(x1-x0)*(W-L-Rr);}
+    function Y(v){return T+(1-(v-mn)/(mx-mn))*(H-T-B);}
+    var d=pts.map(function(p,i){return (i?'L':'M')+X(p.n).toFixed(1)+' '+Y(p.y).toFixed(1);}).join(' ');
+    var area=pts.length>1?d+' L'+X(x1).toFixed(1)+' '+(H-B)+' L'+X(x0).toFixed(1)+' '+(H-B)+' Z':'';
+    var o='<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Courbe">';
+    [mx,(mx+mn)/2,mn].forEach(function(v){var y=Y(v).toFixed(1);o+='<line class="ax" x1="'+L+'" x2="'+(W-Rr)+'" y1="'+y+'" y2="'+y+'"/><text x="'+(L-4)+'" y="'+(+y+3)+'" text-anchor="end">'+(Math.round(v*10)/10).toFixed(1).replace('.',',')+'</text>';});
+    if(area)o+='<path class="ar" d="'+area+'"/>';
+    if(pts.length>1)o+='<path class="ln" d="'+d+'"/>';
+    var pas=Math.max(1,Math.ceil(pts.length/7));
+    pts.forEach(function(p,i){var last=i===pts.length-1;o+='<circle class="pt'+(last?' last':'')+'" cx="'+X(p.n).toFixed(1)+'" cy="'+Y(p.y).toFixed(1)+'" r="'+(last?4.5:3.2)+'"/>';if(i%pas===0||last)o+='<text x="'+X(p.n).toFixed(1)+'" y="'+(H-8)+'" text-anchor="middle">'+p.l+'</text>';});
+    var lp=pts[pts.length-1];o+='<text class="v" x="'+Math.min(W-Rr-2,X(lp.n)).toFixed(1)+'" y="'+(Y(lp.y)-9).toFixed(1)+'" text-anchor="'+(X(lp.n)>W-60?'end':'middle')+'">'+fmtG(lp.y,unit)+'</text>';
+    return o+'</svg>';
+  }
+  function pointsPoids(d){
+    var nums={};(d.poids||[]).forEach(function(x){var n=numero(x.s);if(n!=null)nums[n]=1;});(d.semaines||[]).forEach(function(w){var n=numero(w.s);if(n!=null)nums[n]=1;});
+    var pts=[];Object.keys(nums).map(Number).sort(function(a,b){return a-b;}).forEach(function(n){if(n<1)return;var p=poidsSemaine(d,n);if(p!=null)pts.push({n:n,l:'S'+n,y:p});});
+    var carte=(d.cartes||[]).find(function(c){return /^poids$/i.test(c.t);});
+    var ini=poidsValide(carte?.champs?.find(function(p){return /^poids initial$/i.test(p[0]);})?.[1]);
+    if(ini!=null&&!pts.some(function(p){return p.n===0;}))pts.unshift({n:0,l:'S0',y:ini});
+    return pts;
+  }
+  function graphes(v,d,scope,api){
+    var box=v.querySelector('[data-rm-graph]');if(!box)return;
+    var gp=box.querySelector('[data-rm-g-poids]'),gm=box.querySelector('[data-rm-g-mes]');
+    var pp=pointsPoids(d);
+    gp.innerHTML=pp.length?courbe(pp,'kg')+(pp.length<2?'<p class="rm-g-n">Ta courbe se dessinera dès ton deuxième poids.</p>':''):'<p class="rm-g-n">Pas encore de poids enregistré.</p>';
+    var cle='nk_ph_mes'+scope,sel=null,mes=null;
+    try{mes=JSON.parse(localStorage.getItem(cle)||'null');}catch(e){}
+    function lignesOk(m){return (m&&Array.isArray(m.jalons)&&Array.isArray(m.lignes))?m.lignes.filter(function(l){return !/^poids/i.test(l.l)&&l.v.some(function(x){return x!=null;});}):[];}
+    function tracer(){
+      if(!gm.isConnected)return;
+      var L=lignesOk(mes);
+      if(!L.length){gm.innerHTML='<p class="rm-g-n">Tes mensurations apparaîtront ici après ton premier relevé (S0, S8, S16, S24).</p>';return;}
+      if(!sel||!L.some(function(l){return l.l===sel;}))sel=(L.find(function(l){return /nombril|taille/i.test(l.l);})||L[0]).l;
+      var l=L.find(function(x){return x.l===sel;}),pts=[];
+      mes.jalons.forEach(function(j,i){if(l.v[i]!=null)pts.push({n:j,l:'S'+j,y:Number(l.v[i])});});
+      gm.innerHTML='<div class="rm-g-pills">'+L.map(function(x){return '<button type="button" data-g="'+x.l.replace(/"/g,'')+'" aria-pressed="'+(x.l===sel)+'">'+x.l.replace(/[&<>]/g,'')+'</button>';}).join('')+'</div>'+courbe(pts,'cm')+(pts.length<2?'<p class="rm-g-n">Un seul relevé pour l’instant : la courbe se dessinera au prochain.</p>':'');
+      gm.querySelectorAll('[data-g]').forEach(function(b){b.onclick=function(){sel=L.find(function(x){return x.l.replace(/"/g,'')===b.dataset.g;}).l;tracer();};});
+    }
+    tracer();
+    /* Mensurations : une seule lecture, seulement quand la zone est visible, sinon le cache de l'onglet Photos. */
+    var charge=false;
+    function lire(){
+      if(charge||(window.__nkMesT&&Date.now()-window.__nkMesT<300000&&mes))return;charge=true;window.__nkMesT=Date.now();
+      api({a:'photo_mesures'},18000).then(function(r){if(r&&r.ok){mes=r;try{if(scope)localStorage.setItem(cle,JSON.stringify(r));}catch(e){}tracer();}}).catch(function(){});
+    }
+    if('IntersectionObserver' in window){var io=new IntersectionObserver(function(es){if(es.some(function(e){return e.isIntersecting;})){io.disconnect();lire();}},{rootMargin:'200px'});io.observe(box);}
+    else lire();
+  }
   function dessiner(v, esc, api, scope, lireTracking, frais) {
     var d = R.data;
     if (!d) { v.innerHTML = '<h1>Roadmap</h1><div class="vide">Chargement…</div>'; return; }
@@ -368,7 +426,9 @@
     (d.cartes || []).forEach(function (c) {
       if (!/^(?:poids|activit[ée]|nutrition)\b/i.test(c.t)) h += cartes(esc,c.t,c.champs || []);
     });
+    h += '<section class="rm-box rm-graph" data-rm-graph><h2>Mes courbes 📈</h2><div class="rm-g"><h3>Poids</h3><div data-rm-g-poids></div></div><div class="rm-g"><h3>Mensurations</h3><div data-rm-g-mes></div></div></section>';
     v.innerHTML = h;
+    try{graphes(v,d,scope,api);}catch(e){}
     window.NK_REGULARITE?.mountTraining(v.querySelector('#rm-regularite'),scope,api);
     var bio=v.querySelector('[data-rm-bio]');
     if(bio)bio.addEventListener('toggle',async function(){if(!bio.open)return;var p=bio.querySelector('[data-rm-bio-texte]');p.textContent='Chargement…';try{var t=await api({a:'tracking'});if(!bio.isConnected||R.scope!==scope)return;var r=numero(t.sem??t.semaine)===numero(courante.s)?tendanceSommeil(t):null;var fmt=n=>Math.floor(n/60)+' h '+String(n%60).padStart(2,'0');p.textContent=r?'Temps entre coucher et lever : '+fmt(r.debut)+' en début de semaine → '+fmt(r.fin)+' en fin de semaine ('+r.n+' jours validés). Ce n’est pas une mesure du sommeil.':'Il manque des horaires validés en début et en fin de semaine.';}catch(_){if(bio.isConnected)p.textContent='Données indisponibles pour le moment.';}});

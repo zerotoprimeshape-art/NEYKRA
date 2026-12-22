@@ -3,6 +3,7 @@
   'use strict';
   var CACHE = 'nk_dc_cache', VUS = 'nk_dc_vus', dlg = null;
   var COUL = { Nutrition: '#4ade80', 'Entraînement': '#5aa2ff', Corps: '#f59eb5', Sommeil: '#a5b4fc', Mindset: '#c4b5fd', 'Matériel': '#fbbf24', 'Santé': '#5eead4' };
+  var HUE = { Nutrition: -80, 'Entraînement': 0, Corps: 120, Sommeil: 15, Mindset: 35, 'Matériel': -175, 'Santé': -50 };
   var EMO = { Nutrition: '🥗', 'Entraînement': '🏋️', Corps: '🫀', Sommeil: '😴', Mindset: '🧠', 'Matériel': '🧰', 'Santé': '🌿' };
   var PROCHE = { Corps: ['Corps', 'Santé'], Nutrition: ['Nutrition', 'Santé'], 'Santé': ['Santé', 'Corps'] };
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
@@ -25,7 +26,7 @@
     return l.map(function (x) { return { x: x, k: rang(x), h: Math.random() }; }).sort(function (a, b) { return a.k - b.k || a.h - b.h; }).map(function (o) { return o.x; });
   }
   function pages(x, i, n) {
-    var st = ' style="--dc:' + (COUL[x.r] || '#5aa2ff') + '"';
+    var st = ' style="--dc:' + (COUL[x.r] || '#5aa2ff') + ';--dh:' + (HUE[x.r] || 0) + 'deg"';
     var h = '<section class="dc-p dc-une" data-s="' + i + '" data-n="0"' + st + '><div class="dc-in"><span class="dc-rub">' + (EMO[x.r] || '✨') + ' ' + esc(x.r) + '</span><h2>' + esc(x.t) + '</h2>' +
       (x.ac ? '<p>' + esc(x.ac) + '</p>' : '') + '</div><span class="dc-glisse" aria-hidden="true"><i></i>Glisse vers le haut</span></section>';
     (x.p || []).forEach(function (t, k) {
@@ -86,10 +87,11 @@
   function bouton(rub) { return '<button type="button" class="dc-plus" data-decouvrir="' + esc(rub || '') + '"><strong>Tu veux plus de savoir ?</strong><small>Glisse et découvre d’autres sujets</small></button>'; }
   document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('[data-decouvrir]'); if (b) { e.preventDefault(); ouvrir(b.dataset.decouvrir); } });
   var css = document.createElement('style');
-  css.textContent = 'dialog.dc{box-sizing:border-box;position:fixed;inset:0;width:100%;max-width:100%;height:100vh;height:100dvh;max-height:none;margin:0;padding:0;border:0;overflow:hidden;color:#fff;background:#030818 url("images/accueil-cosmos-etoiles.webp?v=1") center/cover}' +
+  css.textContent = 'dialog.dc{box-sizing:border-box;position:fixed;inset:0;width:100%;max-width:100%;height:100vh;height:100dvh;max-height:none;margin:0;padding:0;border:0;overflow:hidden;color:#fff;background:#030818}' +
     '.dc::backdrop{background:#030818}.dc [hidden]{display:none!important}' +
     '.dc-fil{height:100%;overflow-y:auto;overscroll-behavior:contain;scroll-snap-type:y mandatory;scrollbar-width:none;outline:0;-webkit-overflow-scrolling:touch}.dc-fil::-webkit-scrollbar{display:none}' +
-    '.dc-p{position:relative;box-sizing:border-box;min-height:100%;scroll-snap-align:start;scroll-snap-stop:always;display:flex;align-items:center;justify-content:center;padding:calc(92px + env(safe-area-inset-top)) 26px calc(88px + env(safe-area-inset-bottom));background:radial-gradient(90% 45% at 50% 50%,color-mix(in srgb,var(--dc,#5aa2ff) 13%,transparent),transparent)}' +
+    '.dc-p{position:relative;box-sizing:border-box;min-height:100%;scroll-snap-align:start;scroll-snap-stop:always;display:flex;align-items:center;justify-content:center;padding:calc(92px + env(safe-area-inset-top)) 26px calc(88px + env(safe-area-inset-bottom));}' +
+    '.dc-p::before{content:"";position:absolute;inset:0;z-index:0;pointer-events:none;background:url("images/accueil-cosmos-etoiles.webp?v=1") center/cover;filter:hue-rotate(var(--dh,0deg))}.dc-p::after{content:"";position:absolute;inset:0;z-index:0;pointer-events:none;background:radial-gradient(90% 45% at 50% 50%,color-mix(in srgb,var(--dc,#5aa2ff) 16%,transparent),transparent)}.dc-in{position:relative;z-index:1}.dc-glisse{z-index:1}' +
     '.dc-in{width:100%;max-width:520px}.dc-in p{margin:0;font-size:clamp(20px,5.6vw,25px);line-height:1.45;font-weight:500;text-wrap:pretty}' +
     '.dc-in h3{margin:0 0 18px;font-size:16px;line-height:1.3;font-weight:800;color:var(--dc)}.dc-in h3::before{content:"";display:block;width:34px;height:4px;border-radius:4px;margin-bottom:14px;background:var(--dc)}' +
     '.dc-une .dc-in{text-align:center}.dc-une h2{margin:18px 0;font-size:clamp(31px,9vw,44px);line-height:1.1;letter-spacing:-.025em;font-weight:800;color:#fff;text-wrap:balance}.dc-une p{font-size:18px;color:#c9d4ea}' +

@@ -142,7 +142,7 @@
     '#vue:is([data-tab=roadmap],[data-tab=photos],[data-tab=bilan]) .rm-c,#vue:is([data-tab=roadmap],[data-tab=photos],[data-tab=bilan]) .rm-macro{padding:5px 8px!important}',
     '#vue:is([data-tab=roadmap],[data-tab=photos],[data-tab=bilan]) .card{padding:10px 12px!important;margin:0 0 8px!important}',
     '#vue:is([data-tab=roadmap],[data-tab=photos],[data-tab=bilan]) .card h2{font-size:15px!important;margin:0 0 6px!important}',
-    '#vue:is([data-tab=roadmap],[data-tab=photos],[data-tab=bilan]) .ph-up{border:1.5px dashed var(--pc,#ec4899)!important}',
+    '#vue:is([data-tab=roadmap],[data-tab=photos],[data-tab=bilan]) .ph-up:not(.ok){border:1.5px dashed var(--nk-prog,#819ec2)!important}',
     '#ph-s0 input,#ph-s0 select{height:34px!important;min-height:34px!important;font-size:13.5px!important}',
     '#vue:is([data-tab=roadmap],[data-tab=photos],[data-tab=bilan]) .bilan-question{padding:8px 12px!important;margin:0 0 6px!important}',
     '.bl-t{display:flex;align-items:center;gap:10px;margin:4px 0 6px;flex-wrap:nowrap}',
@@ -166,11 +166,6 @@
       if (s && /macro-?nutriments/i.test(s.textContent) && d.style.display !== 'none') d.style.display = 'none';
     });
     v.querySelectorAll('.tk-l').forEach(function (l) { if (l.querySelector('#tk-CF') && l.style.display !== 'none') l.style.display = 'none'; });
-    var dp = document.getElementById('ph-depot');
-    if (dp && !dp.style.getPropertyValue('--pc')) {
-      var m = getComputedStyle(dp, '::before').backgroundImage.match(/rgb\([^)]*\)/);
-      if (m) dp.style.setProperty('--pc', m[0]);
-    }
     var w = document.createTreeWalker(v, NodeFilter.SHOW_TEXT, null), n;
     while ((n = w.nextNode())) { if (n.nodeValue.indexOf('📏') >= 0) n.nodeValue = n.nodeValue.replace(/📏\s?/g, ''); }
     var p = document.getElementById('bilan-etat');

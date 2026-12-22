@@ -2357,7 +2357,7 @@
     S.tab = onglet;
     noterReprise();
     if(onglet==='tracking')window.NK_GUIDER_TRACKING?.();
-    if (onglet === 'aujourdhui') { charger(false); return; }
+    if (onglet === 'aujourdhui') { if (S.cache || S.etat) { try { rendre(); } catch (e) {} } charger(false); return; }
     rendre();
     if(onglet==='bilan'&&S.repriseBilan26&&S.bilan&&!S.bilan.valide){S.repriseBilan26=false;reprendreBilan($('#vue'));}
     requestAnimationFrame(function () { memoriserPosition(); window.NK_MESURE('navigation-interface', debutNavigation); });

@@ -70,6 +70,7 @@
     fuseeDecolle: function () { ton(58, 0, 3.4, 'sawtooth', 0.1, 150); bruit(0, 3.2, 650, 0.12); balayage(0, 3.4, 140, 1300, 0.07); },
     fuseeEtoile: function () { ton(1568, 0, 1.6, 'sine', 0.05, 2093); ton(2349, 0.25, 1.4, 'sine', 0.025, 2637); },
     clic: function () { ton(330, 0, 0.07, 'sine', 0.16, 240); bruit(0, 0.012, 1500, 0.05); },
+    maladie: function () { ton(440,0,0.4,'sine',0.15,392);ton(349,0.22,0.5,'sine',0.14,330);ton(262,0.5,0.9,'sine',0.15,247);cloche(660,0.55,0.8,0.035); },
     retablissement: function () { ton(523,0,0.28,'sine',0.18);ton(659,0.14,0.3,'sine',0.16);ton(880,0.34,0.7,'sine',0.19);cloche(1320,0.4,0.65,0.055); },
     caseOn: function () { ton(1500, 0, 0.05, 'sine', 0.22); ton(750, 0, 0.13, 'sine', 0.2); ton(1125, 0, 0.09, 'sine', 0.06); },
     menu: function () { ton(392, 0, 0.08, 'sine', 0.12, 440); ton(587, 0.06, 0.12, 'sine', 0.09); },
@@ -287,7 +288,7 @@ var CSSX = '.nf-rise{animation:nfRs 1.5s ease-in-out both}@keyframes nfRs{from{t
       if(type==='flamme'){
         if(on())jouer('flamme',true);
         setTimeout(function(){if(o.isConnected&&valideFete(detail)&&on())jouer('caseOn',true);},matchMedia('(prefers-reduced-motion:reduce)').matches?80:1350);
-      }else if(type!=='maladie'&&on())jouer(type==='tracking'?'carnet':type==='seance'||type==='pas'?'tampon':type,true);
+      }else if(on())jouer(type==='tracking'?'carnet':type==='seance'||type==='pas'?'tampon':type,true);
       setTimeout(function () { o.style.opacity = 0; setTimeout(function () { o.remove();feteActive=false;prochaineFete(); }, 420); }, type === 'physio' ? 4800 : type==='flamme'?3850:type==='maladie'||type==='retablissement'?3000:3600);
     } catch (e) {feteActive=false;prochaineFete();}
   }

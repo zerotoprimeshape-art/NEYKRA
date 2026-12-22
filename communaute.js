@@ -64,12 +64,16 @@
     function chargerProfil() {
       if(lectureProfil)return;lectureProfil=true;
       const r=++revisionProfil;
-      messageProfil='Chargement…';viderPhotos();revisionListe++;annuaire=null;
+      const cleCache='nk_cm_profil:'+String(compte||'');
+      let cache=null;try{cache=JSON.parse(localStorage.getItem(cleCache)||'null');}catch(e){}
+      const cacheOk=cache&&typeof cache.actif==='boolean'&&cache.profil&&typeof cache.profil==='object';
+      viderPhotos();revisionListe++;annuaire=null;
+      if(cacheOk){profil=cache;messageProfil='';}else messageProfil='Chargement…';
       dessiner();
       return appeler('profil').then(p=>{
         if(!encore()||r!==revisionProfil)return;
         if(!p||typeof p.actif!=='boolean'||!p.profil||typeof p.profil!=='object')throw {err:'FORMAT'};
-        profil=p;messageProfil='';
+        profil=p;messageProfil='';try{localStorage.setItem(cleCache,JSON.stringify(p));}catch(e){}
         if(!p.actif)annuaire=null;
         dessiner();
         if(p.actif)chargerAnnuaire();

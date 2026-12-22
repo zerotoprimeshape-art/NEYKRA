@@ -114,7 +114,7 @@
   }
   function minutes(s) { var m = /^(\d{1,2}):(\d{2})$/.exec(String(s || '').trim()); return m ? (+m[1]) * 60 + (+m[2]) : -1; }
 
-  var PAL = ['#45B994', '#87C6AE', '#E3C47B', '#D99570', '#DA8291'];
+  var PAL = ['#7CC9AF', '#A9D6C4', '#E8D6A4', '#E4BCA3', '#E3AEB7'];
   function teinte(bon, val) { var n = parseInt(val, 10); if (!(n >= 1 && n <= 5)) return ''; var col = PAL[bon === 'b' ? 5 - n : n - 1]; return 'background:' + col + ';border-color:' + col+';color:#111928;-webkit-text-fill-color:#111928;font-weight:800;color-scheme:light'; }
 
   var ERREURS = {
@@ -188,15 +188,29 @@
       '@media (prefers-reduced-motion:reduce){.tk-score.tk-top,.tk-score.tk-top::after{animation:none}}';
     document.head.appendChild(st);
   })();
+  /* Sommeil calculé ici, instantanément (mêmes formules que la feuille : durée = MOD(réveil − coucher ; 1), score = heures × 10 + minutes ÷ 6). */
+  function minJour(x){
+    if (typeof x === 'number' && Number.isFinite(x)) return Math.round(((x % 1) + 1) % 1 * 1440) % 1440;
+    if (typeof x === 'string') { var m = /^\s*(\d{1,2})\s*[:h]\s*(\d{2})/.exec(x); if (m) return (+m[1] * 60 + +m[2]) % 1440; }
+    return null;
+  }
+  function sommeilNatif(d, j) {
+    var k = minJour(brut(d, j, 'AK')), l = minJour(brut(d, j, 'AL'));
+    if (k == null || l == null) return null;
+    var dur = (l - k + 1440) % 1440, h = Math.floor(dur / 60), m = dur % 60;
+    return { aff: (h < 10 ? '0' : '') + h + ':' + (m < 10 ? '0' : '') + m, score: h * 10 + m / 6, dur: dur };
+  }
   function afficherCalculee(el, c, i, d, j) {
     var raw = d.v[j][i], aff = d.a[j][i];
     el.classList.remove('tk-activity-energy');
+    var sn = (c.c === 'AI' || c.c === 'AJ') ? sommeilNatif(d, j) : null;
+    if (c.c === 'AJ' && sn) { el.textContent = sn.aff; return; }
     if (c.c === 'S' && !tapisIncline(brut(d,j,'Q'))) {
       el.textContent = '—';
       return;
     }
-    if (c.c === 'AI' && !(Number(brut(d,j,'AJ')) > 0)) { el.classList.remove('tk-score', 'tk-top'); el.textContent = '—'; return; }
-    var score = c.c === 'AI' ? scoreSommeil(raw,aff) : null;
+    if (c.c === 'AI' && !sn && !(Number(brut(d,j,'AJ')) > 0)) { el.classList.remove('tk-score', 'tk-top'); el.textContent = '—'; return; }
+    var score = c.c === 'AI' ? (sn ? sn.score : scoreSommeil(raw,aff)) : null;
     if (score !== null) {
       var couleurs = score < 60 ? ['#f4a8a3','#662b37'] : score < 70 ? ['#ffe8a5','#603702'] : ['#c9eace','#164a35'];
       el.textContent = String(Math.round(score));
@@ -553,27 +567,37 @@
     };
     var validations=Array.from(v.querySelectorAll('[data-tk-validation]'));
     validations.forEach(function(val){val.onchange = async function () {
-      if(T.validation)return;
-      var j = T.j, sem = T.data.sem, ok = val.checked, debut = performance.now();
-      T.version++; T.validation = true; T.confirmation = ''; validations.forEach(function(x){x.disabled=true;x.checked=ok;}); etatTracking();
+      var ok = val.checked;
+      if (T.validation) { validations.forEach(function(x){x.checked=!ok;}); return; }
+      var j = T.j, sem = T.data.sem, debut = performance.now(), avant = !!(T.data.validations && T.data.validations[j]);
+      if (Object.values(T.pend).some(function (p) { return p.j === j; })) {
+        validations.forEach(function(x){x.checked=avant;});
+        toast('Synchronise d’abord tes saisies, puis valide la journée.');
+        return;
+      }
+      /* Validation instantanée : l'écran et l'animation passent tout de suite, le serveur suit en arrière-plan. */
+      T.version++; T.validation = true; T.confirmation = '';
+      if (!Array.isArray(T.data.validations)) T.data.validations = [false, false, false, false, false, false, false];
+      T.data.validations[j] = ok; sauve();
+      validations.forEach(function(x){x.checked=ok;});
+      etatTracking();
+      try { window.dispatchEvent(new CustomEvent('nk-valid', { detail: { id: 'tracking', j: j, valide: ok } })); } catch (e) {}
       window.NK_MESURE?.('tracking-validation-interface', debut);
       try {
         await T.chaine;
-        if (Object.values(T.pend).some(function (p) { return p.j === j; })) {
-          throw { err: 'ATTENTE' };
-        }
         var envoi = performance.now();
         var rep = await api({ a: 'suivi_validation', type: 'tracking', sem: sem, j: j, valide: ok }, 18000);
         window.NK_MESURE?.('tracking-validation-serveur', envoi);
         if (T.data?.sem === sem) {
-          if (!Array.isArray(T.data.validations)) T.data.validations = [false, false, false, false, false, false, false];
           T.data.validations[j] = rep.valide === true; sauve();
           T.confirmation = rep.valide === true ? 'Tracking validé.' : 'Tracking rouvert.';
-          try { window.dispatchEvent(new CustomEvent('nk-valid', { detail: { id: 'tracking', j: j, valide: rep.valide === true } })); } catch (e) {}
+          if ((rep.valide === true) !== ok) { try { window.dispatchEvent(new CustomEvent('nk-valid', { detail: { id: 'tracking', j: j, valide: rep.valide === true } })); } catch (e) {} }
         }
       } catch (e) {
-        T.confirmation = e?.err === 'ATTENTE' ? '' : 'Validation en attente. Coche la case pour réessayer.';
-        if (e?.err === 'ATTENTE') toast('Synchronise d’abord tes saisies, puis valide la journée.');
+        if (T.data?.sem === sem) { T.data.validations[j] = avant; sauve(); }
+        T.confirmation = 'Validation non enregistrée. Coche la case pour réessayer.';
+        toast('La validation n’a pas pu être enregistrée. Réessaie.');
+        try { window.dispatchEvent(new CustomEvent('nk-valid', { detail: { id: 'tracking', j: j, valide: avant } })); } catch (e2) {}
         if (e?.err === 'SEMAINE' || e?.err === 'PAUSE') charger(esc, api, true);
       } finally {
         T.version++; T.validation = false;
