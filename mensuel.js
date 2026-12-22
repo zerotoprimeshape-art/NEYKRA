@@ -66,7 +66,7 @@ function lignes(b){
   {titre:'Entraînement',valeur:b.entrainement?fr(b.entrainement.seances)+(b.entrainement.seances===1?' séance renseignée':' séances renseignées'):'Données indisponibles',detail:b.entrainement?fr(b.entrainement.volume)+' kg de volume enregistré':'Aucun volume positif exploitable pour cette période.',disponible:!!b.entrainement},
   {titre:'Records personnels',valeur:b.recordsDisponibles?count===0?'Aucun nouveau record':fr(count)+(count>1?' exercices avec un nouveau record':' exercice avec un nouveau record'):b.historiqueEtat==='vide'?'Historique vide':b.historiqueEtat==='incomparable'?'Comparaison indisponible':'Historique indisponible',detail:'Meilleures séries comparables de 5 à 15 répétitions.',disponible:b.recordsDisponibles},
   {titre:'Habitudes de suivi',valeur:b.habitudes?fr(b.habitudes.tracking)+' tracking · '+fr(b.habitudes.repas)+' repas':'Historique local indisponible',detail:b.habitudes?'Jours validés sur '+fr(b.habitudes.joursObserves)+' jours observés sur cet appareil.':'Les jours non observés ne sont pas comptés.',disponible:!!b.habitudes},
-  {titre:'Connaissances',valeur:b.connaissances?fr(b.connaissances.fiches)+' fiches · '+fr(b.connaissances.quiz)+' quiz':'Historique local indisponible',detail:'Fiches explicitement marquées lues et quiz réussis.',disponible:!!b.connaissances}
+  {titre:'Connaissances',valeur:b.connaissances?fr(b.connaissances.fiches)+' fiches · '+fr(b.connaissances.quiz)+' quiz':'Historique local indisponible',detail:'Fiches lues en entier et quiz réussis.',disponible:!!b.connaissances}
  ];
 }
 function dessiner(c,b,logo){
