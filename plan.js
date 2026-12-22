@@ -72,7 +72,7 @@
   function suppHtml(esc) {
     var d = SP.data;
     if (!d) return '<div class="vide">' + (SP.charge ? 'Chargement…' : 'Compléments indisponibles pour le moment.') + '</div>';
-    if (!d.groupes || !d.groupes.length) return '<div class="vide">Ton coach n’a pas encore renseigné de compléments dans ton classeur.</div>';
+    if (!d.groupes || !d.groupes.length) return '<div class="vide">Ton coach n’a pas encore renseigné de compléments.</div>';
     var h = '';
     d.groupes.forEach(function (g) {
       h += '<div class="mc-fr" style="--fc:' + couleurSupp(g.t) + '"><h2>' + esc(g.t) + '</h2>' + g.items.map(function (it) {

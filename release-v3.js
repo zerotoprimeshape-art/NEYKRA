@@ -49,7 +49,7 @@
         else {
           button.textContent='Vérifier la version';
           var active=await ping(sw?.controller);
-          if(demandeManuelle)message(active===build?'Application à jour · cache actif.':'Version affichée à jour · cache en cours de vérification.');
+          if(demandeManuelle)message(active===build?'Application à jour.':'Application à jour.');
         }
       }catch(_){if(demandeManuelle)message('Version non vérifiable pour le moment. Réessaie en ligne.');}
       finally{button.disabled=false;checking=null;demandeManuelle=false;}
@@ -59,7 +59,7 @@
   button.addEventListener('click',async function(){
     if(!available){await verifier(true);return;}
     if(navigator.onLine===false){message('Reconnecte-toi avant de mettre à jour.');return;}
-    if(!window.NK_RELEASE_SAFE?.()){message('Reviens à l’accueil après avoir terminé tes saisies et la synchronisation.');return;}
+    if(!window.NK_RELEASE_SAFE?.()){message('Reviens à l’accueil après avoir terminé tes saisies.');return;}
     // Une navigation explicitement demandée, sans effacer le stockage local.
     // Paramètre public non précaché : même un ancien worker laisse passer la requête.
     var u=new URL(location.href);u.searchParams.set('nk_version',available);location.assign(u.href);

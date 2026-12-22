@@ -562,7 +562,6 @@
           cachePhotos();
         }
         P.msg = nom + ' enregistrée ✓';
-        if (cible.jalon != null && !semaine && r.classeur) P.msg += ' L’ajout dans le classeur reste à vérifier.';
       })
       .catch(function (e) { if (P.scope !== scope) return; P.msg = 'Envoi impossible' + (e && e.err ? ' (' + e.err + ')' : '') + '. Réessaie.'; })
       .finally(function () { P.occupe = false; if (actif()) { dessiner(); msg(P.msg); } });

@@ -138,7 +138,7 @@
       }catch(e){if(!valide()||g!==gen)return;if(e?.err==='ACCES'){host.textContent='Accès au plan refusé.';return;}etat=s.plan?'Plan non actualisé · liste sauvegardée':'Plan indisponible · ajout manuel possible';}
       finally{if(valide()&&g===gen){loading=false;if(host.textContent!=='Accès au plan refusé.')rendre();}}
     }
-    if(!s.plan){var cache=root.NK_PLAN_CACHE?.lire(scope,Number.MAX_SAFE_INTEGER);if(cache&&appliquer(s,cache,0)){etat='Plan en cache · actualisation conseillée';sauverEtat();}}
+    if(!s.plan){var cache=root.NK_PLAN_CACHE?.lire(scope,Number.MAX_SAFE_INTEGER);if(cache&&appliquer(s,cache,0)){etat='Dernier plan connu · pense à actualiser';sauverEtat();}}
     rendre();actualiser();
   };
   if(typeof document!=='undefined'){

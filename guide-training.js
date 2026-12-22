@@ -28,7 +28,7 @@ const steps=[
 ['Repos','Ajoute 15 secondes','Le bouton +15 s ajoute du temps au repos en cours sans effacer le temps déjà écoulé.','plus'],
 ['Repos','Choisis ton repos','Modifie directement la durée : choisis un palier ou saisis un temps personnalisé.','duration'],
 ['Séries','Corrige une série si nécessaire','Relancer le repos ne change pas la série affichée. Annuler cette série efface les répétitions, conserve la charge et permet de refaire la série.','undo'],
-['Coaching','Écris à ton coach','Dans Remarques pour ton coach, saisis une gêne, une difficulté, un ressenti ou une question. Le carnet transmet la remarque à la synchronisation.','note'],
+['Coaching','Écris à ton coach','Dans Remarques pour ton coach, saisis une gêne, une difficulté, un ressenti ou une question. Ton coach la reçoit avec ta séance.','note'],
 ['Coaching','Envoie une vidéo de ta série','Depuis la série concernée, sélectionne ta vidéo. Vérifie l’exercice, les répétitions et la charge avant l’envoi. Rien n’est envoyé dans cette démonstration.','send'],
 ['Fin de séance','Dernière série, dernier exercice','Après la dernière série du dernier exercice, aucun repos automatique ne démarre. Tu peux terminer la séance ou revenir à un exercice oublié.','last'],
 ['Fin de séance','Termine ta séance','Le compteur atteint 100 %. Si des séries manquent, tu peux reprendre la séance ou la clôturer partiellement.','finish'],

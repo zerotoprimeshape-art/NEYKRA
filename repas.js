@@ -51,7 +51,7 @@
       if (R.file.length) localStorage.setItem(cle, JSON.stringify(R.file));
       else localStorage.removeItem(cle);
       window.NK_SYNC_REFRESH?.();return true;
-    } catch (e) { toast('Stockage local indisponible. Envoi non confirmé : garde l’application ouverte.');return false; }
+    } catch (e) { toast('Ta saisie n’est pas encore enregistrée : garde l’application ouverte.');return false; }
   }
   function cleUndo(){return R.scope&&R.semaine?'nk_repas_undo_v1:'+R.scope+':'+R.semaine:'';}
   function garderUndo(u){var k=cleUndo();if(!k)return false;try{if(u)localStorage.setItem(k,JSON.stringify(u));else localStorage.removeItem(k);return true;}catch(_){return false;}}
@@ -65,7 +65,7 @@
   async function annulerRepas(v,esc,api){
     var u=R.undo,scope=R.scope; if(!undoVisible()){toast('Délai d’annulation dépassé.');relire(v,esc,api);return;}if(R.undoBusy||R.file.length||R.validation||R.edit||(R.occupe&&!u.started))return;
     if(!u.started&&R.data.validations?.[u.j]){toast('Journée déjà validée : annulation indisponible.');return;}
-    u.started=true;if(!garderUndo(u)){u.started=false;toast('Stockage indisponible : annulation non lancée.');return;}
+    u.started=true;if(!garderUndo(u)){u.started=false;toast('Mémoire du téléphone indisponible : annulation non lancée.');return;}
     R.undoBusy=true;R.occupe=true;R.version++;relire(v,esc,api);
     function actifUndo(){return R.scope===scope&&R.undo===u&&R.data?.semaine===u.sem;}
     try{
@@ -207,7 +207,7 @@
       var joursCopie=Array.from(new Set(pr.file.map(x=>x.edit.j)));
       pr.file.forEach(x=>{x.copieJours=joursCopie;x.copieConfirmes=[];});
       R.copieFin=null;R.copieAnnulee=false;R.file.push.apply(R.file,pr.file);
-      if(!garderFile()){R.file.splice(-pr.file.length);throw Error('Stockage local indisponible');}
+      if(!garderFile()){R.file.splice(-pr.file.length);throw Error('Mémoire du téléphone indisponible');}
       toast('Copie en cours · '+joursCopie.length+' jour(s)');
     }catch(e){if(R.scope===scope)toast('Copie non lancée. Réessaie après actualisation.');}
     finally{if(R.scope===scope&&R.data?.semaine===sem){R.occupe=!!R.file.length;relire(v,esc,api);if(R.file.length)viderFile(v,esc,api);else focusRepas(source||'rp-copy-toggle');}}
@@ -325,7 +325,7 @@
     if(copie){var totalCopie=copie.copieJours.length,confirmeCopie=(copie.copieConfirmes||[]).length;
       h+='<div class="rp28-copie" role="status"><b>Copie des repas : '+confirmeCopie+'/'+totalCopie+' jours confirmés</b><progress max="'+totalCopie+'" value="'+confirmeCopie+'"></progress><span>'+esc(R.file[0].etat==='erreur'?'Copie interrompue · '+(R.file[0].message||'À vérifier'):'Traitement : '+(d.jours[R.file[0].edit.j]?.nom||'jour suivant'))+'</span></div>';
     }else if(R.copieFin)h+='<div class="rp28-copie" role="status">✓ '+R.copieFin+' jours copiés et confirmés</div>';
-    if(R.file.length) h+='<div class="lib" role="status">'+R.file.length+' aliment(s) en cours de synchronisation · tu peux changer d’onglet'+(R.file[0].etat==='erreur'?' · '+esc(R.file[0].message||'Envoi interrompu'):'')+'</div>';
+    if(R.file.length) h+='<div class="lib" role="status">'+R.file.length+' aliment(s) en cours d’enregistrement · tu peux changer d’onglet'+(R.file[0].etat==='erreur'?' · '+esc(R.file[0].message||'Envoi interrompu'):'')+'</div>';
     h += '<div class="rp-jours nk-nutrition-days" aria-label="Jours">' + d.jours.map(function (j, i) {
       var actif = i === R.jour, auj = i === aujourdhui(d.jours);
       return '<button data-j="' + i + '" type="button" class="s" aria-pressed="'+actif+'"' + (auj ? ' aria-current="date"' : '') + '>' +
@@ -465,7 +465,7 @@
     if (sup) sup.onclick = function () { envoyer(v, esc, api, '', '', '', false); };
   }
 
-  var ERREURS = { STOCKAGE:'Stockage local indisponible : envoi non lancé.', COPIE_CONFLIT:'Le repas a changé. Actualise avant de réessayer.', SEMAINE: 'La semaine a changé : recharge de l’écran.', PAUSE: 'Semaine clôturée : saisie impossible.', PROTEGE: 'Ce repas contient une cellule protégée.', QUANTITE: 'Quantité invalide.', ALIMENT: 'Aliment introuvable : choisis-le dans la liste.', RECETTE: 'Recette introuvable.', VIDE: 'Cette recette ne contient aucun aliment.' };
+  var ERREURS = { STOCKAGE:'Mémoire du téléphone indisponible : envoi non lancé.', COPIE_CONFLIT:'Le repas a changé. Actualise avant de réessayer.', SEMAINE: 'La semaine a changé : recharge de l’écran.', PAUSE: 'Semaine clôturée : saisie impossible.', PROTEGE: 'Ce repas contient une cellule protégée.', QUANTITE: 'Quantité invalide.', ALIMENT: 'Aliment introuvable : choisis-le dans la liste.', RECETTE: 'Recette introuvable.', VIDE: 'Cette recette ne contient aucun aliment.' };
 
   function portionsCompte(scope){try{return window.NK_PORTIONS?.store(localStorage,scope);}catch(_){return null;}}
   function portionConfirmee(scope,sem,e,jour,correction){
@@ -534,8 +534,8 @@
     for(var x of R.file){if(!x.copie||!x.lot||x.sem!==p.sem||x.edit.j!==j)break;groupe.push(x);}
     groupe.forEach(function(x){var b=blocs.find(function(b){return b.m===x.edit.m;});if(!b){b={m:x.edit.m,items:[]};blocs.push(b);}b.items.push({aliment:x.edit.aliment,q:x.edit.q,note:x.edit.note});});
     function courant(){return R.scope===scope&&R.data?.semaine===p.sem&&R.file[0]===p;}
-    function confirmer(jour){if(!courant())return;R.version++;R.data.jours[j]=jour;sauve();R.file.splice(0,groupe.length);var confirmes=Array.from(new Set((p.copieConfirmes||[]).concat(j)));R.file.forEach(x=>{if(x.copie&&x.lot&&x.sem===p.sem)x.copieConfirmes=confirmes;});R.occupe=!!R.file.length;if(!garderFile()){R.file.unshift.apply(R.file,groupe);p.etat='erreur';p.message='Confirmation distante reçue, stockage indisponible';R.occupe=true;relire(v,esc,api);return;}if(!R.file.length&&Array.isArray(p.copieJours)&&!R.copieAnnulee)R.copieFin=confirmes.length;relire(v,esc,api);viderFile(v,esc,api);}
-    var repriseCopie=p.etat==='erreur';p.etat='envoi';R.occupe=true;R.version++;if(!garderFile()){p.etat='erreur';p.message='Stockage indisponible';relire(v,esc,api);return;}if(repriseCopie||!document.querySelector('.rp28-copie'))relire(v,esc,api);else if(actif()){var messageCopie=document.querySelector('.rp28-copie span');if(messageCopie)messageCopie.textContent='Traitement : '+(R.data.jours[j]?.nom||'jour suivant');}
+    function confirmer(jour){if(!courant())return;R.version++;R.data.jours[j]=jour;sauve();R.file.splice(0,groupe.length);var confirmes=Array.from(new Set((p.copieConfirmes||[]).concat(j)));R.file.forEach(x=>{if(x.copie&&x.lot&&x.sem===p.sem)x.copieConfirmes=confirmes;});R.occupe=!!R.file.length;if(!garderFile()){R.file.unshift.apply(R.file,groupe);p.etat='erreur';p.message='Enregistré, mais la mémoire du téléphone est pleine';R.occupe=true;relire(v,esc,api);return;}if(!R.file.length&&Array.isArray(p.copieJours)&&!R.copieAnnulee)R.copieFin=confirmes.length;relire(v,esc,api);viderFile(v,esc,api);}
+    var repriseCopie=p.etat==='erreur';p.etat='envoi';R.occupe=true;R.version++;if(!garderFile()){p.etat='erreur';p.message='Mémoire du téléphone indisponible';relire(v,esc,api);return;}if(repriseCopie||!document.querySelector('.rp28-copie'))relire(v,esc,api);else if(actif()){var messageCopie=document.querySelector('.rp28-copie span');if(messageCopie)messageCopie.textContent='Traitement : '+(R.data.jours[j]?.nom||'jour suivant');}
     var debutLecture=performance.now();
     window.NK_SYNC.locked(scope,function(){debutLecture=performance.now();return api({a:'repas'},18000).then(function(d){
       window.NK_MESURE?.('copie-repas-lecture',debutLecture);
@@ -553,7 +553,7 @@
       if(!courant())return;
       // Pas de repli aveugle vers plusieurs écritures : ancienne API ou état ambigu => arrêt sûr.
       p.etat='erreur';p.bloque=er?.err==='ACTION'||er?.err==='COPIE_CONFLIT'||(er?.err!=='STOCKAGE'&&!!ERREURS[er?.err]);
-      p.message=er?.err==='ACTION'?'Copie groupée indisponible sur ce serveur.':er?.err==='COPIE_CONFLIT'?'Un repas a changé depuis la copie. Actualise avant de réessayer.':ERREURS[er?.err]||'Synchronisation interrompue';
+      p.message=er?.err==='ACTION'?'Copie groupée indisponible pour le moment.':er?.err==='COPIE_CONFLIT'?'Un repas a changé depuis la copie. Actualise avant de réessayer.':ERREURS[er?.err]||'Envoi interrompu';
       garderFile();toast(p.message);relire(v,esc,api);programmerReprise(p,esc,api);
     });
   }
@@ -576,7 +576,7 @@
     function courant(){return R.scope===scope&&R.data?.semaine===p.sem&&R.file[0]===p;}
     var debutServeur = performance.now();
     p.etat = 'envoi';
-    if(!garderFile()){p.etat='erreur';p.message='Stockage indisponible';relire(v,esc,api);return;}
+    if(!garderFile()){p.etat='erreur';p.message='Mémoire du téléphone indisponible';relire(v,esc,api);return;}
     R.occupe = true;
     R.version++;
     if (!R.edit) relire(v, esc, api);
@@ -593,7 +593,7 @@
       if(e.aliment)window.NK_ALIMENTS?.memoriserUtilise?.(api, e.aliment, e.recherche);
       if (e.recherche) R.recherches.add(e.recherche);
       R.file.shift();
-      if(!garderFile()){R.file.unshift(p);p.etat='erreur';p.message='Confirmation distante reçue, stockage indisponible';relire(v,esc,api);return;}
+      if(!garderFile()){R.file.unshift(p);p.etat='erreur';p.message='Enregistré, mais la mémoire du téléphone est pleine';relire(v,esc,api);return;}
       R.occupe = !!R.file.length;
       window.NK_MESURE?.('repas-aliment-serveur', debutServeur);
       afficherConfirmation(e, p.sem);
@@ -691,7 +691,7 @@
     }).catch(function (er) {
       if(R.scope!==scope || R.data?.semaine!==sem || R.mutation!==mutation)return;
       R.version++; R.occupe = false; R.mutation = null;
-      toast(ERREURS[er && er.err] || 'Opération non confirmée. Actualise avant de réessayer.');
+      toast(ERREURS[er && er.err] || 'Ça n’est pas passé. Actualise avant de réessayer.');
       charger(esc, api, true);
       relire(v, esc, api);
     });
@@ -843,7 +843,7 @@
     var place=Math.max(0,9-sec.items.length),retenus=liste.slice(0,place);
     if(!retenus.length){toast('Plus de place dans ce repas.');return;}
     retenus.forEach(function(it){R.file.push({edit:{j:j,m:m,aliment:it.cands[it.sel],q:String(it.g),note:'estimé photo',existe:false},sem:sem,etat:'attente',photo:true});});
-    if(!garderFile()){R.file.splice(-retenus.length);toast('Stockage local indisponible : aliments non envoyés.');return;}R.occupe=true;phFerme();toast(retenus.length+' aliment(s) estimé(s) en attente de synchronisation'+(retenus.length<liste.length?' · repas limité aux places disponibles':''));relire(v,esc,api);viderFile(v,esc,api);
+    if(!garderFile()){R.file.splice(-retenus.length);toast('Mémoire du téléphone pleine : aliments non envoyés.');return;}R.occupe=true;phFerme();toast(retenus.length+' aliment(s) estimé(s) en attente d’envoi'+(retenus.length<liste.length?' · repas limité aux places disponibles':''));relire(v,esc,api);viderFile(v,esc,api);
   }
 
   /* ---------- Fenêtres : croix fixe + glisser vers le bas pour fermer ---------- */

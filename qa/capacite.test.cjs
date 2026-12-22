@@ -36,4 +36,8 @@ test('délai dépassé : seule la lecture concernée échoue',async()=>{
  await assert.rejects(p,e=>e.name==='AbortError');assert.equal((await q).a,'plan');
 });
 test('accès refusé transmis à chaque lecture',async()=>{const {cap}=monter(()=>({ok:false,err:'ACCES'}));for(const r of await Promise.all(['repas','plan'].map(a=>cap.envoyer({a,k:'K'}))))assert.equal(r.err,'ACCES');});
-test('module présent dans la page, le bac à sable et le cache',()=>{for(const f of ['index.html','qa/client.html','sw.js'])assert(fs.readFileSync(__dirname+'/../'+f,'utf8').includes('capacite.js?v=cap50a'));});
+test('module présent dans la page, le bac à sable et le cache',()=>{for(const f of ['index.html','qa/client.html','sw.js'])assert(fs.readFileSync(__dirname+'/../'+f,'utf8').includes('capacite.js?v=lot1a'));});
+test('réponse partielle : la suite est redemandée, rien n’est perdu',async()=>{
+ const {cap,appels}=monter(b=>b.a==='lot'?{ok:true,r:b.l.slice(0,2).map(un)}:un(b)),r=await Promise.all(L.map(a=>cap.envoyer({a,k:'K'})));
+ assert.deepEqual(r.map(x=>x.a),L);assert(appels.every(b=>b.a!=='lot'||b.p===1));
+});

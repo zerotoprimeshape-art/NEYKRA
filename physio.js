@@ -181,7 +181,7 @@
     if (!v) v = document.querySelector('#vue');
     if (!v || !actif()) return;
     if (!d) { v.innerHTML = '<div class="vide">' + (P.charge ? 'Chargement…' : 'Physio indisponible pour le moment.') + '</div>'; return; }
-    if (d.absent) { v.innerHTML = '<div class="vide">Ce suivi n’est pas activé sur ton classeur.</div>'; return; }
+    if (d.absent) { v.innerHTML = '<div class="vide">Ce suivi n’est pas activé pour toi.</div>'; return; }
     if (d.pause || !d.sem) { v.innerHTML = '<div class="pause">Semaine clôturée. Ton coach prépare la suivante : la saisie reprendra dès son ouverture.</div>'; return; }
     if (P.j == null || P.j >= d.jours.length) P.j = aujourdhui(d.jours);
     var j = P.j;
@@ -425,7 +425,7 @@
     if (!v) v = document.querySelector('#vue');
     if (!v || !actifP()) return;
     if (!d) { v.innerHTML = '<div class="vide">' + (Q.charge ? 'Chargement…' : 'Protocole indisponible pour le moment.') + '</div>'; return; }
-    if (d.absent) { v.innerHTML = '<div class="vide">Ce suivi n’est pas activé sur ton classeur.</div>'; return; }
+    if (d.absent) { v.innerHTML = '<div class="vide">Ce suivi n’est pas activé pour toi.</div>'; return; }
     var h = '<div class="tk-tete"><div><h1>Protocole</h1><h2>' + esc(d.sous || 'Journal déclaratif') + '</h2></div></div>';
     var n = 0;
     var CLS = [[/poids corporel/i, '#4ade80'], [/st[ée]ro/i, '#f87171'], [/peptide/i, '#b794f6'], [/hormone/i, '#34d399'], [/insuline/i, '#38bdf8'], [/m[ée]dicament/i, '#fbbf24'], [/compl[ée]ment|suppl/i, '#9bc7bf'], [/notes?/i, '#fb923c']];
@@ -527,12 +527,12 @@
     if (!v) v = document.querySelector('#vue');
     if (!v || !actifA()) return;
     if (!d) { v.innerHTML = '<div class="vide">' + (A.charge ? 'Chargement…' : 'Santé indisponible pour le moment.') + '</div>'; return; }
-    if (d.absent) { v.innerHTML = '<div class="vide">Ce suivi n’est pas activé sur ton classeur.</div>'; return; }
+    if (d.absent) { v.innerHTML = '<div class="vide">Ce suivi n’est pas activé pour toi.</div>'; return; }
     if (A.imp) { v.innerHTML = vueImport(d, esc); liaisonImport(v, d, esc, api); return; }
     var h = '<div class="tk-tete"><div><h1>Santé</h1><h2>Bilans sanguins</h2></div></div>' +
       '<div class="sa-bar"><button class="s" id="sa-imp">📄 Importer un bilan (PDF ou captures)</button><input type="file" id="sa-file" accept="application/pdf,image/*" multiple hidden></div>';
     var bil = d.bil || [];
-    if (!bil.length) h += '<div class="vide">Aucun bilan renseigné dans ton classeur pour le moment.</div>';
+    if (!bil.length) h += '<div class="vide">Aucun bilan renseigné pour le moment.</div>';
     else {
       var ib = bil.length - 1;
       bil.forEach(function (x, i) { if (x.k === A.sel) ib = i; });
@@ -557,7 +557,7 @@
       if (!n) h += '<p class="pr-vide">Aucune valeur renseignée pour ce bilan.</p>';
       h += '</div>';
     }
-    h += '<p class="ph-note">Lecture seule, alimentée par ton classeur. Les références sont celles de ton laboratoire ; une valeur en rouge est simplement hors de cette plage.</p>' +
+    h += '<p class="ph-note">Lecture seule, alimentée par ton suivi. Les références sont celles de ton laboratoire ; une valeur en rouge est simplement hors de cette plage.</p>' +
       '<p class="ph-sante">Une valeur qui t’inquiète, un symptôme inhabituel ou une question sur un traitement : parles-en à un professionnel de santé. L’application et ton coach ne remplacent pas un avis médical.</p>';
     v.innerHTML = h;
     v.querySelectorAll('[data-k]').forEach(function (el) { el.onclick = function () { A.sel = +el.dataset.k; dessinerA(null, esc, api); }; });
@@ -573,7 +573,7 @@
     api({ a: 'sante_suppr', jalon: j }).then(function (r) {
       if (!r || !r.ok) throw new Error('x');
       if (!r.n) { toast('Aucune valeur à supprimer pour ce bilan.'); return; }
-      if (!window.confirm('Supprimer le bilan ' + l + ' de ton classeur ? ' + r.n + ' valeur(s) seront effacées du registre des analyses. Cette action est définitive.')) return;
+      if (!window.confirm('Supprimer le bilan ' + l + ' de ton suivi ? ' + r.n + ' valeur(s) seront effacées du registre des analyses. Cette action est définitive.')) return;
       return api({ a: 'sante_suppr', jalon: j, ecrire: true }).then(function (r2) {
         if (!r2 || !r2.ok) throw new Error('x');
         toast(r2.supprime + ' valeur(s) supprimée(s).'); chargerA(esc, api);
@@ -698,7 +698,7 @@
     if (I.lecture) return h + '<div class="vide">' + esc(I.txt || 'Lecture…') + '</div>';
     if (I.erreur) return h + '<div class="pause">' + esc(I.erreur) + '</div><div class="sa-bar"><button class="s" id="im-ann">Retour</button></div>';
     var tous = d.tous || [];
-    h += '<p class="ph-note">Le document est lu sur ton téléphone. Seules les valeurs cochées sont envoyées à ton classeur, et rien ne s’écrit avant ta validation. Vérifie chaque ligne.</p>';
+    h += '<p class="ph-note">Le document est lu sur ton téléphone. Seules les valeurs cochées sont envoyées à ton suivi, et rien ne s’écrit avant ta validation. Vérifie chaque ligne.</p>';
     h += '<div class="card"><label class="ph-aide">Date du prélèvement</label><input type="date" id="im-date" value="' + esc(I.date) + '" style="width:100%;margin-bottom:10px">' +
       '<label class="ph-aide">Bilan (jalon)</label><select id="im-j" style="width:100%">' + (d.jal || []).map(function (x) { return '<option value="' + esc(x.j) + '"' + (String(x.j) === String(I.jalon) ? ' selected' : '') + '>' + esc(x.l) + '</option>'; }).join('') + '</select></div>';
     h += '<div class="card" style="padding:6px 8px">' + I.lignes.map(function (x, i) {
@@ -708,7 +708,7 @@
         '<div class="sa-v"><input type="text" inputmode="decimal" data-v="' + i + '" value="' + esc(x.v) + '" style="width:92px;text-align:right"> <small>' + esc(x.u) + '</small></div></div>';
     }).join('') + '</div>';
     var n = I.lignes.filter(function (x) { return x.on; }).length;
-    h += '<div class="sa-bar"><button class="s on" id="im-go"' + (n && I.date ? '' : ' disabled') + '>Écrire ' + n + ' valeur' + (n > 1 ? 's' : '') + ' dans mon classeur</button><button class="s" id="im-ann">Annuler</button></div>';
+    h += '<div class="sa-bar"><button class="s on" id="im-go"' + (n && I.date ? '' : ' disabled') + '>Écrire ' + n + ' valeur' + (n > 1 ? 's' : '') + ' dans mon suivi</button><button class="s" id="im-ann">Annuler</button></div>';
     if (I.msg) h += '<div class="pause">' + esc(I.msg) + '</div>';
     return h;
   }
@@ -723,11 +723,11 @@
     if (go) go.onclick = function () {
       var sel = I.lignes.filter(function (x) { return x.on && String(x.v).trim(); });
       var lib = (d.jal || []).filter(function (x) { return String(x.j) === String(I.jalon); })[0];
-      if (!sel.length || !window.confirm('Écrire ' + sel.length + ' valeur(s) dans ton classeur, bilan ' + (lib ? lib.l : I.jalon) + ', prélèvement du ' + I.date.split('-').reverse().join('/') + ' ?')) return;
+      if (!sel.length || !window.confirm('Écrire ' + sel.length + ' valeur(s) dans ton suivi, bilan ' + (lib ? lib.l : I.jalon) + ', prélèvement du ' + I.date.split('-').reverse().join('/') + ' ?')) return;
       go.disabled = true;
       api({ a: 'sante_import', ecrire: true, jalon: parseInt(I.jalon, 10), date: I.date, labo: I.labo, lignes: sel.map(function (x) { return { m: x.m, v: x.v, u: x.u, ref: x.ref, lo: x.lo, hi: x.hi }; }) }).then(function (r) {
         if (!r || !r.ok) throw r;
-        A.imp = null; toast(r.ecrit + ' valeur' + (r.ecrit > 1 ? 's ajoutées' : ' ajoutée') + ' dans ton classeur.'); A.charge = false; chargerA(esc, api);
+        A.imp = null; toast(r.ecrit + ' valeur' + (r.ecrit > 1 ? 's ajoutées' : ' ajoutée') + ' dans ton suivi.'); A.charge = false; chargerA(esc, api);
       }).catch(function () { I.msg = 'Écriture impossible pour le moment : rien n’a été validé, tu peux réessayer.'; dessinerA(null, esc, api); });
     };
   }

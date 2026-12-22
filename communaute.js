@@ -156,7 +156,7 @@
       const badge=synced&&window.NK_SUCCES?'<span style="width:40px;flex:none">'+window.NK_SUCCES.badge(tier,40,g<0?0:Math.min(5,g%6+1),g>=0&&g%6===5)+'</span>':'';
       const officiel=typeof p.sp==='string'&&/^[A-Za-z0-9 ]{3,16}$/.test(p.sp);
       const sc='<div'+(personnel?' data-commun-own-score':'')+'>'+(officiel?'<div class="sc-tuile commun-rang" style="border-color:'+couleur+';box-shadow:0 0 16px '+couleur+'33">'+badge+
-          '<div class="commun-rang-texte"><div><b>'+esc(p.sp)+'</b>'+(synced?'<strong>'+esc(String(p.sc))+' pts</strong>':'')+'</div><small style="color:'+couleur+'">'+esc(synced?rang:'Rang en attente de synchronisation')+'</small></div></div>':
+          '<div class="commun-rang-texte"><div><b>'+esc(p.sp)+'</b>'+(synced?'<strong>'+esc(String(p.sc))+' pts</strong>':'')+'</div><small style="color:'+couleur+'">'+esc(synced?rang:'Rang en attente')+'</small></div></div>':
           '<h3>Membre NEYKRA</h3>')+'</div>';
       const musique=p.playlist&&lienPlaylist(p.playlist.lien)&&p.playlist.titre
         ? '<div class="commun-playlist"><small>Playlist</small><a href="'+esc(p.playlist.lien)+'" target="_blank" rel="noopener noreferrer">'+esc(p.playlist.titre)+' <span aria-hidden="true">↗</span></a>'+
@@ -190,7 +190,7 @@
       if(!encore())return;
       racine.innerHTML='<div class="commun-tete"><h1>Ma communauté</h1><p>Retrouve des membres près de chez toi pour une séance ou une sortie cardio.</p>'+
         (profil?.actif&&!retrait?'<button class="commun-annuaire" type="button" data-aller-membres>Rechercher des membres <span aria-hidden="true">↓</span></button>':'')+'</div>'+
-        '<section class="card commun-profil"><h2>Mon profil</h2><p class="lib">L’annuaire est réservé aux clients NEYKRA qui choisissent d’y participer. Ton pseudo NEYKRA, ton rang et tes points synchronisés y apparaissent avec les informations que tu choisis de partager. Ton nom et ton prénom ne sont pas ajoutés.</p>'+
+        '<section class="card commun-profil"><h2>Mon profil</h2><p class="lib">L’annuaire est réservé aux clients NEYKRA qui choisissent d’y participer. Ton pseudo NEYKRA, ton rang et tes points y apparaissent avec les informations que tu choisis de partager. Ton nom et ton prénom ne sont pas ajoutés.</p>'+
         '<p class="lib" role="status">'+esc(messageProfil||retour)+'</p>'+
         (profil?.actif&&!retrait?'<h3 class="commun-apercu-titre">Ton profil tel qu’il apparaît aux membres</h3><div data-apercu>'+carte(Object.assign({},profil.moi||{},profil.profil,{mid:profil.mid,ph:profil.ph||0}),true)+'</div>'+
           '<div class="commun-actions commun-actions-profil"><button class="s" type="button" data-creer>Modifier</button><button class="s" type="button" data-retirer>Retirer mon profil</button></div>':
@@ -243,14 +243,14 @@
       d.setAttribute('aria-label','Choisir les informations à partager');
       d.innerHTML='<form><header><h2>Choisir les informations à partager</h2><button class="s" type="button" data-fermer>Fermer</button></header>'+
         '<p>Partage uniquement les informations que tu souhaites montrer aux autres participants NEYKRA.</p>'+
-        '<p class="lib"><b>Aperçu : ce que les autres verront</b><br>Ton pseudo NEYKRA, ton rang et tes points synchronisés sont partagés. Évite de saisir ton nom ou prénom dans ta présentation.</p><div data-apercu2></div>'+
+        '<p class="lib"><b>Aperçu : ce que les autres verront</b><br>Ton pseudo NEYKRA, ton rang et tes points sont partagés. Évite de saisir ton nom ou prénom dans ta présentation.</p><div data-apercu2></div>'+
         '<fieldset><legend>Mes photos (3 maximum)</legend>'+(avant.actif?'<p class="lib">Une seule photo = ta photo de profil. Avec plusieurs, les autres membres font défiler ton album en touchant l’image.</p><div class="commun-slots" data-slots></div><p class="lib" role="status" data-phst></p>':'<p class="lib">Tu pourras ajouter tes photos dès que ton profil sera publié (reviens ici juste après).</p>')+'</fieldset>'+
         champs.map(c=>{
           const val=avant.profil[c.cle]||'';
           return '<fieldset><legend>'+c.titre+'</legend><label class="commun-check"><input type="checkbox" name="p-'+c.cle+'"'+(val?' checked':'')+'> Partager '+c.titre.toLowerCase()+'</label>'+
             '<label data-saisie'+(val?'':' hidden')+'><span class="commun-nom">'+c.titre+'</span>'+(c.long?'<textarea name="v-'+c.cle+'" rows="4" maxlength="'+c.longueur+'" placeholder="'+esc(c.exemple||'')+'"'+(val?' required':'')+'>'+esc(val)+'</textarea>':'<input name="v-'+c.cle+'" maxlength="'+c.longueur+'" value="'+esc(c.cle==='instagram'&&val?'@'+val:val)+'" placeholder="'+esc(c.exemple||'')+'"'+(val?' required':'')+'>')+'</label></fieldset>';
         }).join('')+champPlaylist(avant.profil.playlist,esc)+
-        '<label class="commun-check commun-consent"><input type="checkbox" name="consentement" required> J’accepte que mon pseudo NEYKRA, mon rang, mes points synchronisés et les informations cochées soient visibles dans l’annuaire par les clients NEYKRA qui y participent, pour faciliter les rencontres et activités sportives. Je peux retirer mon profil à tout moment.</label>'+
+        '<label class="commun-check commun-consent"><input type="checkbox" name="consentement" required> J’accepte que mon pseudo NEYKRA, mon rang, mes points et les informations cochées soient visibles dans l’annuaire par les clients NEYKRA qui y participent, pour faciliter les rencontres et activités sportives. Je peux retirer mon profil à tout moment.</label>'+
         '<p class="lib" role="status"></p><button class="p" type="submit">'+(avant.actif?'Enregistrer mes choix':'Publier mon profil')+'</button></form>';
       document.body.append(d);
       d.addEventListener('close',()=>{d.remove();if(formulaire===d)formulaire=null;},{once:true});

@@ -63,7 +63,7 @@
     var cle=cleSaisies();
     if(!cle)return false;
     var ok=window.NK_SYNC.durable(localStorage,cle,T.pend,!Object.keys(T.pend).length);
-    if(!ok)toast('Stockage local indisponible. Garde l’application ouverte.');
+    if(!ok)toast('Mémoire du téléphone indisponible. Garde l’application ouverte.');
     if(ok)window.NK_SYNC_REFRESH?.();return ok;
   }
   function restaurerJour(j) {
@@ -81,7 +81,7 @@
     var enAttente = Object.values(T.pend);
     var echec = enAttente.some(function (p) { return p.echec; });
     var message = zone.querySelector('span'), bouton = zone.querySelector('button');
-    message.textContent = enAttente.some(function(p){return p.bloque;}) ? 'Conflit : saisie conservée, vérifie la version distante.' : echec ? '' :
+    message.textContent = enAttente.some(function(p){return p.bloque;}) ? 'La valeur a changé entre-temps : vérifie ta saisie.' : echec ? '' :
       enAttente.length ? 'Enregistrement des saisies…' : (T.validation ? 'Validation en cours…' : T.confirmation || '');
     message.dataset.etat = echec ? 'attente' : '';
     bouton.hidden = !echec;
@@ -429,7 +429,7 @@
     if(!a||!b||!info)return true;
     var target=est.target??T.repere?.cible??null;
     a.textContent=target!=null?fmtKcal(target):'—';
-    a.title=est.target==null&&target!=null?'Repère du programme fourni par le serveur':'';
+    a.title=est.target==null&&target!=null?'Repère de ton programme':'';
     b.textContent=est.total!=null?fmtKcal(est.total):est.partial!=null?fmtKcal(est.partial):'—';
     var serverTotal=native?totalActiviteJour(native,j,T.repere):null;
     // The historic reference may use stride length instead of the sheet step formula.
@@ -486,7 +486,7 @@
     a.textContent=rep?.cible>0?fmt(rep.cible):'—';
     b.textContent=total==null?'—':fmt(total);
     var quality=v.querySelector('[data-tk-quality]');if(quality){quality.textContent=total==null?'Non disponible':'';quality.hidden=total!=null;}
-    info.textContent=pending?'Saisie en cours de synchronisation.':!rep?'Référence de la semaine non disponible.':total==null?'Total non confirmé : renseigne les pas et les activités sans doublon.':total>=rep.cible?'✓ Repère du programme atteint (estimation).':'Estimation du suivi journalier.';
+    info.textContent=pending?'Enregistrement en cours…':!rep?'Référence de la semaine non disponible.':total==null?'Total à compléter : renseigne les pas et les activités sans doublon.':total>=rep.cible?'✓ Repère du programme atteint (estimation).':'Estimation du suivi journalier.';
   }
   function chargerStrategie(api){
     if(!T.repere&&T.scope)try{T.repere=window.NK_REPERE_ACTIVITE_JOUR?.(JSON.parse(localStorage.getItem('nk_roadmap_v3:'+T.scope)||'null'),T.semaine)||null;}catch(_){}
@@ -544,7 +544,7 @@
     var rt = v.querySelector('#tk-retry'); if (rt) rt.onclick = function () {
       var bloc=Object.entries(T.pend).filter(function(x){return x[1].bloque;});
       if(bloc.length){
-        if(!confirm('Conserver la version distante et archiver les saisies locales en conflit ?'))return;
+        if(!confirm('Garder les valeurs de ton suivi et mettre tes saisies de côté ?'))return;
         if(!window.NK_SYNC.archive(localStorage,cleSaisies()+':conflits',bloc.map(function(x){return x[1];}))){toast('Archivage impossible : saisies conservées.');return;}
         bloc.forEach(function(x){delete T.pend[x[0]];});if(!garderSaisies()){bloc.forEach(function(x){T.pend[x[0]]=x[1];});return;}
         charger(esc,api,true);

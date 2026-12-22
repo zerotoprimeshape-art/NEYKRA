@@ -8,12 +8,12 @@
     ['activite','Activité','🏃','#f4bd86','Estimation moyenne des dépenses liées aux pas et aux activités renseignées, sans les compter deux fois.']
   ];
   const reasons={
-    jour_non_valide:'Jour non validé',contrat_ou_semaine_invalide:'Semaine ou format non confirmé',
+    jour_non_valide:'Jour non validé',contrat_ou_semaine_invalide:'Données de la semaine incomplètes',
     donnee_absente_ou_invalide:'Donnée manquante ou incohérente',pas_absents_ou_invalides:'Pas non renseignés',
     kcal_pas_non_confirmes:'Estimation des pas non disponible',champs_activite_absents:'Détail activité non disponible',
     activite_incoherente:'Total activité incohérent',activite_incomplete:'Activité incomplète',kcal_activite_non_confirmes:'Estimation activité non disponible',
-    chevauchement_non_resolu:'Pas hors activité non confirmés',base_programme_semaine_absente:'Base hebdomadaire non confirmée',
-    nutrition_non_validee:'Nutrition non validée',nutrition_incomplete:'Nutrition incomplète',thermogenese_incoherente:'Thermogenèse non confirmée'
+    chevauchement_non_resolu:'Pas à confirmer dans Tracking',base_programme_semaine_absente:'Base de la semaine à venir',
+    nutrition_non_validee:'Nutrition non validée',nutrition_incomplete:'Nutrition incomplète',thermogenese_incoherente:'Dépense à recalculer'
   };
   const nfmt=new Intl.NumberFormat('fr-FR');
   let active=null;
@@ -63,9 +63,9 @@
       const d=definitions.find(x=>x[0]===selected),item=data?.indicateurs?.[selected];
       detail.append(el('strong','',d[1]+' · '+(item?.valeur!=null?nfmt.format(item.valeur)+' '+item.unite:'Indisponible')));
       const programme=item?.etat==='estime_actuel';
-      detail.append(el('p','',programme?'Estimation du maintien du programme actuel (CALCU). Le modèle du coach inclut la base, les activités prévues et la thermogenèse cible. Ce chiffre n’est ni une mesure réelle ni une moyenne de jours observés.':d[4]));
-      detail.append(el('p','',programme?'Programme actuel · S'+semaine+' · non historisé':item?item.jours+'/7 jours retenus · semaine '+semaine:'Aucune donnée confirmée.'));
-      if(item)for(const [reason,count] of Object.entries(item.exclusions||{}))detail.append(el('p','',count+' j · '+(reasons[reason]||'Donnée non confirmée')));
+      detail.append(el('p','',programme?'Estimation de ton maintien avec le programme actuel. Elle inclut la base, les activités prévues et la thermogenèse cible. Ce chiffre n’est ni une mesure réelle ni une moyenne de jours observés.':d[4]));
+      detail.append(el('p','',programme?'Programme actuel · S'+semaine+' · non historisé':item?item.jours+'/7 jours retenus · semaine '+semaine:'Pas encore de donnée.'));
+      if(item)for(const [reason,count] of Object.entries(item.exclusions||{}))detail.append(el('p','',count+' j · '+(reasons[reason]||'Donnée à compléter')));
       if(selected==='depense'&&item?.detail){
         const x=item.detail;
         detail.append(el('p','','Base du programme : '+nfmt.format(Math.round(x.baseProgramme))+' kcal/j · cardio planifié : '+nfmt.format(Math.round(x.cardioPlanifie))+' kcal/j · thermogenèse estimée : '+nfmt.format(Math.round(x.thermogenese))+' kcal/j.'));
@@ -101,13 +101,13 @@
     function suspend(){
       if(cancelled||!holder.isConnected)return;
       if(state==='waiting'){clearTimeout(timer);timer=0;return;}
-      clear();signal('waiting','Saisies en cours de synchronisation.');
+      clear();signal('waiting','');
     }
     function refresh(){
       if(cancelled||!holder.isConnected)return;
       if(blocked()){suspend();return;}
       if(!current()){
-        clear();signal('unavailable',navigator.onLine===false?'Hors ligne · indicateurs non actualisés.':'Indicateurs à actualiser après vérification de l’accès.');
+        clear();signal('unavailable',navigator.onLine===false?'Hors ligne':'');
         return;
       }
       if(typeof read!=='function'||!Number.isInteger(semaine)){clear();signal('error','Indicateurs non disponibles.',false);return;}
@@ -117,15 +117,15 @@
         if(!valid())return;
         data=window.NK_INDICATEURS_V3.calculer(raw,semaine);
         trendData=data.contratValide&&typeof trend==='function'?trend(raw):null;
-        if(!data.contratValide){signal('error','Données non confirmées pour cette semaine.',true);return;}
+        if(!data.contratValide){signal('error','',true);return;}
         const ext=raw?.indicateursV3;
         const projection=ext?.version===1&&Number(String(ext.semaine).replace(/^S/i,''))===semaine&&ext.projection==='MESURES_JOUR_V1'&&Array.isArray(ext.jours)&&ext.jours.length===7&&ext.jours.every((j,i)=>j?.index===i);
         const items=Object.values(data.indicateurs);
         // Legacy readings may attest native indicators only. Missing projection
         // is not the same as a successful confirmed empty week.
-        if(!projection&&items.some(x=>x.valeur==null)){signal('error','Source serveur non confirmée pour tous les indicateurs.',true);return;}
+        if(!projection&&items.some(x=>x.valeur==null)){signal('ready','');return;}
         const aucunJour=Array.isArray(raw.validations)&&!raw.validations.some(x=>x===true);
-        signal('ready',aucunJour?'Aucun jour de suivi validé.':items.every(x=>x.valeur==null)?'Aucune mesure confirmée cette semaine.':'');
+        signal('ready',aucunJour?'Aucun jour de suivi validé.':items.every(x=>x.valeur==null)?'Aucune mesure cette semaine pour l’instant.':'');
       }).catch(()=>{if(valid()){data=null;trendData=null;signal('error','Indicateurs momentanément indisponibles.',true);}});
     }
     function reevaluate(){
@@ -137,9 +137,9 @@
       }
     }
     retry.addEventListener('click',refresh);
-    const session={suspend,reevaluate,accessError(){if(current()){clear();signal('error','Lecture des indicateurs non autorisée ou indisponible.',true);}},cancel(){
+    const session={suspend,reevaluate,accessError(){if(current()){clear();signal('error','Indicateurs momentanément indisponibles.',true);}},cancel(){
       cancelled=true;clear();
-      if(holder.isConnected){retry.hidden=true;holder.dataset.nkIndicateursState='unavailable';render(navigator.onLine===false?'Hors ligne · indicateurs non actualisés.':'Données à actualiser.');}
+      if(holder.isConnected){retry.hidden=true;holder.dataset.nkIndicateursState='unavailable';render(navigator.onLine===false?'Hors ligne':'');}
     }};
     active=session;
     refresh();
