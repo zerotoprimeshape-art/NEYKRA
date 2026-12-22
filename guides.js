@@ -249,7 +249,8 @@
     if(pied){var pref=document.createElement('label');pref.className='nk-guide-preference';pref.innerHTML='<input type="checkbox"> Désactiver le lancement automatique des guides';pref.hidden=true;pied.append(pref);var ck=pref.querySelector('input');ck.onchange=()=>{var choix=etatActuel();if(choix){choix.off=ck.checked;sauver(choix);if(!choix.off)autoOuvrir();}};window.nkGuidePrefs=()=>{var choix=etatActuel();pref.hidden=!choix;if(choix)ck.checked=!!choix.off;};}
     cleActive = cleCourante();
     majBouton(); charger();
-    setInterval(function () { if (!etat) charger(); if(window.NK_ACCESS_READY?.()===false)fermerSansSon(); majBouton(); if (etatActuel()) autoOuvrir(); }, 2500);
+    window.addEventListener('online',function(){essais=0;});
+    setInterval(function () { if (!etat && !essais) charger(); if(window.NK_ACCESS_READY?.()===false)fermerSansSon(); majBouton(); if (etatActuel()) autoOuvrir(); }, 2500);
   }
   function ouvrirDirect(cle){
     if(!G[cle]||document.querySelector('dialog[open]')||ouvert)return;
