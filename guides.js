@@ -178,7 +178,7 @@
     noter(cle);
     var origin=document.activeElement;var dlg=document.createElement('dialog');dlg.id='nk-guide-tracking';dlg.setAttribute('aria-label','Guide interactif Tracking');
     dlg.style.cssText='position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;background:#141516;overflow:hidden';
-    var frame=document.createElement('iframe');frame.title='Guide interactif Tracking';frame.src='qa/guide-tracking.html?v=premiumv3-harmonie1';frame.allow='autoplay';frame.style.cssText='display:block;width:100%;height:100%;border:0';
+    var frame=document.createElement('iframe');frame.title='Guide interactif Tracking';frame.src='qa/guide-tracking.html?v=premiumv3-harmonie2';frame.allow='autoplay';frame.style.cssText='display:block;width:100%;height:100%;border:0';
     dlg.append(frame);document.body.appendChild(dlg);
     function dispose(){window.removeEventListener('message',onMessage);dlg.remove();if(origin?.isConnected)origin.focus({preventScroll:true});majBouton();autoOuvrir();}
     function onMessage(e){if(e.source===frame.contentWindow&&e.origin===location.origin&&e.data?.type==='neykra:tracking-guide:close')dlg.close();}
@@ -197,25 +197,20 @@
     return true;
   }
 
-  // Lecture chronométrée des guides qui étaient uniquement écrits. Aucun média externe.
+  // Guides écrits : on avance en touchant, comme le guide de démarrage. Rien ne défile tout seul.
   function ouvrir(cle) {
     var g=G[cle];if(!g||ouvert||document.querySelector('dialog[open]'))return;
     clearTimeout(timer);ouvert=true;noter(cle);
     var origin=document.activeElement,dlg=document.createElement('dialog');feuille=dlg;dlg.id='nk-guide-ecrit';
-    dlg.setAttribute('aria-label',g.t);dlg.innerHTML='<header><img src="neykra-blanc.png" alt="NEYKRA"></header><section class="nk-ge-head"><div class="nk-ge-meta"><b></b><span></span></div><progress aria-label="Progression du guide"></progress></section><div class="nk-ge-scene"><div><h2></h2><p></p></div></div><footer class="nk-guide-footer"><div class="nk-guide-playrow"><button class="s" type="button" aria-label="Reculer de 10 secondes" hidden>−10 s</button><button class="p" type="button">Pause</button><button class="s" type="button" aria-label="Avancer de 10 secondes" hidden>+10 s</button></div><button class="s nk-guide-skip" type="button">Passer le guide</button></footer>';
-    var q=x=>dlg.querySelector(x),row=q('.nk-guide-playrow'),[minus,play,plus]=row.children,progress=q('progress');
-    var cues=[0];g.p.forEach(x=>cues.push(cues[cues.length-1]+Math.max(8,Math.ceil(x.split(/\s+/).length*.43+2))));
-    var end=cues[cues.length-1],time=0,last=performance.now(),paused=false,index=-1,raf=0;
-    progress.max=end;q('.nk-ge-meta b').textContent=g.t;q('h2').textContent=g.i+' '+g.t;
-    function render(){var i=cues.findIndex((v,j)=>j<g.p.length&&time<cues[j+1]);if(i<0)i=g.p.length-1;if(i!==index){index=i;q('.nk-ge-meta span').textContent=(i+1)+' / '+g.p.length;q('.nk-ge-scene p').textContent=g.p[i];q('.nk-ge-scene').scrollTop=0;}progress.value=time;}
-    function tick(now){if(!dlg.open)return;if(!paused){time+=Math.max(0,now-last)/1000;if(time>=end){dlg.close();return;}render();}last=now;raf=requestAnimationFrame(tick);}
-    play.onclick=()=>{paused=!paused;last=performance.now();play.textContent=paused?'Reprendre':'Pause';minus.hidden=plus.hidden=!paused;row.classList.toggle('nk-guide-paused',paused);};
-    function seek(delta){if(paused){time=Math.max(0,Math.min(end-.05,time+delta));render();}}
-    minus.onclick=()=>seek(-10);plus.onclick=()=>seek(10);q('.nk-guide-skip').onclick=()=>dlg.close();
-    dlg.addEventListener('close',()=>{cancelAnimationFrame(raf);dlg.remove();feuille=null;ouvert=false;if(origin?.isConnected)origin.focus({preventScroll:true});majBouton();autoOuvrir();},{once:true});
-    document.body.append(dlg);dlg.showModal();render();raf=requestAnimationFrame(tick);majBouton();
+    dlg.setAttribute('aria-label',g.t);dlg.innerHTML='<header><img src="neykra-blanc.png" alt="NEYKRA"></header><section class="nk-ge-head"><div class="nk-ge-meta"><b></b><span></span></div><progress aria-label="Progression du guide"></progress></section><div class="nk-ge-scene"><div aria-live="polite"><h2></h2><p></p></div></div><footer class="nk-guide-footer"><button class="p nk-ge-suite" type="button">Suivant</button><button class="s nk-ge-retour" type="button">← Retour</button><button class="s nk-guide-skip" type="button">Passer le guide</button></footer>';
+    var q=x=>dlg.querySelector(x),progress=q('progress'),suite=q('.nk-ge-suite'),retour=q('.nk-ge-retour'),index=0;
+    progress.max=g.p.length;q('.nk-ge-meta b').textContent=g.t;q('h2').textContent=g.i+' '+g.t;
+    function render(){var fin=index===g.p.length-1;q('.nk-ge-meta span').textContent=(index+1)+' / '+g.p.length;q('.nk-ge-scene p').textContent=g.p[index];q('.nk-ge-scene').scrollTop=0;progress.value=index+1;suite.textContent=fin?'Terminer':'Suivant';retour.hidden=!index;}
+    function avancer(){if(index>=g.p.length-1){dlg.close();return;}index++;render();}
+    suite.onclick=avancer;q('.nk-ge-scene').onclick=avancer;retour.onclick=()=>{if(index){index--;render();}};q('.nk-guide-skip').onclick=()=>dlg.close();
+    dlg.addEventListener('close',()=>{dlg.remove();feuille=null;ouvert=false;if(origin?.isConnected)origin.focus({preventScroll:true});majBouton();autoOuvrir();},{once:true});
+    document.body.append(dlg);dlg.showModal();render();majBouton();
   }
-
   function autoOuvrir() {
     clearTimeout(timer);
     var choix = etatActuel();

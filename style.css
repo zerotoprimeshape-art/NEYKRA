@@ -1353,3 +1353,19 @@ body:has(#vue:is([data-tab=logbook],[data-tab=seance])) #nk-sel .nk-sd{backgroun
 #vue[data-tab=logbook] #log-tutoriel{background:var(--nk-train-bg)!important;border-color:var(--nk-train)!important;color:var(--nk-train-text)!important}
 #vue[data-tab=aujourdhui] :is(.aj-action[data-aj=logbook],.aj-action[data-aj=medias],.aj-action[data-aj=messages]){--aj-accent:var(--nk-home)}
 #vue[data-tab=aujourdhui] .aj-serie{background:var(--nk-home-dark);border-color:var(--nk-home)}
+
+/* Guides : la couleur suit le thème (bleu ou rose). */
+#nk-guide-ecrit .nk-ge-head{background:var(--nk-prog-dark)}
+#nk-guide-ecrit .nk-ge-meta{color:var(--nk-prog-text)}
+#nk-guide-ecrit .nk-ge-head progress{accent-color:var(--nk-prog)}
+#nk-guide-ecrit .nk-ge-scene{cursor:pointer}
+#nk-guide-ecrit .nk-ge-scene>div{background:var(--nk-prog-dark);border-color:var(--nk-prog-line)}
+#nk-guide-ecrit .nk-ge-scene h2{color:var(--nk-prog-text)}
+#nk-guide-ecrit .nk-ge-suite{background:var(--nk-prog-bg);border-color:var(--nk-prog);color:#fff;min-height:52px}
+#vue .log-tutoriel{background:var(--nk-prog-dark);border-color:var(--nk-prog-line);color:var(--nk-prog-text)}
+html[data-nk-progression=rose] :is(#nk-guide-training,#nk-guide-repas) .nkg-copy{background:var(--nk-prog-dark)}
+html[data-nk-progression=rose] :is(#nk-guide-training,#nk-guide-repas) .nkg-meta{color:var(--nk-prog-text)}
+html[data-nk-progression=rose] :is(#nk-guide-training,#nk-guide-repas) .nkg-progress{accent-color:var(--nk-prog)}
+html[data-nk-progression=rose] :is(#nk-guide-training,#nk-guide-repas) button.p{background:var(--nk-prog-bg)!important;border-color:var(--nk-prog)!important;color:#fff}
+html[data-nk-progression=rose] #nk-tuto .nk-p i.on{background:var(--nk-prog)}
+html[data-nk-progression=rose] #nk-tuto .nk-n{background:var(--nk-prog-bg)}
