@@ -70,7 +70,7 @@
       var guide=document.getElementById('nk-gb'),son=document.getElementById('nk-snd'),g=guide?.getBoundingClientRect(),s=son?.getBoundingClientRect();
       b.hidden=!disponible()||!!document.querySelector('#nk-splash,#nk-tuto')||!s?.width;
       var r=g?.width?g:s;
-      if(r?.width){b.style.right=Math.max(8,innerWidth-r.right)+'px';b.style.bottom=Math.max(8,innerHeight-r.top+8)+'px';}
+      if(r?.width){b.style.right=Math.max(8,innerWidth-r.right)+'px';b.style.bottom=Math.max(8,innerHeight-r.top+(g?.width?8:54))+'px';}
     }
     b.onclick=function(){if(!disponible())return;if(actif){actif=false;nettoyerAnimation();sauver();}else activerAnime();};
     sauver();

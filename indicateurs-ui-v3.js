@@ -28,6 +28,9 @@
     .nk-v3i button:focus-visible{outline:2px solid var(--tone,#a9bfff);outline-offset:2px}
     .nk-v3i-circle{box-sizing:border-box;width:min(100%,5.1rem);aspect-ratio:1;display:grid;place-items:center;position:relative;isolation:isolate;border-radius:50%;background:conic-gradient(var(--tone) calc(var(--score,0)*1%),rgba(140,151,179,.23) 0);color:var(--tone);padding:3px}
     .nk-v3i-circle[data-score=false]{background:rgba(140,151,179,.23)}
+    .nk-v3i-circle{padding:4px}
+    html[data-nk-progression=rose] .nk-v3i-circle[data-score=true]{background:conic-gradient(#e59ac8 0,#7fa6ee calc(var(--score,0)*1%),rgba(196,142,174,.3) 0)}
+    html[data-nk-progression=rose] .nk-v3i-circle[data-score=false]{background:rgba(196,142,174,.3)}
     .nk-v3i-face{width:100%;height:100%;min-width:0;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;background:linear-gradient(155deg,#303641,#1c212a);color:#f5f7fb;padding:1px}
     .nk-v3i-symbol{color:var(--tone);font-size:clamp(18px,5.6vw,25px);line-height:1}
     .nk-v3i-value{font-size:clamp(12px,3.8vw,19px);font-weight:750;line-height:1.15;font-variant-numeric:tabular-nums;white-space:nowrap;letter-spacing:-.03em}
@@ -49,9 +52,9 @@
     if(!holder)return;
     style();
     if(active)active.cancel();
-    const grid=el('div','nk-v3i-grid'), detail=el('div','nk-v3i-detail'), status=el('p','nk-v3i-status','Chargement des indicateurs…');
+    const grid=el('div','nk-v3i-grid'), detail=el('div','nk-v3i-detail'), status=el('p','nk-v3i-status','');
     holder.className='nk-v3i';holder.setAttribute('aria-label','Indicateurs de suivi et dépense estimée');
-    detail.id='nk-v3i-detail';detail.hidden=true;status.setAttribute('role','status');
+    detail.id='nk-v3i-detail';detail.hidden=true;status.setAttribute('role','status');status.hidden=true;
     const retry=el('button','nk-v3i-retry s','Actualiser les indicateurs');retry.type='button';retry.hidden=true;
     holder.replaceChildren(grid,detail,status,retry);
     let data=null,selected=null,trendData=null,cancelled=false,revision=0,timer=0,state='initial';
@@ -81,7 +84,9 @@
         const d=data?.indicateurs?.[key], score=key==='sommeil'||key==='recuperation';
         b.querySelector('.nk-v3i-value').textContent=d?.valeur!=null?nfmt.format(d.valeur):'—';
         b.querySelector('.nk-v3i-days').textContent=d?.etat==='estime_actuel'?'Programme':d?d.jours+'/7 j':'— / 7 j';
-        const circle=b.querySelector('.nk-v3i-circle');circle.dataset.score=String(score&&d?.valeur!=null);circle.style.setProperty('--score',String(score&&d?.valeur!=null?d.valeur:0));
+        /* Anneau : la note sur 100 pour le sommeil et la récupération ; les jours renseignés sur 7 pour les calories (complet pour l'estimation du programme). */
+        const avance=score?(d?.valeur??0):d?.etat==='estime_actuel'&&d.valeur!=null?100:(d?.jours||0)*100/7;
+        const circle=b.querySelector('.nk-v3i-circle');circle.dataset.score=String(avance>0);circle.style.setProperty('--score',String(Math.min(100,avance)));
         b.setAttribute('aria-label',definitions.find(x=>x[0]===key)[1]+', '+(d?.valeur!=null?nfmt.format(d.valeur)+' '+d.unite+', '+(d.etat==='estime_actuel'?'estimation du programme actuel':d.jours+' jours sur 7'):'indisponible'));
       }
       status.textContent=message;status.hidden=!message;drawDetail();
@@ -111,7 +116,7 @@
         return;
       }
       if(typeof read!=='function'||!Number.isInteger(semaine)){clear();signal('error','Indicateurs non disponibles.',false);return;}
-      clear();const rev=revision;signal('loading','Chargement des indicateurs…');
+      clear();const rev=revision;signal('loading','');
       const valid=()=>current()&&revision===rev&&!blocked();
       Promise.resolve().then(()=>valid()?read():null).then(raw=>{
         if(!valid())return;
