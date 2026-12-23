@@ -1374,3 +1374,6 @@ html[data-nk-wallpaper=aurore-stars] #nk-tuto .nk-n{background:var(--nk-home-bg)
 #vue[data-tab=tracking] .tk-l.tk-prochain{background:rgba(255,176,64,.20);box-shadow:0 0 0 2px #ffb040;border-radius:10px;outline:none}
 #vue[data-tab=tracking] .tk-l.tk-prochain>.tk-n{color:#ffc46b;font-weight:800;text-decoration:none}
 #vue[data-tab=tracking] .tk-l.tk-prochain>:is(input:not([type=checkbox]),select){box-shadow:0 0 0 2px #ffb040}
+
+/* Élastiques : liste « élastique · cran » dans les séries. */
+#vue .serie .f select{width:100%;min-height:56px!important;padding:20px 6px 4px!important;font-size:16px}

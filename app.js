@@ -900,6 +900,23 @@
   }
 
   function fait(x) { return x.reps != null; }
+  function estElastique(nom){return !!window.NK_TRAINING_PROGRESSION?.elastique.est(nom);}
+  function texteCharge(nom,v){
+    if(v==null||v==='')return '—';
+    return (estElastique(nom)&&window.NK_TRAINING_PROGRESSION.elastique.nom(v))||Number(v).toLocaleString('fr-FR')+' kg';
+  }
+  function champCharge(ex,x,n){
+    if(!estElastique(ex.nom))return '<label class="f"><span>Poids (kg)</span><input inputmode="decimal" type="text" enterkeyhint="done" autocomplete="off" data-n="' + n + '" data-c="kg" value="' + (x.kg == null ? '' : x.kg) + '"></label>';
+    var opts=window.NK_TRAINING_PROGRESSION.elastique.options(),v=x.kg==null?'':String(x.kg);
+    // Une ancienne valeur saisie en kilos reste visible et n'est jamais écrasée.
+    if(v&&!opts.some(o=>o[0]===v))opts.unshift([v,v+' (ancienne saisie)']);
+    return '<label class="f"><span>Élastique · cran</span><select data-n="'+n+'" data-c="kg"><option value="">Choisir</option>'+opts.map(o=>'<option value="'+o[0]+'"'+(o[0]===v?' selected':'')+'>'+o[1]+'</option>').join('')+'</select></label>';
+  }
+  function noteElastique(ex){
+    if(!estElastique(ex.nom))return '';
+    var aide=window.NK_TRAINING_PROGRESSION.elastique.aide(ex.nom);
+    return '<p class="card lib">'+(aide?'Ici l’élastique t’aide : progresser, c’est avoir moins d’aide. ':'')+'E1 = ton élastique le plus faible, E5 le plus fort. Cran 1 à 4 = tension de départ (recule d’un pied, ou raccourcis la prise). Garde toujours les mêmes repères et 1 à 2 répétitions en réserve.</p>';
+  }
   function avancementSeance(D) {
     var series = (D.exos || []).flatMap(function(e){return e.series || [];});
     return {faites:series.filter(fait).length,total:series.length};
@@ -1334,7 +1351,7 @@
       var r=v.querySelector('[data-n="'+i+'"][data-c="reps"]'),k=v.querySelector('[data-n="'+i+'"][data-c="kg"]');
       var a=P.advice(ex,r?.value,k?.value,x.cible);
       el.hidden=!a;
-      el.textContent=!a?'':a.dir==='reps'?'→ Prochaine fois : progresser en répétitions'+(a.kg!=null?' · '+kg(a.kg):''):
+      el.textContent=!a?'':a.texte?a.texte:a.dir==='reps'?'→ Prochaine fois : progresser en répétitions'+(a.kg!=null?' · '+kg(a.kg):''):
         (a.dir==='up'?'↑ Prochaine fois : augmenter la charge':'↓ Prochaine fois : réduire la charge')+(a.kg!=null?' · '+kg(a.kg):' · palier à confirmer avec ton coach');
     });
     var meg=v.querySelector('#nk-meg');if(!meg)return;
@@ -1399,12 +1416,13 @@
 
     h += '<details class="card" id="cr-menu" style="padding:10px 12px"' + (S.crOpen ? ' open' : '') + '><summary class="cr-resume">⏱ Chrono de repos <span id="cr-prevu-label" class="cr-prevu-label">' + esc(labelRepos(ex.series[crSerie])) + '</span></summary><div id="cr-choix" class="cr-choix">' + htmlRepos(ex.series[crSerie]) + '</div></details>';
     ex.series.forEach(function (x, n) {
-      h += '<details class="card sr" data-sr="' + n + '"' + (ouvertes.has(String(n)) ? ' open' : '') + '><summary style="font-weight:700;cursor:pointer;min-height:24px">Série ' + x.n + (fait(x) ? ' ✓ · ' + x.reps + ' × ' + (x.kg == null ? '—' : x.kg + ' kg') : '') + '</summary><div class="serie' + (fait(x) ? ' ok' : '') + '"><div class="n">' + x.n + '</div>' +
+      h += '<details class="card sr" data-sr="' + n + '"' + (ouvertes.has(String(n)) ? ' open' : '') + '><summary style="font-weight:700;cursor:pointer;min-height:24px">Série ' + x.n + (fait(x) ? ' ✓ · ' + x.reps + ' × ' + texteCharge(ex.nom,x.kg) : '') + '</summary><div class="serie' + (fait(x) ? ' ok' : '') + '"><div class="n">' + x.n + '</div>' +
         '<label class="f"><span>Reps</span><input inputmode="numeric" type="text" enterkeyhint="next" autocomplete="off" pattern="[0-9]*" data-n="' + n + '" data-c="reps" value="' + (x.reps == null ? '' : x.reps) + '"></label>' +
-        '<label class="f"><span>Poids (kg)</span><input inputmode="decimal" type="text" enterkeyhint="done" autocomplete="off" data-n="' + n + '" data-c="kg" value="' + (x.kg == null ? '' : x.kg) + '"></label>' +
-        '<div class="info">Objectif <b>' + esc(x.cible || '—') + '</b> · <b class="rir">' + esc(x.rir || '') + '</b> · repos ' + esc(x.repos || '—') + (enPause() && x.indic ? '<br>' + esc(x.indic) : '') + '<div class="lib" data-hs="' + n + '" style="margin-top:5px"></div><div class="lib" data-prog="' + n + '" style="font-weight:700;color:var(--txt);margin-top:5px" hidden></div></div></div>' +
+        champCharge(ex,x,n) +
+        '<div class="info">Objectif <b>' + esc((estElastique(ex.nom)?window.NK_TRAINING_PROGRESSION.elastique.cible(ex.nom,x.cible):x.cible) || '—') + '</b> · <b class="rir">' + esc(x.rir || '') + '</b> · repos ' + esc(x.repos || '—') + (enPause() && x.indic ? '<br>' + esc(x.indic) : '') + '<div class="lib" data-hs="' + n + '" style="margin-top:5px"></div><div class="lib" data-prog="' + n + '" style="font-weight:700;color:var(--txt);margin-top:5px" hidden></div></div></div>' +
         '<button class="p" style="width:100%" data-ok="' + n + '">' + (fait(x) ? 'Relancer le repos' : 'Série terminée') + '</button><button class="s" style="width:100%;margin-top:8px" data-film="' + n + '">🎥 Envoyer une vidéo à mon coach</button>'+(enPause()?'':'<button type="button" class="log-annuler-serie" data-annuler-sr="'+n+'"'+(fait(x)?'':' hidden')+'>Annuler cette série</button>')+'</details>';
     });
+    h += noteElastique(ex);
     h += '<div id="log-sync" class="nk-etat-saisie" role="status" hidden><span></span><button class="s" type="button" hidden>Réessayer</button></div>';
     h += '<details class="card sr" id="log-remarques"' + (remarques ? ' open' : '') + '><summary>Remarques pour ton coach</summary>' +
       '<label class="f"><textarea id="rem" aria-label="Remarques pour ton coach" placeholder="Ex. gêne, ressenti, question à ton coach…">' +
@@ -1465,7 +1483,7 @@
       var x=ex.series[n], dt=v.querySelector('details[data-sr="'+n+'"]');
       if(!dt)return;
       dt.querySelector('.serie').classList.toggle('ok',fait(x));
-      dt.querySelector('summary').textContent='Série '+x.n+(fait(x)?' ✓ · '+x.reps+' × '+(x.kg==null?'—':x.kg+' kg'):'');
+      dt.querySelector('summary').textContent='Série '+x.n+(fait(x)?' ✓ · '+x.reps+' × '+texteCharge(ex.nom,x.kg):'');
       var b=dt.querySelector('[data-ok]'),a=dt.querySelector('[data-annuler-sr]');
       if(b&&(forcerBouton||!fait(x)))b.textContent=fait(x)?'Relancer le repos':'Série terminée';
       if(a)a.hidden=!fait(x);
@@ -1478,7 +1496,7 @@
       if(val===undefined&&signaler)toast(inp.dataset.c==='reps'?'Saisis un nombre entier de répétitions (0–200).':'Saisis une charge positive ou nulle.');
       return val;
     }
-    v.querySelectorAll('input[data-n][data-c]').forEach(function (inp) {
+    v.querySelectorAll('input[data-n][data-c],select[data-n][data-c]').forEach(function (inp) {
       inp.oninput = function(){if(inp.dataset.c==='kg'){inp.dataset.nkChargeModifiee='1';delete inp.dataset.nkChargeProposee;chargeIgnoree.add(cleCharge(D,ex,+inp.dataset.n));}lireChamp(inp,false);remplirHisto(v,ex);actualiserProgression(v,D,ex);if(ct&&inp.dataset.c==='kg'&&crSerie===+inp.dataset.n){ct.value=inp.value.replace(',','.');chargeAffiche();}};
       inp.onchange = function () {
         var n=+inp.dataset.n,c=inp.dataset.c,val=lireChamp(inp,true);
@@ -1526,7 +1544,7 @@
         majSerie(n,true);
         window.NK_MESURE('logbook-serie-interface', debut);
         var dt = b.parentNode, sm = dt.querySelector('summary');
-        if (sm) sm.textContent = 'Série ' + x.n + ' ✓ · ' + x.reps + ' × ' + (x.kg == null ? '—' : x.kg + ' kg');
+        if (sm) sm.textContent = 'Série ' + x.n + ' ✓ · ' + x.reps + ' × ' + texteCharge(ex.nom,x.kg);
         dt.open = false;
         if (relance) return; // Réouvrir un repos ne change pas la série ou l’exercice affiché.
         var prochaine=prochaineSerie(ex.series,n);
@@ -1558,7 +1576,7 @@
     });
     $('#rem').onchange = function () { var av=ex.remarque??'';ex.remarque = this.value; sauver([{ e: ex.e, c: 'rem', v: this.value, avant:av }]); };
     if(!enPause()&&!D.cloturePartielle){
-      v.querySelectorAll('input[data-n][data-c]').forEach(function(inp){var n=+inp.dataset.n,c=inp.dataset.c;window.NK_DRAFT?.field(inp,'logbook',idBrouillonLog(S.s,ex,n,c),endroitLog(ex,n,c));});
+      v.querySelectorAll('input[data-n][data-c],select[data-n][data-c]').forEach(function(inp){var n=+inp.dataset.n,c=inp.dataset.c;window.NK_DRAFT?.field(inp,'logbook',idBrouillonLog(S.s,ex,n,c),endroitLog(ex,n,c));});
       window.NK_DRAFT?.field($('#rem'),'logbook',idBrouillonLog(S.s,ex,null,'rem'),endroitLog(ex,null,'rem'));
       memoriserPosition();
     }
@@ -1666,7 +1684,7 @@
     var h = titreSeanceHtml(D) + (partielle?'<div class="card lib">✓ Séance clôturée partiellement</div>':'');
     D.exos.forEach(function (ex, i) {
       var f = ex.series.filter(fait).length; tot += ex.series.length; fts += f;
-      ex.series.forEach(function (x) { if (fait(x) && x.kg != null) ton += x.reps * x.kg; });
+      if(!estElastique(ex.nom))ex.series.forEach(function (x) { if (fait(x) && x.kg != null) ton += x.reps * x.kg; });
       h += '<div class="card row" data-i="' + i + '" style="cursor:pointer"><div class="grow"><b>' + (i + 1) + '. ' + esc(ex.nom) + '</b><div class="lib">' + f + '/' + ex.series.length + ' séries' + (f<ex.series.length?' · '+(ex.series.length-f)+(partielle?' non réalisées':' à renseigner'):'') + '</div></div><span class="tag">' + (f === ex.series.length ? 'Fait' : partielle?'Non réalisées':'Ouvrir') + '</span></div>';
     });
 
@@ -1713,6 +1731,7 @@
     if(cur<2 || !D.exos.length || new Set(D.exos.map(e=>String(e.nom).trim().toLowerCase())).size!==D.exos.length)return null;
     function n(x){return x==null||String(x).trim()===''?NaN:Number(String(x).replace(',','.'));}
     for(var ex of D.exos){
+      if(typeof estElastique==="function"&&estElastique(ex.nom))continue; // un réglage d'élastique n'est pas un poids
       var prev=(histoExo(ex)||[]).filter(l=>numSem(l.sem)===cur-1);
       if(prev.length!==1||!ex.series.length)return null;
       var vals=prev[0].v;
@@ -1759,7 +1778,7 @@
   }
   function serieTxt(l,n) {
     var r=nombreHisto(l.v[2*n],'reps'), k=nombreHisto(l.v[2*n+1],'kg');
-    return r!==null?r.toLocaleString('fr-FR')+' × '+(k!==null?k.toLocaleString('fr-FR')+' kg':'—'):'';
+    return r!==null?r.toLocaleString('fr-FR')+' × '+texteCharge(l.nom,k):'';
   }
   function historiqueAmbigu(ex) {
     var seances=S.cache?.donnees&&numSem(S.cache.semaine)===numSem(S.data?.semaine)?Object.values(S.cache.donnees):[S.data];
@@ -1772,12 +1791,12 @@
     var D=S.data,k=v.querySelector('[data-n="'+n+'"][data-c="kg"]'),r=v.querySelector('[data-n="'+n+'"][data-c="reps"]');
     if(!D||!k||!r||!prev||!S.accueilVerifie||S.histoVerifie!==TOKEN||S.histoErreur||enPause()||D.cloturePartielle)return '';
     var serie=ex.series[n],id=cleCharge(D,ex,n);
-    if(k.dataset.nkChargeProposee&&k.value===k.dataset.nkChargeProposee)return 'Charge proposée depuis S−1 · modifiable avant validation.';
+    if(k.dataset.nkChargeProposee&&k.value===k.dataset.nkChargeProposee)return (estElastique(ex.nom)?'Réglage':'Charge')+' proposé'+(estElastique(ex.nom)?'':'e')+' depuis S−1 · modifiable avant validation.';
     if(chargeIgnoree.has(id)||k.dataset.nkChargeModifiee||k.value.trim()||r.value.trim()||document.activeElement===k||window.NK_DRAFT?.get('logbook',idBrouillonLog(S.s,ex,n,'kg'))||window.NK_DRAFT?.get('logbook',idBrouillonLog(S.s,ex,n,'reps'))||S.pending.some(p=>p.sem===D.semaine&&p.s===S.s&&p.cells.some(c=>c.e===ex.e&&c.n===n&&(c.c==='kg'||c.c==='reps'))))return '';
     var a=window.NK_TRAINING_PROGRESSION?.nextCharge(ex,serie,prev.v[2*n],prev.v[2*n+1]);
     if(!a)return '';
     k.value=String(a.kg);k.dataset.nkChargeProposee=k.value;
-    return 'Charge proposée depuis S−1 · modifiable avant validation.';
+    return (estElastique(ex.nom)?'Réglage':'Charge')+' proposé'+(estElastique(ex.nom)?'':'e')+' depuis S−1 · modifiable avant validation.';
   }
   function remplirHisto(v, ex) {
     var L=histoExo(ex), cur=numSem(S.data&&S.data.semaine);
@@ -1795,7 +1814,7 @@
       if(t){
         var r=v.querySelector('[data-n="'+n+'"][data-c="reps"]'),k=v.querySelector('[data-n="'+n+'"][data-c="kg"]');
         if(r)ajouter(r.value,prev.v[2*n],'reps','reps');
-        if(k&&r&&nombreHisto(r.value,'reps')!==null)ajouter(k.value,prev.v[2*n+1],'kg','kg');
+        if(!estElastique(ex.nom)&&k&&r&&nombreHisto(r.value,'reps')!==null)ajouter(k.value,prev.v[2*n+1],'kg','kg');
       }
       el.innerHTML=t?'S'+esc(numSem(prev.sem))+' : <b>'+esc(t)+'</b>'+(delta.length?'<div class="log-ecarts" aria-label="Écarts par rapport à la semaine précédente">'+delta.join('')+'</div>':''):
         cur<=1?'Première semaine · pas de comparaison':L===null?(S.histoErreur?'Historique indisponible · réouvre Training pour réessayer':'Historique en cours de chargement…'):ambigu?'S'+(cur-1)+' · plusieurs performances, comparaison indisponible':'S'+(cur-1)+' · aucune référence pour cette série';

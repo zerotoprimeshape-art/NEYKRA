@@ -35,7 +35,8 @@
     var r = { ton: 0, ser: 0, rep: 0, exo: 0, prev: 0, avecPrev: 0, lignes: [] };
     o.exos.forEach(function (e) {
       var v = 0, rp = 0, n = 0, det = [];
-      e.series.forEach(function (s) { n++; rp += s.reps; v += s.kg != null ? s.reps * s.kg : 0; det.push(s.kg != null ? s.reps+' × '+String(s.kg).replace('.', ',') : s.reps+' × —'); });
+      var el = window.NK_TRAINING_PROGRESSION?.elastique, bande = el?.est(e.nom); // un réglage d'élastique n'est pas un poids
+      e.series.forEach(function (s) { n++; rp += s.reps; v += s.kg != null && !bande ? s.reps * s.kg : 0; det.push(s.kg != null ? s.reps+' × '+((bande && el.nom(s.kg)) || String(s.kg).replace('.', ',')) : s.reps+' × —'); });
       r.ton += v; r.ser += n; r.rep += rp; r.exo++;
       if (e.prev != null) { r.prev += e.prev; r.avecPrev += v; }
       r.lignes.push({ nom: e.nom, v: v, det: det, n:n, rp:rp, manquante:e.series.some(s=>s.kg==null), prev: e.prev });
