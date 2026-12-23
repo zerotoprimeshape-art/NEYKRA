@@ -78,64 +78,78 @@
     const ratio=Math.max(w/im.width,h/im.height), iw=im.width*ratio,ih=im.height*ratio;
     ctx.save();ctx.beginPath();ctx.rect(x,y,w,h);ctx.clip();ctx.drawImage(im,x+(w-iw)/2,y+(h-ih)/2,iw,ih);ctx.restore();
   }
+  /* Toute la recette tient sur une seule image : la taille du texte et la photo s'ajustent. */
   async function cartes(f,mode,src) {
     if (document.fonts) await Promise.all(['800 62px Manrope','600 30px Manrope'].map(p=>document.fonts.load(p).catch(()=>{})));
     const photo=await image(src,/^https:/.test(src||'')).catch(()=>null);
-    const W=1080,H=mode==='story'?1920:1350,M=84,largeur=W-M*2,accent=mode==='story'?'#9cc9fb':'#bae0cd';
-    const pages=[];
-    const titreRecette=titre(f);
-    let ctx,y;
-    function page(premiere) {
-      const c=document.createElement('canvas');c.width=W;c.height=H;
-      ctx=c.getContext('2d');pages.push(c);
-      ctx.fillStyle=mode==='story'?'#14191f':'#101a18';ctx.fillRect(0,0,W,H);
-      ctx.fillStyle=accent;ctx.fillRect(M,86,80,5);
-      logo(ctx,W/2,H-163);
-      ctx.fillStyle=accent;ctx.textAlign='center';ctx.font='700 26px Manrope, sans-serif';
-      ctx.fillText('Identifie @Neykra_Coaching',W/2,H-111);ctx.textAlign='left';
-      ctx.fillStyle='#fff';ctx.font=premiere?'800 62px Manrope, sans-serif':'800 45px Manrope, sans-serif';
-      y=158;
-      lignes(ctx,titreRecette,largeur).forEach(l=>{ctx.fillText(l,M,y);y+=premiere?70:52;});
-      if(!premiere)return;
-      ctx.fillStyle=accent;ctx.font='700 25px Manrope, sans-serif';
-      ctx.fillText('Par portion · Recette pour '+f.po+(f.po>1?' portions':' portion'),M,y);y+=43;
-      const hauteur=mode==='story'?470:285;
-      cadrePhoto(ctx,photo,M,y,largeur,hauteur,accent);y+=hauteur+55;
+    const W=1080,H=mode==='story'?1920:1350,M=72,largeur=W-M*2,accent=mode==='story'?'#9cc9fb':'#bae0cd';
+    const limite=H-140;
+    const c=document.createElement('canvas');c.width=W;c.height=H;
+    const ctx=c.getContext('2d');
+    const tout=etapes(f).map(x=>String(x).replace(/^\s*\d+\s*[.)]\s*/,'').trim()).filter(Boolean);
+    const site=tout.join(' ').match(/https?:\/\/(?:www\.)?([^\/\s]+)/i);
+    const pas=tout.filter(x=>!/^Source\s*:/i.test(x)).map((x,i)=>(i+1)+'. '+x);
+    const ingredients=f.ing.map(x=>'• '+x.al+' · '+qte(x));
+    function composer(t,hPhoto,dessine) {
+      const interligne=Math.round(t*1.34);
+      const ecrire=(texte,x,y)=>{if(dessine)ctx.fillText(texte,x,y);};
+      let y=118;
+      ctx.font='800 52px Manrope, sans-serif';ctx.fillStyle='#fff';
+      lignes(ctx,titre(f),largeur).slice(0,3).forEach(l=>{ecrire(l,M,y);y+=58;});
+      ctx.fillStyle=accent;ctx.font='700 24px Manrope, sans-serif';
+      ecrire('Par portion · Recette pour '+f.po+(f.po>1?' portions':' portion')+(site?' · Source : '+site[1]:''),M,y);y+=26;
+      if(hPhoto){if(dessine)cadrePhoto(ctx,photo,M,y,largeur,hPhoto,accent);y+=hPhoto+46;}else y+=30;
       const bloc=largeur/labels.length;
       labels.forEach(([cle,lib,unite],i)=>{
         ctx.font='800 30px Manrope, sans-serif';ctx.fillStyle='#fff';
-        ctx.fillText(f[cle]==null?'—':fmt(f[cle])+' '+unite,M+i*bloc,y);
-        ctx.font='600 22px Manrope, sans-serif';ctx.fillStyle=accent;ctx.fillText(lib,M+i*bloc,y+33);
+        ecrire(f[cle]==null?'—':fmt(f[cle])+' '+unite,M+i*bloc,y);
+        ctx.font='600 21px Manrope, sans-serif';ctx.fillStyle=accent;ecrire(lib,M+i*bloc,y+30);
       });
-      y+=82;
-    }
-    function rubrique(nom,contenu) {
-      if(!contenu.length)return;
-      const limite=H-230;
-      function entete(reprise) {
-        ctx.fillStyle=accent;ctx.font='800 38px Manrope, sans-serif';ctx.fillText(nom+(reprise?' (suite)':''),M,y);y+=50;
+      y+=88;
+      const entete=nom=>{ctx.fillStyle=accent;ctx.font='800 '+(t+8)+'px Manrope, sans-serif';ecrire(nom,M,y);y+=interligne+8;};
+      entete('Ingrédients');
+      const col=ingredients.length>4?2:1, lc=(largeur-(col-1)*36)/col, moitie=Math.ceil(ingredients.length/col);
+      let bas=y;
+      for(let k=0;k<col;k++) {
+        let yc=y;
+        ctx.font='600 '+t+'px Manrope, sans-serif';ctx.fillStyle='#f0f3f6';
+        ingredients.slice(k*moitie,(k+1)*moitie).forEach(txt=>{lignes(ctx,txt,lc).forEach(l=>{ecrire(l,M+k*(lc+36),yc);yc+=interligne;});yc+=4;});
+        bas=Math.max(bas,yc);
       }
-      if(y+87>limite)page(false);
-      entete(false);
-      for(const t of contenu) {
-        ctx.font='600 29px Manrope, sans-serif';
-        const seg=lignes(ctx,t,largeur);
-        for(const ligne of seg) {
-          if(y>limite){page(false);entete(true);ctx.font='600 29px Manrope, sans-serif';}
-          ctx.fillStyle='#f0f3f6';ctx.fillText(ligne,M,y);y+=40;
+      y=bas+18;
+      if(pas.length) {
+        entete('Préparation');
+        ctx.font='600 '+t+'px Manrope, sans-serif';ctx.fillStyle='#f0f3f6';
+        let coupe=false;
+        for(const txt of pas) {
+          for(const l of lignes(ctx,txt,largeur)) {
+            if(dessine && y>limite-interligne){ecrire('… suite de la recette dans l’application',M,y);coupe=true;break;}
+            ecrire(l,M,y);y+=interligne;
+          }
+          if(coupe)break;
+          y+=8;
         }
-        y+=13;
       }
-      y+=25;
+      return y;
     }
-    page(true);
-    rubrique('Ingrédients',f.ing.map(x=>'• '+x.al+' · '+qte(x)));
-    rubrique('Préparation',etapes(f).map((x,i)=>(i+1)+'. '+x));
-    return Promise.all(pages.map(c=>new Promise((resolve,reject)=>c.toBlob(b=>b?resolve(b):reject(new Error('VISUEL')),'image/png'))));
+    const grand=mode==='story'?[520,440,360]:[300,240], petit=mode==='story'?[320,260]:[190,0];
+    let choix=null;
+    for(const [tailles,hauteurs] of [[[30,28,26,24],grand],[[24,22,20,18,16],petit]]) {
+      for(const t of tailles) { for(const h of hauteurs) if(composer(t,h,false)<=limite){choix=[t,h];break;} if(choix)break; }
+      if(choix)break;
+    }
+    if(!choix)choix=[16,petit[petit.length-1]];
+    let [t,h]=choix;
+    if(h) h+=Math.max(0,Math.min(limite-composer(t,h,false),(mode==='story'?760:420)-h));
+    ctx.fillStyle=mode==='story'?'#14191f':'#101a18';ctx.fillRect(0,0,W,H);
+    ctx.fillStyle=accent;ctx.fillRect(M,48,80,5);
+    composer(t,h,true);
+    logo(ctx,W/2,H-72);
+    return [await new Promise((resolve,reject)=>c.toBlob(b=>b?resolve(b):reject(new Error('VISUEL')),'image/png'))];
   }
   function ouvrirVisuel(f,api) {
     const {d,corps}=dialoguer('Partager un visuel');
-    corps.innerHTML='<label>Format <select><option value="story">Story Instagram · 1080 × 1920</option><option value="post">Publication verticale · 1080 × 1350</option></select></label><p class="lib" role="status"></p><div data-apercus></div><button class="p" data-partager disabled>Partager les images</button>';
+    corps.innerHTML='<label>Format <select><option value="story">Story Instagram · 1080 × 1920</option><option value="post">Publication verticale · 1080 × 1350</option></select></label><p class="lib" role="status"></p><p class="lib"><strong>N’oublie pas d’identifier @neykra_coaching, et partage ta recette avec la communauté si tu le souhaites.</strong></p><div data-apercus></div><button class="p" data-partager disabled>Partager l’image</button>';
     const msg=corps.querySelector('[role=status]'), apercus=corps.querySelector('[data-apercus]'), format=corps.querySelector('select'), partage=corps.querySelector('[data-partager]');
     let rev=0, urls=[], fichiers=[];
     const nettoyer=()=>{urls.forEach(u=>URL.revokeObjectURL(u));urls=[];};
@@ -150,14 +164,14 @@
         fichiers=blobs.map((b,i)=>new File([b],'neykra-recette-'+(i+1)+'.png',{type:'image/png'}));
         blobs.forEach((b,i)=>{
           const u=URL.createObjectURL(b);urls.push(u);
-          const im=new Image();im.src=u;im.alt='Page '+(i+1)+' du visuel de recette';
-          const a=document.createElement('a');a.className='s';a.href=u;a.download=fichiers[i].name;a.textContent='Télécharger la page '+(i+1);
+          const im=new Image();im.src=u;im.alt='Visuel de recette';
+          const a=document.createElement('a');a.className='s';a.href=u;a.download=fichiers[i].name;a.textContent='Télécharger l’image';
           apercus.append(im,a);
         });
         partage.hidden=!(navigator.canShare && navigator.canShare({files:fichiers}));partage.disabled=false;msg.textContent='';
       } catch(e) {if(d.open && v===rev)msg.textContent='Impossible de créer le visuel.';}
     }
-    partage.onclick=()=>navigator.share({files:fichiers,title:titre(f)}).catch(e=>{if(e.name!=='AbortError')msg.textContent='Utilise le téléchargement de chaque page.';});
+    partage.onclick=()=>navigator.share({files:fichiers,title:titre(f)}).catch(e=>{if(e.name!=='AbortError')msg.textContent='Utilise le téléchargement de l’image.';});
     format.onchange=construire;construire();
   }
   const statuts={attente:'En attente de validation',publie:'Publiée',retire:'Retirée',refuse:'Proposition non retenue'};
