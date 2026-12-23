@@ -912,19 +912,15 @@
     Object.values(S.cache?.donnees||{}).concat(S.data?[S.data]:[]).forEach(d=>(d?.exos||[]).forEach(e=>{if(estElastique(e.nom)&&!vus.has(rgNom(e.nom)))vus.set(rgNom(e.nom),e);}));
     return [...vus.values()];
   }
-  function listeElastiques(){
-    var meilleur=[0,''];
-    [TOKEN&&LS.g('nk_elast:'+TOKEN,null)].concat(exosElastiques().map(e=>e.reglages?.champs?.nk_elast)).forEach(v=>{
-      var m=String(v||'').split('|');if(m.length===2&&+m[0]>meilleur[0])meilleur=[+m[0],m[1]];
-    });
-    return meilleur[1].split(',').map(Number).filter(id=>window.NK_ELASTIQUES?.couleur(id));
+  // Le classement le plus récent gagne, avec SES kilos (téléphone ou réglages du serveur).
+  function classementElastiques(){
+    var sources=[[TOKEN&&LS.g('nk_elast:'+TOKEN,null),TOKEN&&LS.g('nk_elast_kg:'+TOKEN,null)]].concat(exosElastiques().map(e=>[e.reglages?.champs?.nk_elast,e.reglages?.champs?.nk_elast_kg]));
+    var t=0,ids='',kg='';
+    sources.forEach(function(x){var m=String(x[0]||'').split('|');if(m.length===2&&+m[0]>t){t=+m[0];ids=m[1];kg=String(x[1]||'');}});
+    return {ids:ids.split(',').map(Number).filter(id=>window.NK_ELASTIQUES?.couleur(id)),kg:kg.split(',')};
   }
+  function listeElastiques(){return classementElastiques().ids;}
   window.NK_ELASTIQUES_LISTE=listeElastiques;
-  function kilosElastiques(){
-    var k=TOKEN&&LS.g('nk_elast_kg:'+TOKEN,null);
-    if(k==null)k=exosElastiques().map(e=>e.reglages?.champs?.nk_elast_kg).find(x=>x!=null)||'';
-    return String(k).split(',');
-  }
   function sauverElastiques(ids,kg){
     if(!TOKEN)return;
     var val=Date.now()+'|'+ids.join(','),kilos=(kg||[]).join(',');LS.s('nk_elast:'+TOKEN,val);LS.s('nk_elast_kg:'+TOKEN,kilos);
@@ -936,7 +932,7 @@
   }
   var elastiquesPlusTard='';
   function classerElastiques(direct){
-    window.NK_ELASTIQUES?.ouvrir({liste:listeElastiques(),kg:kilosElastiques(),direct:direct,valider:sauverElastiques,plusTard:()=>{elastiquesPlusTard=TOKEN;}});
+    window.NK_ELASTIQUES?.ouvrir({liste:listeElastiques(),kg:classementElastiques().kg,direct:direct,valider:sauverElastiques,plusTard:()=>{elastiquesPlusTard=TOKEN;}});
   }
   // Ouverture automatique : au moins 3 exercices différents à l'élastique et aucun classement.
   function proposerElastiques(){
@@ -948,7 +944,7 @@
     if(!estElastique(ex.nom))return '<label class="f"><span>Poids (kg)</span><input inputmode="decimal" type="text" enterkeyhint="done" autocomplete="off" data-n="' + n + '" data-c="kg" value="' + (x.kg == null ? '' : x.kg) + '"></label>';
     var opts=window.NK_TRAINING_PROGRESSION.elastique.options(),v=x.kg==null?'':String(x.kg);
     // Une ancienne valeur saisie en kilos reste visible et n'est jamais écrasée.
-    if(v&&!opts.some(o=>o[0]===v))opts.unshift([v,v+' (ancienne saisie)']);
+    if(v&&!opts.some(o=>o[0]===v))opts.unshift([v,window.NK_TRAINING_PROGRESSION.elastique.nom(v)||v+' (ancienne saisie)']);
     return '<label class="f"><span>Élastique · cran</span><select data-n="'+n+'" data-c="kg"><option value="">Choisir</option>'+opts.map(o=>'<option value="'+o[0]+'"'+(o[0]===v?' selected':'')+'>'+o[1]+'</option>').join('')+'</select></label>';
   }
   function noteElastique(ex){
