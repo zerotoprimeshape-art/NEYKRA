@@ -713,6 +713,17 @@
     return envoyerSaisie(p, esc, api);
   }
 
+  /* Jour renvoyé par le serveur après une écriture, reporté sur la lecture : évite une troisième demande. */
+  function fusionEcriture(lu,j,rep){
+    var r=rep&&rep.jour;if(!r||!Array.isArray(r.v)||r.v.length!==lu.champs.length)return null;
+    var d=JSON.parse(JSON.stringify(lu));d.v[j]=r.v;
+    if(r.a&&d.a)d.a[j]=r.a;
+    if(r.kc){if(!d.kc)d.kc=[];d.kc[j]=r.kc.map(nombreKc);}
+    if(r.pasActivites){if(!d.pasActivites)d.pasActivites=[];d.pasActivites[j]=r.pasActivites;}
+    if(typeof r.poidsActivite==='boolean')d.poidsActivite=r.poidsActivite;
+    return d;
+  }
+
   function envoyerSaisie(p, esc, api) {
     var cle = p.j + '|' + p.c;
     if (p.envoi||p.bloque) return T.chaine;
@@ -725,14 +736,23 @@
         if (navigator.onLine === false) throw { err: 'RESEAU' };
         p.started=true;if(!garderSaisies())throw {err:'STOCKAGE'};
         var d=await window.NK_SYNC.locked(scope,async function(){
-          var remote=await api({a:'tracking'},18000),check=window.NK_SYNC.tracking(remote,p);
+          /* Une rafale de saisies partage la même lecture : la réponse de l'écriture précédente sert de vérification. */
+          var frais=T.lecture&&T.lecture.scope===scope&&Date.now()-T.lecture.t<8000&&T.lecture.d.sem===p.sem?T.lecture.d:null;
+          T.lecture=null;
+          var remote=frais||await api({a:'tracking'},18000),check=window.NK_SYNC.tracking(remote,p);
+          if(frais&&check.state!=='write'){remote=await api({a:'tracking'},18000);check=window.NK_SYNC.tracking(remote,p);}
           if(check.state==='closed')throw {err:'SEMAINE'};
           if(check.state==='conflict')throw {err:'CONFLIT',remote:check.remote,local:check.local};
           if(check.state==='write'){
-            await api({a:'tracking_ecrire',sem:p.sem,j:p.j,c:p.c,v:p.val},18000);
-            remote=await api({a:'tracking'},18000);
-            if(window.NK_SYNC.tracking(remote,p).state!=='done')throw {err:'CONFLIT'};
+            var rep=await api({a:'tracking_ecrire',sem:p.sem,j:p.j,c:p.c,v:p.val},18000);
+            var apres=fusionEcriture(remote,p.j,rep);
+            if(!apres||window.NK_SYNC.tracking(apres,p).state!=='done'){
+              apres=await api({a:'tracking'},18000);
+              if(window.NK_SYNC.tracking(apres,p).state!=='done')throw {err:'CONFLIT'};
+            }
+            remote=apres;
           }
+          T.lecture={scope:scope,d:remote,t:Date.now()};
           return remote;
         });
         if (T.scope!==scope || T.data?.sem !== p.sem) return false;
