@@ -271,12 +271,13 @@
       for (var n = sem - 1; n >= 1 && dernier == null; n--) dernier = poidsSemaine(d, n);
     }
     var ecart = precedent != null && actuel != null ? actuel - precedent : null;
+    var ecartPct = ecart != null ? ecart / precedent * 100 : null;
     var variation = initial != null && dernier != null ? dernier - initial : null;
     var pourcentage = variation != null ? variation / initial * 100 : null;
     var phase = w && /COURS/i.test(w.st || '') ? phaseDe(w) : '';
-    return '<section class="rm-box" data-rm="poids"><section class="rm-poids-groupe"><h2 class="rm-metric-heading">Poids cette semaine&nbsp;' + emoji('⚖️') + '</h2><div class="rm-poids">' +
+    return '<section class="rm-box" data-rm="poids"><section class="rm-poids-groupe"><h2 class="rm-metric-heading">Poids cette semaine&nbsp;' + emoji('⚖️') + '</h2><div class="rm-grid">' +
       cellule(esc, 'Poids S−1', format(precedent,'kg'),false,'previous') + cellule(esc, 'Poids actuel', format(actuel,'kg'),false,'current') +
-      cellule(esc, 'Résultat', format(ecart,'kg',true), sensPhase(phase,ecart),'result') + '</div></section>' +
+      cellule(esc, 'Résultat', format(ecart,'kg',true), sensPhase(phase,ecart),'result') + cellule(esc, 'Variation en %', format(ecartPct,'%',true), sensPhase(phase,ecartPct),'week-percent') + '</div></section>' +
       '<section class="rm-poids-groupe"><h2>Poids depuis le début</h2><div class="rm-grid">' +
       cellule(esc, 'Poids initial', format(initial,'kg'),false,'initial') + cellule(esc, 'Poids actuel', format(dernier,'kg'),false,'latest') +
       cellule(esc, 'Résultat total', format(variation,'kg',true), sensPhase(phase,variation),'total-result') + cellule(esc, 'Variation en %', format(pourcentage,'%',true), sensPhase(phase,pourcentage),'percent-result') +

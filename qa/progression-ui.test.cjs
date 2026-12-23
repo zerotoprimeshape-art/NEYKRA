@@ -11,7 +11,7 @@ for(const [phase,delta,expected] of [
  ['DEFICIT',-.001,false],['SURPLUS',.001,false],['PERTE DE GRAS',-.4,true]
 ]) assert.equal(sensPhase(phase,delta),expected,phase+' '+delta);
 const esc=String;
-for(const [phase,p,expected] of [['DEFICIT',79.8,3],['SURPLUS',80.2,3],['MAINTENANCE',80.2,0],['SURPLUS',79.8,0],['DEFICIT',80,0]]){
+for(const [phase,p,expected] of [['DEFICIT',79.8,4],['SURPLUS',80.2,4],['MAINTENANCE',80.2,0],['SURPLUS',79.8,0],['DEFICIT',80,0]]){
  const w={s:2,st:'EN COURS',ch:[['Phase',phase]]}, d={semaines:[{s:1,ch:[['Phase','PRIMING']]},w],poids:[{s:1,p:80},{s:2,p}],cartes:[{t:'Poids',champs:[['Poids initial',80],['Dernier poids',p]]}]};
  const html=poids(esc,d,w); assert.match(html,/Poids cette semaine/); assert.equal((html.match(/data-rm-sens="conforme"/g)||[]).length,expected);
 }
