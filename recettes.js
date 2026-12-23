@@ -459,6 +459,7 @@ function nkBm(on) { return '<svg viewBox="0 0 24 24" width="20" height="20" fill
     h+='<label class="rc-champ" for="ri-title">Nom de recette</label><input id="ri-title" class="rc-in" value="'+esc(d.titre)+'" maxlength="60"><label class="rc-champ" for="ri-po">Portions des captures</label><input class="rc-in" id="ri-po" type="number" min="1" max="12" step="1" value="'+esc(d.po||'')+'"><p class="lib">'+esc(d.yieldText||'Portions à renseigner')+'</p><h2>Ingrédients</h2><p class="lib">Décoche ou rétablis les doublons. Les quantités contradictoires sont décochées : choisis les lignes correctes. Maximum 9 ingrédients.</p>';
     h+=job.rows.map(function(r,i){return '<label class="rc-ing" style="display:block"><input type="checkbox" data-ri="'+i+'" '+(r.selected&&job.rows.filter(function(x){return x.selected;}).length<=9?'checked':'')+'> '+esc(r.raw)+'<div class="lib">Capture '+r.page+(r.duplicate?' · Doublon de la capture '+r.duplicateOf:'')+(r.conflict?' · Quantité contradictoire':'')+(r.al?' · Catalogue : '+esc(r.al):' · Aliment à vérifier')+(r.unit!=='g'||r.total==null?' · Quantité à vérifier':'')+'</div></label>';}).join('');
     h+='<label class="rc-champ" for="ri-steps">Étapes regroupées (modifiables)</label><textarea class="rc-in" id="ri-steps" rows="8" style="width:100%;min-height:130px">'+esc(d.prep)+'</textarea><label class="rc-champ">Photo de la recette (facultative)</label><p class="lib">Choisis une capture seulement si elle présente le plat. Tu peux aussi ajouter une autre photo dans l’éditeur.</p><label class="rc-ing" style="display:block"><input type="radio" name="ri-photo" value="" checked> Aucune photo</label>'+job.images.map(function(b,i){return '<label class="rc-ing" style="display:block"><input type="radio" name="ri-photo" value="'+i+'"> Capture '+(i+1)+'<img alt="Aperçu de la capture '+(i+1)+'" style="display:block;width:100%;max-height:115px;object-fit:contain" src="data:image/jpeg;base64,'+b+'"></label>';}).join('')+'<p class="lib" id="ri-status" role="status"></p><button class="p" id="ri-next" style="width:100%">Vérifier et modifier</button>';
+    outilsSelection(e,job.rows);
     e.innerHTML=h;e.querySelector('#ri-x').onclick=function(){S.import=null;dessinerListe();};
     e.querySelector('#ri-next').onclick=async function(){
       if(!importActif(job))return;
@@ -481,10 +482,41 @@ function nkBm(on) { return '<svg viewBox="0 0 24 24" width="20" height="20" fill
       S.form=F;S.import=null;dessinerForm();
     };
   }
+  /* Une recette tient sur les 9 lignes d'un repas. Au-delà, on laisse d'abord de côté
+     les aromates et assaisonnements, qui pèsent très peu dans les apports. */
+  var MINEUR=/laurier|geni[eè]vre|girofle|thym|romarin|persil|ciboulette|basilic|coriandre|estragon|aneth|bouquet garni|poivre|\bsel\b|muscade|cannelle|cumin|curry|paprika|piment|[ée]pices?\b|herbes|\beau\b|vinaigre|levure/i;
+  var AIL=/\bail\b/i;
+  function choisir9(rows){
+    var ordre=rows.map(function(r,i){return {i:i,m:MINEUR.test(r.raw)&&!/oignon/i.test(r.raw)?2:AIL.test(r.raw)?1:0};}).sort(function(a,b){return a.m-b.m||a.i-b.i;});
+    return new Set(ordre.slice(0,9).map(function(x){return x.i;}));
+  }
+  function outilsSelection(e,rows){
+    var cases=Array.from(e.querySelectorAll('[data-ri]'));if(!cases.length)return;
+    cases.forEach(function(c){c.style.cssText='width:24px;height:24px;min-height:0;margin:0 10px 0 0;vertical-align:middle';});
+    var tout=document.createElement('button');tout.type='button';tout.className='s';tout.id='ri-tout';tout.style.cssText='width:100%;min-height:48px;margin:0 0 10px';
+    var bilan=document.createElement('p');bilan.id='ri-compte';bilan.setAttribute('role','status');bilan.style.cssText='margin:10px 0;font-weight:700';
+    var premier=cases[0].closest('.rc-ing');premier.parentNode.insertBefore(tout,premier);
+    var statut=e.querySelector('#ri-status');statut.parentNode.insertBefore(bilan,statut);
+    var max=Math.min(9,cases.length);
+    function nb(){return cases.filter(function(c){return c.checked;}).length;}
+    function maj(){
+      var n=nb(),reste=cases.filter(function(c){return !c.checked;}).map(function(c){return rows[+c.dataset.ri].raw;});
+      tout.textContent=n>=max?'Tout décocher':cases.length>9?'Cocher les 9 principaux':'Tout cocher';
+      bilan.textContent=n>9?n+' ingrédients cochés : 9 maximum, décoche-en '+(n-9)+'.':n+' ingrédient'+(n>1?'s':'')+' coché'+(n>1?'s':'')+' sur '+cases.length+(reste.length&&cases.length>9?'. Non repris : '+reste.join(', ')+'.':'.');
+      bilan.style.color=n>9||!n?'#ffb020':'';statut.textContent='';
+    }
+    tout.onclick=function(){
+      var vider=nb()>=max,garde=choisir9(rows);
+      cases.forEach(function(c){c.checked=!vider&&garde.has(+c.dataset.ri);});maj();
+    };
+    cases.forEach(function(c){c.addEventListener('change',maj);});
+    maj();
+  }
   function aperçuImport(job){
-    var d=job.data,e=ecran();
-    e.innerHTML='<div class="rc-tete"><h1>Aperçu de la recette</h1><button class="s" id="ri-x">Annuler</button></div><h2>'+esc(d.titre)+'</h2><p class="lib">Source : '+esc(job.source)+'</p><label class="rc-champ" for="ri-po">Nombre de portions pour les quantités d’origine</label><input class="rc-in" id="ri-po" type="number" min="1" max="12" step="1" value="'+esc(d.po||'')+'"><p class="lib">'+(d.po?'Vérifie le nombre de portions.':'Non déterminé : '+esc(d.yieldText||'absent de la source')+'. Renseigne-le.')+'</p><p class="lib">Choisis jusqu’à 9 ingrédients. Les quantités en grammes seront divisées par le nombre de portions ; les autres unités sont à vérifier manuellement.</p>'+job.rows.map(function(r,i){return '<label class="rc-ing" style="display:block"><input type="checkbox" data-ri="'+i+'" '+(job.rows.length<=9?'checked':'')+'> '+esc(r.raw)+'<div class="lib">'+(r.al?'Catalogue : '+esc(r.al):'Aliment à vérifier')+(r.unit!=='g'||r.total==null?' · Quantité à vérifier':'')+'</div></label>';}).join('')+'<p class="rc-prep">'+esc(d.prep)+'</p><p id="ri-status" class="lib" role="status"></p><button class="p" id="ri-next" style="width:100%">Vérifier et modifier</button>';
+    var d=job.data,e=ecran(),cochees=choisir9(job.rows);
+    e.innerHTML='<div class="rc-tete"><h1>Aperçu de la recette</h1><button class="s" id="ri-x">Annuler</button></div><h2>'+esc(d.titre)+'</h2><p class="lib">Source : '+esc(job.source)+'</p><label class="rc-champ" for="ri-po">Nombre de portions pour les quantités d’origine</label><input class="rc-in" id="ri-po" type="number" min="1" max="12" step="1" value="'+esc(d.po||'')+'"><p class="lib">'+(d.po?'Vérifie le nombre de portions.':'Non déterminé : '+esc(d.yieldText||'absent de la source')+'. Renseigne-le.')+'</p><p class="lib">Choisis jusqu’à 9 ingrédients. Les quantités en grammes seront divisées par le nombre de portions ; les autres unités sont à vérifier manuellement.</p>'+job.rows.map(function(r,i){return '<label class="rc-ing" style="display:block"><input type="checkbox" data-ri="'+i+'" '+(cochees.has(i)?'checked':'')+'> '+esc(r.raw)+'<div class="lib">'+(r.al?'Catalogue : '+esc(r.al):'Aliment à vérifier')+(r.unit!=='g'||r.total==null?' · Quantité à vérifier':'')+'</div></label>';}).join('')+'<p class="rc-prep">'+esc(d.prep)+'</p><p id="ri-status" class="lib" role="status"></p><button class="p" id="ri-next" style="width:100%">Vérifier et modifier</button>';
     e.querySelector('#ri-x').onclick=function(){S.import=null;dessinerListe();};
+    outilsSelection(e,job.rows);
     e.querySelector('#ri-next').onclick=function(){
       var po=Number(e.querySelector('#ri-po').value),selected=Array.from(e.querySelectorAll('[data-ri]:checked')).map(function(x){return job.rows[+x.dataset.ri];}),status=e.querySelector('#ri-status'),libre=(S.liste&&S.liste.libres||[])[0];
       if(!Number.isInteger(po)||po<1||po>12){status.textContent='Indique de 1 à 12 portions.';return;}
