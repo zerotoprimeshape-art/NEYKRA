@@ -333,7 +333,10 @@ function nkBm(on) { return '<svg viewBox="0 0 24 24" width="20" height="20" fill
       };
     }
     e.querySelector('#rc-visuel').onclick = function(){window.NK_RCP_PARTAGE.ouvrirVisuel(f,S.o.api);};
-    e.querySelector('#rc-proposer').onclick = function(){window.NK_RCP_PARTAGE.proposer(f,S.o.api);};
+    e.querySelector('#rc-proposer').onclick = function(){window.NK_RCP_PARTAGE.proposer(f,S.o.api,function(){
+      if(S.o!==o||S.fiche!==f||!e.isConnected)return;
+      ficheLecture++;ficheEnCours=false;S.fiche=null;dessinerListe();e.scrollTop=0;
+    },toast);};
     var po=e.querySelector('#rc-po'), bpo=e.querySelector('#rc-pos'), qs=e.querySelector('#rc-qs');
     var inputs=Array.from(e.querySelectorAll('[data-q]'));
     function encoreActif(){return S.fiche===f&&S.o===o&&e.isConnected&&(!o.actif||o.actif());}

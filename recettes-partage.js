@@ -176,12 +176,31 @@
   }
   const statuts={attente:'En attente de validation',publie:'Publiée',retire:'Retirée',refuse:'Proposition non retenue'};
   const commun=(api,op,args)=>api(Object.assign({a:'recette_communaute',op},args));
-  function proposer(f,api) {
-    const {corps}=dialoguer('Partager avec la communauté');
+  const envois=new Set();
+  /* Grande animation de réussite : retour automatique, ou au toucher. */
+  function fetePartage(fin) {
+    const o=document.createElement('dialog');o.className='nk-fete-recette';o.setAttribute('aria-label','Recette partagée');
+    const calme=window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches;
+    const couleurs=['#2fbf6b','#e6b955','#58b9b2','#0770f9','#ffffff'];
+    const confettis=calme?'':Array.from({length:44},(_,i)=>'<i style="left:'+((i*37)%100)+'%;background:'+couleurs[i%5]+';animation-delay:'+((i%11)*.07)+'s;animation-duration:'+(1.6+(i%5)*.25)+'s"></i>').join('');
+    o.innerHTML=confettis+'<div class="nfr-c" role="status"><div class="nfr-toque" aria-hidden="true">👨‍🍳</div>'+
+      '<svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52"/><path d="M36 62l16 16 34-36"/></svg>'+
+      '<strong>Bravo, Chef !</strong><p>Ta recette part chez le coach.<br>Elle sera visible par la communauté après sa validation.</p><button type="button" class="p">Retour aux recettes</button></div>';
+    document.body.append(o);
+    let fini=false;
+    const fermer=()=>{if(fini)return;fini=true;clearTimeout(minuteur);o.close();o.remove();fin();};
+    const minuteur=setTimeout(fermer,3800);
+    o.addEventListener('cancel',e=>{e.preventDefault();fermer();});
+    o.onclick=fermer;
+    o.showModal();
+    try{window.NK_SON?.jouerSiActif?.('bilanOk');navigator.vibrate?.([40,60,90]);}catch(_){}
+  }
+  function proposer(f,api,retour,echec) {
+    const {d,corps}=dialoguer('Partager avec la communauté');
     corps.innerHTML='<p>Tu aimerais découvrir les recettes des autres membres NEYKRA ? Partage aussi tes recettes préférées et aide la communauté à varier son alimentation.</p><p class="lib">Le coach valide la recette avant sa publication. Tu peux la retirer à tout moment.</p>'+
-      (f.photo?'<label><input type="checkbox" data-photo> Inclure ma photo</label>':'')+'<p class="lib" role="status">Chargement…</p><button class="p nk-rc-vert" disabled>Proposer au coach</button>';
+      (f.photo?'<label class="nfr-photo"><input type="checkbox" data-photo> Inclure ma photo</label>':'')+'<p class="lib" role="status"></p><button class="p nk-rc-vert">Proposer au coach</button>';
     const b=corps.querySelector('button'), photo=corps.querySelector('[data-photo]'), msg=corps.querySelector('[role=status]');
-    let statut='';
+    let statut='', agi=false;
     function maj(s) {
       statut=s;
       const deja=s==='attente'||s==='publie';
@@ -189,13 +208,22 @@
       if(photo)photo.disabled=deja;
       msg.textContent=statuts[s]||'';b.disabled=false;
     }
-    commun(api,'statut',{n:f.n}).then(r=>maj(r.statut)).catch(()=>{msg.textContent='Statut indisponible. Réessaie dans un instant.';});
+    if(envois.has(f.n)){msg.textContent='Envoi au coach en cours…';b.disabled=true;}
+    else commun(api,'statut',{n:f.n}).then(r=>{if(!agi)maj(r.statut);}).catch(()=>{});
     b.onclick=async()=>{
-      b.disabled=true;
-      try{
-        const r=await commun(api,statut==='attente'||statut==='publie'?'retirer':'soumettre',{n:f.n,photo:!!photo?.checked});
-        maj(r.statut);
-      }catch(e){b.disabled=false;msg.textContent='Action indisponible. Réessaie dans un instant.';}
+      agi=true;b.disabled=true;
+      if(statut==='attente'||statut==='publie'){
+        try{maj((await commun(api,'retirer',{n:f.n,photo:false})).statut);}
+        catch(e){b.disabled=false;msg.textContent='Action indisponible. Réessaie dans un instant.';}
+        return;
+      }
+      /* L'écran n'attend pas le serveur : un échec est signalé ensuite. */
+      const nom=f.n, avecPhoto=!!photo?.checked;envois.add(nom);
+      d.close();
+      fetePartage(()=>retour&&retour());
+      try{await commun(api,'soumettre',{n:nom,photo:avecPhoto});}
+      catch(e){if(echec)echec('« '+titre(f)+' » n’a pas été envoyée au coach. Ouvre la recette et partage-la à nouveau.');}
+      finally{envois.delete(nom);}
     };
   }
   function afficherFiche(c,f) {
@@ -250,6 +278,10 @@
     '.nk-rc-partage{width:min(100%,560px);max-width:100%;margin:auto auto 0;max-height:90dvh;box-sizing:border-box;padding:16px 16px calc(16px + env(safe-area-inset-bottom));background:var(--card);color:var(--txt);border:1px solid var(--line);border-radius:18px 18px 0 0}.nk-rc-partage::backdrop{background:#000a}'+
     '.nk-rc-partage header{display:flex;justify-content:space-between;align-items:center;gap:12px}.nk-rc-partage header h2{margin:0}.nk-rc-partage button,.nk-rc-partage select{min-height:44px}.nk-rc-partage label{display:block;margin:12px 0}.nk-rc-partage select{color:inherit;background:var(--card2);font-size:16px}.nk-rc-partage img,#nk-rc-coach img{display:block;width:100%;max-height:50vh;object-fit:contain;background:var(--bg);border-radius:10px;margin:12px auto}.nk-rc-partage a{display:block;margin:10px 0;padding:10px 0}'+
     '.nk-rc-cat{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:12px 0}.nk-rc-cat button{font-size:13px;white-space:normal;min-width:0;padding:6px}.nk-rc-cat button.on{background:var(--btn);color:#fff;border-color:var(--btn)}.nk-rc-vert{background:#215c43!important;color:#fff!important}.nk-rc-item{display:block;width:100%;text-align:left;margin:8px 0;min-height:44px}.nk-rc-item span{display:block}.nk-rc-partage article button,#nk-rc-coach article button{min-height:44px;margin:6px 6px 6px 0}';
+  s.textContent+='.nk-rc-partage label.nfr-photo{display:flex;align-items:center;gap:10px}.nk-rc-partage label.nfr-photo input{width:26px;height:26px;min-height:0;flex:none;margin:0}'+
+    '.nk-fete-recette{position:fixed;inset:0;width:100%;height:100%;max-width:100%;max-height:100%;margin:0;border:0;padding:24px;box-sizing:border-box;background:radial-gradient(circle at 50% 40%,#1d4a35,#0d1113 70%);color:#fff;overflow:hidden;text-align:center}.nk-fete-recette[open]{display:flex;align-items:center;justify-content:center}'+
+    '.nfr-c{position:relative;z-index:1;animation:nfrPop .5s cubic-bezier(.2,1.5,.4,1) both}.nfr-toque{font-size:64px;line-height:1.1}.nfr-c svg{width:150px;height:150px;fill:none;stroke:#2fbf6b;stroke-width:9;stroke-linecap:round;stroke-linejoin:round}.nfr-c circle{stroke-dasharray:327;stroke-dashoffset:327;animation:nfrTrait .6s .15s ease-out forwards}.nfr-c path{stroke-dasharray:80;stroke-dashoffset:80;animation:nfrTrait .4s .65s ease-out forwards}.nfr-c strong{display:block;font-size:34px;margin:12px 0 6px}.nfr-c p{font-size:17px;line-height:1.45}.nfr-c button{min-height:48px;margin-top:14px;padding:0 22px}'+
+    '.nk-fete-recette i{position:absolute;top:-20px;width:9px;height:15px;border-radius:2px;animation:nfrChute linear both}@keyframes nfrPop{from{transform:scale(.6);opacity:0}to{transform:none;opacity:1}}@keyframes nfrTrait{to{stroke-dashoffset:0}}@keyframes nfrChute{to{transform:translateY(105vh) rotate(540deg)}}@media(prefers-reduced-motion:reduce){.nfr-c{animation:none}}';
   document.head.append(s);
   window.NK_RCP_PARTAGE={compresser,ouvrirVisuel,proposer,communaute(api,cat){collection(dialoguer('Recettes de la communauté').corps,api,false,cat);},moderation: (c,api)=>collection(c,api,true)};
 })();
