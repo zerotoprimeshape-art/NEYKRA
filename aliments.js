@@ -46,7 +46,14 @@ function nkBm(on) { return '<svg viewBox="0 0 24 24" width="20" height="20" fill
   }
 
   /* Valeurs pour 100 g proposées à partir d'Open Food Facts : on écarte les fiches incomplètes ou incohérentes. */
-  function propositionsValeurs(nom, produits) {
+  /* Un plat préparé passe après l'aliment brut ; dans une recette, le cru ou nature passe en premier. */
+  var PREPARE = /garni|cuisine|prepare|\bplat\b|sauce|poele|soupe|veloute|puree|salade|gratin|quiche|\btarte|pizza|sandwich|conserve|micro.?onde|\bcuite?s?\b|\bfacon\b|recette|\baux?\b|\ba l[a’' ]/;
+  var CRU = /\bcrue?s?\b|\bnature\b|\bfraiche?s?\b|\bfrais\b/;
+  function etatAliment(titre, nom) {
+    var t = normaliser(titre), n = normaliser(nom), prep = t.match(new RegExp(PREPARE.source, 'g')) || [];
+    return { prepare: prep.some(function (m) { return !n.includes(m.trim()); }), cru: CRU.test(t) };
+  }
+  function propositionsValeurs(nom, produits, recette) {
     var mots = normaliser(nom).split(/[^a-z0-9]+/).filter(function (m) { return m.length > 2 && ['des', 'aux'].indexOf(m) < 0; })
       .map(function (m) { return m.replace(/[sx]$/, ''); });
     var vus = {};
@@ -68,7 +75,8 @@ function nkBm(on) { return '<svg viewBox="0 0 24 24" width="20" height="20" fill
       vus[cle] = true;
       var communs = mots.filter(function (m) { return texte.includes(m); }).length;
       if (!communs) return null;
-      return { nom: titre, marque: String(produit.brands || '').split(',')[0].trim().slice(0, 30), v: v, proche: communs === mots.length, communs: communs };
+      var etat = etatAliment(titre, nom);
+      return { prepare: etat.prepare, cru: etat.cru && !etat.prepare, nom: titre, marque: String(produit.brands || '').split(',')[0].trim().slice(0, 30), v: v, proche: communs === mots.length, communs: communs };
     }).filter(Boolean);
     var cible = normaliser(nom).replace(/\s+/g, ' ');
     liste.forEach(function (x) { x.exact = normaliser(x.nom).replace(/\s+/g, ' ') === cible; });
@@ -76,7 +84,7 @@ function nkBm(on) { return '<svg viewBox="0 0 24 24" width="20" height="20" fill
     var kcals = (exacts.length ? exacts : liste.filter(function (x) { return x.proche; })).map(function (x) { return +x.v.kcal; }).sort(function (a, b) { return a - b; });
     var mediane = kcals[Math.floor(kcals.length / 2)] || 0;
     return liste.sort(function (a, b) {
-      return b.communs - a.communs || b.exact - a.exact || Math.abs(+a.v.kcal - mediane) - Math.abs(+b.v.kcal - mediane);
+      return b.communs - a.communs || a.prepare - b.prepare || (recette ? b.cru - a.cru : 0) || b.exact - a.exact || Math.abs(+a.v.kcal - mediane) - Math.abs(+b.v.kcal - mediane);
     }).slice(0, 4);
   }
 
@@ -273,10 +281,13 @@ function nkBm(on) { return '<svg viewBox="0 0 24 24" width="20" height="20" fill
       rechercheValeurs = requete;
       messageProp.textContent = 'Recherche des valeurs nutritionnelles…';
       try {
-        var data = await api('valeurs', { q: nom });
+        var recette = !!config.creer?.recette;
+        var demandes = [api('valeurs', { q: nom })];
+        if (recette && !/\b(crue?s?|cuite?s?)\b/.test(normaliser(nom))) demandes.push(api('valeurs', { q: nom + ' cru' }).catch(function () { return null; }));
+        var reponses = await Promise.all(demandes), data = reponses[0];
         if (rechercheValeurs !== requete || !dialogue.open || formulaire.hidden) return;
         if (!data || !data.ok) throw new Error('Recherche indisponible');
-        var trouves = propositionsValeurs(nom, data.produits);
+        var trouves = propositionsValeurs(nom, data.produits.concat(reponses[1]?.produits || []), recette);
         if (!trouves.length) {
           messageProp.textContent = 'Aucune valeur fiable trouvée. Recopie celles de l’étiquette ou scanne le code-barres.';
           return;
@@ -287,10 +298,10 @@ function nkBm(on) { return '<svg viewBox="0 0 24 24" width="20" height="20" fill
           b.type = 'button';
           b.className = 's nk-prop';
           b.setAttribute('aria-pressed', 'false');
-          b.textContent = p.nom + (p.marque ? ' (' + p.marque + ')' : '') + ' · ' + p.v.kcal + ' kcal · P ' + p.v.proteines + ' · G ' + p.v.glucides + ' · L ' + p.v.lipides;
+          b.textContent = (recette && p === trouves[0] && !p.prepare ? '★ Conseillé · ' : p.prepare ? 'Préparé · ' : '') + p.nom + (p.marque ? ' (' + p.marque + ')' : '') + ' · ' + p.v.kcal + ' kcal · P ' + p.v.proteines + ' · G ' + p.v.glucides + ' · L ' + p.v.lipides;
           b.onclick = function () { reprendre(p, b); };
           listeProp.append(b);
-          if (!premier && p.proche) premier = { p: p, b: b };
+          if (!premier && p.proche && !p.prepare) premier = { p: p, b: b };
         });
         if (premier && champsVides()) reprendre(premier.p, premier.b);
         else messageProp.textContent = 'Touche le produit qui correspond, puis vérifie les valeurs.';

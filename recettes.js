@@ -766,7 +766,7 @@ function nkBm(on) { return '<svg viewBox="0 0 24 24" width="20" height="20" fill
     e.querySelectorAll('[data-ab]').forEach(function (bouton) {
       var i = +bouton.dataset.ab;
       bouton.onclick = function () {
-        window.NK_ALIMENTS.ouvrir({ api: S.o.api, creer: { nom: nomBanque(F.ing[i].source) },
+        window.NK_ALIMENTS.ouvrir({ api: S.o.api, creer: { nom: nomBanque(F.ing[i].source), recette: true },
           choisir: function (nom) { if (S.form === F) retenir(i, nom); },
           verifie: function (ok, nom) {
             toast(ok ? '« ' + nom + ' » est dans ta banque d’aliments.' : '« ' + nom + ' » est ajouté, mais la vérification n’a pas abouti. Recherche-le avant d’enregistrer.');
