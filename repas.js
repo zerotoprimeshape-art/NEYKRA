@@ -384,13 +384,18 @@
     if (validation) validation.onchange = function () {
       var j = R.jour, sem = R.data.semaine;
       R.validation = true; validation.disabled = true;
-      api({ a:'repas_validation', sem:sem, j:j, valide:validation.checked }).then(function (rep) {
+      /* L'écran répond tout de suite ; le serveur confirme ensuite, et un refus rétablit l'état d'avant. */
+      var voulu = validation.checked, avant = R.data.validations[j] === true;
+      function annoncer(ok) { try { window.dispatchEvent(new CustomEvent('nk-valid', { detail: { id: 'repas', j: j, valide: ok } })); } catch (e) {} }
+      R.data.validations[j] = voulu; annoncer(voulu);
+      api({ a:'repas_validation', sem:sem, j:j, valide:voulu }).then(function (rep) {
         if (R.data.semaine === sem) {
           R.data.validations[j] = rep.valide === true;
           sauve();
-          try { window.dispatchEvent(new CustomEvent('nk-valid', { detail: { id: 'repas', j: j, valide: rep.valide === true } })); } catch (e) {}
+          if ((rep.valide === true) !== voulu) annoncer(rep.valide === true);
         }
       }).catch(function (e) {
+        if (R.data.semaine === sem) { R.data.validations[j] = avant; annoncer(avant); }
         toast(ERREURS[e && e.err] || 'La validation n’a pas été enregistrée. Réessaie.');
         if (e && (e.err === 'SEMAINE' || e.err === 'PAUSE')) charger(esc,api,true);
       }).finally(function () { R.validation = false; relire(v,esc,api); });

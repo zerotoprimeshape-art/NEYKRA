@@ -186,7 +186,7 @@
   function statutIndicateurs(etat){
     etatIndicateurs=etat;
     if(S.tab==='aujourdhui'&&window.NK_ACCESS_READY()&&navigator.onLine!==false){
-      if(S.pending.length||indicateursBloques())setSync('Saisies en attente');
+      if(S.pending.length||indicateursBloques())setSync(navigator.onLine===false?'Saisies en attente':'Envoi en cours…');
       else setSync('À jour ✓');
     }
   }
@@ -307,7 +307,7 @@
     if(!TOKEN||accesRefuse)return;
     window.NK_INDICATEURS_UI?.reevaluer();
     if(navigator.onLine===false){setSync('Hors connexion');return;}
-    if(S.pending.length||window.NK_REPAS_PENDING?.()||window.NK_TRACKING_PENDING?.()){setSync('Saisies en attente');return;}
+    if(S.pending.length||window.NK_REPAS_PENDING?.()||window.NK_TRACKING_PENDING?.()){setSync(navigator.onLine===false?'Saisies en attente':'Envoi en cours…');return;}
     if(S.accueilVerifie)setSync('À jour ✓');
   };
   function toast(t) { var el = $('#toast'); el.textContent = t; el.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(function () { el.hidden = true; }, 3500); }
