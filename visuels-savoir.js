@@ -102,6 +102,127 @@
   }
   var S = {};
   function ajouter(o) { Object.keys(o).forEach(function (k) { S[k] = o[k]; }); }
+  /* ---------- Matériel : vrais dessins au trait ---------- */
+  function p(d, c, e, f) { return '<path d="' + d + '" fill="' + (f || 'none') + '" stroke="' + (c || G) + '" stroke-width="' + (e || 2.5) + '" stroke-linecap="round" stroke-linejoin="round"/>'; }
+  function o(x, y, rr, c, f, e) { return '<circle cx="' + x + '" cy="' + y + '" r="' + rr + '" fill="' + (f || 'none') + '" stroke="' + (c || G) + '" stroke-width="' + (e || 2.5) + '"/>'; }
+  function leg(x, y, txt, a) { return t(x, y, txt, { s: 12, c: G, a: a }); }
+  function titre(x, y, txt, c) { return t(x, y, txt, { s: 13, w: 800, c: c }); }
+  /* Barre vue de face, main et avant-bras. */
+  function main(x, y) { return r(x - 17, y - 10, 34, 26, { r: 9, f: '#232a33', c: B }) + l(x - 6, y - 8, x - 6, y + 4, L) + l(x + 5, y - 8, x + 5, y + 4, L) + p('M' + (x - 11) + ' ' + (y + 16) + 'l-3 46M' + (x + 11) + ' ' + (y + 16) + 'l3 46', B); }
+  function sangle(x, y) { return p('M' + (x - 14) + ' ' + (y + 30) + 'h28', C, 8) + p('M' + (x + 8) + ' ' + (y + 28) + 'C' + (x + 34) + ' ' + (y + 4) + ' ' + (x + 26) + ' ' + (y - 26) + ' ' + x + ' ' + (y - 20) + 's-18 26 6 22', C, 5); }
+  function haltere(x, y, c) { return l(x - 16, y, x + 16, y, c, 4) + r(x - 26, y - 12, 9, 24, { r: 3, c: c }) + r(x + 17, y - 12, 9, 24, { r: 3, c: c }); }
+  function chaussure(x, y, molle) {
+    return p('M' + x + ' ' + (y + 44) + 'V' + (y + 8) + 'q18 -4 28 4l18 18q34 2 40 18v4z', B, 2.5, F) +
+      (molle ? p('M' + (x - 4) + ' ' + (y + 52) + 'q48 20 94 0q4 -10 -2 -4q-44 8 -90 0z', G, 2.5, 'rgba(255,255,255,.12)') : r(x - 2, y + 46, 90, 9, { r: 2, f: C, c: C }));
+  }
+  function genou(x, y) { return p('M' + x + ' ' + y + 'q6 40 4 70q-8 34 4 70M' + (x + 46) + ' ' + y + 'q-2 40 4 66q6 30 -16 74', G); }
+
+  Object.assign(V, {
+    K005: function () {
+      return svg(170, l(20, 62, 300, 62, G, 7) + r(30, 44, 12, 36, { r: 3, c: G }) + r(278, 44, 12, 36, { r: 3, c: G }) + main(160, 62) + sangle(160, 62) +
+        fleche(232, 100, 196, 62) + leg(236, 116, 'la bande') + leg(236, 130, 'sur la barre') + fleche(90, 112, 144, 93) + leg(70, 116, 'la boucle') + leg(70, 130, 'au poignet') +
+        titre(160, 20, 'Poignet, barre, puis la main'), 'Sangle de tirage enroulée autour de la barre');
+    },
+    K160: function () {
+      return svg(150, l(14, 52, 146, 52, G, 6) + main(80, 52) + l(174, 52, 306, 52, G, 6) + main(240, 52) + sangle(240, 52) +
+        titre(80, 134, 'Sans sangles') + titre(240, 134, 'Avec sangles', C) + leg(160, 149, 'Note-le à côté de la série'), 'Comparer une série avec et sans sangles');
+    },
+    K016: function () {
+      return svg(176, o(160, 22, 15, B) + p('M138 46q22 -10 44 0q-10 40 -2 70h-40q8 -30 -2 -70z', B, 2.5, F) + r(134, 92, 52, 17, { r: 5, f: C, c: C }) +
+        fleche(160, 82, 127, 92) + fleche(160, 82, 193, 92) + fleche(160, 82, 160, 62) + leg(70, 66, 'tu inspires') + leg(70, 80, 'et tu bloques') + fleche(96, 84, 140, 74, G) +
+        leg(254, 92, 'les abdos') + leg(254, 106, 'poussent dessus') + p('M146 118l-6 36M174 118l6 36', B) + titre(160, 172, 'Un appui, pas une protection'), 'La ceinture donne un appui à la pression du ventre');
+    },
+    K025: function () {
+      return svg(132, chaussure(30, 20, false) + chaussure(196, 20, true) + l(12, 76, 150, 76, G, 3) + l(168, 92, 308, 92, L, 3) +
+        titre(76, 108, 'Plate et ferme', C) + leg(76, 124, 'appuis stables') + titre(240, 108, 'Très amortie') + leg(240, 124, 's’écrase sous la charge'), 'Semelle ferme ou semelle amortissante');
+    },
+    K051: function () {
+      return svg(172, genou(136, 8) + p('M135 58q24 8 50 0l1 50q-25 8 -51 0z', C, 2.5, 'rgba(120,160,255,.25)') + l(140, 70, 180, 70, C, 1.5) + l(140, 96, 180, 96, C, 1.5) +
+        fleche(236, 82, 192, 82) + leg(268, 79, 'chaleur et') + leg(268, 93, 'compression') + leg(62, 79, 'ne soigne pas') + leg(62, 93, 'une douleur') + titre(160, 168, 'Confort, pas protection'), 'Manchon en néoprène autour du genou');
+    },
+    K077: function () {
+      function av(x, plie) { return p(plie ? 'M' + x + ' 130V82l-30 -22' : 'M' + x + ' 130V40', B, 14) + (plie ? o(x - 34, 56, 12, B, '#232a33') : o(x, 34, 12, B, '#232a33')); }
+      return svg(166, av(240, false) + r(227, 62, 26, 24, { r: 4, f: C, c: C }) + av(100, true) + l(48, 50, 96, 50, G, 6) + l(214, 24, 266, 24, G, 6) +
+        titre(84, 152, 'Poignet plié') + titre(240, 152, 'Poignet aligné', C), 'Bande de poignet : garder le poignet aligné sur les poussées');
+    },
+    K099: function () {
+      return svg(150, l(30, 16, 30, 118) + l(92, 16, 92, 118) + l(30, 16, 92, 16) + r(46, 76, 30, 34, { r: 3, c: G }) + l(61, 16, 61, 76, C) + haltere(232, 62, B) + fleche(232, 84, 232, 112) + fleche(206, 40, 190, 24, G) + fleche(258, 40, 274, 24, G) +
+        titre(61, 138, 'Machine : guidée') + titre(232, 138, 'Libre : tu guides'), 'Machine guidée ou poids libre');
+    },
+    K148: function () {
+      return svg(132, l(22, 14, 22, 92) + l(82, 14, 82, 92) + r(34, 46, 36, 18, { r: 4, c: C }) + fleche(52, 84, 52, 68) + fleche(52, 42, 52, 20) +
+        o(132, 22, 10) + p('M141 26L188 66', C) + r(183, 62, 14, 20, { r: 4, c: B }) + fleche(146, 46, 134, 34, G) + haltere(268, 36, B) + fleche(268, 56, 268, 90) +
+        titre(52, 112, 'Machine') + leg(52, 127, 'trajet guidé') + titre(160, 112, 'Poulie') + leg(160, 127, 'direction au choix') + titre(268, 112, 'Haltère') + leg(268, 127, 'vers le sol'), 'Trois sources de résistance');
+    },
+    K100: function () {
+      return svg(150, o(70, 30, 12, B) + p('M70 44v48l-18 34M70 92l18 34M70 56l34 -6', B) + p('M104 50Q112 100 88 126', C, 4) + p('M104 50Q90 98 88 126', C, 4) + fleche(120, 80, 120, 40) +
+        r(196, 56, 100, 70, { r: 16, c: G }) + p('M224 56q0 -18 22 -18t22 18', G) + o(246, 92, 20, C, 'none', 5) + titre(246, 144, 'Tient dans un sac') + titre(78, 146, 'Tirer, pousser, jambes'), 'Élastique de résistance pour s’entraîner partout');
+    },
+    K153: function () {
+      return svg(148, p('M20 30l18 -14h12q8 10 16 0h12l18 14l-12 14l-8 -6v36H40V38l-8 6z', B) + p('M118 72V46q14 -4 22 4l12 14q24 2 26 14v4h-60z', B) + r(206, 26, 24, 56, { r: 8, c: B }) + r(211, 16, 14, 10, { r: 2, c: B }) + r(207, 50, 22, 18, { r: 2, f: C, c: C }) +
+        r(256, 30, 46, 50, { r: 4, c: B }) + l(256, 40, 302, 40, C, 4) + leg(58, 102, 'tenue') + leg(148, 102, 'chaussures') + leg(218, 102, 'eau') + leg(279, 102, 'serviette') +
+        titre(160, 132, '+ programme, sangles, trépied si prévus', C), 'Contenu du sac de salle');
+    },
+    K154: function () {
+      return svg(176, l(70, 20, 70, 150) + l(40, 150, 150, 150) + r(92, 58, 16, 56, { r: 6, c: B }) + r(92, 112, 60, 14, { r: 6, c: B }) + l(110, 126, 110, 150) + fleche(176, 134, 176, 104) + fleche(176, 104, 176, 134) + rond(196, 119, '1') + leg(214, 124, 'siège', 'start') +
+        r(30, 86, 30, 56, { r: 3, c: G }) + l(30, 100, 60, 100, L) + l(30, 114, 60, 114, L) + l(30, 128, 60, 128, L) + l(20, 114, 44, 114, C, 5) + rond(16, 92, '2') + leg(36, 168, 'goupille') +
+        l(70, 20, 200, 20) + l(200, 20, 214, 66, C) + l(204, 68, 228, 66, B, 6) + rond(246, 60, '3') + leg(262, 64, 'poignée', 'start') + leg(230, 168, 'note tes crans'), 'Régler le siège, la goupille puis tester la trajectoire');
+    },
+    K155: function () {
+      return svg(170, l(40, 150, 230, 24, G, 5) + l(20, 154, 280, 154) + r(108, 70, 54, 34, { r: 8, f: '#232a33', c: B }) + o(121, 112, 6, B) + o(150, 92, 6, B) + r(178, 66, 20, 10, { r: 2, f: C, c: C }) + r(82, 128, 20, 10, { r: 2, f: C, c: C }) +
+        rond(216, 82, '1') + leg(232, 79, 'crochet :', 'start') + leg(232, 93, 'décrocher', 'start') + rond(120, 138, '2') + leg(176, 142, 'butées basses') + leg(80, 40, 'Teste d’abord') + leg(80, 56, 'à vide'), 'Repérer crochet et butées du hack squat');
+    },
+    K156: function () {
+      return svg(160, l(70, 4, 70, 52, G, 4) + o(70, 58, 7, G) + p('M70 66q-18 4 -18 30q0 26 18 26t18 -26V84', C, 5) + l(88, 84, 74, 68, B, 3) + o(70, 130, 8, G) + p('M70 138L44 154h52z', B) +
+        fleche(150, 34, 82, 34, G) + leg(158, 38, 'câble sans dommage', 'start') + fleche(150, 76, 92, 78) + leg(158, 74, 'le doigt se referme', 'start') + leg(158, 90, 'complètement', 'start') + fleche(150, 142, 100, 148, G) + leg(158, 146, 'accessoire bien relié', 'start'), 'Mousqueton fermé entre câble et poignée');
+    },
+    K158: function () {
+      function m(x, double) { return o(x, 24, 11, G) + (double ? o(x + 4, 66, 11, C) : '') + l(x - 11, 24, x - 11, 88) + p(double ? 'M' + (x + 11) + ' 24L' + (x + 15) + ' 66M' + (x - 7) + ' 66L' + (x - 4) + ' 100' : 'M' + (x + 11) + ' 24V100', G, 2) + r(x - 27, 88, 32, 30, { r: 3, c: C }) + t(x - 11, 108, '40', { s: 13, w: 800 }) + l(x - 2, 100, x + 26, 100, B, 6); }
+      return svg(152, m(72, false) + m(236, true) + titre(72, 138, 'Machine A') + titre(236, 138, 'Machine B') + t(160, 66, '≠', { s: 30, c: C, w: 800 }) + leg(160, 150, 'Même chiffre, autre effort'), 'Deux montages de câble différents');
+    },
+    K159: function () {
+      return svg(184, l(40, 158, 280, 158) + l(110, 158, 176, 82, G, 6) + l(212, 158, 176, 82, G, 6) + p('M154 96l26 22', C, 16) + l(84, 140, 108, 156, G, 8) +
+        p('M94 138L166 92', B, 9) + p('M166 92L232 60', B, 9) + o(250, 50, 13, B) + p('M232 64q22 22 12 46', G, 2) + fleche(246, 92, 244, 112) +
+        fleche(100, 54, 160, 96) + leg(92, 34, 'coussin sous') + leg(92, 48, 'les hanches') + leg(52, 176, 'pieds calés') + leg(264, 144, 'buste libre'), 'Banc à 45 degrés : coussin sous les hanches');
+    },
+    K239: function () {
+      return svg(160, o(42, 34, 12) + l(52, 40, 150, 92, G) + o(160, 98, 8, B) + p('M176 108L292 70', B, 16) + r(178, 90, 30, 26, { r: 6, f: C, c: C }) + o(304, 66, 11, B, '#232a33') +
+        leg(56, 14, 'poulie') + leg(146, 72, 'mousqueton') + leg(196, 138, 'sangle au poignet') + titre(160, 158, 'Tension sans serrer de poignée'), 'Sangle de poignet reliée à la poulie');
+    },
+    K240: function () {
+      return svg(170, l(90, 8, 90, 152, G, 5) + l(70, 152, 130, 152) + [22, 40, 58, 76, 94, 112, 130].map(function (y) { return o(90, y, 3, L); }).join('') + r(76, 26, 28, 24, { r: 5, c: L }) + o(114, 38, 9, L) + r(76, 100, 28, 24, { r: 5, f: C, c: C }) + o(114, 112, 9, C) +
+        fleche(146, 40, 146, 108) + leg(216, 42, 'trop haut') + leg(216, 116, 'à ta portée') + leg(232, 140, 'verrou réengagé'), 'Abaisser le chariot de la poulie');
+    },
+    K241: function () {
+      return svg(150, l(30, 132, 290, 132) + p('M50 132L58 108', C, 6) + haltere(58, 100, B) + p('M160 132L168 70', C, 4) + haltere(168, 62, B) + p('M262 132L270 32', C, 2) + haltere(270, 24, B) +
+        fleche(84, 86, 128, 66) + fleche(194, 48, 238, 28) + leg(58, 148, 'peu tendu') + leg(168, 148, 'plus tendu') + leg(264, 148, 'très tendu') + titre(84, 26, 'Plus il s’étire,') + titre(84, 42, 'plus il tire', C), 'Un élastique tire davantage en s’allongeant');
+    },
+    K242: function () {
+      return svg(170, l(40, 150, 230, 24, G, 5) + l(20, 154, 280, 154) + r(108, 70, 54, 34, { r: 8, f: '#232a33', c: B }) + o(224, 14, 6, B) + p('M224 14L156 74', C, 4) + fleche(96, 76, 128, 54) +
+        leg(276, 20, 'ancrage') + leg(276, 34, 'prévu') + leg(70, 34, 'il aide à') + leg(70, 48, 'remonter') + leg(236, 122, 'plus étiré : plus d’aide'), 'Élastique qui aide le chariot à remonter');
+    },
+    K243: function () {
+      return svg(132, r(30, 86, 260, 12, { r: 5, f: 'rgba(120,160,255,.18)', c: G }) + p('M60 46L150 50L158 84M150 50L214 82', B, 9) + o(44, 40, 12, B) + r(166, 56, 34, 28, { r: 4, f: C, c: C }) + fleche(246, 34, 204, 60) + leg(262, 26, 'bloc = repère') +
+        titre(160, 122, 'Même position à chaque fois'), 'Bloc de yoga comme repère du genou');
+    },
+    K249: function () {
+      return svg(162, p('M300 148L214 112L160 88', B, 20) + o(134, 74, 24, C, 'rgba(120,160,255,.25)') + p('M160 74q-6 -28 -30 -24M162 92q-20 22 -40 6M158 84q-14 4 -24 -2', B, 7) +
+        fleche(84, 74, 104, 74) + fleche(134, 24, 134, 46) + leg(54, 70, 'tu serres') + leg(54, 84, 'la balle') + leg(250, 66, 'l’épaule') + leg(250, 80, 's’engage autrement') + fleche(262, 90, 288, 130, G), 'Serrer une balle pendant le mouvement');
+    },
+    K272: function () {
+      return svg(160, r(30, 26, 26, 46, { r: 5, c: B }) + o(43, 34, 2.5, C, C) + l(43, 72, 43, 100) + p('M43 100L24 146M43 100L62 146M43 100v46', G) + fleche(64, 50, 146, 50) +
+        o(236, 40, 12, B) + p('M236 54v44l-16 46M236 98l16 46', B) + l(196, 62, 276, 62, G, 5) + r(186, 46, 10, 32, { r: 3, c: G }) + r(276, 46, 10, 32, { r: 3, c: G }) + r(152, 14, 150, 138, { f: 'none', c: C, r: 8 }) +
+        leg(108, 92, 'cadre :') + leg(108, 106, 'pieds, corps,') + leg(108, 120, 'charge'), 'Trépied : toute la série dans le cadre');
+    },
+    K273: function () {
+      return svg(140, l(16, 68, 122, 68, C, 9) + l(194, 68, 304, 68, C, 9) + r(122, 52, 72, 32, { r: 7, c: B }) + o(150, 68, 9, B) + p('M150 68L186 26', B, 6) + fleche(214, 40, 196, 24, G) + leg(262, 32, 'cliquet :') + leg(262, 46, 'serrer, relâcher') +
+        leg(84, 108, 'usage validé par la salle') + leg(246, 108, 'sécurités libres') + titre(160, 134, 'Sache la relâcher avant de commencer'), 'Sangle à cliquet et son levier');
+    },
+    K507: function () {
+      return svg(132, p('M36 82C18 62 22 22 52 20s34 40 8 62M36 82h26', C, 5) + p('M118 46q42 -14 84 0v28q-42 14 -84 0z', B) + r(150, 46, 20, 24, { r: 3, c: C }) + p('M254 14q22 8 44 0v72q-22 8 -44 0z', B) + l(258, 30, 294, 30, C, 1.5) + l(258, 70, 294, 70, C, 1.5) +
+        titre(48, 108, 'Sangles') + leg(48, 123, 'prise qui lâche') + titre(160, 108, 'Ceinture') + leg(160, 123, 'charges lourdes') + titre(276, 108, 'Manchons') + leg(276, 123, 'confort'), 'Sangles, ceinture et manchons');
+    }
+  });
   window.NK_VISUELS = function (id) {
     if (Object.prototype.hasOwnProperty.call(V, id)) return V[id]();
     var x = Object.prototype.hasOwnProperty.call(S, id) && S[id];
