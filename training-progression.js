@@ -46,6 +46,17 @@
     if(!x||q==null||q>200||!Number.isInteger(q)||!r)return null;
     var dir=q<r[0]?'down':q>=r[1]?'up':'reps',liste=el.liste(),i=liste.indexOf(x.e),c=x.c,aide=el.aide(name),fin=null;
     if(i<0)return null;
+    // Anti va-et-vient : un nouvel élastique raté une fois n'est retenté qu'après 5 répétitions de plus sur l'ancien.
+    var palier=r[1]+5;
+    if(!aide&&dir==='up'&&c===4&&i<liste.length-1&&q<palier){
+      var suivant=liste[i+1];
+      var rate=(window.NK_ELASTIQUES_HISTORIQUE?.(ex)||[]).some(function(s){var y=el.lire(s[1]),n=number(s[0]);return y&&y.e===suivant&&y.c===1&&n!=null&&n<r[0];});
+      if(rate)return {dir:'reps',kg:el.code(x.e,c),pct:null,step:null,texte:'→ Reste sur '+el.nom(kg)+' et monte jusqu’à '+palier+' répétitions avant de retenter '+el.couleur(suivant)};
+    }
+    if(!aide&&dir==='down'&&c===1&&i>0){
+      var avant=liste[i-1];
+      return {dir:dir,kg:el.code(avant,4),pct:null,step:null,texte:'↓ Reviens à '+el.couleur(avant)+' · cran 4 et monte jusqu’à '+palier+' répétitions avant de retenter '+el.couleur(x.e)};
+    }
     if(dir!=='reps'){
       // Plus dur : plus de tension ; si l'élastique aide, moins d'aide.
       var cran=(dir==='up')!==aide?1:-1;

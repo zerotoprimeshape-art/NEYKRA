@@ -921,6 +921,10 @@
   }
   function listeElastiques(){return classementElastiques().ids;}
   window.NK_ELASTIQUES_LISTE=listeElastiques;
+  // Séries des semaines précédentes, pour savoir si un élastique a déjà été tenté sans succès.
+  window.NK_ELASTIQUES_HISTORIQUE=function(ex){
+    return (histoExo(ex)||[]).flatMap(function(l){var t=[];for(var i=0;i+1<l.v.length&&i<12;i+=2)t.push([l.v[i],l.v[i+1]]);return t;});
+  };
   function sauverElastiques(ids,kg){
     if(!TOKEN)return;
     var val=Date.now()+'|'+ids.join(','),kilos=(kg||[]).join(',');LS.s('nk_elast:'+TOKEN,val);LS.s('nk_elast_kg:'+TOKEN,kilos);
