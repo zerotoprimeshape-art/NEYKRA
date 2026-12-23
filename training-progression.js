@@ -31,8 +31,6 @@
   var el={
     est:function(n){return /[ée]lasti/i.test(String(n||''));},
     aide:function(n){return /assist[ée]|d[ée]lest/i.test(String(n||''));},
-    // « Fentes bulgares assisté » : sens de l'aide non confirmé, aucun conseil automatique.
-    flou:function(n){return /bulgare assist/i.test(String(n||''));},
     lire:function(v){var m=String(v??'').trim().match(/^([1-5])[.,]([1-4])$/);return m?{e:+m[1],c:+m[2]}:null;},
     code:function(e,c){return Number(e+'.'+c);},
     nom:function(v){var x=el.lire(v);return x?'E'+x.e+' · cran '+x.c:'';},
@@ -42,7 +40,7 @@
   };
   function conseilElastique(ex,q,kg,target){
     var name=String(ex?.nom||''),x=el.lire(kg),r=range(el.cible(name,target));
-    if(el.flou(name)||!x||q==null||q>200||!Number.isInteger(q)||!r)return null;
+    if(!x||q==null||q>200||!Number.isInteger(q)||!r)return null;
     var dir=q<r[0]?'down':q>=r[1]?'up':'reps',e=x.e,c=x.c,aide=el.aide(name),fin=null;
     if(dir!=='reps'){
       // Plus dur : plus de tension ; si l'élastique aide, moins d'aide.
