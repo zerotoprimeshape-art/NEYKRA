@@ -834,12 +834,23 @@ async function ouvrir(){
   const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify([ref,id,info.nom])))
   if(!actif())return
   const key='nk_rep_onboarding_v3_'+Array.from(new Uint8Array(digest),n=>n.toString(16).padStart(2,'0')).join('')
-  let saved=store.getItem(key)
-  let done=Number(saved||0)
-  if(!Number.isInteger(done)||done<0||done>steps.length)throw Error()
+  const dossier=key.slice(-64)
+  const remote=async (op,extra={})=>{
+    if(!actif()||generation!==version)throw Error()
+    const r=await api({a:'coach_onboarding',ref,dossier,op,...extra})
+    if(!actif()||generation!==version||!Number.isInteger(r.done)||r.done<0||r.done>steps.length||
+       !Number.isSafeInteger(r.revision)||r.revision<0||info.statut!==r.statut)throw Error()
+    return r
+  }
+  let state=await remote('lire')
   const ready=['gere','historique'].includes(info.statut)
-  if(!ready&&done>10){done=10;await store.setItem(key,'10');saved='10'}
-  if(!actif())return
+  if(state.revision===0){
+    const legacy=Number(store.getItem(key)||0)
+    if(Number.isInteger(legacy)&&legacy>0&&legacy<=steps.length)
+      state=await remote('ecrire',{revision:0,done:ready?legacy:Math.min(legacy,10),importLocal:true})
+  }
+  let {done,revision}=state
+  const synced='Synchronisé · Décoche une étape pour reprendre à cet endroit.'
   const sheet=document.createElement('a')
   sheet.href=url;sheet.rel='noopener noreferrer';sheet.target='_blank';sheet.className='s ad-lien'
   sheet.textContent='Ouvrir le classeur de '+info.nom
@@ -850,15 +861,15 @@ async function ouvrir(){
   const status=document.createElement('p')
   status.textContent=({gere:'Lien actif et récupérable',historique:'Ancien accès actif, conservé',absent:'Aucun lien actif',revoque:'Accès révoqué. Réactivation manuelle uniquement.'})[info.statut]||'État inconnu'
   root.append(sheet,status,open)
-  hint.textContent='Sur cet appareil · Décoche une étape pour reprendre à cet endroit.'
+  hint.textContent=synced
   const inputs=[]
-  let saving=false
+  let saving=false,uncertain=false
   const create=document.createElement('button')
   create.type='button';create.className='p';create.textContent='Créer et rattacher le jeton'
   function refresh(){
    summary.textContent='Onboarding · '+done+' / '+steps.length+' · '+(steps[done]?.[1]||'Vérifications terminées')
-   inputs.forEach((c,j)=>{c.checked=j<done;c.disabled=saving||j>done||(j===10&&!ready)})
-   create.disabled=saving||done!==10
+   inputs.forEach((c,j)=>{c.checked=j<done;c.disabled=uncertain||saving||j>done||(j===10&&!ready)})
+   create.disabled=uncertain||saving||done!==10
   }
   steps.forEach(([time,name,desc],i)=>{
     const box=document.createElement('div')
@@ -877,19 +888,20 @@ async function ouvrir(){
     check.onchange=async()=>{
       if(saving||check.disabled||!actif()||generation!==version)return
       const next=check.checked?i+1:i
-      saving=true;refresh()
+      saving=true;writeChanged=true;refresh()
       try{
-        if(store.getItem(key)!==saved)throw Error()
-        await store.setItem(key,String(next))
-        saved=String(next);done=next
-      }catch{hint.textContent='Progression non confirmée. Ferme et rouvre le parcours.'}
+        hint.textContent='Enregistrement…'
+        const r=await remote('ecrire',{revision,done:next})
+        done=r.done;revision=r.revision
+        hint.textContent=r.conflit?'Parcours modifié ailleurs. Progression actualisée, vérifie avant de continuer.':synced
+      }catch{uncertain=true;hint.textContent='Enregistrement non confirmé. Vérification automatique en cours.'}
       finally{saving=false;refresh()}
     }
     root.append(box)
   })
   create.onclick=async()=>{
     if(generation!==version||create.disabled||!actif()||info.statut!=='absent'||!create.isConnected)return
-    saving=true;refresh()
+    saving=true;writeChanged=true;refresh()
     try{
       await admin.preparerAcces(api,ref,{id,nom:info.nom},actif)
       if(!actif()||generation!==version)return
@@ -899,6 +911,29 @@ async function ouvrir(){
     }catch{hint.textContent='Accès non confirmé. Vérifie le dossier et ta connexion complète puis rouvre le parcours.'}
     finally{saving=false;refresh()}
   }
+  let reading=false,writeChanged=false
+  async function actualiser(){
+    if(!actif()||!root.open||generation!==version||saving||reading||document.hidden)return
+    reading=true;writeChanged=false
+    const base=revision
+    try{
+      const r=await remote('lire')
+      if(!saving&&!writeChanged&&base===revision&&r.revision>=revision){
+        uncertain=false;done=r.done;revision=r.revision;refresh()
+        if(!hint.textContent.startsWith('Parcours modifié'))hint.textContent=synced
+      }
+    }catch{if(!saving&&generation===version)hint.textContent='Synchronisation interrompue. Rouvre le parcours pour vérifier les accès.'}
+    finally{reading=false}
+  }
+  const timer=setInterval(()=>{
+    if(!actif()||!root.open||version!==generation){
+      clearInterval(timer)
+      document.removeEventListener('visibilitychange',actualiser)
+      window.removeEventListener('focus',actualiser)
+    }else return actualiser()
+  },30000)
+  document.addEventListener('visibilitychange',actualiser)
+  window.addEventListener('focus',actualiser)
   refresh()
  }catch{
    hint.textContent='Parcours indisponible. Vérifie la connexion complète, le nom, le classeur et le stockage. Ferme puis rouvre cette rubrique.'
