@@ -736,6 +736,15 @@
         if (navigator.onLine === false) throw { err: 'RESEAU' };
         p.started=true;if(!garderSaisies())throw {err:'STOCKAGE'};
         var d=await window.NK_SYNC.locked(scope,async function(){
+          /* Serveur à saisie directe : un seul appel, qui vérifie et écrit. Au moindre doute, relecture comme avant. */
+          var base=T.native;
+          if(base&&base.direct===1&&base.sem===p.sem&&p.bases&&p.bases.length){
+            try{
+              var vu=fusionEcriture(base,p.j,await api({a:'tracking_ecrire',direct:true,sem:p.sem,j:p.j,c:p.c,v:p.val,brute:p.brute,bases:p.bases},18000));
+              if(vu&&window.NK_SYNC.tracking(vu,p).state==='done'){T.lecture=null;return vu;}
+            }catch(e){if(e?.err!=='CONFLIT')throw e;}
+            T.lecture=null;
+          }
           /* Une rafale de saisies partage la même lecture : la réponse de l'écriture précédente sert de vérification. */
           var frais=T.lecture&&T.lecture.scope===scope&&Date.now()-T.lecture.t<8000&&T.lecture.d.sem===p.sem?T.lecture.d:null;
           T.lecture=null;

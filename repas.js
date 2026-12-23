@@ -606,7 +606,12 @@
       if (!R.edit) relire(v, esc, api);
     }
 
-    window.NK_SYNC.locked(scope,function(){return api({ a: 'repas' }, 18000).then(function (donnees) {
+    /* Saisie directe : les vérifications se font sur la copie affichée et le serveur les refait avant d'écrire.
+       Au moindre doute, on relit tout, comme avant. */
+    function envoyer(relecture){
+      var direct=!relecture&&R.direct===true&&R.data.semaine===p.sem,origine={n:p.n,avant:p.avant,en:e.n};
+      function douter(){p.n=origine.n;p.avant=origine.avant;e.n=origine.en;garderFile();return envoyer(true);}
+      return (direct?Promise.resolve(JSON.parse(JSON.stringify(R.data))):api({ a: 'repas' }, 18000)).then(function (donnees) {
       if(!courant())return;
       if (donnees.semaine !== p.sem || R.data.semaine !== p.sem) throw { err: 'SEMAINE' };
       var jour=donnees.jours[e.j],sec=jour?.sections?.[e.m],safe=window.NK_REPAS_SAFE;
@@ -619,17 +624,22 @@
         else if(safe.equal(snap,p.avant))decision={kind:'write',n:e.n};
         else decision={kind:'conflict'};
       }else decision=safe.slot(snap,p,sec.libre);
+      if(direct&&decision.kind!=='write')return douter();
       if(decision.kind==='done'){e.n=decision.n;confirmer(jour);return;}
       if(decision.kind==='conflict')throw {err:'COPIE_CONFLIT'};
       if(decision.kind!=='write'||sec.libre<0&&p.n==null)throw {err:'PLEIN'};
       if(p.avant&&!safe.equal(snap,p.avant))throw {err:'COPIE_CONFLIT'};
       p.n=e.n=decision.n;p.avant=snap;if(!garderFile())throw {err:'STOCKAGE'};
-      return api({ a:'repas_ecrire',sem:p.sem,j:e.j,m:e.m,n:e.n,aliment:e.aliment,q:Number(e.q),note:e.note },18000).then(function(r){
+      var envoi={ a:'repas_ecrire',sem:p.sem,j:e.j,m:e.m,n:e.n,aliment:e.aliment,q:Number(e.q),note:e.note };
+      if(direct){envoi.direct=true;envoi.avant=snap.items.find(function(x){return x.n===e.n;})||null;}
+      return api(envoi,18000).then(function(r){
         if(!courant())return;
         if(!safe.target(safe.snap(r.jour?.sections?.[e.m]),e.n,e.aliment,e.q,e.note))throw {err:'COPIE_CONFLIT'};
         confirmer(r.jour);
-      });
-    });}).catch(function (er) {
+      },function(er){if(direct&&er?.err==='CONFLIT')return douter();throw er;});
+    });
+    }
+    window.NK_SYNC.locked(scope,function(){return envoyer(false);}).catch(function (er) {
       if(!courant())return;
       R.version++;
       p.etat = 'erreur';
@@ -710,7 +720,7 @@
       R.charge = false;
       if (version !== R.version || (R.edit && !force)) return;
       var avant = JSON.stringify(R.data);
-      R.data = j; sauve();
+      R.data = j; R.direct = j.direct === 1; sauve();
       if (JSON.stringify(j) !== avant) relire(null, esc, api);
       reprendreFile(esc, api);
     }).catch(function () { R.charge = false; if (!R.data && actif()) relire(null, esc, api); });
@@ -885,7 +895,7 @@
         R.edit=null;R.recettes=[];try{R.recettes=JSON.parse(localStorage.getItem('nk_recettes:'+scope)||'[]');}catch(_){}
         try { R.data = JSON.parse(localStorage.getItem(CLE + ':' + scope) || 'null'); } catch (e) { R.data = null; }
       }
-      R.copieFin=null;R.copieAnnulee=false;R.jour=null;R.edit=null;R.reprise=null;R.mutation=null; R.reperes=null; R.version++; R.scope = scope; R.semaine = semaine;
+      R.copieFin=null;R.copieAnnulee=false;R.jour=null;R.edit=null;R.reprise=null;R.mutation=null; R.reperes=null; R.version++; R.direct=false; R.scope = scope; R.semaine = semaine;
       if (R.data && numeroSemaine(R.data.semaine) !== semaine) R.data = null;
       var cle = cleFile();
       try { R.file = cle ? JSON.parse(localStorage.getItem(cle) || '[]') : []; } catch (e) { R.file = []; }

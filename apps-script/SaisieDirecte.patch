@@ -1,0 +1,35 @@
+--- Code.gs	2026-12-23 11:04:41.057013261 +0100
++++ Code.new.gs	2026-12-23 11:05:52.753290425 +0100
+@@ -1128,7 +1128,7 @@
+   var sem = semaineDe_(lire_(id, [R + 'B10:C89'], false)[0]);
+   var micro = [];
+   try { micro = repasMicro_(id); } catch (e) { console.warn('Moyenne nutritionnelle indisponible : ' + e.message); }
+-  return { ok: true, semaine: sem, jours: repasJours_(id, [0, 1, 2, 3, 4, 5, 6]), choix: repasChoixEtat_(id), validations: repasValidations_(id, sem), micro: micro };
++  return { ok: true, direct: 1, semaine: sem, jours: repasJours_(id, [0, 1, 2, 3, 4, 5, 6]), choix: repasChoixEtat_(id), validations: repasValidations_(id, sem), micro: micro };
+ }
+ 
+ function norm_(s) { return String(s).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/\u0153/g, 'oe').replace(/\u00e6/g, 'ae'); }
+@@ -1317,6 +1317,7 @@
+     var formules = SHEETS_.Spreadsheets.Values.batchGet(id, { ranges: adr, valueRenderOption: 'FORMULA' }).valueRanges
+       .map(function (v) { return (v.values && v.values[0] && v.values[0][0] != null) ? v.values[0][0] : ''; });
+     if (formules.some(function (x) { return typeof x === 'string' && x.charAt(0) === '='; })) return { ok: false, err: 'PROTEGE' };
++    if (req.direct && !repasLigneAttendue_(id, sem0, j, formules, req.avant, aliment, qte, note)) return { ok: false, err: 'CONFLIT' };
+     if (!efface) installerAlimentsRoute_(id, [aliment]);
+     SHEETS_.Spreadsheets.Values.batchUpdate({
+       valueInputOption: 'RAW',
+@@ -4689,6 +4690,7 @@
+ function tracking17Lire_(id) {
+   const rep = trackingLire_(id);
+   if (!rep.ok || !trkLigne0_(rep.sem)) return rep;
++  rep.direct = 1;
+   const jours = trk17Lignes_(id,rep.sem), confirmations = trk17Confirmees_(id,rep.sem);
+   rep.pasActivites = Array.from({length:7},(_,j) => trk17EtatJour_(jours[j],confirmations[j]));
+   rep.validations = validSuiviLire_(id, 'tracking', rep.sem);
+@@ -4697,6 +4699,7 @@
+ }
+ 
+ function tracking17Ecrire_(id, req) {
++  if (req.direct) return tracking17Direct_(id, req);
+   if (req.c === 'Q' && trk17APlat_(req.v)) return {ok:false,err:'MARCHE_PLATE'};
+   const rep = trackingEcrire_(id,req);
+   if (rep.ok && ['P','Q','R','U','V','X','Y','AA','AB'].includes(req.c)) {
