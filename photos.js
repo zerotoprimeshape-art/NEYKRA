@@ -25,7 +25,7 @@
     '.ph-dl{display:grid;place-items:center;min-height:48px;border-radius:12px;background:var(--card2);border:1px solid var(--line);color:var(--txt);font:700 16px var(--font);text-decoration:none;padding:0 18px;margin-top:8px}' +
     '.ph-lb{position:fixed;top:0;left:0;right:0;bottom:0;z-index:99;background:#000;display:flex;overflow-x:auto;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch}.ph-lb img{flex:0 0 100%;width:100%;height:100%;object-fit:contain;scroll-snap-align:center}' +
     '.ph-lbx{position:fixed;top:calc(env(safe-area-inset-top) + 12px);right:12px;z-index:100;width:46px;height:46px;border-radius:50%;border:0;background:rgba(255,255,255,.22);color:#fff;font-size:26px;line-height:1;padding:0}' +
-    '.ph-ups{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0 4px}.ph-up{display:grid;place-items:center;min-height:58px;border-radius:12px;background:#14171b;border:1px dashed #3a414a;color:#8a939d;font:600 15px var(--font);text-align:center;padding:8px;cursor:pointer}.ph-up.ok{background:rgba(34,197,94,.14);border:2px solid #22c55e;color:#4ade80}.ph-dt{display:block;width:100%;max-width:100%;min-width:0;box-sizing:border-box;-webkit-appearance:none;appearance:none;min-height:44px;padding:8px 12px;color:var(--txt);background:var(--card2);border:1px solid var(--line);border-radius:12px;font:600 16px var(--font);color-scheme:dark}.ph-cr{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px}.ph-cp{font-size:13px;font-weight:700;color:var(--txt);margin-top:14px}.ph-grid figure{position:relative}' +
+    '.ph-ups{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0 4px}.ph-up{display:grid;place-items:center;min-height:58px;border-radius:12px;background:#14171b;border:1px dashed #3a414a;color:#8a939d;font:600 15px var(--font);text-align:center;padding:8px;cursor:pointer}.ph-up-m{align-content:start;gap:6px}.ph-up-m img{width:100%;max-width:130px;aspect-ratio:6/13;object-fit:contain;background:#fff;border-radius:8px}.ph-remplacement.ph-m{position:relative;overflow:hidden;aspect-ratio:6/13;align-content:end;background:#fff;color:#fff;gap:0;padding:0 0 4px}.ph-remplacement.ph-m img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;opacity:.5}.ph-remplacement.ph-m span{position:relative;background:#0770F9;border-radius:99px 99px 0 0;width:80%}.ph-remplacement.ph-m{text-shadow:0 0 4px #000,0 0 4px #000}.ph-up.ok{background:rgba(34,197,94,.14);border:2px solid #22c55e;color:#4ade80}.ph-dt{display:block;width:100%;max-width:100%;min-width:0;box-sizing:border-box;-webkit-appearance:none;appearance:none;min-height:44px;padding:8px 12px;color:var(--txt);background:var(--card2);border:1px solid var(--line);border-radius:12px;font:600 16px var(--font);color-scheme:dark}.ph-cr{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px}.ph-cp{font-size:13px;font-weight:700;color:var(--txt);margin-top:14px}.ph-grid figure{position:relative}' +
     '.ph-jalon{margin-top:14px;padding-top:12px;border-top:1px solid var(--line);scroll-margin-top:85px}.ph-jalon h3{margin:0 0 6px}' +
     '.ph-jalon details{margin-top:10px}.ph-mes-jalon{margin:8px 0}.ph-mes-jalon div{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px;padding:5px 0;border-bottom:1px solid var(--line)}.ph-mes-jalon dd{margin:0}.ph-mes-jalon small{color:var(--mut)}' +
     '.ph-coach-grid{grid-template-columns:repeat(4,minmax(0,1fr))}.ph-coach-grid .ph-th{aspect-ratio:3/4;min-height:0}.ph-coach-grid small{display:block;color:var(--mut);margin-top:3px}@media(max-width:600px){.ph-coach-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}}' +
@@ -951,6 +951,12 @@
   }
 
   /* ---------- Affichage ---------- */
+  /* Silhouette d'exemple selon le sexe du client (images fictives). Sexe inconnu : pas d'image. */
+  function modele(pose) {
+    var s = String((P.mes && P.mes.sexe) || (P.s0 && P.s0.sexe) || '').trim();
+    var k = /^f/i.test(s) ? 'f' : /^(h|m)/i.test(s) ? 'h' : '';
+    return k ? 'images/modeles/' + k + '-' + pose + '.webp?v=1' : '';
+  }
   function dessiner() {
     /* Une case S0 est en cours de saisie : on ne redessine pas (sinon le clavier se ferme), on le fera à la sortie de la case. */
     var ae = document.activeElement;
@@ -983,7 +989,8 @@
     h += '<div class="card" id="ph-depot" tabindex="-1"><h2>📤 Ajouter mes photos</h2><p class="notes">Corps entier et visage visibles, même lumière et même distance à chaque bilan. Place le téléphone à hauteur de ton nombril.</p><p class="notes">Astuce : plus simple qu’un minuteur, filme une courte vidéo de toi, puis dans ta galerie mets-la en pause sur la bonne image et fais une capture d’écran. Touche ensuite une pose pour choisir la photo.</p><p class="notes"><b>Pas besoin de rogner tes photos :</b> l’application les recadre pour les standardiser. Compte quelques dizaines de secondes par photo. Pendant ce temps, tu peux déjà ajouter les autres poses.</p>' +
       (!samediDepot ? '<p class="notes" role="status">' + (R.chargeDate ? 'Chargement du jalon…' :
         (R.semaine ? 'Date du bilan indisponible. Rouvre Photos pour réessayer.' : 'Les dépôts reprennent à l’ouverture de la prochaine semaine.')) + '</p>' : '') +
-      '<div class="ph-ups">' + POSES.map(function (p) { var enCours = !!P.envois[cleEnvoi(samediDepot, p[0])]; return '<label class="ph-up' + (!enCours && okP(p[0]) ? ' ok' : '') + '">' + (enCours ? '⏳ ' : okP(p[0]) ? '✓ ' : '＋ ') + esc(p[1]) + '<input type="file" accept="image/*" data-pose="' + p[0] + '" style="display:none"' + (P.occupe || enCours || !samediDepot ? ' disabled' : '') + '></label>'; }).join('') + '</div><p class="ph-msg">' + esc(P.msg) + '</p></div>';
+      (modele('face') ? '<p class="notes">Les images sont des <b>exemples</b> : reproduis la même pose, puis ajoute <b>ta</b> photo.</p>' : '') +
+      '<div class="ph-ups">' + POSES.map(function (p) { var enCours = !!P.envois[cleEnvoi(samediDepot, p[0])]; var m = modele(p[0]); return '<label class="ph-up' + (m ? ' ph-up-m' : '') + (!enCours && okP(p[0]) ? ' ok' : '') + '">' + (m ? '<img src="' + m + '" alt="Exemple de pose : ' + esc(p[1]) + '" loading="lazy">' : '') + (enCours ? '⏳ ' : okP(p[0]) ? '✓ ' : '＋ ') + esc(p[1]) + '<input type="file" accept="image/*" data-pose="' + p[0] + '" style="display:none"' + (P.occupe || enCours || !samediDepot ? ' disabled' : '') + '></label>'; }).join('') + '</div><p class="ph-msg">' + esc(P.msg) + '</p></div>';
     h += '<details class="card" id="ph-s0"' + (P.s0open ? ' open' : '') + '><summary style="font-weight:700;cursor:pointer;min-height:24px">📏 Semaine 0 · mes mensurations</summary>' + (P.s0open ? '<div class="s0-corps">' + s0Html(esc) + '</div>' : '') + '</details>';
     var debutGalerie = h.length;
     h += '<div class="card"><h2>🖼️ Mes photos</h2>';
@@ -1008,7 +1015,8 @@
       POSES.forEach(function (p) {
         var ph = g.poses[p[0]];
         var cle = 'ph-ajout-'+g.date+'-'+p[0], enCours = !!P.envois[cleEnvoi(g.date, p[0])];
-        var vide = '<button type="button" class="ph-remplacement" id="'+esc(cle)+'" data-ajouter aria-label="Ajouter une photo : '+esc(p[1]+' · '+semLib(g)+' · '+dateCourte(g.date))+'"'+(P.occupe||enCours?' disabled':'')+'><span aria-hidden="true">'+(enCours?'⏳':'＋')+'</span>'+(enCours?'Envoi…':'Ajouter')+'</button>'+
+        var m = modele(p[0]);
+        var vide = '<button type="button" class="ph-remplacement' + (m ? ' ph-m' : '') + '" id="'+esc(cle)+'" data-ajouter aria-label="Ajouter une photo : '+esc(p[1]+' · '+semLib(g)+' · '+dateCourte(g.date))+'"'+(P.occupe||enCours?' disabled':'')+'>'+(m?'<img src="'+m+'" alt="" loading="lazy">':'')+'<span aria-hidden="true">'+(enCours?'⏳':'＋')+'</span>'+(enCours?'Envoi…':'Ajouter')+'</button>'+
           '<input type="file" accept="image/*" hidden data-pose="'+p[0]+'" data-date="'+esc(g.date)+'" data-jalon="'+esc(g.jalon)+'"'+(P.occupe||enCours?' disabled':'')+'>';
         h += '<figure>' + (ph ? '<img class="ph-th" data-id="' + esc(ph.id) + '" alt="' + esc(p[1]) + '" src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw=="><button class="ph-x" data-sup="' + esc(ph.id) + '" aria-label="Supprimer la photo : ' + esc(p[1]) + '">✕</button>' : vide) + '<figcaption>' + esc(p[1]) + '</figcaption></figure>';
       });
