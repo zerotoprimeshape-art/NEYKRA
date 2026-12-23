@@ -244,6 +244,7 @@
     else ouvrirDuree(s);
   }
 
+  window.NK_SELECTEUR_OUVRIR = function (el) { if (natif(el)) return false; ouvrir(el); return true; };
   function cible(e) { var t = e.target; return t && t.closest ? t.closest('select,input[type="time"],input[data-duree]') : null; }
   function natif(s) { return !s || s.hasAttribute('data-natif'); }
   document.addEventListener('touchstart', function (e) {

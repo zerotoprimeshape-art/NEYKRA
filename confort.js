@@ -12,20 +12,20 @@
     var a=intensite(v)/100,b=1-a;
     return 'rgb('+Math.round(20*b+a*(20*.2126+21*.7152+22*.0722))+','+Math.round(21*b)+','+Math.round(22*b)+')';
   }
-  function positionSaisie(el) {
+  function positionSaisie(el,part) {
     if(!el||!el.isConnected||!el.getClientRects().length)return;
     var vv=window.visualViewport, haut=vv?vv.offsetTop:0, bas=haut+(vv?vv.height:innerHeight);
     var top=document.querySelector('#top'), nav=document.querySelector('#tabs'), chrono=document.querySelector('#chrono:not([hidden])');
     if(top)haut=Math.max(haut,top.getBoundingClientRect().bottom+8);
     [nav,chrono].forEach(function(n){if(n){var r=n.getBoundingClientRect();if(r.top>haut&&r.top<bas)bas=r.top-8;}});
-    var r=el.getBoundingClientRect(), cible=haut+Math.max(60,(bas-haut)*.58);
+    var r=el.getBoundingClientRect(), cible=haut+Math.max(60,(bas-haut)*(part||.58));
     // Respecte le clavier et le chronomètre; seule la position du champ change.
     window.scrollBy({top:r.top+r.height/2-cible,behavior:'instant'});
   }
   var cibleId=0;
-  window.NK_CIBLER_SAISIE=function(el){
+  window.NK_CIBLER_SAISIE=function(el,part){
     var id=++cibleId;
-    requestAnimationFrame(function(){requestAnimationFrame(function(){if(id===cibleId)positionSaisie(el);});});
+    requestAnimationFrame(function(){requestAnimationFrame(function(){if(id===cibleId)positionSaisie(el,part);});});
   };
   window.NK_CONFORT={intensite:intensite,matrice:matrice,fondNuit:fondNuit,heureNuit:heureNuit};
   function init(){
