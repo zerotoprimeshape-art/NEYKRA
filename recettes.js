@@ -532,7 +532,7 @@ function nkBm(on) { return '<svg viewBox="0 0 24 24" width="20" height="20" fill
       if(!Number.isInteger(po)||po<1||po>12){status.textContent='Indique de 1 à 12 portions.';return;}
       if(!selected.length||selected.length>9){status.textContent='Sélectionne entre 1 et 9 ingrédients.';return;}
       if(libre==null){status.textContent='Aucun emplacement libre.';return;}
-      S.form={s:libre,titre:d.titre,t:S.categorie,po:po,tp:d.tp,tc:d.tc,prep:prepAvecNote(d.prep,job.rows,selected,po,job.source),importe:true,ing:selected.map(function(r){return {al:r.al||'',ok:!!r.al,q:window.NK_RECETTE_IMPORT.quantity(r,po),source:r.raw,revise:!!r.al&&window.NK_RECETTE_IMPORT.quantity(r,po)!==''};})};
+      S.form={s:libre,titre:d.titre,t:S.categorie,po:po,tp:d.tp,tc:d.tc,prep:prepAvecNote(d.prep,job.rows,selected,po,job.source),importe:true,photoWeb:d.photo||'',ing:selected.map(function(r){return {al:r.al||'',ok:!!r.al,q:window.NK_RECETTE_IMPORT.quantity(r,po),source:r.raw,revise:!!r.al&&window.NK_RECETTE_IMPORT.quantity(r,po)!==''};})};
       S.import=null;dessinerForm();
     };
   }
@@ -630,7 +630,8 @@ function nkBm(on) { return '<svg viewBox="0 0 24 24" width="20" height="20" fill
     var photoVisible=F.photo !== undefined ? !!F.photo : !!F.photoVersion;
     h += '<label class="rc-champ" for="rf-photo">Photo personnelle</label><input id="rf-photo" type="file" accept="image/*">'+
       '<img id="rf-photo-preview" alt="Photo de la recette" style="width:100%;max-height:230px;object-fit:contain"'+(F.photoSrc?' src="'+esc(F.photoSrc)+'"':' hidden')+'>'+
-      (photoVisible?'<button type="button" class="s" id="rf-photo-retirer">Supprimer la photo</button>':'');
+      (photoVisible?'<button type="button" class="s" id="rf-photo-retirer">Supprimer la photo</button>':'')+
+      (F.photoWeb?'<label class="lib" style="display:flex;gap:10px;align-items:center;margin-top:8px"><input type="checkbox" id="rf-photo-web" style="width:24px;height:24px;flex:none"'+(F.photoWebUse!==false?' checked':'')+'> Utiliser la photo du site</label>':'');
     h += '<button class="p" id="rf-ok" style="width:100%;margin-top:16px">Enregistrer</button>';
     e.innerHTML = h;
     if(F.reprise||F.importe||F.titre||F.prep||F.ing.some(r=>r.al||r.q))garderRecette(e);
@@ -646,15 +647,30 @@ function nkBm(on) { return '<svg viewBox="0 0 24 24" width="20" height="20" fill
         dessinerForm();e.querySelector('#rf-po').focus();
       }
     };
+    async function photoDuSite(utiliser){
+      F.photoWebUse=utiliser;
+      if(!utiliser){F.photo=undefined;F.photoSrc='';if(S.form===F){lireForm(e);dessinerForm();}return;}
+      try{
+        var parts=F.photoWeb.split(','), bin=atob(parts[1]), t=new Uint8Array(bin.length);
+        for(var k=0;k<bin.length;k++)t[k]=bin.charCodeAt(k);
+        var data=await window.NK_RCP_PARTAGE.compresser(new Blob([t],{type:parts[0].slice(5).split(';')[0]}));
+        if(S.form!==F||F.photoWebUse!==true)return;
+        F.photo=data;F.photoSrc='data:image/jpeg;base64,'+data;
+        lireForm(e);dessinerForm();
+      }catch(err){if(S.form===F){F.photoWeb='';lireForm(e);dessinerForm();toast('La photo du site n’a pas pu être reprise. Tu peux en choisir une.');}}
+    }
+    var web=e.querySelector('#rf-photo-web');
+    if(web)web.onchange=function(){photoDuSite(web.checked);};
+    if(F.photoWeb&&F.photoWebUse===undefined)photoDuSite(true);
     var photo=e.querySelector('#rf-photo'), ret=e.querySelector('#rf-photo-retirer');
-    if(ret)ret.onclick=function(){lireForm(e);F.photo='';F.photoSrc='';dessinerForm();};
+    if(ret)ret.onclick=function(){lireForm(e);F.photoWebUse=false;F.photo='';F.photoSrc='';dessinerForm();};
     photo.onchange=async function(){
       if(!photo.files.length)return;
       var b=e.querySelector('#rf-ok');b.disabled=true;photo.disabled=true;
       try{
         var data=await window.NK_RCP_PARTAGE.compresser(photo.files[0]);
         if(S.form!==F)return;
-        F.photo=data;F.photoARechoisir=false;F.photoSrc='data:image/jpeg;base64,'+data;
+        F.photo=data;F.photoWebUse=false;F.photoARechoisir=false;F.photoSrc='data:image/jpeg;base64,'+data;
         var im=e.querySelector('#rf-photo-preview');
         if(im){im.src=F.photoSrc;im.hidden=false;}
         lireForm(e);dessinerForm();

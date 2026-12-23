@@ -26,6 +26,12 @@
     else if(typeof v==='string'){var s=clean(v);if(s)out.push(s);}
     else if(v&&typeof v==='object'){if(v.itemListElement)steps(v.itemListElement,out,depth+1);else if(v.text)steps(v.text,out,depth+1);}
   }
+  function image(v){
+    var x=Array.isArray(v)?v[0]:v;
+    if(x&&typeof x==='object')x=x.url;
+    x=String(x||'');
+    return x.length<1500&&/^https:\/\/[^\s"'<>\\]+$/i.test(x)?x:'';
+  }
   function extract(html){
     if(typeof html!=='string'||html.length>2000000)throw Error('IMPORT_FORMAT');
     var re=/<script\b[^>]*\btype\s*=\s*(?:"application\/ld\+json"|'application\/ld\+json'|application\/ld\+json)[^>]*>([\s\S]*?)<\/script\s*>/gi,m,n=0,found=null;
@@ -38,6 +44,7 @@
         if(ing.length&&et.length&&clean(v.name)){
           if(ing.length>40||et.length>100||ing.some(function(x){return x.length>500;})||et.join(' ').length>15000)throw Error('IMPORT_LIMITE');
           found={titre:clean(v.name),ingredients:ing,po:portions(v.recipeYield),yieldText:clean(Array.isArray(v.recipeYield)?v.recipeYield.join(' / '):v.recipeYield),tp:minutes(v.prepTime),tc:minutes(v.cookTime),prep:et.map(function(x,i){return (i+1)+'. '+x;}).join('\n')};
+          var img=image(v.image);if(img)found.image=img;
         }
       }
       if(v['@graph'])inspect(v['@graph'],d+1);
@@ -124,6 +131,16 @@
 })(typeof globalThis!=='undefined'?globalThis:this);
 
 // Appelé après la vérification du jeton client, sans écriture sur les classeurs.
+/* Photo publiée par la page de la recette, pour l'usage personnel du client. */
+function recettePhotoSite_(u){
+  try{
+    var r=UrlFetchApp.fetch(u,{followRedirects:true,muteHttpExceptions:true,validateHttpsCertificates:true});
+    var h=r.getHeaders(),type=String(h['Content-Type']||h['content-type']||'').split(';')[0].trim().toLowerCase();
+    if(r.getResponseCode()!==200||!/^image\/(jpeg|png|webp)$/.test(type))return '';
+    var octets=r.getContent();
+    return octets.length&&octets.length<=2500000?'data:'+type+';base64,'+Utilities.base64Encode(octets):'';
+  }catch(e){return '';}
+}
 function recetteImporter_(client,req){
   if(!client||!client.id||client.coach||req.ref!==undefined||req.id!==undefined)return {ok:false,err:'ACCES'};
   var url=NK_RECETTE_IMPORT.url(req.url);
@@ -149,6 +166,7 @@ function recetteImporter_(client,req){
       if(status!==200||!/^\s*(?:text\/html|application\/xhtml\+xml)\b/i.test(String(h['Content-Type']||h['content-type']||'')))return {ok:false,err:'IMPORT_SITE'};
       if(r.getContent().length>2000000)return {ok:false,err:'IMPORT_LIMITE'};
       var data=NK_RECETTE_IMPORT.extract(r.getContentText());
+      if(data.image){data.photo=recettePhotoSite_(data.image);delete data.image;}
       return {ok:true,recette:data,source:url};
     }
     return {ok:false,err:'IMPORT_SITE'};
