@@ -24,7 +24,8 @@ function nkBm(on) { return '<svg viewBox="0 0 24 24" width="20" height="20" fill
   var erreurs = {
     DOUBLON: 'Un aliment portant ce nom existe déjà.',
     NOM: 'Indique un nom valide, de 2 à 120 caractères.',
-    NUTRITION: 'Vérifie les valeurs nutritionnelles pour 100 g.'
+    NUTRITION: 'Vérifie les valeurs nutritionnelles pour 100 g.',
+    PLEIN: 'La liste des aliments ajoutés est pleine : préviens ton coach.'
   };
   var nutriments = {
     kcal: 'energy-kcal_100g', proteines: 'proteins_100g', glucides: 'carbohydrates_100g',
@@ -42,6 +43,38 @@ function nkBm(on) { return '<svg viewBox="0 0 24 24" width="20" height="20" fill
     var somme = 0;
     for (var i = code.length - 2, poids = 3; i >= 0; i--, poids = 4 - poids) somme += Number(code[i]) * poids;
     return (10 - somme % 10) % 10 === Number(code.slice(-1));
+  }
+
+  /* Valeurs pour 100 g proposées à partir d'Open Food Facts : on écarte les fiches incomplètes ou incohérentes. */
+  function propositionsValeurs(nom, produits) {
+    var mots = normaliser(nom).split(/[^a-z0-9]+/).filter(function (m) { return m.length > 2 && ['des', 'aux'].indexOf(m) < 0; })
+      .map(function (m) { return m.replace(/[sx]$/, ''); });
+    var vus = {};
+    var liste = (Array.isArray(produits) ? produits : []).map(function (produit) {
+      var titre = String(produit.product_name_fr || produit.product_name || '').trim().slice(0, 80);
+      if (!titre || produit.nutrition_data_per === '100ml') return null;
+      var v = {};
+      Object.keys(nutriments).forEach(function (champ) {
+        var brut = produit.nutriments?.[nutriments[champ]];
+        var n = brut === '' || brut == null ? NaN : Number(brut);
+        v[champ] = Number.isFinite(n) && n >= 0 ? String(Math.round(n * 10) / 10) : '';
+      });
+      if (!v.kcal || !v.proteines || !v.glucides || !v.lipides) return null;
+      var p = +v.proteines, g = +v.glucides, l = +v.lipides, k = +v.kcal;
+      if (p + g + l > 101 || k > 905 || Math.abs(k - (4 * p + 4 * g + 9 * l + 2 * (+v.fibres || 0))) > Math.max(25, k * 0.25)) return null;
+      var texte = normaliser(titre);
+      var cle = texte + '|' + v.kcal;
+      if (vus[cle]) return null;
+      vus[cle] = true;
+      var communs = mots.filter(function (m) { return texte.includes(m); }).length;
+      if (!communs) return null;
+      return { nom: titre, marque: String(produit.brands || '').split(',')[0].trim().slice(0, 30), v: v, proche: communs === mots.length, communs: communs };
+    }).filter(Boolean);
+    var kcals = liste.filter(function (x) { return x.proche; }).map(function (x) { return +x.v.kcal; }).sort(function (a, b) { return a - b; });
+    var mediane = kcals[Math.floor(kcals.length / 2)] || 0;
+    return liste.sort(function (a, b) {
+      return b.communs - a.communs || Math.abs(+a.v.kcal - mediane) - Math.abs(+b.v.kcal - mediane);
+    }).slice(0, 4);
   }
 
   function lirePhoto(fichier) {
@@ -128,6 +161,8 @@ function nkBm(on) { return '<svg viewBox="0 0 24 24" width="20" height="20" fill
       '<button class="s" data-trouver type="button">Rechercher le produit</button>' +
       '<p class="lib" data-scan-message role="status"></p></div>' +
       '<label>Nom de l’aliment<input name="nom" required minlength="2" maxlength="120"></label>' +
+      '<div data-propositions hidden><p class="lib" data-prop-message role="status"></p><div data-prop-liste></div>' +
+      '<button class="s" data-prop-relancer type="button">Chercher les valeurs avec ce nom</button></div>' +
       '<p class="lib">Valeurs nutritionnelles pour <strong>100 g</strong></p>' +
       '<div class="nk-aliments-champs"><label class="nt-kcal">Calories (kcal)<input name="kcal" inputmode="decimal" required></label>' +
       '<label class="nt-p">Protéines (g)<input name="proteines" inputmode="decimal" required></label>' +
@@ -163,7 +198,10 @@ function nkBm(on) { return '<svg viewBox="0 0 24 24" width="20" height="20" fill
     var memorise = profils.get(config.api);
     var profil = memorise || { favoris: [], utilises: [], recherches: [] };
     var pret = !!memorise, chargement = false, minuterie, revision = 0, enregistrement = false, lectureProfil;
-    var lecture = 0, rechercheProduit;
+    var lecture = 0, rechercheProduit, rechercheValeurs;
+    var zoneProp = formulaire.querySelector('[data-propositions]');
+    var messageProp = zoneProp.querySelector('[data-prop-message]');
+    var listeProp = zoneProp.querySelector('[data-prop-liste]');
     var api = function (operation, parametres) {
       return config.api(Object.assign({ a: 'aliments_perso', operation: operation }, parametres));
     };
@@ -214,6 +252,62 @@ function nkBm(on) { return '<svg viewBox="0 0 24 24" width="20" height="20" fill
     function lectureActive(id) {
       return id === lecture && dialogue.open && !formulaire.hidden && !scan.hidden && !enregistrement;
     }
+
+    function champsVides() {
+      return Object.keys(nutriments).every(function (champ) { return !saisie[champ].value.trim(); });
+    }
+    function reprendre(p, boutonChoisi) {
+      Object.keys(nutriments).forEach(function (champ) { saisie[champ].value = p.v[champ]; });
+      listeProp.querySelectorAll('button').forEach(function (b) { b.setAttribute('aria-pressed', String(b === boutonChoisi)); });
+      messageProp.textContent = 'Valeurs reprises de « ' + p.nom + ' » (Open Food Facts, base collaborative). Vérifie-les, corrige si besoin, puis ajoute.';
+      majValidation();
+    }
+    async function chercherValeurs() {
+      var nom = saisie.nom.value.trim();
+      rechercheValeurs?.abort();
+      listeProp.replaceChildren();
+      if (nom.length < 2) return;
+      var requete = new AbortController();
+      rechercheValeurs = requete;
+      var delai = setTimeout(function () { requete.abort(); }, 12000);
+      messageProp.textContent = 'Recherche des valeurs nutritionnelles…';
+      try {
+        var url = 'https://world.openfoodfacts.org/cgi/search.pl?search_simple=1&action=process&json=1&page_size=24&lc=fr' +
+          '&fields=product_name,product_name_fr,brands,nutriments,nutrition_data_per&search_terms=' + encodeURIComponent(nom);
+        var rep = await fetch(url, { signal: requete.signal, credentials: 'omit', referrerPolicy: 'no-referrer' });
+        if (!rep.ok) throw new Error('Recherche indisponible');
+        var data = await rep.json();
+        if (rechercheValeurs !== requete || !dialogue.open || formulaire.hidden) return;
+        var trouves = propositionsValeurs(nom, data.products);
+        if (!trouves.length) {
+          messageProp.textContent = 'Aucune valeur fiable trouvée. Recopie celles de l’étiquette ou scanne le code-barres.';
+          return;
+        }
+        var premier = null;
+        trouves.forEach(function (p) {
+          var b = document.createElement('button');
+          b.type = 'button';
+          b.className = 's nk-prop';
+          b.setAttribute('aria-pressed', 'false');
+          b.textContent = p.nom + (p.marque ? ' (' + p.marque + ')' : '') + ' · ' + p.v.kcal + ' kcal · P ' + p.v.proteines + ' · G ' + p.v.glucides + ' · L ' + p.v.lipides;
+          b.onclick = function () { reprendre(p, b); };
+          listeProp.append(b);
+          if (!premier && p.proche) premier = { p: p, b: b };
+        });
+        if (premier && champsVides()) reprendre(premier.p, premier.b);
+        else messageProp.textContent = 'Touche le produit qui correspond, puis vérifie les valeurs.';
+      } catch (e) {
+        if (rechercheValeurs === requete && dialogue.open) messageProp.textContent = 'Recherche des valeurs indisponible. Recopie celles de l’étiquette ou réessaie.';
+      } finally {
+        clearTimeout(delai);
+      }
+    }
+    zoneProp.querySelector('[data-prop-relancer]').onclick = function () {
+      if (enregistrement) return;
+      Object.keys(nutriments).forEach(function (champ) { saisie[champ].value = ''; });
+      majValidation();
+      chercherValeurs();
+    };
 
     async function trouverProduit(code, id) {
       if (!codeValide(code)) {
@@ -442,6 +536,7 @@ function nkBm(on) { return '<svg viewBox="0 0 24 24" width="20" height="20" fill
       if (viewport) viewport.removeEventListener('resize', suivreClavier);
       clearTimeout(minuterie);
       annulerLecture();
+      rechercheValeurs?.abort();
       dialogue.remove();
       if (ancre) {
         if (!valide) (repas ? repas.annuler : config.annuler)();
@@ -516,7 +611,13 @@ function nkBm(on) { return '<svg viewBox="0 0 24 24" width="20" height="20" fill
       message.textContent = 'Enregistrement…';
       try {
         var r = await api('creer', donnees);
+        var verifie = false;
+        if (config.verifie) {
+          message.textContent = 'Vérification dans ta banque d’aliments…';
+          try { verifie = ((await api('chercher', { q: r.nom })).res || []).indexOf(r.nom) >= 0; } catch (e) {}
+        }
         choisir(r.nom);
+        config.verifie?.(verifie, r.nom);
       } catch (err) {
         message.textContent = erreurs[String(err.err || err.message || err)] || 'Création impossible. Réessaie dans un instant.';
       } finally {
@@ -550,6 +651,15 @@ function nkBm(on) { return '<svg viewBox="0 0 24 24" width="20" height="20" fill
     }
     if (viewport) viewport.addEventListener('resize', suivreClavier);
     dialogue.showModal();
+    if (config.creer) {
+      input.value = config.creer.nom;
+      basculerFormulaire(true);
+      saisie.nom.blur();
+      zoneProp.hidden = false;
+      chargerProfil();
+      chercherValeurs();
+      return;
+    }
     if (!ancre && mode === 'tous') input.focus();
     actualiser();
   }
@@ -564,6 +674,9 @@ function nkBm(on) { return '<svg viewBox="0 0 24 24" width="20" height="20" fill
     '.nk-aliments .nk-aliments-champs label{margin:4px 0 6px;padding:8px;border:1px solid var(--line);border-top:2px solid var(--nt-accent);border-radius:8px;background:var(--card2);color:var(--nt-accent);font-weight:700}' +
     '.nk-aliments .nk-aliments-champs input{background:var(--card);border-radius:6px}' +
     '.nk-aliments-modes{margin:14px 0}.nk-aliments-modes [aria-pressed=true]{border-color:var(--blue,#91add0)}.nk-aliments [data-scan]{padding:12px;border:1px solid var(--line);border-radius:10px}.nk-aliments [data-scan-message]:empty{display:none}' +
+    '.nk-aliments .nk-prop{display:block;width:100%;margin:0 0 6px;padding:10px;text-align:left;font-size:.88em;overflow-wrap:anywhere}.nk-aliments .nk-prop[aria-pressed=true]{border-color:var(--blue,#91add0);border-width:2px}' +
+    '.nk-ajout-banque{width:100%;margin:0 0 6px;border:2px solid var(--blue,#0770f9)!important;animation:nk-clignote 1.2s ease-in-out infinite}' +
+    '@keyframes nk-clignote{50%{opacity:.45}}@media (prefers-reduced-motion:reduce){.nk-ajout-banque{animation:none}}' +
     '.nk-aliments-ligne{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;margin-bottom:6px}.nk-aliments-ligne button{padding:9px 10px;text-align:left;overflow-wrap:anywhere;min-height:44px;background:var(--card2);border:1px solid var(--line);border-radius:10px;color:var(--txt);font:inherit}' +
     '.nk-aliments-ligne .nk-aliments-coeur{min-width:44px;text-align:center;font-size:1.3em}.nk-aliments-coeur[aria-pressed=true]{color:#ff8792}.nk-aliments [data-message]:empty{display:none}' +
     '.nk-aliments-ancre{position:fixed;inset:auto 0 var(--nk-clavier,0px);margin:0 auto;height:88vh;height:min(88dvh,var(--nk-zone,100dvh));max-height:none}' +

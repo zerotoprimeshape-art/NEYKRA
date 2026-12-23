@@ -587,6 +587,15 @@ function nkBm(on) { return '<svg viewBox="0 0 24 24" width="20" height="20" fill
     F.tp = e.querySelector('#rf-tp').value; F.tc = e.querySelector('#rf-tc').value; F.prep = e.querySelector('#rf-pr').value;
     e.querySelectorAll('[data-qi]').forEach(function (x) { F.ing[+x.dataset.qi].q = x.value; });
   }
+  /* Nom lisible d'un ingrédient importé, sans la quantité ni le contenant. */
+  function nomBanque(raw) {
+    var n = window.NK_RECETTE_IMPORT ? String(window.NK_RECETTE_IMPORT.ingredient(raw).nom || raw) : String(raw);
+    n = n.replace(/\([^)]*\)/g, ' ').replace(/,.*$/, '').replace(/\s+/g, ' ').trim()
+      .replace(/^[\d\/.,½¼¾⅓⅔ ]+/, '')
+      .replace(/^(?:(?:c\.?|cuill[eè]res?) (?:[aà] )?(?:soupe|caf[eé]|s\.?|c\.?)|c[aà][sc]|gousses?|feuilles?|grains?|baies?|tranches?|branches?|brins?|pinc[eé]es?|sachets?|bottes?|verres?|filets?|bo[iî]tes?) (?:de |d['’])/i, '')
+      .replace(/^(?:de |du |des |d['’])/i, '').replace(/^[=+\-@ ]+/, '').trim().slice(0, 80);
+    return n.length < 2 ? '' : n.charAt(0).toUpperCase() + n.slice(1);
+  }
   function dessinerForm() {
     var F = S.form, e = ecran();
     var h = '<div class="rc-tete"><h1>' + (S.fiche && S.fiche.pe ? 'Modifier ma recette' : 'Ma recette') + '</h1><button class="s" id="rf-x">Annuler</button></div>';
@@ -599,7 +608,7 @@ function nkBm(on) { return '<svg viewBox="0 0 24 24" width="20" height="20" fill
       '<div><label class="rc-champ">Cuisson (min)</label><input class="rc-in" id="rf-tc" type="number" inputmode="numeric" min="0" value="' + esc(F.tc) + '"></div></div>';
     h += '<h2 style="margin-top:16px">Ingrédients (quantités pour 1 portion)</h2>';
     F.ing.forEach(function (r, i) {
-      h += '<div class="rc-ing">'+(r.source?'<p class="lib">'+esc(r.source)+(!r.ok||!r.q?' · À vérifier':'')+'</p>':'')+'<button type="button" class="s rc-in" data-ai="' + i + '">' + (r.ok && r.al ? esc(r.al) : 'Choisir ou créer un aliment') + '</button>' +
+      h += '<div class="rc-ing">'+(r.source?'<p class="lib">'+esc(r.source)+(!r.ok||!r.q?' · À vérifier':'')+'</p>':'')+(r.source&&!r.ok&&nomBanque(r.source)?'<button type="button" class="s nk-ajout-banque" data-ab="' + i + '">＋ Ajouter « '+esc(nomBanque(r.source))+' » à la banque d’aliments</button>':'')+'<button type="button" class="s rc-in" data-ai="' + i + '">' + (r.ok && r.al ? esc(r.al) : 'Choisir ou créer un aliment') + '</button>' +
         '<div class="rc-2" style="margin-top:6px"><input class="rc-in" data-qi="' + i + '" type="number" inputmode="decimal" min="0" step="any" placeholder="Quantité (g ou ml)" value="' + esc(r.q) + '"><button class="s" data-di="' + i + '">Retirer</button></div></div>';
     });
     if (F.ing.length < 9) h += '<button class="s" id="rf-add" style="width:100%">＋ Ajouter un aliment</button>';
@@ -639,17 +648,28 @@ function nkBm(on) { return '<svg viewBox="0 0 24 24" width="20" height="20" fill
     };
     var add = e.querySelector('#rf-add'); if (add) add.onclick = function () { lireForm(e); F.ing.push({ al: '', q: '', ok: false }); dessinerForm(); };
     e.querySelectorAll('[data-di]').forEach(function (b) { b.onclick = function () { lireForm(e); if (F.ing.length > 1) F.ing.splice(+b.dataset.di, 1); dessinerForm(); }; });
+    function retenir(i, nom) {
+      lireForm(e);
+      F.ing[i].al = nom;
+      F.ing[i].ok = true;
+      dessinerForm();
+      var qi = e.querySelector('[data-qi="' + i + '"]');
+      if (qi) qi.focus();
+    }
     e.querySelectorAll('[data-ai]').forEach(function (bouton) {
       var i = +bouton.dataset.ai;
       bouton.onclick = function () {
-        window.NK_ALIMENTS.ouvrir({ api: S.o.api, choisir: function (nom) {
-          lireForm(e);
-          F.ing[i].al = nom;
-          F.ing[i].ok = true;
-          dessinerForm();
-          var qi = e.querySelector('[data-qi="' + i + '"]');
-          if (qi) qi.focus();
-        } });
+        window.NK_ALIMENTS.ouvrir({ api: S.o.api, choisir: function (nom) { retenir(i, nom); } });
+      };
+    });
+    e.querySelectorAll('[data-ab]').forEach(function (bouton) {
+      var i = +bouton.dataset.ab;
+      bouton.onclick = function () {
+        window.NK_ALIMENTS.ouvrir({ api: S.o.api, creer: { nom: nomBanque(F.ing[i].source) },
+          choisir: function (nom) { if (S.form === F) retenir(i, nom); },
+          verifie: function (ok, nom) {
+            toast(ok ? '« ' + nom + ' » est dans ta banque d’aliments.' : '« ' + nom + ' » est ajouté, mais la vérification n’a pas abouti. Recherche-le avant d’enregistrer.');
+          } });
       };
     });
     e.querySelector('#rf-ok').onclick = async function () {
