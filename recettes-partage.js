@@ -43,13 +43,9 @@
       throw new Error('IMAGE');
     } finally { URL.revokeObjectURL(url); }
   }
-  function logo(ctx,x,y) {
-    if (window.visuelsPhotos && window.visuelsPhotos.logoCanva) {
-      window.visuelsPhotos.logoCanva(ctx,x,y,220);
-      return;
-    }
-    ctx.fillStyle='#fff';ctx.font='800 30px Manrope, sans-serif';ctx.textAlign='center';ctx.fillText('N E Y K R A',x,y);ctx.textAlign='left';
-  }
+  /* Fichier officiel du logo, recadré sur le mot : il n'est jamais redessiné. */
+  const logoOfficiel=()=>image('neykra-blanc.png').catch(()=>null);
+  function logo(ctx,im,x,y) { if(im)ctx.drawImage(im,56,64,373,28,x-130,y-130*28/373,260,260*28/373); }
   function lignes(ctx,texte,largeur) {
     const mots=String(texte).split(/\s+/).flatMap(m=>{
       if(ctx.measureText(m).width<=largeur)return [m];
@@ -81,7 +77,7 @@
   /* Toute la recette tient sur une seule image : la taille du texte et la photo s'ajustent. */
   async function cartes(f,mode,src) {
     if (document.fonts) await Promise.all(['800 62px Manrope','600 30px Manrope'].map(p=>document.fonts.load(p).catch(()=>{})));
-    const photo=await image(src,/^https:/.test(src||'')).catch(()=>null);
+    const photo=await image(src,/^https:/.test(src||'')).catch(()=>null), marque=await logoOfficiel();
     const W=1080,H=mode==='story'?1920:1350,M=72,largeur=W-M*2,accent=mode==='story'?'#9cc9fb':'#bae0cd';
     const limite=H-140;
     const c=document.createElement('canvas');c.width=W;c.height=H;
@@ -144,7 +140,7 @@
     ctx.fillStyle=mode==='story'?'#14191f':'#101a18';ctx.fillRect(0,0,W,H);
     ctx.fillStyle=accent;ctx.fillRect(M,48,80,5);
     composer(t,h,true);
-    logo(ctx,W/2,H-72);
+    logo(ctx,marque,W/2,H-72);
     return [await new Promise((resolve,reject)=>c.toBlob(b=>b?resolve(b):reject(new Error('VISUEL')),'image/png'))];
   }
   function ouvrirVisuel(f,api) {

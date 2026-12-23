@@ -108,8 +108,8 @@
     let y = y0 + Math.max(0,(zone - h) * (p.k === 'couverture' ? .72 : story ? .5 : .47)); const vide = y - y0; if (/^(couverture|t|n|cta|citation|o)$/.test(p.k) && !p.photo && vide > 175 && (p.k === 'couverture' || story)) { const t = Math.min(story ? 165 : 150,(vide - 40) / 2.1); constellation(g,doc.cat,W - X - t * 1.12,y - 30 - t,t,A); }
     b.forEach(x => { x.f(X,y); y += x.h + x.apres; });
     // Pied : compte, progression, invitation à glisser.
-    const yb = story ? 1655 : H - 68; police(g,30,700); g.textAlign = 'left'; g.fillStyle = '#fff'; if (story) { g.textAlign = 'center'; g.fillText('@neykra_coaching',W / 2,yb); }
-    else { g.fillText('@neykra_coaching',X,yb + 10); if (n > 1) { const e = 24, l = (n - 1) * e + 26; let x = W - X - l; for (let j = 0; j < n; j++) { const a = j === i, w = a ? 40 : 12; g.beginPath(); g.roundRect(x,yb - 6,w,12,6); g.fillStyle = a ? A : 'rgba(255,255,255,.38)'; g.fill(); x += w + 12; } if (!i) { police(g,32,800); g.textAlign = 'right'; g.fillStyle = A; g.fillText('Glisse  →',W - X,yb - 135); } } }
+    const yb = story ? 1655 : H - 68; g.textAlign = 'left';
+    if (!story) { if (n > 1) { const e = 24, l = (n - 1) * e + 26; let x = W - X - l; for (let j = 0; j < n; j++) { const a = j === i, w = a ? 40 : 12; g.beginPath(); g.roundRect(x,yb - 6,w,12,6); g.fillStyle = a ? A : 'rgba(255,255,255,.38)'; g.fill(); x += w + 12; } if (!i) { police(g,32,800); g.textAlign = 'right'; g.fillStyle = A; g.fillText('Glisse  →',W - X,yb - 135); } } }
     return h <= zone + 60;
   }
 

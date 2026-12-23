@@ -270,6 +270,7 @@
 
   /* ---------- Visuels (canvas) ---------- */
   function logoPret() { return LOGO ? Promise.resolve() : image(LOGO_SRC).then(function (i) { LOGO = i; }); }
+  logoPret().catch(function () {});
   function polices() {
     var lg = logoPret().catch(function () {});
     if (!document.fonts || !document.fonts.load) return lg;
@@ -349,18 +350,8 @@
     x.fillStyle = typeof couleur === 'function' ? couleur(s) : couleur; x.textAlign = 'center'; x.textBaseline = 'alphabetic'; x.fillText(t, cx, y);
   }
   // Logotype NEYKRA tracé en vectoriel (E en trois barres, R ouvert, A sans barre).
-  function marque(x, cx, cy, L, couleur) {
-    var w = L * 0.083, p = L * 0.1834, h = L * 0.075, x0 = cx - L / 2, y0 = cy - h / 2;
-    x.save(); x.strokeStyle = couleur; x.lineWidth = Math.max(2, h * 0.17); x.lineCap = 'butt'; x.lineJoin = 'miter';
-    function l(pts, a) { x.beginPath(); pts.forEach(function (q, i) { x[i ? 'lineTo' : 'moveTo'](a + q[0] * w, y0 + q[1] * h); }); x.stroke(); }
-    l([[0, 1], [0, 0], [1, 1], [1, 0]], x0);
-    l([[0, 0], [1, 0]], x0 + p); l([[0, 0.5], [1, 0.5]], x0 + p); l([[0, 1], [1, 1]], x0 + p);
-    l([[0, 0], [0.5, 0.55], [1, 0]], x0 + 2 * p); l([[0.5, 0.55], [0.5, 1]], x0 + 2 * p);
-    l([[0, 0], [0, 1]], x0 + 3 * p); l([[1, 0], [0, 0.58], [1, 1]], x0 + 3 * p);
-    l([[0, 1], [0, 0], [1, 0], [1, 0.5], [0, 0.5]], x0 + 4 * p); l([[0.45, 0.5], [1, 1]], x0 + 4 * p);
-    l([[0, 1], [0.5, 0], [1, 1]], x0 + 5 * p);
-    x.restore();
-  }
+  // Le logo vient toujours du fichier officiel : aucune imitation n'est dessinée.
+  function marque() {}
   // Logotype seul (source : 404 x 31 px à partir de x = 35), centré en (cx, cy), largeur visible L.
   function logo(x, cx, cy, L) {
     if (!LOGO) return marque(x, cx, cy, L, '#ffffff');
