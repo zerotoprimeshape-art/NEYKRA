@@ -576,7 +576,7 @@ function nkBm(on) { return '<svg viewBox="0 0 24 24" width="20" height="20" fill
         if(S.form!==F || F.photo !== undefined)return;
         F.photoSrc=r.src;
         var im=document.querySelector('#rf-photo-preview');
-        if(im && r.src){im.src=r.src;im.hidden=false;}
+        if(im && r.src){im.src=r.src;im.hidden=false;cadrer(F,document.querySelector('#rf-cadre').parentNode);}
       }).catch(()=>{});
     }
     dessinerForm();
@@ -608,6 +608,54 @@ function nkBm(on) { return '<svg viewBox="0 0 24 24" width="20" height="20" fill
       .replace(/^(?:de |du |des |d['’])/i, '').replace(/^[=+\-@ ]+/, '').trim().slice(0, 80);
     return n.length < 2 ? '' : n.charAt(0).toUpperCase() + n.slice(1);
   }
+  /* Zoom et cadrage de la photo : l'image envoyée est exactement ce qui est visible. */
+  function cadrer(F, e) {
+    var im = e.querySelector('#rf-photo-preview'), cadre = e.querySelector('#rf-cadre'), bloc = e.querySelector('#rf-zoom-bloc');
+    if (!im || !cadre || !bloc || !/^data:image\//.test(F.photoSrc || '')) return;
+    if (!F.cadre || (F.photoSrc !== F.cadre.rendu && F.photoSrc !== F.cadre.base)) F.cadre = { base: F.photoSrc, z: 1, x: .5, y: .5, rendu: F.photoSrc };
+    var c = F.cadre, zoom = e.querySelector('#rf-zoom'), source = new Image(), prise = null, rang = 0;
+    function borne(v) { var m = 1 / (2 * c.z); return Math.min(1 - m, Math.max(m, v)); }
+    function placer() {
+      c.x = borne(c.x); c.y = borne(c.y);
+      im.style.width = im.style.height = (c.z * 100) + '%';
+      im.style.left = ((.5 - c.x * c.z) * 100) + '%';
+      im.style.top = ((.5 - c.y * c.z) * 100) + '%';
+      cadre.style.cursor = c.z > 1 ? 'move' : '';
+      cadre.style.touchAction = c.z > 1 ? 'none' : '';
+    }
+    async function appliquer() {
+      var n = ++rang, ok = e.querySelector('#rf-ok');
+      if (ok) ok.disabled = true;
+      try {
+        var toile = document.createElement('canvas'), w = source.naturalWidth / c.z, h = source.naturalHeight / c.z;
+        toile.width = Math.max(1, Math.round(w)); toile.height = Math.max(1, Math.round(h));
+        toile.getContext('2d').drawImage(source, c.x * source.naturalWidth - w / 2, c.y * source.naturalHeight - h / 2, w, h, 0, 0, toile.width, toile.height);
+        var blob = await new Promise(function (ok2) { toile.toBlob(ok2, 'image/jpeg', .92); });
+        var data = await window.NK_RCP_PARTAGE.compresser(blob);
+        if (S.form !== F || F.cadre !== c || n !== rang) return;
+        F.photo = data; F.photoSrc = c.rendu = 'data:image/jpeg;base64,' + data;
+      } catch (err) { if (S.form === F) toast(ERR.PHOTO); }
+      if (ok && n === rang) ok.disabled = false;
+    }
+    source.onload = function () {
+      var r = source.naturalWidth / source.naturalHeight;
+      cadre.style.aspectRatio = source.naturalWidth + ' / ' + source.naturalHeight;
+      cadre.style.width = 'min(100%, ' + Math.round(300 * r) + 'px)';
+      cadre.hidden = false; bloc.hidden = false;
+      im.src = c.base; im.hidden = false;
+      zoom.value = c.z; placer();
+    };
+    source.src = c.base;
+    zoom.oninput = function () { c.z = +zoom.value; placer(); };
+    zoom.onchange = appliquer;
+    cadre.onpointerdown = function (ev) { if (c.z <= 1) return; prise = { px: ev.clientX, py: ev.clientY, x: c.x, y: c.y }; cadre.setPointerCapture(ev.pointerId); ev.preventDefault(); };
+    cadre.onpointermove = function (ev) {
+      if (!prise) return;
+      var b = cadre.getBoundingClientRect();
+      c.x = prise.x - (ev.clientX - prise.px) / b.width / c.z; c.y = prise.y - (ev.clientY - prise.py) / b.height / c.z; placer();
+    };
+    cadre.onpointerup = cadre.onpointercancel = function () { if (!prise) return; prise = null; appliquer(); };
+  }
   function dessinerForm() {
     var F = S.form, e = ecran();
     var h = '<div class="rc-tete"><h1>' + (S.fiche && S.fiche.pe ? 'Modifier ma recette' : 'Ma recette') + '</h1><button class="s" id="rf-x">Annuler</button></div>';
@@ -629,7 +677,8 @@ function nkBm(on) { return '<svg viewBox="0 0 24 24" width="20" height="20" fill
     h += '<label class="rc-champ" style="margin-top:14px">Préparation</label><textarea class="rc-in" id="rf-pr" maxlength="2500" rows="5" style="padding:10px 12px;min-height:110px;font-size:16px">' + esc(F.prep) + '</textarea>';
     var photoVisible=F.photo !== undefined ? !!F.photo : !!F.photoVersion;
     h += '<label class="rc-champ" for="rf-photo">Photo personnelle</label><input id="rf-photo" type="file" accept="image/*">'+
-      '<img id="rf-photo-preview" alt="Photo de la recette" style="width:100%;max-height:230px;object-fit:contain"'+(F.photoSrc?' src="'+esc(F.photoSrc)+'"':' hidden')+'>'+
+      '<div id="rf-cadre" style="position:relative;overflow:hidden;margin:8px auto;border-radius:12px;max-width:100%"'+(F.photoSrc?'':' hidden')+'><img id="rf-photo-preview" alt="Photo de la recette" draggable="false" style="position:absolute;left:0;top:0;width:100%;height:100%;max-width:none;object-fit:cover"'+(F.photoSrc?' src="'+esc(F.photoSrc)+'"':' hidden')+'></div>'+
+      '<div id="rf-zoom-bloc" hidden><label class="rc-champ" for="rf-zoom">Zoomer sur le plat</label><input id="rf-zoom" type="range" min="1" max="3" step="0.05" value="1" style="width:100%;height:36px"><p class="lib">Après le zoom, glisse la photo pour centrer le plat.</p></div>'+
       (photoVisible?'<button type="button" class="s" id="rf-photo-retirer">Supprimer la photo</button>':'')+
       (F.photoWeb?'<label class="lib" style="display:flex;gap:10px;align-items:center;margin-top:8px"><input type="checkbox" id="rf-photo-web" style="width:24px;height:24px;flex:none"'+(F.photoWebUse!==false?' checked':'')+'> Utiliser la photo du site</label>':'');
     h += '<button class="p" id="rf-ok" style="width:100%;margin-top:16px">Enregistrer</button>';
@@ -662,6 +711,7 @@ function nkBm(on) { return '<svg viewBox="0 0 24 24" width="20" height="20" fill
     var web=e.querySelector('#rf-photo-web');
     if(web)web.onchange=function(){photoDuSite(web.checked);};
     if(F.photoWeb&&F.photoWebUse===undefined)photoDuSite(true);
+    cadrer(F,e);
     var photo=e.querySelector('#rf-photo'), ret=e.querySelector('#rf-photo-retirer');
     if(ret)ret.onclick=function(){lireForm(e);F.photoWebUse=false;F.photo='';F.photoSrc='';dessinerForm();};
     photo.onchange=async function(){
