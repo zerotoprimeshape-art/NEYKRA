@@ -5,7 +5,7 @@
   var MOIS = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
   var FONT = '"Barlow Condensed","Arial Narrow","Roboto Condensed",Impact,sans-serif';
   var CLE = 'nk_ph', CLE_T = 'nk_ph_titre';
-  var P = { liste: null, vides: [], revision: 0, lecture: 0, mes: null, prenom: '', a: '', b: '', titre: '', fmt: 'carrousel', cadre: 'remplir', vis: [], occupe: false, msg: '' };
+  var P = { liste: null, vides: [], revision: 0, lecture: 0, mes: null, prenom: '', a: '', b: '', titre: '', fmt: 'carrousel', cadre: 'remplir', vis: [], occupe: false, msg: '', envois: Object.create(null), chaine: Promise.resolve() };
   var R = { v: null, api: null, esc: null };
   var LOGO = null;
   // Logo NEYKRA + devise (PNG blanc transparent, fourni par Jérôme) : logotype en haut, devise en dessous.
@@ -39,7 +39,7 @@
     P.initialise = true;
     fermer();
     (P.vis || []).forEach(function(o) { URL.revokeObjectURL(o.url); });
-    P.vis = []; P.th = Object.create(null); P.vol = Object.create(null); P.cmpPose = ''; P.cmpPct = 50; P.cmpMode = 'side'; P.cmpAlpha = 50; P.cmpMarks = cmpLoad(scope); if(P.cmpResize){P.cmpResize.disconnect();P.cmpResize=null;} P.msg = ''; P.occupe = false; P.s0 = null; P.s0open = false; P.s0err = ''; P.focus = '';
+    P.vis = []; P.th = Object.create(null); P.vol = Object.create(null); P.cmpPose = ''; P.cmpPct = 50; P.cmpMode = 'side'; P.cmpAlpha = 50; P.cmpMarks = cmpLoad(scope); if(P.cmpResize){P.cmpResize.disconnect();P.cmpResize=null;} P.msg = ''; P.occupe = false; P.envois = Object.create(null); P.chaine = Promise.resolve(); P.s0 = null; P.s0open = false; P.s0err = ''; P.focus = '';
     P.scope = scope;
     P.liste = null; P.vides = []; P.mes = null; P.prenom = ''; P.titre = ''; P.a = ''; P.b = '';
     P.revision++;
@@ -539,20 +539,29 @@
       if (actif()) dessiner();
     });
   }
+  function cleEnvoi(date, pose) { return date + '|' + pose; }
+  /* Plusieurs poses peuvent être choisies à la suite : chaque image est préparée tout de suite, puis envoyée l'une après l'autre
+     (le serveur écrit dans le classeur, deux envois simultanés pourraient se gêner). */
   function envoyer(f, cible) {
     if (P.occupe) return;
     var pose = cible.pose, date = cible.date, scope = P.scope, api = R.api, tracking = R.tracking, sem = R.semaine;
     if (!jourValide(date) || !POSES.some(function (p) { return p[0] === pose; })) return msg('Emplacement photo inconnu.');
-    var poids;
-    P.occupe = true; msg('Envoi de la photo…');
-    Promise.all([reduire(f), Promise.race([R.mesuresLecture, new Promise(function (ok) { setTimeout(function () { ok(null); }, 8000); })])]).then(function (r) {
+    var cle = cleEnvoi(date, pose), envois = P.envois;
+    if (envois[cle]) return;
+    var nom = POSES.find(function (p) { return p[0] === pose; })[1], poids;
+    var image = reduire(f);
+    image.catch(function () {});
+    envois[cle] = true;
+    msg(suiviEnvois()); dessiner();
+    P.chaine = P.chaine.then(function () {
+      return Promise.all([image, Promise.race([R.mesuresLecture, new Promise(function (ok) { setTimeout(function () { ok(null); }, 8000); })])]);
+    }).then(function (r) {
       if (P.scope !== scope) throw { err:'ACCES' };
       poids = moyennePoids(date, tracking, r[1] || P.mes, sem) ?? '';
       return api({ a: 'photo_ajout', pose: pose, date: date, poids: poids, data: r[0] });
     })
       .then(function (r) {
         if (P.scope !== scope) return;
-        var nom = POSES.find(function (p) { return p[0] === pose; })[1];
         var semaine = /^OK S(\d+)$/.exec(r.classeur || '');
         P.revision++;
         if (r.id) {
@@ -561,10 +570,20 @@
           P.vides = P.vides.filter(function(p){return p.date!==date;});
           cachePhotos();
         }
-        P.msg = nom + ' enregistrée ✓';
+        delete envois[cle];
+        P.msg = nom + ' enregistrée ✓' + (Object.keys(envois).length ? ' · ' + suiviEnvois() : '');
       })
-      .catch(function (e) { if (P.scope !== scope) return; P.msg = e?.err === 'RGPD_IMAGES' ? 'Photo non envoyée : ton accord pour les photos est nécessaire.' : 'Envoi impossible. Réessaie.'; })
-      .finally(function () { P.occupe = false; if (actif()) { dessiner(); msg(P.msg); } });
+      .catch(function (e) {
+        delete envois[cle];
+        if (P.scope !== scope) return;
+        P.msg = nom + (e?.err === 'RGPD_IMAGES' ? ' non envoyée : ton accord pour les photos est nécessaire.' : ' : envoi impossible. Réessaie.') + (Object.keys(envois).length ? ' · ' + suiviEnvois() : '');
+      })
+      .then(function () { if (P.scope === scope && actif()) { dessiner(); msg(P.msg); } })
+      .catch(function () {});
+  }
+  function suiviEnvois() {
+    var n = Object.keys(P.envois).length;
+    return n + (n > 1 ? ' photos en cours d’envoi' : ' photo en cours d’envoi') + ' : garde l’application ouverte.';
   }
   function supprimer(id) {
     var photo = (P.liste || []).find(function(p){return p.id===id;});
@@ -954,10 +973,10 @@
     };
     var h = '<h1>📸 Photos</h1>' + window.nkBandeau((document.querySelector('#sem') || {}).textContent);
     var okP = function (p) { var g = groupe(samediDepot); return g && g.poses[p]; };
-    h += '<div class="card" id="ph-depot" tabindex="-1"><h2>📤 Ajouter mes photos</h2><p class="notes">Corps entier et visage visibles, même lumière et même distance à chaque bilan. Place le téléphone à hauteur de ton nombril.</p><p class="notes">Astuce : plus simple qu’un minuteur, filme une courte vidéo de toi, puis dans ta galerie mets-la en pause sur la bonne image et fais une capture d’écran. Touche ensuite une pose pour choisir la photo.</p>' +
+    h += '<div class="card" id="ph-depot" tabindex="-1"><h2>📤 Ajouter mes photos</h2><p class="notes">Corps entier et visage visibles, même lumière et même distance à chaque bilan. Place le téléphone à hauteur de ton nombril.</p><p class="notes">Astuce : plus simple qu’un minuteur, filme une courte vidéo de toi, puis dans ta galerie mets-la en pause sur la bonne image et fais une capture d’écran. Touche ensuite une pose pour choisir la photo.</p><p class="notes"><b>Pas besoin de rogner tes photos :</b> l’application les recadre pour les standardiser. Compte environ 40 secondes par photo. Pendant ce temps, tu peux déjà ajouter les autres poses.</p>' +
       (!samediDepot ? '<p class="notes" role="status">' + (R.chargeDate ? 'Chargement du jalon…' :
         (R.semaine ? 'Date du bilan indisponible. Rouvre Photos pour réessayer.' : 'Les dépôts reprennent à l’ouverture de la prochaine semaine.')) + '</p>' : '') +
-      '<div class="ph-ups">' + POSES.map(function (p) { return '<label class="ph-up' + (okP(p[0]) ? ' ok' : '') + '">' + (okP(p[0]) ? '✓ ' : '＋ ') + esc(p[1]) + '<input type="file" accept="image/*" data-pose="' + p[0] + '" style="display:none"' + (P.occupe || !samediDepot ? ' disabled' : '') + '></label>'; }).join('') + '</div><p class="ph-msg">' + esc(P.msg) + '</p></div>';
+      '<div class="ph-ups">' + POSES.map(function (p) { var enCours = !!P.envois[cleEnvoi(samediDepot, p[0])]; return '<label class="ph-up' + (!enCours && okP(p[0]) ? ' ok' : '') + '">' + (enCours ? '⏳ ' : okP(p[0]) ? '✓ ' : '＋ ') + esc(p[1]) + '<input type="file" accept="image/*" data-pose="' + p[0] + '" style="display:none"' + (P.occupe || enCours || !samediDepot ? ' disabled' : '') + '></label>'; }).join('') + '</div><p class="ph-msg">' + esc(P.msg) + '</p></div>';
     h += '<details class="card" id="ph-s0"' + (P.s0open ? ' open' : '') + '><summary style="font-weight:700;cursor:pointer;min-height:24px">📏 Semaine 0 · mes mensurations</summary>' + (P.s0open ? '<div class="s0-corps">' + s0Html(esc) + '</div>' : '') + '</details>';
     var debutGalerie = h.length;
     h += '<div class="card"><h2>🖼️ Mes photos</h2>';
@@ -981,9 +1000,9 @@
       h += '<div class="ph-g"><div class="ph-gt"><b>' + esc((d.length > 1 || g.jalon != null ? semLib(g) + ' · ' : '') + dateCourte(g.date)) + '</b><span>' + (g.poids != null ? esc(kg(g.poids)) + ' kg' : '') + '</span></div><div class="ph-grid">';
       POSES.forEach(function (p) {
         var ph = g.poses[p[0]];
-        var cle = 'ph-ajout-'+g.date+'-'+p[0];
-        var vide = '<button type="button" class="ph-remplacement" id="'+esc(cle)+'" data-ajouter aria-label="Ajouter une photo : '+esc(p[1]+' · '+semLib(g)+' · '+dateCourte(g.date))+'"'+(P.occupe?' disabled':'')+'><span aria-hidden="true">＋</span>Ajouter</button>'+
-          '<input type="file" accept="image/*" hidden data-pose="'+p[0]+'" data-date="'+esc(g.date)+'" data-jalon="'+esc(g.jalon)+'"'+(P.occupe?' disabled':'')+'>';
+        var cle = 'ph-ajout-'+g.date+'-'+p[0], enCours = !!P.envois[cleEnvoi(g.date, p[0])];
+        var vide = '<button type="button" class="ph-remplacement" id="'+esc(cle)+'" data-ajouter aria-label="Ajouter une photo : '+esc(p[1]+' · '+semLib(g)+' · '+dateCourte(g.date))+'"'+(P.occupe||enCours?' disabled':'')+'><span aria-hidden="true">'+(enCours?'⏳':'＋')+'</span>'+(enCours?'Envoi…':'Ajouter')+'</button>'+
+          '<input type="file" accept="image/*" hidden data-pose="'+p[0]+'" data-date="'+esc(g.date)+'" data-jalon="'+esc(g.jalon)+'"'+(P.occupe||enCours?' disabled':'')+'>';
         h += '<figure>' + (ph ? '<img class="ph-th" data-id="' + esc(ph.id) + '" alt="' + esc(p[1]) + '" src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw=="><button class="ph-x" data-sup="' + esc(ph.id) + '" aria-label="Supprimer la photo : ' + esc(p[1]) + '">✕</button>' : vide) + '<figcaption>' + esc(p[1]) + '</figcaption></figure>';
       });
       h += '</div>' + mesGroupe(g) + '</div>';
