@@ -6,7 +6,7 @@
   var dateIsoParis = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Paris', year: 'numeric', month: '2-digit', day: '2-digit' });
   var JALONS = [8, 16, 24];
   var montage = 0;
-  var LC = {}; /* lectures gardées en mémoire : l’Accueil s’affiche tout de suite au lieu de recharger à chaque passage */
+  var LC = {}, VALIDE = {}; /* lectures gardées en mémoire : l’Accueil s’affiche tout de suite au lieu de recharger à chaque passage */
 
   function semaine(value) {
     var m = /^(?:S(?:emaine)?\s*)?(\d+)$/i.exec(String(value ?? '').trim());
@@ -84,6 +84,8 @@
   stAj.textContent += '#vue[data-tab=aujourdhui] .aj-action[data-aj]{min-height:68px;padding:12px 14px;margin-bottom:10px;gap:4px 10px}#vue[data-tab=aujourdhui] .aj-action[data-aj]>span:first-child{width:38px;height:38px;font-size:20px}#vue[data-tab=aujourdhui] .aj-action[data-aj] strong{font-size:17px}#vue[data-tab=aujourdhui] .aj-action[data-aj]{grid-template-columns:38px minmax(0,1fr) auto 12px}#vue[data-tab=aujourdhui] .aj-action .aj-st{font-size:13px;padding:4px 10px}';
   /* Tuiles de la journée compactes : titre sur une seule ligne. */
   stAj.textContent += '#vue[data-tab=aujourdhui] .aj-action[data-aj]{grid-template-columns:34px minmax(0,1fr) auto;min-height:56px;padding:9px 12px;gap:2px 8px;margin-bottom:8px}#vue[data-tab=aujourdhui] .aj-action[data-aj]>span:first-child{width:34px;height:34px;font-size:18px}#vue[data-tab=aujourdhui] .aj-action[data-aj] strong{display:block;font-size:clamp(13px,4vw,16px);line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#vue[data-tab=aujourdhui] .aj-action[data-aj]>small{grid-column:2/4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}#vue[data-tab=aujourdhui] .aj-action[data-aj] .aj-st{font-size:12px;padding:3px 8px;margin:0;white-space:nowrap}#vue[data-tab=aujourdhui] .aj-action[data-aj] .aj-chevron{display:none}';
+  /* Pas de message technique pour le client : les indicateurs se relancent seuls. */
+  stAj.textContent += '#vue[data-tab=aujourdhui] .nk-v3i-status,#vue[data-tab=aujourdhui] .nk-v3i-retry{display:none!important}';
   /* Bulle Communauté, entre le son et les lunettes. */
   var commu = document.createElement('button'); commu.id = 'nk-commu'; commu.type = 'button'; commu.textContent = '👥'; commu.hidden = true;
   commu.setAttribute('aria-label', 'Ma communauté');
@@ -91,8 +93,10 @@
   stAj.textContent += '#nk-commu{position:fixed;right:12px;bottom:calc(env(safe-area-inset-bottom) + 138px);width:38px;height:38px;min-height:0;border-radius:50%;border:1px solid rgba(255,255,255,.18);background:rgba(20,22,24,.72);color:#e8eefb;font-size:18px;z-index:30;padding:0;display:grid;place-items:center}#nk-commu[hidden],body:has(#nk-cuisine) #nk-commu{display:none}';
   function majCommu() {
     if (!commu.isConnected && document.body) document.body.appendChild(commu);
-    commu.hidden = !(window.NK_ACCESS_READY && window.NK_ACCESS_READY() === true && document.querySelector('#tabs [data-t="communaute"]')) || !!document.getElementById('nk-splash');
+    commu.hidden = !(window.NK_ACCESS_READY && window.NK_ACCESS_READY() === true && document.querySelector('#tabs [data-t="communaute"]')) || !!document.getElementById('nk-splash') || document.getElementById('vue')?.dataset.tab !== 'aujourdhui';
   }
+  var vueCommu = document.getElementById('vue');
+  if (vueCommu && window.MutationObserver) new MutationObserver(majCommu).observe(vueCommu, { attributes: true, attributeFilter: ['data-tab'] });
   setInterval(majCommu, 800);
   document.head.appendChild(stAj);
   var libelles = {
@@ -135,7 +139,8 @@
   window.addEventListener('nk-valid', function (ev) {
     var d = ev.detail || {};
     if (d.j !== new Date().getDay() || !window.NK_ST || !(d.id in window.NK_ST)) return;
-    window.NK_ST[d.id] = d.valide ? 'fait' : 'afaire'; bulleAccueil(); LC = {};
+    window.NK_ST[d.id] = d.valide ? 'fait' : 'afaire'; bulleAccueil(); VALIDE[d.id] = { v: !!d.valide, t: Date.now() };
+    Object.keys(LC).forEach(function (k) { LC[k].t = 0; });
   });
   function rangerBoutons(conteneur, boutons) {
     boutons.forEach(function (b, i) {
@@ -150,6 +155,17 @@
     if (sem) sources.push('repas', 'tracking');
     if (JALONS.includes(sem)) sources.push('photo_liste');
     if(JALONS.includes(sem)&&['vendredi','samedi'].includes(jour.nom)) delete LC.photo_liste;
+    var memoire = contexte.memoire;
+    try {
+      var garde = memoire && JSON.parse(localStorage.getItem(memoire) || 'null');
+      if (garde && garde.sem === sem) sources.forEach(function (a) { if (!LC[a] && garde.l[a]) LC[a] = { l: { donnees: garde.l[a] }, t: 0 }; });
+    } catch (e) {}
+    function memoriser() {
+      if (!memoire) return;
+      var l = {};
+      sources.forEach(function (a) { if (lectures[a]?.donnees) l[a] = lectures[a].donnees; });
+      try { var texte = JSON.stringify({ sem: sem, l: l }); if (texte.length < 300000) localStorage.setItem(memoire, texte); } catch (e) {}
+    }
     var toutEnCache = sources.every(function (a) { return LC[a]; }), frais = toutEnCache && sources.every(function (a) { return Date.now() - LC[a].t < 60000; });
     sources.forEach(function (a) { if (LC[a]) lectures[a] = LC[a].l; });
     var onglets = boutonsOnglets();
@@ -170,7 +186,7 @@
       }
     } catch (e) {}
     v.innerHTML = '<header class="aj-entete"><h1 id="aj-bonjour">Bonjour !</h1><p class="lib">' + esc(date) + (sem ? ' · S' + sem : '') +
-      '</p><section id="aj-indicateurs"></section><div id="aj-serie"></div></header><div id="aj-rappel-photos" class="card" hidden></div><section class="aj-journee"><div class="aj-journee-titre"><h2>Ta journée</h2><strong id="aj-compteur" role="status">Actualisation…</strong></div><progress id="aj-avancement" value="0" max="1" hidden aria-label="Actions terminées"></progress><p id="aj-etat" class="lib" role="status"></p></section><nav id="aj-priorites" aria-label="À faire" hidden></nav><div id="aj-bilan-story" hidden></div><div id="aj-infos"></div><nav id="aj-actions" aria-label="Autres actions à faire">' +
+      '</p><section id="aj-indicateurs"></section><div id="aj-serie"></div></header><div id="aj-rappel-photos" class="card" hidden></div><section class="aj-journee"><div class="aj-journee-titre"><h2>Ta journée</h2><strong id="aj-compteur" role="status"></strong></div><progress id="aj-avancement" value="0" max="1" hidden aria-label="Actions terminées"></progress><p id="aj-etat" class="lib" role="status"></p></section><nav id="aj-priorites" aria-label="À faire" hidden></nav><div id="aj-bilan-story" hidden></div><div id="aj-infos"></div><nav id="aj-actions" aria-label="Autres actions à faire">' +
       titres.map(function (o) {
         return '<button type="button" class="aj-action" data-aj="' + esc(o.id) + '"><span aria-hidden="true">' +
           esc(o.icone) + '</span><span><strong>' + esc(libelles[o.id] || o.nom) +
@@ -247,6 +263,8 @@
       return [libelles[id]];
     }
     function statut(id) {
+      var x = VALIDE[id], lu = LC[id];
+      if (x && Date.now() - x.t < 120000 && !(lu && lu.t > x.t)) return x.v ? { t:'Terminé', c:'fait' } : { t:'À faire', c:'afaire' };
       if (id === 'logbook' && suivi.pause) return null;
       if (id === 'logbook' && suivi.seance) return { t:'En cours', c:'encours' };
       if (id === 'logbook' && typeof suivi.restantes === 'number' && suivi.total) {
@@ -325,9 +343,8 @@
       var sourcesParOnglet = { photos:'photo_liste', bilan:'bilan', mesures:'bilan', repas:'repas', tracking:'tracking' };
       boutons.forEach(function (b) {
         var id = b.dataset.aj, a = action(id), detail = b.querySelector('small');
-        var erreur = lectures[sourcesParOnglet[id]]?.erreur;
         b.querySelector('strong').textContent = a[0];
-        var st = statut(id), txt = a[1] || (erreur === 'RESEAU' ? 'Données non chargées' : '');
+        var st = statut(id), txt = a[1] || '';
         detail.textContent = txt;
         detail.hidden = !txt;
         var slot=b.querySelector('.aj-st-slot');slot.replaceChildren();slot.hidden=!st;
@@ -362,7 +379,7 @@
       var faits=connus.filter(function(b){return b.dataset.st==='fait';}).length;
       var compteur=v.querySelector('#aj-compteur'), barre=v.querySelector('#aj-avancement'), etat=v.querySelector('#aj-etat');
       var incomplet=sources.some(function(a){return !lectures[a]?.donnees;});
-      compteur.textContent=connus.length ? faits+'/'+connus.length+' actions terminées' : incomplet ? 'Actualisation…' : 'Aucune action identifiée';
+      compteur.textContent=connus.length ? faits+'/'+connus.length+' actions terminées' : incomplet ? '' : 'Aucune action identifiée';
       barre.hidden=!!reprise||!connus.length; compteur.hidden=!!reprise; barre.max=Math.max(1,connus.length); barre.value=faits;
       v.dataset.ajScore=(!preference.score||reprise)?'masque':'visible';
       var actuel=function(a){return contexte.verifie&&LC[a]&&LC[a].l===lectures[a]&&Date.now()-LC[a].t<60000;};
@@ -374,7 +391,7 @@
         training:suivi.confirme===true&&!suivi.pause&&suivi.total>0&&suivi.restantes===0,
         repriseSeance:!suivi.pause&&!!suivi.seance,action:!incomplet&&aFaire.length>0},preference)||'';
       encouragement.textContent=texte;encouragement.hidden=!texte;
-      etat.textContent=incomplet ? (lectures && sources.some(function(a){return lectures[a]?.erreur;}) ? 'Certaines données sont indisponibles. Actualise pour vérifier.' : 'Vérification des actions…') : aFaire.length ? '' : connus.length ? 'Tout est à jour !' : 'Aucune action à faire pour le moment.';
+      etat.textContent=incomplet ? '' : aFaire.length ? '' : connus.length ? 'Tout est à jour !' : 'Aucune action à faire pour le moment.';
       if (boutons.includes(focus) && !focus.hidden && document.activeElement !== focus) focus.focus({preventScroll:true});
       window.NK_ST = {};
       boutons.forEach(function(b){if(b.dataset.st)window.NK_ST[b.dataset.aj]=b.dataset.st;});
@@ -389,7 +406,7 @@
     var raf=0;
     function planifierMaj(){if(!raf)raf=requestAnimationFrame(function(){raf=0;mettreAJour();});}
     Promise.all(sources.map(function (a) {
-      return lire({ a: a }).then(function (d) { lectures[a] = { donnees: d }; if(rendu===montage) LC[a] = { l: lectures[a], t: Date.now() }; })
+      return lire({ a: a }).then(function (d) { lectures[a] = { donnees: d }; if(rendu===montage) { LC[a] = { l: lectures[a], t: Date.now() }; memoriser(); } })
         .catch(function (e) { if (!(lectures[a] && lectures[a].donnees)) lectures[a] = { erreur: e?.err || 'RESEAU' }; }).finally(planifierMaj);
     })).then(function () {
       if(raf){cancelAnimationFrame(raf);raf=0;mettreAJour();}

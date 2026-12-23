@@ -69,7 +69,7 @@
     illustrationsExercice?.clear(); document.getElementById('nk-vs')?.remove();
     window.NK_SUCCES?.verrouiller();
     window.NK_DRAFT?.context('',0);accesRefuse = true; LS.s('nk_acces_refuse:' + TOKEN, true);
-    ['nk_cache','nk_repas','nk_trk','nk_plan','nk_aliments_profil'].forEach(function(k){try{localStorage.removeItem(k+':'+TOKEN);}catch(_){}});
+    ['nk_aj','nk_succes','nk_cache','nk_repas','nk_trk','nk_plan','nk_aliments_profil'].forEach(function(k){try{localStorage.removeItem(k+':'+TOKEN);}catch(_){}});
     accueilEnCours?.clear(); lecturesSuivi.clear(); S.cache=null; S.etat=null; S.data=null; S.accueilVerifie=false; S.histo=null; window.NK_THEME_V3?.contexte(null);
     setSync('Lien invalide',true);
     ecranAcces();
@@ -740,9 +740,9 @@
   }
   function rendreAujourdhui(v) {
     if(!numSem(S.etat?.semaine)||S.accueilErreur){window.NK_INDICATEURS_UI?.invalider();etatIndicateurs='';}
-    if (!S.etat || S.accueilErreur) {
+    if (!S.etat) {
       v.innerHTML = '<h1>Aujourd’hui</h1><p class="notes" role="status">' +
-        esc(S.accueilErreur || 'Chargement de ton suivi…') + '</p>' +
+        esc(S.accueilErreur || 'Chargement…') + '</p>' +
         (S.accueilErreur ? '<button class="s" id="aj-reessayer" type="button">Actualiser</button>' : '');
       var bouton = v.querySelector('#aj-reessayer');
       if (bouton) bouton.onclick = function () { charger(false); };
@@ -758,6 +758,7 @@
       verifie: S.accueilVerifie,
       indicateursRead: lireIndicateursAccueil, indicateursBloques: indicateursBloques, indicateursEtat: statutIndicateurs,
       scopeRetour: bilanLocal.cle,
+      memoire: TOKEN ? 'nk_aj:' + TOKEN : '',
       suivi: function () { var bs = etatSeances(); return { semaine: S.etat.semaine, seance: seanceAReprendre(), restantes: bs.total ? bs.restantes : null, total: bs.total, pause: enPause(), confirme: S.accueilVerifie && !S.pending.length }; },
       actualiser: function () { S.derniereMaj = 0; charger(false); },
       bilanValide: function () { return S.bilan?.valide ? S.bilan : null; },
@@ -800,7 +801,7 @@
   };
   var CL = { logbook: '#5b9cff', evolution: '#8bbcff', medias: '#8bbcff', physio: '#2fd0c8', protocole: '#a78bfa', sante: '#ff6b8b', outils: '#f2c14e', repas: '#58b9b2', plan: '#8bd5d2', roadmap: '#d878ad', photos: '#eda8ce', bilan: '#e18ebc', messages: '#bdc9d8', communaute: '#a8b7c8', tracking: '#e6b955', organisation: '#38bdf8' };
   var stg = document.createElement('style');
-  stg.textContent = '#tabs button.grp{color:var(--acc2);box-shadow:inset 0 3px 0 var(--acc)}#tabs button.sub{display:none}#rp-maj{display:none}';
+  stg.textContent = '#tabs button{touch-action:manipulation}#tabs button:active{opacity:.55}#tabs button.grp{color:var(--acc2);box-shadow:inset 0 3px 0 var(--acc)}#tabs button.sub{display:none}#rp-maj{display:none}';
   document.head.appendChild(stg);
   function btnTab(t) { return document.querySelector('#tabs [data-t="' + t + '"]'); }
   function ongletDispo(t) { var b = btnTab(t); return !!b && !b.hidden; }
@@ -2397,7 +2398,12 @@
     S.tab = onglet;
     noterReprise();
     if(onglet==='tracking')window.NK_GUIDER_TRACKING?.();
-    if (onglet === 'aujourdhui') { if (S.cache || S.etat) { try { rendre(); } catch (e) {} } charger(false); return; }
+    if (onglet === 'aujourdhui') {
+      // Affichage immédiat avec les dernières données ; l'actualisation part après.
+      try { if (!S.etat && S.cache) montrerCache(); else rendre(); } catch (e) {}
+      setTimeout(function () { if (S.tab === 'aujourdhui') charger(false); }, 60);
+      return;
+    }
     rendre();
     if(onglet==='bilan'&&S.repriseBilan26&&S.bilan&&!S.bilan.valide){S.repriseBilan26=false;reprendreBilan($('#vue'));}
     requestAnimationFrame(function () { memoriserPosition(); window.NK_MESURE('navigation-interface', debutNavigation); });

@@ -130,6 +130,7 @@
       if (tok() !== compte || enCours !== requete || !window.NK_ACCESS_READY?.()) return null;
       D = j;
       dernier = Date.now();
+      try { if (!j.besoinPseudo) localStorage.setItem('nk_succes:' + compte, JSON.stringify(j)); } catch (e) {}
       if (j.besoinPseudo) {
         if (!pseudoReporte()) pseudoEcran();
       } else {
@@ -440,8 +441,18 @@
 
   /* ---------- Tuile Accueil ---------- */
   var tuiles = [];
+  /* Pseudo et grade affichés tout de suite avec la dernière lecture, puis actualisés. */
+  function memo() {
+    var c = tok(); if (!c) return false;
+    if (c !== compteCharge) { compteCharge = c; D = null; enCours = null; dernier = 0; ouverturesDuCompte(); }
+    try {
+      if (JSON.parse(localStorage.getItem('nk_acces_refuse:' + c) || 'false')) return false;
+      if (!D) D = JSON.parse(localStorage.getItem('nk_succes:' + c) || 'null');
+    } catch (e) {}
+    return !!D;
+  }
   function tuileHtml() {
-    if (!window.NK_ACCESS_READY?.() || !D || tok() !== compteCharge) return ''; if (D.besoinPseudo) return '<button class="sc-tuile" data-sc><span class="sc-a">' + badgeA(-1, 54) + '</span><div><b>Ton score</b><small>Choisis ton pseudo pour démarrer.</small></div></button>';
+    if (!memo()) return ''; if (D.besoinPseudo) return '<button class="sc-tuile" data-sc><span class="sc-a">' + badgeA(-1, 54) + '</span><div><b>Ton score</b><small>Choisis ton pseudo pour démarrer.</small></div></button>';
     var S = scoreAff(), r = rangDe(S), n = suivant(S), b = nbBoites().length, pct = pctNiv(S), reste = n ? n.seuil - S : 0;
     var info = n ? 'Encore ' + nb(reste) + ' point' + (reste > 1 ? 's' : '') + ' pour le prochain rang.' : 'Tu as atteint le sommet.';
     var gc = couleurGrade(r), gs = 'border:2px solid ' + gc + ';background:#0b0c0d;padding:10px 14px;box-shadow:0 0 16px ' + gc + '33', glab = nomRang(S);
@@ -486,7 +497,7 @@
 
   /* ---------- Écran « Mes récompenses » ---------- */
   function profilScore() {
-    if (!window.NK_ACCESS_READY?.() || !D || D.besoinPseudo || tok() !== compteCharge) return null;
+    if (!memo() || D.besoinPseudo) return null;
     var score = scoreAff(), rang = rangDe(score), n=suivant(score);
     return { pseudo:D.pseudo, score:score, grade:NOMG[rang] || '', couleur:couleurGrade(rang), libelleGrade:nomRang(score), rang:nomRang(score),
       prochainRang:n?NEYKRA.grade(n.seuil,true).nom:'', seuilRang:n?.seuil, couleurProchainRang:n?RCOL[n.i]:undefined };
@@ -563,7 +574,7 @@
   }
 
   setTimeout(function () { if (tok()) charger(false); }, 1500);
-  window.NK_SUCCES = { reveilSon:ctx, pointsSucces:pointsSucces, rangVu:function(i){if(i>=(rangVu()??-1))setRangVu(i);}, rafraichirRang:function(){majTuiles();if(ecran)dessinerEcran();}, verrouiller:function(){window.NK4?.stop();D=null;dernier=0;enCours=null;pseudoOuvert=false;fermerEcran();document.querySelectorAll('.sc-ov').forEach(function(x){x.remove();});}, couleurGrade:couleurGrade,nomGrade:nomGrade, pret: function () { return !!D; }, profilScore:profilScore, tuile: tuile, charger: charger, ouvrir: ouvrirEcran, boite: ouvrirBoite, rangup: passageRang, badge: badgeA, chev: chev, gradeDe: gradeDe, tier: rangDe, savoirLu: function () { if (D && !D.besoinPseudo) appel('savoir_lu').catch(function () {}); } };
+  window.NK_SUCCES = { reveilSon:ctx, pointsSucces:pointsSucces, rangVu:function(i){if(i>=(rangVu()??-1))setRangVu(i);}, rafraichirRang:function(){majTuiles();if(ecran)dessinerEcran();}, verrouiller:function(){window.NK4?.stop();try{localStorage.removeItem('nk_succes:'+tok());localStorage.removeItem('nk_aj:'+tok());}catch(e){}D=null;dernier=0;enCours=null;pseudoOuvert=false;fermerEcran();document.querySelectorAll('.sc-ov').forEach(function(x){x.remove();});}, couleurGrade:couleurGrade,nomGrade:nomGrade, pret: function () { return memo(); }, profilScore:profilScore, tuile: tuile, charger: charger, ouvrir: ouvrirEcran, boite: ouvrirBoite, rangup: passageRang, badge: badgeA, chev: chev, gradeDe: gradeDe, tier: rangDe, savoirLu: function () { if (D && !D.besoinPseudo) appel('savoir_lu').catch(function () {}); } };
 })();
 
 
