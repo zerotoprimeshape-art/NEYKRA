@@ -539,7 +539,8 @@
   var REPERES_JOUR=['I','P','AK','AL'];
   function champReel(c){var el=document.querySelector('#vue[data-tab="tracking"] [data-c="'+c+'"]');return el&&el.type!=='checkbox'&&!el.disabled&&!el.readOnly?el:null;}
   function ouvrirChamp(el){
-    // Coucher et réveil : la roue de l'application s'ouvre. Poids et pas : le clavier selon le téléphone.
+    // Coucher et réveil : la roue de l'application. Pas : son pavé numérique. Poids : le clavier du téléphone.
+    if(el.dataset.c==='P'&&window.NK_PAVE_OUVRIR){window.NK_PAVE_OUVRIR(el,'Pas du jour','Saisis ton nombre de pas');return;}
     if((el.tagName==='SELECT'||el.type==='time')&&window.NK_SELECTEUR_OUVRIR?.(el))return;
     try{el.focus({preventScroll:true});}catch(_){}
   }

@@ -25,7 +25,12 @@
     '#nk-sel .nk-sfoot .rz{flex:1;background:#1b1e22;color:#fff;border:1px solid #2a2f36;font-weight:700;font-size:14px}' +
     '#nk-sel .nk-sfoot .nk-ok{flex:2;background:#0770F9;color:#fff}#nk-sel .nk-ok:disabled{opacity:.45}' +
     '#nk-sel .nk-sf{position:absolute;left:0;right:0;top:0;bottom:0;pointer-events:none;background:linear-gradient(#0b0c0d,rgba(11,12,13,0) 8%,rgba(11,12,13,0) 90%,#0b0c0d)}' +
-    '#nk-sel :is(button,.nk-sl):focus-visible{outline:2px solid #90aed6;outline-offset:-3px}@media(prefers-reduced-motion:reduce){#nk-sel :is(.nk-sx,.nk-sb){transition:none}}';
+    '#nk-sel .nk-consigne{margin:0;padding:10px 14px 4px;text-align:center;color:#ffc46b;font-size:16px;font-weight:800}' +
+    '#nk-sel .nk-val{margin:0;padding:6px 14px;text-align:center;font-size:32px;font-weight:800;min-height:44px}' +
+    '#nk-sel .nk-pave{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:6px 14px 10px;flex:1;min-height:0;overflow-y:auto}' +
+    '#nk-sel .nk-pave button{min-height:48px;border-radius:12px;border:1px solid #2a2f36;background:#1b1e22;color:#fff;font-family:inherit;font-size:22px;font-weight:700;touch-action:manipulation}' +
+
+    '#nk-sel.nk-np .nk-sx{top:auto;max-height:calc(100dvh - 24px)}' +    '#nk-sel :is(button,.nk-sl):focus-visible{outline:2px solid #90aed6;outline-offset:-3px}@media(prefers-reduced-motion:reduce){#nk-sel :is(.nk-sx,.nk-sb){transition:none}}';
   document.head.appendChild(st);
 
   function son(n) { try { if (window.NK_SON && window.NK_SON.jouer) window.NK_SON.jouer(n, true); } catch (e) {} }
@@ -61,6 +66,7 @@
     root.innerHTML = h;
     var nom = cfg.titre || 'Choisir une option';
     root.querySelector('#nk-sel-titre').textContent = nom;
+    if (cfg.consigne) { var cs = document.createElement('p'); cs.className = 'nk-consigne'; cs.textContent = cfg.consigne; root.querySelector('.nk-st').after(cs); }
     if (cfg.sep) root.querySelector('.nk-sp').textContent = cfg.sep;
     var O = { root: root, cur: [], fermeture: false }, sls = Array.from(root.querySelectorAll('.nk-sl')), resizeSeance = null;
     ouvert = O;
@@ -211,6 +217,7 @@
     for (i = 0; i < 60; i++) ms.push(p2(i));
     roue({
       titre: t || 'Choisir une heure', sep: ':',
+      consigne: /coucher/i.test(t) ? '1/2 · Choisis ton heure de coucher' : /veil|lever/i.test(t) ? '2/2 · Choisis ton heure de réveil' : '',
       reset: function () { if (inp.value) { inp.value = ''; evt(inp); } },
       cols: [{ titre: 'Heures', items: hs, cur: Math.min(23, hh) }, { titre: 'Minutes', items: ms, cur: Math.min(59, mm) }],
       ok: function (c) {
@@ -220,6 +227,43 @@
       }
     });
   }
+
+  /* Pavé numérique maison : il s'ouvre seul, contrairement au clavier du téléphone. */
+  function pave(inp, nom, consigne) {
+    if (ouvert || inp.disabled) return;
+    var root = document.createElement('dialog'), v = '', ferme = false;
+    root.id = 'nk-sel'; root.className = 'nk-np'; root.setAttribute('aria-labelledby', 'nk-sel-titre');
+    root.innerHTML = '<div class="nk-sb" aria-hidden="true"></div><div class="nk-sx"><div class="nk-st"><button type="button" class="an">Annuler</button><h2 id="nk-sel-titre"></h2><span style="min-width:80px" aria-hidden="true"></span></div>' +
+      '<p class="nk-consigne"></p><p class="nk-val" aria-live="polite">–</p><div class="nk-pave">' +
+      ['1','2','3','4','5','6','7','8','9','00','0','⌫'].map(function (k) { return '<button type="button" data-k="' + k + '"' + (k === '⌫' ? ' aria-label="Effacer un chiffre"' : '') + '>' + k + '</button>'; }).join('') +
+      '</div><div class="nk-sfoot"><button type="button" class="nk-ok" disabled>Valider</button></div></div>';
+    root.querySelector('h2').textContent = nom;
+    root.querySelector('.nk-consigne').textContent = consigne;
+    var val = root.querySelector('.nk-val'), ok = root.querySelector('.nk-ok');
+    ouvert = root;
+    function fermer() {
+      if (ferme) return;
+      ferme = true; root.classList.remove('on');
+      setTimeout(function () { root.close(); root.remove(); ouvert = null; }, window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 200);
+    }
+    root.querySelectorAll('.nk-pave button').forEach(function (b) {
+      b.onclick = function () {
+        var k = b.dataset.k;
+        v = k === '⌫' ? v.slice(0, -1) : (v + k).replace(/^0+(?=\d)/, '').slice(0, 6);
+        val.textContent = v || '–'; ok.disabled = !v; son('tic');
+      };
+    });
+    ok.onclick = function () { if (ferme || !v) return; fermer(); if (inp.isConnected) { inp.value = v; evt(inp); } };
+    function annuler() { son('fermeSel'); fermer(); }
+    root.querySelector('.an').onclick = annuler;
+    root.addEventListener('cancel', function (e) { e.preventDefault(); annuler(); });
+    root.addEventListener('click', function (e) { if (e.target === root || e.target.classList.contains('nk-sb')) annuler(); });
+    document.body.appendChild(root);
+    root.showModal();
+    requestAnimationFrame(function () { if (!ferme) root.classList.add('on'); });
+    son('ouvreSel');
+  }
+  window.NK_PAVE_OUVRIR = pave;
 
   function ouvrirDuree(inp) {
     var tot = Math.round(parseFloat(String(inp.value || '').replace(',', '.')) || 0), i, hs = [], ms = [];
