@@ -23,6 +23,7 @@ function modele(ex){
   const fields=base.map(f=>({...f,value:old.find(x=>norm(x.label)===norm(f.label))?.value||f.value}));
   const saved=ex.reglages?.champs||{};
   for(const [label,value] of Object.entries(saved)){
+    if(label==='nk_elast')continue; // classement des élastiques, géré par Training
     const f=fields.find(x=>norm(x.label)===norm(label));
     if(f)f.value=value;else fields.push({label,value,opts:label==='Élastique'?['Oui','Non']:[]});
   }

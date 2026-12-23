@@ -897,6 +897,7 @@
     v.innerHTML = '<button type="button" class="s log-tutoriel" id="log-tutoriel"><span aria-hidden="true">▶</span><span>Consulter le tutoriel</span><small>1 min 30</small></button>' + h + '</div>';
     v.querySelector('#log-tutoriel').onclick = function () { window.nkGuideTrainingOuvrir?.(); };
     v.querySelectorAll('[data-s]').forEach(function (b) { b.onclick = function () { choisirSeance(+b.dataset.s); }; });
+    proposerElastiques();
   }
 
   function fait(x) { return x.reps != null; }
@@ -904,6 +905,39 @@
   function texteCharge(nom,v){
     if(v==null||v==='')return '—';
     return (estElastique(nom)&&window.NK_TRAINING_PROGRESSION.elastique.nom(v))||Number(v).toLocaleString('fr-FR')+' kg';
+  }
+  /* Classement des élastiques : gardé sur le téléphone et dans les réglages personnels de chaque exercice concerné. */
+  function exosElastiques(){
+    var vus=new Map();
+    Object.values(S.cache?.donnees||{}).concat(S.data?[S.data]:[]).forEach(d=>(d?.exos||[]).forEach(e=>{if(estElastique(e.nom)&&!vus.has(rgNom(e.nom)))vus.set(rgNom(e.nom),e);}));
+    return [...vus.values()];
+  }
+  function listeElastiques(){
+    var meilleur=[0,''];
+    [TOKEN&&LS.g('nk_elast:'+TOKEN,null)].concat(exosElastiques().map(e=>e.reglages?.champs?.nk_elast)).forEach(v=>{
+      var m=String(v||'').split('|');if(m.length===2&&+m[0]>meilleur[0])meilleur=[+m[0],m[1]];
+    });
+    return meilleur[1].split(',').map(Number).filter(id=>window.NK_ELASTIQUES?.couleur(id));
+  }
+  window.NK_ELASTIQUES_LISTE=listeElastiques;
+  function sauverElastiques(ids){
+    if(!TOKEN)return;
+    var val=Date.now()+'|'+ids.join(',');LS.s('nk_elast:'+TOKEN,val);
+    exosElastiques().forEach(e=>{
+      var r={champs:{...(e.reglages?.champs||{}),nk_elast:val},note:e.reglages?.note||''};
+      e.reglages=r;rgSauver(e,r);
+    });
+    toast('Élastiques enregistrés.');rendre();
+  }
+  var elastiquesPlusTard='';
+  function classerElastiques(direct){
+    window.NK_ELASTIQUES?.ouvrir({liste:listeElastiques(),direct:direct,valider:sauverElastiques,plusTard:()=>{elastiquesPlusTard=TOKEN;}});
+  }
+  // Ouverture automatique : au moins 3 exercices différents à l'élastique et aucun classement.
+  function proposerElastiques(){
+    if(!TOKEN||S.tab!=='logbook'||elastiquesPlusTard===TOKEN||enPause()||!S.accueilVerifie||exosElastiques().length<3||listeElastiques().length)return;
+    if(document.querySelector('dialog[open],#nk-tuto,#nk-splash'))return;
+    classerElastiques(false);
   }
   function champCharge(ex,x,n){
     if(!estElastique(ex.nom))return '<label class="f"><span>Poids (kg)</span><input inputmode="decimal" type="text" enterkeyhint="done" autocomplete="off" data-n="' + n + '" data-c="kg" value="' + (x.kg == null ? '' : x.kg) + '"></label>';
@@ -914,8 +948,9 @@
   }
   function noteElastique(ex){
     if(!estElastique(ex.nom))return '';
-    var aide=window.NK_TRAINING_PROGRESSION.elastique.aide(ex.nom);
-    return '<p class="card lib">'+(aide?'Ici l’élastique t’aide : progresser, c’est avoir moins d’aide. ':'')+'E1 = ton élastique le plus faible, E5 le plus fort. Cran 1 à 4 = tension de départ (recule d’un pied, ou raccourcis la prise). Garde toujours les mêmes repères et 1 à 2 répétitions en réserve.</p>';
+    var aide=window.NK_TRAINING_PROGRESSION.elastique.aide(ex.nom),classes=listeElastiques().length;
+    return '<div class="card lib">'+(aide?'Ici l’élastique t’aide : progresser, c’est avoir moins d’aide. ':'')+(classes?'Cran 1 à 4 = tension de départ. Garde les mêmes repères et 1 à 2 répétitions en réserve.':'Classe d’abord tes élastiques pour noter ton réglage.')+
+      '<button type="button" class="'+(classes?'s':'p')+'" data-elastiques style="width:100%;margin-top:8px">'+(classes?'Mes élastiques':'Classer mes élastiques')+'</button></div>';
   }
   function avancementSeance(D) {
     var series = (D.exos || []).flatMap(function(e){return e.series || [];});
@@ -1268,7 +1303,7 @@
     var key=compte+':'+nom;rgEnCours.add(key);rgStat(nom,'Enregistrement…',false);
     api(Object.assign({a:'reglages_ecrire',reglages:item.reglages},cible),25000).then(function(){
       if(compte!==TOKEN)return;
-      if(Object.values(item.reglages?.champs||{}).some(x=>String(x??'').trim()))window.NK4?.action('registre',{exercice:nom,seance:String(S.etat?.semaine)+'|'+S.s,valeur:'ok'});
+      if(Object.entries(item.reglages?.champs||{}).filter(x=>x[0]!=='nk_elast').map(x=>x[1]).some(x=>String(x??'').trim()))window.NK4?.action('registre',{exercice:nom,seance:String(S.etat?.semaine)+'|'+S.s,valeur:'ok'});
       var f=rgFile();
       if(f[nom]&&f[nom].revision===item.revision){delete f[nom];LS.s(rgCle(),f);rgStat(nom,'Enregistré ✓',false);}
       cacheSauve();
@@ -1431,7 +1466,7 @@
     h += '<div class="nav"><button class="s" id="prec"' + (S.e === 0 ? ' disabled' : '') + '>← Précédent</button><button class="p" id="suiv">' + (S.e >= D.exos.length - 1 ? 'Terminer' : 'Suivant →') + '</button></div>';
     if(!enPause()) h += '<button class="s log-fin-partielle" id="log-fin-partielle" type="button">✓ Terminer ma séance</button>';
     v.innerHTML = h;
-    if(window.NK_REGLAGES){window.NK_REGLAGES.connecter(v.querySelector('#nk-reglages'),ex,esc,function(r){rgSauver(ex,r);});if(rgFile()[rgNom(ex.nom)])rgStat(rgNom(ex.nom),'En attente d’envoi',true);}
+    if(window.NK_REGLAGES){window.NK_REGLAGES.connecter(v.querySelector('#nk-reglages'),ex,esc,function(r){var el=ex.reglages?.champs?.nk_elast;if(el)r.champs.nk_elast=el;rgSauver(ex,r);});if(rgFile()[rgNom(ex.nom)])rgStat(rgNom(ex.nom),'En attente d’envoi',true);}
     var boutonConsignes=v.querySelector('#exo-consignes');
     boutonConsignes.onclick=function(){
       window.NK_REGLAGES.ouvrirConsignes(ex,esc,musHtml(ex),boutonConsignes,
@@ -1556,6 +1591,8 @@
         if (prochaine < 0 && ex.series.every(fait)) toast('Exercice terminé.');
       };
     });
+    v.querySelectorAll('[data-elastiques]').forEach(function(b){b.onclick=function(){classerElastiques(true);};});
+    proposerElastiques();
     v.querySelectorAll('[data-film]').forEach(function (b) {
       b.onclick = function () {
         var n = +b.dataset.film, x = ex.series[n];
@@ -1657,7 +1694,7 @@
       S.histo=j[1];S.histoVerifie=compte;S.histoErreur=false;LS.s('nk_histo:'+compte,j[1]);
       const ident=String(p.sem)+'|'+p.s;
       if(d.exos.some(x=>String(x.remarque||'').trim()))window.NK4?.action('note',{seance:ident,texte:'ok'});
-      for(const ex of d.exos)if(Object.values(ex.reglages?.champs||{}).some(x=>String(x??'').trim()))window.NK4?.action('reutilisation',{exercice:rgNom(ex.nom),seance:ident});
+      for(const ex of d.exos)if(Object.entries(ex.reglages?.champs||{}).filter(x=>x[0]!=='nk_elast').map(x=>x[1]).some(x=>String(x??'').trim()))window.NK4?.action('reutilisation',{exercice:rgNom(ex.nom),seance:ident});
       var n=A.nouveaux(localStorage,compte,a);
       file=LS.g(cle,{});delete file[id];LS.s(cle,file);
       majAccomplissements(a);

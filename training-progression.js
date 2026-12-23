@@ -31,29 +31,33 @@
   var el={
     est:function(n){return /[ée]lasti/i.test(String(n||''));},
     aide:function(n){return /assist[ée]|d[ée]lest/i.test(String(n||''));},
-    lire:function(v){var m=String(v??'').trim().match(/^([1-5])[.,]([1-4])$/);return m?{e:+m[1],c:+m[2]}:null;},
+    // Case charge = « couleur.cran » (7.2 = noir, cran 2). L'ordre des couleurs est celui classé par le client.
+    liste:function(){return window.NK_ELASTIQUES_LISTE?.()||[];},
+    lire:function(v){var m=String(v??'').trim().match(/^(1[0-4]|[1-9])[.,]([1-4])$/);return m?{e:+m[1],c:+m[2]}:null;},
     code:function(e,c){return Number(e+'.'+c);},
-    nom:function(v){var x=el.lire(v);return x?'E'+x.e+' · cran '+x.c:'';},
-    options:function(){var t=[];for(var e=1;e<=5;e++)for(var c=1;c<=4;c++)t.push([String(el.code(e,c)),'E'+e+' · cran '+c]);return t;},
+    couleur:function(e){return window.NK_ELASTIQUES?.couleur(e)?.[1]||'Élastique';},
+    nom:function(v){var x=el.lire(v);return x?el.couleur(x.e)+' · cran '+x.c:'';},
+    options:function(){var t=[];el.liste().forEach(function(e){for(var c=1;c<=4;c++)t.push([String(el.code(e,c)),el.couleur(e)+' · cran '+c]);});return t;},
     fourchette:function(n){return /latéral|lateral|rotation|posterieur|postérieur|frontal/i.test(String(n||''))?'15-25':'10-20';},
     cible:function(n,target){return range(target)?String(target):el.fourchette(n);}
   };
   function conseilElastique(ex,q,kg,target){
     var name=String(ex?.nom||''),x=el.lire(kg),r=range(el.cible(name,target));
     if(!x||q==null||q>200||!Number.isInteger(q)||!r)return null;
-    var dir=q<r[0]?'down':q>=r[1]?'up':'reps',e=x.e,c=x.c,aide=el.aide(name),fin=null;
+    var dir=q<r[0]?'down':q>=r[1]?'up':'reps',liste=el.liste(),i=liste.indexOf(x.e),c=x.c,aide=el.aide(name),fin=null;
+    if(i<0)return null;
     if(dir!=='reps'){
       // Plus dur : plus de tension ; si l'élastique aide, moins d'aide.
       var cran=(dir==='up')!==aide?1:-1;
-      if(cran===1){if(c<4)c++;else if(e<5){e++;c=1;}else fin=dir;}
-      else{if(c>1)c--;else if(e>1){e--;c=3;}else fin=dir;}
+      if(cran===1){if(c<4)c++;else if(i<liste.length-1){i++;c=1;}else fin=dir;}
+      else{if(c>1)c--;else if(i>0){i--;c=3;}else fin=dir;}
     }
     var texte;
     if(dir==='reps')texte='→ Prochaine fois : même réglage ('+el.nom(kg)+'), vise 1 répétition de plus';
     else if(fin==='up')texte=aide?'↑ Prochaine fois : essaie sans élastique':'↑ Réglage maximal : descends en 3 secondes, marque une pause, puis passe sur une jambe ou un bras';
     else if(fin==='down')texte='↓ Demande une version plus facile à ton coach';
-    else texte=(dir==='up'?'↑ Prochaine fois : ':'↓ Prochaine fois : ')+'E'+e+' · cran '+c+(aide?(dir==='up'?' (moins d’aide)':' (plus d’aide)'):'');
-    return {dir:dir,kg:fin?null:el.code(e,c),pct:null,step:null,texte:texte};
+    else texte=(dir==='up'?'↑ Prochaine fois : ':'↓ Prochaine fois : ')+el.couleur(liste[i])+' · cran '+c+(aide?(dir==='up'?' (moins d’aide)':' (plus d’aide)'):'');
+    return {dir:dir,kg:fin?null:el.code(liste[i],c),pct:null,step:null,texte:texte};
   }
   function advice(ex,reps,kg,target){
     var q=number(reps),k=number(kg),r=range(target),c=rule(ex);
