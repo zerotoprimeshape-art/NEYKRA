@@ -57,7 +57,28 @@
   }
   function normalize(s){return String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toLowerCase().replace(/\s+/g,' ');}
   function match(n,results){var a=(Array.isArray(results)?results:[]).filter(function(x){return typeof x==='string'&&!/1\s*=\s*1/.test(x)&&normalize(x)===normalize(n);});return a.length===1?a[0]:null;}
-  function quantity(row,po){return row.total!=null&&row.unit==='g'&&Number.isInteger(po)&&po>=1&&po<=12&&row.total/po<=5000?Math.round(row.total/po*1000)/1000:'';}
+  /* Poids moyens usuels quand la recette compte en pièces ou en cuillères : c'est une estimation, affichée comme telle. */
+  var POIDS=[
+    [/\b((cuilleres?|c\.?) ?(a )?(soupe|s\b)|cas\b).*huile/,10],[/\b((cuilleres?|c\.?) ?(a )?(soupe|s\b)|cas\b)/,15],
+    [/\b((cuilleres?|c\.?) ?(a )?(cafe|c\b)|cac\b)/,5],[/pincees?/,0.5],[/gousses? d['’]?\s*ail/,5],
+    [/(feuilles? de )?laurier/,0.2],[/(baies?|grains?) de genievre/,0.1],[/sachets? de levure/,11],[/sachets? de sucre vanille/,7.5],
+    [/(^\S+ )(gros )?oeufs?\b/,55],[/(^\S+ )(gros |petits? )?oignons?\b/,110],[/(^\S+ )echalotes?\b/,25],[/(^\S+ )carottes?\b/,100],
+    [/(^\S+ )pommes? de terre/,150],[/(^\S+ )tomates?\b/,120],[/(^\S+ )courgettes?\b/,250],[/(^\S+ )bananes?\b/,120],
+    [/(^\S+ )saucisses? (de strasbourg|knacks?)|(^\S+ )knacks?\b/,45],[/tranches? de jambon/,40],[/(clous? de )?girofle/,0.1]
+  ];
+  function estimation(raw){
+    var s=normalize(raw).replace(/œ/g,'oe').replace(/½/g,'1/2').replace(/¼/g,'1/4').replace(/¾/g,'3/4');
+    var m=s.match(/^(\d+)\/(\d+)|^(\d+(?:[.,]\d+)?)/);
+    if(!m)return null;
+    var n=m[3]?+m[3].replace(',','.'):+m[1]/+m[2];
+    for(var i=0;i<POIDS.length;i++)if(POIDS[i][0].test(s)){var t=n*POIDS[i][1];return t>0&&t<=60000?t:null;}
+    return null;
+  }
+  function quantity(row,po){
+    if(!Number.isInteger(po)||po<1||po>12)return '';
+    var total=row.total!=null&&(row.unit==='g'||row.unit==='ml')?row.total:estimation(row.raw);
+    return total!=null&&total/po<=5000?Math.round(total/po*1000)/1000:'';
+  }
   /* Proposition pour les mots courants d'une recette : les quantités d'une recette se pèsent crues.
      Le nom doit correspondre en entier ; la proposition reste affichée pour être vérifiée. */
   var COURANTS=[
@@ -98,6 +119,6 @@
     var crus=a.filter(function(x){var t=net(x).split(',');return (t[0]===net(p.nom)||t[0]===net(p.q))&&t.length===2&&/^ crue?s?$/.test(t[1]);});
     return crus.length===1?crus[0]:null;
   }
-  var api={proposition:proposition,choisir:choisir,url:url,extract:extract,ingredient:ingredient,match:match,quantity:quantity,portions:portions};
+  var api={estimation:estimation,proposition:proposition,choisir:choisir,url:url,extract:extract,ingredient:ingredient,match:match,quantity:quantity,portions:portions};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.NK_RECETTE_IMPORT=api;
 })(typeof globalThis!=='undefined'?globalThis:this);

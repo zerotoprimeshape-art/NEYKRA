@@ -542,7 +542,7 @@ function nkBm(on) { return '<svg viewBox="0 0 24 24" width="20" height="20" fill
   function garderRecette(e){
     var F=S.form;if(!F||!window.NK_DRAFT)return;
     var val=(id,cle)=>e?.querySelector(id)?.value??F[cle];
-    var data={s:F.s,titre:val('#rf-t','titre'),t:val('#rf-ty','t'),po:val('#rf-po','po'),tp:val('#rf-tp','tp'),tc:val('#rf-tc','tc'),prep:val('#rf-pr','prep'),ing:F.ing.map((r,i)=>({al:r.al,q:e?.querySelector('[data-qi="'+i+'"]')?.value??r.q,ok:!!r.ok,source:r.source})),photoVersion:F.photoVersion,photoRetiree:F.photo==='',photoARechoisir:!!F.photo||!!F.photoARechoisir,importe:!!F.importe,original:F.original||null,signature:F.signature||null};
+    var data={s:F.s,titre:val('#rf-t','titre'),t:val('#rf-ty','t'),po:val('#rf-po','po'),tp:val('#rf-tp','tp'),tc:val('#rf-tc','tc'),prep:val('#rf-pr','prep'),ing:F.ing.map((r,i)=>({al:r.al,q:e?.querySelector('[data-qi="'+i+'"]')?parPortion(e.querySelector('[data-qi="'+i+'"]')):r.q,ok:!!r.ok,source:r.source})),photoVersion:F.photoVersion,photoRetiree:F.photo==='',photoARechoisir:!!F.photo||!!F.photoARechoisir,importe:!!F.importe,original:F.original||null,signature:F.signature||null};
     window.NK_DRAFT.save('recette','form',data,{tab:'repas',special:'recette'});
   }
   async function verifierRecette(F){
@@ -581,11 +581,23 @@ function nkBm(on) { return '<svg viewBox="0 0 24 24" width="20" height="20" fill
     }
     dessinerForm();
   }
+  /* La recette se saisit en entier ; elle est enregistrée pour une portion. */
+  function portionsDe(v) { var n = parseInt(v, 10); return n >= 1 && n <= 12 ? n : 1; }
+  function total(q, po) { var n = q === '' || q == null ? null : num(q); return n === null ? '' : Math.round(n * po * 100) / 100; }
+  function parPortion(x) { var n = x.value === '' ? null : num(x.value); return n === null ? x.value : Math.round(n / (+x.dataset.po || 1) * 1000) / 1000; }
+  function mention(r, po) {
+    var n = r.q === '' || r.q == null ? null : num(r.q);
+    if (n === null) return '';
+    var estime = !r.corrige && r.source && window.NK_RECETTE_IMPORT && window.NK_RECETTE_IMPORT.ingredient &&
+      window.NK_RECETTE_IMPORT.ingredient(r.source).total == null;
+    return (po > 1 ? 'Soit ' + (Math.round(n * 10) / 10).toLocaleString('fr-FR') + ' g / ml par portion' : '') +
+      (estime ? (po > 1 ? ' · ' : '') + 'Poids estimé, à vérifier' : '');
+  }
   function lireForm(e) {
     var F = S.form;
     F.titre = e.querySelector('#rf-t').value; F.t = e.querySelector('#rf-ty').value; F.po = e.querySelector('#rf-po').value;
     F.tp = e.querySelector('#rf-tp').value; F.tc = e.querySelector('#rf-tc').value; F.prep = e.querySelector('#rf-pr').value;
-    e.querySelectorAll('[data-qi]').forEach(function (x) { F.ing[+x.dataset.qi].q = x.value; });
+    e.querySelectorAll('[data-qi]').forEach(function (x) { F.ing[+x.dataset.qi].q = parPortion(x); });
   }
   /* Nom lisible d'un ingrédient importé, sans la quantité ni le contenant. */
   function nomBanque(raw) {
@@ -606,10 +618,12 @@ function nkBm(on) { return '<svg viewBox="0 0 24 24" width="20" height="20" fill
       '<div><label class="rc-champ">Portions préparées</label><input class="rc-in" id="rf-po" type="number" inputmode="numeric" min="1" max="12" value="' + esc(F.po) + '"></div></div>';
     h += '<div class="rc-2"><div><label class="rc-champ">Préparation (min)</label><input class="rc-in" id="rf-tp" type="number" inputmode="numeric" min="0" value="' + esc(F.tp) + '"></div>' +
       '<div><label class="rc-champ">Cuisson (min)</label><input class="rc-in" id="rf-tc" type="number" inputmode="numeric" min="0" value="' + esc(F.tc) + '"></div></div>';
-    h += '<h2 style="margin-top:16px">Ingrédients (quantités pour 1 portion)</h2>';
+    var po = portionsDe(F.po);
+    h += '<h2 style="margin-top:16px">Ingrédients pour la recette entière (' + po + ' portion' + (po > 1 ? 's' : '') + ')</h2>' +
+      (po > 1 ? '<p class="lib">Dans Repas, une seule portion est comptée.</p>' : '');
     F.ing.forEach(function (r, i) {
       h += '<div class="rc-ing">'+(r.source?'<p class="lib">'+esc(r.source)+(!r.ok||!r.q?' · À vérifier':'')+'</p>':'')+(r.source&&!r.ok&&nomBanque(r.source)?'<button type="button" class="s nk-ajout-banque" data-ab="' + i + '">＋ Ajouter « '+esc(nomBanque(r.source))+' » à la banque d’aliments</button>':'')+'<button type="button" class="s rc-in" data-ai="' + i + '">' + (r.ok && r.al ? esc(r.al) : 'Choisir ou créer un aliment') + '</button>' +
-        '<div class="rc-2" style="margin-top:6px"><input class="rc-in" data-qi="' + i + '" type="number" inputmode="decimal" min="0" step="any" placeholder="Quantité (g ou ml)" value="' + esc(r.q) + '"><button class="s" data-di="' + i + '">Retirer</button></div></div>';
+        '<div class="rc-2" style="margin-top:6px"><input class="rc-in" data-qi="' + i + '" data-po="' + po + '" type="number" inputmode="decimal" min="0" step="any" placeholder="Quantité totale (g ou ml)" value="' + esc(total(r.q, po)) + '"><button class="s" data-di="' + i + '">Retirer</button></div>' + '<p class="lib" data-pp="' + i + '">' + esc(mention(r, po)) + '</p></div>';
     });
     if (F.ing.length < 9) h += '<button class="s" id="rf-add" style="width:100%">＋ Ajouter un aliment</button>';
     h += '<label class="rc-champ" style="margin-top:14px">Préparation</label><textarea class="rc-in" id="rf-pr" maxlength="2500" rows="5" style="padding:10px 12px;min-height:110px;font-size:16px">' + esc(F.prep) + '</textarea>';
@@ -620,7 +634,7 @@ function nkBm(on) { return '<svg viewBox="0 0 24 24" width="20" height="20" fill
     h += '<button class="p" id="rf-ok" style="width:100%;margin-top:16px">Enregistrer</button>';
     e.innerHTML = h;
     if(F.reprise||F.importe||F.titre||F.prep||F.ing.some(r=>r.al||r.q))garderRecette(e);
-    e.oninput=function(){if(S.form===F)garderRecette(e);};
+    e.oninput=function(ev){if(S.form!==F)return;var x=ev.target;if(x&&x.dataset&&x.dataset.qi!==undefined){F.ing[+x.dataset.qi].corrige=true;var m=e.querySelector('[data-pp="'+x.dataset.qi+'"]');if(m)m.textContent=mention({q:parPortion(x),corrige:true},+x.dataset.po);}garderRecette(e);};
     e.querySelector('#rf-x').onclick = function () { if(window.NK_DRAFT?.get('recette','form')&&!confirm('Supprimer ce brouillon de recette ?'))return;window.NK_DRAFT?.remove('recette','form');S.form = null; if (S.fiche && S.fiche.pe) dessinerFiche(); else dessinerListe(); };
     var portion=e.querySelector('#rf-po');
     portion.onchange=function(){
