@@ -32,8 +32,8 @@
     }
     if (!bulle.isConnected) document.body.appendChild(bulle);
     var n = compte(), v = document.getElementById('vue'), e = bulle.querySelector('span');
-    /* Pendant la séance, la bulle ne s'affiche que s'il y a quelque chose à lire. */
-    bulle.hidden = !(w.NK_ACCESS_READY && w.NK_ACCESS_READY() === true) || !!document.getElementById('nk-splash') || (!n && v && v.dataset.tab === 'logbook');
+    /* La bulle messages n'apparaît que sur l'Accueil. */
+    bulle.hidden = !(w.NK_ACCESS_READY && w.NK_ACCESS_READY() === true) || !!document.getElementById('nk-splash') || v?.dataset.tab !== 'aujourdhui';
     if (n) { if (!e) { e = el('span'); bulle.appendChild(e); } if (e.textContent !== String(n)) e.textContent = String(n); }
     else if (e) e.remove();
     bulle.setAttribute('aria-label', 'Mes messages' + (n ? ', ' + n + ' à lire' : ''));
@@ -70,4 +70,6 @@
     w.NK_BOITE.poser('corr', n ? { nombre: n, titre: n > 1 ? n + ' corrections d’exercice' : 'Une correction d’exercice', texte: 'Ton coach a corrigé ' + (n > 1 ? 'des vidéos' : 'ta vidéo') + '.', bouton: n > 1 ? 'Voir mes corrections' : 'Voir ma correction', action: function () { if (w.NK_OUVRIR) w.NK_OUVRIR('medias'); } } : null);
   });
   setInterval(dessinerBulle, 800);
+  var vue = document.getElementById('vue');
+  if (vue && w.MutationObserver) new MutationObserver(function () { dessinerBulle(); w.dispatchEvent(new Event('resize')); }).observe(vue, { attributes: true, attributeFilter: ['data-tab'] });
 })(window);
