@@ -1857,12 +1857,12 @@
   }
 
   function aSynchroniserBilan() {
-    return S.bilan && !S.bilan.valide && reponsesBilan(S.bilan).some(function (v, i) { return v !== bilanLocal.base[i]; });
+    return S.bilan && reponsesBilan(S.bilan).some(function (v, i) { return v !== bilanLocal.base[i]; });
   }
 
   function integrerBilan(j, brouillon, choixLocal) {
     var base = reponsesBilan(j);
-    var compatible = brouillon && !j.valide && brouillon.semaine === j.semaine &&
+    var compatible = brouillon && brouillon.semaine === j.semaine &&
       JSON.stringify(brouillon.questions) === JSON.stringify(j.questions);
     var conflit = false;
     bilanLocal.notification = j.notification || (brouillon && brouillon.confirmation) || '';
@@ -1962,7 +1962,7 @@
     statut.textContent = (b.valide ? 'Envoyé' : brouillon ? 'Brouillon' : 'À faire') + ' · semaine ' + b.semaine;
     statut.dataset.etat = b.valide ? 'envoye' : brouillon ? 'brouillon' : 'a-faire';
     sync.textContent = S.bilanErreur || bilanLocal.erreur || (bilanLocal.occupe ? 'Enregistrement en cours…' :
-      b.valide ? (bilanLocal.notification === 'ECHEC' ? 'Bilan reçu. La notification par e-mail a échoué.' : 'Ton bilan est disponible pour ton coach.') :
+      b.valide && !attente && !bilanLocal.erreur && !S.bilanErreur ? (bilanLocal.notification === 'ECHEC' ? 'Bilan reçu. La notification par e-mail a échoué.' : 'Ton bilan est disponible pour ton coach.') :
       bilanLocal.stockageImpossible && attente ? 'Le navigateur n’a pas pu garder une copie locale de cette saisie.' :
       attente ? 'Enregistré sur ton téléphone · envoi en attente.' :
       b.horsLigne ? 'Dernier état connu · hors ligne.' : brouillon ? 'Brouillon enregistré.' : '');
@@ -1993,7 +1993,7 @@
 
   async function sauverBilan(valider) {
     var b = S.bilan;
-    if (!b || b.valide || b.horsLigne || S.bilanErreur || S.bilanEnCours || bilanLocal.occupe || bilanLocal.conflit ||
+    if (!b || (valider && b.valide) || b.horsLigne || S.bilanErreur || S.bilanEnCours || bilanLocal.occupe || bilanLocal.conflit ||
         (!valider && !aSynchroniserBilan())) return;
     clearTimeout(bilanLocal.delai);
     var saisies = reponsesBilan(b), rafraichir = false, repartir = false;
@@ -2012,7 +2012,7 @@
       bilanLocal.base = reponsesBilan(j);
       bilanLocal.notification = j.notification || '';
       var courantes = reponsesBilan(b);
-      j.reponses = j.valide ? bilanLocal.base.slice() : bilanLocal.base.map(function (v, i) {
+      j.reponses = bilanLocal.base.map(function (v, i) {
         return courantes[i] === saisies[i] ? v : courantes[i];
       });
       Object.assign(b, j);
@@ -2027,7 +2027,7 @@
     } finally {
       bilanLocal.occupe = false;
       if (valider && !b.valide && form) Array.from(form.elements).forEach(function (el) { el.disabled = false; });
-      if (S.tab === 'bilan' && b.valide) rendreBilan($('#vue'));
+      if (S.tab === 'bilan' && b.valide && valider) rendreBilan($('#vue'));
       else afficherEtatBilan($('#vue'));
       if (rafraichir) signalerBilan(true);
       else if (repartir && aSynchroniserBilan()) programmerBrouillon();
@@ -2035,7 +2035,7 @@
   }
 
   function reprendreBilan(v) {
-    if (!Number.isInteger(bilanLocal.dernier) || !S.bilan || S.bilan.valide) return;
+    if (!Number.isInteger(bilanLocal.dernier) || !S.bilan) return;
     var cible = v.querySelector('#bilan-' + bilanLocal.dernier);
     if (cible) { cible.focus({ preventScroll: true }); cible.scrollIntoView({ block: 'center' }); }
   }
@@ -2081,11 +2081,11 @@
       html += '<section class="card" data-retour-coach><h2>Retour de ton coach · Semaine ' + esc(retourCoach.semaine) +
         '</h2><p style="white-space:pre-wrap;overflow-wrap:anywhere">' + esc(retourCoach.texte) + '</p></section>';
     }
-    html += (b.valide ? '<details><summary>Revoir mes réponses</summary>' : '') + '<form id="bilan-form">';
-    var disabled = b.valide ? ' disabled' : '';
+    html += (b.valide ? '<details><summary>Revoir ou modifier mes réponses</summary>' : '') + '<form id="bilan-form">';
+    var disabled = '';
     var evenements = window.NK_BILAN_EVENEMENTS, indexEvenements = evenements ? evenements.index(b.questions) : -1;
     b.questions.forEach(function (q, i) {
-      if (i === indexEvenements) { html += evenements.rendu(q,i,b.reponses[i],b.valide,esc); return; }
+      if (i === indexEvenements) { html += evenements.rendu(q,i,b.reponses[i],false,esc); return; }
       var value = texteBilan(b.reponses[i]);
       html += '<div class="card bilan-question"><label for="bilan-' + i + '">' + esc(q) + '</label>';
       if (i === 1) {
@@ -2124,7 +2124,7 @@
       if (e.target.tagName === 'SELECT') e.target.className = e.target.value ? '' : 'ph';
       var i = Number(e.target.dataset.bilan), valeur = e.target.value;
       var bloc = e.target.closest('[data-evenements]');
-      if (bloc && !b.valide) {
+      if (bloc) {
         i = Number(bloc.dataset.evenements);
         var etat = evenements.lire(b.reponses[i]);
         var choix = e.target.dataset.evenement !== undefined
@@ -2142,7 +2142,7 @@
         bloc.querySelector('[data-evenement-erreur]').textContent = '';
         bloc.querySelectorAll('[data-evenement]').forEach(function(el){el.checked=choix.includes(el.dataset.evenement);});
       }
-      if (!Number.isInteger(i) || b.valide) return;
+      if (!Number.isInteger(i)) return;
       b.reponses[i] = valeur;
       bilanLocal.dernier = i;
       if (bilanLocal.conflit) {
@@ -2166,7 +2166,7 @@
       clearTimeout(bilanLocal.delai);
       panneau.className='log-video-dialogue';
       panneau.setAttribute('aria-labelledby','bilan-confirm-titre');
-      panneau.innerHTML='<h2 id="bilan-confirm-titre">Envoyer mon bilan S'+esc(b.semaine)+' ?</h2><p>Ton coach recevra tes réponses. Tu ne pourras plus modifier le questionnaire après l’envoi.</p><div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="s" data-bilan-annuler style="min-height:44px;flex:1">Annuler</button><button type="button" class="p" data-bilan-confirmer style="min-height:44px;flex:1">Envoyer le bilan</button></div>';
+      panneau.innerHTML='<h2 id="bilan-confirm-titre">Envoyer mon bilan S'+esc(b.semaine)+' ?</h2><p>Ton coach recevra tes réponses. Tu pourras encore corriger tes réponses après l’envoi.</p><div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="s" data-bilan-annuler style="min-height:44px;flex:1">Annuler</button><button type="button" class="p" data-bilan-confirmer style="min-height:44px;flex:1">Envoyer le bilan</button></div>';
       var confirme=false;
       panneau.addEventListener('close',function(){panneau.remove();if(!confirme&&aSynchroniserBilan())programmerBrouillon();});
       panneau.querySelector('[data-bilan-annuler]').onclick=function(){panneau.close();};

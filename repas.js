@@ -64,7 +64,6 @@
   function undoVisible(){var u=R.undo;return u&&u.sem===R.data?.semaine&&(u.started||u.until>Date.now());}
   async function annulerRepas(v,esc,api){
     var u=R.undo,scope=R.scope; if(!undoVisible()){toast('Délai d’annulation dépassé.');relire(v,esc,api);return;}if(R.undoBusy||R.file.length||R.validation||R.edit||(R.occupe&&!u.started))return;
-    if(!u.started&&R.data.validations?.[u.j]){toast('Journée déjà validée : annulation indisponible.');return;}
     u.started=true;if(!garderUndo(u)){u.started=false;toast('Mémoire du téléphone indisponible : annulation non lancée.');return;}
     R.undoBusy=true;R.occupe=true;R.version++;relire(v,esc,api);
     function actifUndo(){return R.scope===scope&&R.undo===u&&R.data?.semaine===u.sem;}
@@ -75,7 +74,7 @@
       if(u.kind==='ajout'&&u.ajoutN!=null)portionsCompte(scope)?.retirer(window.NK_PORTIONS.identite(u.sem,R.data.jours[u.j],u.m,u.ajoutN,u.j));
       (u.observations||[]).forEach(x=>portionsCompte(scope)?.restaurer(x));
       R.undo=null;garderUndo(null);R.occupe=false;toast('Annulation enregistrée');
-    }catch(e){if(!actifUndo())return;u.erreur=e?.err==='ANNULATION_CONFLIT'?'Le repas a changé ou la journée est validée. Aucune nouvelle écriture sans vérification.':e?.err==='ANNULATION_STOCKAGE'?'Journal local indisponible.':'Annulation interrompue : réessaie pour vérifier et reprendre.';garderUndo(u);toast(u.erreur);}
+    }catch(e){if(!actifUndo())return;u.erreur=e?.err==='ANNULATION_CONFLIT'?'Le repas a changé. Aucune nouvelle écriture sans vérification.':e?.err==='ANNULATION_STOCKAGE'?'Journal local indisponible.':'Annulation interrompue : réessaie pour vérifier et reprendre.';garderUndo(u);toast(u.erreur);}
     finally{if(R.scope===scope){R.undoBusy=false;R.version++;relire(v,esc,api);}}
   }
   function programmerReprise(p,esc,api){
@@ -118,7 +117,7 @@
     var file=[], repas=0, ignores=0, invalides=[];
     var js=mode==='semaine'?d.jours.map(function(_,i){return i;}):[j];
     js.forEach(function(i){
-      var dest=d.jours[i];if(!dest||d.validations?.[i])return;
+      var dest=d.jours[i];if(!dest)return;
       var jourNom=String(dest.nom||'').trim().split(/\s+/)[0].toLowerCase();
       var planJour=plan?.jours?.filter(function(x){return String(x.nom||'').trim().split(/\s+/)[0].toLowerCase()===jourNom;});
       var origine=mode==='veille'?d.jours[i-1]?.sections:planJour?.length===1?planJour[0].repas:null;
@@ -156,7 +155,7 @@
       function fin(val,retour){if(fini)return;fini=true;if(RP_DIALOG?.d===d)RP_DIALOG=null;if(d.open)d.close();d.remove();var b=document.getElementById(source);if(b)b.setAttribute('aria-expanded','false');if(retour!==false)focusRepas(source);resolve(val);}
       RP_DIALOG={d:d,fin:fin,source:source};
       construire(d,bouton,fin);
-      if(source==='rp-copy-toggle'&&choix.querySelector('button:disabled')){var note=document.createElement('p');note.className='rp-g-unavailable';note.textContent='Les options en pointillés sont indisponibles pour les repas déjà remplis, validés ou sans source.';d.appendChild(note);}
+      if(source==='rp-copy-toggle'&&choix.querySelector('button:disabled')){var note=document.createElement('p');note.className='rp-g-unavailable';note.textContent='Les options en pointillés sont indisponibles pour les repas déjà remplis ou sans source.';d.appendChild(note);}
       bouton('Annuler',function(){fin(null);},{secondaire:true});
       d.addEventListener('cancel',function(e){e.preventDefault();fin(null);});
       d.addEventListener('close',function(){fin(null);});
@@ -165,7 +164,7 @@
       try{d.showModal();document.getElementById(source)?.setAttribute('aria-expanded','true');h.focus({preventScroll:true});}catch(e){fin(null);toast('Menu indisponible. Réessaie.');}
     });
   }
-  function repasVides(j){return !!R.data?.jours?.[j]&&!R.data.validations?.[j]&&R.data.jours[j].sections.some(function(s){return s.m>=1&&!s.items.length&&!s.recette&&s.libre>=0;});}
+  function repasVides(j){return !!R.data?.jours?.[j]&&R.data.jours[j].sections.some(function(s){return s.m>=1&&!s.items.length&&!s.recette&&s.libre>=0;});}
   function ouvrirCopie(v,esc,api){
     if(R.occupe||R.validation||R.edit||!R.data?.semaine)return;
     var c=contexteRepas(),d=R.data,jour=repasVides(c.j);
@@ -176,7 +175,7 @@
     }).then(function(mode){if(mode&&contexteActuel(c))copier(v,esc,api,mode,null,'rp-copy-toggle');});
   }
   function ouvrirPhoto(esc,api){
-    if(R.occupe||R.validation||R.edit||!R.data?.semaine||R.data.validations?.[R.jour])return;
+    if(R.occupe||R.validation||R.edit||!R.data?.semaine)return;
     var c=contexteRepas();
     if(!R.data.jours[c.j]?.sections.some(s=>s.m>=1&&s.libre>=0)){toast('Aucun emplacement libre ce jour-là.');return;}
     dialogueRepas('Photo du plat','Choisis une photo ou prends-la maintenant.','rp-ph',function(d,b,fin){
@@ -184,7 +183,7 @@
         var f=document.createElement('input');f.type='file';f.accept='image/*';f.id=id;f.hidden=true;if(camera)f.setAttribute('capture','environment');d.appendChild(f);
         var bt=b(label,function(){if(!contexteActuel(c)||R.occupe||R.validation){fin(null);return;}f.value='';f.click();});
         bt.setAttribute('data-photo-source',camera?'camera':'phototheque');
-        f.onchange=function(){var file=f.files?.[0];if(!file)return;if(!contexteActuel(c)||R.occupe||R.validation||R.data.validations?.[c.j]){fin(null);return;}fin(null,false);phOuvre(file,esc,api);};
+        f.onchange=function(){var file=f.files?.[0];if(!file)return;if(!contexteActuel(c)||R.occupe||R.validation){fin(null);return;}fin(null,false);phOuvre(file,esc,api);};
       }
       choix('Photothèque','rp-phf',false);choix('Prendre une photo','rp-phc',true);
     });
@@ -241,7 +240,7 @@
       h += '<button class="rp-ajout"' + cible + ajoutBloque + '>+ Insérer un aliment</button>';
     }
     if (!lecture && (R.recettes.length || s.libre >= 0)) h += '</div>';
-    if(!lecture && vide && !R.data.validations?.[R.jour]) h+='<div class="rp-act"><button class="s" data-copy="plan" data-copy-m="'+s.m+'"'+bloque+'>Repas du plan</button>'+(R.jour>0?'<button class="s" data-copy="veille" data-copy-m="'+s.m+'"'+bloque+'>Repas de la veille</button>':'')+'</div>';
+    if(!lecture && vide) h+='<div class="rp-act"><button class="s" data-copy="plan" data-copy-m="'+s.m+'"'+bloque+'>Repas du plan</button>'+(R.jour>0?'<button class="s" data-copy="veille" data-copy-m="'+s.m+'"'+bloque+'>Repas de la veille</button>':'')+'</div>';
     if (window.NK_NUTRITION) h += window.NK_NUTRITION.macros(esc, s.macros);
     h += s.items.map(function (it) {
       var unite = '';
@@ -300,7 +299,7 @@
   function reprendreBrouillonRepas(v,esc,api){
     var d=R.reprise;if(!d||!R.data||!actif())return;R.reprise=null;
     var e=d.data?.edit,base=d.data?.base;
-    if(!e||!base||R.data.validations?.[e.j]||!window.NK_REPAS_SAFE.equal(window.NK_REPAS_SAFE.section(R.data,e.j,e.m),base)||R.occupe){
+    if(!e||!base||!window.NK_REPAS_SAFE.equal(window.NK_REPAS_SAFE.section(R.data,e.j,e.m),base)||R.occupe){
       toast('Le repas a changé ou un envoi est en attente. Brouillon conservé, non appliqué.');return;
     }
     R.jour=e.j;R.edit=Object.assign({},e,{draftBase:base,repris:d.data.etat});dessiner(v,esc,api);
@@ -318,7 +317,7 @@
       h+='<div class="rp-conf" role="status"><div>'+esc(u.erreur||lib+' · '+String(d.jours[u.j]?.nom||''))+'</div><div class="rp-act"><button class="s" id="rp-undo"'+(R.undoBusy||R.file.length||R.edit||R.validation||(!u.started&&R.occupe)?' disabled':'')+'>'+(R.undoBusy?'Annulation…':u.started?'Réessayer la restauration':'Annuler')+'</button><button class="s" id="rp-undo-dismiss"'+(R.undoBusy?' disabled':'')+'>'+(u.started?'Abandonner':'Fermer')+'</button></div></div>';
     }
     h += '<div class="rp-outils" role="group" aria-label="Outils repas">'+
-      '<button type="button" class="s" id="rp-ph"'+(pause||R.occupe||R.validation||d.validations?.[R.jour]?' disabled':'')+' aria-haspopup="dialog" aria-expanded="'+(RP_DIALOG?.source==='rp-ph')+'" aria-label="Photo du plat" title="Photo du plat"><span aria-hidden="true">📷</span></button>'+
+      '<button type="button" class="s" id="rp-ph"'+(pause||R.occupe||R.validation?' disabled':'')+' aria-haspopup="dialog" aria-expanded="'+(RP_DIALOG?.source==='rp-ph')+'" aria-label="Photo du plat" title="Photo du plat"><span aria-hidden="true">📷</span></button>'+
       '<button type="button" class="s" id="rp-copy-toggle" aria-label="Copier des repas" title="Copier des repas" aria-haspopup="dialog" aria-expanded="'+(RP_DIALOG?.source==='rp-copy-toggle')+'"'+(pause||R.occupe||R.validation?' disabled':'')+'><span aria-hidden="true" class="rp-g-copy-icon"></span></button><button type="button" class="s" id="rp-rec" aria-label="Mes recettes" title="Mes recettes"><span aria-hidden="true">📖</span></button></div>';
     if (pause) h += '<div class="pause">Semaine clôturée. Ton coach prépare la suivante.</div>';
     var copie=R.file.find(x=>x.copie&&x.lot&&Array.isArray(x.copieJours));
@@ -335,7 +334,7 @@
     var j = d.jours[R.jour];
     h += '<div class="rp-jour-titre"><h1>' + esc(maj(j.nom)) + '</h1><span class="rp-zoom" role="group" aria-label="Taille du texte des repas"><button type="button" data-rz="-1" aria-label="Réduire le texte des repas">A−</button><button type="button" data-rz="1" aria-label="Agrandir le texte des repas">A+</button></span></div>' + nutrition.macros(esc,j.totaux,j.objectifs,j.micro || reperes);
     var prochain=j.sections.find(function(s){return s.m!==0 && s.libre>=0 && !s.items.length && !s.recette;});
-    if(!pause && !d.validations?.[R.jour] && prochain && !R.occupe) h+='<button type="button" class="p" id="rp-reprendre" data-rp-section="'+prochain.m+'" style="width:100%;margin:8px 0;min-height:44px">+ Renseigner '+esc(prochain.label||'un repas')+'</button>';
+    if(!pause && prochain && !R.occupe) h+='<button type="button" class="p" id="rp-reprendre" data-rp-section="'+prochain.m+'" style="width:100%;margin:8px 0;min-height:44px">+ Renseigner '+esc(prochain.label||'un repas')+'</button>';
 
     j.sections.forEach(function (s) {
       if (s.m === 0) { if (s.items.length) h += '<details class="card"><summary>Compléments (lecture seule)</summary>' + carte(esc, s, true).replace('<div class="card">', '<div>') + '</details>'; }
@@ -616,7 +615,6 @@
       if (donnees.semaine !== p.sem || R.data.semaine !== p.sem) throw { err: 'SEMAINE' };
       var jour=donnees.jours[e.j],sec=jour?.sections?.[e.m],safe=window.NK_REPAS_SAFE;
       if(!sec)throw {err:'SEMAINE'};
-      if(donnees.validations?.[e.j])throw {err:'COPIE_CONFLIT'};
       var snap=safe.snap(sec),decision;
       if(p.modification){
         if(!snap||!p.avant)throw {err:'COPIE_CONFLIT'};
@@ -754,14 +752,14 @@
     controle.querySelector('input').checked = false;
   }
   function phOuvre(f, esc, api) {
-    if (!R.data || !R.data.semaine||R.data.validations?.[R.jour]||R.occupe||R.validation||!actif()) { toast('Saisie indisponible pour ce jour.'); return; }
+    if (!R.data || !R.data.semaine||R.occupe||R.validation||!actif()) { toast('Saisie indisponible pour ce jour.'); return; }
     var j = R.jour, libres = R.data.jours[j].sections.filter(function (s) { return s.m >= 1 && s.libre >= 0; });
     if (!libres.length) { toast('Aucun emplacement libre ce jour-là.'); return; }
     var cur = PH = { scope:R.scope,sem:R.data.semaine,etat: 'analyse', j: j, m: libres[0].m, items: [], msg: '', esc: esc, api: api };
     phDessine();
     reduire(f, function (b64) {
       if (PH !== cur||!contexteActuel(cur)) return;
-      if(R.occupe||R.validation||R.data.validations?.[cur.j]){phFerme();return;}
+      if(R.occupe||R.validation){phFerme();return;}
       if (!b64) { cur.etat = 'erreur'; cur.msg = 'Image illisible : réessaie avec une autre photo.'; phDessine(); return; }
       api({ a: 'photo_repas', img: b64 }).then(function (r) {
         if (PH !== cur||!contexteActuel(cur)) return;
@@ -847,7 +845,7 @@
     var ok = o.querySelector('#ph-ok'); if (ok) ok.onclick = phAjoute;
   }
   function phAjoute() {
-    if(!PH||!contexteActuel(PH)||R.data.validations?.[PH.j]){phFerme();toast('La journée, la semaine ou le compte a changé.');return;}
+    if(!PH||!contexteActuel(PH)){phFerme();toast('La journée, la semaine ou le compte a changé.');return;}
     if (R.occupe) { toast('Un enregistrement est en cours.'); return; }
     var esc = PH.esc, api = PH.api, j = PH.j, m = PH.m, v = document.querySelector('#vue');
     var liste = PH.items.filter(function (it) { return it.cands.length && it.cands[it.sel] && it.g > 0 && it.g <= 5000 && (!phHuile(it) || it.inclureHuile); });

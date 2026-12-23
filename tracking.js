@@ -607,7 +607,7 @@
     v.querySelectorAll('[data-j]').forEach(function (b) { b.onclick = function () { T.j = +b.dataset.j; dessiner(v, esc, api); scrollTo(0, 0);window.NK_POSITION26?.(); }; });
     v.querySelectorAll('[data-c]').forEach(function (el) {
       var ch=T.data.champs.find(function(c){return c.c===el.dataset.c;});
-      if(ch&&el.tagName==='INPUT'&&el.type!=='checkbox'&&!T.data.validations?.[T.j])window.NK_DRAFT?.field(el,'tracking',idBrouillonTracking(T.j,ch),{tab:'tracking',j:T.j,c:ch.c});
+      if(ch&&el.tagName==='INPUT'&&el.type!=='checkbox')window.NK_DRAFT?.field(el,'tracking',idBrouillonTracking(T.j,ch),{tab:'tracking',j:T.j,c:ch.c});
       if(COLS_ESTIM.includes(el.dataset.c)){el.addEventListener('input',()=>afficherLocal(v,T.data,T.j,{[el.dataset.c]:el.value}));el.addEventListener('focus',()=>window.NK_SON?.preparer?.());}
       el.onchange = async function () {
         if(COLS_ESTIM.includes(el.dataset.c))window.NK_SON?.preparer?.();

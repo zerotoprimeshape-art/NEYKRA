@@ -25,7 +25,7 @@ function slot(s,p,libre){
  return {kind:'write',n:wanted.n};
 }
 function copyState(d,j,blocs){
- if(!d?.jours?.[j]||d.validations?.[j])return null;
+ if(!d?.jours?.[j])return null;
  const pending=[],done=[];
  for(const b of blocs){
   const cur=section(d,j,b.m),want=snap({items:b.items.map((x,n)=>({n,a:x.aliment,q:x.q,note:x.note||''}))});
@@ -59,7 +59,7 @@ function reconcile(u,current){
  return 'conflict';
 }
 async function restore(u,{read,send,save,update,active}){
- let d=await read();if(!active()||d.semaine!==u.sem||d.validations?.[u.j])throw {err:'ANNULATION_CONFLIT'};
+ let d=await read();if(!active()||d.semaine!==u.sem)throw {err:'ANNULATION_CONFLIT'};
  let current=section(d,u.j,u.m),status=reconcile(u,current);if(status==='conflict')throw {err:'ANNULATION_CONFLIT'};
  if(status==='done'){update(d.jours[u.j]);return;}
  if(!save(u))throw {err:'ANNULATION_STOCKAGE'};
@@ -77,7 +77,7 @@ async function restore(u,{read,send,save,update,active}){
   if(!save(u))throw {err:'ANNULATION_STOCKAGE'};
   if(equal(got,u.before))return;
   // Relecture entre deux mutations pour détecter les modifications concurrentes.
-  d=await read();if(!active()||d.semaine!==u.sem||d.validations?.[u.j]||!equal(section(d,u.j,u.m),u.checkpoint))throw {err:'ANNULATION_CONFLIT'};
+  d=await read();if(!active()||d.semaine!==u.sem||!equal(section(d,u.j,u.m),u.checkpoint))throw {err:'ANNULATION_CONFLIT'};
  }
  throw {err:'ANNULATION_CONFLIT'};
 }

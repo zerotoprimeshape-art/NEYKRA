@@ -32,7 +32,7 @@ function training(d,p){
 function tracking(d,p){
  if(!d||d.sem!==p.sem)return {state:'closed'};
  const i=d.champs?.findIndex(x=>x.c===p.c);
- if(i==null||i<0||!Array.isArray(d.v?.[p.j])||d.pause||d.validations?.[p.j])return {state:'conflict'};
+ if(i==null||i<0||!Array.isArray(d.v?.[p.j])||d.pause)return {state:'conflict'};
  const ch=d.champs[i];if(p.type!=null&&p.type!==ch.y)return {state:'conflict'};
  const value=d.v[p.j][i];
  return {state:decision(value,p.brute,p.bases||[]),remote:value,local:p.brute};
