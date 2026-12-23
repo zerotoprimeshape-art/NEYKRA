@@ -48,7 +48,7 @@
       (x.a ? '<p>— ' + esc(x.a) + '</p>' : '') + (x.vo ? '<p class="dc-note"><i>' + esc(x.vo) + '</i></p>' : '') + (x.c ? '<p class="dc-note">' + esc(x.c) + '</p>' : '');
     else couv = rubrique + '<h2' + (fiche ? ' class="dc-titre"' : '') + '>' + esc(x.t) + '</h2>' + (fiche && kn ? kn.image(x) : '') +
       (x.ac ? '<p>' + esc(x.ac) + '</p>' : fiche && x.p && x.p[0] ? '<p>' + esc(x.p[0]) + '</p>' : '');
-    var schema = fiche && window.NK_VISUELS ? window.NK_VISUELS(x.id) : '';
+    var schema = x.type !== 'quiz' && x.type !== 'citation' && window.NK_VISUELS ? window.NK_VISUELS(x.id) : '';
     var reste = suites(x), achat = fiche && kn ? kn.achat(x) : '', suivant = i < n - 1 ? '<span class="dc-glisse" aria-hidden="true"><i></i>Sujet suivant</span>' : '';
     var h = '<section class="dc-p dc-une" data-s="' + i + '" data-n="0"' + st + '><div class="dc-in">' + couv + (reste.length ? '' : schema + achat) + '</div>' +
       (reste.length ? '<span class="dc-glisse" aria-hidden="true"><i></i>Glisse vers le haut</span>' : suivant) + '</section>';
