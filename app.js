@@ -248,13 +248,11 @@
     return requete;
   }
   function setSyncBrut(t, ko) {
-    var el=$('#sync'),alertes=TOKEN&&!accesRefuse?window.NK_SYNC.collect(localStorage,TOKEN,numSem(S.etat?.semaine)):[];
-    // Le statut du serveur n'est pas le journal des archives. Aucune saisie locale supprimée.
-    var conflit=alertes.some(function(x){return x.etat==='conflit';});
+    var el=$('#sync');
+    // Les conflits se règlent sans le client : le suivi fait foi, la saisie reste gardée sur le téléphone.
     if(/hors connexion|hors ligne|réseau indisponible|connexion indisponible/i.test(t) || (!ko && navigator.onLine===false))t='Hors ligne';
     else if(!ko){
       if(/saisies à vérifier/i.test(t))t='À vérifier';
-      else if(conflit && /à jour|archives locales|enregistré/i.test(t))t='À vérifier';
       else if(/archives locales/i.test(t))t=S.accueilVerifie?'À jour':'Mise à jour…';
       else if(t==='À jour ✓')t='À jour';
     }
@@ -262,24 +260,14 @@
       if(etatIndicateurs==='error')t='À vérifier';
       else if(etatIndicateurs==='loading'||etatIndicateurs==='waiting'||etatIndicateurs==='unavailable')t='Mise à jour…';
     }
-    /* En haut à droite : uniquement « Mise à jour… » ou « À jour ». Une saisie en conflit passe par la bulle messages. */
-    window.NK_BOITE?.poser('saisie',conflit?{titre:'Une saisie à vérifier',texte:'Une valeur a été modifiée ailleurs : ta saisie n’a pas été envoyée.',bouton:'Voir',action:ouvrirJournalSync}:null);
+    /* En haut à droite : uniquement « Mise à jour… » ou « À jour ». */
+    window.NK_BOITE?.poser('saisie',null);
     if(!ko&&t!=='Hors ligne'){
-      if(t==='À vérifier')t=conflit?'À jour':'Mise à jour…';
+      if(t==='À vérifier')t='Mise à jour…';
       else if(t!=='À jour')t='Mise à jour…';
     }
     el.textContent=t;el.className='sync'+(ko?' ko':'');
     el.removeAttribute('role');el.removeAttribute('tabindex');el.style.cursor='';el.title='';el.onclick=null;el.onkeydown=null;
-  }
-  function ouvrirJournalSync(){
-    if(!TOKEN||accesRefuse)return;
-    var a=window.NK_SYNC.collect(localStorage,TOKEN,numSem(S.etat?.semaine));if(!a.length)return;
-    var d=document.createElement('dialog');d.style.cssText='max-width:min(92vw,480px);width:100%;background:var(--card);color:var(--txt);border:1px solid var(--line);border-radius:16px;padding:16px';
-    d.innerHTML='<h2>Saisies conservées</h2><p class="lib">Les conflits et anciennes semaines ne sont pas renvoyés automatiquement. Ouvre l’onglet concerné pour traiter une saisie actuelle.</p>'+a.map(function(x){return '<div class="card"><b>'+esc(x.type)+'</b> · S'+esc(x.semaine||'—')+'<div class="lib">'+esc(x.etat)+'</div></div>';}).join('')+'<button class="s" data-sync-export style="width:100%">Exporter les saisies locales (JSON)</button><button class="p" data-sync-close style="width:100%;margin-top:8px">Fermer</button>';
-    document.body.appendChild(d);d.addEventListener('close',function(){d.remove();});
-    d.querySelector('[data-sync-close]').onclick=function(){d.close();};
-    d.querySelector('[data-sync-export]').onclick=function(){var url=URL.createObjectURL(new Blob([JSON.stringify(a,null,2)],{type:'application/json'})),l=document.createElement('a');l.href=url;l.download='NEYKRA-saisies-conservees.json';l.click();setTimeout(function(){URL.revokeObjectURL(url);},1000);};
-    d.showModal();
   }
   /* « À jour » n'apparaît que lorsque plus aucune requête vers le serveur n'est en cours (tâches, succès, etc.). */
   var NB = 0, tCalme = 0, veutOk = false;
@@ -298,7 +286,6 @@
     tCalme = setTimeout(function () {
       if (!veutOk) return;
       if(navigator.onLine===false){veutOk=false;setSyncBrut('Hors connexion');return;}
-      if(window.NK_SYNC.collect(localStorage,TOKEN,numSem(S.etat?.semaine)).some(function(x){return x.etat==='conflit';})){veutOk=false;setSyncBrut('Saisies à vérifier');return;}
       if (NB > 0 || S.pending.length || window.NK_REPAS_PENDING?.() || window.NK_TRACKING_PENDING?.() || window.NK_ACC === false) { attendreCalme(); return; }
       veutOk = false; window.NK_PRET2 = true; setSyncBrut('À jour ✓');
     }, 1500);
@@ -379,12 +366,6 @@
     bouton.hidden = !erreurLog || !S.pending.length || enCours;
     zone.hidden = !texte.textContent;
     bouton.onclick = function () {
-      var p=S.pending[0];
-      if(p?.bloque){
-        if(!confirm('Une valeur a changé dans ton suivi.'+(p.conflit?.remote!==undefined?'\nDans ton suivi : '+p.conflit.remote+'\nTa saisie : '+p.conflit.local:'')+'\nGarder la valeur de ton suivi et mettre ta saisie de côté ?'))return;
-        if(!window.NK_SYNC.archive(localStorage,cleFileLogbook()+':conflits', [p])){toast('Archivage impossible : saisie conservée.');return;}
-        S.pending.shift();if(!garderLog()){S.pending.unshift(p);return;}erreurLog='';S.derniereMaj=0;charger(false);return;
-      }
       logEchecs = 0; vider();
     };
   }
@@ -398,7 +379,7 @@
       if(!garderLog()){S.pending=precedente;erreurLog='Mémoire du téléphone indisponible : saisies conservées.';etatLogbook();return;}
       erreurLog='Ancienne semaine : saisies archivées.';setSync(S.accueilVerifie?'À jour ✓':'Mise à jour…');etatLogbook();vider();return;
     }
-    if(S.pending[0].bloque){erreurLog='Une valeur a changé entre-temps : vérifie ta saisie.';etatLogbook();setSync('Saisies à vérifier');return;}
+    if(S.pending[0].bloque){S.pending[0].bloque=false;delete S.pending[0].conflit;} // ancien conflit : un nouvel essai, sans rien écraser
     if(S.cache?.semaine===S.pending[0].sem && S.cache.donnees[S.pending[0].s]?.cloturePartielle)return;
     clearTimeout(repriseLog);
     if (navigator.onLine === false) {
@@ -447,7 +428,11 @@
         toast(erreurLog);
         setTimeout(function () { charger(true); }, 1500);
       } else if(e?.err==='CONFLIT'){
-        p.bloque=true;p.conflit={remote:e.remote,local:e.local};garderLog();erreurLog='La valeur a changé entre-temps. Ta saisie est gardée.';setSync('Saisies à vérifier');toast(erreurLog);
+        // La valeur du suivi fait foi : la saisie est mise de côté sur le téléphone, puis on relit.
+        if(window.NK_SYNC.archive(localStorage,cleFileLogbook()+':conflits', [p])){
+          var reste=S.pending;S.pending=S.pending.filter(function(x){return x!==p;});
+          if(garderLog()){erreurLog='';S.derniereMaj=0;charger(false);}else S.pending=reste;
+        }
       } else if (e && e.err === 'SEANCE_CLOTUREE') {
         erreurLog='Séance clôturée sur un autre appareil. Rouvre-la pour envoyer les saisies en attente.';toast(erreurLog);S.derniereMaj=0;charger(false);
       } else if (e && (e.err === 'ACCES' || e.err === 'CONFIG')) {
@@ -504,7 +489,7 @@
     if(!S.accueilVerifie){if(S.etat||S.cache){derniereReprise=Date.now();S.essaisTout=0;charger(false);}return;}
     if(!S.etat?.semaine)return;
     derniereReprise=Date.now();
-    if(S.pending.length&&!enCours&&!S.pending[0].bloque){logEchecs=0;vider();}
+    if(S.pending.length&&!enCours){logEchecs=0;vider();}
     if(window.NK_TRACKING_PENDING?.())window.NK_TRACKING_REPRENDRE?.(api,esc,TOKEN,S.etat.semaine);
     if(window.NK_REPAS_PENDING?.())window.NK_REPAS_REPRENDRE?.(api,esc,TOKEN,S.etat.semaine);
   }

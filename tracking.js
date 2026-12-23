@@ -781,7 +781,11 @@
         if (T.scope===scope && T.pend[cle] === p && T.data?.sem === p.sem) {
           var code = er?.err;
           p.echec=true;
-          if(code==='CONFLIT'||ERREURS[code]||code==='ACCES'){
+          if(code==='CONFLIT'&&window.NK_SYNC.archive(localStorage,cleSaisies()+':conflits',[p])){
+            // La valeur du suivi fait foi : la saisie est mise de côté sur le téléphone, puis on relit.
+            delete T.pend[cle];T.flammeAttente?.delete(p.j);
+            setTimeout(function(){if(T.scope===scope&&actif())charger(esc,api,true);},300);
+          } else if(ERREURS[code]||code==='ACCES'){
             p.bloque=true;T.flammeAttente?.delete(p.j);p.conflit={remote:er.remote,local:er.local,code:code};
             toast(ERREURS[code]||'Conflit : saisie locale conservée.');
           } else if(navigator.onLine!==false&&(p.essais=(p.essais||0)+1)<=3){
@@ -847,6 +851,8 @@
       var cle = cleSaisies();
       try { T.pend = cle ? JSON.parse(localStorage.getItem(cle) || '{}') : {}; } catch (e) { T.pend = {}; }
       if (!T.pend || typeof T.pend !== 'object' || Array.isArray(T.pend)) T.pend = {};
+      // Anciens conflits (jour coché qui bloquait) : un nouvel essai, qui n'écrase rien.
+      Object.values(T.pend).forEach(function(p){if(p?.bloque&&p.conflit?.code==='CONFLIT'){p.bloque=false;p.echec=false;delete p.conflit;}});
       Object.values(T.pend).forEach(function (p) { p.envoi = false; p.echec = true; });
     }
   }
