@@ -5,7 +5,7 @@
   var MOIS = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
   var FONT = '"Barlow Condensed","Arial Narrow","Roboto Condensed",Impact,sans-serif';
   var CLE = 'nk_ph', CLE_T = 'nk_ph_titre';
-  var P = { liste: null, vides: [], revision: 0, lecture: 0, mes: null, prenom: '', a: '', b: '', titre: '', fmt: 'carrousel', cadre: 'remplir', vis: [], occupe: false, msg: '', envois: Object.create(null), chaine: Promise.resolve() };
+  var P = { liste: null, vides: [], revision: 0, lecture: 0, mes: null, prenom: '', a: '', b: '', titre: '', fmt: 'carrousel', cadre: 'remplir', vis: [], occupe: false, msg: '', envois: Object.create(null), chaine: Promise.resolve(), rangement: Promise.resolve() };
   var R = { v: null, api: null, esc: null };
   var LOGO = null;
   // Logo NEYKRA + devise (PNG blanc transparent, fourni par Jérôme) : logotype en haut, devise en dessous.
@@ -39,7 +39,7 @@
     P.initialise = true;
     fermer();
     (P.vis || []).forEach(function(o) { URL.revokeObjectURL(o.url); });
-    P.vis = []; P.th = Object.create(null); P.vol = Object.create(null); P.cmpPose = ''; P.cmpPct = 50; P.cmpMode = 'side'; P.cmpAlpha = 50; P.cmpMarks = cmpLoad(scope); if(P.cmpResize){P.cmpResize.disconnect();P.cmpResize=null;} P.msg = ''; P.occupe = false; P.envois = Object.create(null); P.chaine = Promise.resolve(); P.s0 = null; P.s0open = false; P.s0err = ''; P.focus = '';
+    P.vis = []; P.th = Object.create(null); P.vol = Object.create(null); P.cmpPose = ''; P.cmpPct = 50; P.cmpMode = 'side'; P.cmpAlpha = 50; P.cmpMarks = cmpLoad(scope); if(P.cmpResize){P.cmpResize.disconnect();P.cmpResize=null;} P.msg = ''; P.occupe = false; P.envois = Object.create(null); P.chaine = Promise.resolve(); P.rangement = Promise.resolve(); P.s0 = null; P.s0open = false; P.s0err = ''; P.focus = '';
     P.scope = scope;
     P.liste = null; P.vides = []; P.mes = null; P.prenom = ''; P.titre = ''; P.a = ''; P.b = '';
     P.revision++;
@@ -558,7 +558,7 @@
     }).then(function (r) {
       if (P.scope !== scope) throw { err:'ACCES' };
       poids = moyennePoids(date, tracking, r[1] || P.mes, sem) ?? '';
-      return api({ a: 'photo_ajout', pose: pose, date: date, poids: poids, data: r[0] });
+      return api({ a: 'photo_ajout', pose: pose, date: date, poids: poids, data: r[0], differe: 1 });
     })
       .then(function (r) {
         if (P.scope !== scope) return;
@@ -569,6 +569,7 @@
           P.liste.push({ id:r.id, pose:pose, date:date, poids:poids===''?null:poids, jalon:semaine ? +semaine[1] : cible.jalon });
           P.vides = P.vides.filter(function(p){return p.date!==date;});
           cachePhotos();
+          if (r.classeur === 'DIFFERE') ranger(api, r.id);
         }
         delete envois[cle];
         P.msg = nom + ' enregistrée ✓' + (Object.keys(envois).length ? ' · ' + suiviEnvois() : '');
@@ -580,6 +581,11 @@
       })
       .then(function () { if (P.scope === scope && actif()) { dessiner(); msg(P.msg); } })
       .catch(function () {});
+  }
+  /* Le rangement dans le classeur se fait après, sans bloquer l'affichage ; un seul nouvel essai en cas d'échec. */
+  function ranger(api, id) {
+    var appel = function () { return api({ a: 'photo_classeur', id: id }, 90000).then(function (r) { if (!r || !r.ok || /^(ERR|VIGNETTE)/.test(r.classeur || '')) throw r; }); };
+    P.rangement = P.rangement.then(appel).catch(appel).catch(function () {});
   }
   function suiviEnvois() {
     var n = Object.keys(P.envois).length;
@@ -973,7 +979,7 @@
     };
     var h = '<h1>📸 Photos</h1>' + window.nkBandeau((document.querySelector('#sem') || {}).textContent);
     var okP = function (p) { var g = groupe(samediDepot); return g && g.poses[p]; };
-    h += '<div class="card" id="ph-depot" tabindex="-1"><h2>📤 Ajouter mes photos</h2><p class="notes">Corps entier et visage visibles, même lumière et même distance à chaque bilan. Place le téléphone à hauteur de ton nombril.</p><p class="notes">Astuce : plus simple qu’un minuteur, filme une courte vidéo de toi, puis dans ta galerie mets-la en pause sur la bonne image et fais une capture d’écran. Touche ensuite une pose pour choisir la photo.</p><p class="notes"><b>Pas besoin de rogner tes photos :</b> l’application les recadre pour les standardiser. Compte environ 40 secondes par photo. Pendant ce temps, tu peux déjà ajouter les autres poses.</p>' +
+    h += '<div class="card" id="ph-depot" tabindex="-1"><h2>📤 Ajouter mes photos</h2><p class="notes">Corps entier et visage visibles, même lumière et même distance à chaque bilan. Place le téléphone à hauteur de ton nombril.</p><p class="notes">Astuce : plus simple qu’un minuteur, filme une courte vidéo de toi, puis dans ta galerie mets-la en pause sur la bonne image et fais une capture d’écran. Touche ensuite une pose pour choisir la photo.</p><p class="notes"><b>Pas besoin de rogner tes photos :</b> l’application les recadre pour les standardiser. Compte quelques dizaines de secondes par photo. Pendant ce temps, tu peux déjà ajouter les autres poses.</p>' +
       (!samediDepot ? '<p class="notes" role="status">' + (R.chargeDate ? 'Chargement du jalon…' :
         (R.semaine ? 'Date du bilan indisponible. Rouvre Photos pour réessayer.' : 'Les dépôts reprennent à l’ouverture de la prochaine semaine.')) + '</p>' : '') +
       '<div class="ph-ups">' + POSES.map(function (p) { var enCours = !!P.envois[cleEnvoi(samediDepot, p[0])]; return '<label class="ph-up' + (!enCours && okP(p[0]) ? ' ok' : '') + '">' + (enCours ? '⏳ ' : okP(p[0]) ? '✓ ' : '＋ ') + esc(p[1]) + '<input type="file" accept="image/*" data-pose="' + p[0] + '" style="display:none"' + (P.occupe || enCours || !samediDepot ? ' disabled' : '') + '></label>'; }).join('') + '</div><p class="ph-msg">' + esc(P.msg) + '</p></div>';
