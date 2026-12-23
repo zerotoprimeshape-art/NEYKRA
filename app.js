@@ -262,6 +262,12 @@
       if(etatIndicateurs==='error')t='À vérifier';
       else if(etatIndicateurs==='loading'||etatIndicateurs==='waiting'||etatIndicateurs==='unavailable')t='Mise à jour…';
     }
+    /* En haut à droite : uniquement « Mise à jour… » ou « À jour ». Une saisie en conflit passe par la bulle messages. */
+    window.NK_BOITE?.poser('saisie',conflit?{titre:'Une saisie à vérifier',texte:'Une valeur a été modifiée ailleurs : ta saisie n’a pas été envoyée.',bouton:'Voir',action:ouvrirJournalSync}:null);
+    if(!ko&&t!=='Hors ligne'){
+      if(t==='À vérifier')t=conflit?'À jour':'Mise à jour…';
+      else if(t!=='À jour')t='Mise à jour…';
+    }
     el.textContent=t;el.className='sync'+(ko?' ko':'');
     el.removeAttribute('role');el.removeAttribute('tabindex');el.style.cursor='';el.title='';el.onclick=null;el.onkeydown=null;
   }
@@ -607,7 +613,7 @@
       var c = { semaine: j.semaine, seances: j.seances, donnees: j.donnees };
       window.NK4?.plan(j,api);
       appliquerPending(c);
-      rgAppliquer(c); S.cache = c; cacheSauve(); rgReprendre();
+      rgAppliquer(c); S.cache = c; cacheSauve(); rgReprendre(); setTimeout(prechargerToutes,4000);
       if (reset || S.s == null || !c.donnees[S.s]) { S.s = null; S.e = 0; }
       S.etat = { semaine: c.semaine, seances: c.seances }; window.NK_DRAFT?.context(TOKEN,c.semaine);
       if(!S.repriseInitialisee && bilanLocal.cle){S.repriseInitialisee=true;noterReprise();}
@@ -1073,6 +1079,33 @@
     });
   }
 
+  /* Images d'exercices : gardées sur l'appareil (ce ne sont pas des données du client) pour s'afficher sans attendre.
+     La source reste le serveur ; une image de plus d'une semaine est redemandée en arrière-plan. */
+  var illusBase=new Promise(function(ok){
+    try{var r=indexedDB.open('nk-illustrations',1);r.onupgradeneeded=function(){r.result.createObjectStore('i');};r.onsuccess=function(){ok(r.result);};r.onerror=r.onblocked=function(){ok(null);};}catch(_){ok(null);}
+  });
+  function illusNom(ex){return String(ex?.nom||'').normalize('NFKC').replace(/\s+/g,' ').trim().toLocaleLowerCase('fr-FR');}
+  function illusLire(nom){return illusBase.then(function(b){return b&&nom?new Promise(function(ok){try{var q=b.transaction('i').objectStore('i').get(nom);q.onsuccess=function(){ok(q.result||null);};q.onerror=function(){ok(null);};}catch(_){ok(null);}}):null;});}
+  function illusGarder(nom,src){if(nom&&src)illusBase.then(function(b){try{b?.transaction('i','readwrite').objectStore('i').put({src:src,t:Date.now()},nom);}catch(_){}});}
+  var illustrationsToutes='';
+  function prechargerToutes(){
+    var token=TOKEN;
+    if(!token||illustrationsToutes===token||navigator.connection?.saveData)return;
+    illustrationsToutes=token;
+    var vus=new Set(),liste=[];
+    Object.keys(S.cache?.donnees||{}).forEach(function(k){var d=S.cache.donnees[k];(d?.exos||[]).forEach(function(ex){var n=illusNom(ex);if(n&&!vus.has(n)){vus.add(n);liste.push({d:d,s:+k,ex:ex,n:n});}});});
+    (function suivant(){
+      var x=liste.shift();
+      if(!x)return;
+      if(TOKEN!==token||navigator.onLine===false){illustrationsToutes='';return;}
+      illusLire(x.n).then(function(hit){
+        if(hit){suivant();return;}
+        if(document.hidden){liste.unshift(x);setTimeout(suivant,5000);return;}
+        illustrationPour(x.d,x.s,x.ex).finally(function(){setTimeout(suivant,700);});
+      });
+    })();
+  }
+
   var illustrationsExercice = new Map(), attenteIllustration, illustrationAnticipee = false;
   var fileIllustrations=[], illustrationsActives=0;
   function lancerIllustrations(){
@@ -1089,7 +1122,7 @@
             return '';
           });
         }
-        lire(0).then(t.resoudre).finally(function(){illustrationsActives--;lancerIllustrations();});
+        lire(0).then(function(src){illusGarder(illusNom(t.ex),src);t.resoudre(src);}).finally(function(){illustrationsActives--;lancerIllustrations();});
       })(t);
     }
   }
@@ -1101,16 +1134,23 @@
       return chargement;
     }
     var token=TOKEN,generation=generationAcces;
-    chargement=new Promise(function(resoudre){
-      var t={cle:cle,token:token,generation:generation,seance:seance,ex:ex,resoudre:resoudre};
-      if(priorite)fileIllustrations.unshift(t);else fileIllustrations.push(t);
+    var t={cle:cle,token:token,generation:generation,seance:seance,ex:ex};
+    function demander(urgent){return new Promise(function(resoudre){
+      t.resoudre=resoudre;
+      if(urgent)fileIllustrations.unshift(t);else fileIllustrations.push(t);
+      lancerIllustrations();
+    });}
+    chargement=illusLire(illusNom(ex)).then(function(hit){
+      if(!hit)return demander(priorite);
+      if(Date.now()-hit.t>7*86400000)demander(false);
+      return hit.src;
     }).then(function(source){
       if(token!==TOKEN||generation!==generationAcces||accesRefuse||verificationAcces)source='';
       if(!source&&illustrationsExercice.get(cle)===chargement)illustrationsExercice.delete(cle);
       return source;
     });
     if(illustrationsExercice.size>=32)illustrationsExercice.delete(illustrationsExercice.keys().next().value);
-    illustrationsExercice.set(cle,chargement);lancerIllustrations();return chargement;
+    illustrationsExercice.set(cle,chargement);return chargement;
   }
 
   window.NK_CORR_EXERCICE = function(semaine,seance,nom){

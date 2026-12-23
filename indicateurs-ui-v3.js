@@ -129,13 +129,17 @@
         return;
       }
       if(typeof read!=='function'||!Number.isInteger(semaine)){clear();signal('error','Indicateurs non disponibles.',false);return;}
+      clearTimeout(relance);
       clear();const rev=revision;signal('loading','');
+      /* Lecture ratée : on réessaie tout seul, de moins en moins souvent. */
+      const relancer=()=>{relance=setTimeout(()=>{if(current()&&!blocked())refresh();},[4000,12000,30000,60000][Math.min(essais++,3)]);};
       const valid=()=>current()&&revision===rev&&!blocked();
       Promise.resolve().then(()=>valid()?read():null).then(raw=>{
         if(!valid())return;
         data=window.NK_INDICATEURS_V3.calculer(raw,semaine);
         trendData=data.contratValide&&typeof trend==='function'?trend(raw):null;
-        if(!data.contratValide){signal('error','',true);return;}
+        if(!data.contratValide){signal('error','',true);relancer();return;}
+        essais=0;
         const ext=raw?.indicateursV3;
         const projection=ext?.version===1&&Number(String(ext.semaine).replace(/^S/i,''))===semaine&&ext.projection==='MESURES_JOUR_V1'&&Array.isArray(ext.jours)&&ext.jours.length===7&&ext.jours.every((j,i)=>j?.index===i);
         const items=Object.values(data.indicateurs);
@@ -144,7 +148,7 @@
         if(!projection&&items.some(x=>x.valeur==null)){signal('ready','');return;}
         const aucunJour=Array.isArray(raw.validations)&&!raw.validations.some(x=>x===true);
         signal('ready',aucunJour?'Aucun jour de suivi validé.':items.every(x=>x.valeur==null)?'Aucune mesure cette semaine pour l’instant.':'');
-      }).catch(()=>{if(valid()){data=null;trendData=null;signal('error','Indicateurs momentanément indisponibles.',true);}});
+      }).catch(()=>{if(valid()){data=null;trendData=null;signal('error','Indicateurs momentanément indisponibles.',true);relancer();}});
     }
     function reevaluate(){
       if(cancelled||!holder.isConnected)return;
@@ -154,13 +158,14 @@
         timer=setTimeout(()=>{timer=0;refresh();},350);
       }
     }
+    let relance=0,essais=0;
     retry.addEventListener('click',refresh);
     /* Objectif d'activité : lu sur le serveur avec la Roadmap, sans rien garder sur le téléphone. */
     if(window.nkApi&&window.NK_ROADMAP_SUIVI?.cibleActiviteJour&&isCurrent())Promise.resolve().then(()=>window.nkApi({a:'roadmap'},45000)).then(j=>{
       if(!current())return;cible=window.NK_ROADMAP_SUIVI.cibleActiviteJour(j,semaine);render(status.textContent);
     }).catch(()=>{});
     const session={suspend,reevaluate,accessError(){if(current()){clear();signal('error','Indicateurs momentanément indisponibles.',true);}},cancel(){
-      cancelled=true;clear();
+      cancelled=true;clearTimeout(relance);clear();
       if(holder.isConnected){retry.hidden=true;holder.dataset.nkIndicateursState='unavailable';render(navigator.onLine===false?'Hors ligne':'');}
     }};
     active=session;

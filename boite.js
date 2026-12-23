@@ -2,7 +2,7 @@
    La pastille ne compte que du réel : correction pas encore vue, rappel pas encore fait, message pas encore ouvert. */
 (function (w) {
   'use strict';
-  var items = {}, ORDRE = ['corr', 'photos', 'bilan', 'maladie'], bulle = null, dlg = null;
+  var items = {}, ORDRE = ['saisie', 'corr', 'photos', 'bilan', 'maladie'], bulle = null, dlg = null;
   function liste() { return ORDRE.filter(function (k) { return items[k]; }).map(function (k) { return items[k]; }); }
   function lu(i) { return !!(i.lecture && w.NK_KN && w.NK_KN.messageEstLu(i.lecture)); }
   function compte() { return liste().reduce(function (n, i) { return n + (lu(i) ? 0 : (i.nombre || 1)); }, 0); }

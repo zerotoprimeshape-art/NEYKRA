@@ -324,7 +324,7 @@
   window.NK_ROADMAP_SUIVI={changementsProgramme,tendanceSommeil,cibleActiviteJour};
 
   /* ---------- Courbes poids et mensurations (bas de Roadmap) ---------- */
-  (function(){var st=document.createElement('style');st.textContent='.rm-graph{--gc:var(--nk-prog,#819ec2)}.rm-graph>h2{margin:0 0 6px}.rm-g{margin:0 0 14px}.rm-g h3{margin:0 0 6px;font-size:14px;color:var(--nk-prog-text,#d4e4f6)}.rm-g svg{display:block;width:100%;height:auto;overflow:visible}.rm-g .ax{stroke:#3e454f;stroke-width:1}.rm-g .ln{fill:none;stroke:var(--gc);stroke-width:2.4;stroke-linejoin:round;stroke-linecap:round}.rm-g .pt{fill:#202225;stroke:var(--gc);stroke-width:2}.rm-g .pt.last{fill:var(--gc)}.rm-g text{fill:#b5b8be;font:600 10px system-ui,sans-serif}.rm-g text.v{fill:#e4e5e7;font-weight:800}.rm-g .ar{fill:var(--gc);opacity:.14}.rm-g-n{margin:6px 0 0;font-size:12.5px;color:#b5b8be}.rm-g-pills{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px}.rm-g-pills button{min-height:34px;padding:4px 12px;border-radius:99px;border:1px solid var(--nk-prog-line,#6a829e);background:var(--nk-prog-dark,#233143);color:var(--nk-prog-text,#d4e4f6);font:700 13px system-ui,sans-serif}.rm-g-pills button[aria-pressed=true]{background:var(--nk-prog-bg,#344b65);border-color:var(--gc)}';document.head.appendChild(st);})();
+  (function(){var st=document.createElement('style');st.textContent='.rm-graph{--gc:var(--nk-prog,#819ec2)}.rm-graph>h2{margin:0 0 6px}.rm-g{margin:0 0 14px}.rm-g h3{margin:0 0 6px;font-size:14px;color:var(--nk-prog-text,#d4e4f6)}.rm-g svg{display:block;width:100%;height:auto;overflow:visible}.rm-g .ax{stroke:#3e454f;stroke-width:1}.rm-g .ln{fill:none;stroke:var(--gc);stroke-width:2.4;stroke-linejoin:round;stroke-linecap:round}.rm-g .pt{fill:#202225;stroke:var(--gc);stroke-width:2}.rm-g .pt.last{fill:var(--gc)}.rm-g text{fill:#b5b8be;font:600 10px system-ui,sans-serif}.rm-g text.v{fill:#e4e5e7;font-weight:800}.rm-g .ar{fill:var(--gc);opacity:.14}.rm-g-n{margin:6px 0 0;font-size:12.5px;color:#b5b8be}.rm-g-pills{display:flex;flex-wrap:nowrap;gap:3px;margin:0 0 8px}.rm-g-pills button{flex:1 1 auto;min-width:0;white-space:nowrap;letter-spacing:-.02em;min-height:34px;padding:4px 2px;border-radius:99px;border:1px solid var(--nk-prog-line,#6a829e);background:var(--nk-prog-dark,#233143);color:var(--nk-prog-text,#d4e4f6);font:700 11.5px system-ui,sans-serif}.rm-g-pills button[aria-pressed=true]{background:var(--nk-prog-bg,#344b65);border-color:var(--gc)}';document.head.appendChild(st);})();
   function fmtG(n,u){return (Math.round(n*10)/10).toFixed(1).replace('.',',')+(u?'\u00a0'+u:'');}
   function courbe(pts,unit){
     if(!pts.length)return '';
@@ -344,6 +344,7 @@
     var lp=pts[pts.length-1];o+='<text class="v" x="'+Math.min(W-Rr-2,X(lp.n)).toFixed(1)+'" y="'+(Y(lp.y)-9).toFixed(1)+'" text-anchor="'+(X(lp.n)>W-60?'end':'middle')+'">'+fmtG(lp.y,unit)+'</text>';
     return o+'</svg>';
   }
+  function court(l){var r=[[/nombril/i,'Nombril'],[/taille/i,'Taille'],[/pector|poitrine/i,'Pecs'],[/bras/i,'Bras'],[/cuisse/i,'Cuisses'],[/[ée]paule/i,'Épaules'],[/mollet/i,'Mollet']].find(function(x){return x[0].test(l);});return r?r[1]:l;}
   function pointsPoids(d){
     var nums={};(d.poids||[]).forEach(function(x){var n=numero(x.s);if(n!=null)nums[n]=1;});(d.semaines||[]).forEach(function(w){var n=numero(w.s);if(n!=null)nums[n]=1;});
     var pts=[];Object.keys(nums).map(Number).sort(function(a,b){return a-b;}).forEach(function(n){if(n<1)return;var p=poidsSemaine(d,n);if(p!=null)pts.push({n:n,l:'S'+n,y:p});});
@@ -367,7 +368,7 @@
       if(!sel||!L.some(function(l){return l.l===sel;}))sel=(L.find(function(l){return /nombril|taille/i.test(l.l);})||L[0]).l;
       var l=L.find(function(x){return x.l===sel;}),pts=[];
       mes.jalons.forEach(function(j,i){if(l.v[i]!=null)pts.push({n:j,l:'S'+j,y:Number(l.v[i])});});
-      gm.innerHTML='<div class="rm-g-pills">'+L.map(function(x){return '<button type="button" data-g="'+x.l.replace(/"/g,'')+'" aria-pressed="'+(x.l===sel)+'">'+x.l.replace(/[&<>]/g,'')+'</button>';}).join('')+'</div>'+courbe(pts,'cm')+(pts.length<2?'<p class="rm-g-n">Un seul relevé pour l’instant : la courbe se dessinera au prochain.</p>':'');
+      gm.innerHTML='<div class="rm-g-pills">'+L.map(function(x){return '<button type="button" data-g="'+x.l.replace(/"/g,'')+'" aria-label="'+x.l.replace(/["&<>]/g,'')+'" aria-pressed="'+(x.l===sel)+'">'+court(x.l.replace(/[&<>]/g,''))+'</button>';}).join('')+'</div>'+courbe(pts,'cm')+(pts.length<2?'<p class="rm-g-n">Un seul relevé pour l’instant : la courbe se dessinera au prochain.</p>':'');
       gm.querySelectorAll('[data-g]').forEach(function(b){b.onclick=function(){sel=L.find(function(x){return x.l.replace(/"/g,'')===b.dataset.g;}).l;tracer();};});
     }
     tracer();
