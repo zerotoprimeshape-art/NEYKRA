@@ -313,7 +313,7 @@ html.nk-nuit-actif :popover-open{filter:url(#nk-nuit-filtre)!important}
 @keyframes nk-nuit-lunettes{0%{transform:translateY(-13vh) scale(.14);opacity:0}25%{opacity:1}55%{transform:translateY(0) scale(1.05);opacity:1}83%{transform:scale(3.2);opacity:.78}100%{transform:scale(5.2);opacity:0}}
 @keyframes nk-nuit-voile{0%,100%{background:transparent}56%{background:#17000018}80%{background:#17000030}}
 @media(prefers-reduced-motion:reduce){#nk-nuit-animation{display:none}}
-#nk-nuit{position:fixed;right:12px;bottom:calc(env(safe-area-inset-bottom) + 184px);width:38px;height:38px;min-height:0;border-radius:50%;border:1px solid #55585f;background:rgba(20,22,24,.92);color:#e8eefb;font-size:19px;z-index:9990;padding:0;display:grid;place-items:center;cursor:pointer}
+#nk-nuit{position:fixed;right:12px;bottom:calc(env(safe-area-inset-bottom) + 230px);width:38px;height:38px;min-height:0;border-radius:50%;border:1px solid #55585f;background:rgba(20,22,24,.92);color:#e8eefb;font-size:19px;z-index:9990;padding:0;display:grid;place-items:center;cursor:pointer}
 #nk-nuit[aria-pressed=true]{border-color:#f5a6a6;background:#572a2a}
 
 
@@ -997,7 +997,7 @@ nav#tabs.nk-client-tabs button:is(.on,.grp)[data-t]:not([data-t=chimie]){color:v
 /* Recette terrain : outils flottants, cibles tactiles de 44px, largeur du contenu conservée. */
 body:has(#vue:is([data-tab=repas],[data-tab=plan]) .nk-tuto-repas) #nk-gb{display:none!important}
 #vue[data-tab=repas] .rp-outils{position:fixed;right:calc(9px + env(safe-area-inset-right));bottom:calc(138px + env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center;gap:2px;z-index:25;margin:0;padding:0}
-body:has(#nk-nuit:not([hidden])) #vue[data-tab=repas] .rp-outils{bottom:calc(230px + env(safe-area-inset-bottom))}
+body:has(#nk-nuit:not([hidden])) #vue[data-tab=repas] .rp-outils{bottom:calc(276px + env(safe-area-inset-bottom))}
 #vue[data-tab=repas] .rp-outils :is(#rp-rec,#rp-ph,#rp-copy-toggle){display:grid;place-items:center;min-width:44px;width:44px;min-height:44px!important;height:44px!important;margin:0;padding:0!important;border-radius:50%!important;font-size:17px!important;line-height:1!important;border:0;color:#c8eeec;background:transparent;box-shadow:none}
 #vue[data-tab=repas] .rp-outils button>span{display:grid;place-items:center;width:32px;height:32px;border-radius:50%;border:1px solid #67bbb6;background:#1b3537;box-shadow:0 2px 6px #0005}
 #vue[data-tab=repas] .rp-outils #rp-copy-toggle[aria-expanded=true]>span{background:#236360;border-color:#b4e8e4}

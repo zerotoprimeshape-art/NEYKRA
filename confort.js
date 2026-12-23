@@ -69,8 +69,9 @@
       if(!disponible()&&actif){actif=false;nettoyerAnimation();sauver();}
       var guide=document.getElementById('nk-gb'),son=document.getElementById('nk-snd'),g=guide?.getBoundingClientRect(),s=son?.getBoundingClientRect();
       b.hidden=!disponible()||!!document.querySelector('#nk-splash,#nk-tuto')||!s?.width;
-      var r=g?.width?g:s;
-      if(r?.width){b.style.right=Math.max(8,innerWidth-r.right)+'px';b.style.bottom=Math.max(8,innerHeight-r.top+(g?.width?8:54))+'px';}
+      /* Les lunettes se posent au-dessus de la bulle la plus haute de la colonne (son, communauté, messages). */
+      var r=s;['nk-commu','nk-msg'].forEach(function(id){var x=document.getElementById(id)?.getBoundingClientRect();if(x?.width&&r?.width&&x.top<r.top)r=x;});
+      if(r?.width){b.style.right=Math.max(8,innerWidth-s.right)+'px';b.style.bottom=Math.max(8,innerHeight-r.top+8)+'px';}
     }
     b.onclick=function(){if(!disponible())return;if(actif){actif=false;nettoyerAnimation();sauver();}else activerAnime();};
     sauver();

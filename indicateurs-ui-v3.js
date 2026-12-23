@@ -98,7 +98,7 @@
         const pct=key==='activite'&&cible&&d?.valeur!=null?d.valeur*100/cible:null;
         const avance=pct!==null?Math.max(pct,3):score?(d?.valeur??0):d?.etat==='estime_actuel'&&d.valeur!=null?100:(d?.jours||0)*100/7;
         const circle=b.querySelector('.nk-v3i-circle');circle.dataset.score=String(avance>0);circle.style.setProperty('--score',String(Math.min(100,avance)));
-        const note=score?d?.valeur:pct, couleur=note==null?null:niveau(key,note);
+        const note=score?d?.valeur:pct, couleur=key==='depense'&&d?.valeur!=null?teintes[4]:note==null?null:niveau(key,note);
         if(couleur){circle.dataset.niveau='1';circle.dataset.score='true';circle.style.setProperty('--niveau',couleur);if(note===0)circle.style.setProperty('--score','3');}else delete circle.dataset.niveau;
         b.setAttribute('aria-label',definitions.find(x=>x[0]===key)[1]+', '+(d?.valeur!=null?nfmt.format(d.valeur)+' '+d.unite+', '+(d.etat==='estime_actuel'?'estimation du programme actuel':d.jours+' jours sur 7'):'indisponible'));
       }

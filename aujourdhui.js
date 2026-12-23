@@ -82,6 +82,8 @@
   stAj.textContent += '#aj-rappel-photos{margin:0 0 12px;border:1px solid #eaa55a;border-left:4px solid #eaa55a;background:color-mix(in srgb,#eaa55a 10%,var(--card));padding:12px;border-radius:12px}#aj-rappel-photos strong{display:block;color:#f5c48e;font-size:15px}#aj-rappel-photos p{font-size:13px;line-height:1.45;margin:6px 0 10px}#aj-rappel-photos button{width:100%;min-height:44px}#aj-rappel-photos[hidden]{display:none}';
   stAj.textContent += '#aj-rappel-photos summary{cursor:pointer;list-style:none;min-height:44px}#aj-rappel-photos summary::-webkit-details-marker{display:none}#aj-rappel-photos summary small{display:block;margin-top:4px;color:var(--mut);font-size:12px}#aj-rappel-photos details{margin-bottom:10px}#aj-rappel-photos ul{margin:4px 0 0;padding-left:20px;font-size:13px;line-height:1.5}.aj-victoires{margin:12px 0 0}.aj-victoires summary{cursor:pointer;font-weight:800;min-height:32px}';
   stAj.textContent += '#vue[data-tab=aujourdhui] .aj-action[data-aj]{min-height:68px;padding:12px 14px;margin-bottom:10px;gap:4px 10px}#vue[data-tab=aujourdhui] .aj-action[data-aj]>span:first-child{width:38px;height:38px;font-size:20px}#vue[data-tab=aujourdhui] .aj-action[data-aj] strong{font-size:17px}#vue[data-tab=aujourdhui] .aj-action[data-aj]{grid-template-columns:38px minmax(0,1fr) auto 12px}#vue[data-tab=aujourdhui] .aj-action .aj-st{font-size:13px;padding:4px 10px}';
+  /* Tuiles de la journée compactes : titre sur une seule ligne. */
+  stAj.textContent += '#vue[data-tab=aujourdhui] .aj-action[data-aj]{grid-template-columns:34px minmax(0,1fr) auto;min-height:56px;padding:9px 12px;gap:2px 8px;margin-bottom:8px}#vue[data-tab=aujourdhui] .aj-action[data-aj]>span:first-child{width:34px;height:34px;font-size:18px}#vue[data-tab=aujourdhui] .aj-action[data-aj] strong{display:block;font-size:clamp(13px,4vw,16px);line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#vue[data-tab=aujourdhui] .aj-action[data-aj]>small{grid-column:2/4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}#vue[data-tab=aujourdhui] .aj-action[data-aj] .aj-st{font-size:12px;padding:3px 8px;margin:0;white-space:nowrap}#vue[data-tab=aujourdhui] .aj-action[data-aj] .aj-chevron{display:none}';
   /* Bulle Communauté, entre le son et les lunettes. */
   var commu = document.createElement('button'); commu.id = 'nk-commu'; commu.type = 'button'; commu.textContent = '👥'; commu.hidden = true;
   commu.setAttribute('aria-label', 'Ma communauté');
@@ -135,21 +137,6 @@
     if (d.j !== new Date().getDay() || !window.NK_ST || !(d.id in window.NK_ST)) return;
     window.NK_ST[d.id] = d.valide ? 'fait' : 'afaire'; bulleAccueil(); LC = {};
   });
-  function bandeauCorr() {
-    var nav = document.getElementById('aj-priorites'); if (!nav) return;
-    var b = document.getElementById('aj-corr'), n = window.NK_CORR_N || 0;
-    if (!n) { if (b) b.remove(); return; }
-    if (!b) {
-      b = document.createElement('button'); b.type = 'button'; b.id = 'aj-corr';
-      b.style.cssText = 'display:flex;align-items:center;gap:12px;width:100%;margin:0 0 12px;padding:8px 14px;border-radius:14px;border:1.5px solid var(--aj-bleu-correction);background:var(--aj-fond-correction);color:#fff;text-align:left;font:inherit;box-shadow:0 0 0 0 #0770F9aa;animation:ajCorrP 2s ease-in-out infinite';
-      if (!document.getElementById('aj-corr-st')) { var sc = document.createElement('style'); sc.id = 'aj-corr-st'; sc.textContent = '@keyframes ajCorrP{0%,100%{box-shadow:0 0 0 0 #0770F955}50%{box-shadow:0 0 0 8px #0770F900}}#aj-corr small{display:block;color:#c9d6ee;margin-top:2px}'; document.head.appendChild(sc); }
-      nav.parentNode.insertBefore(b, nav);
-      b.onclick = function () { try { if (window.NK_SON) window.NK_SON.jouer('clic'); } catch (e) {} if (window.NK_OUVRIR) window.NK_OUVRIR('medias'); };
-    }
-    b.innerHTML = ((window.NK_CORR && window.NK_CORR.sceneSvg) ? window.NK_CORR.sceneSvg(130) : '📬') + '<span><strong>Tu as reçu ' + (n > 1 ? n + ' corrections' : 'une correction') + '</strong><small>Touche pour ' + (n > 1 ? 'les ouvrir' : 'l’ouvrir') + '</small></span>';
-  }
-  window.addEventListener('nk-corr', bandeauCorr);
-
   function rangerBoutons(conteneur, boutons) {
     boutons.forEach(function (b, i) {
       var courant = conteneur.children[i];
@@ -238,7 +225,6 @@
     var liste = v.querySelector('#aj-actions'), priorites = v.querySelector('#aj-priorites');
     var boutons = Array.from(liste.querySelectorAll('[data-aj]'));
     if (!performance.getEntriesByName('neykra:accueil-interactif').length) window.NK_MESURE?.('accueil-interactif', 0);
-    bandeauCorr();
     function donnees(a) { return lectures[a]?.donnees; }
     function action(id) {
       if (id === 'logbook' && suivi.pause) return ['Entraînement en pause'];
@@ -319,14 +305,12 @@
     function mettreAJour() {
       if (rendu !== montage || !liste.isConnected) return;
       majSerie();
-      var photosRappel=v.querySelector('#aj-rappel-photos'), message=rappelPhotos(sem,jour,donnees('photo_liste'),contexte.verifie,donnees('bilan'));
-      photosRappel.hidden=!message;
-      /* La tuile n'est réécrite que si son contenu change : les consignes ouvertes restent ouvertes. */
-      var cle=message?sem+message.titre+message.texte:'';
-      if(message && photosRappel.dataset.cle!==cle){
-        photosRappel.dataset.cle=cle;
-        photosRappel.innerHTML='<details><summary><strong>📸 Rappel : photos d’évolution pour ton bilan · S'+sem+'</strong><small>'+(jour.nom==='samedi'?'Dernier délai aujourd’hui':'À faire ce matin')+' · touche pour voir les consignes</small></summary>'+CONSIGNES_PHOTOS+'</details><button class="s" type="button">'+(message.mensurations?'Renseigner mes mensurations':'Ajouter mes photos')+'</button>';
-        photosRappel.querySelector('button').onclick=function(){contexte.naviguer(message.mensurations?'mesures':'photos',jour,donnees(message.mensurations?'bilan':'photo_liste'));};
+      if(contexte.verifie){
+        var message=rappelPhotos(sem,jour,donnees('photo_liste'),contexte.verifie,donnees('bilan'));
+        window.NK_BOITE?.poser('photos',message?{titre:'📸 '+message.titre,texte:message.texte,details:CONSIGNES_PHOTOS,bouton:message.mensurations?'Renseigner mes mensurations':'Ajouter mes photos',
+          action:function(){contexte.naviguer(message.mensurations?'mesures':'photos',jour,donnees(message.mensurations?'bilan':'photo_liste'));}}:null);
+        var bj=contexte.bilanValide?.()||donnees('bilan');
+        if(bj)window.NK_BOITE?.poser('bilan',jour.nom==='samedi'&&!(bj.valide&&semaine(bj.semaine)===sem)?{titre:'📝 C’est jour de bilan',texte:'Vérifie que tes journées de la semaine sont remplies, puis complète ton bilan.',bouton:'Ouvrir mon bilan',action:function(){contexte.naviguer('bilan',jour,donnees('bilan'));}}:null);
       }
       var story = v.querySelector('#aj-bilan-story');
       var b = contexte.bilanValide?.() || donnees('bilan');

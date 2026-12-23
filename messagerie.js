@@ -269,6 +269,8 @@
     },
     lu: function (id) { return !!lsj('nk_kn_lus', {})[id] || lsj('nk_kn_rep', {})[id] != null; },
     marquer: marqueLu,
+    messageEstLu: function (id) { return !!lsj('nk_kn_lus', {})[id]; },
+    messageLu: function (id) { var l = lsj('nk_kn_lus', {}); if (!l[id]) { l[id] = 1; lssS('nk_kn_lus', l); } },
     quiz: function (it) { return carteKn(it, ESC); },
     brancher: brancherQuiz,
     image: function (it) { return imgKn(it, ESC); },
