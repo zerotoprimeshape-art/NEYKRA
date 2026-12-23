@@ -382,10 +382,11 @@ function nkBm(on) { return '<svg viewBox="0 0 24 24" width="20" height="20" fill
         job.data=d;job.source=r.source;job.rows=d.ingredients.map(window.NK_RECETTE_IMPORT.ingredient);
         // Une seule recherche à la fois, sans créer d'aliment ni deviner une correspondance.
         status.textContent='Recherche des aliments dans le catalogue…';
-        for(var i=0;i<Math.min(job.rows.length,9);i++){
+        var principaux=Array.from(choisir9(job.rows)).sort(function(x,y){return x-y;});
+        for(var k=0;k<principaux.length;k++){
           if(S.import!==job||(job.o.actif&&!job.o.actif()))return;
-          var row=job.rows[i];
-          if(row.nom.length>=2)try{var a=await job.o.api({a:'aliments',q:row.nom});row.al=window.NK_RECETTE_IMPORT.match(row.nom,a.res);}catch(_){}
+          var row=job.rows[principaux[k]],p=window.NK_RECETTE_IMPORT.proposition(row.raw);
+          if(p.q.length>=2)try{var a=await job.o.api({a:'aliments',q:p.q});row.al=window.NK_RECETTE_IMPORT.choisir(p,a.res);}catch(_){}
         }
         if(S.import===job&&(!job.o.actif||job.o.actif()))aperçuImport(job);
       }catch(err){
@@ -438,10 +439,11 @@ function nkBm(on) { return '<svg viewBox="0 0 24 24" width="20" height="20" fill
         for(var i=0;i<job.rows.length;i++){
           if(!importActif(job))return;
           var row=job.rows[i];
-          if(row.nom.length<2)continue;
-          if(cache.has(row.nom)){row.al=cache.get(row.nom);continue;}
+          var p=window.NK_RECETTE_IMPORT.proposition(row.raw);
+          if(p.q.length<2)continue;
+          if(cache.has(p.q)){row.al=cache.get(p.q);continue;}
           if(queries>=12)continue;queries++;
-          try{var a=await job.o.api({a:'aliments',q:row.nom});row.al=window.NK_RECETTE_IMPORT.match(row.nom,a.res);cache.set(row.nom,row.al);}catch(_){}
+          try{var a=await job.o.api({a:'aliments',q:p.q});row.al=window.NK_RECETTE_IMPORT.choisir(p,a.res);cache.set(p.q,row.al);}catch(_){}
         }
         if(importActif(job))aperçuImportImages(job);
       }catch(err){
@@ -468,7 +470,7 @@ function nkBm(on) { return '<svg viewBox="0 0 24 24" width="20" height="20" fill
       if(!Number.isInteger(po)||po<1||po>12){status.textContent='Indique de 1 à 12 portions.';return;}
       if(!selected.length||selected.length>9){status.textContent='Sélectionne entre 1 et 9 ingrédients.';return;}
       if(libre==null){status.textContent='Aucun emplacement libre.';return;}
-      var photo=e.querySelector('[name="ri-photo"]:checked').value,F={s:libre,titre:e.querySelector('#ri-title').value,t:S.categorie,po:po,tp:d.tp,tc:d.tc,prep:e.querySelector('#ri-steps').value,importe:true,ing:selected.map(function(r){return {al:r.al||'',ok:!!r.al,q:window.NK_RECETTE_IMPORT.quantity(r,po),source:r.raw};})};
+      var photo=e.querySelector('[name="ri-photo"]:checked').value,F={s:libre,titre:e.querySelector('#ri-title').value,t:S.categorie,po:po,tp:d.tp,tc:d.tc,prep:prepAvecNote(e.querySelector('#ri-steps').value,job.rows,selected,po,''),importe:true,ing:selected.map(function(r){return {al:r.al||'',ok:!!r.al,q:window.NK_RECETTE_IMPORT.quantity(r,po),source:r.raw};})};
       if(photo!==''){
         var b=e.querySelector('#ri-next');b.disabled=true;status.textContent='Préparation de la photo…';
         try{
@@ -489,6 +491,14 @@ function nkBm(on) { return '<svg viewBox="0 0 24 24" width="20" height="20" fill
   function choisir9(rows){
     var ordre=rows.map(function(r,i){return {i:i,m:MINEUR.test(r.raw)&&!/oignon/i.test(r.raw)?2:AIL.test(r.raw)?1:0};}).sort(function(a,b){return a.m-b.m||a.i-b.i;});
     return new Set(ordre.slice(0,9).map(function(x){return x.i;}));
+  }
+  /* Les ingrédients au-delà des 9 lignes restent écrits dans la préparation (2 500 caractères au plus). */
+  function prepAvecNote(prep,rows,pris,po,source){
+    var reste=rows.filter(function(r){return pris.indexOf(r)<0&&!r.duplicate;}).map(function(r){return r.raw;});
+    var fin=(reste.length?'\n\nÀ ajouter aussi, non compté dans les calories (quantités pour '+po+' portion'+(po>1?'s':'')+') : '+reste.join(' ; ')+'.':'').slice(0,700)+(source?'\n\nSource : '+source:'');
+    var corps=String(prep||''),place=2500-fin.length;
+    if(corps.length>place)corps=corps.slice(0,Math.max(0,place-1))+'…';
+    return corps+fin;
   }
   function outilsSelection(e,rows){
     var cases=Array.from(e.querySelectorAll('[data-ri]'));if(!cases.length)return;
@@ -522,7 +532,7 @@ function nkBm(on) { return '<svg viewBox="0 0 24 24" width="20" height="20" fill
       if(!Number.isInteger(po)||po<1||po>12){status.textContent='Indique de 1 à 12 portions.';return;}
       if(!selected.length||selected.length>9){status.textContent='Sélectionne entre 1 et 9 ingrédients.';return;}
       if(libre==null){status.textContent='Aucun emplacement libre.';return;}
-      S.form={s:libre,titre:d.titre,t:S.categorie,po:po,tp:d.tp,tc:d.tc,prep:d.prep+'\n\nSource : '+job.source,importe:true,ing:selected.map(function(r){return {al:r.al||'',ok:!!r.al,q:window.NK_RECETTE_IMPORT.quantity(r,po),source:r.raw,revise:!!r.al&&window.NK_RECETTE_IMPORT.quantity(r,po)!==''};})};
+      S.form={s:libre,titre:d.titre,t:S.categorie,po:po,tp:d.tp,tc:d.tc,prep:prepAvecNote(d.prep,job.rows,selected,po,job.source),importe:true,ing:selected.map(function(r){return {al:r.al||'',ok:!!r.al,q:window.NK_RECETTE_IMPORT.quantity(r,po),source:r.raw,revise:!!r.al&&window.NK_RECETTE_IMPORT.quantity(r,po)!==''};})};
       S.import=null;dessinerForm();
     };
   }

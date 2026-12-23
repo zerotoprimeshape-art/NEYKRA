@@ -58,7 +58,47 @@
   function normalize(s){return String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toLowerCase().replace(/\s+/g,' ');}
   function match(n,results){var a=(Array.isArray(results)?results:[]).filter(function(x){return typeof x==='string'&&!/1\s*=\s*1/.test(x)&&normalize(x)===normalize(n);});return a.length===1?a[0]:null;}
   function quantity(row,po){return row.total!=null&&row.unit==='g'&&Number.isInteger(po)&&po>=1&&po<=12&&row.total/po<=5000?Math.round(row.total/po*1000)/1000:'';}
-  var api={url:url,extract:extract,ingredient:ingredient,match:match,quantity:quantity,portions:portions};
+  /* Proposition pour les mots courants d'une recette : les quantités d'une recette se pèsent crues.
+     Le nom doit correspondre en entier ; la proposition reste affichée pour être vérifiée. */
+  var COURANTS=[
+    [/^(lard fume|lardons? fumes?|poitrine fumee)$/,'Lardon fumé, cru'],[/^lardons?( nature)?$/,'Lardon nature, cru'],[/^palettes?( de porc)?$/,'Porc, palette crue'],
+    [/^saindoux$/,'Saindoux'],[/^ail$/,'Ail, cru'],[/^(gros |petit )?oignons?( jaunes?)?( pique.*)?$/,'Oignon, cru'],[/^oignons? rouges?$/,'Oignon rouge, cru'],[/^echalotes?$/,'Échalote, crue'],
+    [/^laurier$/,'Laurier, feuille'],[/^(clous? de )?girofle$/,'Clou de girofle'],[/^thym$/,'Thym, frais'],[/^persil( frais| plat)?$/,'Persil, frais'],
+    [/^(vin blanc( sec| d'alsace)?|riesling|sylvaner)$/,'Vin blanc sec'],
+    [/^pommes? de terre( a chair ferme| moyennes?)?$/,'Pomme de terre, sans peau, crue'],[/^saucisses? (de strasbourg|knacks?)$|^knacks?$/,'Saucisse de Strasbourg ou knack, à cuire'],
+    [/^(gros |petits? )?oeufs?( entiers?)?$/,'Oeuf, cru'],[/^sucre( en poudre| semoule| blanc)?$/,'Sucre blanc'],[/^sucre (roux|de canne|cassonade)$|^cassonade$/,'Sucre roux'],
+    [/^beurre( doux| mou| fondu)?$/,'Beurre à 80% MG minimum, doux'],[/^farine( de ble)?$/,'Farine de blé tendre ou froment T55 (pour pains)'],[/^lait( demi[- ]ecreme)?$/,'Lait demi-écrémé, UHT'],
+    [/^huile d'olive( vierge( extra)?)?$/,"Huile d'olive vierge extra"],[/^huile de tournesol$/,'Huile de tournesol'],[/^miel( liquide)?$/,'Miel'],[/^moutarde( forte| de dijon)?$/,'Moutarde'],
+    [/^creme (fraiche( epaisse)?|epaisse)$/,'Crème 30% MG, épaisse, rayon frais'],[/^creme (liquide|fluide)( entiere)?$/,'Crème 30% MG, fluide, UHT'],
+    [/^parmesan( rape)?$/,'Parmesan'],[/^(emmental|emmenthal)$/,'Emmental ou emmenthal'],[/^(emmental|emmenthal|fromage) rape$/,'Emmental ou emmenthal, râpé'],[/^gruyere( rape)?$/,'Gruyère, sans précision (origine France ou Suisse)'],[/^mozzarella$/,'Mozzarella au lait de vache'],
+    [/^riz( blanc| long)?$/,'Riz blanc, cru'],[/^riz (basmati|thai)$/,'Riz thaï ou basmati, cru'],[/^riz complet$/,'Riz complet, cru'],[/^(pates|spaghettis?|tagliatelles|penne|macaronis?|coquillettes|fusilli)$/,'Pâtes sèches standard, crues'],
+    [/^(blancs?|filets?) de poulet$|^poulet \(blancs?\)$|^escalopes? de poulet$/,'Poulet, filet sans peau cru'],[/^(steaks? haches?|boeuf hache)( 5 ?%( mg)?)?$/,'Boeuf, steak haché 5% MG, cru'],
+    [/^carottes?$/,'Carotte, crue'],[/^tomates?$/,'Tomate, crue'],[/^courgettes?$/,'Courgette, pulpe et peau, crue'],[/^aubergines?$/,'Aubergine, crue'],[/^poireaux?$/,'Poireau, cru'],
+    [/^poivrons? rouges?$/,'Poivron rouge, cru'],[/^poivrons? verts?$/,'Poivron vert, cru'],[/^champignons?( de paris)?$/,'Champignon de Paris ou champignon de couche, cru'],[/^bananes?( mures?)?$/,'Banane, pulpe, crue'],
+    [/^flocons? d'avoine$/,"Flocons d'avoine"],[/^levure chimique$/,'Levure chimique ou poudre à lever'],[/^poivre( noir)?( moulu)?$/,'Poivre noir, poudre']
+  ];
+  function nomSimple(raw){
+    var n=normalize(ingredient(raw).nom||raw).replace(/[’]/g,"'").replace(/œ/g,'oe').replace(/\([^)]*\)/g,' ').replace(/,.*$/,'').replace(/\s+/g,' ').trim();
+    n=n.replace(/^(?:[\d/.,½¼¾]+\s*)?/,'');
+    n=n.replace(/^(?:(?:c\.?|cuilleres?) (?:a )?(?:soupe|cafe|s\.?|c\.?)|cas|cac|gousses?|feuilles?|grains?|baies?|tranches?|branches?|brins?|pincees?|sachets?|bottes?|verres?|filet) (?:de |d')/,'');
+    return n.replace(/^(?:de |du |des |d')/,'').trim();
+  }
+  function proposition(raw){
+    var n=nomSimple(raw);
+    for(var i=0;i<COURANTS.length;i++)if(COURANTS[i][0].test(n))return {q:COURANTS[i][1],exact:COURANTS[i][1],nom:n};
+    var q=n.replace(/([a-z]{3,})[sx]\b/g,'$1');
+    return {q:q,exact:null,nom:n};
+  }
+  function choisir(p,results){
+    var a=(Array.isArray(results)?results:[]).filter(function(x){return typeof x==='string'&&!/1\s*=\s*1/.test(x);});
+    function net(x){return normalize(x).replace(/œ/g,'oe').replace(/[’]/g,"'");}
+    if(p.exact)return a.filter(function(x){return net(x)===net(p.exact);})[0]||null;
+    var egal=a.filter(function(x){return net(x)===net(p.nom)||net(x)===net(p.q);});
+    if(egal.length===1)return egal[0];
+    var crus=a.filter(function(x){var t=net(x).split(',');return (t[0]===net(p.nom)||t[0]===net(p.q))&&t.length===2&&/^ crue?s?$/.test(t[1]);});
+    return crus.length===1?crus[0]:null;
+  }
+  var api={proposition:proposition,choisir:choisir,url:url,extract:extract,ingredient:ingredient,match:match,quantity:quantity,portions:portions};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.NK_RECETTE_IMPORT=api;
 })(typeof globalThis!=='undefined'?globalThis:this);
 
