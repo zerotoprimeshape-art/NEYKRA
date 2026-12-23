@@ -61,7 +61,7 @@ function nkBm(on) { return '<svg viewBox="0 0 24 24" width="20" height="20" fill
       });
       if (!v.kcal || !v.proteines || !v.glucides || !v.lipides) return null;
       var p = +v.proteines, g = +v.glucides, l = +v.lipides, k = +v.kcal;
-      if (p + g + l > 101 || k > 905 || Math.abs(k - (4 * p + 4 * g + 9 * l + 2 * (+v.fibres || 0))) > Math.max(25, k * 0.25)) return null;
+      if (k <= 0 || p + g + l > 101 || k > 905 || Math.abs(k - (4 * p + 4 * g + 9 * l + 2 * (+v.fibres || 0))) > Math.max(25, k * 0.25)) return null;
       var texte = normaliser(titre);
       var cle = texte + '|' + v.kcal;
       if (vus[cle]) return null;
@@ -70,10 +70,13 @@ function nkBm(on) { return '<svg viewBox="0 0 24 24" width="20" height="20" fill
       if (!communs) return null;
       return { nom: titre, marque: String(produit.brands || '').split(',')[0].trim().slice(0, 30), v: v, proche: communs === mots.length, communs: communs };
     }).filter(Boolean);
-    var kcals = liste.filter(function (x) { return x.proche; }).map(function (x) { return +x.v.kcal; }).sort(function (a, b) { return a - b; });
+    var cible = normaliser(nom).replace(/\s+/g, ' ');
+    liste.forEach(function (x) { x.exact = normaliser(x.nom).replace(/\s+/g, ' ') === cible; });
+    var exacts = liste.filter(function (x) { return x.exact; });
+    var kcals = (exacts.length ? exacts : liste.filter(function (x) { return x.proche; })).map(function (x) { return +x.v.kcal; }).sort(function (a, b) { return a - b; });
     var mediane = kcals[Math.floor(kcals.length / 2)] || 0;
     return liste.sort(function (a, b) {
-      return b.communs - a.communs || Math.abs(+a.v.kcal - mediane) - Math.abs(+b.v.kcal - mediane);
+      return b.communs - a.communs || b.exact - a.exact || Math.abs(+a.v.kcal - mediane) - Math.abs(+b.v.kcal - mediane);
     }).slice(0, 4);
   }
 
@@ -259,26 +262,21 @@ function nkBm(on) { return '<svg viewBox="0 0 24 24" width="20" height="20" fill
     function reprendre(p, boutonChoisi) {
       Object.keys(nutriments).forEach(function (champ) { saisie[champ].value = p.v[champ]; });
       listeProp.querySelectorAll('button').forEach(function (b) { b.setAttribute('aria-pressed', String(b === boutonChoisi)); });
-      messageProp.textContent = 'Valeurs reprises de « ' + p.nom + ' » (Open Food Facts, base collaborative). Vérifie-les, corrige si besoin, puis ajoute.';
+      messageProp.textContent = 'Valeurs reprises de « ' + p.nom + ' » (Open Food Facts, base collaborative). Vérifie qu’il s’agit du bon état (cru ou cuit), corrige si besoin, puis ajoute.';
       majValidation();
     }
     async function chercherValeurs() {
       var nom = saisie.nom.value.trim();
-      rechercheValeurs?.abort();
       listeProp.replaceChildren();
       if (nom.length < 2) return;
-      var requete = new AbortController();
+      var requete = {};
       rechercheValeurs = requete;
-      var delai = setTimeout(function () { requete.abort(); }, 12000);
       messageProp.textContent = 'Recherche des valeurs nutritionnelles…';
       try {
-        var url = 'https://world.openfoodfacts.org/cgi/search.pl?search_simple=1&action=process&json=1&page_size=24&lc=fr' +
-          '&fields=product_name,product_name_fr,brands,nutriments,nutrition_data_per&search_terms=' + encodeURIComponent(nom);
-        var rep = await fetch(url, { signal: requete.signal, credentials: 'omit', referrerPolicy: 'no-referrer' });
-        if (!rep.ok) throw new Error('Recherche indisponible');
-        var data = await rep.json();
+        var data = await api('valeurs', { q: nom });
         if (rechercheValeurs !== requete || !dialogue.open || formulaire.hidden) return;
-        var trouves = propositionsValeurs(nom, data.products);
+        if (!data || !data.ok) throw new Error('Recherche indisponible');
+        var trouves = propositionsValeurs(nom, data.produits);
         if (!trouves.length) {
           messageProp.textContent = 'Aucune valeur fiable trouvée. Recopie celles de l’étiquette ou scanne le code-barres.';
           return;
@@ -298,8 +296,6 @@ function nkBm(on) { return '<svg viewBox="0 0 24 24" width="20" height="20" fill
         else messageProp.textContent = 'Touche le produit qui correspond, puis vérifie les valeurs.';
       } catch (e) {
         if (rechercheValeurs === requete && dialogue.open) messageProp.textContent = 'Recherche des valeurs indisponible. Recopie celles de l’étiquette ou réessaie.';
-      } finally {
-        clearTimeout(delai);
       }
     }
     zoneProp.querySelector('[data-prop-relancer]').onclick = function () {
@@ -536,7 +532,7 @@ function nkBm(on) { return '<svg viewBox="0 0 24 24" width="20" height="20" fill
       if (viewport) viewport.removeEventListener('resize', suivreClavier);
       clearTimeout(minuterie);
       annulerLecture();
-      rechercheValeurs?.abort();
+      rechercheValeurs = null;
       dialogue.remove();
       if (ancre) {
         if (!valide) (repas ? repas.annuler : config.annuler)();
