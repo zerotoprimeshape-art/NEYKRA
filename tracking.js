@@ -535,6 +535,50 @@
     depuis.blur();
     window.NK_CIBLER_SAISIE?.(ligne);
   }
+  /* Saisie rapide : les 4 repères du jour, un par un, avec leur intitulé toujours visible.
+     Le champ est en grand (pas de zoom du téléphone) et l'enregistrement passe par le vrai champ. */
+  function champReel(c){var el=document.querySelector('#vue[data-tab="tracking"] [data-c="'+c+'"]');return el&&el.type!=='checkbox'&&!el.disabled&&!el.readOnly?el:null;}
+  function aSaisirRapide(){
+    if(!T.data||T.data.pause||T.j==null||/^demo/.test(String(T.scope))||document.querySelector('#nk-splash,#nk-tuto,dialog[open]'))return [];
+    return ['I','P','AK','AL'].filter(function(c){var el=champReel(c);return el&&!el.value&&!T.pend[T.j+'|'+c];});
+  }
+  function cleSaute(){var n=new Date();return 'nk_rapide:'+T.scope+':'+n.getFullYear()+'-'+(n.getMonth()+1)+'-'+n.getDate();}
+  function sautes(){try{return JSON.parse(localStorage.getItem(cleSaute())||'[]');}catch(_){return [];}}
+  function sauter(liste){try{localStorage.setItem(cleSaute(),JSON.stringify(Array.from(new Set(sautes().concat(liste)))));}catch(_){}}
+  function saisieRapide(codes){
+    var i=0,scope=T.scope,sem=T.semaine,j=T.j,d=document.createElement('dialog');
+    d.id='tk-rapide';d.setAttribute('aria-labelledby','tk-rapide-titre');
+    d.style.cssText='position:fixed;top:calc(env(safe-area-inset-top,0px) + 70px);bottom:auto;margin:0 auto;width:min(92vw,420px);box-sizing:border-box;background:var(--card);color:var(--txt);border:1px solid var(--line);border-radius:18px;padding:18px';
+    function montrer(){
+      var el=champReel(codes[i]);
+      if(T.scope!==scope||T.semaine!==sem||T.j!==j||!el){d.close();return;}
+      var nom=(el.closest('.tk-l')?.querySelector('label,.tk-n')?.textContent||el.getAttribute('aria-label')||'').trim();
+      d.innerHTML='<form novalidate><p class="lib" style="margin:0">'+(i+1)+' sur '+codes.length+' · facultatif</p><h2 id="tk-rapide-titre" style="margin:4px 0 12px;font-size:24px"></h2><div data-zone></div>'+
+        '<button class="p" type="submit" style="width:100%;margin-top:14px;min-height:50px">'+(i+1<codes.length?'Suivant':'Terminer')+'</button><button class="s" type="button" data-fermer style="width:100%;margin-top:8px">Fermer</button></form>';
+      d.querySelector('h2').textContent=nom;
+      var champ=el.cloneNode(true);
+      Array.from(champ.attributes).forEach(function(a){if(a.name==='id'||a.name.startsWith('data-')||a.name.startsWith('aria-'))champ.removeAttribute(a.name);});
+      champ.value='';champ.setAttribute('aria-labelledby','tk-rapide-titre');
+      champ.style.cssText='display:block;width:100%;box-sizing:border-box;font-size:28px;font-weight:700;text-align:center;min-height:64px';
+      d.querySelector('[data-zone]').appendChild(champ);
+      d.querySelector('[data-fermer]').onclick=function(){sauter(codes.slice(i));d.close();};
+      d.querySelector('form').onsubmit=function(e){
+        e.preventDefault();
+        var vrai=champReel(codes[i]);
+        if(champ.value==='')sauter([codes[i]]);
+        if(champ.value!==''&&vrai&&T.scope===scope&&T.j===j){
+          vrai.value=champ.value;
+          vrai.dispatchEvent(new Event('input',{bubbles:true}));
+          vrai.dispatchEvent(new Event('change',{bubbles:true}));
+        }
+        if(++i<codes.length)montrer();else d.close();
+      };
+      // Dans le même geste que le toucher : le clavier du téléphone reste ouvert.
+      champ.focus({preventScroll:true});
+    }
+    d.addEventListener('close',function(){d.remove();});
+    document.body.appendChild(d);d.showModal();montrer();
+  }
   function liaison(v, esc, api) {
     v.querySelector('[data-tk-guide]')?.addEventListener('click',()=>window.nkGuideOuvrir?.());
     var prochain=v.querySelector('[data-tk-next]');
@@ -553,7 +597,11 @@
       suivant.closest('.tk-l')?.classList.add('tk-prochain');
       if(guider){var details=suivant.closest('details');if(details)details.open=true;window.NK_CIBLER_SAISIE?.(suivant.closest('.tk-l')||suivant);}
     }
-    if(prochain){prochain.onclick=function(){actualiserParcours(true);};actualiserParcours(!!T.guideOuverture);T.guideOuverture=false;}
+    if(prochain){
+      prochain.onclick=function(){var codes=aSaisirRapide();if(codes.length)saisieRapide(codes);else actualiserParcours(true);};
+      var ouverture=!!T.guideOuverture;actualiserParcours(ouverture);T.guideOuverture=false;
+      if(ouverture&&T.j===aujourdhui(T.data.jours)){var passes=sautes(),codes=aSaisirRapide().filter(function(c){return !passes.includes(c);});if(codes.length)saisieRapide(codes);}
+    }
 
     var rt = v.querySelector('#tk-retry'); if (rt) rt.onclick = function () {
       var bloc=Object.entries(T.pend).filter(function(x){return x[1].bloque;});
@@ -570,11 +618,6 @@
       var ok = val.checked;
       if (T.validation) { validations.forEach(function(x){x.checked=!ok;}); return; }
       var j = T.j, sem = T.data.sem, debut = performance.now(), avant = !!(T.data.validations && T.data.validations[j]);
-      if (Object.values(T.pend).some(function (p) { return p.j === j; })) {
-        validations.forEach(function(x){x.checked=avant;});
-        toast('Synchronise d’abord tes saisies, puis valide la journée.');
-        return;
-      }
       /* Validation instantanée : l'écran et l'animation passent tout de suite, le serveur suit en arrière-plan. */
       T.version++; T.validation = true; T.confirmation = '';
       if (!Array.isArray(T.data.validations)) T.data.validations = [false, false, false, false, false, false, false];
