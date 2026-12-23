@@ -920,18 +920,23 @@
     return meilleur[1].split(',').map(Number).filter(id=>window.NK_ELASTIQUES?.couleur(id));
   }
   window.NK_ELASTIQUES_LISTE=listeElastiques;
-  function sauverElastiques(ids){
+  function kilosElastiques(){
+    var k=TOKEN&&LS.g('nk_elast_kg:'+TOKEN,null);
+    if(k==null)k=exosElastiques().map(e=>e.reglages?.champs?.nk_elast_kg).find(x=>x!=null)||'';
+    return String(k).split(',');
+  }
+  function sauverElastiques(ids,kg){
     if(!TOKEN)return;
-    var val=Date.now()+'|'+ids.join(',');LS.s('nk_elast:'+TOKEN,val);
+    var val=Date.now()+'|'+ids.join(','),kilos=(kg||[]).join(',');LS.s('nk_elast:'+TOKEN,val);LS.s('nk_elast_kg:'+TOKEN,kilos);
     exosElastiques().forEach(e=>{
-      var r={champs:{...(e.reglages?.champs||{}),nk_elast:val},note:e.reglages?.note||''};
+      var r={champs:{...(e.reglages?.champs||{}),nk_elast:val,nk_elast_kg:kilos},note:e.reglages?.note||''};
       e.reglages=r;rgSauver(e,r);
     });
     toast('Élastiques enregistrés.');rendre();
   }
   var elastiquesPlusTard='';
   function classerElastiques(direct){
-    window.NK_ELASTIQUES?.ouvrir({liste:listeElastiques(),direct:direct,valider:sauverElastiques,plusTard:()=>{elastiquesPlusTard=TOKEN;}});
+    window.NK_ELASTIQUES?.ouvrir({liste:listeElastiques(),kg:kilosElastiques(),direct:direct,valider:sauverElastiques,plusTard:()=>{elastiquesPlusTard=TOKEN;}});
   }
   // Ouverture automatique : au moins 3 exercices différents à l'élastique et aucun classement.
   function proposerElastiques(){
@@ -1303,7 +1308,7 @@
     var key=compte+':'+nom;rgEnCours.add(key);rgStat(nom,'Enregistrement…',false);
     api(Object.assign({a:'reglages_ecrire',reglages:item.reglages},cible),25000).then(function(){
       if(compte!==TOKEN)return;
-      if(Object.entries(item.reglages?.champs||{}).filter(x=>x[0]!=='nk_elast').map(x=>x[1]).some(x=>String(x??'').trim()))window.NK4?.action('registre',{exercice:nom,seance:String(S.etat?.semaine)+'|'+S.s,valeur:'ok'});
+      if(Object.entries(item.reglages?.champs||{}).filter(x=>!x[0].startsWith('nk_elast')).map(x=>x[1]).some(x=>String(x??'').trim()))window.NK4?.action('registre',{exercice:nom,seance:String(S.etat?.semaine)+'|'+S.s,valeur:'ok'});
       var f=rgFile();
       if(f[nom]&&f[nom].revision===item.revision){delete f[nom];LS.s(rgCle(),f);rgStat(nom,'Enregistré ✓',false);}
       cacheSauve();
@@ -1466,7 +1471,7 @@
     h += '<div class="nav"><button class="s" id="prec"' + (S.e === 0 ? ' disabled' : '') + '>← Précédent</button><button class="p" id="suiv">' + (S.e >= D.exos.length - 1 ? 'Terminer' : 'Suivant →') + '</button></div>';
     if(!enPause()) h += '<button class="s log-fin-partielle" id="log-fin-partielle" type="button">✓ Terminer ma séance</button>';
     v.innerHTML = h;
-    if(window.NK_REGLAGES){window.NK_REGLAGES.connecter(v.querySelector('#nk-reglages'),ex,esc,function(r){var el=ex.reglages?.champs?.nk_elast;if(el)r.champs.nk_elast=el;rgSauver(ex,r);});if(rgFile()[rgNom(ex.nom)])rgStat(rgNom(ex.nom),'En attente d’envoi',true);}
+    if(window.NK_REGLAGES){window.NK_REGLAGES.connecter(v.querySelector('#nk-reglages'),ex,esc,function(r){for(var k of ['nk_elast','nk_elast_kg'])if(ex.reglages?.champs?.[k]!=null)r.champs[k]=ex.reglages.champs[k];rgSauver(ex,r);});if(rgFile()[rgNom(ex.nom)])rgStat(rgNom(ex.nom),'En attente d’envoi',true);}
     var boutonConsignes=v.querySelector('#exo-consignes');
     boutonConsignes.onclick=function(){
       window.NK_REGLAGES.ouvrirConsignes(ex,esc,musHtml(ex),boutonConsignes,
@@ -1694,7 +1699,7 @@
       S.histo=j[1];S.histoVerifie=compte;S.histoErreur=false;LS.s('nk_histo:'+compte,j[1]);
       const ident=String(p.sem)+'|'+p.s;
       if(d.exos.some(x=>String(x.remarque||'').trim()))window.NK4?.action('note',{seance:ident,texte:'ok'});
-      for(const ex of d.exos)if(Object.entries(ex.reglages?.champs||{}).filter(x=>x[0]!=='nk_elast').map(x=>x[1]).some(x=>String(x??'').trim()))window.NK4?.action('reutilisation',{exercice:rgNom(ex.nom),seance:ident});
+      for(const ex of d.exos)if(Object.entries(ex.reglages?.champs||{}).filter(x=>!x[0].startsWith('nk_elast')).map(x=>x[1]).some(x=>String(x??'').trim()))window.NK4?.action('reutilisation',{exercice:rgNom(ex.nom),seance:ident});
       var n=A.nouveaux(localStorage,compte,a);
       file=LS.g(cle,{});delete file[id];LS.s(cle,file);
       majAccomplissements(a);

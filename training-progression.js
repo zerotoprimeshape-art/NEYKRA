@@ -33,7 +33,7 @@
     aide:function(n){return /assist[ée]|d[ée]lest/i.test(String(n||''));},
     // Case charge = « couleur.cran » (7.2 = noir, cran 2). L'ordre des couleurs est celui classé par le client.
     liste:function(){return window.NK_ELASTIQUES_LISTE?.()||[];},
-    lire:function(v){var m=String(v??'').trim().match(/^(1[0-4]|[1-9])[.,]([1-4])$/);return m?{e:+m[1],c:+m[2]}:null;},
+    lire:function(v){var m=String(v??'').trim().match(/^(1[0-6]|[1-9])[.,]([1-4])$/);return m?{e:+m[1],c:+m[2]}:null;},
     code:function(e,c){return Number(e+'.'+c);},
     couleur:function(e){return window.NK_ELASTIQUES?.couleur(e)?.[1]||'Élastique';},
     nom:function(v){var x=el.lire(v);return x?el.couleur(x.e)+' · cran '+x.c:'';},
