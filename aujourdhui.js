@@ -196,7 +196,7 @@
     var holder=v.querySelector('#aj-indicateurs');
     if(sem && window.NK_INDICATEURS_UI){
       var isCurrent=()=>rendu===montage&&holder.isConnected&&v.dataset.tab==='aujourdhui'&&contexte.verifie&&window.NK_ACCESS_READY?.()===true&&navigator.onLine!==false;
-      window.NK_INDICATEURS_UI.mount(holder,{semaine:sem,read:()=>contexte.indicateursRead?contexte.indicateursRead(sem):window.nkApi({a:'tracking',indicateursV3:1},45000),isCurrent,blocked:contexte.indicateursBloques,onState:contexte.indicateursEtat,trend:window.NK_ROADMAP_SUIVI?.tendanceSommeil});
+      window.NK_INDICATEURS_UI.mount(holder,{semaine:sem,cle:contexte.memoire?contexte.memoire.replace('nk_aj','nk_ind'):'',read:()=>contexte.indicateursRead?contexte.indicateursRead(sem):window.nkApi({a:'tracking',indicateursV3:1},45000),isCurrent,blocked:contexte.indicateursBloques,onState:contexte.indicateursEtat,trend:window.NK_ROADMAP_SUIVI?.tendanceSommeil});
     }
     if(contexte.verifie)window.NK_MALADIE?.accueil(v,lire);
     v.querySelectorAll('[data-aj-lien]').forEach(function(b){b.onclick=function(){contexte.naviguer?.(b.dataset.ajLien,jour);};});

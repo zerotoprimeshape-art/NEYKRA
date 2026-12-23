@@ -69,7 +69,7 @@
     illustrationsExercice?.clear(); document.getElementById('nk-vs')?.remove();
     window.NK_SUCCES?.verrouiller();
     window.NK_DRAFT?.context('',0);accesRefuse = true; LS.s('nk_acces_refuse:' + TOKEN, true);
-    ['nk_aj','nk_succes','nk_cache','nk_repas','nk_trk','nk_plan','nk_aliments_profil'].forEach(function(k){try{localStorage.removeItem(k+':'+TOKEN);}catch(_){}});
+    ['nk_aj','nk_ind','nk_succes','nk_cache','nk_repas','nk_trk','nk_plan','nk_aliments_profil'].forEach(function(k){try{localStorage.removeItem(k+':'+TOKEN);}catch(_){}});
     accueilEnCours?.clear(); lecturesSuivi.clear(); S.cache=null; S.etat=null; S.data=null; S.accueilVerifie=false; S.histo=null; window.NK_THEME_V3?.contexte(null);
     setSync('Lien invalide',true);
     ecranAcces();

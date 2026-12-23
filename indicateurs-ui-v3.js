@@ -56,7 +56,7 @@
     document.head.append(s);
   }
   function el(tag,cls,txt){const e=document.createElement(tag);if(cls)e.className=cls;if(txt!==undefined)e.textContent=txt;return e;}
-  function mount(holder,{semaine,read,isCurrent,trend,blocked=()=>false,onState=()=>{}}){
+  function mount(holder,{semaine,read,isCurrent,trend,blocked=()=>false,onState=()=>{},cle=''}){
     if(!holder)return;
     style();
     if(active)active.cancel();
@@ -67,6 +67,14 @@
     holder.replaceChildren(grid,detail,status,retry);
     let cible=null,data=null,selected=null,trendData=null,cancelled=false,revision=0,timer=0,state='initial';
     const buttons=new Map();
+    /* Derniers indicateurs gardés sur le téléphone : affichés tout de suite, puis actualisés. */
+    let memoire=null;
+    try{const m=cle?JSON.parse(localStorage.getItem(cle)||'null'):null;if(m?.semaine===semaine&&m.data?.indicateurs){memoire=m;data=m.data;trendData=m.trendData||null;cible=m.cible||null;}}catch(_){}
+    function garder(){
+      if(!cle||!data)return;
+      memoire={semaine,data,trendData,cible};
+      try{localStorage.setItem(cle,JSON.stringify(memoire));}catch(_){}
+    }
     function current(){return !cancelled&&holder.isConnected&&isCurrent();}
     function drawDetail(){
       for(const [key,b] of buttons)b.setAttribute('aria-expanded',String(key===selected));
@@ -115,7 +123,7 @@
       state=next;holder.dataset.nkIndicateursState=next;retry.hidden=!canRetry;
       render(message);onState(next);
     }
-    function clear(){revision++;clearTimeout(timer);timer=0;data=null;trendData=null;}
+    function clear(){revision++;clearTimeout(timer);timer=0;data=memoire?.data||null;trendData=memoire?.trendData||null;}
     function suspend(){
       if(cancelled||!holder.isConnected)return;
       if(state==='waiting'){clearTimeout(timer);timer=0;return;}
@@ -139,7 +147,7 @@
         data=window.NK_INDICATEURS_V3.calculer(raw,semaine);
         trendData=data.contratValide&&typeof trend==='function'?trend(raw):null;
         if(!data.contratValide){signal('error','',true);relancer();return;}
-        essais=0;
+        essais=0;garder();
         const ext=raw?.indicateursV3;
         const projection=ext?.version===1&&Number(String(ext.semaine).replace(/^S/i,''))===semaine&&ext.projection==='MESURES_JOUR_V1'&&Array.isArray(ext.jours)&&ext.jours.length===7&&ext.jours.every((j,i)=>j?.index===i);
         const items=Object.values(data.indicateurs);
@@ -148,7 +156,7 @@
         if(!projection&&items.some(x=>x.valeur==null)){signal('ready','');return;}
         const aucunJour=Array.isArray(raw.validations)&&!raw.validations.some(x=>x===true);
         signal('ready',aucunJour?'Aucun jour de suivi validé.':items.every(x=>x.valeur==null)?'Aucune mesure cette semaine pour l’instant.':'');
-      }).catch(()=>{if(valid()){data=null;trendData=null;signal('error','Indicateurs momentanément indisponibles.',true);relancer();}});
+      }).catch(()=>{if(valid()){clear();signal('error',data?'':'Indicateurs momentanément indisponibles.',!data);relancer();}});
     }
     function reevaluate(){
       if(cancelled||!holder.isConnected)return;
@@ -162,10 +170,10 @@
     retry.addEventListener('click',refresh);
     /* Objectif d'activité : lu sur le serveur avec la Roadmap, sans rien garder sur le téléphone. */
     if(window.nkApi&&window.NK_ROADMAP_SUIVI?.cibleActiviteJour&&isCurrent())Promise.resolve().then(()=>window.nkApi({a:'roadmap'},45000)).then(j=>{
-      if(!current())return;cible=window.NK_ROADMAP_SUIVI.cibleActiviteJour(j,semaine);render(status.textContent);
+      if(!current())return;cible=window.NK_ROADMAP_SUIVI.cibleActiviteJour(j,semaine);if(state==='ready')garder();render(status.textContent);
     }).catch(()=>{});
-    const session={suspend,reevaluate,accessError(){if(current()){clear();signal('error','Indicateurs momentanément indisponibles.',true);}},cancel(){
-      cancelled=true;clearTimeout(relance);clear();
+    const session={suspend,reevaluate,accessError(){if(current()){memoire=null;clear();signal('error','Indicateurs momentanément indisponibles.',true);}},cancel(){
+      cancelled=true;clearTimeout(relance);memoire=null;clear();
       if(holder.isConnected){retry.hidden=true;holder.dataset.nkIndicateursState='unavailable';render(navigator.onLine===false?'Hors ligne':'');}
     }};
     active=session;
