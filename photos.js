@@ -256,8 +256,9 @@
     return new Promise(function (ok, ko) {
       var u = URL.createObjectURL(f), i = new Image();
       i.onload = function () {
-        var bx = rognerCorps(i), sx = bx ? bx.x : 0, sy = bx ? bx.y : 0, sw = bx ? bx.w : i.naturalWidth, sh = bx ? bx.h : i.naturalHeight;
-        var k = Math.min(1, 1400 / Math.max(sw, sh)), c = document.createElement('canvas');
+        /* Photo entière : le serveur détecte la personne et la recadre au format exact de la case du classeur. */
+        var sx = 0, sy = 0, sw = i.naturalWidth, sh = i.naturalHeight;
+        var k = Math.min(1, 1800 / Math.max(sw, sh)), c = document.createElement('canvas');
         c.width = Math.round(sw * k); c.height = Math.round(sh * k);
         c.getContext('2d').drawImage(i, sx, sy, sw, sh, 0, 0, c.width, c.height);
         URL.revokeObjectURL(u); ok(c.toDataURL('image/jpeg', 0.85));
