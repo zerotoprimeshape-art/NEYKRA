@@ -229,7 +229,21 @@
   function vitamine(lettre, aliments, genre) {
     return svg(150, o(52, 74, 36, C) + titre(52, 80, lettre) + aliments.map(function (a, i) { var y = 30 + i * 44; return fleche(96, 74, 150, y) + r(158, y - 17, 154, 34) + leg(235, y + 4, a); }).join(''), (genre || 'Vitamine') + ' ' + lettre + ' : ' + aliments.join(', '));
   }
+  function zones(a, b) {
+    return svg(120, [1, 2, 3, 4, 5].map(function (n) { var x = 10 + (n - 1) * 61, on = n === a || n === b; return (on ? '<rect x="' + x + '" y="30" width="55" height="50" rx="8" fill="' + C + '"/>' : r(x, 30, 55, 50)) + titre(x + 27, 102, 'Z' + n); }).join('') + leg(40, 20, 'facile') + leg(285, 20, 'très dur'), 'Cinq zones d’effort, zone ' + a + (b ? ' et ' + b : '') + ' mise en avant');
+  }
   Object.assign(V, {
+    K569: function () {
+      return svg(150, ['Même réglage', 'Même amplitude', 'Descente contrôlée', 'Sans élan'].map(function (n, i) { var y = 6 + i * 36; return r(50, y, 220, 30) + leg(160, y + 20, n); }).join(''), 'Réglage, amplitude, descente contrôlée, sans élan');
+    },
+    K570: function () {
+      return svg(150, [['40 %', 28], ['60 %', 48], ['80 %', 70], ['Travail', 90]].map(function (c, i) { var x = 24 + i * 72; return r(x, 116 - c[1], 56, c[1]) + leg(x + 28, 136, c[0]); }).join(''), 'Montée progressive des charges avant la série de travail (exemple)');
+    },
+    K571: function () {
+      return svg(140, r(8, 14, 148, 112) + r(164, 14, 148, 112) + titre(82, 50, '150–300') + leg(82, 74, 'min modérées') + leg(82, 104, 'par semaine') + titre(238, 50, '2 jours') + leg(238, 74, 'de renforcement') + leg(238, 104, 'au minimum'), '150 à 300 minutes modérées et 2 jours de renforcement par semaine');
+    },
+    K572: function () { return zones(2); },
+    K573: function () { return zones(3, 4); },
     K564: function () {
       return svg(150, [['Repos', 1], ['Marche', 3], ['Pente', 5]].map(function (c, i) { var x = 40 + i * 100, h = c[1] * 18; return r(x, 110 - h, 60, h) + titre(x + 30, 102 - h, c[1] + ' MET') + leg(x + 30, 132, c[0]); }).join(''), 'Repos 1 MET, marche 3 MET, marche en pente 5 MET');
     },
