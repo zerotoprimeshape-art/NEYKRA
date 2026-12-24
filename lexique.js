@@ -66,7 +66,7 @@
     if (document.getElementById('nk-lex')) return;
     var d = document.createElement('dialog'), t = taille();
     d.id = 'nk-lex'; d.setAttribute('aria-labelledby', 'nk-lex-titre');
-    d.innerHTML = '<header><h2 id="nk-lex-titre">📖 Lexique</h2><button type="button" data-lx="-1" aria-label="Écrire plus petit">−</button><button type="button" data-lx="1" aria-label="Écrire plus grand">+</button><button type="button" data-lx="x" aria-label="Fermer">✕</button></header><div class="lx-corps" tabindex="0">' +
+    d.innerHTML = '<div class="lx-barre"><h2 id="nk-lex-titre">📖 Lexique</h2><button type="button" data-lx="-1" aria-label="Écrire plus petit">−</button><button type="button" data-lx="1" aria-label="Écrire plus grand">+</button><button type="button" data-lx="x" aria-label="Fermer">✕</button></div><div class="lx-corps" tabindex="0">' +
       L.map(function (g) { return '<h3>' + g[0] + '</h3>' + g[1].map(function (x) { return '<p><b>' + x[0] + '</b> · ' + x[1] + '</p>'; }).join(''); }).join('') + '</div>';
     var corps = d.querySelector('.lx-corps');
     function poser() { corps.style.fontSize = t + 'px'; d.querySelector('[data-lx="-1"]').disabled = t === TAILLES[0]; d.querySelector('[data-lx="1"]').disabled = t === TAILLES[TAILLES.length - 1]; }
@@ -79,15 +79,31 @@
       try { localStorage.setItem(CLE, t); } catch (err) {}
       poser(); corps.scrollTop = part * corps.scrollHeight;
     });
+    // Le Lexique recouvre le Logbook. Le fermer conserve la position de la liste.
+    var debut = null;
+    corps.addEventListener('touchstart', function (e) {
+      var p = e.touches[0];
+      debut = e.touches.length === 1 ? { x:p.clientX, y:p.clientY, id:p.identifier, top:corps.scrollTop } : null;
+    }, { passive:true });
+    corps.addEventListener('touchmove', function (e) {
+      if (debut && (e.touches.length !== 1 || Math.abs(e.touches[0].clientY - debut.y) > 42)) debut = null;
+    }, { passive:true });
+    corps.addEventListener('touchcancel', function () { debut = null; });
+    corps.addEventListener('touchend', function (e) {
+      var a = debut, p = e.changedTouches[0]; debut = null;
+      if (!a || !p || p.identifier !== a.id || e.touches.length || Math.abs(corps.scrollTop - a.top) > 6) return;
+      var dx = p.clientX - a.x, dy = Math.abs(p.clientY - a.y);
+      if (dx >= 65 && dx > 2 * dy && !window.getSelection()?.toString()) d.close();
+    }, { passive:true });
     d.addEventListener('close', function () { d.remove(); });
     document.body.appendChild(d); poser(); d.showModal(); corps.focus({ preventScroll: true });
   }
   var st = document.createElement('style');
-  st.textContent = '#nk-lex{box-sizing:border-box;width:min(100vw - 12px,620px);max-width:none;height:92dvh;max-height:92dvh;padding:0;border:1px solid #2a4d7a;border-radius:16px;background:#0b0c0e;color:#e8edf5;font-family:inherit;overflow:hidden}' +
+  st.textContent = '#nk-lex{box-sizing:border-box;width:min(100vw - 12px,620px);max-width:none;--lx-haut:max(4dvh,calc(env(safe-area-inset-top,0px) + 14px));--lx-bas:max(4dvh,env(safe-area-inset-bottom,0px));position:fixed;inset:var(--lx-haut) 0 auto;margin:0 auto;height:calc(100dvh - var(--lx-haut) - var(--lx-bas));max-height:none;padding:0;border:1px solid #2a4d7a;border-radius:16px;background:#0b0c0e;color:#e8edf5;font-family:inherit;overflow:hidden}' +
     '#nk-lex[open]{display:flex;flex-direction:column}#nk-lex::backdrop{background:rgba(0,0,0,.75)}' +
-    '#nk-lex header{display:flex;align-items:center;gap:6px;padding:8px 10px;border-bottom:1px solid #22303f}#nk-lex h2{flex:1;margin:0;font-size:17px;color:#5aa2ff}' +
-    '#nk-lex header button{width:44px;height:44px;border-radius:12px;border:1px solid #2a2f36;background:#1b1e22;color:#fff;font-size:20px;font-weight:700;font-family:inherit}#nk-lex header button:disabled{opacity:.35}' +
-    '#nk-lex .lx-corps{flex:1;overflow-y:auto;overscroll-behavior:contain;padding:4px 12px 24px;line-height:1.4}' +
+    '#nk-lex .lx-barre{flex:none;background:#141518;display:flex;align-items:center;gap:6px;padding:8px 10px;border-bottom:1px solid #22303f}#nk-lex h2{flex:1;margin:0;font-size:17px;color:#5aa2ff}' +
+    '#nk-lex .lx-barre button{width:44px;height:44px;border-radius:12px;border:1px solid #2a2f36;background:#1b1e22;color:#fff;font-size:20px;font-weight:700;font-family:inherit}#nk-lex .lx-barre button:disabled{opacity:.35}' +
+    '#nk-lex .lx-corps{flex:1;touch-action:pan-y pinch-zoom;overflow-y:auto;overscroll-behavior:contain;padding:4px 12px 24px;line-height:1.4}' +
     '#nk-lex h3{margin:1.1em 0 .3em;font-size:1.05em;color:#5aa2ff;border-bottom:1px solid #22303f;padding-bottom:3px}#nk-lex p{margin:0 0 .45em}#nk-lex p b{color:#fff}';
   document.head.appendChild(st);
   document.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('[data-lexique]')) ouvrir(); });
