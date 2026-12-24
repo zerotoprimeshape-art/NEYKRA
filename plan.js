@@ -60,7 +60,7 @@
         if (P.mode === 'supp') chargerSupp(esc, api);
       };
     });
-    v.querySelectorAll('[data-j]').forEach(function (b) { b.onclick = function () { P.jour = +b.dataset.j; dessiner(v, esc, api); scrollTo(0, 0); }; });
+    v.querySelectorAll('[data-j]').forEach(function (b) { b.onclick = function () { const retour=window.NK_CHANGEMENT_JOUR?.(b); P.jour = +b.dataset.j; dessiner(v, esc, api); retour?.(); }; });
   }
   function infoHtml(it, esc) {
     var L = [['Utilité', it.u], ['Moment de prise', it.m], ['Forme conseillée', it.f]].filter(function (x) { return x[1]; });

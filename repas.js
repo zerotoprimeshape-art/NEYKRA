@@ -554,7 +554,7 @@
       var carte=v.querySelector('[data-rp-card="'+reprendre.dataset.rpSection+'"]');
       if(carte) carte.scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
     };
-    v.querySelectorAll('[data-j]').forEach(function (b) { b.onclick = function () { R.jour = +b.dataset.j; R.moyenne = false; try { localStorage.setItem(CLE_J+':'+R.scope+':'+R.semaine, R.jour); } catch (e) {} dessiner(v, esc, api); scrollTo(0, 0);window.NK_POSITION26?.(); }; });
+    v.querySelectorAll('[data-j]').forEach(function (b) { b.onclick = function () { const retour=window.NK_CHANGEMENT_JOUR?.(b); R.jour = +b.dataset.j; R.moyenne = false; try { localStorage.setItem(CLE_J+':'+R.scope+':'+R.semaine, R.jour); } catch (e) {} dessiner(v, esc, api); retour?.(); }; });
     v.querySelectorAll('button[data-m]').forEach(function (b) {
       b.onclick = function () {
         var j = R.data.jours[R.jour], s = j.sections[+b.dataset.m], n = +b.dataset.n, it = null;
