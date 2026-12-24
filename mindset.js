@@ -49,7 +49,10 @@
   function dialogue(titre) {
     var d = el('dialog', 'nk-ms'), h = el('header'), c = el('div', 'nk-ms-c');
     d.setAttribute('aria-label', titre);
-    h.append(el('h2', '', titre), bouton('nk-ms-x', '✕', function () { if(!d.nkGarde||confirm('Une réponse n’a pas pu être sauvegardée. Quitter malgré tout ?')) d.close(); }));
+    h.append(el('h2', '', titre), bouton('nk-ms-x', '✕', function () {
+      if(d.nkRetour && !d.nkGarde) return d.nkRetour();
+      if(!d.nkGarde||confirm('Une réponse n’a pas pu être sauvegardée. Quitter malgré tout ?')) d.close();
+    }));
     h.lastChild.setAttribute('aria-label', 'Fermer');
     d.append(h, c); document.body.append(d);
     d.addEventListener('close', function () { d.remove(); });
@@ -94,6 +97,8 @@
     }
     function page(t,retour){
       d.nkLecture=null;v.h.textContent=t;c.replaceChildren();d.scrollTop=0;
+      d.nkRetour=retour;
+      d.querySelector('.nk-ms-x').setAttribute('aria-label',retour?'Retour aux chapitres':'Fermer');
       if(retour)c.append(bouton('nk-ms-retour','‹ Tous les chapitres',retour));
     }
     function fini(i){return !!state.ok[i]&&state.a[i].some(x=>x.trim());}
