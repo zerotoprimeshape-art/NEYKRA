@@ -167,7 +167,7 @@
     montrer(Promise.all([charger(), fiches]).then(function (r) { return ordonner(r[1].concat(r[0]), rub); }));
   }
   function bouton(rub) { return '<button type="button" class="dc-plus" data-decouvrir="' + esc(rub || '') + '"><strong>📚 Connaissances</strong><small>Fiches, citations, astuces et quiz à faire défiler</small></button>'; }
-  document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('[data-decouvrir]'); if (b) { e.preventDefault(); ouvrir(b.dataset.decouvrir); } });
+  document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('[data-decouvrir]'); if (!b) return; e.preventDefault(); var rub = b.dataset.decouvrir; if (window.NK_MINDSET) window.NK_MINDSET.choisir(function () { ouvrir(rub); }); else ouvrir(rub); });
   var css = document.createElement('style');
   css.textContent = 'dialog.dc{box-sizing:border-box;position:fixed;inset:0;width:100%;max-width:100%;height:100vh;height:100dvh;max-height:none;margin:0;padding:0;border:0;overflow:hidden;color:#fff;background:#030818}' +
     '.dc::backdrop{background:#030818}.dc [hidden]{display:none!important}' +
