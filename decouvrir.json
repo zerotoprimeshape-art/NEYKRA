@@ -7,15 +7,16 @@
   "ac": "Le poids du matin raconte rarement toute l’histoire.",
   "p": [
    "Le problème\nTu tiens ton plan depuis dix jours et le chiffre reste bloqué. Tu te dis que rien ne marche.",
-   "Ce qui se passe\nTon poids compte aussi l’eau, le sel, le contenu de ton ventre et tes réserves de glucides. Tout ça peut bouger d’un kilo ou plus en une journée. Ça peut cacher une perte de gras bien réelle.",
+   "Ce qui se passe\nTon poids compte aussi l’eau, le glycogène, le contenu digestif et les variations liées au sel. Ces éléments peuvent masquer une évolution de ta masse grasse à court terme.",
    "L’idée reçue\n« Je n’ai pas perdu cette semaine, donc je dois manger moins. » Une semaine, c’est court. Couper trop vite, c’est souvent plus de faim et moins d’énergie à la salle.",
-   "Ce qui aide\nPèse-toi dans les mêmes conditions, le matin, après les toilettes. Compare la moyenne de la semaine à celle d’avant, pas un jour à un autre.",
-   "Ce qui aide\nAjoute deux repères : ton tour de taille et une photo dans la même lumière. Quand la taille descend, tu avances, même si la balance traîne.",
-   "Pourquoi ça bloque\nLe plus souvent, ce sont les portions qui grossissent sans bruit : l’huile, les sauces, les bouchées en cuisinant, le week-end.",
-   "À faire aujourd’hui\nNote ton poids chaque matin pendant sept jours, sans rien changer. Ensuite seulement, fais le point avec ton coach."
+   "Ce qui aide\nSi la pesée te convient, fais-la dans les mêmes conditions, par exemple le matin après les toilettes. Compare des tendances, pas deux jours isolés.",
+   "Ce qui aide\nAjoute, si ça te convient, deux repères : ton tour de taille et une photo dans les mêmes conditions. Une tendance qui évolue dans le bon sens est encourageante, même si la balance fluctue.",
+   "Pourquoi ça bloque\nLes portions, les sauces, le week-end, les variations d’eau ou une activité différente peuvent expliquer une stagnation. Ne tire pas de conclusion automatique.",
+   "À faire aujourd’hui\nSi la pesée ne te met pas en difficulté, note ton poids dans les mêmes conditions et observe la tendance de plusieurs semaines avec ton coach avant de modifier ton plan."
   ],
   "s": [
-   "Kreitzman et al., American Journal of Clinical Nutrition, 1992, glycogène et variations de poids – à vérifier"
+   "Kreitzman SN, Coxson AY, Szaz KF. Glycogen storage: illusions of easy weight loss, excessive weight regain, and distortions in estimates of body composition. Am J Clin Nutr. 1992;56(1 Suppl):292S–293S. https://doi.org/10.1093/ajcn/56.1.292S",
+   "Lichtman SW et al. Discrepancy between self-reported and actual caloric intake and exercise in obese subjects. N Engl J Med. 1992;327:1893–1898. https://doi.org/10.1056/NEJM199212313272701"
   ],
   "v": 1
  },
@@ -27,15 +28,16 @@
   "ac": "Ce n’est pas toujours une question de volonté.",
   "p": [
    "Le problème\nTu gères toute la journée. Puis arrive le soir, et le placard gagne. Tu t’en veux, et tu recommences le lendemain.",
-   "Ce qui se passe\nUn petit déjeuner léger, un déjeuner rapide, et tu arrives au dîner avec une grosse faim. À ce moment-là, ton cerveau cherche ce qui est rapide et riche.",
+   "Ce qui se passe\nUn petit déjeuner léger ou un déjeuner rapide peuvent te laisser très affamé au dîner. Fatigue, stress, habitudes et aliments disponibles peuvent aussi jouer.",
    "L’idée reçue\n« Je n’ai aucune volonté. » Tu essaies surtout de résister au pire moment : fatigué, affamé, avec les gâteaux sous les yeux.",
-   "Ce qui aide\nRemonte de la nourriture plus tôt : une vraie source de protéines et des légumes à midi, puis une collation prévue en fin d’après-midi.",
-   "Ce qui aide\nGarde une part de plaisir dans ton total du jour. Un carré de chocolat prévu se vit mieux qu’une tablette interdite.",
-   "Pourquoi ça bloque\nSi tu manges très peu la semaine, le soir te rattrape. Un déficit plus doux, tenu longtemps, bat un gros déficit abandonné. Et si ces moments te font souffrir ou t’échappent, parles-en à un professionnel de santé.",
+   "Ce qui aide\nSi tu arrives affamé le soir, teste un déjeuner plus rassasiant : une source de protéines, des féculents et des légumes, puis une collation prévue si tu as faim.",
+   "Ce qui aide\nGarde une place pour les aliments que tu aimes, sans les classer en bons ou mauvais. Un plaisir prévu peut aider à éviter la logique du tout ou rien.",
+   "Pourquoi ça bloque\nDes restrictions excessives peuvent alimenter la faim et les envies. Cherche un rythme soutenable avec ton coach. Si ces moments te font souffrir ou t’échappent, parles-en à un professionnel de santé.",
    "À faire aujourd’hui\nRegarde ton repas de midi. Ajoute-lui une chose qui cale : œufs, poulet, skyr, lentilles ou pommes de terre."
   ],
   "s": [
-   "Leidy et al., American Journal of Clinical Nutrition, 2015, protéines et satiété – à vérifier"
+   "Leidy HJ et al. The role of protein in weight loss and maintenance. Am J Clin Nutr. 2015;101(6):1320S–1329S. https://doi.org/10.3945/ajcn.114.084038",
+   "Leidy HJ et al. Beneficial effects of a higher-protein breakfast on the appetitive, hormonal, and neural signals controlling energy intake regulation in overweight/obese, “breakfast-skipping,” late-adolescent girls. Am J Clin Nutr. 2013;97(4):677–688. https://doi.org/10.3945/ajcn.112.053116"
   ],
   "v": 1
  },
@@ -48,14 +50,15 @@
   "p": [
    "Le problème\nUn site dit 1 g, un autre dit 3 g. Tu finis par en manger au hasard, ou par acheter une whey dont tu n’as pas forcément besoin.",
    "Ce qui se passe\nLa musculation donne le signal. Les protéines apportent les briques. En déficit, elles t’aident aussi à garder ton muscle et à moins souffrir de la faim.",
-   "L’idée reçue\n« Plus j’en mange, plus je prends du muscle. » Une grande synthèse d’études voit le gain plafonner en moyenne autour de 1,6 g par kilo de poids et par jour.",
-   "Ce qui aide\nRépartis-les sur trois ou quatre repas. C’est plus simple à tenir qu’un énorme dîner.",
+   "L’idée reçue\n« Plus j’en mange, plus je prends du muscle. » Une synthèse de 49 études estime qu’en moyenne, au-delà d’environ 1,6 g de protéines par kilo et par jour, les gains supplémentaires de masse maigre deviennent moins évidents. Ce n’est pas un plafond individuel, surtout en déficit.",
+   "Ce qui aide\nRépartis les protéines sur tes repas si ça facilite ton quotidien. Le total journalier et ton entraînement comptent aussi.",
    "Ce qui aide\nRepères rapides : un blanc de poulet, une boîte de thon, trois œufs avec du skyr, ou une grosse portion de lentilles avec du tofu.",
-   "Pourquoi ça bloque\nSouvent, c’est le petit déjeuner qui en contient presque zéro. Corrige celui-là avant d’acheter quoi que ce soit.",
+   "Pourquoi ça bloque\nSi certains repas contiennent peu de protéines, regarde d’abord comment équilibrer l’ensemble de ta journée.",
    "À faire aujourd’hui\nSuis la quantité prévue dans ton plan. Si tu as une maladie des reins, vois ton médecin avant d’augmenter."
   ],
   "s": [
-   "Morton et al., British Journal of Sports Medicine, 2018, méta-analyse sur les protéines et la musculation"
+   "Morton RW et al. A systematic review, meta-analysis and meta-regression of the effect of protein supplementation on resistance training-induced gains in muscle mass and strength in healthy adults. Br J Sports Med. 2018;52:376–384. https://doi.org/10.1136/bjsports-2017-097608",
+   "Longland TM et al. Higher compared with lower dietary protein during an energy deficit combined with intense exercise promotes greater lean mass gain and fat mass loss: a randomized trial. Am J Clin Nutr. 2016;103:738–746. https://doi.org/10.3945/ajcn.115.119339"
   ],
   "v": 1
  },
@@ -66,16 +69,18 @@
   "t": "Tu soulèves la même charge depuis deux mois ?",
   "ac": "Voilà par où chercher avant de changer de programme.",
   "p": [
-   "Le problème\nMêmes haltères, mêmes répétitions, même fin de séance. Tu transpires, mais ton corps n’a plus de raison de changer.",
-   "Ce qui se passe\nLe muscle s’adapte à ce que tu lui demandes. Pour qu’il continue, la demande doit monter un peu : une répétition, un petit disque, une meilleure amplitude.",
+   "Le problème\nMêmes haltères, mêmes répétitions, même fin de séance. Tu transpires, mais la progression est difficile à voir.",
+   "Ce qui se passe\nLe muscle s’adapte à ce que tu lui demandes. Une répétition de plus, une charge un peu plus lourde ou une exécution mieux maîtrisée permettent de faire évoluer l’entraînement. Une stagnation de charge ne signifie pas forcément une absence de progrès musculaire.",
    "L’idée reçue\n« Il me faut de nouveaux exercices. » Si tu changes tout chaque semaine, tu ne peux plus savoir si tu progresses.",
    "Ce qui aide\nGarde la charge jusqu’à atteindre le haut de ta fourchette de répétitions sur toutes tes séries. Ensuite, ajoute le plus petit disque possible.",
-   "Ce qui aide\nFinis tes séries près de l’effort : il doit te rester une à trois répétitions propres en réserve, pas huit.",
+   "Ce qui aide\nSur la plupart de tes séries, vise un effort suffisamment élevé avec une technique stable. Une à trois répétitions propres en réserve est un repère pratique, pas une obligation sur chaque exercice.",
    "Pourquoi ça bloque\nTrois freins reviennent souvent : des repos trop courts, des nuits trop courtes, et une technique qui change d’une séance à l’autre.",
    "À faire aujourd’hui\nOuvre ton logbook. Choisis un seul exercice et vise une répétition de plus que la dernière fois."
   ],
   "s": [
-   "Schoenfeld et al., Sports, 2021, revue sur les zones de répétitions – à vérifier"
+   "Schoenfeld BJ, Grgic J, Van Every DW, Plotkin DL. Loading Recommendations for Muscle Strength, Hypertrophy, and Local Endurance: A Re-Examination of the Repetition Continuum. Sports. 2021;9(2):32. https://doi.org/10.3390/sports9020032",
+   "Plotkin D et al. Progressive overload without progressing load? The effects of load or repetition progression on muscular adaptations. PeerJ. 2022;10:e14142. https://doi.org/10.7717/peerj.14142",
+   "Robinson ZP et al. Exploring the Dose-Response Relationship Between Estimated Resistance Training Proximity to Failure, Strength Gain, and Muscle Hypertrophy: A Series of Meta-Regressions. Sports Med. 2024. https://doi.org/10.1007/s40279-024-02069-2"
   ],
   "v": 1
  },
@@ -89,13 +94,15 @@
    "Le problème\nLe lendemain, tu ne sens rien. Tu te demandes si tu as assez travaillé, et tu ajoutes des séries.",
    "Ce qui se passe\nLes courbatures arrivent surtout quand c’est nouveau : un exercice jamais fait, une reprise, une descente très contrôlée. Avec l’habitude, elles diminuent.",
    "L’idée reçue\n« Si ça fait mal, ça pousse. » Les courbatures ne mesurent pas bien ta progression. Tu peux grandir sans elles, et avoir très mal sans rien gagner.",
-   "Ce qui aide\nJuge ta séance avec ton logbook : charge, répétitions, exécution. Si ça monte sur un mois, tu es sur la bonne voie.",
-   "Ce qui aide\nTu es très courbaturé ? Bouge doucement, marche, et laisse passer un ou deux jours avant de reprendre fort sur ce muscle.",
-   "Quand consulter\nDouleur vive dans une articulation, gonflement important, ou urines très foncées après une séance : ce ne sont pas de simples courbatures. Consulte rapidement.",
+   "Ce qui aide\nJuge ta séance avec ton logbook : charge, répétitions, exécution. Une progression sur plusieurs semaines est un bon signe, sans mesurer directement la croissance musculaire.",
+   "Ce qui aide\nTu es très courbaturé ? Bouge doucement si c’est confortable. Adapte la séance suivante à ta récupération, plutôt que d’imposer un délai fixe.",
+   "Quand consulter\nDouleur articulaire vive ou gonflement important : demande un avis médical. Urines foncées comme du thé ou du cola, faiblesse ou douleurs musculaires inhabituelles après une séance : fais-toi évaluer immédiatement.",
    "À faire aujourd’hui\nÀ ta prochaine séance, note ta performance avant de noter ta douleur."
   ],
   "s": [
-   "Schoenfeld et Contreras, Strength and Conditioning Journal, 2013, courbatures et hypertrophie"
+   "Schoenfeld BJ, Contreras B. Is Postexercise Muscle Soreness a Valid Indicator of Muscular Adaptations? Strength Cond J. 2013;35:16–21. https://doi.org/10.1519/SSC.0b013e3182a61820",
+   "Damas F et al. Resistance training-induced changes in integrated myofibrillar protein synthesis are related to hypertrophy only after attenuation of muscle damage. J Physiol. 2016;594:5209–5222. https://doi.org/10.1113/JP272472",
+   "CDC/NIOSH. Signs and Symptoms of Rhabdomyolysis. https://www.cdc.gov/niosh/rhabdo/signs-symptoms/"
   ],
   "v": 1
  },
@@ -106,16 +113,19 @@
   "t": "Tu tires avec le dos, mais ce sont tes bras qui brûlent",
   "ac": "Quelques réglages peuvent tout changer.",
   "p": [
-   "Le problème\nTu fais ton tirage, et ce sont les avant-bras qui lâchent en premier. Ton dos, lui, n’a presque rien fait.",
-   "Ce qui se passe\nTes bras sont des muscles plus petits. Si la charge est trop lourde ou si tu serres très fort, ils fatiguent avant ton dos.",
+   "Le problème\nTu fais ton tirage, et les avant-bras lâchent en premier. Tu as l’impression que ton dos n’a presque rien fait. Ressentir peu un muscle ne prouve pourtant pas qu’il n’a pas travaillé.",
+   "Ce qui se passe\nLa prise ou les fléchisseurs du coude peuvent devenir limitants pendant un tirage. Mais ils participent normalement au mouvement.",
    "L’idée reçue\n« Je dois sentir le muscle à chaque répétition. » C’est un bon repère, pas une obligation. Un mouvement stable et bien placé compte davantage.",
-   "Ce qui aide\nPense à tes coudes, pas à tes mains. Imagine que tu les amènes vers tes poches, puis laisse ton dos s’étirer au retour.",
+   "Ce qui aide\nTeste une consigne simple : guide le mouvement avec tes coudes et contrôle le retour, sans chercher à isoler totalement le dos.",
    "Ce qui aide\nBaisse un peu la charge et cale ton buste. Si ta prise lâche encore avant ton dos, des sangles de tirage peuvent aider.",
-   "Pourquoi ça bloque\nL’élan. Dès que tu te balances pour finir, tu ne sais plus qui travaille.",
+   "Pourquoi ça bloque\nUn élan excessif peut rendre les répétitions difficiles à comparer. Garde une technique cohérente avec l’objectif de ton exercice.",
    "À faire aujourd’hui\nFilme une série de profil. Regarde seulement ton buste : est-ce qu’il bouge à chaque répétition ?"
   ],
   "s": [
-   "Grgic et al., revue sur l’attention portée au muscle en musculation – à vérifier"
+   "Snyder BJ, Leech JR. Voluntary increase in latissimus dorsi muscle activity during the lat pull-down following expert instruction. J Strength Cond Res. 2009;23:2204–2209. https://doi.org/10.1519/JSC.0b013e3181bb7213",
+   "Schoenfeld BJ et al. Differential effects of attentional focus strategies during long-term resistance training. Eur J Sport Sci. 2018;18:705–712. https://doi.org/10.1080/17461391.2018.1447020",
+   "Grgic J et al. Acute and Long-Term Effects of Attentional Focus Strategies on Muscular Strength: A Meta-Analysis. Sports. 2021;9:153. https://doi.org/10.3390/sports9110153",
+   "Jukic I et al. Ergogenic effects of lifting straps on movement velocity, grip strength, perceived exertion and grip security during the deadlift exercise. Physiol Behav. 2021;229:113283. https://doi.org/10.1016/j.physbeh.2020.113283"
   ],
   "v": 1
  },
@@ -128,14 +138,16 @@
   "p": [
    "Le problème\nTu vois des pratiquants équipés de partout, et tu te demandes si tu dois tout acheter pour progresser.",
    "Ce qui se passe\nChaque accessoire règle un problème précis. Sans ce problème, il ne t’apporte pas grand-chose.",
-   "Ce qui aide\nSangles de tirage : quand ta prise lâche avant ton dos. Garde des séries sans elles si tu veux aussi travailler ta poigne.",
-   "Ce qui aide\nCeinture : pour pousser ton ventre contre elle sur des charges lourdes. Elle ne remplace ni ton gainage, ni ta technique.",
-   "Ce qui aide\nManchons de genou : de la chaleur et du confort. Ils ne soignent pas une douleur.",
-   "L’idée reçue\n« Le plus cher est le meilleur. » Regarde plutôt la taille, les coutures et le confort. Les chaussures stables passent souvent avant tout le reste.",
+   "Ce qui aide\nSangles : elles peuvent aider quand la prise te limite. Garde aussi du travail sans elles si renforcer ta poigne fait partie de tes objectifs.",
+   "Ce qui aide\nCeinture : elle peut augmenter la pression intra-abdominale sur certains efforts lourds. Elle ne remplace ni ta technique, ni ta capacité à stabiliser le tronc, et ne garantit pas de prévenir les blessures.",
+   "Ce qui aide\nManchons de genou : ils peuvent améliorer le confort et parfois une performance au squat. Ils ne constituent pas un traitement de la douleur.",
+   "L’idée reçue\n« Le plus cher est le meilleur. » Choisis d’abord selon ton exercice, l’ajustement et le confort. Aucun accessoire n’est indispensable à tous.",
    "À faire aujourd’hui\nDemande-toi quel est le point qui te limite aujourd’hui. S’il n’y en a pas, garde ton argent."
   ],
   "s": [
-   "Fiches NEYKRA matériel, principes généraux – à vérifier"
+   "Jukic I et al. Ergogenic effects of lifting straps on movement velocity, grip strength, perceived exertion and grip security during the deadlift exercise. Physiol Behav. 2021;229:113283. https://doi.org/10.1016/j.physbeh.2020.113283",
+   "Harman EA et al. Effects of a belt on intra-abdominal pressure during weight lifting. Med Sci Sports Exerc. 1989;21:186–190. https://pubmed.ncbi.nlm.nih.gov/2709981/",
+   "Machek SB et al. Neoprene Knee Sleeves of Varying Tightness Augment Barbell Squat One Repetition Maximum Performance Without Improving Other Indices of Muscular Strength, Power, or Endurance. J Strength Cond Res. 2021;35(Suppl 1):S6–S15. https://doi.org/10.1519/JSC.0000000000003869"
   ],
   "v": 1
  },
@@ -148,14 +160,14 @@
   "p": [
    "Le problème\nLes deux premières semaines, tu es à fond. Puis arrive une journée pourrie, tu sautes une séance, et tout s’arrête.",
    "Ce qui se passe\nL’envie monte et descend avec ta fatigue, ton travail, ton humeur. Une habitude, elle, s’accroche à un moment et à un lieu.",
-   "L’idée reçue\n« Il faut 21 jours pour créer une habitude. » Dans une étude, il a fallu 66 jours en moyenne, avec de très grands écarts selon les personnes.",
+   "L’idée reçue\n« Il faut 21 jours pour créer une habitude. » Dans une étude, le délai médian estimé pour qu’un comportement devienne presque automatique était de 66 jours, avec des écarts allant de 18 à 254 jours.",
    "Ce qui aide\nFixe un rendez-vous précis : « mardi, 18 h, en sortant du travail ». Prépare ton sac la veille.",
    "Ce qui aide\nCrée une version mini : 20 minutes, deux exercices. Les jours difficiles, tu fais celle-là et tu gardes le fil.",
-   "Pourquoi ça bloque\nVouloir tout changer d’un coup. Dans la même étude, manquer une fois n’a pas cassé l’habitude. C’est abandonner après qui coûte cher.",
-   "À faire aujourd’hui\nÉcris ta version mini en une phrase. C’est elle qui te sauvera la prochaine mauvaise journée."
+   "Pourquoi ça bloque\nVouloir tout changer d’un coup. Dans la même étude, manquer une occasion n’a pas eu d’effet notable sur la formation de l’habitude. Tu peux reprendre sans repartir de zéro.",
+   "À faire aujourd’hui\nÉcris ta version mini en une phrase. Elle pourra t’aider à garder le fil les jours difficiles."
   ],
   "s": [
-   "Lally et al., European Journal of Social Psychology, 2010, formation des habitudes"
+   "Lally P, van Jaarsveld CHM, Potts HWW, Wardle J. How are habits formed: Modelling habit formation in the real world. Eur J Soc Psychol. 2010;40:998–1009. https://doi.org/10.1002/ejsp.674"
   ],
   "v": 1
  },
@@ -168,14 +180,16 @@
   "p": [
    "Le problème\nUne pizza le vendredi. Tu te dis que c’est fichu, alors tu continues samedi, puis dimanche. Lundi, tu repars de zéro.",
    "Ce qui se passe\nTu vois ta semaine en deux cases : parfaite ou ratée. Dès qu’elle n’est plus parfaite, plus rien ne te retient.",
-   "L’idée reçue\n« J’ai tout gâché. » Pour prendre un kilo de graisse, il faut un gros surplus, bien au-delà d’un repas. Le lendemain, la balance montre surtout de l’eau et de la nourriture.",
+   "L’idée reçue\n« J’ai tout gâché. » Un repas isolé ne définit pas tes progrès. Les variations de poids juste après un repas peuvent aussi refléter l’eau et le contenu digestif.",
    "Ce qui aide\nReviens au repas suivant. Pas lundi, pas demain : le suivant, normal, sans punition ni jeûne pour compenser.",
    "Ce qui aide\nPrévois les sorties avant. Quand le restaurant fait partie du plan, ce n’est plus un écart.",
-   "Pourquoi ça bloque\nLa culpabilité pousse souvent à se restreindre, puis à craquer plus fort. Si ce cycle te fait souffrir, parles-en à un professionnel de santé.",
+   "Pourquoi ça bloque\nLa culpabilité et les règles trop rigides peuvent entretenir un cycle de restriction et de perte de contrôle chez certaines personnes. Si ce cycle te fait souffrir, parles-en à un professionnel de santé.",
    "À faire aujourd’hui\nChoisis ta phrase de retour. Par exemple : « Je reprends au prochain repas »."
   ],
   "s": [
-   "Polivy et Herman, travaux sur la restriction et la rupture de régime – à vérifier"
+   "Polivy J, Herman CP. Dieting and binging. A causal analysis. Am Psychol. 1985;40:193–201. https://pubmed.ncbi.nlm.nih.gov/3857016/",
+   "Herman CP, Mack D. Restrained and unrestrained eating. J Pers. 1975;43:647–660. https://doi.org/10.1111/j.1467-6494.1975.tb00727.x",
+   "Hagerman CJ, Ehmann MM, Taylor LC, Forman EM. The role of self-compassion and its individual components in adaptive responses to dietary lapses. Appetite. 2023;190:107009. https://doi.org/10.1016/j.appet.2023.107009"
   ],
   "v": 1
  },
@@ -188,14 +202,15 @@
   "p": [
    "Le problème\nTu t’endors vite, donc tu penses que le café ne te touche pas. Pourtant tu te réveilles fatigué, et tu reprends un café.",
    "Ce qui se passe\nLa caféine bloque pour un temps le signal de fatigue dans ton cerveau. Il faut souvent autour de cinq heures pour en éliminer la moitié, et ça varie beaucoup d’une personne à l’autre.",
-   "L’idée reçue\n« Moi, le café ne me fait rien. » Dans une étude, une forte dose prise six heures avant le coucher a réduit le sommeil de plus d’une heure. Les personnes ne s’en rendaient pas toujours compte.",
-   "Ce qui aide\nCompte à partir de ton coucher, pas de l’heure sur la montre. Commence par arrêter environ huit heures avant de dormir, puis ajuste.",
-   "Ce qui aide\nTu travailles le soir ? Prends ton café en début de poste, pas à la fin. Pense aussi au thé, au cola, aux boissons énergisantes et au pré-workout.",
+   "L’idée reçue\n« Moi, le café ne me fait rien. » Dans une petite étude, une dose de 400 mg de caféine prise six heures avant le coucher a perturbé le sommeil, parfois sans que les participants s’en rendent bien compte.",
+   "Ce qui aide\nCompte à partir de ton coucher, pas de l’heure sur la montre. Essaie d’éviter la caféine dans les huit à neuf heures qui précèdent le sommeil, puis adapte selon la dose et ta sensibilité.",
+   "Ce qui aide\nTu travailles le soir ? Si tu prends de la caféine, privilégie le début de poste en tenant compte de ton coucher. Pense aussi au thé, au cola, aux boissons énergisantes et au pré-workout.",
    "Pourquoi ça bloque\nLe cercle : mauvaise nuit, plus de café, encore une mauvaise nuit. Baisse petit à petit pour éviter les maux de tête.",
    "À faire aujourd’hui\nAvance ton dernier café de deux heures pendant une semaine, et note ton réveil."
   ],
   "s": [
-   "Drake et al., Journal of Clinical Sleep Medicine, 2013, caféine 0, 3 ou 6 heures avant le coucher"
+   "Drake C, Roehrs T, Shambroom J, Roth T. Caffeine effects on sleep taken 0, 3, or 6 hours before going to bed. J Clin Sleep Med. 2013;9:1195–1200. https://doi.org/10.5664/jcsm.3170",
+   "Gardiner C et al. The effect of caffeine on subsequent sleep: A systematic review and meta-analysis. Sleep Med Rev. 2023;69:101764. https://doi.org/10.1016/j.smrv.2023.101764"
   ],
   "v": 1
  },
@@ -207,16 +222,17 @@
   "ac": "Ton corps aime les rendez-vous.",
   "p": [
    "Le problème\nMinuit en semaine, trois heures le samedi, sieste le dimanche. Lundi, tu as l’impression d’avoir changé de pays.",
-   "Ce qui se passe\nTon horloge interne se règle surtout avec la lumière et la régularité. Quand tes horaires bougent sans cesse, elle ne sait plus quand te réveiller ni quand t’endormir.",
-   "L’idée reçue\n« Il faut dormir avant minuit. » Il n’y a pas d’heure magique. La durée et la régularité comptent plus, surtout si tu finis tard.",
-   "Ce qui aide\nFixe d’abord ton heure de lever, la plus stable possible. L’heure du coucher suivra plus facilement.",
+   "Ce qui se passe\nTon horloge interne se synchronise notamment grâce à la lumière. Des horaires très irréguliers peuvent perturber le rythme veille-sommeil.",
+   "L’idée reçue\n« Il faut dormir avant minuit. » Il n’existe pas d’heure universelle. La durée suffisante, la qualité, la régularité et le bon alignement de ton sommeil comptent ensemble.",
+   "Ce qui aide\nVise une heure de lever assez stable, sans raccourcir ton sommeil pour la respecter.",
    "Ce qui aide\nSors à la lumière peu après ton réveil. Baisse les lumières dans l’heure avant de dormir.",
-   "Pourquoi ça bloque\nLes horaires décalés compliquent tout. Vise alors une plage commune de quelques heures, présente chaque jour, avec une chambre très sombre et fraîche.",
-   "Quand consulter\nRonflements avec pauses, somnolence au volant, ou insomnie depuis plusieurs semaines : parles-en à ton médecin."
+   "Pourquoi ça bloque\nLes horaires décalés compliquent tout. Essaie de conserver une plage de sommeil régulière si ton travail le permet, dans une chambre sombre, calme et fraîche.",
+   "Quand consulter\nRonflements avec pauses respiratoires ou insomnies persistantes : parle-en à ton médecin. Si tu somnoles au volant, arrête-toi en sécurité et demande un avis médical."
   ],
   "s": [
-   "Windred et al., Sleep, 2024, régularité du sommeil – à vérifier",
-   "Institut national du sommeil et de la vigilance – à vérifier"
+   "Windred DP et al. Sleep regularity is a stronger predictor of mortality risk than sleep duration: A prospective cohort study. Sleep. 2024;47(1):zsad253. https://doi.org/10.1093/sleep/zsad253",
+   "Sletten TL et al. The importance of sleep regularity: a consensus statement of the National Sleep Foundation sleep timing and variability panel. Sleep Health. 2023;9(6):801–820. https://doi.org/10.1016/j.sleh.2023.07.016",
+   "Institut national du sommeil et de la vigilance. 10 recommandations de nos médecins du sommeil pour bien dormir. https://institut-sommeil-vigilance.org/10-recommandations-de-nos-medecins-du-sommeil-pour-bien-dormir/"
   ],
   "v": 1
  },
@@ -228,15 +244,16 @@
   "ac": "Sain et léger, ce n’est pas pareil.",
   "p": [
    "Le problème\nAvocat, amandes, granola, huile d’olive : tu as tout remplacé par du bon. Et ton poids ne bouge pas.",
-   "Ce qui se passe\nCes aliments ont leur place, mais ils sont très denses. Deux cuillères à soupe d’huile, c’est autour de 240 kcal. Une grosse poignée d’amandes s’en approche.",
+   "Ce qui se passe\nCes aliments ont leur place, mais certains apportent beaucoup d’énergie dans un petit volume. Par exemple, 10 g d’huile apportent environ 90 kcal. La taille d’une cuillère ou d’une poignée, elle, varie.",
    "L’idée reçue\n« C’est naturel, donc je peux en manger à volonté. » Ton corps profite des bons nutriments, mais il compte aussi l’énergie.",
-   "Ce qui aide\nPèse seulement les aliments denses : huile, oléagineux, fromage, beurre de cacahuète, céréales. Le reste peut rester plus libre.",
-   "Ce qui aide\nRemplis la moitié de l’assiette de légumes, ajoute une source de protéines, puis dose le gras.",
+   "Ce qui aide\nSi tu as besoin de mieux comprendre tes portions, commence par observer celles des aliments denses : huile, oléagineux, fromage ou beurre de cacahuète. Inutile de tout peser systématiquement.",
+   "Ce qui aide\nConstruis une assiette variée : légumes, protéines, féculents et une source de matières grasses, selon ton plan et ta faim.",
    "Pourquoi ça bloque\nCe qu’on oublie : les liquides, les sauces, et ce qu’on goûte en cuisinant.",
-   "À faire aujourd’hui\nPèse ton huile une seule fois aujourd’hui. Compare avec ce que tu croyais mettre."
+   "À faire aujourd’hui\nSi peser les aliments te convient, mesure une fois la quantité d’huile utilisée pour visualiser ta portion."
   ],
   "s": [
-   "Anses, table Ciqual, valeurs de l’huile d’olive et des amandes – à vérifier"
+   "Du Chaffaut L, Oseredczuk M, Gauvreau-Béziat J (Anses). Table de composition nutritionnelle des aliments Ciqual 2025. Recherche Data Gouv, V1. https://doi.org/10.57745/RDMHWY",
+   "Anses. Table de composition nutritionnelle des aliments Ciqual 2025 — documentation, section 3.3.6 Valeur énergétique (9 kcal/g pour les lipides). https://ciqual.anses.fr/cms/sites/default/files/inline-files/Table%20Ciqual%202025%20doc%20FR_2025_11_19.pdf"
   ],
   "v": 1
  },
@@ -248,16 +265,17 @@
   "ac": "Avant d’accuser un aliment, regarde ces quatre choses.",
   "p": [
    "Le problème\nLe matin, ventre plat. Le soir, tu déboutonnes ton pantalon. Tu commences à supprimer des aliments un par un.",
-   "Ce qui se passe\nTes bactéries digèrent ce que tu ne digères pas et produisent du gaz. Ajoute le volume des repas, un transit lent et l’air avalé en mangeant vite : ton ventre se tend.",
+   "Ce qui se passe\nLe volume des repas, la fermentation, l’air avalé, le transit ou la sensibilité intestinale peuvent contribuer au ballonnement. Se sentir gonflé ne signifie pas forcément qu’on a trop de gaz.",
    "L’idée reçue\n« Mon intestin est abîmé, je dois tout arrêter. » Un ventre qui gonfle ne prouve pas une maladie. Couper plein d’aliments peut appauvrir ton alimentation.",
    "Ce qui aide\nMange assis, plus lentement, et mâche. Diminue les boissons gazeuses et les chewing-gums.",
-   "Ce qui aide\nAugmente les fibres petit à petit. Marche dix minutes après le repas. Et note ce qui revient : produits au lait, oignon, édulcorants, gros repas.",
-   "Pourquoi ça bloque\nQuand tu changes cinq choses à la fois, tu ne sais jamais laquelle aidait. Teste une seule chose pendant deux semaines.",
-   "Quand consulter\nSang dans les selles, perte de poids non voulue, fièvre, douleurs qui te réveillent, vomissements ou transit qui change durablement : vois un médecin."
+   "Ce qui aide\nSi tu augmentes les fibres, fais-le progressivement selon ta tolérance. Une marche douce peut être agréable. Note ce que tu manges et les symptômes sans supprimer d’emblée plusieurs familles d’aliments.",
+   "Pourquoi ça bloque\nQuand tu changes cinq choses à la fois, tu ne sais pas laquelle a aidé. Si la gêne persiste, consulte plutôt que de multiplier les exclusions.",
+   "Quand consulter\nSang dans les selles, perte de poids non voulue, fièvre, vomissements, douleurs nocturnes ou changement durable du transit : demande un avis médical. Douleur brutale intense, ventre très dur ou malaise : fais-toi évaluer en urgence."
   ],
   "s": [
-   "Lacy et al., Gastroenterology and Hepatology, 2011, prise en charge des ballonnements – à vérifier",
-   "FMC-HGE, recommandations sur l’intestin irritable – à vérifier"
+   "Lacy BE, Gabbard SL, Crowell MD. Pathophysiology, evaluation, and treatment of bloating: hope, hype, or hot air? Gastroenterol Hepatol (N Y). 2011;7:729–739. https://pubmed.ncbi.nlm.nih.gov/22298969/",
+   "Moshiree B, Drossman D, Shaukat A. AGA Clinical Practice Update on Evaluation and Management of Belching, Abdominal Bloating, and Distention: Expert Review. Gastroenterology. 2023;165(3):791–800.e3. https://doi.org/10.1053/j.gastro.2023.04.039",
+   "Assurance Maladie. Mal de ventre : que faire et quand consulter ? https://www.ameli.fr/assure/sante/themes/mal-ventre/que-faire-cas-faut-consulter"
   ],
   "nv": 1
  },
@@ -269,16 +287,19 @@
   "ac": "Tu n’inventes rien. Et la réponse n’est pas toujours dans le sang.",
   "p": [
    "Le problème\nTu es fatigué depuis des semaines. Tes résultats reviennent normaux. Tu ressors sans réponse.",
-   "Ce qui se passe\nUn bilan ne cherche que ce qu’on lui demande. Et beaucoup de causes de fatigue ne s’y voient pas : sommeil, stress, déficit trop fort, entraînement trop lourd, moral.",
-   "L’idée reçue\n« Il existe une analyse secrète qu’on me cache. » En général, multiplier les dosages sans raison crée surtout de fausses alertes.",
+   "Ce qui se passe\nUn bilan normal n’exclut pas toutes les causes de fatigue. Sommeil, stress, apports insuffisants, entraînement, traitements ou problèmes de santé peuvent y contribuer.",
+   "L’idée reçue\n« Il existe une analyse secrète qu’on me cache. » Les examens doivent être ciblés selon tes symptômes, ton histoire et l’examen médical. Un bilan plus large n’est pas toujours plus utile.",
    "Ce qui aide\nArrive préparé : depuis quand, à quels moments, ton sommeil, tes repas, tes règles si tu en as, tes compléments, tes traitements.",
    "Ce qui aide\nPose des questions simples : « Qu’est-ce qui a été vérifié ? Qu’est-ce qui ne l’a pas été ? Quand est-ce qu’on refait le point ? »",
-   "Pourquoi ça bloque\nComparer ses chiffres à des « valeurs idéales » vues en ligne. Elles reposent souvent sur peu de preuves.",
-   "Quand consulter\nEssoufflement inhabituel, douleur dans la poitrine, malaise, idées noires : n’attends pas. Appelle le 15, ou le 3114 si tu penses au suicide."
+   "Pourquoi ça bloque\nDes valeurs dites « idéales » en ligne ne remplacent pas les intervalles du laboratoire ni l’interprétation du médecin. Si la fatigue dure, reprends rendez-vous.",
+   "Quand consulter\nFatigue persistante ou profonde : consulte. Douleur thoracique inhabituelle, essoufflement brutal ou malaise sévère : appelle le 15 ou le 112. Si tu as des idées suicidaires, contacte le 3114 ; si tu es en danger immédiat, appelle le 15 ou le 112."
   ],
   "s": [
-   "Haute Autorité de Santé, 2011, examens du fer – pour le principe « doser ce qui est utile »",
-   "Collège national des généralistes enseignants, démarche devant une fatigue – à vérifier"
+   "Latimer KM, Gunther A, Kopec M. Fatigue in Adults: Evaluation and Management. Am Fam Physician. 2023;108(1):58–69. https://www.aafp.org/afp/2023/0700/fatigue-adults",
+   "Assurance Maladie. Asthénie (fatigue) : que faire et quand consulter ? https://www.ameli.fr/assure/sante/themes/asthenie-fatigue/bons-reflexes-cas-faut-consulter",
+   "HAS. Suspicion de carence en fer : quels examens prescrire ? 2011 (uniquement si une carence est suspectée). https://www.has-sante.fr/jcms/c_1062859/fr/suspicion-de-carence-en-fer-quels-examens-prescrire",
+   "France — Numéro national de prévention du suicide. https://3114.fr/",
+   "Assurance Maladie. Reconnaître une douleur thoracique qui nécessite des soins urgents. https://www.ameli.fr/assure/sante/themes/douleur-thoracique/reconnaitre-agit-urgence"
   ],
   "nv": 1
  },
@@ -290,16 +311,18 @@
   "ac": "Parfois un peu. Rarement tout.",
   "p": [
    "Le problème\nTu prends du poids, tu as froid, tu es lent. En ligne, on te répond : « c’est ta thyroïde ».",
-   "Ce qui se passe\nCette glande règle en partie la vitesse de ton corps. Quand elle ralentit, tu peux être fatigué, frileux, constipé, et prendre un peu de poids, dont une partie est de l’eau.",
-   "L’idée reçue\n« Le gluten détruit la thyroïde. » Rien ne permet de l’affirmer pour tout le monde. Sans maladie cœliaque, l’arrêter n’est pas un traitement de la thyroïde.",
-   "Ce qui aide\nLe premier examen est en général la TSH, une prise de sang simple. Le médecin ajoute d’autres dosages si elle n’est pas normale ou si ta situation le demande.",
-   "Ce qui aide\nPréviens si tu prends de la biotine pour tes cheveux ou tes ongles : elle peut fausser le résultat.",
+   "Ce qui se passe\nCette glande participe à la régulation du métabolisme. Une hypothyroïdie peut entraîner fatigue, frilosité, constipation et prise de poids, dont une partie peut être liée à la rétention d’eau.",
+   "L’idée reçue\n« Le gluten détruit la thyroïde. » Un régime sans gluten n’est pas un traitement standard de l’hypothyroïdie en l’absence d’indication médicale, notamment de maladie cœliaque.",
+   "Ce qui aide\nEn cas de suspicion d’hypothyroïdie, le médecin demande généralement une TSH en première intention. D’autres examens peuvent être nécessaires selon le résultat et le contexte.",
+   "Ce qui aide\nSignale tes compléments, notamment la biotine : elle peut interférer avec certains dosages thyroïdiens. Le médecin ou le laboratoire t’indiquera quoi faire.",
    "Pourquoi ça bloque\nPrendre de l’iode ou des algues sans avis. Trop d’iode peut aussi dérégler la thyroïde.",
    "Quand consulter\nFatigue qui dure, frilosité nouvelle, cou qui gonfle, cœur qui s’emballe : demande un avis. Et ne change jamais seul un traitement prescrit."
   ],
   "s": [
-   "Haute Autorité de Santé, 2019, pertinence des soins dans l’hypothyroïdie",
-   "American Thyroid Association, thyroïde et poids – à vérifier"
+   "HAS. Prise en charge des hypothyroïdies chez l’adulte. 2023. https://www.has-sante.fr/upload/docs/application/pdf/2023-03/recommandation_prise_en_charge_des_hypothyroidies_chez_ladulte_mel.pdf",
+   "American Thyroid Association. Thyroid and Weight. https://www.thyroid.org/thyroid-and-weight/",
+   "Karmisholt J, Andersen S, Laurberg P. Weight loss after therapy of hypothyroidism is mainly caused by excretion of excess body water associated with myxoedema. J Clin Endocrinol Metab. 2011;96:E99–E103. https://doi.org/10.1210/jc.2010-1521",
+   "American Thyroid Association. Hypothyroidism — patient booklet. https://www.thyroid.org/wp-content/uploads/patients/brochures/Hypothyroidism_web_booklet.pdf"
   ],
   "nv": 1
  },
@@ -310,17 +333,19 @@
   "t": "Quand ton corps reste en alerte",
   "ac": "Le stress ne se passe pas que dans la tête.",
   "p": [
-   "Le problème\nMâchoire serrée, ventre noué, sommeil léger. La journée est finie, mais ton corps, lui, n’a pas reçu le message.",
+   "Le problème\nMâchoire serrée, ventre noué, sommeil léger. La journée est finie, mais tu as du mal à retrouver le calme.",
    "Ce qui se passe\nFace à une menace, ton système nerveux accélère le cœur et prépare tes muscles. C’est utile sur le moment. Fatigant quand ça ne redescend plus.",
    "L’idée reçue\n« Ton anxiété vient de ton intestin. » Le ventre et le cerveau se parlent, c’est vrai. Mais on ne peut pas réduire l’anxiété à une cause unique, ni la soigner avec un régime.",
-   "Ce qui aide\nBouge un peu chaque jour. Expire lentement pendant cinq minutes. Coupe les écrans et les infos avant de dormir.",
-   "Ce qui aide\nCrée une vraie frontière en fin de journée : douche, marche, musique. Toujours la même, pour que ton corps la reconnaisse.",
-   "Pourquoi ça bloque\nVouloir tout contrôler tout seul. Parler à quelqu’un n’est pas un échec, c’est souvent ce qui débloque.",
-   "Quand consulter\nSi l’angoisse ou la tristesse t’empêchent de vivre normalement, vois ton médecin ou un psychologue. Idées suicidaires : appelle le 3114, jour et nuit. N’arrête jamais un traitement seul."
+   "Ce qui aide\nBouge selon tes capacités et teste quelques minutes de respiration lente et confortable. Ces outils peuvent aider certaines personnes, sans remplacer des soins.",
+   "Ce qui aide\nCrée une transition en fin de journée : douche, marche ou musique. Choisis ce qui t’aide à souffler.",
+   "Pourquoi ça bloque\nTu n’as pas à tout gérer seul. Parler à quelqu’un ou demander un accompagnement professionnel peut aider.",
+   "Quand consulter\nSi l’angoisse ou la tristesse gêne durablement ton quotidien, vois ton médecin ou un psychologue. Idées suicidaires : contacte le 3114. Danger immédiat : appelle le 15 ou le 112. N’arrête jamais seul un traitement prescrit."
   ],
   "s": [
-   "Cryan et al., Physiological Reviews, 2019, axe intestin et cerveau – à vérifier",
-   "Ministère de la Santé, 3114, numéro national de prévention du suicide"
+   "Cryan JF et al. The Microbiota-Gut-Brain Axis. Physiol Rev. 2019;99:1877–2013. https://doi.org/10.1152/physrev.00018.2018",
+   "Fincham GW et al. Effect of breathwork on stress and mental health: A meta-analysis of randomised-controlled trials. Sci Rep. 2023;13:432. https://doi.org/10.1038/s41598-022-27247-y",
+   "Assurance Maladie. Comprendre les troubles anxieux de l’adulte. https://www.ameli.fr/assure/sante/themes/troubles-anxieux-anxiete/comprendre-troubles-anxieux-anxiete",
+   "France — Numéro national de prévention du suicide. https://3114.fr/"
   ],
   "nv": 1
  },
@@ -332,16 +357,17 @@
   "ac": "Le nerf vague, sans la magie.",
   "p": [
    "Le problème\nAvant de dormir, ton cœur tape encore. On te dit de « te détendre », mais personne ne te dit comment.",
-   "Ce qui se passe\nLe nerf vague relie ton cerveau à ton cœur, tes poumons et ton ventre. Quand tu expires lentement, ton cœur ralentit un peu. Tu peux le sentir en quelques minutes.",
+   "Ce qui se passe\nLe nerf vague participe notamment à la régulation du cœur. Respirer lentement peut modifier le rythme cardiaque et sa variabilité, et favoriser une sensation de calme chez certaines personnes.",
    "L’idée reçue\n« Stimule ton nerf vague et tu guéris de tout. » Non. La respiration lente montre un effet sur le moment. Elle ne remplace aucun soin.",
-   "Ce qui aide\nEssaie maintenant : inspire par le nez en comptant jusqu’à 4. Expire doucement en comptant jusqu’à 6.",
-   "Ce qui aide\nContinue cinq minutes. Si tu connais le 4-7-8, garde-le seulement s’il est confortable. Retenir son souffle n’est pas obligatoire.",
-   "Pourquoi ça bloque\nForcer. Si tu as la tête qui tourne, arrête et respire normalement. Jamais dans l’eau ni au volant. Problème de cœur ou de poumons, ou grossesse : demande un avis avant de retenir ton souffle.",
+   "Ce qui aide\nSi tu es assis et au calme, inspire doucement sur quatre temps puis expire sur six, sans forcer. Adapte le rythme si nécessaire.",
+   "Ce qui aide\nEssaie quelques minutes si c’est confortable. Tu n’as pas besoin de retenir ton souffle.",
+   "Pourquoi ça bloque\nNe force pas. Si tu as des vertiges ou une gêne, arrête et respire normalement. Ne pratique pas cet exercice au volant ou dans l’eau. Si tu as une maladie cardiaque ou respiratoire, demande un avis médical en cas de doute. Si les palpitations sont nouvelles ou répétées, consulte. Avec douleur thoracique, malaise ou difficulté à respirer, appelle les urgences.",
    "À faire aujourd’hui\nFais-le ce soir, juste après avoir posé ton téléphone. Puis demain, au même moment."
   ],
   "s": [
-   "Shao et al., Mindfulness, 2024, méta-analyse de 31 études sur la respiration lente",
-   "Laborde et al., Neuroscience and Biobehavioral Reviews, 2022, méta-analyse"
+   "Shao R, Man ISC, Lee TMC. The Effect of Slow-Paced Breathing on Cardiovascular and Emotion Functions: A Meta-Analysis and Systematic Review. Mindfulness. 2024;15:1–18. https://doi.org/10.1007/s12671-023-02294-2",
+   "Laborde S et al. Effects of voluntary slow breathing on heart rate and heart rate variability: A systematic review and a meta-analysis. Neurosci Biobehav Rev. 2022;138:104711. https://doi.org/10.1016/j.neubiorev.2022.104711",
+   "Assurance Maladie. Que faire en cas de palpitations cardiaques ? https://www.ameli.fr/assure/sante/themes/palpitations-cardiaques/bons-reflexes"
   ],
   "nv": 1
  },
@@ -353,16 +379,17 @@
   "ac": "Avant de l’arrêter, il y a un ordre à respecter.",
   "p": [
    "Le problème\nTu gonfles après les pâtes. Quelqu’un te conseille d’arrêter le gluten. Tu te sens mieux trois jours, et tu ne sais plus quoi penser.",
-   "Ce qui se passe\nChez environ une personne sur cent, le gluten déclenche une vraie maladie qui abîme l’intestin : la maladie cœliaque. D’autres réagissent au blé sans l’avoir, parfois à cause d’autres composants.",
-   "L’idée reçue\n« Le gluten est mauvais pour tout le monde. » Si tu le digères bien, rien ne montre que l’enlever t’aide à perdre du gras.",
-   "Ce qui aide\nL’ordre compte : d’abord le médecin et la prise de sang, ensuite le régime. Sans gluten, le test peut devenir faussement négatif.",
-   "Ce qui aide\nSi le test est négatif et que tu restes gêné, un diététicien peut t’aider à tester les bons aliments, un par un.",
+   "Ce qui se passe\nLa maladie cœliaque touche environ une personne sur cent selon la population et la méthode de diagnostic. Le gluten déclenche chez ces personnes une réaction immunitaire qui abîme l’intestin. Certaines personnes réagissent aussi à d’autres composants du blé, comme les fructanes.",
+   "L’idée reçue\n« Le gluten est mauvais pour tout le monde. » En dehors d’une indication médicale ou d’une gêne évaluée, un régime sans gluten n’est pas nécessaire pour être en bonne santé.",
+   "Ce qui aide\nL’ordre compte : d’abord le médecin et les examens, ensuite un éventuel régime. Ne supprime pas le gluten avant la confirmation du diagnostic : cela peut fausser les résultats.",
+   "Ce qui aide\nSi les examens ne confirment pas de maladie cœliaque et que la gêne persiste, reprends le point avec ton médecin. Un diététicien peut ensuite accompagner les essais alimentaires adaptés.",
    "Pourquoi ça bloque\nRemplacer par des produits sans gluten très transformés. Ils ne sont pas forcément plus légers ni plus riches en fibres.",
    "Quand consulter\nDiarrhée qui dure, manque de fer, perte de poids, ou parent proche touché : demande le dépistage."
   ],
   "s": [
-   "Haute Autorité de Santé, 2026, recommandations sur le diagnostic de la maladie cœliaque",
-   "Revue Médicale Suisse, 2015, sensibilité au gluten non cœliaque"
+   "HAS. Maladie cœliaque : diagnostic chez l’enfant et l’adulte. Recommandations, 2026. https://www.has-sante.fr/upload/docs/application/pdf/2026-07/dir12/maladie_coeliaque_-_diagnostic_chez_lenfant_et_ladulte_-_recommandations.pdf",
+   "Singh P et al. Global Prevalence of Celiac Disease: Systematic Review and Meta-analysis. Clin Gastroenterol Hepatol. 2018;16:823–836.e2. https://doi.org/10.1016/j.cgh.2017.06.037",
+   "Skodje GI et al. Fructan, Rather Than Gluten, Induces Symptoms in Patients With Self-Reported Non-Celiac Gluten Sensitivity. Gastroenterology. 2018;154:529–539.e2. https://doi.org/10.1053/j.gastro.2017.10.040"
   ],
   "nv": 1
  },
@@ -375,15 +402,16 @@
   "p": [
    "Le problème\nUn latte, et ton ventre gargouille. Tu raies tous les produits laitiers de ta liste.",
    "Ce qui se passe\nPour digérer le sucre du lait, le lactose, il te faut une enzyme. Beaucoup d’adultes en fabriquent moins. Le lactose restant fermente, et ça gonfle.",
-   "L’idée reçue\n« Je le digère mal, donc zéro laitage. » La plupart des personnes concernées supportent environ 12 g de lactose, soit à peu près un grand verre de lait.",
+   "L’idée reçue\n« Je le digère mal, donc zéro laitage. » Beaucoup de personnes intolérantes tolèrent environ 12 g de lactose, soit à peu près 250 mL de lait, avec peu ou pas de symptômes. Ton seuil peut être plus bas.",
    "Ce qui aide\nEssaie les yaourts et les fromages affinés : ils passent souvent mieux. Prends le lait en petite quantité, pendant un repas.",
-   "Ce qui aide\nTu prends une whey ? Un isolat contient en général moins de lactose qu’une concentrée.",
+   "Ce qui aide\nTu prends une whey ? Les isolats contiennent souvent moins de lactose que les concentrés, mais la teneur varie selon le produit. Lis l’étiquette. Un isolat n’est pas une solution pour une allergie aux protéines du lait.",
    "Pourquoi ça bloque\nTout supprimer sans rien remplacer. Pense au calcium : boissons végétales enrichies, certaines eaux minérales, sardines avec arêtes, choux.",
-   "Quand consulter\nUrticaire, gonflement du visage ou gêne pour respirer après du lait : c’est peut-être une allergie. Appelle le 15 ou le 112."
+   "Quand consulter\nUrticaire généralisée, gonflement du visage ou de la gorge, gêne respiratoire ou malaise après du lait peuvent signaler une réaction allergique grave. En cas de difficulté à respirer, de gonflement de gorge ou de malaise, appelle immédiatement le 15 ou le 112."
   ],
   "s": [
-   "EFSA, 2010, avis sur les seuils de lactose",
-   "La Revue du Praticien, « Intolérance au lactose : bannir aussi le fromage ? »"
+   "EFSA Panel on Dietetic Products, Nutrition and Allergies. Scientific Opinion on lactose thresholds in lactose intolerance and galactosaemia. EFSA Journal. 2010;8(9):1777. https://doi.org/10.2903/j.efsa.2010.1777",
+   "NIDDK. Eating, Diet, & Nutrition for Lactose Intolerance. https://www.niddk.nih.gov/health-information/digestive-diseases/lactose-intolerance/eating-diet-nutrition",
+   "Assurance Maladie. Symptômes et diagnostic de l’allergie. https://www.ameli.fr/assure/sante/themes/allergie/symptomes-diagnostic"
   ],
   "nv": 1
  },
@@ -395,16 +423,19 @@
   "ac": "Pas besoin d’avoir peur des glucides.",
   "p": [
    "Le problème\nTu lis « pic de glycémie » partout. Tu finis par regarder une banane comme un danger.",
-   "Ce qui se passe\nAprès un repas, le sucre monte dans ton sang, puis l’insuline aide tes cellules à l’utiliser. C’est normal. Le souci commence quand les cellules répondent moins bien, pendant des années.",
-   "L’idée reçue\n« L’insuline fait grossir, donc j’arrête les glucides. » Pour perdre du gras, c’est le déficit sur la durée qui compte. Les glucides peuvent y rester.",
-   "Ce qui aide\nMarche 10 à 20 minutes après un repas. Tes muscles utilisent une partie de ce sucre, et l’effet est immédiat.",
-   "Ce qui aide\nSur le long terme : musculation, pas quotidiens, sommeil, fibres, et perte de gras si tu en as trop.",
-   "Pourquoi ça bloque\nAttendre un signe. La résistance à l’insuline est souvent silencieuse. Seul un bilan peut la montrer.",
-   "Quand consulter\nSoif inhabituelle, envies d’uriner fréquentes, perte de poids non voulue : consulte vite. Diabète dans la famille : parles-en à ton médecin."
+   "Ce qui se passe\nAprès un repas contenant des glucides, la glycémie augmente normalement. L’insuline contribue à la réguler. Chez certaines personnes, la réponse des tissus à l’insuline diminue : c’est l’insulinorésistance.",
+   "L’idée reçue\n« L’insuline fait grossir, donc j’arrête les glucides. » Tu n’as pas besoin d’exclure les glucides pour perdre du gras. L’équilibre énergétique dans la durée et les habitudes comptent.",
+   "Ce qui aide\nUne courte marche après un repas peut atténuer la hausse de glycémie après ce repas. Commence selon tes capacités : dix minutes sont un repère pratique, pas une obligation.",
+   "Ce qui aide\nSur le long terme : bouge régulièrement, fais de la musculation selon tes capacités, dors suffisamment et privilégie une alimentation variée. Un suivi médical aide si tu présentes un risque métabolique.",
+   "Pourquoi ça bloque\nLe prédiabète et l’insulinorésistance peuvent être silencieux. Le médecin peut évaluer ton risque et proposer notamment glycémie ou HbA1c ; un résultat isolé ne mesure pas directement l’insulinorésistance.",
+   "Quand consulter\nSoif inhabituelle, urines fréquentes, perte de poids non voulue : consulte vite. Si tu es diabétique et prends un traitement pouvant provoquer des hypoglycémies, demande comment adapter ton activité à ton traitement."
   ],
   "s": [
-   "Engeroff et al., Sports Medicine, 2023, méta-analyse sur l’exercice après le repas",
-   "Buffey et al., Sports Medicine, 2022, pauses de marche légère"
+   "Engeroff T, Groneberg DA, Wilke J. After Dinner Rest a While, After Supper Walk a Mile? A Systematic Review with Meta-analysis on the Acute Postprandial Glycemic Response to Exercise Before and After Meal Ingestion. Sports Med. 2023;53:849–869. https://doi.org/10.1007/s40279-022-01808-7",
+   "Buffey AJ et al. The Acute Effects of Interrupting Prolonged Sitting Time in Adults with Standing and Light-Intensity Walking on Biomarkers of Cardiometabolic Health in Adults: A Systematic Review and Meta-analysis. Sports Med. 2022;52(8):1765–1787. https://doi.org/10.1007/s40279-022-01649-4",
+   "Reynolds AN et al. Advice to walk after meals is more effective for lowering postprandial glycaemia in type 2 diabetes mellitus than advice that does not specify timing: a randomised crossover study. Diabetologia. 2016. https://doi.org/10.1007/s00125-016-4085-2",
+   "NIDDK. Insulin Resistance & Prediabetes. https://www.niddk.nih.gov/health-information/diabetes/overview/what-is-diabetes/prediabetes-insulin-resistance",
+   "Gardner CD et al. Effect of Low-Fat vs Low-Carbohydrate Diet on 12-Month Weight Loss in Overweight Adults and the Association With Genotype Pattern or Insulin Secretion: The DIETFITS Randomized Clinical Trial. JAMA. 2018;319:667–679. https://doi.org/10.1001/jama.2018.0245"
   ],
   "nv": 1
  },
@@ -416,16 +447,19 @@
   "ac": "Le mot à lire est en petit, au dos de la boîte.",
   "p": [
    "Le problème\nPaupière qui saute, fatigue, crampes : tu achètes du magnésium. Le moins cher, ou celui de la pub.",
-   "Ce qui se passe\nLe magnésium est toujours lié à autre chose. L’oxyde s’absorbe mal. Le citrate s’absorbe en général mieux. Le bisglycinate semble correct, avec moins d’études.",
+   "Ce qui se passe\nLes formes de magnésium n’ont pas toutes la même biodisponibilité. Certaines études montrent une meilleure absorption du citrate que de l’oxyde. La dose, la préparation et la tolérance comptent aussi ; les comparaisons directes avec le bisglycinate restent limitées.",
    "L’idée reçue\n« Ma paupière saute, donc je suis en manque. » Une paupière qui saute vient souvent de la fatigue, du stress ou du café. Elle ne prouve rien.",
    "Ce qui aide\nCommence par l’assiette : légumineuses, amandes, céréales complètes, cacao, certaines eaux minérales.",
-   "Ce qui aide\nSi tu prends un complément, compare la quantité de magnésium élément, pas le poids total de la gélule. Fractionne si ton ventre réagit.",
-   "Pourquoi ça bloque\nEn attendre trop. Les preuves contre le stress ou les crampes restent limitées chez une personne qui n’en manque pas.",
-   "Quand consulter\nMaladie des reins, traitement pour le cœur, la thyroïde ou antibiotique : demande à ton pharmacien avant d’en prendre."
+   "Ce qui aide\nSi un complément est indiqué, compare la quantité de magnésium élémentaire et non le poids du composé. Demande conseil si tu as des effets digestifs.",
+   "Pourquoi ça bloque\nLes symptômes ne prouvent pas une carence. Les preuves d’un bénéfice contre les crampes ou le stress chez une personne sans déficit sont limitées.",
+   "Quand consulter\nSi tu as une maladie rénale ou prends des médicaments, demande conseil à ton médecin ou pharmacien avant de te supplémenter, notamment avec certains antibiotiques et traitements thyroïdiens."
   ],
   "s": [
-   "Pardo et al., Nutrition, 2021, revue systématique sur les formes de magnésium",
-   "Firoz et Graber, Magnesium Research, 2001"
+   "Pardo MR et al. Bioavailability of magnesium food supplements: A systematic review. Nutrition. 2021;89:111294. https://doi.org/10.1016/j.nut.2021.111294",
+   "Firoz M, Graber M. Bioavailability of US commercial magnesium preparations. Magnes Res. 2001;14:257–262. https://pubmed.ncbi.nlm.nih.gov/11794633/",
+   "Lindberg JS et al. Magnesium bioavailability from magnesium citrate and magnesium oxide. J Am Coll Nutr. 1990;9:48–55. https://doi.org/10.1080/07315724.1990.10720349",
+   "Garrison SR et al. Magnesium for skeletal muscle cramps. Cochrane Database Syst Rev. 2020;9:CD009402. https://doi.org/10.1002/14651858.CD009402.pub3",
+   "NIH Office of Dietary Supplements. Magnesium — Health Professional Fact Sheet. https://ods.od.nih.gov/factsheets/Magnesium-HealthProfessional/"
   ],
   "nv": 1
  },
@@ -437,16 +471,19 @@
   "ac": "Il a besoin que tu l’aides autrement.",
   "p": [
    "Le problème\nAprès les fêtes, on te vend des jus, des tisanes et des cures pour « nettoyer » ton foie.",
-   "Ce qui se passe\nTon foie fait déjà ce travail, tous les jours. Ce qui le gêne, c’est l’excès durable : alcool, trop de calories, trop de graisse autour du ventre. De la graisse peut alors s’y installer.",
-   "L’idée reçue\n« Je le sentirais. » Pas forcément. Un foie gras est souvent sans symptôme. En France, une grande étude l’estime chez près d’un adulte sur cinq.",
-   "Ce qui aide\nPerds du gras si tu en as trop. Même 5 à 10 % de ton poids peut réduire la graisse du foie.",
-   "Ce qui aide\nBouge régulièrement, remplace les boissons sucrées par de l’eau, et garde plusieurs jours sans alcool chaque semaine.",
-   "Pourquoi ça bloque\nLes plantes « détox ». Certaines peuvent abîmer le foie. Naturel ne veut pas dire sans risque.",
-   "Quand consulter\nPeau ou yeux jaunes, urines très foncées, ventre qui gonfle vite : consulte en urgence. Surpoids ou diabète : demande à ton médecin s’il faut vérifier ton foie."
+   "Ce qui se passe\nLe foie transforme et élimine naturellement de nombreuses substances. L’alcool et certains troubles métaboliques peuvent favoriser l’accumulation de graisse dans le foie. Ce n’est pas une question de toxines qu’un jus ferait disparaître.",
+   "L’idée reçue\n« Je le sentirais. » Pas forcément. La stéatose est souvent silencieuse. Une étude française publiée en 2020 estimait sa forme non alcoolique chez environ 18 % des adultes, à partir d’un indice indirect.",
+   "Ce qui aide\nSi une stéatose métabolique est diagnostiquée et que tu as un surpoids, une évolution durable de tes habitudes peut améliorer la santé du foie. Le médecin adapte les objectifs à ta situation.",
+   "Ce qui aide\nBouge régulièrement selon tes capacités, privilégie une alimentation variée et limite l’alcool. En cas de maladie du foie, demande à ton médecin ce qui est approprié.",
+   "Pourquoi ça bloque\nLes cures « détox » n’ont pas démontré qu’elles nettoient le foie. Certains compléments ou plantes peuvent même l’abîmer.",
+   "Quand consulter\nPeau ou yeux jaunes, urines très foncées ou ventre qui gonfle rapidement : demande un avis médical urgent. Surpoids, diabète ou autres facteurs de risque : parle à ton médecin de l’intérêt d’un bilan."
   ],
   "s": [
-   "Nabi et al., Alimentary Pharmacology and Therapeutics, 2020, cohorte Constances – à vérifier",
-   "Recommandations européennes EASL-EASD-EASO, 2024, foie gras métabolique – à vérifier"
+   "Nabi O et al. Prevalence and Risk Factors of Nonalcoholic Fatty Liver Disease and Advanced Fibrosis in General Population: the French Nationwide NASH-CO Study. Gastroenterology. 2020;159:791–793.e2. https://doi.org/10.1053/j.gastro.2020.04.048",
+   "EASL-EASD-EASO. Clinical Practice Guidelines on the management of metabolic dysfunction-associated steatotic liver disease (MASLD). J Hepatol. 2024;81:492–542. https://doi.org/10.1016/j.jhep.2024.04.031",
+   "Assurance Maladie. Diagnostic de la stéatose hépatique et de la stéato-hépatite métaboliques. https://www.ameli.fr/assure/sante/themes/steatose-hepatique/diagnostic",
+   "NCCIH. Detoxes and Cleanses: What You Need To Know. https://www.nccih.nih.gov/health/detoxes-and-cleanses-what-you-need-to-know",
+   "LiverTox. Herbal and Dietary Supplements. https://www.ncbi.nlm.nih.gov/books/NBK548441/"
   ],
   "nv": 1
  }
