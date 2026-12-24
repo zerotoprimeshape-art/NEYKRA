@@ -2787,7 +2787,7 @@
         case 'tracking':case 'physio':return jour(avance);
         case 'protocole':return avance&&tab('outils');
         case 'outils':return avance?plein('docs'):tab('protocole');
-        case 'photos':return avance&&tab('bilan');
+        case 'photos':return tab(avance?'bilan':'roadmap');
         case 'bilan':return !avance&&tab('photos');
         case 'roadmap':return plein('cal',!avance);
       }
