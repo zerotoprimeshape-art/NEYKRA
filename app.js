@@ -145,6 +145,12 @@
     }
     api({a:'aliments_perso',operation:'lire'},18000).catch(function(){});
     Promise.all(priorites).then(function () {
+      function preparerCatalogue(){
+        if(TOKEN!==compte||!window.NK_ACCESS_READY()||document.hidden||S.tab!=='aujourdhui'||NB>0||S.pending.length||window.NK_REPAS_PENDING?.())return;
+        window.NK_RCP?.precharger?.(api,compte,()=>TOKEN===compte&&window.NK_ACCESS_READY());
+      }
+      if(window.requestIdleCallback)window.requestIdleCallback(preparerCatalogue);
+      else setTimeout(preparerCatalogue,1200);
       if (!pendantAnimation()) return;
       var recettes = lireSuivi('recettes').catch(function () {});
       if (demarrage.training === 'pret') chargerHisto().catch(function () {});
@@ -232,7 +238,10 @@
       .then(function (j) { if(generationRequete!==generationAcces||body.k!==TOKEN)throw {err:'SESSION_CHANGE'}; if (!j.ok) throw j; if(action==='tracking'&&!lectureIndicateurs&&Object.prototype.hasOwnProperty.call(j,'indicateursV3')){j=Object.assign({},j);delete j.indicateursV3;} if(accesRefuse && action!=='tout')throw {err:'ACCES'}; if(regSeq && body.k===TOKEN)window.NK_REGULARITE?.observer(body.k,body,j,regSeq); if(action==='tout'&&body.k===TOKEN){annulerRepriseAcces();window.NK_REGULARITE?.observerTraining(body.k,j);accesRefuse=false;accesIncertain=false;LS.s('nk_acces_refuse:'+TOKEN,false);}
         if(body.k===TOKEN&&!accesRefuse){
           if(/^photo_(ajout|suppr)$/.test(action)) window.NK_AUJOURDHUI?.invaliderPhotos();
-          if(action==='plan')window.NK_PLAN_CACHE?.sauver(body.k,j);
+          if(action==='plan'){
+            window.NK_PLAN_CACHE?.sauver(body.k,j);
+            window.NK_APPORTS?.planActualise?.(body.k);
+          }
           if(action==='repas'||action==='tracking'&&!lectureIndicateurs)stockerSuivi(action,j);
           if(action==='aliments_perso'&&j.profil)LS.s('nk_aliments_profil:'+TOKEN,j.profil);
         }
