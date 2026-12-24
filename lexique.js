@@ -55,7 +55,7 @@
       ['Body fat', 'Part de masse grasse dans le poids. Toutes les méthodes de mesure sont des estimations : suis surtout l’évolution.']
     ]],
     ['Activité et cardio', [
-      ['MET', 'Intensité d’une activité comparée au repos (1 MET). En première approche : kcal = MET × poids (kg) × durée (h). C’est une estimation.'],
+      ['MET', 'Intensité d’une activité comparée au repos (1 MET). En première approche : kcal = MET × poids (kg) × durée (h), repos compris. L’application compte le MET net (MET − 1), sans le repos. C’est une estimation.'],
       ['Cardio zone 2', 'Effort où tu peux encore parler en phrases. Développe l’endurance avec peu de fatigue et soutient la santé du cœur.'],
       ['Zones 3 et 4', 'Effort soutenu à dur, où parler devient difficile. En petite dose, elles entretiennent ton souffle et ton cœur.']
     ]]
