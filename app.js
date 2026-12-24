@@ -287,27 +287,61 @@
     if (body.a === 'bilan') bilanLecture = { token: TOKEN, requete: requete };
     return requete;
   }
+  function attenteBilan(){
+    return !!(bilanLocal&&(bilanLocal.occupe||bilanLocal.conflit||aSynchroniserBilan()));
+  }
+  function detailSync(){
+    if(!TOKEN||accesRefuse)return;
+    const d=document.createElement('dialog');
+    d.setAttribute('aria-label','Détail de la synchronisation');
+    d.style.cssText='width:min(92vw,460px);max-height:80dvh;background:var(--card);color:var(--txt);border:1px solid var(--line);border-radius:20px;padding:18px;overflow-wrap:anywhere';
+    function ligne(tag,t){const e=document.createElement(tag);e.textContent=t;d.append(e);return e;}
+    const fermer=ligne('button','Fermer');fermer.className='s';fermer.style.float='right';fermer.onclick=()=>d.close();
+    ligne('h3',$('#sync').textContent);
+    const files=[S.pending.length&&'Training',window.NK_TRACKING_PENDING?.()&&'Tracking',window.NK_REPAS_PENDING?.()&&'Repas',attenteBilan()&&'Bilan'].filter(Boolean);
+    ligne('p',files.length?'En attente · '+files.join(', '):'Aucune saisie en attente dans les files actives.');
+    if(!S.accueilVerifie)ligne('p','La connexion au suivi reste à confirmer.');
+    else if(NB)ligne('p','Échange avec le serveur en cours.');
+    let archives=[];
+    try{archives=window.NK_SYNC.collect(localStorage,TOKEN,numSem(S.etat?.semaine));}catch(_){ligne('p','Archives locales indisponibles.');}
+    if(archives.length){
+      ligne('h3','Saisies conservées sur cet appareil');
+      ligne('p','Ces valeurs peuvent différer du suivi. Copie la valeur souhaitée et compare-la dans la rubrique concernée avant de la ressaisir.');
+      for(const {type,semaine,saisie:p} of archives.reverse()){
+        const e=p.edit||p,jour=['Dimanche','Lundi','Mardi','Mercredi','Jeudi','Vendredi','Samedi'][e.j];
+        const bloc=ligne('details','');bloc.style.cssText='border-top:1px solid var(--line);padding:12px 0';
+        const titre=document.createElement('summary');
+        titre.textContent=[type,semaine&&'S'+semaine,jour,p.dateTraining,p.libelle,e.aliment].filter(Boolean).join(' · ');
+        bloc.append(titre);
+        function valeur(lib,v){
+          const l=document.createElement('p');l.textContent=lib;bloc.append(l);
+          const f=document.createElement('textarea');f.readOnly=true;f.rows=2;f.value=String(v??'');f.style.width='100%';f.setAttribute('aria-label',lib);bloc.append(f);
+          if(!f.value){f.placeholder='Valeur effacée';return;}
+          const b=document.createElement('button');b.className='s';b.textContent='Copier la valeur';
+          b.onclick=async()=>{try{await navigator.clipboard.writeText(f.value);b.textContent='Copié ✓';}catch(_){f.focus();f.select();b.textContent='Copie le texte sélectionné';}};
+          bloc.append(b);
+        }
+        if(type==='Logbook')for(const x of p.cells||[])valeur([x.nom||'Exercice '+x.e,x.c!=='rem'?'Série '+(x.serie??(x.n+1)):'',({kg:'kg',reps:'répétitions',rem:'Note'})[x.c]].filter(Boolean).join(' · '),x.v);
+        else if(type==='Tracking')valeur(p.libelle||'Champ '+p.c,p.val??p.brute);
+        else valeur('Repas '+(e.m??''),[e.aliment,e.q,e.note,p.message].filter(x=>x!=null).join(' · '));
+      }
+    }
+    const retirer=()=>d.close();
+    window.addEventListener('nk-acces-revoque',retirer);
+    d.onclose=()=>{window.removeEventListener('nk-acces-revoque',retirer);d.remove();};
+    document.body.append(d);d.showModal();
+  }
   function setSyncBrut(t, ko) {
-    var el=$('#sync');
-    // Les conflits se règlent sans le client : le suivi fait foi, la saisie reste gardée sur le téléphone.
-    if(/hors connexion|hors ligne|réseau indisponible|connexion indisponible/i.test(t) || (!ko && navigator.onLine===false))t='Hors ligne';
-    else if(!ko){
-      if(/saisies à vérifier/i.test(t))t='À vérifier';
-      else if(/archives locales/i.test(t))t=S.accueilVerifie?'À jour':'Mise à jour…';
-      else if(t==='À jour ✓')t='À jour';
-    }
-    if(!ko&&S.tab==='aujourdhui'&&t==='À jour'){
-      if(etatIndicateurs==='error')t='À vérifier';
-      else if(etatIndicateurs==='loading'||etatIndicateurs==='waiting'||etatIndicateurs==='unavailable')t='Mise à jour…';
-    }
-    /* En haut à droite : uniquement « Mise à jour… » ou « À jour ». */
-    window.NK_BOITE?.poser('saisie',null);
-    if(!ko&&t!=='Hors ligne'){
-      if(t==='À vérifier')t='Mise à jour…';
-      else if(t!=='À jour')t='Mise à jour…';
-    }
-    el.textContent=t;el.className='sync'+(ko?' ko':'');
-    el.removeAttribute('role');el.removeAttribute('tabindex');el.style.cursor='';el.title='';el.onclick=null;el.onkeydown=null;
+    const el=$('#sync');
+    const offline=ko||navigator.onLine===false||/hors connexion|hors ligne|réseau indisponible|connexion indisponible/i.test(t);
+    const pret=/^(À jour|Enregistré)/.test(t)&&S.accueilVerifie&&!NB&&!S.pending.length&&!attenteBilan()&&!window.NK_REPAS_PENDING?.()&&!window.NK_TRACKING_PENDING?.()&&
+      !(S.tab==='aujourdhui'&&['loading','waiting','unavailable'].includes(etatIndicateurs));
+    el.textContent=offline?'Hors ligne':pret?'À jour':'Synchronisation';
+    el.className='sync'+(offline?' ko':'');
+    el.setAttribute('role','button');el.tabIndex=0;
+    el.style.cssText='cursor:pointer;min-height:44px;margin-block:-7px;display:flex;align-items:center;font-size:clamp(11px,3.3vw,13px)';
+    el.onclick=detailSync;
+    el.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();detailSync();}};
   }
   /* « À jour » n'apparaît que lorsque plus aucune requête vers le serveur n'est en cours (tâches, succès, etc.). */
   var NB = 0, tCalme = 0, veutOk = false;
@@ -332,7 +366,7 @@
   }
   function setSync(t, ko) {
     if(navigator.onLine===false&&!ko){veutOk=false;setSyncBrut('Hors connexion · copie locale');return;}
-    if (t === 'À jour ✓') { veutOk = true; setSyncBrut('Mise à jour…'); attendreCalme(); return; }
+    if (t === 'À jour ✓'||t==='Enregistré ✓') { veutOk = true; setSyncBrut('Mise à jour…'); attendreCalme(); return; }
     veutOk = false; setSyncBrut(t, ko);
     if (ko) window.NK_PRET2 = true;
   }
@@ -471,7 +505,7 @@
         // La valeur du suivi fait foi : la saisie est mise de côté sur le téléphone, puis on relit.
         if(window.NK_SYNC.archive(localStorage,cleFileLogbook()+':conflits', [p])){
           var reste=S.pending;S.pending=S.pending.filter(function(x){return x!==p;});
-          if(garderLog()){erreurLog='';S.derniereMaj=0;charger(false);}else S.pending=reste;
+          if(garderLog()){erreurLog='';toast('Série conservée sur ce téléphone. Touche le statut en haut pour la retrouver.');S.derniereMaj=0;charger(false);}else S.pending=reste;
         }
       } else if (e && e.err === 'SEANCE_CLOTUREE') {
         erreurLog='Séance clôturée sur un autre appareil. Rouvre-la pour envoyer les saisies en attente.';toast(erreurLog);S.derniereMaj=0;charger(false);
@@ -2061,6 +2095,7 @@
   }
 
   function afficherEtatBilan(v) {
+    if(S.accueilVerifie)setSync(attenteBilan()?'Synchronisation':'À jour ✓');
     var b = S.bilan, statut = v.querySelector('#bilan-etat'), sync = v.querySelector('#bilan-sync');
     if (!b || !statut || !sync) return;
     var attente = aSynchroniserBilan();
@@ -2782,6 +2817,15 @@
     }
     function jour(avance){
       const jours=[...vue.querySelectorAll('.tk-jours [data-j]')],i=jours.findIndex(x=>x.classList.contains('sel'));
+      if(vue.dataset.tab==='tracking'&&i>=0&&(avance?i===jours.length-1:i===0)){
+        const limite=vue.querySelector('[data-tk-date]');
+        if(limite){
+          const msg=(avance?'Fin':'Début')+' de la semaine ouverte · '+limite.dataset.tkDate;
+          if(typeof toast==='function'&&document.querySelector('#toast'))toast(msg);
+          else limite.textContent=msg;
+        }
+        return true;
+      }
       return i>=0&&jours.length>1&&click(jours[(i+(avance?1:-1)+jours.length)%jours.length]);
     }
     function naviguer(t,avance){

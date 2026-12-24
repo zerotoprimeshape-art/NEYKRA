@@ -344,6 +344,8 @@
     var h = (window.nkBandeau ? window.nkBandeau(d.sem) : '');
     if(typeof window.nkGuideOuvrir==='function')h+='<button type="button" class="tk-tuto" data-tk-guide><span>▶ Tutoriel Tracking</span><small>1 min 11</small></button>';
     h += joursSuivi(d, j, esc);
+    const dateActive=[maj(d.jours[j].nom),d.jours[j].date].filter(Boolean).join(' ');
+    h+='<div role="status" style="color:var(--acc2);margin:0 0 10px;font-weight:600" data-tk-date="'+esc(dateActive)+'">'+esc(dateActive)+'</div>';
     var etat=etatJourTracking(d,j);
     if(etat?.champs.length) {
       h+='<div id="tk-parcours"><button type="button" class="s" data-tk-next><span data-tk-next-label>Reprendre la saisie</span><strong data-tk-compteur>'+ (etat.champs.length-etat.nombre)+'/'+etat.champs.length+' renseignés</strong></button><progress class="tk-sr-only" aria-label="Champs renseignés" value="'+(etat.champs.length-etat.nombre)+'" max="'+etat.champs.length+'"></progress>';
@@ -755,7 +757,7 @@
     var bases=precedent?(precedent.bases||[]).slice():[avant];
     if(precedent?.started&&!precedent.bloque)bases.push(precedent.brute);
     d.v[j][i] = (ch.y === 'num' && val !== '' && !isNaN(parseFloat(val))) ? parseFloat(val) : (ch.y === 'list' && ch.n && val !== '' ? parseFloat(val) : valeurBrute);
-    var p = { j: j, c: c, sem: d.sem, val: val, brute: d.v[j][i], pasAvant:pasAvant, bases:bases, type:ch.y, bloque:!!precedent?.bloque, echec:!!precedent?.bloque };
+    var p = { libelle:ch.t, j: j, c: c, sem: d.sem, val: val, brute: d.v[j][i], pasAvant:pasAvant, bases:bases, type:ch.y, bloque:!!precedent?.bloque, echec:!!precedent?.bloque };
     if(activiteModifiee(c)&&String(avant??'')!==String(p.brute??'')){
       p.flammeAvant=instantaneFlamme(avantLocal);p.flammeOrdre=Date.now();p.flammeTraitee=false;
     }
@@ -847,6 +849,7 @@
           p.echec=true;
           if(code==='CONFLIT'&&window.NK_SYNC.archive(localStorage,cleSaisies()+':conflits',[p])){
             // La valeur du suivi fait foi : la saisie est mise de côté sur le téléphone, puis on relit.
+            toast('Saisie conservée sur ce téléphone. Touche le statut en haut pour la retrouver.');
             delete T.pend[cle];T.flammeAttente?.delete(p.j);
             setTimeout(function(){if(T.scope===scope&&actif())charger(esc,api,true);},300);
           } else if(ERREURS[code]||code==='ACCES'){
@@ -877,8 +880,14 @@
     var version=T.version, scope=T.scope;
     T.charge = true;
     (lireSuivi && !force ? lireSuivi('tracking') : api({ a: 'tracking' })).then(function (j) {
+      if(version!==T.version||scope!==T.scope)return;
       T.charge = false;
-      if(version!==T.version || scope!==T.scope || T.validation)return;
+      if(T.validation)return;
+      if(!j.pause&&T.semaine&&j.sem&&numeroSemaine(j.sem)!==T.semaine){
+        T.native=null;T.data=null;
+        if(actif())document.querySelector('#vue').textContent='La semaine a changé. Reviens à l’accueil pour ouvrir ton nouveau suivi.';
+        return;
+      }
       T.vu = Date.now();
       var ae = document.activeElement, saisie = ae && /INPUT|SELECT|TEXTAREA/.test(ae.tagName) && ae.closest && ae.closest('#vue');
       var avant = JSON.stringify(T.data);
@@ -891,7 +900,7 @@
       }
       sauve();
       if (JSON.stringify(j) !== avant && (!saisie || force && !T.guideOuverture && !document.activeElement?.matches('[data-c]'))) dessiner(null, esc, api);
-    }).catch(function () { T.charge = false; if (!T.data) dessiner(null, esc, api); });
+    }).catch(function () { if(version!==T.version||scope!==T.scope)return; T.charge = false; if (!T.data) dessiner(null, esc, api); });
   }
 
   setInterval(function () {
@@ -910,7 +919,7 @@
       if (T.scope !== scope) {
         try { T.data = JSON.parse(localStorage.getItem(CLE + ':' + scope) || 'null'); } catch (e) { T.data = null; }
       }
-      T.version++; T.scope = scope; T.semaine = semaine; T.confirmation = '';T.repere=null;T.repereCharge=null;T.apercuDate=0;T.finRafale=0;T.flammeAttente=new Map();T.native=null;
+      T.version++; T.charge=false; T.j=null; T.scope = scope; T.semaine = semaine; T.confirmation = '';T.repere=null;T.repereCharge=null;T.apercuDate=0;T.finRafale=0;T.flammeAttente=new Map();T.native=null;
       if (T.data && numeroSemaine(T.data.sem) !== semaine) T.data = null;
       var cle = cleSaisies();
       try { T.pend = cle ? JSON.parse(localStorage.getItem(cle) || '{}') : {}; } catch (e) { T.pend = {}; }
@@ -958,7 +967,7 @@
   };
   window.rendreTracking = function(v,api,esc,entree,scope,semaine,lireSuivi){
     initialiser(api,esc,scope,semaine,lireSuivi);
-    if (entree?.donnees && (!Object.keys(T.pend).length || numeroSemaine(T.data?.sem) !== semaine)) T.data = entree.donnees;
+    if (entree?.donnees && numeroSemaine(entree.donnees.sem)===T.semaine && (!Object.keys(T.pend).length || numeroSemaine(T.data?.sem) !== semaine)) T.data = entree.donnees;
     if (numeroSemaine(T.data?.sem) === semaine) T.data.jours.forEach(function (_, index) { restaurerJour(index); });
     reessayer(esc, api);
     if (Number.isInteger(entree?.j)) T.j = entree.j;

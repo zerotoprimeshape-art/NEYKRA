@@ -133,11 +133,68 @@
         c.append(el('h3','','Mes versions enregistrées'));
         state.h.forEach(x=>c.append(soft(date(x.t),()=>fiche(x.a,x.t))));
       }
+      c.append(el('h3','','Sauvegarde privée'));
+      if(raw)c.append(soft('Créer une sauvegarde chiffrée',()=>transfert(false)));
+      c.append(soft('Restaurer une sauvegarde',()=>transfert(true)));
       if(raw)c.append(soft('Effacer mon parcours et mes versions',()=>{
         if(!confirm('Supprimer définitivement les réponses et toutes les versions de Construction de soi sur cet appareil ?'))return;
         try{if(localStorage.getItem(key)!==raw)throw Error();localStorage.removeItem(key);raw=null;state=vide();liste();}
         catch(_){c.prepend(note('Suppression impossible. Rouvre le parcours.'));}
       }));
+    }
+    function transfert(importer){
+      page(importer?'Restaurer mon parcours':'Sauvegarde privée',liste);
+      const fichier=el('input'),mdp=el('input'),rep=el('input'),info=note('');
+      fichier.type='file';fichier.accept='.neykra,application/octet-stream';
+      fichier.setAttribute('aria-label','Fichier de sauvegarde');
+      info.setAttribute('role','status');
+      c.append(note(importer?'Choisis ton fichier .neykra et sa phrase secrète. La restauration remplace les réponses et les versions de ce profil sur cet appareil.':'Conserve ce fichier dans un endroit sûr. Il contient tes réponses et tes versions datées. Pour le restaurer, il te faudra ta phrase secrète. NEYKRA ne peut pas la récupérer.'));
+      if(importer)c.append(fichier);
+      for(const champ of importer?[mdp]:[mdp,rep]){
+        const lab=el('label','',champ===rep?'Confirme ta phrase':'Phrase secrète · 12 caractères minimum');
+        champ.type='password';champ.autocomplete=importer?'current-password':'new-password';
+        champ.style.cssText='display:block;width:100%;margin:8px 0;padding:12px;border-radius:12px;font-size:16px;background:#17142e;color:white;border:1px solid #62548a';
+        lab.append(champ);c.append(lab);
+      }
+      const boutonOk=action(importer?'Restaurer le fichier':'Créer mon fichier chiffré',async()=>{
+        if(mdp.value.trim().length<12||(!importer&&mdp.value!==rep.value)){
+          info.textContent='Utilise au moins 12 caractères'+(importer?'.':' et saisis deux fois la même phrase.');return;
+        }
+        const f=fichier.files[0];
+        if(importer&&(!f||f.size>3000000||f.size<50)){info.textContent='Choisis une sauvegarde NEYKRA valide.';return;}
+        boutonOk.disabled=true;info.textContent='Préparation…';
+        try{
+          const enc=new TextEncoder(),magic=enc.encode('NKMS1');
+          const data=importer?new Uint8Array(await f.arrayBuffer()):null;
+          if(data&&!magic.every((x,i)=>data[i]===x))throw Error();
+          const sel=data?data.slice(5,21):crypto.getRandomValues(new Uint8Array(16));
+          const iv=data?data.slice(21,33):crypto.getRandomValues(new Uint8Array(12));
+          const secret=await crypto.subtle.importKey('raw',enc.encode(mdp.value),'PBKDF2',false,['deriveKey']);
+          const aes=await crypto.subtle.deriveKey({name:'PBKDF2',salt:sel,iterations:600000,hash:'SHA-256'},secret,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);
+          const param={name:'AES-GCM',iv,additionalData:magic};
+          if(!importer){
+            const contenu=await crypto.subtle.encrypt(param,aes,enc.encode(JSON.stringify(state)));
+            if(!d.open||!boutonOk.isConnected||key!==await window.NK_CLE_MINDSET())return;
+            const a=el('a','','Télécharger ma sauvegarde');
+            a.href=URL.createObjectURL(new Blob([magic,sel,iv,contenu],{type:'application/octet-stream'}));
+            a.download='NEYKRA-parcours-'+new Date().toISOString().slice(0,10)+'.neykra';
+            a.style.color='#c4b5fd';info.replaceChildren(a);a.click();
+            setTimeout(()=>{URL.revokeObjectURL(a.href);if(a.isConnected)info.textContent='Lien expiré. Tu peux recréer le fichier.';},120000);
+          }else{
+            const recu=JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt(param,aes,data.slice(33))));
+            if(!valide(recu.a)||!Array.isArray(recu.ok)||!Array.isArray(recu.h)||recu.h.length>12||
+              !recu.h.every(x=>valide(x.a)&&Number.isFinite(x.t))||!Number.isInteger(recu.i)||!chapitres[recu.i]||![0,1,2].includes(recu.j))throw Error();
+            if(!d.open||!boutonOk.isConnected||key!==await window.NK_CLE_MINDSET())return;
+            if(!confirm('Restaurer ce parcours sur le profil ouvert ? Les réponses et versions locales seront remplacées.')){info.textContent='Restauration annulée.';return;}
+            const avant=state;state=recu;
+            if(garder()){liste();c.prepend(note('Parcours restauré sur cet appareil.'));}
+            else state=avant;
+          }
+          mdp.value=rep.value='';
+        }catch(_){info.textContent=importer?'Phrase incorrecte ou fichier illisible. Tes réponses restent intactes.':'Création impossible dans ce navigateur.';}
+        finally{boutonOk.disabled=false;}
+      });
+      c.append(boutonOk,info);
     }
     function question(i,j){
       const ch=chapitres[i], [lib,ex]=ch[j+2];
