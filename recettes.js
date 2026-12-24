@@ -76,7 +76,15 @@ function nkBm(on) { return '<svg viewBox="0 0 24 24" width="20" height="20" fill
   function photoPersonnelle(f,big) {
     return '<div class="rc-ph'+(big?' big':'')+'"><img decoding="async" alt="" data-rc-photo="'+esc(f.photo)+'" data-rc-nom="'+esc(f.n)+'"></div>';
   }
+  function connexionRapide(){
+    return navigator.onLine!==false&&!navigator.connection?.saveData&&!/2g/.test(navigator.connection?.effectiveType||'');
+  }
   function lierPhotos(e) {
+    if(connexionRapide()&&!e.scrollTop){
+      for(const img of e.querySelectorAll('.rc-grille>.rc-carte:nth-child(-n+2) .rc-ph img[loading="lazy"],.rc-fiche-hero .rc-ph img[loading="lazy"]')){
+        img.fetchPriority='high';img.loading='eager';
+      }
+    }
     if(observateur) observateur.disconnect();
     function charger(im) {
       var version=im.dataset.rcPhoto;
@@ -89,7 +97,7 @@ function nkBm(on) { return '<svg viewBox="0 0 24 24" width="20" height="20" fill
     if(!window.IntersectionObserver){items.forEach(charger);return;}
     observateur=new IntersectionObserver(es=>es.forEach(x=>{
       if(x.isIntersecting){observateur.unobserve(x.target);charger(x.target);}
-    }),{root:e,rootMargin:'180px'});
+    }),{root:e,rootMargin:connexionRapide()?'240px':'0px'});
     items.forEach(im=>observateur.observe(im));
   }
   function typeTxt(t) { return t === 'pd' ? 'Petit-déj / collation' : 'Déjeuner / dîner'; }
@@ -211,8 +219,22 @@ function nkBm(on) { return '<svg viewBox="0 0 24 24" width="20" height="20" fill
     e.querySelector('#rc-nouv').onclick=function(){ouvrirForm(null);};
   }
 
-  function recharge(ok) {
-    var o=S.o; S.o.api({ a: 'recettes_liste' }).then(function (j) { if(S.o!==o || (o.actif&&!o.actif()))return; if (j && j.fiches) { S.liste = j; sauveListe(); } if (ok) ok(); else if (!ficheEnCours && !S.fiche && !S.form && !S.import && document.getElementById('rc-ecran')) {dessinerListe();var premier=visibles()[0];if(premier)proposerPrefetch(premier.n,o);} })
+  let avance;
+  function precharger(api,scope,actif){
+    if(!scope||!actif()||!connexionRapide()||document.getElementById('rc-ecran')||avance?.scope===scope)return;
+    try{if(localStorage.getItem(CL+':'+scope))return;}catch(_){return;}
+    const a=avance={api,scope,date:Date.now()};
+    a.lecture=api({a:'recettes_liste'}).then(j=>{
+      if(!actif()||!Array.isArray(j?.fiches))throw Error('CATALOGUE');
+      return j;
+    });
+    a.lecture.catch(()=>{if(avance===a)avance=null;});
+    setTimeout(()=>{if(avance===a)avance=null;},30000);
+  }
+  function recharge(ok,ouverture) {
+    var o=S.o,a=avance;avance=null;
+    const partager=ouverture&&a&&a.api===o.api&&a.scope===o.scope&&Date.now()-a.date<30000;
+    (partager?a.lecture:o.api({ a: 'recettes_liste' })).then(function (j) { if(S.o!==o || (o.actif&&!o.actif()))return; if (j && j.fiches) { S.liste = j; sauveListe(); } if (ok) ok(); else if (!ficheEnCours && !S.fiche && !S.form && !S.import && document.getElementById('rc-ecran')) {dessinerListe();var premier=visibles()[0];if(premier)proposerPrefetch(premier.n,o);} })
       .catch(function () { if (!S.liste) toast('Recettes indisponibles hors ligne.'); });
   }
 
@@ -880,6 +902,7 @@ function nkBm(on) { return '<svg viewBox="0 0 24 24" width="20" height="20" fill
   }
 
   window.NK_RCP = {
+    precharger,
     favoris: function (scope) { return lireFav(scope); },
     ouvrir: function (o) {
       window.NK_CUISINE?.fermer();
@@ -888,7 +911,7 @@ function nkBm(on) { return '<svg viewBox="0 0 24 24" width="20" height="20" fill
       ficheLecture++;ficheEnCours=false; S.o = o; S.q = ''; S.filtre=''; S.fav=lireFav(o.scope); S.categorie='dj'; S.retourY=0; if(o.scope)try{if(localStorage.getItem(CAT+':'+o.scope)==='pd')S.categorie='pd';}catch(_){} S.fiche = null; S.form = null; S.import=null; S.liste=null;
       if(o.scope)try{S.liste=JSON.parse(localStorage.getItem(CL+':'+o.scope)||'null');}catch(_){}
       dessinerListe();
-      if(o.reprise)recharge(function(){dessinerListe();reprendreRecette();});else recharge();
+      if(o.reprise)recharge(function(){dessinerListe();reprendreRecette();},true);else recharge(null,true);
     }
   };
 })();
