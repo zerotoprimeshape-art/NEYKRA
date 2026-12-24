@@ -73,7 +73,7 @@
   }
   function invaliderAcces() {
     window.dispatchEvent(new Event('nk-acces-revoque'));
-    annulerRepriseAcces();accesIncertain=false; generationAcces++;window.NK_INDICATEURS_UI?.invalider();
+    S.phy=0;annulerRepriseAcces();accesIncertain=false; generationAcces++;window.NK_INDICATEURS_UI?.invalider();
     illustrationsExercice?.clear(); document.getElementById('nk-vs')?.remove();
     window.NK_SUCCES?.verrouiller();
     window.NK_DRAFT?.context('',0);accesRefuse = true; LS.s('nk_acces_refuse:' + TOKEN, true);
@@ -298,7 +298,7 @@
     function ligne(tag,t){const e=document.createElement(tag);e.textContent=t;d.append(e);return e;}
     const fermer=ligne('button','Fermer');fermer.className='s';fermer.style.float='right';fermer.onclick=()=>d.close();
     ligne('h3',$('#sync').textContent);
-    const files=[S.pending.length&&'Training',window.NK_TRACKING_PENDING?.()&&'Tracking',window.NK_REPAS_PENDING?.()&&'Repas',attenteBilan()&&'Bilan'].filter(Boolean);
+    const files=[window.NK_PHYSIO_PENDING?.()&&'Physio',S.pending.length&&'Training',window.NK_TRACKING_PENDING?.()&&'Tracking',window.NK_REPAS_PENDING?.()&&'Repas',attenteBilan()&&'Bilan'].filter(Boolean);
     ligne('p',files.length?'En attente · '+files.join(', '):'Aucune saisie en attente dans les files actives.');
     if(!S.accueilVerifie)ligne('p','La connexion au suivi reste à confirmer.');
     else if(NB)ligne('p','Échange avec le serveur en cours.');
@@ -334,7 +334,7 @@
   function setSyncBrut(t, ko) {
     const el=$('#sync');
     const offline=ko||navigator.onLine===false||/hors connexion|hors ligne|réseau indisponible|connexion indisponible/i.test(t);
-    const pret=/^(À jour|Enregistré)/.test(t)&&S.accueilVerifie&&!NB&&!S.pending.length&&!attenteBilan()&&!window.NK_REPAS_PENDING?.()&&!window.NK_TRACKING_PENDING?.()&&
+    const pret=/^(À jour|Enregistré)/.test(t)&&S.accueilVerifie&&!NB&&!S.pending.length&&!attenteBilan()&&!window.NK_REPAS_PENDING?.()&&!window.NK_TRACKING_PENDING?.()&&!window.NK_PHYSIO_PENDING?.()&&
       !(S.tab==='aujourdhui'&&['loading','waiting','unavailable'].includes(etatIndicateurs));
     el.textContent=offline?'Hors ligne':pret?'À jour':'Synchronisation';
     el.className='sync'+(offline?' ko':'');
@@ -374,7 +374,7 @@
     if(!TOKEN||accesRefuse)return;
     window.NK_INDICATEURS_UI?.reevaluer();
     if(navigator.onLine===false){setSync('Hors connexion');return;}
-    if(S.pending.length||window.NK_REPAS_PENDING?.()||window.NK_TRACKING_PENDING?.()){setSync(navigator.onLine===false?'Saisies en attente':'Envoi en cours…');return;}
+    if(S.pending.length||window.NK_REPAS_PENDING?.()||window.NK_TRACKING_PENDING?.()||window.NK_PHYSIO_PENDING?.()){setSync(navigator.onLine===false?'Saisies en attente':'Envoi en cours…');return;}
     if(S.accueilVerifie)setSync('À jour ✓');
   };
   function toast(t) { var el = $('#toast'); el.textContent = t; el.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(function () { el.hidden = true; }, 3500); }
@@ -2817,7 +2817,7 @@
     }
     function jour(avance){
       const jours=[...vue.querySelectorAll('.tk-jours [data-j]')],i=jours.findIndex(x=>x.classList.contains('sel'));
-      if(vue.dataset.tab==='tracking'&&i>=0&&(avance?i===jours.length-1:i===0)){
+      if(['tracking','physio'].includes(vue.dataset.tab)&&i>=0&&(avance?i===jours.length-1:i===0)){
         const limite=vue.querySelector('[data-tk-date]');
         if(limite){
           const msg=(avance?'Fin':'Début')+' de la semaine ouverte · '+limite.dataset.tkDate;
