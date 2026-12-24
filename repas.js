@@ -211,7 +211,76 @@
     }catch(e){if(R.scope===scope)toast('Copie non lancée. Réessaie après actualisation.');}
     finally{if(R.scope===scope&&R.data?.semaine===sem){R.occupe=!!R.file.length;relire(v,esc,api);if(R.file.length)viderFile(v,esc,api);else focusRepas(source||'rp-copy-toggle');}}
   }
-  function carte(esc, s, lecture) {
+  // Projection d'affichage uniquement. Les données utilisées pour écrire et comparer restent intactes.
+  function apercuApports(d,jour) {
+    if (!R.file.length && !R.mutation && !R.attente?.length) return null;
+    const index=R.jour, changements=new Map(), portions=new Map();
+    const champs=['kcal','p','g','l','f'], zero=()=>[0,0,0,0,0];
+    function nombre(v){
+      if(typeof v==='number')return Number.isFinite(v)&&v>=0?v:null;
+      const s=String(v??'').trim().replace(/[\s\u202f]/g,'').replace(',','.');
+      const m=/^(\d+(?:\.\d+)?)(?:kcal|g|[PGLF])?$/i.exec(s);
+      return m&&Number.isFinite(+m[1])?+m[1]:null;
+    }
+    function valeurs(x) {
+      const a=champs.map((k,i)=>nombre(Array.isArray(x)?x[i]:x?.[k]??(i===0?x?.k:null)));
+      return a.includes(null)?null:a;
+    }
+    function portion(nom,q){
+      if(!q)return null;
+      let best=null,ratio=Infinity;
+      for(const j of d.jours)for(const s of j?.sections||[])for(const it of s.items||[]){
+        if(it.a!==nom)continue;
+        const base=nombre(it.q);
+        if(!base)continue;
+        const v=(s.items.length===1&&valeurs(s.macros))||valeurs(it.macros||it);
+        if(!v||!v.some(Boolean))continue;
+        const facteur=q/base;
+        if(facteur===1)return v;
+        // Éviter d'amplifier les arrondis des portions minuscules.
+        if(facteur<=2&&facteur<ratio){best=v.map(x=>x*facteur);ratio=facteur;}
+      }
+      return best;
+    }
+    function modifier(m,delta){
+      const s=jour.sections.find(x=>x.m===m);
+      if(!s)return;
+      const avant=s.items.length?valeurs(s.macros):zero();
+      const courant=changements.has(m)?changements.get(m):avant;
+      const apres=courant&&delta&&courant.map((v,k)=>v+delta[k]);
+      changements.set(m,apres&&apres.every(v=>Number.isFinite(v)&&v>=-0.51)?apres.map(v=>Math.max(0,v)):null);
+    }
+    for(const p of R.file){
+      const e=p.edit;
+      if(!e||e.j!==index||p.sem!==d.semaine)continue;
+      if(p.bloque||p.verifier||p.etat==='erreur'||p.copie||p.photo){modifier(e.m,null);continue;}
+      const s=jour.sections.find(x=>x.m===e.m);
+      if(!s)continue;
+      const ancien=p.modification?s.items.find(it=>it.n===e.n):null;
+      const retrait=p.modification?(ancien&&(s.items.length===1?valeurs(s.macros):valeurs(ancien.macros||ancien))):zero();
+      const ajout=e.aliment?portion(e.aliment,nombre(e.q)):zero();
+      if(ajout&&e.aliment)portions.set(p,ajout);
+      modifier(e.m,ajout&&retrait&&ajout.map((x,k)=>x-retrait[k]));
+    }
+    for(const r of [R.mutation,...(R.attente||[])]){
+      if(!r||r.j!==index)continue;
+      const s=jour.sections.find(x=>x.m===r.m);
+      if(!s)continue;
+      const avant=s.items.length?valeurs(s.macros):zero();
+      const apres=r.action==='repas_vider'?zero():valeurs(r.apercu?.macros);
+      modifier(r.m,avant&&apres&&apres.map((x,k)=>x-avant[k]));
+    }
+    if(!changements.size)return null;
+    let total=valeurs(jour.totaux);
+    if(!total&&jour.sections.every(s=>!s.items.length))total=zero();
+    for(const s of jour.sections){
+      if(!changements.has(s.m))continue;
+      const avant=s.items.length?valeurs(s.macros):zero(),apres=changements.get(s.m);
+      total=total&&avant&&apres&&total.map((x,k)=>Math.max(0,x+apres[k]-avant[k]));
+    }
+    return {total,changements,portions};
+  }
+  function carte(esc, s, lecture, projection) {
     var enFile = lecture ? null : recetteAttendue(R.jour, s.m);
     var attente = R.mutation && R.mutation.j === R.jour && R.mutation.m === s.m ? R.mutation.apercu : null;
     if (enFile) attente = {items:enFile.apercu?.items||[],macros:enFile.apercu?.macros||null,recette:enFile.action==='repas_vider'?'':enFile.nom,total:''};
@@ -249,7 +318,7 @@
     }
     if (!lecture && (R.recettes.length || s.libre >= 0)) h += '</div>';
     if(!lecture && vide) h+='<div class="rp-act"><button class="s" data-copy="plan" data-copy-m="'+s.m+'"'+bloque+'>Repas du plan</button>'+(R.jour>0?'<button class="s" data-copy="veille" data-copy-m="'+s.m+'"'+bloque+'>Repas de la veille</button>':'')+'</div>';
-    if (window.NK_NUTRITION) h += window.NK_NUTRITION.macros(esc, s.macros);
+    if (window.NK_NUTRITION) h += window.NK_NUTRITION.macros(esc, projection?.changements.get(s.m) || s.macros);
     h += s.items.map(function (it) {
       var unite = '';
       var confirme = R.confirme;
@@ -265,7 +334,7 @@
       h += '<div class="rp-ligne"><span>' + esc(envoi.edit.aliment || 'Suppression de l’aliment') + '<br><span class="lib rp-sync-ligne" role="status">' +
         (envoi.etat === 'envoi' ? '<span class="rp-sync-point" aria-hidden="true"></span>' : '') + esc(statut) + '</span>' +
         (envoi.etat === 'erreur' ? '<span class="rp-attente-actions">'+(envoi.bloque?'':'<button class="s" data-file="reessayer">Réessayer</button>') +
-          '<button class="s" data-file="retirer">Retirer de la file</button></span>' : '') + '</span><span>' + esc(envoi.edit.qa || envoi.edit.q) + '</span></div>';
+          '<button class="s" data-file="retirer">Retirer de la file</button></span>' : '') + '</span><span>' + esc(envoi.edit.qa || envoi.edit.q) + (projection?.portions.has(envoi) ? window.NK_NUTRITION.aliment(esc,{macros:projection.portions.get(envoi)}) : '') + '</span></div>';
     });
     return h + '</div>';
   }
@@ -340,7 +409,9 @@
     }).join('') + '</div>';
     var nutrition = window.NK_NUTRITION, reperes = d.micro || R.reperes;
     var j = d.jours[R.jour];
-    h += '<div class="rp-jour-titre"><h1>' + esc(maj(j.nom)) + '</h1><span class="rp-zoom" role="group" aria-label="Taille du texte des repas"><button type="button" data-rz="-1" aria-label="Réduire le texte des repas">A−</button><button type="button" data-rz="1" aria-label="Agrandir le texte des repas">A+</button></span></div>' + nutrition.macros(esc,j.totaux,j.objectifs,j.micro || reperes);
+    const projection=pause?null:apercuApports(d,j);
+    h += '<div class="rp-jour-titre"><h1>' + esc(maj(j.nom)) + '</h1><span class="rp-zoom" role="group" aria-label="Taille du texte des repas"><button type="button" data-rz="-1" aria-label="Réduire le texte des repas">A−</button><button type="button" data-rz="1" aria-label="Agrandir le texte des repas">A+</button></span></div>' + nutrition.macros(esc,projection?.total || j.totaux,j.objectifs,j.micro || reperes);
+    if(projection)h+='<div role="status" class="lib">'+(projection.total?'Estimation · synchronisation en attente':'Derniers totaux confirmés · mise à jour en attente')+'</div>';
     var prochain=j.sections.find(function(s){return s.m!==0 && s.libre>=0 && !s.items.length && !s.recette;});
     if(!pause && prochain && !R.occupe) h+='<button type="button" class="p" id="rp-reprendre" data-rp-section="'+prochain.m+'" style="width:100%;margin:8px 0;min-height:44px">+ Renseigner '+esc(prochain.label||'un repas')+'</button>';
 
@@ -349,7 +420,7 @@
         if (!s.items.length && !pause && !d.validations?.[R.jour])
           h+='<button type="button" class="s" id="rp-matin" '+(R.occupe||R.validation?'disabled':'')+'>Compléments du matin · Vérifier la prise</button>';
         if (s.items.length) h += '<details class="card"><summary>Compléments (lecture seule)</summary>' + carte(esc, s, true).replace('<div class="card">', '<div>') + '</details>'; }
-      else h += carte(esc, s, pause);
+      else h += carte(esc, s, pause, projection);
     });
     if (!pause && Array.isArray(d.validations)) h += '<div class="card rp-validation"><label><input id="rp-validation" type="checkbox"' +
       (d.validations[R.jour] ? ' checked' : '') + (R.validation || (R.occupe && !ecritureEnCours()) ? ' disabled' : '') + '> Valider mes repas</label></div>';
@@ -696,10 +767,11 @@
       if(!garderFile()){R.file.pop();return;}
       retirerBrouillonRepas(e);R.occupe = true;
       R.edit = suite ? { j: e.j, m: e.m, n: e.n, label: e.label, dialogue: true, existe: false, aliment: '', q: '', note: '' } : null;
-      relire(v, esc, api);
-      window.NK_MESURE?.('repas-aliment-interface', debut);
+      // La première écriture redessine déjà la carte en passant à l'état envoi.
+      if (suite || R.file.length > 1) relire(v, esc, api);
       if (suite && actif()) ouvrirSaisieRepas(v, esc, api);
       viderFile(v, esc, api);
+      window.NK_MESURE?.('repas-aliment-interface', debut);
       return;
     }
 
@@ -710,7 +782,7 @@
     var obs=!aliment?portionsCompte(scope)?.observation(window.NK_PORTIONS.identite(sem,R.data.jours[e.j],e.m,e.n,e.j)):null;
     R.file.push({edit:draft,sem:sem,etat:'attente',modification:true,n:e.n,avant:avant,observation:obs||null});
     if(!garderFile()){R.file.pop();return;}
-    retirerBrouillonRepas(e);R.occupe=true;R.edit=null;viderFile(v,esc,api);relire(v,esc,api);
+    retirerBrouillonRepas(e);R.occupe=true;R.edit=null;viderFile(v,esc,api);
   }
 
   /* Aperçu immédiat d'une recette : gardé sur le téléphone, remplacé par la réponse du serveur. */
