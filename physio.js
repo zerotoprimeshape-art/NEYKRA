@@ -139,7 +139,7 @@
     var u = c.u ? '<span class="ph-u">' + esc(c.u) + '</span>' : '';
     if (c.l) return '<div class="ph-l ro"><div class="ph-n">' + esc(nom) + '</div><div class="ph-val">' + esc(d.a[j][i] || '—') + '</div></div>';
     if (/ · site$/i.test(c.t) && raw != null && String(raw).trim() !== '') return '<div class="ph-l ro"><div class="ph-n">' + esc(nom.replace(/ · site$/i, '')) + ' · site du jour</div><div class="ph-val">' + esc(raw) + '</div></div>';
-    var ko = P.pend[j + '|' + c.c] != null ? ' ko' : '';
+    var ko = P.pend[JSON.stringify([d.sem,j,c.c])] != null ? ' ko' : '';
     var attr = ' id="' + id + '" data-c="' + c.c + '"';
     var h = '<div class="ph-l' + ko + '" data-ligne="' + c.c + '"><label class="ph-n" for="' + id + '">' + esc(nom) + u + '</label>';
     if (c.y === 'bool' && paire) {
@@ -176,6 +176,102 @@
     return h + '</div>';
   }
 
+  function progress(){
+    if(!actif())return;
+    const out=document.querySelector('#ph-count');
+    if(!out)return;
+    let n=0,total=0;
+    document.querySelectorAll('.ph-g').forEach(g=>{
+      let shown=false;
+      g.querySelectorAll('.ph-l').forEach(row=>{
+        const el=row.querySelector('[data-c]:not([type=checkbox])');
+        const done=el&&el.value.trim()!=='';
+        if(el){total++;if(done)n++;}
+        row.hidden=P.filter&&(!el||done);
+        if(!row.hidden)shown=true;
+      });
+      g.hidden=!shown;
+    });
+    out.textContent=n+' / '+total+' mesures renseignées';
+  }
+  function dayNumber(date){
+    if(/^\d{4}-\d{2}-\d{2}$/.test(date))return Date.parse(date)/86400000;
+    const m=/^(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?$/.exec(String(date));
+    if(!m)return NaN;
+    const y=m[3]?+m[3]+(m[3].length===2?2000:0):new Date().getFullYear();
+    const day=Date.UTC(y,m[2]-1,+m[1])/86400000;
+    return !m[3]&&day>Date.now()/86400000+180?Date.UTC(y-1,m[2]-1,+m[1])/86400000:day;
+  }
+  function metric(c){return JSON.stringify([c.c,c.t,c.u]);}
+  function historyUI(v,d){
+    const box=v.querySelector('#ph-chart'),sel=v.querySelector('#ph-metric');
+    const end=dayNumber(d.jours[P.j].date);
+    if(!Number.isFinite(end)||!d.champs.some(c=>c.y==='num'&&!c.l)){box.hidden=true;return;}
+    const table=lireCompte('nk_phy_days',{});
+    d.jours.forEach((day,j)=>{
+      const key=dayNumber(day.date);
+      if(!Number.isFinite(key))return;
+      table[key]={};
+      d.champs.forEach((c,i)=>{
+        if(c.y!=='num'||c.l||!champVisible(c,j,d))return;
+        if(!Array.from(sel.options).some(o=>o.value===metric(c)))sel.add(new Option([titre(c),c.u].filter(Boolean).join(' · '),metric(c)));
+        const val=d.v[j][i];
+        table[key][metric(c)]=Number.isFinite(val)?val:null;
+      });
+    });
+    Object.keys(table).sort((a,b)=>b-a).slice(60).forEach(k=>delete table[k]);
+    ecrireCompte('nk_phy_days',table);
+    if(!sel.options.length){box.hidden=true;return;}
+    if(P.metric&&Array.from(sel.options).some(o=>o.value===P.metric))sel.value=P.metric;
+    const span=v.querySelector('#ph-span');
+    span.value=P.span||7;
+    const fmt=n=>n.toLocaleString('fr-FR',{maximumFractionDigits:2});
+    const date=k=>new Date(k*86400000).toLocaleDateString('fr-FR',{day:'2-digit',month:'2-digit',timeZone:'UTC'});
+    function draw(){
+      P.metric=sel.value; P.span=+span.value;
+      const days=Array.from({length:P.span},(_,i)=>end-P.span+1+i);
+      const get=k=>table[k]?.[P.metric];
+      const values=days.map(get).filter(Number.isFinite);
+      const lo=Math.min(...values),hi=Math.max(...values);
+      let svg='',prev='',missing=0,unknown=0;
+      const rows=days.map((k,i)=>{
+        const n=get(k),x=6+288*i/(days.length-1);
+        if(Number.isFinite(n)){
+          const y=hi===lo?45:81-72*(n-lo)/(hi-lo);
+          if(prev)svg+='<polyline points="'+prev+' '+x+','+y+'" stroke="#8ddfd4" stroke-width="2"/>';
+          prev=x+','+y;svg+='<circle cx="'+x+'" cy="'+y+'" r="3" fill="#8ddfd4"/>';
+        }else{
+          prev='';if(n===null)missing++;else unknown++;
+          svg+='<text x="'+x+'" y="87" fill="#c6ced9" text-anchor="middle" font-size="10">'+(n===null?'–':'?')+'</text>';
+        }
+        return date(k)+' · '+(n===null?'Manquante':n===undefined?'Indisponible':fmt(n));
+      });
+      function avg(offset){
+        const a=Array.from({length:7},(_,i)=>get(end-offset-i)).filter(Number.isFinite);
+        return a.length?fmt(a.reduce((s,n)=>s+n,0)/a.length)+' ('+a.length+'/7)':'—';
+      }
+      v.querySelector('#ph-plot').innerHTML='<svg viewBox="0 0 300 94" width="100%" aria-hidden="true">'+svg+'</svg>'+
+        date(days[0])+' → '+date(end)+(values.length?' · min '+fmt(lo)+' · max '+fmt(hi):'')+
+        '<p>– Manquantes '+missing+' · ? Indisponibles '+unknown+'</p>Moyenne des 7 derniers jours · '+avg(0)+'<br>7 jours précédents · '+avg(7)+
+        '<details><summary>Détail par jour</summary>'+rows.reverse().join('<br>')+'</details>';
+    }
+    span.onchange=sel.onchange=draw;draw();
+  }
+  function controls(v,d){
+    v.querySelectorAll('.ph-g').forEach(g=>{
+      g.ontoggle=()=>{
+        if(!g.isConnected)return;
+        const closed=lireCompte('nk_phy_closed',{});
+        closed[g.dataset.group]=!g.open;ecrireCompte('nk_phy_closed',closed);
+      };
+    });
+    const button=v.querySelector('#ph-filter');
+    function update(){
+      button.textContent=P.filter?'Tout afficher':'À compléter';
+      button.setAttribute('aria-pressed',String(P.filter));progress();
+    }
+    button.onclick=()=>{P.filter=!P.filter;update();};update();historyUI(v,d);
+  }
   function dessiner(v, esc, api) {
     var d = P.data;
     if (!v) v = document.querySelector('#vue');
@@ -186,8 +282,11 @@
     if (P.j == null || P.j >= d.jours.length) P.j = aujourdhui(d.jours);
     var j = P.j;
     var h = '<div class="tk-tete"><div><h1>Physio</h1><h2>📅 Semaine ' + esc(d.sem.replace(/^S/, '')) + '</h2></div></div>';
-    if (Object.keys(P.pend).length) h += '<div class="pause" id="ph-pend">Certaines saisies ne sont pas encore enregistrées (⚠). <button class="s" id="ph-retry" style="margin-top:8px">Réessayer</button></div>';
+    h+='<div id="ph-archive" role="status" style="white-space:pre-line;overflow-wrap:anywhere;color:#f1c990"></div>';
+    h+='<div id="ph-pend" hidden>Synchronisation · <button class="s" id="ph-retry">Réessayer</button></div>';
     h += window.nkJoursSuivi(d, j, esc);
+    const date=esc([maj(d.jours[j].nom),d.jours[j].date].filter(Boolean).join(' '));
+    h+='<strong data-tk-date="'+date+'">'+date+'</strong>';
     var groupes = [], index = {}, paires = champsPeptides(d.champs);
     var secondaires = new Set(Array.from(paires.values(), function (paire) { return paire.x.c; }));
     d.champs.forEach(function (c, i) {
@@ -200,8 +299,11 @@
       function ordre(g) { return g === 'Hygiène · Matin' ? -1 : g === 'Hygiène · Soir' ? 1 : 0; }
       return ordre(a.g) - ordre(b.g);
     });
+    h+='<style>.ph-g[hidden],.ph-g .ph-l[hidden]{display:none!important}#ph-chart select,#ph-search{width:100%;margin:5px 0;padding:8px;min-height:44px;background:var(--card2);color:var(--txt);border:1px solid var(--line);border-radius:12px;font-size:16px}</style><div style="display:flex;align-items:center;justify-content:space-between;margin:10px 0;gap:6px"><span class="lib" id="ph-count"></span><button class="s" id="ph-filter"></button></div>';
+    h+='<details class="card" id="ph-chart"><summary>Historique des mesures</summary><p class="lib">Sur cet appareil · jusqu’au jour sélectionné</p><select aria-label="Mesure" id="ph-metric"></select><select id="ph-span" aria-label="Période"><option value="7">7 jours</option><option value="14">14 jours</option><option value="30">30 jours</option></select><div id="ph-plot"></div></details>';
+    const closed=lireCompte('nk_phy_closed',{});
     groupes.forEach(function (G, n) {
-      h += '<details class="card ph-g" style="--ph-accent:' + COULEURS[n % COULEURS.length] + '" open><summary>' + esc(maj(G.g)) + '</summary>' +
+      h += '<details class="card ph-g" style="--ph-accent:' + COULEURS[n % COULEURS.length] + '" data-group="'+esc(G.g)+'"'+(closed[G.g]?'':' open')+'><summary>' + esc(maj(G.g)) + '</summary>' +
         G.items.map(function (x) { return champ(x.c, x.i, j, d, esc, paires.get(x.c.c)); }).join('') + '</details>';
     });
     if (!groupes.length) h += '<div class="vide">Aucun suivi actif pour le moment. Ton coach les ajoutera ici.</div>';
@@ -209,7 +311,7 @@
     h += '<p class="ph-note">Ce suivi est déclaratif : il sert à garder une trace de ce que tu notes. </p>' +
       '<p class="ph-sante">Une valeur qui t’inquiète, un symptôme inhabituel ou une question sur un traitement : parles-en à un professionnel de santé. L’application et ton coach ne remplacent pas un avis médical.</p>';
     v.innerHTML = h;
-    liaison(v, esc, api);
+    liaison(v, esc, api);controls(v,d);showQueue(false);
   }
 
   /* ---------- Fiches de référence (lecture seule, zoomable) ---------- */
@@ -219,11 +321,13 @@
     else if (P.docEtat === 'erreur') h += '<p class="ph-aide">Fiches indisponibles pour le moment.</p>';
     else if (P.docs && !P.docs.length) h += '<p class="ph-aide">Aucune fiche disponible.</p>';
     else if (P.docs) {
+      h+='<input id="ph-search" type="search" aria-label="Rechercher une fiche" placeholder="Rechercher une fiche…" style="width:100%;padding:10px;font-size:16px;min-height:44px;background:var(--card2);border:1px solid var(--line);border-radius:12px;color:var(--txt)"><div id="ph-results"></div>';
       var cats = [];
       P.docs.forEach(function (x) { if (cats.indexOf(x.c) < 0) cats.push(x.c); });
       h += '<select aria-label="Catégorie de fiches" class="ph-cat"><option value="">Choisir une catégorie</option>' + cats.map(function(c){return '<option value="'+esc(c)+'"'+(c===P.docCat?' selected':'')+'>'+esc(c)+'</option>';}).join('')+'</select>';
       if (P.docCat) h += '<div class="ph-picks ph-molecules" role="group" aria-label="Fiche">' + P.docs.filter(function(x){return x.c===P.docCat;}).map(function(x){return '<button type="button" class="s" data-ph-mol="'+esc(x.m)+'" aria-pressed="'+(x.m===P.docMol)+'">'+esc(x.m)+'</button>';}).join('')+'</div>';
       if (P.docMol) {
+        h+='<button type="button" class="s" id="ph-star">'+(lireCompte('nk_phy_fav',[]).includes(JSON.stringify([P.docCat,P.docMol]))?'★ Retirer des favoris':'☆ Ajouter aux favoris')+'</button>';
         h += '<div class="ph-zoom"><button class="s" id="ph-zm">A−</button><button class="s" id="ph-zp">A+</button><span class="ph-aide">Taille du texte</span></div>' +
           '<div class="ph-texte" aria-live="polite" style="font-size:' + zoom + 'px">' + esc(P.docTexte || (P.docEtat === 'texte' ? 'Ouverture de la fiche « '+P.docMol+' »…' : '')) + '</div>';
       }
@@ -252,10 +356,13 @@
   }
   function chargerDocs(esc, api) {
     var session=sessionDocs;
+    if(!navigator.onLine&&!P.docs){
+      P.docs=lireCompte('nk_phy_index',null);P.docEtat=P.docs?'':'erreur';majDocs(esc,api);return;
+    }
     if (P.docs || P.docEtat === 'charge') return;
     P.docEtat = 'charge'; majDocs(esc, api);
-    api({ a: 'physio_doc' }).then(function (r) { if(session!==sessionDocs)return; P.docs = r.l || []; P.docEtat = ''; majDocs(esc, api); })
-      .catch(function () { if(session!==sessionDocs)return; P.docEtat = 'erreur'; majDocs(esc, api); });
+    api({ a: 'physio_doc' }).then(function (r) { if(session!==sessionDocs)return; P.docs = r.l || []; ecrireCompte('nk_phy_index',P.docs); P.docEtat = ''; majDocs(esc, api); })
+      .catch(function () { if(session!==sessionDocs)return; P.docs=lireCompte('nk_phy_index',null); P.docEtat = P.docs?'':'erreur'; majDocs(esc, api); });
   }
   function majDocs(esc, api) {
     var el = document.querySelector('#ph-doc'); if (!el || (!actif() && !actifP() && !actifO())) return;
@@ -265,6 +372,36 @@
   function liaisonDocs(esc, api) {
     var el = document.querySelector('#ph-doc'); if (!el) return;
     var zm = el.querySelector('#ph-zm'), zp = el.querySelector('#ph-zp');
+    const search=el.querySelector('#ph-search'),star=el.querySelector('#ph-star');
+    if(star)star.onclick=()=>{
+      const k=JSON.stringify([P.docCat,P.docMol]),fav=lireCompte('nk_phy_fav',[]);
+      ecrireCompte('nk_phy_fav',fav.includes(k)?fav.filter(a=>a!==k):[k,...fav]);majDocs(esc,api);
+    };
+    if(search){
+      const norm=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+      const keys=P.docs.map(x=>JSON.stringify([x.c,x.m]));
+      search.oninput=()=>{
+        const term=norm(search.value.trim()),res=el.querySelector('#ph-results');
+        res.replaceChildren();
+        function list(title,ids){
+          ids=ids.filter(i=>i>=0);
+          if(!ids.length)return;
+          const row=document.createElement('div');row.className='ph-picks';
+          res.append(title,row);
+          ids.forEach(i=>{
+            const x=P.docs[i],b=document.createElement('button');b.type='button';b.className='s';b.textContent=x.m;
+            b.onclick=()=>{P.docCat=x.c;majDocs(esc,api);Array.from(el.querySelectorAll('[data-ph-mol]')).find(e=>e.dataset.phMol===x.m)?.click();};row.append(b);
+          });
+        }
+        if(term){
+          list('Résultats',P.docs.map((x,i)=>norm(x.m+' '+x.c).includes(term)?i:-1));
+          if(!res.childNodes.length)res.textContent='Aucune fiche trouvée';
+        }else{
+          list('Favoris',lireCompte('nk_phy_fav',[]).map(k=>keys.indexOf(k)));
+          list('Récentes',lireCompte('nk_phy_recent',[]).map(k=>keys.indexOf(k)));
+        }
+      };search.oninput();
+    }
     var select=el.querySelector('.ph-cat');
     if(select)select.onchange=function(){
       P.docCat=select.value;P.docMol='';P.docTexte='';P.docEtat='';P.docGeneration=(P.docGeneration||0)+1;
@@ -275,7 +412,26 @@
     el.querySelectorAll('[data-ph-mol]').forEach(function(b){b.onclick=function(){
       P.docMol=b.dataset.phMol;P.docTexte='';P.docEtat='texte';
       var cible=P.docGeneration=(P.docGeneration||0)+1;majDocs(esc,api);
-      lireFiche(api,P.docCat,P.docMol).then(function(r){if(cible!==P.docGeneration)return;P.docTexte=r.t||'Fiche vide.';P.docEtat='';majDocs(esc,api);}).catch(function(){if(cible!==P.docGeneration)return;P.docTexte='Fiche indisponible pour le moment.';P.docEtat='';majDocs(esc,api);});
+      const k=JSON.stringify([P.docCat,P.docMol]);
+      function recent(){ecrireCompte('nk_phy_recent',[k,...lireCompte('nk_phy_recent',[]).filter(a=>a!==k)].slice(0,4));}
+      function fallback(e){
+        if(cible!==P.docGeneration)return;
+        const copy=lireCompte('nk_phy_text',[]).find(x=>x.k===k);
+        if(copy&&!['ACCES','MASQUE','PROTEGE'].includes(e?.err)){
+          P.docTexte='Copie locale du '+new Date(copy.at).toLocaleDateString('fr-FR')+'\n\n'+copy.t;recent();
+        }else P.docTexte='Fiche indisponible pour le moment.';
+        P.docEtat='';majDocs(esc,api);
+      }
+      if(!navigator.onLine)return fallback();
+      lireFiche(api,P.docCat,P.docMol).then(r=>{
+        if(cible!==P.docGeneration)return;
+        P.docTexte=r.t||'Fiche vide.';P.docEtat='';
+        if(r.t){
+          recent();
+          ecrireCompte('nk_phy_text',[{k,t:r.t,at:Date.now()},...lireCompte('nk_phy_text',[]).filter(a=>a.k!==k)].slice(0,20));
+        }
+        majDocs(esc,api);
+      }).catch(fallback);
     };});
     function z(dz) { zoom = Math.min(26, Math.max(12, zoom + dz)); try { localStorage.setItem(CLE_ZOOM, String(zoom)); } catch (e) {} var t = el.querySelector('.ph-texte'); if (t) t.style.fontSize = zoom + 'px'; }
     if (zm) zm.onclick = function () { z(-2); };
@@ -285,20 +441,7 @@
   function liaison(v, esc, api) {
     var rt = v.querySelector('#ph-retry'); if (rt) rt.onclick = function () { reessayer(esc, api); };
     var val = v.querySelector('#ph-validation');
-    if (val) val.onchange = function () {
-      var j = P.j, sem = P.data.sem, ok = val.checked;
-      P.validation = true; val.disabled = true;
-      api({ a: 'suivi_validation', type: 'physio', sem: sem, j: j, valide: ok }).then(function (rep) {
-        if (P.data && P.data.sem === sem) {
-          if (!Array.isArray(P.data.validations)) P.data.validations = [false, false, false, false, false, false, false];
-          P.data.validations[j] = rep.valide === true; sauve();
-          try { window.dispatchEvent(new CustomEvent('nk-valid', { detail: { id: 'physio', j: j, valide: rep.valide === true } })); } catch (e) {}
-        }
-      }).catch(function (e) {
-        toast('La validation n’a pas été enregistrée (' + ((e && (e.err || e.message)) || 'réseau') + '). Réessaie.');
-        if (e && (e.err === 'SEMAINE' || e.err === 'PAUSE')) charger(esc, api, true);
-      }).finally(function () { P.validation = false; if (actif()) dessiner(null, esc, api); });
-    };
+    if(val)val.onchange=()=>envoyer(null,val.checked);
     v.querySelectorAll('[data-j]').forEach(function (b) { b.onclick = function () { const retour=window.NK_CHANGEMENT_JOUR?.(b); P.j = +b.dataset.j; dessiner(v, esc, api); retour?.(); }; });
     v.querySelectorAll('[data-c]').forEach(function (el) {
       el.onchange = function () {
@@ -329,44 +472,87 @@
     });
   }
 
-  function envoyer(c, val, esc, api) {
-    var d = P.data, j = P.j, i = indice(c);
-    if (!d || i < 0) return;
-    var cle = j + '|' + c, ch = d.champs[i], vb = val;
-    if (ch.y === 'time' && typeof val === 'string' && val !== '') vb = minutes(val) / 1440;
-    d.v[j][i] = (ch.y === 'num' && val !== '' && !isNaN(parseFloat(val))) ? parseFloat(val) : (ch.y === 'list' && ch.n && val !== '' ? parseFloat(val) : vb);
-    P.pend[cle] = val; sauve();
-    P.chaine = P.chaine.then(function () {
-      return api({ a: 'physio_ecrire', sem: d.sem, j: j, c: c, v: val }).then(function (r) {
-        delete P.pend[cle];
-        var l = document.querySelector('[data-ligne="' + c + '"]'); if (l) l.classList.remove('ko');
-        appliquerJour(j, r);
-      }).catch(function (er) {
-        var code = er && er.err;
-        if (ERREURS[code]) {
-          delete P.pend[cle]; toast(ERREURS[code]);
-          if (code === 'SEMAINE' || code === 'PAUSE' || code === 'MASQUE' || code === 'VALEUR') charger(esc, api, true);
-        } else {
-          var l = document.querySelector('[data-ligne="' + c + '"]'); if (l) l.classList.add('ko');
-          /* silencieux */
-          if (!document.querySelector('#ph-pend')) dessiner(null, esc, api);
+  // Un accusé ne peut supprimer qu'une version précise du champ.
+  var epoch=0, revision=0, busy=false, retryTimer, delay=2000;
+  window.NK_PHYSIO_PENDING=()=>Object.keys(P.pend).length>0;
+  function showQueue(notify=true){
+    const box=document.querySelector('#ph-pend');
+    if(box)box.hidden=!window.NK_PHYSIO_PENDING();
+    const archived=document.querySelector('#ph-archive');
+    if(archived) archived.textContent=lireCompte('nk_phy_refus',[]).map(x=>x.sem+' · '+x.date+' · '+x.label+' — '+x.v+' ('+x.reason+')').join('\n');
+    if(notify)window.NK_SYNC_REFRESH?.();
+  }
+  function persist(){
+    try{
+      if(!scope)throw Error();
+      localStorage.setItem('nk_phy_queue:'+scope,JSON.stringify(P.pend));
+    }catch(_){toast('Stockage indisponible. Garde cette page ouverte jusqu’à la synchronisation.');}
+    sauve();showQueue();
+  }
+  function applyLocal(d,x){
+    if(!d||d.sem!==x.sem||d.jours?.[x.j]?.date!==x.date)return false;
+    if(x.c===null){d.validations??=Array(7).fill(false);d.validations[x.j]=x.v;return true;}
+    const i=d.champs.findIndex(c=>c.c===x.c&&(c.t||c.c)===x.label&&c.y===x.type&&!c.l);
+    if(i<0)return false;
+    d.v[x.j][i]=x.local;return true;
+  }
+  function envoyer(c,v){
+    const d=P.data,j=P.j,ch=c===null?{}:d.champs[indice(c)];
+    if(!ch||!scope)return;
+    const local=ch.y==='time'&&v!==''?minutes(v)/1440:
+      (ch.y==='num'||ch.y==='list'&&ch.n)&&v!==''&&Number.isFinite(+v)?+v:v;
+    const x={sem:d.sem,j,date:d.jours[j].date,c,v,local,label:ch.t||c||'Validation',type:ch.y};
+    if(!applyLocal(d,x))return;
+    revision++;
+    P.pend[JSON.stringify([d.sem,j,c])]=x;
+    persist();progress();if(actif()&&document.querySelector("#ph-chart")){document.querySelector("#ph-metric").replaceChildren();historyUI(document.querySelector("#vue"),d);}drain();
+  }
+  function archive(x,reason){
+    const list=lireCompte('nk_phy_refus',[]);
+    list.push({...x,reason});
+    localStorage.setItem('nk_phy_refus:'+scope,JSON.stringify(list.slice(-50)));
+  }
+  async function drain(){
+    if(!scope||busy||!navigator.onLine||!window.NK_PHYSIO_PENDING()||!P.ready)return;
+    clearTimeout(retryTimer);busy=true;
+    const session=epoch;
+    let refresh=false;
+    try{
+      while(session===epoch&&window.NK_PHYSIO_PENDING()){
+        const key=Object.keys(P.pend).find(k=>P.pend[k].c!==null)||Object.keys(P.pend)[0],x=P.pend[key];
+        try{
+          const r=await P.api(x.c===null?{a:'suivi_validation',type:'physio',sem:x.sem,j:x.j,valide:x.v}:
+            {a:'physio_ecrire',sem:x.sem,j:x.j,c:x.c,v:x.v});
+          if(session!==epoch)return;
+          if(!r||r.ok===false)throw r;
+          if(P.pend[key]!==x)continue;
+          if(x.c===null){
+            if(r.valide!==x.v)throw {err:'VALEUR'};
+            window.dispatchEvent(new CustomEvent('nk-valid',{detail:{id:'physio',j:x.j,valide:r.valide}}));
+          }else appliquerJour(x.j,r);
+          delay=2000;
+        }catch(e){
+          if(session!==epoch)return;
+          if(P.pend[key]!==x)continue;
+          if(!ERREURS[e?.err])throw e;
+          archive(x,ERREURS[e.err]);toast(ERREURS[e.err]);refresh=true;
         }
-      });
-    });
-    return P.chaine;
+        if(P.pend[key]===x)delete P.pend[key];
+        revision++;persist();
+        if(actif()&&P.j===x.j)document.querySelectorAll('[data-ligne]').forEach(l=>{if(l.dataset.ligne===x.c)l.classList.remove('ko')});
+      }
+    }catch(_){
+      if(session===epoch){retryTimer=setTimeout(drain,delay);delay=Math.min(60000,delay*2);}
+    }finally{
+      if(session===epoch){busy=false;if(refresh)charger(P.esc,P.api,true);}
+    }
   }
-
-  function reessayer(esc, api) {
-    Object.keys(P.pend).forEach(function (cle) {
-      var p = cle.split('|'), j = +p[0], c = p[1], val = P.pend[cle], d = P.data;
-      P.chaine = P.chaine.then(function () {
-        return api({ a: 'physio_ecrire', sem: d.sem, j: j, c: c, v: val }).then(function (r) { delete P.pend[cle]; appliquerJour(j, r); })
-          .catch(function (er) { if (er && ERREURS[er.err]) delete P.pend[cle]; });
-      });
-    });
-    P.chaine = P.chaine.then(function () { if (!Object.keys(P.pend).length) charger(esc, api, true); else dessiner(null, esc, api); });
-  }
-
+  function reessayer(){if(!scope||!window.NK_PHYSIO_PENDING())return;if(P.ready)drain();else charger(P.esc,P.api,true);}
+  window.addEventListener('online',reessayer);
+  window.addEventListener('nk-acces-revoque',()=>{
+    ['nk_phy','nk_prot','nk_phy_days','nk_phy_stamp','nk_phy_index','nk_phy_text','nk_phy_fav','nk_phy_recent','nk_phy_closed'].forEach(k=>{try{localStorage.removeItem(k+':'+scope)}catch(_){}});
+    epoch++;clearTimeout(retryTimer);scope='';P.pend={};P.data=Q.data=null;busy=P.ready=false;
+  });
   function montrerOnglet() {
     var b = document.querySelector('#tabs [data-t="physio"]');
     if (!b) return;
@@ -378,15 +564,31 @@
 
   function charger(esc, api, force) {
     if (P.charge && !force) return;
-    P.charge = true;
-    api({ a: 'physio' }).then(function (j) {
-      P.charge = false; P.vu = Date.now();
-      var ae = document.activeElement, saisie = ae && /INPUT|SELECT|TEXTAREA/.test(ae.tagName) && ae.closest && ae.closest('#vue');
-      var avant = JSON.stringify(P.data);
-      if (Object.keys(P.pend).length) return;
-      P.data = j; sauve(); montrerOnglet();
-      if (JSON.stringify(j) !== avant && (!saisie || force)) dessiner(null, esc, api);
-    }).catch(function () { P.charge = false; if (!P.data) dessiner(null, esc, api); });
+    const session=epoch,version=revision,id=P.read=(P.read||0)+1;
+    P.charge=true;
+    api({a:'physio'}).then(d=>{
+      if(session!==epoch||id!==P.read)return;
+      P.charge=false;
+      if(!d?.ok)throw Error();
+      if(version!==revision&&P.ready)return;
+      if(busy)return;
+      const before=JSON.stringify(P.data);
+      for(const [key,x] of Object.entries(P.pend)){
+        if(d.absent||d.pause||!applyLocal(d,x)){
+          archive(x,'Suivi ou semaine modifiés');delete P.pend[key];
+        }
+      }
+      P.data=d;P.ready=true;P.vu=Date.now();if(window.NK_PHYSIO_PENDING()||lireCompte('nk_phy_queue',null)&&Object.keys(lireCompte('nk_phy_queue',{})).length)persist();else sauve();montrerOnglet();
+      if(JSON.stringify(d)!==before||!document.querySelector('.tk-jours')){
+        if(force||!document.activeElement?.closest('#vue input,#vue select'))dessiner(null,esc,api);
+      }
+      drain();
+    }).catch(()=>{
+      if(session!==epoch||id!==P.read)return;
+      P.charge=false;
+      if(!P.data)dessiner(null,esc,api);
+      if(!P.ready&&window.NK_PHYSIO_PENDING()){clearTimeout(retryTimer);retryTimer=setTimeout(reessayer,10000);}
+    });
   }
 
   setInterval(function () {
@@ -399,9 +601,12 @@
   /* Appelé une fois par l'application : affiche l'onglet seulement si la feuille PHYSIO 7J est visible dans le classeur du client. */
   window.nkPhysioInit = function (api, esc, compte) {
     if(scope!==(compte||''))viderDocs();
+    epoch++;busy=P.ready=P.charge=false;clearTimeout(retryTimer);P.j=null;P.filter=false;P.metric=null;P.span=7;
     scope = compte || ''; P.data = lireCompte(CLE, null); Q.data = lireCompte(CLE_P, null); A.data = lireCompte(CLE_A, null); O = lireCompte(CLE_O, { t: {}, g: {} });
     P.esc = esc; P.api = api; montrerOnglet();
-    api({ a: 'physio' }).then(function (j) { P.data = j; P.vu = Date.now(); sauve(); montrerOnglet(); }).catch(function () {});
+    Q.failed=Q.charge=false;P.pend=lireCompte('nk_phy_queue',{});
+    Object.values(P.pend).forEach(x=>applyLocal(P.data,x));
+    charger(esc,api,true);
   };
   window.rendrePhysio = function (v, api, esc, jour) {
     P.esc = esc; P.api = api; P.charge = false;
@@ -454,6 +659,9 @@
     if (!d) { v.innerHTML = '<div class="vide">' + (Q.charge ? 'Chargement…' : 'Protocole indisponible pour le moment.') + '</div>'; return; }
     if (d.absent) { v.innerHTML = '<div class="vide">Ce suivi n’est pas activé pour toi.</div>'; return; }
     var h = '<div class="tk-tete"><div><h1>Protocole</h1><h2>' + esc(d.sous || 'Journal déclaratif') + '</h2></div></div>';
+    const stamp=lireCompte('nk_phy_stamp',0);
+    h+='<div class="lib" role="status" id="ph-age">'+(stamp?'Dernière actualisation · '+new Date(stamp).toLocaleString('fr-FR'):'Actualisation non confirmée')+
+      (Q.failed||!navigator.onLine||!stamp||Date.now()-stamp>86400000?' · Copie potentiellement ancienne':'')+'</div>';
     var n = 0;
     var CLS = [[/poids corporel/i, '#4ade80'], [/st[ée]ro/i, '#f87171'], [/peptide/i, '#b794f6'], [/hormone/i, '#34d399'], [/insuline/i, '#38bdf8'], [/m[ée]dicament/i, '#fbbf24'], [/compl[ée]ment|suppl/i, '#9bc7bf'], [/notes?/i, '#fb923c']];
     var coulG = function (g) { for (var q = 0; q < CLS.length; q++) if (CLS[q][0].test(g)) return CLS[q][1]; return '#91add0'; };
@@ -477,6 +685,15 @@
         if (!items.length) return '';
         return '<div class="pr-gb" style="--c:' + coulG(G.g) + '"><div class="pr-g">' + esc(G.g) + '</div>' + items.map(function (x) { return '<div class="pr-r"><span>' + esc(x.t) + '</span><span>' + esc(x.v) + '</span></div>'; }).join('') + '</div>';
       }).join('');
+      const week=Number(String(l.s).replace(/\D/g,''));
+      const prev=d.lignes.find(row=>Number(String(row.s).replace(/\D/g,''))===week-1);
+      if(prev&&week>1){
+        const diff=d.cols.flatMap((col,i)=>{
+          const a=utile(prev.v[i])?String(prev.v[i]).trim():'—',b=utile(l.v[i])?String(l.v[i]).trim():'—';
+          return i<2||a===b?[]:['<div>'+esc([col.g,col.t].filter(Boolean).join(' · '))+' · '+esc(a)+' → '+esc(b)+'</div>'];
+        });
+        if(diff.length)corps='<details style="color:#c7bbff;overflow-wrap:anywhere"><summary>Changements depuis '+esc(prev.s)+' ('+diff.length+')</summary>'+diff.join('')+'</details>'+corps;
+      }
       h += '<details class="card pr-w' + (cur ? ' cur' : '') + '" data-s="' + esc(l.s) + '" style="--ph-accent:' + COULEURS[k % COULEURS.length] + '"' + (cur ? ' open' : '') + '><summary><span class="pr-s">' + esc(l.s) + '</span>' +
         (bulle ? '<span class="pr-b">' + esc(bulle) + '</span>' : '') + (cur ? '<span class="pr-b">en cours</span>' : '') + (periode ? '<span class="pr-d">' + esc(periode) + '</span>' : '') +
         (kk ? '<span class="pr-k">' + kk + '</span>' : '') + '</summary>' + (corps || '<p class="pr-vide">Rien de renseigné pour cette semaine.</p>') + '</details>';
@@ -515,19 +732,23 @@
   }
   function chargerP(esc, api, force) {
     if (Q.charge && !force) return;
-    Q.charge = true;
-    api({ a: 'protocole' }).then(function (j) {
-      Q.charge = false;
-      var avant = JSON.stringify(Q.data);
-      Q.data = j; ecrireCompte(CLE_P, j);
-      montrerProtocole();
-      if (JSON.stringify(j) !== avant) dessinerP(null, esc, api);
-    }).catch(function () { Q.charge = false; if (!Q.data) dessinerP(null, esc, api); });
+    const session=epoch,id=Q.read=(Q.read||0)+1;
+    Q.charge=true;
+    api({a:'protocole'}).then(d=>{
+      if(session!==epoch||id!==Q.read)return;
+      if(!d?.ok)throw Error();
+      const same=JSON.stringify(Q.data)===JSON.stringify(d);
+      Q.data=d;Q.failed=Q.charge=false;
+      ecrireCompte(CLE_P,d);ecrireCompte('nk_phy_stamp',Date.now());montrerProtocole();
+      const age=document.querySelector('#ph-age');
+      if(same&&age)age.textContent='Dernière actualisation · '+new Date().toLocaleString('fr-FR');
+      else dessinerP(null,esc,api);
+    }).catch(()=>{
+      if(session!==epoch||id!==Q.read)return;
+      Q.charge=false;Q.failed=true;dessinerP(null,esc,api);
+    });
   }
-  window.nkProtocoleInit = function (api, esc) {
-    montrerProtocole();
-    api({ a: 'protocole' }).then(function (j) { Q.data = j; ecrireCompte(CLE_P, j); montrerProtocole(); }).catch(function () {});
-  };
+  window.nkProtocoleInit=function(api,esc){montrerProtocole();chargerP(esc,api,true);};
   window.rendreProtocole = function (v, api, esc) {
     Q.defile = 0;
     dessinerP(v, esc, api);
