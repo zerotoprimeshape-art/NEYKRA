@@ -2663,6 +2663,11 @@
     const css=document.createElement('style');
     css.textContent=`
       dialog.nk-grand[open],dialog.rm-act-dialog.nk-grand[open]{position:fixed;inset:0;box-sizing:border-box;margin:0;width:100%;height:100vh;height:100dvh;max-width:none;max-height:none;overflow:auto;overscroll-behavior:contain;border:none;border-radius:0;background:var(--bg,#11141b);color:var(--txt,#eee);padding:calc(env(safe-area-inset-top) + 14px) 14px calc(24px + env(safe-area-inset-bottom))}
+      :is(dialog.nk-ms:not(:has(textarea))>header,#nk-lex .lx-barre,dialog.rm-act-dialog>header){
+        touch-action:pan-x pinch-zoom;
+        background-image:linear-gradient(#9ba7ba99,#9ba7ba99);
+        background-position:center 4px;background-size:32px 3px;background-repeat:no-repeat
+      }
       .nk-grand::backdrop{background:#101218}
       .nk-grand .nk-revenir{position:sticky;top:0;z-index:5;min-height:44px;background:var(--card2,#272c34);margin-bottom:12px}
       .nk-grand>.rm-box,.nk-grand>#ph-doc{max-width:900px;margin:0 auto;width:100%;box-sizing:border-box}
@@ -2728,13 +2733,15 @@
       if(modal){
         if(modal.id==='nk-lex'&&!avance&&t.closest('.lx-corps'))return click(q('[data-lx=x]',modal));
         if(modal.matches('.dc')&&!q('.dc-sources[open]',modal)&&q('[data-dc-vue]:not([hidden])',modal)){
-          if(avance)window.NK_MINDSET?.ouvrir();
+          if(avance)window.NK_MINDSET?.ouvrir(()=>{
+            if(modal.open&&gestesActifs()){modal.close();choix();}
+          });
           else {modal.close();choix();}
           return true;
         }
         if(modal.matches('.nk-ms')){
           if(q('.nk-ms-retour',modal))return !avance&&click(q('.nk-ms-retour',modal));
-          if(!avance)return click(q('.nk-ms-x',modal));
+          if(!avance){modal.close();return true;}
           return click(q('.nk-ms-grand',modal));
         }
         if(modal.matches('.rm-act-dialog.nk-grand')){
@@ -2783,6 +2790,9 @@
       }
       return false;
     }
+    // Le tirage vertical ne part que d'un en-tête de consultation.
+    const barre='dialog.nk-ms[open]:not(:has(textarea))>header, #nk-lex[open] .lx-barre, dialog.rm-act-dialog[open]>header';
+    const auSommet=d=>d.scrollTop<=1&&![...d.querySelectorAll('.lx-corps,.nk-ms-c')].some(n=>n.scrollTop>1);
     let geste=null;
     const ignore='input,textarea,select,[contenteditable],a,video,iframe,[role="slider"],#ph-cmp-stage,.ph-cmp-stage,#rf-cadre,#tabs,#st-bar,canvas';
     document.addEventListener('touchstart',e=>{
@@ -2792,16 +2802,28 @@
       for(let n=t;n&&n!==document.body;n=n.parentElement){
         if(!n.matches('dialog,#vue,#rc-ecran,.rp-fond,.rp-feuille,.sc-ov')&&n.scrollWidth>n.clientWidth+3&&/auto|scroll/.test(getComputedStyle(n).overflowX))return;
       }
-      geste={t,x:p.clientX,y:p.clientY,id:p.identifier,tab:vue.dataset.tab,top:scrollY,start:performance.now()};
+      const d=t.closest('button,[role=button]')?null:t.closest(barre)?.closest('dialog');
+      geste={t,bas:d&&auSommet(d)?d:null,x:p.clientX,y:p.clientY,id:p.identifier,tab:vue.dataset.tab,top:scrollY,start:performance.now()};
     },{capture:true,passive:true});
     document.addEventListener('touchmove',e=>{
-      if(geste&&(e.touches.length!==1||Math.abs(e.touches[0].clientY-geste.y)>45))geste=null;
+      if(!geste)return;
+      if(e.touches.length!==1){geste=null;return;}
+      const p=e.touches[0],dy=p.clientY-geste.y;
+      if(Math.abs(p.clientX-geste.x)>40)geste.bas=null;
+      if(dy < -45 || (dy>45&&!geste.bas))geste=null;
     },{capture:true,passive:true});
     document.addEventListener('touchcancel',()=>{geste=null;},true);
     document.addEventListener('touchend',e=>{
       const a=geste,p=e.changedTouches[0];geste=null;
       if(!a||!p||p.identifier!==a.id||e.touches.length||!a.t.isConnected||a.tab!==vue.dataset.tab||Math.abs(scrollY-a.top)>6||performance.now()-a.start>950||window.getSelection()?.toString())return;
-      const dx=p.clientX-a.x;
+      const dx=p.clientX-a.x,dy=p.clientY-a.y;
+      if(a.bas&&a.bas.open&&a.t.closest(barre)&&dy>=90&&dy>2*Math.abs(dx)&&auSommet(a.bas)&&!a.bas.querySelector('textarea,input:focus,[contenteditable]')&&gestesActifs()){
+        if(click(q('.nk-ms-x,[data-lx=x],.rm-act-close',a.bas))){
+          if(e.cancelable)e.preventDefault();
+          e.stopPropagation();
+        }
+        return;
+      }
       if(Math.abs(dx)<Math.max(64,2*Math.abs(p.clientY-a.y)))return;
       if(parcours.geste(dx<0?1:-1,()=>naviguer(a.t,dx<0))){
         if(e.cancelable)e.preventDefault();
