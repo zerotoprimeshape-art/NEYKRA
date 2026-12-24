@@ -74,10 +74,10 @@
     var visible = !!document.querySelector('#vue[data-tab=logbook] #cr-menu') && (!timer || timer.hidden);
     b.style.display = visible ? 'flex' : 'none';
     if (!visible) { ferme(); return; }
-    var g = document.getElementById('nk-nuit'); if(!g||g.hidden)g=document.getElementById('nk-gb'); var s = document.getElementById('nk-snd'), r = g ? g.getBoundingClientRect() : null;
+    var s=document.getElementById('nk-snd'), r=s?.getBoundingClientRect();
     if (s) { var cs = getComputedStyle(s); b.style.background = cs.backgroundColor; b.style.border = cs.border; b.style.color = cs.color; b.style.boxShadow = cs.boxShadow; }
     if (r && r.width) { b.style.left = r.left + 'px'; b.style.top = (r.top - 46) + 'px'; b.style.right = 'auto'; b.style.bottom = 'auto'; }
-    else { b.style.right = '12px'; b.style.bottom = '230px'; b.style.left = 'auto'; b.style.top = 'auto'; }
+    else { b.style.right = '12px'; b.style.bottom = 'calc(env(safe-area-inset-bottom) + 138px)'; b.style.left = 'auto'; b.style.top = 'auto'; }
   }
   var timer = document.getElementById('chrono');
   if (timer && window.MutationObserver) new MutationObserver(placer).observe(timer, { attributes: true, attributeFilter: ['hidden'] });
