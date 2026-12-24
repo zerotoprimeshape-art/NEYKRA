@@ -724,6 +724,7 @@
     if (!p) {
       R.recherches.forEach(function (q) { api({ a: 'aliments_perso', operation: 'recherche', q: q }).catch(function () {}); });
       R.recherches.clear();
+      if(R.attente.length)suivante(v,esc,api);
       return;
     }
     if (p.etat !== 'attente' || R.data?.semaine !== p.sem || numeroSemaine(p.sem) !== R.semaine) return;
@@ -941,16 +942,50 @@
   var CLE_FILE_RCP='nk_rcp_file';
   function lireFileRecettes(scope){try{var t=JSON.parse(localStorage.getItem(CLE_FILE_RCP+':'+scope)||'[]');return Array.isArray(t)?t:[];}catch(_){return [];}}
   function garderFileRecettes(){
-    if(!R.scope)return;
-    var liste=(R.mutation&&R.mutation.job?[R.mutation.job]:[]).concat(R.attente||[]);
-    try{if(liste.length)localStorage.setItem(CLE_FILE_RCP+':'+R.scope,JSON.stringify(liste));else localStorage.removeItem(CLE_FILE_RCP+':'+R.scope);}catch(_){}
+    if(!R.scope)return false;
+    const liste=(R.mutation?.job?[R.mutation.job]:[]).concat(R.attente||[]);
+    try{
+      const k=CLE_FILE_RCP+':'+R.scope;
+      if(liste.length)localStorage.setItem(k,JSON.stringify(liste));else localStorage.removeItem(k);
+      R.stockageRecettes=false;
+    }catch(_){
+      R.stockageRecettes=true;
+      toast('Sauvegarde locale impossible. Garde cette page ouverte.');
+    }
+    window.NK_SYNC_REFRESH?.();
+    return !R.stockageRecettes;
+  }
+  function archiverRecette(job){
+    const semaine=numeroSemaine(job.sem);
+    const cle=CLE+':envois:'+R.scope+':'+semaine+':conflits';
+    try{
+      if(!window.NK_SYNC.archive(localStorage,cle,[{sem:job.sem,edit:{j:job.j,m:job.m,
+        aliment:job.action==='repas_vider'?'Effacement du repas':job.nom,note:'Opération non confirmée'}}]))throw Error();
+      toast('Recette conservée sur cet appareil. Touche le statut en haut pour la retrouver.');
+      return true;
+    }catch(_){toast('Archivage impossible. La demande reste en attente.');return false;}
+  }
+  function trierSemainesRecettes(){
+    if(!R.semaine)return false;
+    let changement=false;
+    for(const job of R.attente.slice()){
+      if(numeroSemaine(job.sem)===R.semaine)continue;
+      if(!archiverRecette(job)){
+        if(changement)garderFileRecettes();
+        else window.NK_SYNC_REFRESH?.();
+        return false;
+      }
+      R.attente.splice(R.attente.indexOf(job),1);
+      changement=true;
+    }
+    return !changement||garderFileRecettes();
   }
   function ecritureEnCours(){return !!R.mutation;}
   function recetteAttendue(j,m){return (R.attente||[]).find(function(x){return x.j===j&&x.m===m;})||null;}
   function suivante(v,esc,api){
     if(R.occupe||!R.attente||!R.attente.length||!R.data?.semaine||navigator.onLine===false)return;
+    if(numeroSemaine(R.data.semaine)!==R.semaine||!trierSemainesRecettes()||!R.attente.length)return;
     var job=R.attente.shift();
-    if(job.sem!==R.data.semaine){R.attente=[];garderFileRecettes();toast('Semaine changée : recettes en attente non enregistrées.');relire(v,esc,api);return;}
     appliquer(v,esc,api,job.action||'repas_recette',job.m,job.nom,job);
   }
   function appliquer(v, esc, api, action, m, nom, job) {
@@ -975,7 +1010,16 @@
     if (connu) mutation.apercu = {po:connu.po,items:connu.items,macros:connu.macros,recette:action==='repas_vider'?'':nom,total:''};
     R.mutation=mutation; R.version++; R.occupe = true; R.conf=null; garderFileRecettes(); relire(v, esc, api);
     window.NK_MESURE?.('repas-recette-interface',debut);
-    if(action==='repas_recette'&&!avant){R.mutation=null;R.occupe=false;garderFileRecettes();toast('Repas non vérifiable : actualise avant son remplacement.');relire(v,esc,api);suivante(v,esc,api);return;}
+    if(navigator.onLine===false){
+      R.mutation=null;R.occupe=false;R.attente.unshift(mutation.job);garderFileRecettes();relire(v,esc,api);return;
+    }
+    if(action==='repas_recette'&&!avant){
+      const archive=archiverRecette(mutation.job);
+      if(!archive)R.attente.unshift(mutation.job);
+      R.mutation=null;R.occupe=false;garderFileRecettes();relire(v,esc,api);
+      if(archive)suivante(v,esc,api);
+      return;
+    }
     if(action==='repas_recette'&&!mutation.apercu) lireFicheApercu(api,scope,nom).then(function(sec){
       if(!sec||R.mutation!==mutation||R.scope!==scope)return;
       mutation.apercu={po:sec.po,items:sec.items,macros:sec.macros,recette:nom,total:''};relire(v,esc,api);
@@ -1005,9 +1049,12 @@
     }).catch(function (er) {
       if(R.scope!==scope || R.data?.semaine!==sem || R.mutation!==mutation)return;
       R.version++; R.occupe = false; R.mutation = null;
+      if(navigator.onLine===false||!archiverRecette(mutation.job)){
+        R.attente.unshift({...mutation.job,repris:true});garderFileRecettes();relire(v,esc,api);return;
+      }
       R.echecs[j+'_'+m]=action==='repas_vider'?'L’effacement':'« '+nom+' »';
       garderFileRecettes();
-      toast(ERREURS[er && er.err] || 'Ça n’est pas passé. Actualise avant de réessayer.');
+      toast('Envoi non confirmé. Touche le statut en haut pour retrouver la demande.');
       if(R.attente.length){relire(v,esc,api);suivante(v,esc,api);return;}
       charger(esc, api, true);
       relire(v, esc, api);
@@ -1269,7 +1316,10 @@
         R.edit=null;R.recettes=[];try{R.recettes=JSON.parse(localStorage.getItem('nk_recettes:'+scope)||'[]');}catch(_){}
         try { R.data = JSON.parse(localStorage.getItem(CLE + ':' + scope) || 'null'); } catch (e) { R.data = null; }
       }
-      R.copieFin=null;R.copieAnnulee=false;R.jour=null;R.edit=null;R.reprise=null;R.mutation=null;R.echecs={};R.attente=lireFileRecettes(scope).map(function(x){x.repris=true;return x;}); R.reperes=null; R.version++; R.direct=false; R.scope = scope; R.semaine = semaine;
+      const repriseRecettes=R.scope===scope&&R.stockageRecettes
+        ?(R.mutation?.job?[R.mutation.job]:[]).concat(R.attente)
+        :lireFileRecettes(scope);
+      R.stockageRecettes=R.scope===scope&&R.stockageRecettes;R.copieFin=null;R.copieAnnulee=false;R.jour=null;R.edit=null;R.reprise=null;R.mutation=null;R.echecs={};R.attente=repriseRecettes.map(function(x){x.repris=true;return x;}); R.reperes=null; R.version++; R.direct=false; R.scope = scope; R.semaine = semaine;
       if (R.data && numeroSemaine(R.data.semaine) !== semaine) R.data = null;
       var cle = cleFile();
       try { R.file = cle ? JSON.parse(localStorage.getItem(cle) || '[]') : []; } catch (e) { R.file = []; }
@@ -1283,19 +1333,22 @@
     }
   }
   if(window.MutationObserver){var vueRepas=document.querySelector('#vue');if(vueRepas)new MutationObserver(function(){if(vueRepas.dataset.tab!=='repas'){fermerOutils(null,false);if(PH)phFerme(false);}}).observe(vueRepas,{attributes:true,attributeFilter:['data-tab']});}
-  window.NK_REPAS_PENDING=function(){return R.file.length;};
+  window.NK_REPAS_PENDING=function(){return R.file.length+R.attente.length+Number(!!R.mutation)+Number(!!R.stockageRecettes);};
   window.NK_REPAS_REPRENDRE=function(api,esc,scope,semaine){
     var cle=CLE+':envois:'+scope+':'+numeroSemaine(semaine);
-    try{if(!localStorage.getItem(cle))return;}catch(_){return;}
-    initialiser(api,esc,scope,semaine);
-    if (R.data) reprendreFile(esc,api);
+    try{if(!localStorage.getItem(cle)&&!localStorage.getItem(CLE_FILE_RCP+':'+scope)&&!(R.scope===scope&&window.NK_REPAS_PENDING()))return;}catch(_){return;}
+    if(R.scope!==scope||R.semaine!==numeroSemaine(semaine))initialiser(api,esc,scope,semaine);
+    if(R.stockageRecettes&&!garderFileRecettes())return;
+    if(!trierSemainesRecettes())return;
+    if(R.data){reprendreFile(esc,api);suivante(null,esc,api);}
+    else if(R.attente.length&&navigator.onLine!==false)charger(esc,api,true);
   };
   window.rendreRepas = function(v,api,esc,entree,scope,semaine,lireSuivi){
     initialiser(api,esc,scope,semaine,lireSuivi);
     if (entree) {
       R.reprise=entree.reprise?.kind==='repas'?entree.reprise:null;R.repriseRecette=entree.reprise?.kind==='recette';
       R.moyenne = false;
-      if (entree.donnees && (!R.file.length || numeroSemaine(R.data?.semaine) !== semaine)) R.data = entree.donnees;
+      if (entree.donnees && !R.mutation && numeroSemaine(entree.donnees.semaine)===R.semaine && (!R.file.length || numeroSemaine(R.data?.semaine) !== semaine)) R.data = entree.donnees;
       if (Number.isInteger(entree.j)) R.jour = entree.j;
     }
     reprendreFile(esc, api);
