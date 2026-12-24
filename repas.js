@@ -219,6 +219,41 @@
     finally{if(R.scope===scope&&R.data?.semaine===sem){R.occupe=!!R.file.length;relire(v,esc,api);if(R.file.length)viderFile(v,esc,api);else focusRepas(source||'rp-copy-toggle');}}
   }
   // Projection d'affichage uniquement. Les données utilisées pour écrire et comparer restent intactes.
+  // Références locales, isolées par compte. Seules les données confirmées alimentent l'index.
+  let indexAliments;
+  function references(scope){
+    if(!scope||scope!==R.scope||window.NK_ACCESS_READY?.()===false)return null;
+    if(indexAliments?.scope===scope&&indexAliments.data===R.data&&indexAliments.version===R.version&&Date.now()-indexAliments.date<45000)return indexAliments.table;
+    const table=new Map();
+    function ajouter(n,x){
+      if(typeof n!=='string'||!n.trim())return;
+      if(!table.has(n))table.set(n,[]);
+      const q=String(x.q??'').trim().replace(',','.');
+      if(!/^\d+(?:\.\d+)?\s*g?$/i.test(q))return;
+      const base=parseFloat(q),v=chiffres(x.macros||x)?.map(a=>{
+        const s=String(a).trim().replace(',','.');
+        return /^\d+(?:\.\d+)?(?:\s*(?:kcal|g|[PGLF]))?$/i.test(s)?parseFloat(s):NaN;
+      });
+      if(base>0&&base<=5000&&v?.every(Number.isFinite)&&v.some(Boolean))table.get(n).push({base,v});
+    }
+    for(const j of R.data?.jours||[])for(const s of j.sections||[])for(const x of s.items||[]){
+      if(s.items.length===1&&chiffres(s.macros))ajouter(x.a,{q:x.q,macros:s.macros});
+      ajouter(x.a,x);
+    }
+    const plan=window.NK_PLAN_CACHE?.lire(scope,86400000);
+    if(Array.isArray(plan?.jours))for(const j of plan.jours)for(const s of Array.isArray(j?.repas)?j.repas:[])for(const x of Array.isArray(s?.items)?s.items:[])if(x)ajouter(x.n,x);
+    indexAliments={scope,data:R.data,version:R.version,date:Date.now(),table};
+    return table;
+  }
+  function referenceLocale(n,q){
+    if(!(q>0&&q<=5000))return null;
+    let meilleure=null;
+    for(const r of references(R.scope)?.get(n)||[]){
+      if(q===r.base)return r.v.slice();
+      if(q<=2*r.base&&(!meilleure||r.base>meilleure.base))meilleure=r;
+    }
+    return meilleure?meilleure.v.map(x=>x*q/meilleure.base):null;
+  }
   function apercuApports(d,jour) {
     if (!R.file.length && !R.mutation && !R.attente?.length) return null;
     const index=R.jour, changements=new Map(), portions=new Map();
@@ -235,19 +270,7 @@
     }
     function portion(nom,q){
       if(!q)return null;
-      let best=null,ratio=Infinity;
-      for(const j of d.jours)for(const s of j?.sections||[])for(const it of s.items||[]){
-        if(it.a!==nom)continue;
-        const base=nombre(it.q);
-        if(!base)continue;
-        const v=(s.items.length===1&&valeurs(s.macros))||valeurs(it.macros||it);
-        if(!v||!v.some(Boolean))continue;
-        const facteur=q/base;
-        if(facteur===1)return v;
-        // Éviter d'amplifier les arrondis des portions minuscules.
-        if(facteur<=2&&facteur<ratio){best=v.map(x=>x*facteur);ratio=facteur;}
-      }
-      return best||nouveau(nom,q);
+      return referenceLocale(nom,q)||nouveau(nom,q);
     }
     function modifier(m,delta){
       const s=jour.sections.find(x=>x.m===m);
@@ -850,7 +873,9 @@
         proche={macros:valeurs.map(x=>x*q/base),estime:true};ecart=Math.abs(q-base);
       }
     }
-    return proche;
+    if(proche)return proche;
+    const local=referenceLocale(r.al,q);
+    return local?{macros:local,estime:true}:null;
   }
   function connue(scope,n){
     const d=details.get(n);
@@ -887,7 +912,10 @@
     const t=apercus(scope);delete t[n];
     try{localStorage.setItem(CLE_APERCU+':'+scope,JSON.stringify(t));}catch(_){}
   }
-  window.NK_APPORTS={prepare(scope,f){
+  window.NK_APPORTS={
+    planActualise(scope){if(scope===R.scope)indexAliments=null;},
+    noms(scope){const t=references(scope);return t?[...nouveaux.keys(),...t.keys()]:[];},
+    prepare(scope,f){
       if(scope&&scope===R.scope&&f?.n&&f.ing?.length)garderApercu(scope,f.n,apercuDepuisFiche(f,f.n));
     },fiche,connue,confirmer:confirmerFiche,apercu,invalider,ligne:ligneConnue,
     ajout(scope,nom,v){
@@ -1016,7 +1044,23 @@
   function phHuile(it) {
     return /^(?:(?:un )?filet d['’]\s*)?huiles?\b/i.test(it.cands[it.sel] || it.nom);
   }
+  // Seul le choix explicite validé est retenu pour la session. Jamais de quantité.
+  const choixPhoto=new Map();
+  function clePhoto(n){return String(n||'').trim().toLowerCase();}
+  function selectionPhoto(x){
+    const nom=choixPhoto.get(clePhoto(x.nom));
+    return nom&&Array.isArray(x.cands)?Math.max(0,x.cands.indexOf(nom)):0;
+  }
+  function retenirPhoto(items){
+    for(const it of items){
+      const cle=clePhoto(it.nom);
+      if(!cle||!it.manuel||it.suggestion||phHuile(it))continue;
+      choixPhoto.delete(cle);choixPhoto.set(cle,it.cands[it.sel]);
+      if(choixPhoto.size>60)choixPhoto.delete(choixPhoto.keys().next().value);
+    }
+  }
   function phChoix(it, sel, controle) {
+    it.manuel=true;
     it.sel = sel; it.inclureHuile = false;
     controle.hidden = !phHuile(it);
     controle.querySelector('input').checked = false;
@@ -1083,7 +1127,7 @@
       if (!b64) { cur.etat = 'erreur'; cur.msg = 'Image illisible : réessaie avec une autre photo.'; phDessine(); return; }
       api({ a: 'photo_repas', img: b64 }).then(function (r) {
         if (PH !== cur||!contexteActuel(cur)) return;
-        cur.items = (r.items || []).filter(function (x) { return !x.auto; }).map(function (x) { return { nom: x.nom, g: x.g, cands: x.cands || [], sel: 0, inclureHuile: false }; });
+        cur.items = (r.items || []).filter(function (x) { return !x.auto; }).map(function (x) { return { nom: x.nom, g: x.g, cands: x.cands || [], sel: selectionPhoto(x), inclureHuile: false }; });
         if (!cur.items.length) { cur.etat = 'erreur'; cur.msg = 'Aucun aliment reconnu. Réessaie avec une photo plus nette, prise de dessus.'; } else cur.etat = 'liste';
         phDessine();
       }).catch(function (er) {
@@ -1180,7 +1224,7 @@
     if(retenus.length<liste.length){toast('Il reste '+place+' places. Retire les aliments en trop avant de valider.');return;}
     const lot=m>=1&&m<=5&&retenus.every(it=>Math.round(it.g*10)>0)&&retenus.length>1&&!sec.items.length&&!sec.recette&&!R.file.length;
     retenus.forEach(function(it){R.file.push({edit:{j:j,m:m,aliment:it.cands[it.sel],q:String(lot?Math.round(it.g*10)/10:it.g),note:'estimé photo',existe:false},sem:sem,etat:'attente',photo:true,lot});});
-    if(!garderFile()){R.file.splice(-retenus.length);toast('Mémoire du téléphone pleine : aliments non envoyés.');return;}R.occupe=true;phFerme();toast(retenus.length+' aliment(s) ajouté(s) sur ce téléphone');relire(v,esc,api);viderFile(v,esc,api);
+    if(!garderFile()){R.file.splice(-retenus.length);toast('Mémoire du téléphone pleine : aliments non envoyés.');return;}retenirPhoto(retenus);R.occupe=true;phFerme();toast(retenus.length+' aliment(s) ajouté(s) sur ce téléphone');relire(v,esc,api);viderFile(v,esc,api);
   }
 
   /* ---------- Fenêtres : croix fixe + glisser vers le bas pour fermer ---------- */
@@ -1208,7 +1252,7 @@
   })();
 
   function initialiser(api, esc, scope, semaine, lireSuivi) {
-    if(R.scope!==scope){details.clear();nouveaux.clear();}
+    if(R.scope!==scope){details.clear();nouveaux.clear();choixPhoto.clear();indexAliments=null;}
     window.__nkApi = api;
     semaine = numeroSemaine(semaine);
     R.api = api; R.esc = esc; R.lireSuivi = lireSuivi; R.conf = null;
@@ -1251,7 +1295,9 @@
     charger(esc, api, false, lireSuivi);
     dessiner(v, esc, api);
     if(R.reprise&&R.data)reprendreBrouillonRepas(v,esc,api);else if(entree?.y)requestAnimationFrame(function(){if(actif())scrollTo(0,entree.y);});
-    if ((!window.NK_PLAN_CACHE?.lire(scope,45000)) && !R.chargeReperes && !R.occupe) {
+    const planPret=window.NK_PLAN_CACHE?.lire(scope,45000);
+    if(Array.isArray(planPret?.micro))R.reperes=planPret.micro;
+    if (!planPret && !R.chargeReperes && !R.occupe) {
       R.chargeReperes = true;
       var scopeReperes=R.scope;
       // Les repères ne bloquent pas le chargement des repas et de leur formulaire.
