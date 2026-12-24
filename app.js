@@ -1502,7 +1502,7 @@
       esc(ex.remarque) + '</textarea></label></details>';
     h += '<div id="log-exercice-fini" class="log-exercice-fini" role="status"'+(ex.series.every(fait)?'':' hidden')+'>✓ Exercice terminé</div>';
     h += '<div class="nav"><button class="s" id="prec"' + (S.e === 0 ? ' disabled' : '') + '>← Précédent</button><button class="p" id="suiv">' + (S.e >= D.exos.length - 1 ? 'Terminer ma séance' : 'Suivant →') + '</button></div>';
-    if(!enPause()) h += '<button class="s log-fin-partielle" id="log-fin-partielle" type="button">✓ Terminer ma séance</button>';
+    if(!enPause() && S.e < D.exos.length - 1) h += '<button class="s log-fin-partielle" id="log-fin-partielle" type="button">✓ Terminer ma séance</button>';
     v.innerHTML = h;
     if(window.NK_REGLAGES){window.NK_REGLAGES.connecter(v.querySelector('#nk-reglages'),ex,esc,function(r){for(var k of ['nk_elast','nk_elast_kg'])if(ex.reglages?.champs?.[k]!=null)r.champs[k]=ex.reglages.champs[k];rgSauver(ex,r);});if(rgFile()[rgNom(ex.nom)])rgStat(rgNom(ex.nom),'En attente d’envoi',true);}
     var boutonConsignes=v.querySelector('#exo-consignes');
