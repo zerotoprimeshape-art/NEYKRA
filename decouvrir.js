@@ -80,6 +80,7 @@
   }
   function montrer(liste, options) {
     options = options || {};
+    if (!options.apercu && window.NK_ACCESS_READY && !window.NK_ACCESS_READY()) return;
     if (dlg) dlg.close();
     var retour = document.activeElement, d = dlg = document.createElement('dialog'), courant = -1, tout = [], vue = 'tout', attente = 0, lecture = false;
     d.className = 'dc';
@@ -87,21 +88,28 @@
     d.innerHTML = '<div class="dc-haut"><div class="dc-barres" aria-hidden="true"></div><div class="dc-ligne"><button type="button" data-dc-vue="tout" aria-pressed="true">Tout</button><button type="button" data-dc-vue="quiz" aria-pressed="false">Quiz</button><span></span><button type="button" data-dc-suivant>Passer</button><button type="button" class="dc-x" data-dc-fermer aria-label="Fermer">✕</button></div></div><div class="dc-fil" tabindex="0"></div>';
     document.body.append(d); d.showModal();
     var fil = d.querySelector('.dc-fil'), barres = d.querySelector('.dc-barres'), suivant = d.querySelector('[data-dc-suivant]'), onglets = d.querySelectorAll('[data-dc-vue]');
-    var garde = options.apercu ? 0 : setInterval(function () { if (window.NK_ACCESS_READY && window.NK_ACCESS_READY() !== true) d.close(); }, 1000), oeil = null;
+    // Une coupure réseau ou une vérification en cours laisse la lecture intacte.
+    var oeil = null;
+    function revoquer() {
+      var sources = d.querySelector('dialog.dc-sources[open]');
+      if (sources) sources.close();
+      if (d.open) d.close();
+    }
+    if (!options.apercu) window.addEventListener('nk-acces-revoque', revoquer);
     if (options.apercu) Array.prototype.forEach.call(onglets, function (b) { b.hidden = true; });
-    d.addEventListener('close', function () { clearInterval(garde); clearTimeout(attente); if (oeil) oeil.disconnect(); d.remove(); if (dlg === d) dlg = null; if (retour && retour.isConnected) retour.focus({ preventScroll: true }); }, { once: true });
+    d.addEventListener('close', function () { window.removeEventListener('nk-acces-revoque', revoquer); clearTimeout(attente); if (oeil) oeil.disconnect(); d.remove(); if (dlg === d) dlg = null; if (retour && retour.isConnected) retour.focus({ preventScroll: true }); }, { once: true });
     d.querySelector('[data-dc-fermer]').onclick = function () { d.close(); };
     function aller(el) { if (el) el.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth', block: 'start' }); }
     suivant.onclick = function () { aller(fil.querySelector('[data-s="' + (courant + 1) + '"]') || fil.querySelector('.dc-fin')); };
     /* Une fiche est comptée lue après 2 secondes sur son dernier écran. */
     function noter(x) {
-      if (options.apercu || !x || x.type === 'quiz') return;
+      if (!d.open || (window.NK_ACCESS_READY && !window.NK_ACCESS_READY()) || options.apercu || !x || x.type === 'quiz') return;
       var v = lire(VUS, []); if (v.indexOf(x.id) < 0) ecrire(VUS, v.concat(x.id).slice(-600));
       if (window.NK_KN) window.NK_KN.marquer(x.id);
       if (!lecture && window.NK_SUCCES) { lecture = true; window.NK_SUCCES.savoirLu(); }
     }
     function remplir(l) {
-      if (!d.isConnected) return;
+      if (!d.open || !d.isConnected) return;
       clearTimeout(attente); if (oeil) oeil.disconnect();
       fil.scrollTop = 0; courant = -1; barres.innerHTML = '';
       suivant.hidden = true;
