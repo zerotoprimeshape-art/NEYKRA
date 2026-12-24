@@ -221,21 +221,41 @@
     else if (P.docs) {
       var cats = [];
       P.docs.forEach(function (x) { if (cats.indexOf(x.c) < 0) cats.push(x.c); });
-      h += '<div class="ph-picks" role="group" aria-label="Catégorie">' + cats.map(function(c){return '<button type="button" class="s" data-ph-cat="'+esc(c)+'" aria-pressed="'+(c===P.docCat)+'">'+esc(c)+'</button>';}).join('')+'</div>';
+      h += '<select aria-label="Catégorie de fiches" class="ph-cat"><option value="">Choisir une catégorie</option>' + cats.map(function(c){return '<option value="'+esc(c)+'"'+(c===P.docCat?' selected':'')+'>'+esc(c)+'</option>';}).join('')+'</select>';
       if (P.docCat) h += '<div class="ph-picks ph-molecules" role="group" aria-label="Fiche">' + P.docs.filter(function(x){return x.c===P.docCat;}).map(function(x){return '<button type="button" class="s" data-ph-mol="'+esc(x.m)+'" aria-pressed="'+(x.m===P.docMol)+'">'+esc(x.m)+'</button>';}).join('')+'</div>';
       if (P.docMol) {
         h += '<div class="ph-zoom"><button class="s" id="ph-zm">A−</button><button class="s" id="ph-zp">A+</button><span class="ph-aide">Taille du texte</span></div>' +
-          '<div class="ph-texte" style="font-size:' + zoom + 'px">' + esc(P.docTexte || (P.docEtat === 'texte' ? 'Chargement…' : '')) + '</div>';
+          '<div class="ph-texte" aria-live="polite" style="font-size:' + zoom + 'px">' + esc(P.docTexte || (P.docEtat === 'texte' ? 'Ouverture de la fiche « '+P.docMol+' »…' : '')) + '</div>';
       }
     } else h += '<p class="ph-aide">Touche pour afficher la liste des fiches.</p>';
     return h + '</details>';
   }
 
+  var textes = new Map(), sessionDocs = 0;
+  function viderDocs() {
+    textes.clear(); sessionDocs++;
+    Object.assign(P,{docs:null,docOuvert:false,docCat:'',docMol:'',docTexte:'',docEtat:'',docGeneration:(P.docGeneration||0)+1});
+  }
+  window.addEventListener('nk-acces-revoque',viderDocs);
+  function anticiper() {return scope && navigator.onLine && !navigator.connection?.saveData && actifO();}
+  function lireFiche(api,cat,m) {
+    var k=JSON.stringify([cat,m]), entree=textes.get(k);
+    if(entree && entree.fin>Date.now())return entree.reponse;
+    var ajout={fin:Date.now()+300000};
+    ajout.reponse=api({a:'physio_doc',m:m,cat:cat}).then(function(r){
+      if(!r.t && textes.get(k)===ajout)textes.delete(k);
+      return r;
+    }).catch(function(err){if(textes.get(k)===ajout)textes.delete(k);throw err;});
+    textes.set(k,ajout);
+    if(textes.size>12)textes.delete(textes.keys().next().value);
+    return ajout.reponse;
+  }
   function chargerDocs(esc, api) {
+    var session=sessionDocs;
     if (P.docs || P.docEtat === 'charge') return;
     P.docEtat = 'charge'; majDocs(esc, api);
-    api({ a: 'physio_doc' }).then(function (r) { P.docs = r.l || []; P.docEtat = ''; majDocs(esc, api); })
-      .catch(function () { P.docEtat = 'erreur'; majDocs(esc, api); });
+    api({ a: 'physio_doc' }).then(function (r) { if(session!==sessionDocs)return; P.docs = r.l || []; P.docEtat = ''; majDocs(esc, api); })
+      .catch(function () { if(session!==sessionDocs)return; P.docEtat = 'erreur'; majDocs(esc, api); });
   }
   function majDocs(esc, api) {
     var el = document.querySelector('#ph-doc'); if (!el || (!actif() && !actifP() && !actifO())) return;
@@ -245,11 +265,17 @@
   function liaisonDocs(esc, api) {
     var el = document.querySelector('#ph-doc'); if (!el) return;
     var zm = el.querySelector('#ph-zm'), zp = el.querySelector('#ph-zp');
-    el.querySelectorAll('[data-ph-cat]').forEach(function(b){b.onclick=function(){P.docCat=b.dataset.phCat;P.docMol='';P.docTexte='';P.docEtat='';P.docGeneration=(P.docGeneration||0)+1;majDocs(esc,api);};});
+    var select=el.querySelector('.ph-cat');
+    if(select)select.onchange=function(){
+      P.docCat=select.value;P.docMol='';P.docTexte='';P.docEtat='';P.docGeneration=(P.docGeneration||0)+1;
+      majDocs(esc,api);
+      var premier=P.docs.find(x=>x.c===P.docCat);
+      if(premier&&anticiper())lireFiche(api,P.docCat,premier.m).catch(function(){});
+    };
     el.querySelectorAll('[data-ph-mol]').forEach(function(b){b.onclick=function(){
       P.docMol=b.dataset.phMol;P.docTexte='';P.docEtat='texte';
       var cible=P.docGeneration=(P.docGeneration||0)+1;majDocs(esc,api);
-      api({a:'physio_doc',m:P.docMol,cat:P.docCat}).then(function(r){if(cible!==P.docGeneration)return;P.docTexte=r.t||'Fiche vide.';P.docEtat='';majDocs(esc,api);}).catch(function(){if(cible!==P.docGeneration)return;P.docTexte='Fiche indisponible pour le moment.';P.docEtat='';majDocs(esc,api);});
+      lireFiche(api,P.docCat,P.docMol).then(function(r){if(cible!==P.docGeneration)return;P.docTexte=r.t||'Fiche vide.';P.docEtat='';majDocs(esc,api);}).catch(function(){if(cible!==P.docGeneration)return;P.docTexte='Fiche indisponible pour le moment.';P.docEtat='';majDocs(esc,api);});
     };});
     function z(dz) { zoom = Math.min(26, Math.max(12, zoom + dz)); try { localStorage.setItem(CLE_ZOOM, String(zoom)); } catch (e) {} var t = el.querySelector('.ph-texte'); if (t) t.style.fontSize = zoom + 'px'; }
     if (zm) zm.onclick = function () { z(-2); };
@@ -372,6 +398,7 @@
 
   /* Appelé une fois par l'application : affiche l'onglet seulement si la feuille PHYSIO 7J est visible dans le classeur du client. */
   window.nkPhysioInit = function (api, esc, compte) {
+    if(scope!==(compte||''))viderDocs();
     scope = compte || ''; P.data = lireCompte(CLE, null); Q.data = lireCompte(CLE_P, null); A.data = lireCompte(CLE_A, null); O = lireCompte(CLE_O, { t: {}, g: {} });
     P.esc = esc; P.api = api; montrerOnglet();
     api({ a: 'physio' }).then(function (j) { P.data = j; P.vu = Date.now(); sauve(); montrerOnglet(); }).catch(function () {});
@@ -833,7 +860,7 @@
     });
     var sf = v.querySelector('#og-f'); if (sf) sf.onchange = function () { O.g.f = sf.value; maj(); };
   }
-  window.rendreOutils = function (v, api, esc) { dessinerO(v, esc, api); };
+  window.rendreOutils = function (v, api, esc) { dessinerO(v, esc, api); if(anticiper())chargerDocs(esc,api); };
   var initP = window.nkProtocoleInit;
   window.nkProtocoleInit = function (api, esc) { if (initP) initP(api, esc); window.nkSanteInit(api, esc); };
 })();
