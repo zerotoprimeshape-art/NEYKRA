@@ -745,13 +745,13 @@
     if (c === 'Q' && val !== '' && !tapisIncline(val)) return;
     if (c === 'R' && val !== '' && !tapisIncline(document.getElementById('tk-Q')?.value ?? brut(d,j,'Q'))) return;
     var cle = j + '|' + c;
-    var valeurBrute = val;
+    var precedent=T.pend[cle], valeurBrute = val;
     var ch = d.champs[i];
     if (ch.y === 'time' && typeof val === 'string' && val !== '') valeurBrute = minutes(val) / 1440;
-    if(precedent&&!precedent.echec&&!precedent.bloque&&precedent.val===val)return T.chaine;
+    if(precedent&&precedent.sem===d.sem&&!precedent.echec&&!precedent.bloque&&precedent.val===val)return T.chaine;
     var eauAv = ch.y === 'bool' && /hydrat/i.test(ch.g || '') ? eauOk(j) : true;
     var avantLocal=estimation(d,j);
-    var pasAvant=c==='P'?totalPasTracking(d):null, precedent=T.pend[cle], avant=d.v[j][i]??'';
+    var pasAvant=c==='P'?totalPasTracking(d):null, avant=d.v[j][i]??'';
     var bases=precedent?(precedent.bases||[]).slice():[avant];
     if(precedent?.started&&!precedent.bloque)bases.push(precedent.brute);
     d.v[j][i] = (ch.y === 'num' && val !== '' && !isNaN(parseFloat(val))) ? parseFloat(val) : (ch.y === 'list' && ch.n && val !== '' ? parseFloat(val) : valeurBrute);
