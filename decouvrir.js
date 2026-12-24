@@ -160,7 +160,7 @@
     '.dc-plus{box-sizing:border-box;display:block;width:100%;min-height:58px;margin:14px 0 0;padding:11px 16px;border:1px solid #3f7fe0;border-radius:14px;text-align:left;font:inherit;color:#fff;background:#071533 url("images/accueil-cosmos-etoiles.webp?v=1") center/cover}.dc-plus strong{display:block;font-size:16px}.dc-plus small{display:block;margin-top:2px;font-size:13px;color:#c9d4ea}' +
     '.dc-ligne button[data-dc-vue][aria-pressed=true]{background:#0770f9}' +
     '.dc-une h2.dc-titre{font-size:clamp(25px,7vw,34px)}.dc-une h2.dc-cit{font-size:clamp(25px,7vw,34px);line-height:1.3}.dc-une p+p{margin-top:12px}.dc-in p.dc-note{font-size:16px}.dc-in img{max-height:28vh;width:auto!important;max-width:100%!important;margin:0 auto 14px!important}' +
-    '.dc-in .card{text-align:left}.dc-in .card p{font-size:17px}.dc-in .card button{min-height:48px;margin-top:0;padding:10px 14px;border-radius:12px;border:1px solid #4a5578;background:#1b2440;font-weight:600}.dc .card .dc-plus{display:none}' +
+    '.dc-in .card{text-align:left}.dc-in .card p{font-size:17px}.dc-in .card button{min-height:48px;margin-top:0;padding:10px 14px;border-radius:12px;border:1px solid color-mix(in srgb,var(--kc,#5aa2ff) 45%,transparent);background:color-mix(in srgb,var(--kc,#5aa2ff) 13%,#12151a);font-weight:600}.dc .card .dc-plus{display:none}' +
     '.dc-in a.s{margin-top:8px}' +
     '@media(prefers-reduced-motion:reduce){.dc-glisse i{animation:none}}@media(max-height:560px){.dc-in p{font-size:18px}.dc-une h2{font-size:28px}}';
   document.head.append(css);

@@ -167,8 +167,10 @@
     }).join('') + '<p class="notes" style="margin:2px 0 0">NEYKRA ne touche aucune commission sur ces liens : ils sont là pour t’aider à bien choisir.</p></div>';
   }
   function carteKn(it, esc) {
-    var ent = '<span style="font-size:12px;font-weight:700;letter-spacing:.04em;color:#c4b5fd;text-transform:uppercase">' + (RUB[it.r] || '💡') + ' ' + esc(it.r) + (it.type === 'quiz' ? ' · mini-quiz' : it.type === 'citation' ? ' · mindset' : it.type === 'astuce' ? ' · astuce' : it.type === 'produit' ? (it.r === 'Nutrition' ? ' · complément' : ' · accessoire') : '') + '</span>';
-    var st = 'margin-bottom:10px;border-color:#a78bfa;background:#242132';
+    var ent = '<span style="font-size:12px;font-weight:700;letter-spacing:.04em;color:var(--kc);text-transform:uppercase">' + (RUB[it.r] || '💡') + ' ' + esc(it.r) + (it.type === 'quiz' ? ' · mini-quiz' : it.type === 'citation' ? ' · mindset' : it.type === 'astuce' ? ' · astuce' : it.type === 'produit' ? (it.r === 'Nutrition' ? ' · complément' : ' · accessoire') : '') + '</span>';
+    /* Mêmes couleurs que les rubriques de Connaissances. */
+    var kc = { Nutrition: '#4ade80', 'Entraînement': '#5aa2ff', Corps: '#f59eb5', Sommeil: '#a5b4fc', Mindset: '#c4b5fd', 'Matériel': '#fbbf24', 'Santé': '#5eead4' }[it.r] || '#5aa2ff';
+    var st = '--kc:' + kc + ';margin-bottom:10px;border-color:var(--kc);background:color-mix(in srgb,var(--kc) 11%,#17191d)';
     if (it.type === 'quiz') {
       var rep = lsj('nk_kn_rep', {})[it.id];
       return '<div class="card" style="' + st + '" data-kn="' + esc(it.id) + '">' + ent + '<p style="margin:10px 0;font-weight:700">' + esc(it.q) + '</p>' +
@@ -224,7 +226,7 @@
   }
   function chargerItems(api) {
     if (!api) return Promise.resolve();
-    var p1 = fetch('connaissances.json?v=k3', { cache: 'no-store' }).then(function (r) { return r.json(); });
+    var p1 = fetch('connaissances.json?v=k4', { cache: 'no-store' }).then(function (r) { return r.json(); });
     var p2 = api({ a: 'kn_public' }).then(function (j) { return j.d || {}; }).catch(function () { return null; });
     return Promise.all([p1, p2]).then(function (r) {
       var a = r[0], d = r[1];

@@ -279,7 +279,7 @@ body:has(#chrono:not([hidden])) .signature-client{padding-bottom:calc(180px + en
 .exo-muscles-consignes{display:flex;flex-wrap:wrap;gap:5px;margin:6px 0}
 .exo-apercu-fin{justify-content:center;padding:8px}
 [data-rp-card]{scroll-margin-top:calc(120px + env(safe-area-inset-top))}
-#vue .aj-savoir [data-aj-fiche] .card{border-color:#a78bfa!important;background:#242132!important}
+#vue .aj-savoir [data-aj-fiche] .card{border-color:var(--kc,#a78bfa)!important;background:color-mix(in srgb,var(--kc,#a78bfa) 11%,#17191d)!important}
 #vue .aj-savoir [data-aj-fiche] summary{color:#f3efff!important}
 #vue .aj-savoir [data-aj-fiche] summary span{color:#c4b5fd!important}
 .nk-tuto-bilan a,.nk-tuto-bilan-contenu a{color:#fff!important}
