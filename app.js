@@ -1664,8 +1664,27 @@
 
   /* Lot 7 : réception différée après synchronisation, jamais sur une saisie non confirmée. */
   function cleAccomplissements(){return 'nk_acc_intentions:'+TOKEN;}
+  async function reporterMuscu(D,idx){
+    if(!D?.exos?.length||!D.exos.every(e=>e.series?.length&&e.series.every(x=>Number(x.reps)>0)))return;
+    const compte=TOKEN,sem=D.semaine,dateFin=new Date().toLocaleDateString('sv-SE',{timeZone:'Europe/Paris'});
+    const j=new Date(dateFin+'T12:00:00Z').getUTCDay(),cle='nk_muscu_fin:'+compte;
+    const ident=sem+'|'+idx;
+    if(LS.g(cle,{})[ident])return;
+    try{
+      for(let i=0;i<90&&(S.pending.length||enCours);i++)await new Promise(r=>setTimeout(r,500));
+      if(TOKEN!==compte||S.cache?.semaine!==sem)return;
+      if(S.pending.length||enCours||navigator.onLine===false)throw Error();
+      const ret=await api({a:'tracking_ecrire',sem,j,c:'AF_FIN',sessionFin:idx,dateFin,v:D.titre},45000);
+      if(TOKEN!==compte)return;
+      if(!ret.ok)throw Error();
+      const etat=LS.g(cle,{});etat[ident]=dateFin;LS.s(cle,etat);
+    }catch(e){
+      if(TOKEN===compte)toast(e?.err==='CONFLIT'?'Tracking déjà renseigné. Ta saisie est conservée.':'Séance non reportée automatiquement. Vérifie ton Tracking.');
+    }
+  }
   function planifierAccomplissements(D,idx){
     if(!TOKEN||!D?.semaine)return;
+    reporterMuscu(D,idx);
     var file=LS.g(cleAccomplissements(),{}), id=D.semaine+'|'+idx;
     file[id]={sem:D.semaine,s:idx};LS.s(cleAccomplissements(),file);
     traiterAccomplissements();
