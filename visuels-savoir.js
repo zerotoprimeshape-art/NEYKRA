@@ -226,10 +226,21 @@
   /* ---------- Positions et tensions : dessins au trait ---------- */
   function haltere(x, y) { return o(x, y, 9, C, C); }
   function poids(x, y) { return fleche(x, y + 12, x, y + 40); }
-  function vitamine(lettre, aliments) {
-    return svg(150, o(52, 74, 36, C) + titre(52, 80, lettre) + aliments.map(function (a, i) { var y = 30 + i * 44; return fleche(96, 74, 150, y) + r(158, y - 17, 154, 34) + leg(235, y + 4, a); }).join(''), 'Vitamine ' + lettre + ' : ' + aliments.join(', '));
+  function vitamine(lettre, aliments, genre) {
+    return svg(150, o(52, 74, 36, C) + titre(52, 80, lettre) + aliments.map(function (a, i) { var y = 30 + i * 44; return fleche(96, 74, 150, y) + r(158, y - 17, 154, 34) + leg(235, y + 4, a); }).join(''), (genre || 'Vitamine') + ' ' + lettre + ' : ' + aliments.join(', '));
   }
   Object.assign(V, {
+    K553: function () { return vitamine("Ca", ["Laitages", "Légumineuses", "Eaux dures"], 'Minéral'); },
+    K554: function () { return vitamine("Mg", ["Oléagineux", "Chocolat", "Complet"], 'Minéral'); },
+    K555: function () { return vitamine("Fe", ["Viande", "Lentilles", "Poisson"], 'Minéral'); },
+    K556: function () { return vitamine("Zn", ["Viande", "Fromage", "Fruits de mer"], 'Minéral'); },
+    K557: function () { return vitamine("I", ["Poisson", "Sel iodé", "Œuf"], 'Minéral'); },
+    K558: function () { return vitamine("Se", ["Noix Brésil", "Poisson", "Œuf"], 'Minéral'); },
+    K559: function () { return vitamine("K", ["Légumes", "Banane", "Laitages"], 'Minéral'); },
+    K560: function () { return vitamine("Na", ["Sel", "Charcuterie", "Fromage"], 'Minéral'); },
+    K561: function () { return vitamine("P", ["Laitages", "Viande", "Poisson"], 'Minéral'); },
+    K562: function () { return vitamine("Cu", ["Abats", "Coquillages", "Noix"], 'Minéral'); },
+    K563: function () { return vitamine("…", ["Chlore", "Fluor", "Molybdène"], 'Minéral'); },
     K540: function () { return vitamine("A", ["Foie", "Carotte", "Patate douce"]); },
     K541: function () { return vitamine("D", ["Sardine", "Jaune d’œuf", "Soleil"]); },
     K542: function () { return vitamine("E", ["Huiles", "Noix", "Amandes"]); },
