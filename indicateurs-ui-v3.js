@@ -120,6 +120,15 @@
       b.addEventListener('click',()=>{selected=selected===key?null:key;drawDetail();});
     }
     function signal(next,message,canRetry=false){
+      if((next==='loading'||next==='waiting')&&current()){
+        try{
+          const locaux=window.NK_APERCU_ACCUEIL?.(semaine);
+          if(locaux&&Object.keys(locaux).length){
+            data={...data,indicateurs:{...data?.indicateurs,...locaux}};
+            message='Aperçu local · synchronisation en cours';
+          }
+        }catch(_){}
+      }
       state=next;holder.dataset.nkIndicateursState=next;retry.hidden=!canRetry;
       render(message);onState(next);
     }
@@ -169,8 +178,8 @@
     let relance=0,essais=0;
     retry.addEventListener('click',refresh);
     /* Objectif d'activité : lu sur le serveur avec la Roadmap, sans rien garder sur le téléphone. */
-    if(window.nkApi&&window.NK_ROADMAP_SUIVI?.cibleActiviteJour&&isCurrent())Promise.resolve().then(()=>window.nkApi({a:'roadmap'},45000)).then(j=>{
-      if(!current())return;cible=window.NK_ROADMAP_SUIVI.cibleActiviteJour(j,semaine);if(state==='ready')garder();render(status.textContent);
+    if(window.nkApi&&window.NK_ROADMAP_SUIVI?.cibleActiviteJour&&isCurrent())Promise.resolve().then(()=>window.NK_OBJECTIFS_ACTIVITE?window.NK_OBJECTIFS_ACTIVITE(semaine):window.nkApi({a:'roadmap'},45000).then(j=>({cible:window.NK_ROADMAP_SUIVI.cibleActiviteJour(j,semaine)}))).then(j=>{
+      if(!current())return;cible=j.cible;if(state==='ready')garder();render(status.textContent);
     }).catch(()=>{});
     const session={suspend,reevaluate,accessError(){if(current()){memoire=null;clear();signal('error','Indicateurs momentanément indisponibles.',true);}},cancel(){
       cancelled=true;clearTimeout(relance);memoire=null;clear();
