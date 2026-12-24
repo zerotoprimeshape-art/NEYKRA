@@ -641,7 +641,7 @@ function nkBm(on) { return '<svg viewBox="0 0 24 24" width="20" height="20" fill
         var r = await api('creer', donnees);
         if(!r?.nom||r.ok===false||banques.get(config.api)!==banque)throw Error('ALIMENT');
         banque.generation++;banque.lus.clear();
-        window.NK_APPORTS?.ajout(config.scope,r.nom,Object.keys(nutriments).map(k=>donnees[k]));
+        window.NK_APPORTS?.ajout(config.scope,r.nom,Object.keys(nutriments).map(k=>donnees[k]===''?null:Number(donnees[k])));
         choisir(r.nom);
         if(config.verifie)api('chercher',{q:r.nom}).then(a=>(a.res||[]).includes(r.nom),()=>false)
           .then(ok=>{if(banques.get(config.api)===banque)config.verifie(ok,r.nom);});
