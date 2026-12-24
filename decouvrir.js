@@ -89,7 +89,13 @@
     document.body.append(d); d.showModal();
     var fil = d.querySelector('.dc-fil'), barres = d.querySelector('.dc-barres'), suivant = d.querySelector('[data-dc-suivant]'), onglets = d.querySelectorAll('[data-dc-vue]');
     // Une coupure réseau ou une vérification en cours laisse la lecture intacte.
-    var oeil = null;
+    var oeil = null, cleLecture=null, memoire={}, active=[], generation=0;
+    function memoriser(i,n){
+      if(!cleLecture||!d.open||!active[i]?.id)return;
+      memoire[vue]={id:active[i].id,n:n};
+      memoire.vue=vue;
+      ecrire(cleLecture,memoire);
+    }
     function revoquer() {
       var sources = d.querySelector('dialog.dc-sources[open]');
       if (sources) sources.close();
@@ -111,9 +117,11 @@
       if (window.NK_KN) window.NK_KN.marquer(x.id);
       if (!lecture && window.NK_SUCCES) { lecture = true; window.NK_SUCCES.savoirLu(); }
     }
-    function remplir(l) {
+    function remplir(l,position) {
       if (!d.open || !d.isConnected) return;
       clearTimeout(attente); if (oeil) oeil.disconnect();
+      const tour=++generation;
+      active=l;
       fil.scrollTop = 0; courant = -1; barres.innerHTML = '';
       suivant.hidden = true;
       if (!l.length) { fil.innerHTML = '<section class="dc-p dc-une"><div class="dc-in"><h2>Rien à lire pour le moment</h2><p>Vérifie ta connexion, puis reviens un peu plus tard.</p></div></section>'; return; }
@@ -121,9 +129,11 @@
       fil.innerHTML = '';
       oeil = new IntersectionObserver(function (es) {
         es.forEach(function (e) {
-          if (!e.isIntersecting) return;
+          if (tour!==generation||!e.isIntersecting) return;
           var s = e.target, fin = s.classList.contains('dc-fin'), i = fin ? l.length : +s.dataset.s, n = +s.dataset.n;
           clearTimeout(attente);
+          if(fin&&cleLecture){delete memoire[vue];ecrire(cleLecture,memoire);}
+          else memoriser(i,n);
           if (i !== courant) {
             courant = i; var x = l[i];
             barres.innerHTML = x ? new Array(suites(x).length + 2).join('<i></i>') : '';
@@ -153,8 +163,17 @@
       }
       ajouter();
       fil.focus({ preventScroll: true });
+      if(position&&l.length){
+        const cible=fil.querySelector('[data-s="0"][data-n="'+Math.min(position,suites(l[0]).length)+'"]');
+        if(cible)fil.scrollTo({top:cible.getBoundingClientRect().top-fil.getBoundingClientRect().top+fil.scrollTop,behavior:'instant'});
+      }
     }
-    function filtrer() { remplir(vue === 'quiz' ? tout.filter(function (x) { return x.type === 'quiz'; }) : tout); }
+    function filtrer() {
+      const l=tout.filter(x=>vue!=='quiz'||x.type==='quiz');
+      const pos=memoire[vue],i=pos?l.findIndex(x=>x.id===pos.id):-1;
+      if(i>0)l.unshift(l.splice(i,1)[0]);
+      remplir(l,i>=0&&Number.isInteger(pos.n)&&pos.n>0?pos.n:0);
+    }
     Array.prototype.forEach.call(onglets, function (b) {
       b.onclick = function () {
         if (vue === b.dataset.dcVue) return;
@@ -165,10 +184,21 @@
     });
     fil.addEventListener('click', function (e) {
       var b = e.target.closest && e.target.closest('[data-dc-sources]'); if (!b) return;
-      var page = b.closest('[data-s]'), l = vue === 'quiz' ? tout.filter(function (x) { return x.type === 'quiz'; }) : tout;
+      var page = b.closest('[data-s]'), l = active;
       if (page) { e.preventDefault(); ouvrirSources(d, l[+page.dataset.s], b); }
     });
-    function recevoir(l) { tout = l; filtrer(); }
+    function recevoir(l) {
+      if(!d.open)return;
+      tout=l;
+      if(options.cle){
+        cleLecture=options.cle;
+        const m=lire(cleLecture,{});
+        if(m&&typeof m==='object'&&!Array.isArray(m))memoire=m;
+        if(memoire.vue==='quiz'&&l.some(x=>x.type==='quiz'))vue='quiz';
+        onglets.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.dcVue===vue)));
+      }
+      filtrer();
+    }
     if (Array.isArray(liste)) recevoir(liste);
     else { fil.innerHTML = '<section class="dc-p dc-une"><div class="dc-in"><p role="status">Chargement…</p></div></section>'; liste.then(recevoir); }
   }
@@ -189,9 +219,15 @@
     if (document.querySelector('dialog[open]')) return;
     var requete = attente ? attente.donnees : contenus();
     attente = null;
-    montrer(requete.then(function (r) { return ordonner(r[1].concat(r[0]), rub); }), {
+    const options={
+      cle:null,
       retour: function () { window.NK_MINDSET?.choisir(function () { ouvrir(rub); }); }
-    });
+    };
+    const lecture=Promise.resolve(window.NK_CLE_MINDSET?.()).catch(()=>null);
+    montrer(Promise.all([requete,lecture]).then(([r,k])=>{
+      if(k)options.cle='nk_flux_v1:'+k+':'+(rub||'');
+      return ordonner(r[1].concat(r[0]),rub);
+    }),options);
   }
   function bouton(rub) { return '<button type="button" class="dc-plus" data-decouvrir="' + esc(rub || '') + '"><strong>📚 Connaissances</strong><small>Fiches, citations, astuces et quiz à faire défiler</small></button>'; }
   document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('[data-decouvrir]'); if (!b) return; e.preventDefault(); var rub = b.dataset.decouvrir; if (window.NK_MINDSET) window.NK_MINDSET.choisir(function () { ouvrir(rub); }); else ouvrir(rub); });
