@@ -34,10 +34,6 @@
       ['Dans 30 jours, quelle action aimerais-tu avoir répétée ?','J’aurai planifié mes séances quatre dimanches de suite.','À 30 jours'],
       ['Dans trois mois, quel progrès physique aimerais-tu constater ?','Je monterai les escaliers jusqu’à chez moi sans faire de pause.','À trois mois'],
       ['Dans six mois, quel projet personnel ou professionnel veux-tu avoir avancé ?','J’aurai rejoint un club de randonnée.','À six mois']],
-    ['Je visualise le chemin','Imagine la prochaine occasion de tenir un engagement. Rejoue la scène dans ta tête.',
-      ['Où et quand commence la scène ?','Demain à 18 h, je sors du travail avec mon sac.','Le moment'],
-      ['Quelle difficulté rencontres-tu et comment réagis-tu ?','Il pleut. Je prends le bus qui me dépose devant la salle.','Ma réaction'],
-      ['Quel geste peux-tu faire dès maintenant ?','Je vérifie les horaires du bus.','Mon premier geste']],
     ['Le chemin parcouru','Relis ton point de départ. Même une petite victoire mérite une place ici.',
       ['Qu’as-tu fait récemment dont tu peux être fier ?','J’ai osé demander de l’aide sur un exercice.','Ma victoire'],
       ['Que veux-tu dire à la personne que tu étais au départ ?','Tu avais peur de commencer. Tu y es allé quand même.','À moi, au départ'],
@@ -66,7 +62,7 @@
     const action=(t,f)=>bouton('ms-action',t,f),soft=(t,f)=>bouton('ms-soft',t,f);
     const statut=note('');statut.setAttribute('role','status');
     const vide=()=>({a:chapitres.map(()=>['','','']),ok:[],i:0,j:0,h:[]});
-    const valide=a=>Array.isArray(a)&&a.length===10&&a.every(r=>Array.isArray(r)&&r.length===3&&r.every(x=>typeof x==='string'));
+    const valide=a=>Array.isArray(a)&&a.length===chapitres.length&&a.every(r=>Array.isArray(r)&&r.length===3&&r.every(x=>typeof x==='string'));
     const date=t=>new Date(t).toLocaleString('fr-FR',{dateStyle:'long',timeStyle:'short'});
     let imprime;
     function nettoyer(){imprime?.remove();imprime=null;document.body.classList.remove('ms-imprime');}
@@ -81,6 +77,16 @@
       if(!key)throw Error();
       raw=localStorage.getItem(key);
       state=raw===null?vide():JSON.parse(raw);
+      // Ancien parcours à dix chapitres. Garder les réponses retirées hors de la lecture.
+      if(state.a.length===10){
+        for(const version of [state,...state.h]){
+          if(version.a.length!==10)throw Error();
+          version.ancien9=version.a.splice(8,1)[0];
+        }
+        state.ok.splice(8,1);
+        if(state.i===8)state.j=0;
+        if(state.i===9)state.i=8;
+      }
       if(!valide(state.a)||!Array.isArray(state.ok)||!Array.isArray(state.h)||!state.h.every(x=>valide(x.a))||!chapitres[state.i]||![0,1,2].includes(state.j))throw Error();
     }catch(_){c.replaceChildren(note('Parcours indisponible. Vérifie ton accès et le stockage du navigateur. Aucune réponse n’a été remplacée.'));return;}
     function garder(){
@@ -106,16 +112,16 @@
       page('Construction de soi');
       const n=chapitres.filter((_,i)=>fini(i)).length;
       const bloc=el('section','ms-bloc');
-      bloc.append(tag('NEYKRA   /   MINDSET'),el('h3','',n===10?'Mon manifeste est prêt':n+' sur 10 chapitres terminés'));
+      bloc.append(tag('NEYKRA   /   MINDSET'),el('h3','',n===chapitres.length?'Mon manifeste est prêt':n+' sur 9 chapitres terminés'));
       const barre=el('div','ms-bar');barre.setAttribute('aria-hidden','true');
       chapitres.forEach((_,i)=>barre.append(el('span',fini(i)?'fait':'')));
       bloc.append(barre);
-      if(n===10){
+      if(n===chapitres.length){
         bloc.append(action('Lire le matin',()=>lecture(state.a,0)),soft('Voir la fiche complète et imprimer',()=>fiche(state.a)));
       }else{
         const i=fini(state.i)?chapitres.findIndex((_,k)=>!fini(k)):state.i;
         const j=i===state.i?state.j:0;
-        bloc.append(note('Trois questions par chapitre. Avance à ton rythme. Ta fiche de lecture sera prête après les dix chapitres.'),
+        bloc.append(note('Trois questions par chapitre. Avance à ton rythme. Ta fiche de lecture sera prête après les neuf chapitres.'),
           action((state.a.flat().some(Boolean)||i||j?'Reprendre':'Commencer')+' · '+num(i)+' / '+chapitres[i][0],()=>question(i,j)));
       }
       c.append(bloc,note('Tes réponses restent dans ce navigateur sur cet appareil. Si tu effaces ses données, tu perdras ton parcours.'));
@@ -137,7 +143,9 @@
       const ch=chapitres[i], [lib,ex]=ch[j+2];
       state.i=i;state.j=j;
       page(ch[0],()=>{if(garder())liste();});
-      c.append(tag('Chapitre '+num(i)+' / 10   ·   Question '+(j+1)+' / 3'),note(ch[1]));
+      // Les deux sens ramènent au sommaire uniquement pendant les questions.
+      d.nkLecture=()=>{if(!d.nkGarde)d.nkRetour();return true;};
+      c.append(tag('Chapitre '+num(i)+' / 9   ·   Question '+(j+1)+' / 3'),note(ch[1]));
       const champ=el('textarea'),label=el('label','ms-question',lib);
       champ.rows=5;champ.maxLength=500;champ.value=state.a[i][j];champ.placeholder='Écris avec tes mots…';
       const exemple=el('details','ms-ex');exemple.append(el('summary','','Voir un exemple'),note(ex));
@@ -200,13 +208,13 @@
       page('Lecture du matin',liste);
       const avancer=avant=>{
         if(!avant&&i===0)liste();
-        else if(avant&&i===9)fiche(a,t);
+        else if(avant&&i===chapitres.length-1)fiche(a,t);
         else lecture(a,i+(avant?1:-1),t);
         return true;
       };
       d.nkLecture=avancer;
-      c.append(note('Prends 30 à 60 secondes par chapitre. Relis tes mots et imagine une action pour aujourd’hui.'),
-        chapitre(a,i),action(i===9?'Voir mon manifeste':'Suivant · '+(i+2)+' / 10',()=>avancer(true)));
+      c.append(note('Prends 35 à 65 secondes par chapitre. Relis tes mots et imagine une action pour aujourd’hui.'),
+        chapitre(a,i),action(i===chapitres.length-1?'Voir mon manifeste':'Suivant · '+(i+2)+' / 9',()=>avancer(true)));
       if(i)c.append(soft('Précédent',()=>avancer(false)));
     }
     liste();
@@ -219,7 +227,7 @@
     window.NK_DECOUVRIR?.preparer?.();
     function carte(titre, texte, action) { var b = bouton('nk-ms-carte nk-ms-grand', '', function () { if (action === flux) v.d.close(); action(); }); b.append(el('strong', '', titre), el('small', '', texte)); v.c.append(b); }
     carte('📚 Le Flux', 'Fiches, citations, astuces et quiz à faire défiler', flux);
-    carte('🧠 Mindset · Construction de soi', 'Dix chapitres pour écrire ton manifeste', ouvrir);
+    carte('🧠 Mindset · Construction de soi', 'Neuf chapitres pour écrire ton manifeste', ouvrir);
   }
   var css = document.createElement('style');
   css.textContent = 'dialog.nk-ms{box-sizing:border-box;position:fixed;inset:0;width:100%;max-width:100%;height:100dvh;max-height:none;margin:0;padding:0;border:0;overflow-y:auto;overscroll-behavior:contain;color:#f4f7ff;background:#0b0a1a;font-family:inherit}' +
