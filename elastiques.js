@@ -4,7 +4,8 @@
   // L'identifiant d'une couleur ne doit JAMAIS changer : il est écrit dans le carnet (7.2 = noir, cran 2).
   var COULEURS = [[1,'Jaune','#f7d21e'],[2,'Orange','#f5821f'],[3,'Rouge','#d92d20'],[4,'Vert','#2e9e4f'],[5,'Bleu','#1769e0'],[6,'Violet','#7b3fb5'],[7,'Noir','#111214'],
     [8,'Gris','#8b9096'],[9,'Rose','#ec5f9e'],[10,'Blanc','#f4f4f4'],[11,'Beige','#d8c3a0'],[12,'Bordeaux','#7d1f35'],[13,'Marron','#7a4a26'],[14,'Turquoise','#1fb8b0'],[15,'Bleu clair','#8ec9f5'],[16,'Bleu foncé','#14306e']];
-  var PRINCIPALES = 8, MAX = 6;
+  // Visibles d'emblée : les huit courantes, plus le bleu clair et le bordeaux de la gamme recommandée.
+  var VISIBLES = [1, 2, 3, 4, 5, 6, 7, 8, 15, 12], MAX = 6;
   // Gamme Decathlon (Domyos), relevée le 24/12/2026 : couleur, kg annoncés, page produit. Du plus faible au plus fort.
   var D = 'https://www.decathlon.fr/p/';
   var DECA = [[15,5,D+'elastique-de-musculation-5-kg-bleu/359362/c406m8919795'],[4,10,D+'elastique-de-musculation-10-kg-vert/360366/c344c227m8928197'],
@@ -17,11 +18,19 @@
       DECA.slice(0, MAX).map(function (x) { return '<li><a href="' + x[2] + '" target="_blank" rel="noopener noreferrer">' + couleur(x[0])[1] + ' · ' + x[1] + ' kg</a></li>'; }).join('') +
       '</ol><p class="petit">Vérifie la couleur et les kilos sur la page avant d’acheter : la gamme peut changer.</p></details>';
   }
+  // Phrases courtes, une idée par ligne ; la couleur dit le sens : vert = monter, orange = garder, rouge = descendre.
+  function cas(cl, fait, alors) { return '<div class="cas ' + cl + '"><span>' + fait + '</span><b>' + alors + '</b></div>'; }
   var PAGES = [
-    ['Tes exercices à l’élastique', 'Ton programme comporte plusieurs exercices avec élastique. Avant ta première séance, on classe tes élastiques : 2 minutes, une seule fois.'],
-    ['Le cran', 'Le cran, de 1 à 4, c’est la tension au départ. Exemple au tirage accroché à une porte : cran 1 près de la porte, puis recule d’un pied à chaque cran. Élastique sous les pieds : écarte les pieds ou raccourcis la prise. Repère tes positions au sol et garde les mêmes.'],
-    ['Comment tu progresses', 'Exemple avec 10 à 20 répétitions, élastique vert, cran 2 : tu fais 20 → la prochaine fois vert cran 3. Tu fais 14 → même réglage, vise 15. Tu fais 8 → vert cran 1. Au cran 4 réussi, tu passes à l’élastique suivant, cran 1. L’application te l’indique.'],
-    ['Les règles à garder', 'Termine chaque série avec 1 ou 2 répétitions en réserve, mouvement propre. Quand l’élastique t’aide (tractions, pompes assistées), progresser veut dire avoir moins d’aide. Avant de tirer : élastique sans coupure et point fixe solide.']
+    ['Tes exercices à l’élastique', '<p>Ton programme comporte plusieurs exercices avec élastique.</p><p>Avant ta première séance, <b>on classe tes élastiques</b>.</p><p>2 minutes, une seule fois.</p>'],
+    ['Le cran', '<p>Le cran (<b>de 1 à 4</b>) règle la <b>tension au départ</b>.</p>' +
+      '<p><em>Accroché à une porte</em><br>Cran 1 près de la porte, puis <b>recule d’un pied</b> à chaque cran.</p>' +
+      '<p><em>Sous les pieds</em><br><b>Écarte les pieds</b> ou raccourcis la prise.</p><p>Repère tes positions au sol et garde les mêmes.</p>'],
+    ['Comment tu progresses', '<p>Exemple : objectif <b>10 à 20 répétitions</b>, élastique vert, cran 2.</p>' +
+      cas('haut', 'Tu fais <b>20</b>', '↑ Monte : vert cran 3') + cas('garde', 'Tu fais <b>14</b>', '= Garde, vise 15') + cas('bas', 'Tu fais <b>8</b>', '↓ Descends : vert cran 1') +
+      '<p><b>Cran 4 réussi ?</b><br>Élastique suivant, au cran 1.</p><p>L’application te dit quoi faire.</p>'],
+    ['Les règles à garder', '<p><b>1 ou 2 répétitions en réserve</b> à la fin de chaque série, mouvement propre.</p>' +
+      '<p><em>L’élastique t’aide ?</em> (tractions, pompes assistées)<br>Progresser = <b>moins d’aide</b>.</p>' +
+      '<p><em>Avant de tirer</em><br>Élastique <b>sans coupure</b>, point fixe <b>solide</b>.</p>']
   ];
   var st = document.createElement('style');
   st.textContent = '#nk-el{border:1px solid #2a2f36;border-radius:18px;background:#0b0c0d;color:#fff;width:min(92vw,420px);max-height:92dvh;padding:18px;box-sizing:border-box;overflow-y:auto;font-family:inherit}' +
@@ -33,13 +42,16 @@
     '#nk-el .tuile[aria-pressed=true]{border:2px solid #ffb040;background:rgba(255,176,64,.18)}#nk-el .plus,#nk-el .deca{width:100%;margin-bottom:10px}#nk-el .deca[aria-pressed=true]{border:2px solid #ffb040;background:rgba(255,176,64,.18)}' +
     '#nk-el .tuile small{display:block;color:#9aa3ad;font-weight:600;font-size:12px}#nk-el .kg{display:flex;align-items:center;gap:6px;margin-bottom:8px;padding:8px 10px;border:1px solid #2a2f36;border-radius:12px;font-size:14px}' +
     '#nk-el .kg span{flex:1;font-weight:700}#nk-el .kg input{width:58px;min-height:40px;text-align:center;border-radius:8px;border:1px solid #2a2f36;background:#1b1e22;color:#fff;font-size:16px}#nk-el .kg input::placeholder{color:#6b737c}' +
+    '#nk-el em{font-style:normal;font-weight:700;color:#ffc46b}#nk-el .cas{margin-bottom:8px;padding:10px 12px;border-radius:12px;border-left:5px solid;font-size:16px;line-height:1.4}#nk-el .cas>span,#nk-el .cas>b{display:block}' +
+    '#nk-el .cas.haut{border-color:#35c46a;background:rgba(53,196,106,.12)}#nk-el .cas.haut>b{color:#5fe08d}#nk-el .cas.garde{border-color:#ffb040;background:rgba(255,176,64,.12)}#nk-el .cas.garde>b{color:#ffc46b}#nk-el .cas.bas{border-color:#ff6b5e;background:rgba(255,107,94,.12)}#nk-el .cas.bas>b{color:#ff8a80}' +
     '#nk-el .reco{margin-top:14px;font-size:14px}#nk-el .reco summary{min-height:44px;font-weight:700;color:#ffc46b;cursor:pointer}#nk-el .reco a{color:#7db4ff;display:inline-block;padding:8px 0}#nk-el .petit{font-size:12px;color:#9aa3ad}';
   document.head.appendChild(st);
 
   function couleur(id) { return COULEURS.find(function (c) { return c[0] === +id; }) || null; }
+  function horsVisibles(id) { return VISIBLES.indexOf(+id) < 0; }
   function ouvrir(opts) {
     if (document.getElementById('nk-el')) return;
-    var choix = (opts.liste || []).filter(couleur).slice(0, MAX), page = opts.direct ? PAGES.length : 0, plus = choix.some(function (id) { return id > PRINCIPALES; });
+    var choix = (opts.liste || []).filter(couleur).slice(0, MAX), page = opts.direct ? PAGES.length : 0, plus = choix.some(horsVisibles);
     // Résistance facultative, en chiffres seulement : { id : [min, max] }.
     var kg = {};
     choix.forEach(function (id, i) { var m = String((opts.kg || [])[i] || '').match(/^(\d{1,3})(?:-(\d{1,3}))?$/); if (m) kg[id] = [m[1], m[2] || '']; });
@@ -51,12 +63,12 @@
     function dessiner(haut) {
       var y = d.scrollTop, h;
       if (page < PAGES.length) {
-        h = '<div class="pts" aria-hidden="true">' + PAGES.map(function (_, i) { return i === page ? '●' : '○'; }).join('') + '</div><h2 id="nk-el-titre">' + PAGES[page][0] + '</h2><p>' + PAGES[page][1] + '</p>' +
+        h = '<div class="pts" aria-hidden="true">' + PAGES.map(function (_, i) { return i === page ? '●' : '○'; }).join('') + '</div><h2 id="nk-el-titre">' + PAGES[page][0] + '</h2>' + PAGES[page][1] +
           '<div class="nav-el"><button type="button" data-a="' + (page ? 'retour' : 'plus-tard') + '">' + (page ? 'Retour' : 'Plus tard') + '</button><button type="button" class="go" data-a="suivant">Suivant</button></div>';
       } else {
         h = '<h2 id="nk-el-titre">Classe tes élastiques</h2><button type="button" class="deca" data-a="deca" aria-pressed="' + marque + '">' + (marque ? '✓ ' : '') + 'Mes élastiques viennent de Decathlon</button><p>' +
           (marque ? 'Touche ceux que tu as (1 à ' + MAX + ') : ils se classent tout seuls.' : 'Touche leurs couleurs <b>dans l’ordre, du plus facile au plus dur</b> (1 à ' + MAX + '). Touche à nouveau pour retirer. En cas de doute, tire-les à la même longueur.') + '</p><div class="grille">' +
-          (marque ? DECA.map(function (x) { return couleur(x[0]); }) : COULEURS.slice(0, plus ? COULEURS.length : PRINCIPALES)).map(function (c) {
+          (marque ? DECA.map(function (x) { return couleur(x[0]); }) : (plus ? COULEURS : VISIBLES.map(couleur))).map(function (c) {
             var r = choix.indexOf(c[0]) + 1;
             return '<button type="button" class="tuile" data-id="' + c[0] + '" aria-pressed="' + !!r + '"><i style="background:' + c[2] + '"></i><span>' + c[1] + (marque ? '<small>(Decathlon ' + deca(c[0])[1] + ' kg)</small>' : '') + '</span>' + (r ? '<b>' + r + '</b>' : '') + '</button>';
           }).join('') + '</div>' + (plus || marque ? '' : '<button type="button" class="plus" data-a="couleurs">+ Autre couleur</button>') +
@@ -79,7 +91,7 @@
       else if (a === 'deca') {
         marque = !marque;
         if (marque) { choix = choix.filter(deca); kg = {}; choix.forEach(function (id) { kg[id] = [String(deca(id)[1]), '']; }); trier(); }
-        else { plus = plus || choix.some(function (id) { return id > PRINCIPALES; }); }
+        else { plus = plus || choix.some(horsVisibles); }
         dessiner();
       }
       else if (a === 'plus-tard') { fermer(); opts.plusTard?.(); }
