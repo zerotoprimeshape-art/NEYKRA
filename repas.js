@@ -345,7 +345,10 @@
     if(!pause && prochain && !R.occupe) h+='<button type="button" class="p" id="rp-reprendre" data-rp-section="'+prochain.m+'" style="width:100%;margin:8px 0;min-height:44px">+ Renseigner '+esc(prochain.label||'un repas')+'</button>';
 
     j.sections.forEach(function (s) {
-      if (s.m === 0) { if (s.items.length) h += '<details class="card"><summary>Compléments (lecture seule)</summary>' + carte(esc, s, true).replace('<div class="card">', '<div>') + '</details>'; }
+      if (s.m === 0) {
+        if (!s.items.length && !pause && !d.validations?.[R.jour])
+          h+='<button type="button" class="s" id="rp-matin" '+(R.occupe||R.validation?'disabled':'')+'>Compléments du matin · Vérifier la prise</button>';
+        if (s.items.length) h += '<details class="card"><summary>Compléments (lecture seule)</summary>' + carte(esc, s, true).replace('<div class="card">', '<div>') + '</details>'; }
       else h += carte(esc, s, pause);
     });
     if (!pause && Array.isArray(d.validations)) h += '<div class="card rp-validation"><label><input id="rp-validation" type="checkbox"' +
@@ -356,7 +359,30 @@
 
   function relire(v, esc, api) { if (actif()){var vue=document.querySelector('#vue');dessiner(vue,esc,api);if(R.reprise&&R.data)reprendreBrouillonRepas(vue,esc,api);} }
 
+  async function priseMatin(v,esc,api) {
+    if(R.occupe||R.validation||R.edit||R.file.length||R.data.validations?.[R.jour])return;
+    const c=contexteRepas(),req={a:'repas_copie_jour',sem:c.sem,j:c.j,matin:'voir'};
+    R.occupe=true;relire(v,esc,api);
+    try {
+      const r=await api(req,18000);
+      if(!contexteActuel(c))return;
+      if(!r.items?.length)return toast('Aucun complément prévu ce matin.');
+      const detail=r.items.map(x=>x.aliment+' · '+x.dose).join(' — ');
+      const ok=await dialogueRepas('Compléments du matin',detail,'rp-matin',(_,b,fin)=>{
+        b('Je confirme avoir pris ces quantités',()=>fin(true,false));
+      });
+      if(!ok||!contexteActuel(c))return;
+      const rep=await api({...req,matin:'confirmer',items:r.items},45000);
+      if(R.scope!==c.scope||R.data?.semaine!==c.sem)return;
+      if(!rep.jour?.sections?.[0]?.items?.length)throw Error();
+      R.data.jours[c.j]=rep.jour;R.version++;sauve();
+      toast('Prise enregistrée');
+    }catch(e){if(R.scope===c.scope)toast('Prise non confirmée. Actualise les repas.');}
+    finally{if(R.scope===c.scope){R.occupe=!!R.file.length;relire(v,esc,api);}}
+  }
   function lier(v, esc, api) {
+    const matin=v.querySelector('#rp-matin');
+    if(matin)matin.onclick=()=>priseMatin(v,esc,api);
     var rz=1;try{var z=Number(localStorage.getItem('nk_repas_zoom'));if(z>=.8&&z<=1.6)rz=z;}catch(_){}
     function zoomRepas(){v.style.setProperty('--rz',rz);v.querySelectorAll('[data-rz]').forEach(b=>b.disabled=+b.dataset.rz<0?rz<=.8:rz>=1.6);}
     zoomRepas();v.querySelectorAll('[data-rz]').forEach(b=>b.onclick=()=>{rz=Math.max(.8,Math.min(1.6,Math.round((rz+(+b.dataset.rz)*.1)*10)/10));try{localStorage.setItem('nk_repas_zoom',String(rz));}catch(_){}zoomRepas();});
