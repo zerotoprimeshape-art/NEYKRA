@@ -65,6 +65,7 @@
     v.querySelector('#nk-acces-form').onsubmit=function(e){e.preventDefault();var c=codePersonnel(v.querySelector('#nk-acces-code').value);if(!c){v.querySelector('#nk-acces-message').textContent='Code ou lien NEYKRA incomplet.';return;}if(c===TOKEN){S.essaisTout=0;charger(true);return;}try{localStorage.setItem('nk_token',JSON.stringify(c));}catch(_){};location.replace(location.pathname+'#k='+c);location.reload();};
   }
   function invaliderAcces() {
+    window.dispatchEvent(new Event('nk-acces-revoque'));
     annulerRepriseAcces();accesIncertain=false; generationAcces++;window.NK_INDICATEURS_UI?.invalider();
     illustrationsExercice?.clear(); document.getElementById('nk-vs')?.remove();
     window.NK_SUCCES?.verrouiller();
