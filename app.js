@@ -52,6 +52,13 @@
   window.addEventListener('online',function(){planifierRepriseAcces(true);});
   document.addEventListener('visibilitychange',function(){if(!document.hidden)planifierRepriseAcces(true);});
   window.addEventListener('pageshow',function(){planifierRepriseAcces(true);});
+  window.NK_CLE_MINDSET=async function(){
+    const compte=TOKEN;
+    if(!compte||accesRefuse)return null;
+    const hash=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(compte));
+    if(compte!==TOKEN||accesRefuse)return null;
+    return 'nk_construction_v1:'+Array.from(new Uint8Array(hash),b=>b.toString(16).padStart(2,'0')).join('');
+  };
   window.NK_ACCESS_READY=function(){return !!TOKEN&&!accesRefuse&&!verificationAcces&&S.accueilVerifie===true;};
   function codePersonnel(valeur) {
     var t=String(valeur||'').trim();
@@ -2789,6 +2796,8 @@
           return true;
         }
         if(modal.matches('.nk-ms')){
+          if(modal.nkLecture)return modal.nkLecture(avance);
+          if(modal.nkGarde)return true;
           if(q('.nk-ms-retour',modal))return !avance&&click(q('.nk-ms-retour',modal));
           if(!avance){modal.close();return true;}
           return click(q('.nk-ms-grand',modal));
