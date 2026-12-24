@@ -204,6 +204,9 @@
     var raw = d.v[j][i], aff = d.a[j][i];
     el.classList.remove('tk-activity-energy');
     var sn = (c.c === 'AI' || c.c === 'AJ') ? sommeilNatif(d, j) : null;
+    if((c.c==='AI'||c.c==='AJ')&&!sn&&d.champs.some(x=>x.c==='AK')&&d.champs.some(x=>x.c==='AL')){
+      el.classList.remove('tk-score','tk-top');el.textContent='—';return;
+    }
     if (c.c === 'AJ' && sn) { el.textContent = sn.aff; return; }
     if (c.c === 'S' && !tapisIncline(brut(d,j,'Q'))) {
       el.textContent = '—';
@@ -213,7 +216,7 @@
     var score = c.c === 'AI' ? (sn ? sn.score : scoreSommeil(raw,aff)) : null;
     if (score !== null) {
       var couleurs = score < 60 ? ['#f4a8a3','#662b37'] : score < 70 ? ['#ffe8a5','#603702'] : ['#c9eace','#164a35'];
-      el.textContent = String(Math.round(score));
+      el.textContent = String(Math.min(100,Math.max(0,Math.round(score))));
       el.classList.add('tk-score');
       el.classList.toggle('tk-top', score >= 80);
       el.style.setProperty('--tk-fond', couleurs[0]);
@@ -506,9 +509,9 @@
     if(!T.repere&&T.scope)try{T.repere=window.NK_REPERE_ACTIVITE_JOUR?.(JSON.parse(localStorage.getItem('nk_roadmap_v3:'+T.scope)||'null'),T.semaine)||null;}catch(_){}
     if(navigator.onLine===false||T.repereCharge)return;
     var scope=T.scope,sem=T.semaine,request={};T.repereCharge=request;
-    Promise.resolve().then(()=>api({a:'roadmap'})).then(d=>{
+    Promise.resolve().then(()=>window.NK_OBJECTIFS_ACTIVITE?window.NK_OBJECTIFS_ACTIVITE(sem):api({a:'roadmap'}).then(d=>({repere:window.NK_REPERE_ACTIVITE_JOUR?.(d,sem)}))).then(d=>{
       if(T.scope!==scope||T.semaine!==sem||T.repereCharge!==request)return;
-      T.repere=window.NK_REPERE_ACTIVITE_JOUR?.(d,sem)||null;
+      T.repere=d.repere||null;
       if(actif()&&T.data&&T.j!=null){afficherStrategie(document.querySelector('#vue'),T.data,T.j);revoirFlamme(T.j);}
     }).catch(()=>{}).finally(()=>{if(T.repereCharge===request)T.repereCharge=null;});
   }
@@ -605,9 +608,10 @@
     validations.forEach(function(val){val.onchange = async function () {
       var ok = val.checked;
       if (T.validation) { validations.forEach(function(x){x.checked=!ok;}); return; }
+      var compteValidation=T.scope;
       var j = T.j, sem = T.data.sem, debut = performance.now(), avant = !!(T.data.validations && T.data.validations[j]);
       /* Validation instantanée : l'écran et l'animation passent tout de suite, le serveur suit en arrière-plan. */
-      T.version++; T.validation = true; T.confirmation = '';
+      T.version++; T.apercuDate=Date.now(); T.validation = true; T.confirmation = '';
       if (!Array.isArray(T.data.validations)) T.data.validations = [false, false, false, false, false, false, false];
       T.data.validations[j] = ok; sauve();
       validations.forEach(function(x){x.checked=ok;});
@@ -616,15 +620,19 @@
       window.NK_MESURE?.('tracking-validation-interface', debut);
       try {
         await T.chaine;
+        if(T.scope!==compteValidation||T.data?.sem!==sem)return;
+        if(ok&&Object.values(T.pend).some(p=>p.j===j&&p.sem===sem))throw {err:'EN_ATTENTE'};
         var envoi = performance.now();
         var rep = await api({ a: 'suivi_validation', type: 'tracking', sem: sem, j: j, valide: ok }, 18000);
         window.NK_MESURE?.('tracking-validation-serveur', envoi);
+        if(T.scope!==compteValidation)return;
         if (T.data?.sem === sem) {
           T.data.validations[j] = rep.valide === true; sauve();
           T.confirmation = rep.valide === true ? 'Tracking validé.' : 'Tracking rouvert.';
           if ((rep.valide === true) !== ok) { try { window.dispatchEvent(new CustomEvent('nk-valid', { detail: { id: 'tracking', j: j, valide: rep.valide === true } })); } catch (e) {} }
         }
       } catch (e) {
+        if(T.scope!==compteValidation)return;
         if (T.data?.sem === sem) { T.data.validations[j] = avant; sauve(); }
         T.confirmation = 'Validation non enregistrée. Coche la case pour réessayer.';
         toast('La validation n’a pas pu être enregistrée. Réessaie.');
@@ -632,6 +640,7 @@
         if (e?.err === 'SEMAINE' || e?.err === 'PAUSE') charger(esc, api, true);
       } finally {
         T.version++; T.validation = false;
+        window.NK_SYNC_REFRESH?.();
         if (actif()) dessiner(null, esc, api);
       }
     };});
@@ -639,6 +648,20 @@
     v.querySelectorAll('[data-c]').forEach(function (el) {
       var ch=T.data.champs.find(function(c){return c.c===el.dataset.c;});
       if(ch&&el.tagName==='INPUT'&&el.type!=='checkbox')window.NK_DRAFT?.field(el,'tracking',idBrouillonTracking(T.j,ch),{tab:'tracking',j:T.j,c:ch.c});
+      if(['AK','AL'].includes(el.dataset.c))el.addEventListener('input',()=>{
+        const d=T.data,j=T.j;
+        if(!v.contains(el)||!d?.v?.[j])return;
+        const row=d.v[j].slice();
+        for(const k of ['AK','AL']){
+          const input=v.querySelector('[data-c="'+k+'"]'),i=indice(k);
+          if(input&&i>=0)row[i]=input.value;
+        }
+        const vue={...d,v:d.v.slice()};vue.v[j]=row;
+        for(const k of ['AI','AJ']){
+          const out=v.querySelector('[data-ro="'+k+'"]'),i=indice(k);
+          if(out&&i>=0)afficherCalculee(out,d.champs[i],i,vue,j);
+        }
+      });
       if(COLS_ESTIM.includes(el.dataset.c)){el.addEventListener('input',()=>afficherLocal(v,T.data,T.j,{[el.dataset.c]:el.value}));el.addEventListener('focus',()=>window.NK_SON?.preparer?.());}
       el.onchange = async function () {
         if(COLS_ESTIM.includes(el.dataset.c))window.NK_SON?.preparer?.();
@@ -725,6 +748,7 @@
     var valeurBrute = val;
     var ch = d.champs[i];
     if (ch.y === 'time' && typeof val === 'string' && val !== '') valeurBrute = minutes(val) / 1440;
+    if(precedent&&!precedent.echec&&!precedent.bloque&&precedent.val===val)return T.chaine;
     var eauAv = ch.y === 'bool' && /hydrat/i.test(ch.g || '') ? eauOk(j) : true;
     var avantLocal=estimation(d,j);
     var pasAvant=c==='P'?totalPasTracking(d):null, precedent=T.pend[cle], avant=d.v[j][i]??'';
@@ -735,12 +759,18 @@
     if(activiteModifiee(c)&&String(avant??'')!==String(p.brute??'')){
       p.flammeAvant=instantaneFlamme(avantLocal);p.flammeOrdre=Date.now();p.flammeTraitee=false;
     }
-    T.version++; T.pend[cle] = p; T.confirmation = '';
+    T.apercuDate=Date.now(); T.version++; T.pend[cle] = p; T.confirmation = '';
     if(!garderSaisies()){p.echec=true;etatTracking();return;} var vue=document.querySelector('#vue');if(actif()&&vue){mettreAJourCalcules(vue,d,j);
       if(c==='I')T.flammeAttente?.delete(j);
       if(p.flammeAvant&&!p.bloque){(T.flammeAttente??=new Map()).set(j,p);revoirFlamme(j);}
     } window.NK_DRAFT?.remove('tracking',idBrouillonTracking(j,ch));sauve(); etatTracking();
     if (!eauAv && eauOk(j)) setTimeout(function () { feteNk('eau'); }, 1100);
+    // La file est déjà durable. Coalescer uniquement les corrections d'une même case.
+    if((ch.y==='bool'&&/hydrat/i.test(ch.g||''))||['AM','AN','AO','AP','AQ','AR','AS'].includes(c)){
+      const maintenant=Date.now();
+      if(!(T.finRafale>maintenant))T.finRafale=maintenant+160;
+      p.depart=T.finRafale;
+    }
     return envoyerSaisie(p, esc, api);
   }
 
@@ -761,6 +791,8 @@
     p.envoi = true;
     var scope=T.scope;
     T.chaine = T.chaine.then(async function () {
+      const delai=Math.min(160,(p.depart||0)-Date.now());
+      if(delai>0&&T.pend[cle]===p&&!T.validation)await new Promise(r=>setTimeout(r,delai));
       if (T.scope!==scope || T.pend[cle] !== p || T.data?.sem !== p.sem) return false;
       p.echec = false; etatTracking();
       try {
@@ -768,6 +800,7 @@
         p.started=true;if(!garderSaisies())throw {err:'STOCKAGE'};
         var d=await window.NK_SYNC.locked(scope,async function(){
           /* Serveur à saisie directe : un seul appel, qui vérifie et écrit. Au moindre doute, relecture comme avant. */
+          if(T.scope!==scope||T.pend[cle]!==p||T.data?.sem!==p.sem)throw {err:'OBSOLETE'};
           var base=T.native;
           if(base&&base.direct===1&&base.sem===p.sem&&p.bases&&p.bases.length){
             try{
@@ -806,7 +839,7 @@
         }
         if(p.c==='I'){chargerStrategie(api);}
         if(p.c==='P' && T.pend[cle]===undefined) verifierReperePas(p,api,scope);
-        if (p.c === 'AK' || p.c === 'AL') setTimeout(function () { if (!Object.keys(T.pend).length && actif()) charger(esc, api, true); }, 2500);
+        // Les deux horaires sont confirmés par la réponse d’écriture. Pas de relecture différée.
         return true;
       } catch (er) {
         if (T.scope===scope && T.pend[cle] === p && T.data?.sem === p.sem) {
@@ -877,7 +910,7 @@
       if (T.scope !== scope) {
         try { T.data = JSON.parse(localStorage.getItem(CLE + ':' + scope) || 'null'); } catch (e) { T.data = null; }
       }
-      T.version++; T.scope = scope; T.semaine = semaine; T.confirmation = '';T.repere=null;T.repereCharge=null;T.flammeAttente=new Map();T.native=null;
+      T.version++; T.scope = scope; T.semaine = semaine; T.confirmation = '';T.repere=null;T.repereCharge=null;T.apercuDate=0;T.finRafale=0;T.flammeAttente=new Map();T.native=null;
       if (T.data && numeroSemaine(T.data.sem) !== semaine) T.data = null;
       var cle = cleSaisies();
       try { T.pend = cle ? JSON.parse(localStorage.getItem(cle) || '{}') : {}; } catch (e) { T.pend = {}; }
@@ -887,7 +920,36 @@
       Object.values(T.pend).forEach(function (p) { p.envoi = false; p.echec = true; });
     }
   }
-  window.NK_TRACKING_PENDING=function(){return Object.keys(T.pend).length;};
+  window.NK_TRACKING_PENDING=function(){return Object.keys(T.pend).length+(T.validation?1:0);};
+  // Aperçu temporaire uniquement. Les données serveur restent la référence.
+  window.NK_TRACKING_ACTUALISE=function(scope,sem){
+    if(scope===T.scope&&sem===T.semaine&&!window.NK_TRACKING_PENDING())T.apercuDate=0;
+  };
+  window.NK_TRACKING_APERCU=function(scope,sem){
+    const d=T.data;
+    if(!window.NK_TRACKING_PENDING()&&(!T.apercuDate||Date.now()-T.apercuDate>90000))return null;
+    if(!scope||T.scope!==scope||T.semaine!==sem||numeroSemaine(d?.sem)!==sem||!d?.ok||!Array.isArray(d.validations)||!Array.isArray(d.v)||!window.NK_ACCESS_READY?.()||!window.NK_INDICATEURS_V3)return null;
+    if(Object.values(T.pend).some(p=>p.bloque||p.echec))return null;
+    const cols=d.champs.map(x=>x.c);
+    const v=d.v.map(row=>{
+      if(!Array.isArray(row))return row;
+      const r=row.slice();
+      if(cols.includes('AK')&&cols.includes('AL'))for(const k of ['AI','AJ'])if(cols.includes(k))r[cols.indexOf(k)]='';
+      return r;
+    });
+    const calc=window.NK_INDICATEURS_V3.calculer({...d,v},sem);
+    if(!calc.contratValide)return null;
+    const resultat={};
+    if(['AK','AL'].every(k=>cols.includes(k)))resultat.sommeil=calc.indicateurs.sommeil;
+    if(['AM','AR','AS'].every(k=>cols.includes(k)))resultat.recuperation=calc.indicateurs.recuperation;
+    const jours=d.validations.map((ok,j)=>ok===true?j:-1).filter(j=>j>=0);
+    const totaux=jours.map(j=>estimation(d,j)?.total);
+    if(totaux.length&&totaux.every(v=>Number.isFinite(v)&&v>=0)){
+      const brut=totaux.reduce((a,b)=>a+b,0)/totaux.length;
+      resultat.activite={valeur:Math.round(brut),brut,jours:jours.length,unite:'kcal/j',etat:jours.length===7?'complet':'partiel'};
+    }
+    return resultat;
+  };
   window.NK_TRACKING_REPRENDRE=function(api,esc,scope,semaine){
     var cle=CLE+':envois:'+scope+':'+numeroSemaine(semaine);
     try{if(!localStorage.getItem(cle))return;}catch(_){return;}

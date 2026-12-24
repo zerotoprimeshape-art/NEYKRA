@@ -183,11 +183,33 @@
   function indicateursBloques(){return modificationsIndicateurs>0||!!window.NK_REPAS_PENDING?.()||!!window.NK_TRACKING_PENDING?.()||!!verificationAcces;}
   function debutModificationIndicateurs(){modificationsIndicateurs++;revisionIndicateurs++;lectureIndicateursEnCours=null;window.NK_INDICATEURS_UI?.suspendre();}
   function finModificationIndicateurs(){modificationsIndicateurs=Math.max(0,modificationsIndicateurs-1);window.NK_INDICATEURS_UI?.reevaluer();}
+  // Partager seulement les objectifs dérivés, jamais une ancienne Roadmap complète.
+  let objectifsActifs=null;
+  window.NK_OBJECTIFS_ACTIVITE=function(sem){
+    const token=TOKEN,generation=generationAcces;
+    const actif=()=>token===TOKEN&&generation===generationAcces&&window.NK_ACCESS_READY()&&navigator.onLine!==false&&numSem(S.etat?.semaine)===sem;
+    if(!actif())return Promise.reject({err:'SESSION_CHANGE'});
+    const a=objectifsActifs;
+    if(a&&a.token===token&&a.generation===generation&&a.sem===sem&&Date.now()-a.date<45000)return a.lecture;
+    const e=objectifsActifs={token,generation,sem,date:Date.now()};
+    e.lecture=api({a:'roadmap'},45000).then(d=>{
+      if(!actif()||e!==objectifsActifs)throw {err:'SESSION_CHANGE'};
+      return {repere:window.NK_REPERE_ACTIVITE_JOUR?.(d,sem),cible:window.NK_ROADMAP_SUIVI?.cibleActiviteJour?.(d,sem)};
+    }).catch(err=>{if(e===objectifsActifs)objectifsActifs=null;throw err;});
+    return e.lecture;
+  };
+  window.NK_APERCU_ACCUEIL=function(sem){
+    if(S.tab!=='aujourdhui'||!window.NK_ACCESS_READY()||numSem(S.etat?.semaine)!==sem)return null;
+    return window.NK_TRACKING_APERCU?.(TOKEN,sem);
+  };
   function lireIndicateursAccueil(sem){
     if(!window.NK_ACCESS_READY()||navigator.onLine===false||S.tab!=='aujourdhui'||numSem(S.etat?.semaine)!==sem||indicateursBloques())return Promise.reject({err:'LECTURE_NON_CONFIRMEE'});
     var cle=TOKEN+':'+generationAcces+':'+sem+':'+revisionIndicateurs;
     if(lectureIndicateursEnCours?.cle===cle)return lectureIndicateursEnCours.requete;
-    var entree={cle};entree.requete=api({a:'tracking',indicateursV3:1},45000).finally(function(){if(lectureIndicateursEnCours===entree)lectureIndicateursEnCours=null;});
+    var entree={cle};entree.requete=api({a:'tracking',indicateursV3:1},45000).then(d=>{
+      if(lectureIndicateursEnCours===entree&&d?.ok&&numSem(d.sem)===sem&&Array.isArray(d.validations)&&!indicateursBloques())window.NK_TRACKING_ACTUALISE?.(TOKEN,sem);
+      return d;
+    }).finally(function(){if(lectureIndicateursEnCours===entree)lectureIndicateursEnCours=null;});
     lectureIndicateursEnCours=entree;return entree.requete;
   }
   function statutIndicateurs(etat){
@@ -226,6 +248,7 @@
     var modifie = /^repas_(?:ecrire|validation|vider|recette|choix|copie_jour|undo_v)/.test(action) || (action === 'suivi_validation' && body.type === 'repas') ? 'repas' :
       /^(?:tracking_ecrire|tracking_pas_confirmer)$/.test(action) ||
       (action === 'suivi_validation' && body.type === 'tracking') ? 'tracking' : '';
+    if(action==='tracking_ecrire'&&body.c==='I')objectifsActifs=null;
     if (modifie) { lecturesSuivi.delete(modifie); if(modifie==='repas')lecturesSuivi.delete('tracking'); debutModificationIndicateurs(); }
     if (action === 'recette_perso' || action === 'recette_communaute') lecturesSuivi.delete('recettes');
     var suiviBilan = body.a === 'bilan' || body.a === 'bilan_ecrire';
