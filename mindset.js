@@ -90,11 +90,18 @@
     if (x.src) { var s = el('a', 'nk-ms-src', 'Consulter l’étude liée'); s.href = x.src; s.target = '_blank'; s.rel = 'noopener noreferrer'; v.c.append(s); }
     v.d.scrollTop = 0;
   }
-  function ouvrir() { var v = dialogue('Exercices de mindset'); liste(v); }
+  function ouvrir(retourMenu) {
+    var v = dialogue('Exercices de mindset');
+    liste(v);
+    if (typeof retourMenu === 'function') v.d.querySelector('.nk-ms-x').addEventListener('click', retourMenu, {once:true});
+  }
   /* Choix entre les deux modules de Connaissances. */
   function choisir(flux) {
     if (document.querySelector('dialog[open]')) return;
     var v = dialogue('Connaissances');
+    var aide = el('p','nk-ms-note','← Vers le Flux · Glisse vers le bas depuis le titre pour fermer');
+    v.c.append(aide);
+    window.NK_DECOUVRIR?.preparer?.();
     function carte(titre, texte, action) { var b = bouton('nk-ms-carte nk-ms-grand', '', function () { if (action === flux) v.d.close(); action(); }); b.append(el('strong', '', titre), el('small', '', texte)); v.c.append(b); }
     carte('📚 Le Flux', 'Fiches, citations, astuces et quiz à faire défiler', flux);
     carte('🧠 Exercices de mindset', 'Dix exercices à faire à ton rythme', ouvrir);
