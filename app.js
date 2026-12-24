@@ -2822,6 +2822,7 @@
         case 'aujourdhui':
           if(avance)choix();else window.NK_SUCCES?.ouvrir();
           return true;
+        case 'medias':return !avance&&!q('.md-lec')&&click(q('#st-bar [data-st="logbook"]'));
         case 'logbook': {
           const suivant=q('#suiv',vue);
           if(suivant)return click(q(avance?'#exo-apres':'#exo-avant',vue));
