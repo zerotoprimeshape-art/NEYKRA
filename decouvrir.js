@@ -98,7 +98,10 @@
     if (!options.apercu) window.addEventListener('nk-acces-revoque', revoquer);
     if (options.apercu) Array.prototype.forEach.call(onglets, function (b) { b.hidden = true; });
     d.addEventListener('close', function () { window.removeEventListener('nk-acces-revoque', revoquer); clearTimeout(attente); if (oeil) oeil.disconnect(); d.remove(); if (dlg === d) dlg = null; if (retour && retour.isConnected) retour.focus({ preventScroll: true }); }, { once: true });
-    d.querySelector('[data-dc-fermer]').onclick = function () { d.close(); };
+    d.querySelector('[data-dc-fermer]').onclick = function () {
+      d.close();
+      if (options.retour && window.NK_ACCESS_READY?.()) options.retour();
+    };
     function aller(el) { if (el) el.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth', block: 'start' }); }
     suivant.onclick = function () { aller(fil.querySelector('[data-s="' + (courant + 1) + '"]') || fil.querySelector('.dc-fin')); };
     /* Une fiche est comptée lue après 2 secondes sur son dernier écran. */
@@ -169,10 +172,26 @@
     if (Array.isArray(liste)) recevoir(liste);
     else { fil.innerHTML = '<section class="dc-p dc-une"><div class="dc-in"><p role="status">Chargement…</p></div></section>'; liste.then(recevoir); }
   }
+  var attente = null;
+  function contenus() {
+    return Promise.all([charger(), window.NK_KN ? window.NK_KN.charger() : []]);
+  }
+  function preparer() {
+    var reseau = navigator.connection;
+    if (document.hidden || !navigator.onLine || reseau?.saveData || /2g/.test(reseau?.effectiveType || '') ||
+        !window.NK_ACCESS_READY?.() || attente) return;
+    var lot = attente = { donnees: contenus() };
+    function liberer() { if (attente === lot) attente = null; }
+    lot.donnees.then(function () { setTimeout(liberer, 15000); }, liberer);
+  }
+  window.addEventListener('nk-acces-revoque', function () { attente = null; });
   function ouvrir(rub) {
     if (document.querySelector('dialog[open]')) return;
-    var fiches = window.NK_KN ? window.NK_KN.charger() : Promise.resolve([]);
-    montrer(Promise.all([charger(), fiches]).then(function (r) { return ordonner(r[1].concat(r[0]), rub); }));
+    var requete = attente ? attente.donnees : contenus();
+    attente = null;
+    montrer(requete.then(function (r) { return ordonner(r[1].concat(r[0]), rub); }), {
+      retour: function () { window.NK_MINDSET?.choisir(function () { ouvrir(rub); }); }
+    });
   }
   function bouton(rub) { return '<button type="button" class="dc-plus" data-decouvrir="' + esc(rub || '') + '"><strong>📚 Connaissances</strong><small>Fiches, citations, astuces et quiz à faire défiler</small></button>'; }
   document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('[data-decouvrir]'); if (!b) return; e.preventDefault(); var rub = b.dataset.decouvrir; if (window.NK_MINDSET) window.NK_MINDSET.choisir(function () { ouvrir(rub); }); else ouvrir(rub); });
@@ -202,5 +221,5 @@
     '.dc-sources .dc-src-title{padding:14px 18px 0;margin:0;color:#c9d4ea;font-size:15px;line-height:1.45;font-weight:650;overflow-wrap:anywhere}.dc-sources ol{margin:0;padding:12px 18px 20px 38px}.dc-sources li{padding:12px 0;border-bottom:1px solid #344964;font-size:15px;line-height:1.45;overflow-wrap:anywhere}.dc-sources li:last-child{border-bottom:0}.dc-sources li p{margin:0;color:#f4f7ff;font-size:15px;line-height:1.45}.dc-sources li a{display:inline-flex;align-items:center;min-height:44px;margin-top:3px;color:#a8d1ff;text-decoration:underline;font-size:14px;font-weight:650;overflow-wrap:anywhere}.dc-sources :focus-visible{outline:2px solid #cce4ff;outline-offset:3px}' +
     '@media(prefers-reduced-motion:reduce){.dc-glisse i{animation:none}}@media(max-height:560px){.dc-in p{font-size:18px}.dc-une h2{font-size:28px}}';
   document.head.append(css);
-  window.NK_DECOUVRIR = { ouvrir: ouvrir, montrer: montrer, bouton: bouton, visibles: visibles };
+  window.NK_DECOUVRIR = { preparer: preparer, ouvrir: ouvrir, montrer: montrer, bouton: bouton, visibles: visibles };
 })();
