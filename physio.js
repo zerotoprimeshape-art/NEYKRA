@@ -299,7 +299,7 @@
         if (e && (e.err === 'SEMAINE' || e.err === 'PAUSE')) charger(esc, api, true);
       }).finally(function () { P.validation = false; if (actif()) dessiner(null, esc, api); });
     };
-    v.querySelectorAll('[data-j]').forEach(function (b) { b.onclick = function () { P.j = +b.dataset.j; dessiner(v, esc, api); scrollTo(0, 0); }; });
+    v.querySelectorAll('[data-j]').forEach(function (b) { b.onclick = function () { const retour=window.NK_CHANGEMENT_JOUR?.(b); P.j = +b.dataset.j; dessiner(v, esc, api); retour?.(); }; });
     v.querySelectorAll('[data-c]').forEach(function (el) {
       el.onchange = function () {
         var val = el.type === 'checkbox' ? el.checked : el.value;
@@ -403,9 +403,9 @@
     P.esc = esc; P.api = api; montrerOnglet();
     api({ a: 'physio' }).then(function (j) { P.data = j; P.vu = Date.now(); sauve(); montrerOnglet(); }).catch(function () {});
   };
-  window.rendrePhysio = function (v, api, esc) {
+  window.rendrePhysio = function (v, api, esc, jour) {
     P.esc = esc; P.api = api; P.charge = false;
-    if (P.data && P.data.jours) P.j = aujourdhui(P.data.jours); else P.j = null;
+    if (Number.isInteger(jour)) P.j=jour; else if (P.data && P.data.jours) P.j = aujourdhui(P.data.jours); else P.j = null;
     dessiner(v, esc, api);
     charger(esc, api, true);
   };
