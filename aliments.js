@@ -497,15 +497,27 @@ function nkBm(on) { return '<svg viewBox="0 0 24 24" width="20" height="20" fill
         if(chaud.plus)message.textContent='Affine ta recherche pour voir d’autres résultats.';
         chargerProfil();return;
       }
-      if(pret){
-        const noms=filtrerNoms([...new Set([...profil.utilises,...profil.favoris])],terme);
-        if(noms.length)afficher(noms.slice(0,12),false);
-      }
+      let locaux=[];
+      if(config.scope&&banques.get(config.api)===banque&&window.NK_ACCESS_READY?.()!==false){
+        let historique=profil;
+        if(!pret)try{historique=JSON.parse(localStorage.getItem('nk_aliments_profil:'+config.scope))||profil;}catch(_){}
+        const candidats=new Set();
+        for(const liste of [historique.utilises,historique.favoris,window.NK_APPORTS?.noms?.(config.scope)]){
+          if(Array.isArray(liste))for(const n of liste)if(typeof n==='string')candidats.add(n);
+        }
+        for(const r of banque.lus.values()){
+          if(Date.now()-r.date>=60000)continue;
+          for(const n of r.noms){if(candidats.size>=500)break;candidats.add(n);}
+        }
+        locaux=filtrerNoms([...candidats],terme).slice(0,12);
+        if(locaux.length)afficher(locaux,false);
+      }else if(pret&&!config.scope)afficher(filtrerNoms([...new Set([...profil.utilises,...profil.favoris])],terme).slice(0,12),false);
       minuterie = setTimeout(async function () {
         try {
           var r = await api('chercher', { q: q });
           if (courant !== revision || !dialogue.open) return;
           var noms = r.res || [];
+          if(r.horsLigne&&locaux.length)noms=[...new Set([...locaux,...noms])];
           if (terme.length === 1) noms = noms.filter(function (nom) { return normaliser(nom).includes(terme); });
           if(repas)noms=noms.slice().sort(triFrancais.compare);
           if(generation===banque.generation&&!r.horsLigne&&noms.length){
