@@ -30,7 +30,7 @@
   "p": [
    "Lève-toi à une heure assez régulière, même après une mauvaise nuit : c’est souvent plus utile que de chercher l’heure de coucher parfaite.",
    "Prends de la lumière naturelle dans l’heure qui suit le réveil et baisse l’éclairage le soir.",
-   "Arrête le café et les boissons caféinées au moins 6 heures avant de te coucher : la caféine reste longtemps dans l’organisme.",
+   "Arrête le café et les boissons caféinées au moins 8 heures avant de te coucher : la caféine reste longtemps dans l’organisme.",
    "Garde la chambre fraîche et sombre. L’alcool aide à s’endormir mais fragmente le sommeil.",
    "Aucun de ces points n’est magique : essaie-en un seul pendant une semaine, puis observe ton sommeil dans ton suivi."
   ]
@@ -448,7 +448,7 @@
   "t": "Ton café de l’après-midi peut te suivre au lit",
   "p": [
    "La caféine peut rester active plusieurs heures dans l’organisme, et la sensibilité varie beaucoup d’une personne à l’autre. Même si tu t’endors facilement, elle peut rendre ton sommeil plus léger sans que tu t’en rendes compte.",
-   "À appliquer : pendant deux semaines, arrête le café, le thé et les boissons énergisantes au moins six heures avant ton coucher, et note comment tu te sens au réveil. Compare ensuite avec tes habitudes."
+   "À appliquer : pendant deux semaines, arrête le café, le thé et les boissons énergisantes au moins huit heures avant ton coucher, et note comment tu te sens au réveil. Compare ensuite avec tes habitudes."
   ],
   "s": [
    "Drake et al., Journal of Clinical Sleep Medicine, 2013, essai contrôlé sur la caféine prise 0, 3 et 6 heures avant le coucher"
@@ -1825,25 +1825,6 @@
    {
     "l": "Acheter (diamètre 7,8 mm ou 9,5 mm)",
     "u": "https://a.aliexpress.com/_EzZ2Adx"
-   }
-  ],
-  "s": [
-   "Fiche « Les accessoires utiles en musculation », NEYKRA (2025)"
-  ]
- },
- {
-  "id": "K113",
-  "r": "Matériel",
-  "type": "produit",
-  "min": 1,
-  "t": "Micro plates aimantés",
-  "p": [
-   "Petites plaques de poids magnétiques que l’on ajoute aux machines ou aux barres pour augmenter la charge de manière progressive, par incréments de quelques centaines de grammes."
-  ],
-  "lk": [
-   {
-    "l": "Acheter",
-    "u": "https://amzn.eu/d/5TOCnzE"
    }
   ],
   "s": [

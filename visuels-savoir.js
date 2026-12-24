@@ -66,7 +66,7 @@
     },
     K015: function () { return etapes(['Heure de lever fixe', 'Même repère le week-end', 'Envie de dormir mieux calée'], 'Fixer son heure de lever'); },
     K030: function () {
-      return svg(96, l(20, 46, 300, 46, G) + '<circle cx="50" cy="46" r="8" fill="' + C + '"/>' + t(50, 28, '☕', { s: 20 }) + t(50, 72, '17 h') + t(50, 90, 'dernier café', { s: 11, c: G }) + '<circle cx="270" cy="46" r="8" fill="' + C + '"/>' + t(270, 28, '🛏️', { s: 20 }) + t(270, 72, '23 h') + t(270, 90, 'coucher', { s: 11, c: G }) + t(160, 34, 'au moins 6 h', { c: C, w: 800 }), 'Au moins six heures entre le dernier café et le coucher');
+      return svg(96, l(20, 46, 300, 46, G) + '<circle cx="50" cy="46" r="8" fill="' + C + '"/>' + t(50, 28, '☕', { s: 20 }) + t(50, 72, '15 h') + t(50, 90, 'dernier café', { s: 11, c: G }) + '<circle cx="270" cy="46" r="8" fill="' + C + '"/>' + t(270, 28, '🛏️', { s: 20 }) + t(270, 72, '23 h') + t(270, 90, 'coucher', { s: 11, c: G }) + t(160, 34, 'au moins 8 h', { c: C, w: 800 }), 'Au moins huit heures entre le dernier café et le coucher');
     },
     K033: function () {
       return svg(180, '<path d="M118 8c6 30 24 50 24 78s-14 46-18 86M202 8c-6 30-24 50-24 78s14 46 18 86" fill="none" stroke="' + G + '" stroke-width="2"/>' + '<ellipse cx="160" cy="88" rx="30" ry="7" fill="none" stroke="' + C + '" stroke-width="3"/>' + l(124, 52, 196, 52, L) + l(122, 124, 198, 124, L) +
@@ -346,7 +346,7 @@
   /* Corps, sommeil et matériel */
   ajouter({
     K002: ['t', [['💧', 'Eau', 'sel, glucides,', 'séance'], ['🍽️', 'Digestion', 'contenu encore', 'en transit']], '1,5 kg de gras : plus de 10 000 kcal en trop'],
-    K003: ['e', ['Lever à heure régulière', 'Lumière naturelle au réveil', 'Éclairage bas le soir', 'Dernier café 6 h avant le coucher']],
+    K003: ['e', ['Lever à heure régulière', 'Lumière naturelle au réveil', 'Éclairage bas le soir', 'Dernier café 8 h avant le coucher']],
     K005: ['e', ['Passe le poignet dans la boucle', 'Enroule la bande autour de la barre', 'Ferme la main par-dessus']],
     K014: ['e', ['Hormones du cycle', 'Plus d’eau retenue', 'Balance plus haute, pas du gras', 'Compare au même moment du cycle']],
     K016: ['e', ['Inspire et bloque', 'Les abdominaux poussent', 'La ceinture sert d’appui']],

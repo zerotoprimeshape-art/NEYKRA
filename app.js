@@ -894,7 +894,7 @@
       var titre=x.titre||'Séance '+(i+1), detail=x.nbExo+' exercices'+(a?.total?' · '+a.faites+'/'+a.total+' séries':'')+(prochaine===x?' · Priorité':'');
       h+='<div class="log29-choix-ligne"><button type="button" class="log28-choice" data-state="'+st+'" data-s="'+x.i+'" aria-label="'+esc(NUM(i)+' '+titre+' · '+detail+' · '+label)+'"><span class="log29-titre"><span aria-hidden="true">'+NUM(i)+'</span><b title="'+esc(titre)+'">'+esc(titre)+'</b></span><small>'+esc(detail)+'</small><span class="log28-state">'+esc(label)+'</span></button><button type="button" class="log29-apercu" data-vue-seance="'+x.i+'" aria-label="'+esc('Voir les exercices de '+titre)+'"'+(!d?.exos?.length?' disabled':'')+'>🔍</button></div>';
     });
-    v.innerHTML = '<button type="button" class="s log-tutoriel" id="log-tutoriel"><span aria-hidden="true">▶</span><span>Consulter le tutoriel</span><small>1 min 30</small></button>' + h + '</div>';
+    v.innerHTML = '<button type="button" class="s log-tutoriel" id="log-tutoriel"><span aria-hidden="true">▶</span><span>Consulter le tutoriel</span><small>1 min 30</small></button><button type="button" class="s log-tutoriel" data-lexique><span aria-hidden="true">📖</span><span>Lexique de l’entraînement</span><small>En savoir plus</small></button>' + h + '</div>';
     v.querySelector('#log-tutoriel').onclick = function () { window.nkGuideTrainingOuvrir?.(); };
     v.querySelectorAll('[data-s]').forEach(function (b) { b.onclick = function () { choisirSeance(+b.dataset.s); }; });
     proposerElastiques();

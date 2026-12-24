@@ -64,7 +64,7 @@
   }
   function bibliotheque(api) {
     if (S.lib || S.attente) return; S.attente = true;
-    Promise.all([fetch('connaissances.json?v=4').then(r => r.json()),api ? api({ a:'coach_kn_get' }).then(r => r.d || {}).catch(() => ({})) : {}]).then(([l,t]) => {
+    Promise.all([fetch('connaissances.json?v=5').then(r => r.json()),api ? api({ a:'coach_kn_get' }).then(r => r.d || {}).catch(() => ({})) : {}]).then(([l,t]) => {
       // Fiches corrigées par le coach, sans la corbeille. Dès qu’il en a publié assez, seules les publiées servent.
       const x = l.filter(f => !['s','d'].includes(t[f.id]?.st)).map(f => ({ ...f, ...(t[f.id]?.ed || {}), ok2:t[f.id]?.st === 'g' }));
       S.lib = { fiches:x.filter(f => f.type === 'article' && f.t && (f.p || []).length) }; ['quiz','astuce','citation'].forEach(k => { const tous = x.filter(f => f.type === k), v = tous.filter(f => f.ok2); S.lib[k] = v.length >= 10 ? v : tous; });
