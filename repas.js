@@ -513,10 +513,17 @@
         var p = R.file[0];
         if (!p || p.etat !== 'erreur') return;
         if (b.dataset.file === 'retirer') {
-          if(p.bloque&&!window.NK_SYNC.archive(localStorage,cleFile()+':conflits',p.photo&&p.lot?R.file.filter(q=>q.photo&&q.lot&&q.edit.j===p.edit.j&&q.edit.m===p.edit.m):[p])){toast('Archivage impossible : saisie conservée.');return;}
+          const retrait=R.file.filter(q=>{
+            if(p.photo&&p.lot)return q.photo&&q.lot&&q.edit.j===p.edit.j&&q.edit.m===p.edit.m;
+            if(p.copie)return q.copie&&q.edit.j===p.edit.j&&(p.lot||q.edit.m===p.edit.m);
+            return q===p;
+          });
+          if(p.bloque){
+            if(!window.NK_SYNC.archive(localStorage,cleFile()+':conflits',retrait)){toast('Archivage impossible, saisies conservées.');return;}
+            toast('Saisies conservées sur ce téléphone. Touche le statut en haut pour les retrouver.');
+          }
           if(p.copie)R.copieAnnulee=true;
-          if(p.photo&&p.lot)R.file=R.file.filter(q=>!(q.photo&&q.lot&&q.edit.j===p.edit.j&&q.edit.m===p.edit.m));
-          else if(p.copie)R.file=R.file.filter(function(q){return !(q.copie&&q.edit.j===p.edit.j&&(p.lot||q.edit.m===p.edit.m));});else R.file.shift();
+          R.file=R.file.filter(q=>!retrait.includes(q));
           R.occupe = !!R.file.length;
           if (R.file.length) R.file[0].verifier = true;
           else charger(esc, api, true);
