@@ -264,6 +264,12 @@
   function mountTraining(el,scope){
     if(!el||!scope)return;
     var c=compte(scope),today=aujourdHui(),m=c.trainingUI?.m||mois(today),selection=c.trainingUI?.selection||today,open=c.trainingUI?.open??false;
+    // Le plein écran a sa propre ouverture, même si les données arrivent après le geste.
+    el.addEventListener('nk-cal-vue',()=>{
+      open=!!el.closest('dialog[data-etape="cal"]');
+      if(!open&&c.trainingUI)c.trainingUI.open=false;
+      if(el.querySelector('[data-rc-toggle]'))rendu();
+    });
     function rendu(){
       if(!el.isConnected){c.listeners.delete(rendu);return;}
       var j=lireTraining(c),cal=grille(m),events=Object.values(j.events).filter(e=>e.date<=today);
@@ -282,7 +288,7 @@
         return '<button type="button" data-rc-date="'+d+'" data-rc-etat="'+x.state+'" aria-pressed="'+(d===selection)+'"'+(d===today?' aria-current="date"':'')+' aria-label="'+echappe(libDate(d,{weekday:'long',day:'numeric',month:'long'})+' · '+(x.list.length?x.list.map(e=>'Séance '+e.num+' '+e.titre+' '+labels28[e.status]).join(', '):labels28[x.state]))+'"><span>'+Number(d.slice(-2))+'</span><small aria-hidden="true">'+(x.list.length?x.list.map(e=>'<span class="rc28-num">'+e.num+' <b class="'+(e.status==='complet'?'rc28-check':'rc28-part')+'">'+(e.status==='complet'?'✓':'◐')+'</b></span>').join(''):({repos:'R',futur:'',vide:'·',inconnu:'–'}[x.state]))+'</small></button>';
       }).join('')+'</div><div class="rc-legend"><span class="rc28-check">✓ Terminée</span><span>◐ Partielle</span><span>R Repos estimé</span><span>– Inconnu</span></div>'+
       '<section class="rc-detail" aria-live="polite"><h3>'+echappe(libDate(selection,{weekday:'long',day:'numeric',month:'long'}))+'</h3>'+(sel.list.length?sel.list.map(e=>'<div class="rc28-session"><b>'+e.num+' · '+echappe(e.titre)+'</b><span>'+labels28[e.status]+'</span></div>').join(''):'<p>'+labels28[sel.state]+'</p>')+'</section><p class="notes rc-info">Historique daté sur cet appareil. R = journée observée sans séance enregistrée ; les anciennes dates inconnues ne sont pas assimilées à du repos.'+(!c.durable||c.trainingEchec?' Stockage local indisponible.':'')+'</p></div>';
-      function save(){c.trainingUI={m,selection,open};rendu();}
+      function save(){c.trainingUI={m,selection,open:open&&!el.closest('dialog[data-etape="cal"]')};rendu();}
       el.querySelector('[data-rc-toggle]').onclick=()=>{open=!open;save();el.querySelector('[data-rc-toggle]').focus({preventScroll:true});};
       el.querySelector('[data-rc-prev]').onclick=()=>{m=moisDecale(m,-1);selection=m+'-01';save();};
       el.querySelector('[data-rc-next]').onclick=()=>{m=moisDecale(m,1);selection=m===mois(today)?today:m+'-01';save();};

@@ -2695,14 +2695,15 @@
       if(place.isConnected){
         place.replaceWith(node);
         if(node.id==='ph-doc')node.open=false;
+        if(node.id==='rm-regularite')node.dispatchEvent(new Event('nk-cal-vue'));
       }
       d.close();d.remove();
     }
-    function plein(n){
+    function plein(n,inverse=false){
       const [sel,label]=sections[n],node=q(sel,vue);
       if(!node)return false;
       const place=document.createComment('retour'),d=document.createElement('dialog'),b=document.createElement('button');
-      d.className='nk-grand';d.dataset.etape=n;d.setAttribute('aria-label',label);
+      d.className='nk-grand';d.dataset.etape=n;if(inverse)d.dataset.inverse='1';d.setAttribute('aria-label',label);
       b.type='button';b.className='s nk-revenir';b.textContent=n==='docs'?'← Outils':'← Roadmap';b.onclick=fermer;
       const origine=vue.dataset.tab;
       const obs=new MutationObserver(()=>{
@@ -2711,12 +2712,14 @@
         if(!suite){fermer();return;}
         suite.replaceWith(place);page.node.replaceWith(suite);page.node=suite;
         if(n==='docs')suite.open=true;
+        if(n==='cal')suite.dispatchEvent(new Event('nk-cal-vue'));
       });
       node.replaceWith(place);d.append(b,node);document.body.append(d);
       page={d,place,node,obs};obs.observe(vue,{childList:true,attributes:true,attributeFilter:['data-tab']});
       d.addEventListener('cancel',e=>{e.preventDefault();fermer();});
       d.addEventListener('close',()=>{if(page?.d===d)fermer();});
       if(n==='docs')node.open=true;
+      if(n==='cal')node.dispatchEvent(new Event('nk-cal-vue'));
       d.showModal();return true;
     }
     function calcul(sens){
@@ -2751,7 +2754,7 @@
           const n=modal.dataset.etape;
           if(n==='docs'&&avance||n==='graph'&&avance)return false;
           fermer();
-          if(n==='cal'&&avance||n==='graph'&&!avance)calcul(avance);
+          if(n==='cal'&&avance&&!modal.dataset.inverse||n==='graph'&&!avance)calcul(avance);
           return true;
         }
         return false;
@@ -2786,7 +2789,7 @@
         case 'outils':return avance?plein('docs'):tab('protocole');
         case 'photos':return avance&&tab('bilan');
         case 'bilan':return !avance&&tab('photos');
-        case 'roadmap':return avance&&plein('cal');
+        case 'roadmap':return plein('cal',!avance);
       }
       return false;
     }
