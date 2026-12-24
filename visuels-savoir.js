@@ -232,7 +232,33 @@
   function zones(a, b) {
     return svg(120, [1, 2, 3, 4, 5].map(function (n) { var x = 10 + (n - 1) * 61, on = n === a || n === b; return (on ? '<rect x="' + x + '" y="30" width="55" height="50" rx="8" fill="' + C + '"/>' : r(x, 30, 55, 50)) + titre(x + 27, 102, 'Z' + n); }).join('') + leg(40, 20, 'facile') + leg(285, 20, 'très dur'), 'Cinq zones d’effort, zone ' + a + (b ? ' et ' + b : '') + ' mise en avant');
   }
+  function silhouettes(femme, valeurs) {
+    return svg(186, valeurs.map(function (n, k) {
+      var x = 55 + k * 105, e = femme ? 22 : 28, ventre = 11 + k * 7, h = femme ? 20 + k * 4 : 15 + k * 3;
+      return o(x, 22, 12, B) + p('M' + (x - e) + ' 46Q' + x + ' 38 ' + (x + e) + ' 46Q' + (x + ventre) + ' 82 ' + (x + h) + ' 108L' + (x + 12) + ' 158H' + (x + 3) + 'L' + x + ' 118L' + (x - 3) + ' 158H' + (x - 12) + 'L' + (x - h) + ' 108Q' + (x - ventre) + ' 82 ' + (x - e) + ' 46Z', C, 3) + titre(x, 180, '≈ ' + n + ' %');
+    }).join(''), 'Silhouettes approximatives à ' + valeurs.join(', ') + ' % de masse grasse');
+  }
   Object.assign(V, {
+    K574: function () { return silhouettes(false, [10, 18, 28]); },
+    K575: function () { return silhouettes(true, [20, 28, 38]); },
+    K576: function () {
+      return svg(150, r(60, 14, 40, 122) + l(48, 75, 112, 75, C, 3) + titre(210, 62, 'Tour de taille') + leg(210, 84, 'moins de la moitié') + leg(210, 102, 'de ta taille'), 'Tour de taille inférieur à la moitié de la taille');
+    },
+    K577: function () {
+      return svg(160, [[80, 'Forme en V', 56, 24], [240, 'Plus droite', 42, 36]].map(function (c) { var x = c[0]; return l(x - c[2], 34, x + c[2], 34, C, 6) + l(x - c[2], 34, x - c[3], 112, G, 3) + l(x + c[2], 34, x + c[3], 112, G, 3) + l(x - c[3], 112, x + c[3], 112, C, 6) + titre(x, 142, c[1]); }).join(''), 'Rapport entre la largeur des clavicules et celle du bassin');
+    },
+    K578: function () {
+      return svg(150, [[40, 'Courte', 176], [110, 'Longue', 208]].map(function (c) { var y = c[0]; return l(70, y, 270, y, G, 4) + p('M90 ' + y + 'Q' + ((90 + c[2] + 30) / 2) + ' ' + (y - 36) + ' ' + (c[2] + 30) + ' ' + y, C, 6) + o(270, y, 6, B) + leg(40, y + 4, c[1]); }).join('') + leg(270, 140, 'coude'), 'Ventre du biceps court ou long par rapport au coude');
+    },
+    K579: function () {
+      return svg(150, [0, 1, 2, 3, 4].map(function (k) { return r(30 + k * 54, 110 - k * 22, 44, 24 + k * 22); }).join('') + fleche(40, 84, 268, 12), 'Petites marches qui montent');
+    },
+    K580: function () {
+      return svg(130, ['Lieu', 'Geste', 'Obstacle', 'Action'].map(function (n, i) { var x = 6 + i * 80; return r(x, 46, 66, 36) + leg(x + 33, 69, n) + (i < 3 ? fleche(x + 68, 64, x + 78, 64) : ''); }).join(''), 'Visualiser le lieu, le geste, l’obstacle puis l’action');
+    },
+    K581: function () {
+      return svg(196, ['Training', 'Repas', 'Tracking', 'Progression', 'Connaissances'].map(function (n, i) { var y = 4 + i * 38; return r(70, y, 180, 32) + leg(160, y + 21, n); }).join(''), 'Training, Repas, Tracking, Progression, Connaissances');
+    },
     K569: function () {
       return svg(150, ['Même réglage', 'Même amplitude', 'Descente contrôlée', 'Sans élan'].map(function (n, i) { var y = 6 + i * 36; return r(50, y, 220, 30) + leg(160, y + 20, n); }).join(''), 'Réglage, amplitude, descente contrôlée, sans élan');
     },
