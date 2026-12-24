@@ -230,6 +230,21 @@
     return svg(150, o(52, 74, 36, C) + titre(52, 80, lettre) + aliments.map(function (a, i) { var y = 30 + i * 44; return fleche(96, 74, 150, y) + r(158, y - 17, 154, 34) + leg(235, y + 4, a); }).join(''), (genre || 'Vitamine') + ' ' + lettre + ' : ' + aliments.join(', '));
   }
   Object.assign(V, {
+    K564: function () {
+      return svg(150, [['Repos', 1], ['Marche', 3], ['Pente', 5]].map(function (c, i) { var x = 40 + i * 100, h = c[1] * 18; return r(x, 110 - h, 60, h) + titre(x + 30, 102 - h, c[1] + ' MET') + leg(x + 30, 132, c[0]); }).join(''), 'Repos 1 MET, marche 3 MET, marche en pente 5 MET');
+    },
+    K565: function () {
+      return svg(130, titre(50, 66, '10 000') + leg(50, 86, 'pas') + fleche(96, 68, 136, 68) + titre(180, 66, '7,5 km') + leg(180, 86, 'à 0,75 m') + fleche(224, 68, 250, 68) + titre(284, 66, '300') + leg(284, 86, 'kcal (80 kg)'), '10 000 pas font environ 300 kcal pour 80 kg');
+    },
+    K566: function () {
+      return svg(200, ['Métabolisme de base', '× vie quotidienne', '+ musculation et sport', '+ cardio prévu', '+ digestion'].map(function (n, i) { var y = 6 + i * 38; return r(40, y, 240, 32) + leg(160, y + 21, n); }).join(''), 'Les cinq briques de la dépense journalière');
+    },
+    K567: function () {
+      return svg(196, ['Roadmap', 'Calculer mon activité', 'Choisir mon activité', 'Lire la durée'].map(function (n, i) { var y = 6 + i * 50; return r(50, y, 220, 30) + leg(160, y + 20, n) + (i < 3 ? fleche(160, y + 32, 160, y + 48) : ''); }).join(''), 'Roadmap, Calculer mon activité, Choisir mon activité, lire la durée');
+    },
+    K568: function () {
+      return svg(150, r(14, 40, 292, 30) + '<rect x="14" y="40" width="146" height="30" rx="6" fill="' + C + '"/>' + titre(160, 26, 'Repère : 10 000 pas ≈ 300 kcal') + leg(87, 96, '5 000 pas faits') + leg(233, 96, 'reste 150 kcal') + leg(233, 118, '≈ 24 min de tapis'), 'La moitié du repère faite, le reste en environ 24 minutes');
+    },
     K553: function () { return vitamine("Ca", ["Laitages", "Légumineuses", "Eaux dures"], 'Minéral'); },
     K554: function () { return vitamine("Mg", ["Oléagineux", "Chocolat", "Complet"], 'Minéral'); },
     K555: function () { return vitamine("Fe", ["Viande", "Lentilles", "Poisson"], 'Minéral'); },
