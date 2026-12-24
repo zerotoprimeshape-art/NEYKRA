@@ -226,7 +226,23 @@
   /* ---------- Positions et tensions : dessins au trait ---------- */
   function haltere(x, y) { return o(x, y, 9, C, C); }
   function poids(x, y) { return fleche(x, y + 12, x, y + 40); }
+  function vitamine(lettre, aliments) {
+    return svg(150, o(52, 74, 36, C) + titre(52, 80, lettre) + aliments.map(function (a, i) { var y = 30 + i * 44; return fleche(96, 74, 150, y) + r(158, y - 17, 154, 34) + leg(235, y + 4, a); }).join(''), 'Vitamine ' + lettre + ' : ' + aliments.join(', '));
+  }
   Object.assign(V, {
+    K540: function () { return vitamine("A", ["Foie", "Carotte", "Patate douce"]); },
+    K541: function () { return vitamine("D", ["Sardine", "Jaune d’œuf", "Soleil"]); },
+    K542: function () { return vitamine("E", ["Huiles", "Noix", "Amandes"]); },
+    K543: function () { return vitamine("K", ["Épinard", "Chou", "Huiles"]); },
+    K544: function () { return vitamine("C", ["Cassis", "Agrume", "Poivron"]); },
+    K545: function () { return vitamine("B1", ["Céréales", "Porc", "Graines"]); },
+    K546: function () { return vitamine("B2", ["Foie", "Lait", "Œuf"]); },
+    K547: function () { return vitamine("B3", ["Viande", "Poisson", "Céréales"]); },
+    K548: function () { return vitamine("B5", ["Viande", "Pain", "Laitages"]); },
+    K549: function () { return vitamine("B6", ["Céréales", "Soja", "Poisson"]); },
+    K550: function () { return vitamine("B8", ["Foie", "Œuf cuit", "Champignon"]); },
+    K551: function () { return vitamine("B9", ["Lentilles", "Salade", "Foie"]); },
+    K552: function () { return vitamine("B12", ["Poisson", "Œuf", "Laitages"]); },
     K536: function () {
       return svg(150, titre(160, 26, 'Sur 2 000 kcal par jour') + r(14, 56, 292, 30) + '<rect x="14" y="56" width="29" height="30" rx="6" fill="' + C + '"/>' + leg(60, 110, '10 % : 22 g (OMS)') + leg(220, 110, 'le reste de l’énergie') + leg(160, 136, 'saturées : un maximum, pas un objectif'), 'Les graisses saturées : environ un dixième de l’énergie au maximum');
     },
