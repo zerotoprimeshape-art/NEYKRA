@@ -26,7 +26,7 @@ with sync_playwright() as pw:
   for x in a:
    # Use the actual renderer for every card, including those pending coach review; preview must not mark them read.
    page.evaluate('(x)=>{document.querySelector("#focus-anchor").focus(); NK_DECOUVRIR.montrer([x],{apercu:true})}',x)
-   sections=page.locator('dialog.dc .dc-p[data-s="0"]');assert sections.count()==8,(w,h,x['id'],sections.count())
+   sections=page.locator('dialog.dc[open] .dc-p[data-s="0"]');assert sections.count()==8,(w,h,x['id'],sections.count())
    assert page.locator('.dc-avec svg').count()==1,(x['id'],'no illustration')
    for i in range(8):
     s=sections.nth(i);s.evaluate('el=>el.scrollIntoView({block:"start",behavior:"instant"})');
@@ -53,19 +53,19 @@ with sync_playwright() as pw:
     if w==390 and x['id'] in ('K503','K528','K530') and i==0: page.screenshot(path=str(root.parent/f'{x["id"]}-sources.png'))
     if i==0: dialog.locator('button').click()
     else: page.keyboard.press('Escape')
-    page.wait_for_function('!document.querySelector("dialog.dc-sources[open]")')
+    page.wait_for_function('!document.querySelector("dialog.dc-sources")')
     assert page.locator('dialog.dc[open]').count()==1
     page.wait_for_function('(el)=>document.activeElement===el',arg=b.element_handle(),timeout=3000)
    if w==390 and x['id']=='K508': sections.nth(1).evaluate('el=>el.scrollIntoView({block:"start",behavior:"instant"})');page.screenshot(path=str(root.parent/'K508-fiche.png'))
-   page.locator('[data-dc-fermer]').click();page.wait_for_function('!document.querySelector("dialog.dc[open]")');assert page.evaluate('SANDBOX.lus.length')==0
+   page.locator('[data-dc-fermer]').click();page.wait_for_function('!document.querySelector("dialog.dc")');assert page.evaluate('SANDBOX.lus.length')==0
   assert not errs,errs
   print(f'{engine} {w}x{h}: 22 fiches, 44 panneaux sources, {2*report["reference_total"]} liens contrôlés',flush=True)
   report['mobile_viewports'].append(f'{w}x{h}')
   report['cases'].append({'viewport':f'{w}x{h}','cards':22,'pages':176,'source_panels':44,'references_checked':2*report['reference_total']})
   # actual loader, only allowed synthetic API state and real JSON; exercise visibility, override, network cache and quiz no-source handling.
-  page.evaluate('SANDBOX.etat={}');page.locator('[data-decouvrir]').click();page.wait_for_selector('dialog.dc .dc-p[data-s]'); assert page.evaluate('JSON.parse(localStorage.getItem("nk_dc_cache")).length')==12; page.locator('[data-dc-fermer]').click();page.wait_for_function('!document.querySelector("dialog.dc[open]")');
-  page.evaluate('(ids)=>SANDBOX.etat=Object.fromEntries(ids.map(id=>[id,{st:"g"}]))', [x['id'] for x in a if x.get('nv')]);page.locator('[data-decouvrir]').click();page.wait_for_selector('dialog.dc .dc-p[data-s]');assert page.evaluate('JSON.parse(localStorage.getItem("nk_dc_cache")).length')==22;page.locator('[data-dc-fermer]').click();page.wait_for_function('!document.querySelector("dialog.dc[open]")');
-  page.evaluate('SANDBOX.etat={K501:{st:"s"},K521:{st:"g"}}');page.locator('[data-decouvrir]').click();page.wait_for_selector('dialog.dc .dc-p[data-s]');assert page.evaluate('JSON.parse(localStorage.getItem("nk_dc_cache")).map(x=>x.id).includes("K521") && !JSON.parse(localStorage.getItem("nk_dc_cache")).map(x=>x.id).includes("K501")');page.locator('[data-dc-fermer]').click();
+  page.evaluate('SANDBOX.etat={}');page.locator('[data-decouvrir]').click();page.wait_for_selector('dialog.dc[open] .dc-p[data-s]'); assert page.evaluate('JSON.parse(localStorage.getItem("nk_dc_cache")).length')==12; page.locator('[data-dc-fermer]').click();page.wait_for_function('!document.querySelector("dialog.dc")');
+  page.evaluate('(ids)=>SANDBOX.etat=Object.fromEntries(ids.map(id=>[id,{st:"g"}]))', [x['id'] for x in a if x.get('nv')]);page.locator('[data-decouvrir]').click();page.wait_for_selector('dialog.dc[open] .dc-p[data-s]');assert page.evaluate('JSON.parse(localStorage.getItem("nk_dc_cache")).length')==22;page.locator('[data-dc-fermer]').click();page.wait_for_function('!document.querySelector("dialog.dc")');
+  page.evaluate('SANDBOX.etat={K501:{st:"s"},K521:{st:"g"}}');page.locator('[data-decouvrir]').click();page.wait_for_selector('dialog.dc[open] .dc-p[data-s]');assert page.evaluate('JSON.parse(localStorage.getItem("nk_dc_cache")).map(x=>x.id).includes("K521") && !JSON.parse(localStorage.getItem("nk_dc_cache")).map(x=>x.id).includes("K501")');page.locator('[data-dc-fermer]').click();
   assert all(q['a']=='kn_public' for q in page.evaluate('SANDBOX.calls'))
   # malicious/syntactically invalid references remain inert, valid HTTPS links have no markup injection
   x=dict(a[0],s=['<img src=x onerror=alert(1)> javascript:alert(1)','Texte https://example.com/a?x=1&y=2','Texte https://user:pass@example.com/']);page.evaluate('(x)=>NK_DECOUVRIR.montrer([x],{apercu:true})',x);page.locator('.dc-une [data-dc-sources]').click();d=page.locator('dialog.dc-sources[open]');assert d.locator('a').count()==1 and d.locator('img').count()==0;page.locator('.dc-src-close').click();page.locator('[data-dc-fermer]').click();ctx.close()
