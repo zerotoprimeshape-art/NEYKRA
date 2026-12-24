@@ -1,101 +1,211 @@
-/* Exercices de mindset : dix exercices à faire soi-même. Les réponses restent sur l'appareil. */
-(function () {
+/* Construction de soi • réponses et versions locales par accès. */
+(function(){
   'use strict';
-  var CLE = 'nk_mindset';
-  function S(k, t, a, src) { return { k: k, t: t, a: a, src: src }; }
-  var EX = [
-    S('valeurs', 'Mes affirmations prouvées par mes actes', 'Une phrase n’aide que si tu peux la croire. Pars d’une valeur, puis d’un acte.', 'https://pubmed.ncbi.nlm.nih.gov/19493324/'),
-    S('futur', 'Moi version 2.0, dans six mois', 'Décris une journée ordinaire, six mois après avoir tenu tes actions.', 'https://doi.org/10.1371/journal.pone.0222386'),
-    S('bio', 'Ma biographie dans cinq ans', 'Écris au présent, comme si c’était fait, à 1 an, 3 ans et 5 ans.', 'https://doi.org/10.1371/journal.pone.0222386'),
-    S('sialors', 'Mes plans « si… alors… »', 'Décide à l’avance quoi faire quand l’obstacle arrive.', 'https://doi.org/10.1016/S0065-2601(06)38002-1'),
-    S('woop', 'Souhait, résultat, obstacle, plan', 'Rêver ne suffit pas : regarde aussi ce qui bloque.', 'https://doi.org/10.3389/fpsyg.2021.565202'),
-    S('visu', 'Visualiser le chemin', 'Deux minutes chaque jour : imagine-toi en train de le faire, pas seulement d’avoir réussi.', 'https://doi.org/10.1177/0146167299025002010'),
-    S('victoires', 'Mes trois victoires du jour', 'Les petites réussites comptent. Note-les le soir.', ''),
-    S('gratitude', 'Trois choses qui vont bien', 'Une fois par semaine, note ce pour quoi tu es reconnaissant.', 'https://pubmed.ncbi.nlm.nih.gov/12585811/'),
-    S('code', 'Mon code de conduite', 'Quelques règles simples que tu choisis, formulées en actions.', ''),
-    S('ami', 'Me parler comme à un ami', 'Après un écart, répare au lieu de te punir.', 'https://pubmed.ncbi.nlm.nih.gov/22645164/')
+  const chapitres = [
+    ['Mon pourquoi','Retrouve ce qui compte pour toi, même quand la motivation baisse.',
+      ['Qu’est-ce qui t’a donné envie de commencer maintenant ?','J’ai refusé une sortie à la plage alors que j’avais envie d’y aller.','Mon point de départ'],
+      ['Qu’aimerais-tu pouvoir faire plus librement ?','Je veux me baigner avec mes amis sans passer la journée à me comparer.','Ce que je veux retrouver'],
+      ['Si la balance ne bougeait pas cette semaine, pourquoi continuerais-tu ?','Je veux pouvoir compter sur moi.','Ma raison de continuer']],
+    ['La personne que je deviens','Écris au présent, comme si tu y étais déjà. Choisis des actes que tu peux observer.',
+      ['Dans six mois, qu’est-ce qui a changé dans ta façon d’agir ?','Je garde mes rendez-vous avec moi-même.','Dans six mois'],
+      ['Dans un an, que sais-tu faire en autonomie ?','Je sais adapter mes repas quand je voyage.','Dans un an'],
+      ['Dans trois ans, quelle place le sport a-t-il dans ta vie ?','Je fais du sport avec plaisir et je garde du temps pour mes proches.','Dans trois ans']],
+    ['Ma journée idéale','Imagine une journée ordinaire que tu pourrais vraiment vivre. Décris aussi ce que tu ressens.',
+      ['À ton réveil, où es-tu et quel est ton premier geste ?','J’ouvre les volets. Je prends le temps de déjeuner au calme.','Mon réveil'],
+      ['Comment organises-tu une journée avec entraînement ?','Mon sac est prêt. Je passe à la salle en sortant du travail.','Avec entraînement'],
+      ['Un jour de repos, qu’est-ce qui te fait du bien ?','Je vais marcher avec un ami et je cuisine pour demain.','Au repos']],
+    ['Mes habitudes','Choisis des repères simples, adaptés à tes horaires.',
+      ['Après quelle action quotidienne peux-tu installer une habitude ?','Après le dîner, je prépare mon déjeuner du lendemain.','Mon repère'],
+      ['Que peux-tu préparer pour te faciliter la vie ?','Je laisse ma tenue sur la chaise près de la porte.','Mon environnement'],
+      ['Quel est le minimum réaliste les jours compliqués ?','Je vérifie mon agenda et je réserve mon prochain créneau.','Mon minimum']],
+    ['Mon code de conduite','Écris des règles que tu acceptes de suivre, y compris après un imprévu.',
+      ['Quel engagement prends-tu pour tes séances ?','Je réserve mes créneaux le dimanche.','Entraînement'],
+      ['Comment veux-tu gérer les repas imprévus ?','Je profite du repas et je reprends mes habitudes au suivant.','Alimentation'],
+      ['Quelle limite veux-tu respecter pour récupérer ?','Je préserve une soirée libre chaque semaine.','Récupération']],
+    ['Mes affirmations','Choisis des mots auxquels tu peux croire. Appuie-toi sur une expérience vécue.',
+      ['Quelle qualité souhaites-tu cultiver ?','Je veux devenir plus constant.','Ma qualité'],
+      ['Quel geste récent montre déjà cette qualité ?','J’ai repris après une semaine difficile.','Ma preuve'],
+      ['Quelle phrase veux-tu relire quand tu doutes ?','Je peux reprendre aujourd’hui, même si hier a été compliqué.','Ma phrase']],
+    ['Quand ça se complique','Prépare ta réponse à un obstacle fréquent.',
+      ['Dans quelle situation as-tu tendance à décrocher ?','Je finis tard et j’ai envie de tout reporter.','Mon obstacle'],
+      ['Quel plan peux-tu formuler avec « si » et « alors » ?','Si ma journée déborde, alors je déplace ma séance au créneau de secours.','Mon plan'],
+      ['Que dirais-tu à un ami dans cette situation ?','Une journée difficile ne décide pas de ta semaine.','Ce que je veux me rappeler']],
+    ['Mes objectifs','Donne-toi un horizon et un moyen simple de constater tes progrès.',
+      ['Dans 30 jours, quelle action aimerais-tu avoir répétée ?','J’aurai planifié mes séances quatre dimanches de suite.','À 30 jours'],
+      ['Dans trois mois, quel progrès physique aimerais-tu constater ?','Je monterai les escaliers jusqu’à chez moi sans faire de pause.','À trois mois'],
+      ['Dans six mois, quel projet personnel ou professionnel veux-tu avoir avancé ?','J’aurai rejoint un club de randonnée.','À six mois']],
+    ['Je visualise le chemin','Imagine la prochaine occasion de tenir un engagement. Rejoue la scène dans ta tête.',
+      ['Où et quand commence la scène ?','Demain à 18 h, je sors du travail avec mon sac.','Le moment'],
+      ['Quelle difficulté rencontres-tu et comment réagis-tu ?','Il pleut. Je prends le bus qui me dépose devant la salle.','Ma réaction'],
+      ['Quel geste peux-tu faire dès maintenant ?','Je vérifie les horaires du bus.','Mon premier geste']],
+    ['Le chemin parcouru','Relis ton point de départ. Même une petite victoire mérite une place ici.',
+      ['Qu’as-tu fait récemment dont tu peux être fier ?','J’ai osé demander de l’aide sur un exercice.','Ma victoire'],
+      ['Que veux-tu dire à la personne que tu étais au départ ?','Tu avais peur de commencer. Tu y es allé quand même.','À moi, au départ'],
+      ['Quel engagement veux-tu garder pour la suite ?','Chaque dimanche, je prendrai une minute pour reconnaître un progrès.','Pour la suite']]
   ];
-  var CHAMPS = {
-    valeurs: [['Une valeur importante pour moi', 'Ex. : la constance, ma famille'], ['Un acte récent qui la prouve', 'Ex. : je suis allé à la salle malgré la fatigue'], ['Mon affirmation', 'Je suis quelqu’un qui…'], ['Mon prochain acte', 'Demain, je…']],
-    futur: [['Mon réveil et ma matinée', ''], ['Comment je m’entraîne et je mange', ''], ['Comment je me sens et ce que les autres remarquent', ''], ['La première action de cette semaine', '']],
-    bio: [['Mon prénom', ''], ['Dans 1 an, je…', 'Ce que j’ai accompli, la vie que je mène'], ['Dans 3 ans, je…', ''], ['Dans 5 ans, je…', ''], ['Le premier pas, ce mois-ci', '']],
-    sialors: [['Si…', 'Ex. : je rentre tard du travail'], ['Alors je…', 'Ex. : je fais 20 minutes de séance courte'], ['Si…', ''], ['Alors je…', '']],
-    woop: [['Mon souhait pour les 4 prochaines semaines', ''], ['Le meilleur résultat, et ce que je ressentirai', ''], ['Mon principal obstacle, en moi', ''], ['Si cet obstacle arrive, alors je…', '']],
-    visu: [['L’action que j’imagine', 'Ex. : ma séance de jeudi'], ['Où, quand, le premier geste', ''], ['La difficulté que je me vois dépasser', '']],
-    victoires: [['Victoire 1', ''], ['Victoire 2', ''], ['Victoire 3', '']],
-    gratitude: [['1', ''], ['2', ''], ['3', '']],
-    code: [['Règle 1', 'Ex. : je ne saute pas deux séances de suite'], ['Règle 2', ''], ['Règle 3', ''], ['Règle 4', ''], ['Règle 5', '']],
-    ami: [['Ce qui s’est passé, sans me juger', ''], ['Ce que je dirais à un ami', ''], ['Ce que je fais maintenant', '']]
-  };
-  function lire() { try { return JSON.parse(localStorage.getItem(CLE)) || {}; } catch (e) { return {}; } }
-  function ecrire(v) { try { localStorage.setItem(CLE, JSON.stringify(v)); return true; } catch (e) { return false; } }
+  const num=i=>String(i+1).padStart(2,'0');
   function el(tag, classe, texte) { var x = document.createElement(tag); if (classe) x.className = classe; if (texte != null) x.textContent = texte; return x; }
   function bouton(classe, texte, action) { var b = el('button', classe, texte); b.type = 'button'; b.addEventListener('click', action); return b; }
   function dialogue(titre) {
     var d = el('dialog', 'nk-ms'), h = el('header'), c = el('div', 'nk-ms-c');
     d.setAttribute('aria-label', titre);
-    h.append(el('h2', '', titre), bouton('nk-ms-x', '✕', function () { d.close(); }));
+    h.append(el('h2', '', titre), bouton('nk-ms-x', '✕', function () { if(!d.nkGarde||confirm('Une réponse n’a pas pu être sauvegardée. Quitter malgré tout ?')) d.close(); }));
     h.lastChild.setAttribute('aria-label', 'Fermer');
     d.append(h, c); document.body.append(d);
     d.addEventListener('close', function () { d.remove(); });
-    var debut = null;
-    d.addEventListener('touchstart', function (e) {
-      var p = e.touches[0];
-      debut = e.touches.length === 1 && !e.target.closest('textarea,input,a,.nk-ms-x') ? { x:p.clientX, y:p.clientY, id:p.identifier, top:d.scrollTop } : null;
-    }, { passive:true });
-    d.addEventListener('touchmove', function (e) {
-      if (debut && (e.touches.length !== 1 || Math.abs(e.touches[0].clientY - debut.y) > 42)) debut = null;
-    }, { passive:true });
-    d.addEventListener('touchcancel', function () { debut = null; });
-    d.addEventListener('touchend', function (e) {
-      var a = debut, p = e.changedTouches[0]; debut = null;
-      if (!a || !p || p.identifier !== a.id || e.touches.length || Math.abs(d.scrollTop - a.top) > 6) return;
-      var dx = p.clientX - a.x, dy = Math.abs(p.clientY - a.y);
-      if (dx >= 65 && dx > 2 * dy && !window.getSelection()?.toString()) d.close();
-    }, { passive:true });
     d.showModal();
     return { d: d, c: c, h: h.firstChild };
   }
-  function liste(v) {
-    v.h.textContent = 'Exercices de mindset';
-    var faits = lire();
-    v.c.replaceChildren(el('p', 'nk-ms-note', 'Choisis-en un seul et tiens-le une semaine. Tes réponses restent sur ce téléphone.'));
-    EX.forEach(function (x, i) {
-      var b = bouton('nk-ms-carte', '', function () { exercice(v, x); });
-      var f = faits[x.k] && faits[x.k].some(function (t) { return t; });
-      b.append(el('strong', '', (i + 1) + '. ' + x.t), el('small', '', (f ? '✓ commencé · ' : '') + x.a));
-      v.c.append(b);
-    });
-    v.c.append(el('p', 'nk-ms-note', 'Ces exercices soutiennent la motivation, sans garantir un résultat. Si tu traverses une période difficile, parles-en à un professionnel de santé.'));
-    v.d.scrollTop = 0;
-  }
-  function exercice(v, x) {
-    v.h.textContent = x.t;
-    var tout = lire(), val = tout[x.k] || [], etat = el('p', 'nk-ms-note');
-    etat.setAttribute('role', 'status');
-    v.c.replaceChildren(bouton('nk-ms-retour', '‹ Tous les exercices', function () { liste(v); }), el('p', 'nk-ms-intro', x.a));
-    CHAMPS[x.k].forEach(function (c, i) {
-      var l = el('label', '', c[0]), t = el('textarea');
-      t.rows = 2; t.placeholder = c[1]; t.value = val[i] || ''; t.maxLength = 1000;
-      t.addEventListener('input', function () {
-        var a = lire(); a[x.k] = a[x.k] || []; a[x.k][i] = t.value;
-        etat.textContent = ecrire(a) ? 'Enregistré sur ce téléphone.' : 'Impossible d’enregistrer sur ce téléphone : copie ton texte.';
+  async function ouvrir(retourMenu){
+    const v=dialogue('Construction de soi'),{d,c}=v;
+    let key,state,raw;
+    const note=t=>el('p','nk-ms-note',t),tag=t=>el('div','ms-tag',t);
+    const action=(t,f)=>bouton('ms-action',t,f),soft=(t,f)=>bouton('ms-soft',t,f);
+    const statut=note('');statut.setAttribute('role','status');
+    const vide=()=>({a:chapitres.map(()=>['','','']),ok:[],i:0,j:0,h:[]});
+    const valide=a=>Array.isArray(a)&&a.length===10&&a.every(r=>Array.isArray(r)&&r.length===3&&r.every(x=>typeof x==='string'));
+    const date=t=>new Date(t).toLocaleString('fr-FR',{dateStyle:'long',timeStyle:'short'});
+    let imprime;
+    function nettoyer(){imprime?.remove();imprime=null;document.body.classList.remove('ms-imprime');}
+    d.addEventListener('close',()=>{nettoyer();window.removeEventListener('afterprint',nettoyer);});
+    window.addEventListener('afterprint',nettoyer);
+    d.addEventListener('cancel',e=>{if(d.nkGarde)e.preventDefault();});
+    if(typeof retourMenu==='function')d.querySelector('.nk-ms-x').addEventListener('click',()=>{if(!d.open)retourMenu();});
+    c.append(note('Ouverture du parcours…'));
+    try{
+      key=await window.NK_CLE_MINDSET();
+      if(!d.open)return;
+      if(!key)throw Error();
+      raw=localStorage.getItem(key);
+      state=raw===null?vide():JSON.parse(raw);
+      if(!valide(state.a)||!Array.isArray(state.ok)||!Array.isArray(state.h)||!state.h.every(x=>valide(x.a))||!chapitres[state.i]||![0,1,2].includes(state.j))throw Error();
+    }catch(_){c.replaceChildren(note('Parcours indisponible. Vérifie ton accès et le stockage du navigateur. Aucune réponse n’a été remplacée.'));return;}
+    function garder(){
+      try{
+        if(localStorage.getItem(key)!==raw)throw Error('conflit');
+        const s=JSON.stringify(state);
+        localStorage.setItem(key,s);raw=s;d.nkGarde=false;
+        statut.textContent='Enregistré sur cet appareil';statut.classList.remove('ms-error');return true;
+      }catch(e){
+        d.nkGarde=true;statut.classList.add('ms-error');
+        statut.textContent=e.message==='conflit'?'Parcours modifié ailleurs. Copie ton texte puis rouvre le parcours.':'Sauvegarde impossible. Copie ton texte avant de quitter.';
+        if(!c.contains(statut))c.prepend(statut);return false;
+      }
+    }
+    function page(t,retour){
+      d.nkLecture=null;v.h.textContent=t;c.replaceChildren();d.scrollTop=0;
+      if(retour)c.append(bouton('nk-ms-retour','‹ Tous les chapitres',retour));
+    }
+    function fini(i){return !!state.ok[i]&&state.a[i].some(x=>x.trim());}
+    function liste(){
+      page('Construction de soi');
+      const n=chapitres.filter((_,i)=>fini(i)).length;
+      const bloc=el('section','ms-bloc');
+      bloc.append(tag('NEYKRA   /   MINDSET'),el('h3','',n===10?'Mon manifeste est prêt':n+' sur 10 chapitres terminés'));
+      const barre=el('div','ms-bar');barre.setAttribute('aria-hidden','true');
+      chapitres.forEach((_,i)=>barre.append(el('span',fini(i)?'fait':'')));
+      bloc.append(barre);
+      if(n===10){
+        bloc.append(action('Lire le matin',()=>lecture(state.a,0)),soft('Voir la fiche complète et imprimer',()=>fiche(state.a)));
+      }else{
+        const i=fini(state.i)?chapitres.findIndex((_,k)=>!fini(k)):state.i;
+        const j=i===state.i?state.j:0;
+        bloc.append(note('Trois questions par chapitre. Avance à ton rythme. Ta fiche de lecture sera prête après les dix chapitres.'),
+          action((state.a.flat().some(Boolean)||i||j?'Reprendre':'Commencer')+' · '+num(i)+' / '+chapitres[i][0],()=>question(i,j)));
+      }
+      c.append(bloc,note('Tes réponses restent dans ce navigateur sur cet appareil. Si tu effaces ses données, tu perdras ton parcours.'));
+      chapitres.forEach(([titre],i)=>{
+        const b=bouton('nk-ms-carte ms-ligne','',()=>question(i,i===state.i&&!fini(i)?state.j:0));
+        b.append(tag(num(i)),el('strong','',titre),el('small','',fini(i)?'✓ Terminé':state.a[i].some(Boolean)?'En cours':'›'));c.append(b);
       });
-      l.append(t); v.c.append(l);
-    });
-    v.c.append(etat, bouton('nk-ms-retour', 'Effacer mes réponses', function () {
-      if (!window.confirm('Effacer tes réponses à cet exercice ?')) return;
-      var a = lire(); delete a[x.k]; ecrire(a); exercice(v, x);
-    }));
-    if (x.src) { var s = el('a', 'nk-ms-src', 'Consulter l’étude liée'); s.href = x.src; s.target = '_blank'; s.rel = 'noopener noreferrer'; v.c.append(s); }
-    v.d.scrollTop = 0;
+      if(state.h.length){
+        c.append(el('h3','','Mes versions enregistrées'));
+        state.h.forEach(x=>c.append(soft(date(x.t),()=>fiche(x.a,x.t))));
+      }
+      if(raw)c.append(soft('Effacer mon parcours et mes versions',()=>{
+        if(!confirm('Supprimer définitivement les réponses et toutes les versions de Construction de soi sur cet appareil ?'))return;
+        try{if(localStorage.getItem(key)!==raw)throw Error();localStorage.removeItem(key);raw=null;state=vide();liste();}
+        catch(_){c.prepend(note('Suppression impossible. Rouvre le parcours.'));}
+      }));
+    }
+    function question(i,j){
+      const ch=chapitres[i], [lib,ex]=ch[j+2];
+      state.i=i;state.j=j;
+      page(ch[0],()=>{if(garder())liste();});
+      c.append(tag('Chapitre '+num(i)+' / 10   ·   Question '+(j+1)+' / 3'),note(ch[1]));
+      const champ=el('textarea'),label=el('label','ms-question',lib);
+      champ.rows=5;champ.maxLength=500;champ.value=state.a[i][j];champ.placeholder='Écris avec tes mots…';
+      const exemple=el('details','ms-ex');exemple.append(el('summary','','Voir un exemple'),note(ex));
+      label.append(champ);
+      champ.oninput=()=>{
+        state.a[i][j]=champ.value;
+        if(!state.a[i].some(x=>x.trim()))state.ok[i]=false;
+        garder();
+      };
+      const suivant=action(j===2?'Terminer ce chapitre':'Continuer',()=>{
+        if(!garder())return;
+        if(j<2)return question(i,j+1);
+        if(!state.a[i].some(x=>x.trim())){
+          statut.textContent='Écris au moins une réponse dans ce chapitre pour le terminer.';return;
+        }
+        state.ok[i]=true;
+        const k=chapitres.findIndex((_,n)=>!fini(n)&&n>i);
+        if(k>=0){state.i=k;state.j=0;}
+        if(garder())liste();
+      });
+      c.append(label,statut,exemple,suivant);
+      if(j)c.append(soft('Question précédente',()=>{if(garder())question(i,j-1);}));
+      if(j<2)c.append(soft('Passer cette question',()=>{if(garder())question(i,j+1);}));
+      c.append(soft('Enregistrer et reprendre plus tard',()=>{if(garder())liste();}));
+      garder();
+    }
+    function chapitre(a,i){
+      const ch=chapitres[i],s=el('section','ms-texte'),ul=el('ul');
+      s.append(tag('Chapitre '+num(i)),el('h3','',ch[0]),ul);
+      a[i].forEach((x,j)=>{
+        if(!x.trim())return;
+        const li=el('li');li.append(el('b','',ch[j+2][2]),el('div','',x.trim()));ul.append(li);
+      });
+      return s;
+    }
+    function feuille(a,t){
+      const doc=el('article','ms-doc');
+      doc.append(tag('NEYKRA   /   CONSTRUCTION DE SOI'),el('h2','','Mon manifeste'),note(date(t||Date.now())));
+      chapitres.forEach((_,i)=>doc.append(chapitre(a,i)));return doc;
+    }
+    function fiche(a,t){
+      page('Mon manifeste',liste);
+      c.append(action('Imprimer ou enregistrer en PDF',()=>{
+        nettoyer();imprime=feuille(a,t);imprime.id='ms-papier';document.body.append(imprime);
+        document.body.classList.add('ms-imprime');window.print();
+      }),soft('Lire chapitre par chapitre',()=>lecture(a,0,t)));
+      if(!t)c.append(soft('Garder une version datée',()=>{
+        if(state.h.length>=12){statut.textContent='Supprime une ancienne version pour en garder une nouvelle.';c.append(statut);return;}
+        state.h.unshift({a:a.map(r=>r.slice()),t:Date.now()});
+        if(garder())liste();else state.h.shift();
+      }));
+      else c.append(soft('Supprimer cette version',()=>{
+        if(!confirm('Supprimer uniquement cette version du manifeste ?'))return;
+        const avant=state.h;state.h=avant.filter(x=>x.t!==t);
+        if(garder())liste();else state.h=avant;
+      }));
+      c.append(feuille(a,t));
+    }
+    function lecture(a,i,t){
+      page('Lecture du matin',liste);
+      const avancer=avant=>{
+        if(!avant&&i===0)liste();
+        else if(avant&&i===9)fiche(a,t);
+        else lecture(a,i+(avant?1:-1),t);
+        return true;
+      };
+      d.nkLecture=avancer;
+      c.append(note('Prends 30 à 60 secondes par chapitre. Relis tes mots et imagine une action pour aujourd’hui.'),
+        chapitre(a,i),action(i===9?'Voir mon manifeste':'Suivant · '+(i+2)+' / 10',()=>avancer(true)));
+      if(i)c.append(soft('Précédent',()=>avancer(false)));
+    }
+    liste();
   }
-  function ouvrir(retourMenu) {
-    var v = dialogue('Exercices de mindset');
-    liste(v);
-    if (typeof retourMenu === 'function') v.d.querySelector('.nk-ms-x').addEventListener('click', retourMenu, {once:true});
-  }
-  /* Choix entre les deux modules de Connaissances. */
   function choisir(flux) {
     if (document.querySelector('dialog[open]')) return;
     var v = dialogue('Connaissances');
@@ -104,7 +214,7 @@
     window.NK_DECOUVRIR?.preparer?.();
     function carte(titre, texte, action) { var b = bouton('nk-ms-carte nk-ms-grand', '', function () { if (action === flux) v.d.close(); action(); }); b.append(el('strong', '', titre), el('small', '', texte)); v.c.append(b); }
     carte('📚 Le Flux', 'Fiches, citations, astuces et quiz à faire défiler', flux);
-    carte('🧠 Exercices de mindset', 'Dix exercices à faire à ton rythme', ouvrir);
+    carte('🧠 Mindset · Construction de soi', 'Dix chapitres pour écrire ton manifeste', ouvrir);
   }
   var css = document.createElement('style');
   css.textContent = 'dialog.nk-ms{box-sizing:border-box;position:fixed;inset:0;width:100%;max-width:100%;height:100dvh;max-height:none;margin:0;padding:0;border:0;overflow-y:auto;overscroll-behavior:contain;color:#f4f7ff;background:#0b0a1a;font-family:inherit}' +
@@ -115,6 +225,33 @@
     '.nk-ms-intro{font-size:17px;line-height:1.5}.nk-ms-note{font-size:13.5px;line-height:1.5;color:#c9d4ea}' +
     '.nk-ms label{display:block;margin:14px 0 0;font-size:15px;font-weight:700;color:#c4b5fd}.nk-ms textarea{box-sizing:border-box;display:block;width:100%;margin-top:6px;padding:10px 12px;border:1px solid #4a4670;border-radius:12px;background:#12102a;color:#fff;font:inherit;font-size:16px;font-weight:400;resize:vertical}' +
     '.nk-ms-retour{min-height:44px;margin:6px 0;padding:0 16px;border:1px solid #4a4670;border-radius:99px;background:transparent}.nk-ms-src{display:block;margin-top:10px;min-height:44px;color:#a8d1ff;font-size:14px}';
+  css.textContent+=`
+  .nk-ms .ms-bloc,.nk-ms .ms-texte{border:1px solid #62548a;border-radius:20px;padding:18px;margin:12px 0 18px;background:linear-gradient(145deg,#282145,#14122c)}
+  .nk-ms .ms-tag{font-size:12px;letter-spacing:.1em;color:#c7b9ff;font-weight:700;margin:12px 0;text-transform:uppercase}
+  .nk-ms .ms-bloc .ms-tag,.nk-ms .ms-texte .ms-tag{margin-top:0}
+  .nk-ms h3,.nk-ms .ms-question{display:block;color:#f8f6ff;font-size:21px;line-height:1.32;margin:10px 0 16px}
+  .nk-ms .ms-bar{display:flex;gap:4px;margin:14px 0}
+  .ms-bar span{height:5px;border-radius:10px;flex:1;background:#494361}
+  .ms-bar .fait{background:#a2e3cd}
+  .nk-ms .ms-action,.nk-ms .ms-soft{display:block;width:100%;border-radius:13px;border:1px solid #685c90;background:#211e39;color:#eeeaff;font-size:15px;line-height:1.35;font-weight:600;min-height:46px;padding:12px;margin:9px 0;white-space:normal}
+  .nk-ms .ms-action{background:#d1c5ff;color:#21173e;font-weight:750}
+  .nk-ms .ms-ligne{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:10px;padding:12px}
+  .nk-ms .ms-ligne small{margin:0;color:#a2e3cd;font-size:12px}
+  .nk-ms .ms-question textarea{font-weight:400;padding:14px;font-size:17px;line-height:1.5;resize:vertical}
+  .nk-ms .ms-ex summary{cursor:pointer;padding:12px 0;color:#c7b9ff}
+  .nk-ms .ms-error{color:#ffb1ab}
+  .ms-texte ul{padding-left:18px}.ms-texte li{margin:16px 0;line-height:1.6;overflow-wrap:anywhere;white-space:pre-wrap}
+  .nk-ms .ms-texte li::marker{color:#b4a1f2}.nk-ms .ms-texte b{font-size:13px;color:#b9acca;display:block}
+  #ms-papier{display:none}
+  @media print{
+    body.ms-imprime>:not(#ms-papier),body.ms-imprime::before,body.ms-imprime::after,body.ms-imprime dialog::backdrop{display:none!important}
+    html:has(body.ms-imprime),body.ms-imprime{background:white!important;overflow:visible!important;height:auto!important;position:static!important;padding:0!important;margin:0!important}
+    body.ms-imprime #ms-papier{display:block!important;background:white;color:#1b1930;font:11pt/1.4 Arial,sans-serif}
+    #ms-papier h2{font-size:24pt;margin:5pt 0}#ms-papier h3{margin:2pt 0 7pt;color:#322557;font-size:15pt;break-after:avoid}
+    #ms-papier .ms-tag{font-size:9pt;letter-spacing:1pt;color:#604894;text-transform:uppercase;break-after:avoid}
+    #ms-papier .ms-texte{border-top:1pt solid #d5cee5;padding:10pt 0 3pt;break-inside:avoid}
+    #ms-papier ul{margin:0}#ms-papier li{margin:4pt 0;line-height:1.35;break-inside:avoid}#ms-papier li b{font-size:10pt;color:#51486c}
+  }`;
   document.head.append(css);
-  window.NK_MINDSET = { ouvrir: ouvrir, choisir: choisir, exercices: EX, champs: CHAMPS };
+  window.NK_MINDSET={ouvrir,choisir};
 })();
