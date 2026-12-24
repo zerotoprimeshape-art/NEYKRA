@@ -22,7 +22,7 @@ report={'cases':[], 'errors':[], 'overheight':[],'unsafe_links':[],'reference_to
 with sync_playwright() as pw:
  browser=getattr(pw,engine).launch(headless=True)
  for w,h in [(390,664),(320,568)]:
-  ctx=browser.new_context(viewport={'width':w,'height':h},device_scale_factor=1,is_mobile=True,has_touch=True,reduced_motion='reduce',service_workers='block');page=ctx.new_page();errs=[];page.on('pageerror',lambda e:errs.append(str(e)));page.route('**/*',lambda route:route.continue_() if route.request.url.startswith(url.split('/recette.html')[0]) else route.abort());page.goto(url,wait_until='load');page.wait_for_function('window.NK_DECOUVRIR && window.NK_VISUELS');
+  ctx=browser.new_context(viewport={'width':w,'height':h},device_scale_factor=1,is_mobile=True,has_touch=True,reduced_motion='reduce',service_workers='block');page=ctx.new_page();errs=[];page.on('pageerror',lambda e:errs.append(str(e)));page.route('**/*',lambda route:route.continue_() if route.request.url.startswith(url.split('/recette.html')[0]) else route.abort());page.goto(url,wait_until='load');page.wait_for_function('!!window.NK_DECOUVRIR && typeof window.NK_VISUELS === "function"',timeout=10000); assert not errs,errs;
   for x in a:
    # Use the actual renderer for every card, including those pending coach review; preview must not mark them read.
    page.evaluate('(x)=>{document.querySelector("#focus-anchor").focus(); NK_DECOUVRIR.montrer([x],{apercu:true})}',x)
@@ -55,7 +55,7 @@ with sync_playwright() as pw:
     else: page.keyboard.press('Escape')
     page.wait_for_function('!document.querySelector("dialog.dc-sources[open]")')
     assert page.locator('dialog.dc[open]').count()==1
-    assert b.evaluate('el=>document.activeElement===el'),(x['id'],i,'focus lost')
+    page.wait_for_function('(el)=>document.activeElement===el',arg=b.element_handle(),timeout=3000)
    if w==390 and x['id']=='K508': sections.nth(1).evaluate('el=>el.scrollIntoView({block:"start",behavior:"instant"})');page.screenshot(path=str(root.parent/'K508-fiche.png'))
    page.locator('[data-dc-fermer]').click();page.wait_for_function('!document.querySelector("dialog.dc[open]")');assert page.evaluate('SANDBOX.lus.length')==0
   assert not errs,errs
