@@ -13,6 +13,8 @@
     '.rp-conf{margin:10px 0;padding:12px;background:var(--card2);border:1px solid var(--acc);border-radius:12px;line-height:1.4}' +
     '.rp-jours{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin:12px 0}.rp-jours button.s{min-height:44px;min-width:0;padding:0 1px;overflow:hidden;white-space:nowrap;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;font-size:clamp(9px,2.7vw,12px)!important;font-weight:700;letter-spacing:0}' +
     '.rp-ligne{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;box-sizing:border-box;min-height:52px;padding:10px 0;background:none;border:0;border-bottom:1px solid var(--line);color:var(--txt);text-align:left;font:600 16px var(--font)}' +
+    /* Verrouiller la modification sans atténuer les informations nutritionnelles. */
+    '#vue [data-rp-card] button.rp-ligne:disabled{opacity:1;color:var(--txt);-webkit-text-fill-color:currentColor;cursor:default}' +
     '.rp-sync-ligne{display:inline-flex;align-items:center;gap:7px}.rp-sync-point{width:7px;height:7px;border-radius:50%;background:var(--acc2);animation:rp-sync-pulse .58s ease-in-out 2}' +
     '.rp-sync-valide{display:inline-block;margin-left:6px;color:var(--acc2);animation:rp-sync-apparition .18s ease-out}' +
     '@keyframes rp-sync-pulse{50%{opacity:.42;transform:scale(.7)}}@keyframes rp-sync-apparition{from{opacity:0;transform:translateY(3px)}}' +
