@@ -227,6 +227,18 @@
   function haltere(x, y) { return o(x, y, 9, C, C); }
   function poids(x, y) { return fleche(x, y + 12, x, y + 40); }
   Object.assign(V, {
+    K536: function () {
+      return svg(150, titre(160, 26, 'Sur 2 000 kcal par jour') + r(14, 56, 292, 30) + '<rect x="14" y="56" width="29" height="30" rx="6" fill="' + C + '"/>' + leg(60, 110, '10 % : 22 g (OMS)') + leg(220, 110, 'le reste de l’énergie') + leg(160, 136, 'saturées : un maximum, pas un objectif'), 'Les graisses saturées : environ un dixième de l’énergie au maximum');
+    },
+    K537: function () {
+      return svg(140, [['Olive', 56], ['Colza', 160], ['Amandes', 264]].map(function (c) { return o(c[1], 58, 30, C) + titre(c[1], 118, c[0]); }).join(''), 'Sources : huile d’olive, huile de colza, amandes');
+    },
+    K538: function () {
+      return svg(150, r(8, 8, 148, 132) + r(164, 8, 148, 132) + titre(82, 36, 'Oméga-6') + leg(82, 66, 'tournesol') + leg(82, 86, 'maïs') + leg(82, 120, 'environ 9 g / jour') + titre(238, 36, 'Oméga-3 (ALA)') + leg(238, 66, 'colza, noix') + leg(238, 86, 'lin') + leg(238, 120, 'environ 2 g / jour'), 'Oméga-6 et oméga-3 : sources et repères');
+    },
+    K539: function () {
+      return svg(150, titre(56, 60, 'ALA') + leg(56, 82, 'végétaux') + fleche(96, 66, 196, 66) + leg(146, 52, 'très peu') + titre(256, 60, 'EPA, DHA') + leg(256, 82, 'ton corps') + p('M58 122C98 96 184 96 222 122C184 148 98 148 58 122ZM222 122L252 104V140Z', C, 3) + leg(140, 127, 'poisson gras') + fleche(256, 108, 258, 92), 'Peu de transformation de l’ALA ; le poisson gras apporte directement EPA et DHA');
+    },
     K531: function () {
       var cas = [['Étiré', 'M14 34C34 34 46 84 96 88'], ['Mi-course', 'M14 88C36 88 40 34 55 34S74 88 96 88'], ['Contracté', 'M14 88C64 84 76 34 96 34']];
       return svg(128, cas.map(function (c, i) { var x = i * 107; return r(x + 4, 8, 99, 112) + '<g transform="translate(' + x + ' 0)">' + titre(54, 28, c[0]) + p(c[1], C, 4) + l(14, 96, 96, 96, L, 1.5) + leg(22, 110, 'début') + leg(90, 110, 'fin') + '</g>'; }).join(''), 'Effort le plus fort au début, au milieu ou à la fin du geste');
