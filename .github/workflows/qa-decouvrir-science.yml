@@ -2,13 +2,13 @@ name: Recette mobile Découvrir (sandbox)
 on:
   push:
     branches: ['qa/decouvrir-science-20261224']
-    paths: ['.qa/decouvrir-mobile.py']
+    paths: ['.qa/decouvrir-mobile.py', '.github/workflows/qa-decouvrir-science.yml']
 permissions:
   contents: read
 jobs:
   mobile:
     name: Mobile - ${{ matrix.engine }}
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 12
     strategy:
       fail-fast: false
