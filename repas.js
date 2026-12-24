@@ -127,10 +127,12 @@
         if(sec.items.length||sec.recette||sec.libre<0){ignores++;return;}
         var match=origine.filter(function(x){return mode==='veille'?x.m===sec.m:cleRepas(x.label)===cleRepas(sec.label);});
         if(match.length!==1||!match[0].items?.length)return;
+        var source=match[0];
         var lignes=match[0].items.map(function(x){return {aliment:mode==='veille'?x.a:x.n,q:quantiteCopie(x.q),qa:String(x.qa||x.q||''),note:String(x.note||'').slice(0,80)};});
         if(lignes.length>9||lignes.some(function(x){return !x.aliment||x.q===null;})){invalides.push(dest.nom+' · '+sec.label);return;}
         repas++;
-        lignes.forEach(function(x,idx){file.push({edit:{...x,j:i,m:sec.m,label:sec.label,existe:false},sem:d.semaine,etat:'attente',copie:true,lot:true,premier:idx===0,verifier:idx===0});});
+        lignes.forEach(function(x,idx){const it=source.items[idx];
+          file.push({apports:chiffres(it.macros||it),totalSource:idx===0?chiffres(source.macros||source):null,edit:{...x,j:i,m:sec.m,label:sec.label,existe:false},sem:d.semaine,etat:'attente',copie:true,lot:true,premier:idx===0,verifier:idx===0});});
       });
     });
     return {file:file,repas:repas,ignores:ignores,invalides:invalides};
@@ -197,7 +199,10 @@
       // côté serveur au début de son envoi pour ne jamais écraser une saisie.
       var d=R.data;
       var plan=mode==='veille'?null:window.NK_PLAN_CACHE?.lire(scope,86400000);
-      if(mode!=='veille'&&!plan) plan=await (R.lireSuivi?R.lireSuivi('plan'):api({a:'plan'},18000));
+      if(mode!=='veille'&&!plan){
+        plan=await (R.lireSuivi?R.lireSuivi('plan'):api({a:'plan'},18000));
+        if(contexteActuel(c))window.NK_PLAN_CACHE?.sauver(scope,plan);
+      }
       if(!contexteActuel(c)||d.semaine!==sem)return;
       var pr=preparerCopie(d,plan,mode,j,m);
       if(!pr.file.length){toast(pr.invalides.length?'Quantité non reconnue : '+pr.invalides.join(', '):'Aucun repas vide correspondant à copier.');return;}
@@ -240,7 +245,7 @@
         // Éviter d'amplifier les arrondis des portions minuscules.
         if(facteur<=2&&facteur<ratio){best=v.map(x=>x*facteur);ratio=facteur;}
       }
-      return best;
+      return best||nouveau(nom,q);
     }
     function modifier(m,delta){
       const s=jour.sections.find(x=>x.m===m);
@@ -253,6 +258,14 @@
     for(const p of R.file){
       const e=p.edit;
       if(!e||e.j!==index||p.sem!==d.semaine)continue;
+      if(p.copie&&p.lot){
+        const sec=jour.sections.find(x=>x.m===e.m);
+        if(!sec||sec.items.length||sec.recette||p.etat==='erreur'||p.bloque){modifier(e.m,null);continue;}
+        const ligne=valeurs(p.apports)||portion(e.aliment,nombre(e.q));
+        if(ligne)portions.set(p,ligne);
+        if(p.premier)modifier(e.m,valeurs(p.totalSource));
+        continue;
+      }
       if(p.bloque||p.verifier||p.etat==='erreur'||p.copie||p.photo){modifier(e.m,null);continue;}
       const s=jour.sections.find(x=>x.m===e.m);
       if(!s)continue;
@@ -283,7 +296,7 @@
   function carte(esc, s, lecture, projection) {
     var enFile = lecture ? null : recetteAttendue(R.jour, s.m);
     var attente = R.mutation && R.mutation.j === R.jour && R.mutation.m === s.m ? R.mutation.apercu : null;
-    if (enFile) attente = {items:enFile.apercu?.items||[],macros:enFile.apercu?.macros||null,recette:enFile.action==='repas_vider'?'':enFile.nom,total:''};
+    if (enFile) attente = {po:enFile.apercu?.po,items:enFile.apercu?.items||[],macros:enFile.apercu?.macros||null,recette:enFile.action==='repas_vider'?'':enFile.nom,total:''};
     if (attente) s = Object.assign({}, s, attente);
     var bloqueRecette = (R.occupe && !ecritureEnCours()) || enFile || (R.mutation && R.mutation.j === R.jour && R.mutation.m === s.m) ? ' disabled' : '';
     var envois = lecture ? [] : R.file.filter(function (p) { return p.edit.j === R.jour && p.edit.m === s.m; });
@@ -295,7 +308,8 @@
     if (enFile) h += '<div class="lib rp-sync-ligne" role="status"><span class="rp-sync-point" aria-hidden="true"></span>En attente d’enregistrement…</div>';
     var echec = !lecture && R.echecs && R.echecs[R.jour+'_'+s.m];
     if (echec && !mutation && !enFile) h += '<div class="lib" role="alert">' + esc(echec) + ' : non enregistré. Recommence.</div>';
-    if (s.recette || (!s.macros && s.total)) h += '<div class="lib">' + esc(s.recette ? s.recette + ' · insérée pour 1 portion' : fk(s.total || '')) + '</div>';
+    const parts=attente?.po||s.po||connue(R.scope,s.recette)?.po;
+    if (s.recette || (!s.macros && s.total)) h += '<div class="lib">' + esc(s.recette ? s.recette + ' · 1 portion'+(parts>1?' sur '+parts:'') : fk(s.total || '')) + '</div>';
     h += '</div>' + (!lecture && !vide ? '<button class="rp-x" data-vider="' + s.m + '" aria-label="Effacer ce repas" title="Effacer ce repas"' + bloqueRecette + '>✕</button>' : '') + '</div>';
     if (!lecture && R.conf && R.conf.m === s.m) {
       h += '<div class="rp-conf">' + (R.conf.k === 'vider' ? 'Effacer tous les aliments de ce repas ?' : 'Remplacer les aliments de ce repas par « ' + esc(R.conf.nom) + ' » ?') +
@@ -527,7 +541,7 @@
           .catch(function (e) { toast(e && e.err === 'PAUSE' ? 'Semaine clôturée : choix impossible.' : e && e.err === 'ARCHIVE' ? 'Semaine déjà clôturée.' : 'Enregistrement impossible. Vérifie ta connexion.'); charger(esc, api, true); });
       };
     });
-    var btnRc = v.querySelector('#rp-rec'); if (btnRc) btnRc.onclick = function () { if (window.NK_RCP) { var compte=R.scope; window.NK_RCP.ouvrir({ scope:compte, reprise:!!R.repriseRecette, actif:function(){return R.scope===compte;}, api: api, toast: toast, maj: function () { relire(v, esc, api); chargerRecettes(api, esc); } }); } };
+    var btnRc = v.querySelector('#rp-rec'); if (btnRc) btnRc.onclick = function () { if (window.NK_RCP) { var compte=R.scope; window.NK_RCP.ouvrir({ scope:compte, reprise:!!R.repriseRecette, actif:function(){return R.scope===compte;}, api: api, toast: toast, maj: function (change) { if(R.scope!==compte)return;relire(v, esc, api); if(change!==false)chargerRecettes(api, esc); } }); } };
     if(R.repriseRecette&&btnRc){btnRc.click();R.repriseRecette=false;}
     var bph=v.querySelector('#rp-ph');if(bph)bph.onclick=function(){ouvrirPhoto(esc,api);};
     var btnMaj = v.querySelector('#rp-maj'); if (btnMaj) btnMaj.onclick = function () { charger(esc, api, true); toast('Actualisation…'); };
@@ -589,7 +603,7 @@
   function ouvrirSaisieRepas(v, esc, api) {
     var edit = R.edit, scope=R.scope;
     if (!edit || !window.NK_ALIMENTS) return;
-    window.NK_ALIMENTS.ouvrir({ api: api, historiqueApresSaisie: true, saisieRepas: {
+    window.NK_ALIMENTS.ouvrir({ scope:R.scope, api: api, historiqueApresSaisie: true, saisieRepas: {
       proposer: function(nom){return R.scope===scope&&R.edit===edit?portionsCompte(scope)?.proposer(nom):null;},
       initial:edit.repris,
       brouillon:function(etat){if(R.scope===scope&&R.edit===edit)garderBrouillonRepas(edit,etat);},
@@ -612,7 +626,7 @@
     if (!edit || !window.NK_ALIMENTS) return;
     var fond = v.querySelector('[data-fond]');
     fond.style.display = 'none';
-    window.NK_ALIMENTS.ouvrir({ api: api, accueil: accueil, historiqueApresSaisie: true, annuler: function () {
+    window.NK_ALIMENTS.ouvrir({ scope:R.scope, api: api, accueil: accueil, historiqueApresSaisie: true, annuler: function () {
       if (R.edit !== edit) return;
       R.edit = null;
       relire(v, esc, api);
@@ -790,20 +804,92 @@
   function apercus(scope){try{return JSON.parse(localStorage.getItem(CLE_APERCU+':'+scope)||'{}')||{};}catch(_){return {};}}
   function garderApercu(scope,nom,sec){
     if(!scope||!nom||!sec||!sec.items||!sec.items.length)return;
-    var t=apercus(scope);delete t[nom];t[nom]={recette:nom,items:sec.items,macros:sec.macros||null,total:''};
+    var t=apercus(scope);delete t[nom];t[nom]={recette:nom,items:sec.items,macros:sec.macros||null,total:'',po:sec.po||null,date:Date.now()};
     var noms=Object.keys(t);while(noms.length>30)delete t[noms.shift()];
     try{localStorage.setItem(CLE_APERCU+':'+scope,JSON.stringify(t));}catch(_){}
   }
   function apercuDepuisFiche(f,nom){
     if(!f||f.n!==nom||!Array.isArray(f.ing)||!f.ing.length)return null;
-    return {items:f.ing.map(function(r,i){var al=String(r.al||''),qa=r.q===''||r.q==null?'':/1 ?= ?1 ?[A-Za-zÀ-ÿ]/.test(al)?String(r.q):r.q+' g';return {n:i,a:al,q:r.q,qa:qa,note:String(r.note||'')};}),macros:{kcal:f.k,p:f.p,g:f.g,l:f.l,f:f.f}};
+    return {po:f.po,items:f.ing.map(function(r,i){var al=String(r.al||''),qa=r.q===''||r.q==null?'':/1 ?= ?1 ?[A-Za-zÀ-ÿ]/.test(al)?String(r.q):r.q+' g';return {n:i,a:al,q:r.q,qa:qa,note:String(r.note||''),macros:ligneConnue(R.scope,r)?.macros};}),macros:{kcal:f.k,p:f.p,g:f.g,l:f.l,f:f.f}};
   }
+  // Lectures partagées entre le catalogue et Repas. Aucun texte de préparation sur disque.
+  const details=new Map(),nouveaux=new Map();
+  function chiffres(x){
+    if(!x)return null;
+    const a=['kcal','p','g','l','f'].map((k,i)=>Array.isArray(x)?x[i]:x[k]??(!i?x.k:null));
+    return a.every(v=>v!=null&&v!=='')?a:null;
+  }
+  function nouveau(nom,q){
+    const base=nouveaux.get(nom);
+    return base&&q>0?base.map(x=>x*q/100):null;
+  }
+  function ligneConnue(scope,r){
+    if(!scope||scope!==R.scope||window.NK_ACCESS_READY?.()===false)return null;
+    const mac=chiffres(r.macros||r)||nouveau(r.al,+r.q);
+    if(mac)return {macros:mac};
+    const q=Number(String(r.q).replace(',','.'));
+    if(!(q>0))return null;
+    // Réutiliser uniquement une portion comparable du même aliment et de la même unité.
+    let proche=null,ecart=Infinity;
+    for(const j of R.data?.jours||[])for(const s of j?.sections||[])for(const it of s.items||[]){
+      if(it.a!==r.al)continue;
+      const base=Number(String(it.q).replace(',','.')),v=chiffres(it.macros||it);
+      if(!v||!(base>0))continue;
+      if(q===base)return {macros:v};
+      const valeurs=v.map(x=>Number(String(x).replace(/\s/g,'').replace(',','.').replace(/(kcal|g|[PGLF])$/i,'')));
+      if(q/base<=2&&Math.abs(q-base)<ecart&&valeurs.every(x=>Number.isFinite(x)&&x>=0)&&valeurs.some(Boolean)){
+        proche={macros:valeurs.map(x=>x*q/base),estime:true};ecart=Math.abs(q-base);
+      }
+    }
+    return proche;
+  }
+  function connue(scope,n){
+    const d=details.get(n);
+    return scope&&scope===R.scope&&window.NK_ACCESS_READY?.()!==false&&d&&Date.now()-d.date<30000?d.f:null;
+  }
+  function confirmerFiche(scope,f){
+    if(!scope||scope!==R.scope||!f?.n||!Array.isArray(f.ing))return;
+    if(details.get(f.n)?.f===f)return;
+    details.set(f.n,{f,date:Date.now()});
+    while(details.size>24)details.delete(details.keys().next().value);
+    garderApercu(scope,f.n,apercuDepuisFiche(f,f.n));
+  }
+  function fiche(api,scope,n){
+    if(!scope||scope!==R.scope)return api({a:'recette_fiche',n},25000);
+    if(connue(scope,n))return Promise.resolve(details.get(n).f);
+    if(details.get(n)?.lecture)return details.get(n).lecture;
+    const d={};details.set(n,d);
+    d.lecture=api({a:'recette_fiche',n},25000).then(f=>{
+      if(scope!==R.scope||details.get(n)!==d)throw {err:'SESSION_CHANGE'};
+      if(!f||f.ok===false||f.n!==n||!Array.isArray(f.ing))throw f||{err:'FORMAT'};
+      const valide={...f,et:Array.isArray(f.et)?f.et:[],prep:typeof f.prep==='string'?f.prep:''};
+      confirmerFiche(scope,valide);return valide;
+    }).finally(()=>{if(details.get(n)===d)details.delete(n);});
+    return d.lecture;
+  }
+  function apercu(scope,n){
+    if(!scope||scope!==R.scope||window.NK_ACCESS_READY?.()===false)return null;
+    const d=apercus(scope)[n];
+    return d?.recette===n&&(!d.date||Date.now()-d.date<86400000)?d:null;
+  }
+  function invalider(scope,n){
+    if(!scope||scope!==R.scope)return;
+    details.delete(n);
+    const t=apercus(scope);delete t[n];
+    try{localStorage.setItem(CLE_APERCU+':'+scope,JSON.stringify(t));}catch(_){}
+  }
+  window.NK_APPORTS={prepare(scope,f){
+      if(scope&&scope===R.scope&&f?.n&&f.ing?.length)garderApercu(scope,f.n,apercuDepuisFiche(f,f.n));
+    },fiche,connue,confirmer:confirmerFiche,apercu,invalider,ligne:ligneConnue,
+    ajout(scope,nom,v){
+      if(scope&&scope===R.scope&&nom&&v.every(x=>Number.isFinite(x)&&x>=0))nouveaux.set(nom,v);
+    }};
   function lireFicheApercu(api,scope,nom){
-    return api({a:'recette_fiche',n:nom},25000).then(function(f){var sec=apercuDepuisFiche(f,nom);if(sec&&R.scope===scope)garderApercu(scope,nom,sec);return sec;});
+    return fiche(api,scope,nom).then(f=>apercuDepuisFiche(f,nom));
   }
   function preparerFavoris(api){
     var scope=R.scope,deja=apercus(scope),fav=window.NK_RCP?.favoris?.(scope)||[];
-    var noms=(R.recettes||[]).filter(function(n){return fav.indexOf(n)>=0&&!deja[n];}).slice(0,5);
+    var noms=(R.recettes||[]).filter(function(n){return fav.indexOf(n)>=0&&(!deja[n]?.date||Date.now()-deja[n].date>=86400000);}).slice(0,5);
     (function suivant(){var n=noms.shift();if(!n||R.scope!==scope||R.occupe)return;lireFicheApercu(api,scope,n).then(suivant).catch(function(){});})();
   }
 
@@ -828,11 +914,11 @@
     var safe=window.NK_REPAS_SAFE,avant=job?job.avant:safe.section(R.data,j,m);
     if (R.occupe) {
       if (!ecritureEnCours() || !avant || recetteAttendue(j,m) || (R.mutation.j===j&&R.mutation.m===m)) return;
-      var attendu={j:j,m:m,action:action,nom:nom,sem:sem,avant:avant,apercu:action==='repas_recette'&&apercus(scope)[nom]||null};
+      var attendu={j:j,m:m,action:action,nom:nom,sem:sem,avant:avant,apercu:action==='repas_recette'&&apercu(scope,nom)||null};
       R.attente.push(attendu); R.conf=null; delete R.echecs[j+'_'+m]; garderFileRecettes(); relire(v,esc,api);
       if(action==='repas_recette'&&!attendu.apercu) lireFicheApercu(api,scope,nom).then(function(sec){
         if(!sec||R.scope!==scope)return;
-        attendu.apercu=sec; if(R.mutation&&R.mutation.job===attendu)R.mutation.apercu={items:sec.items,macros:sec.macros,recette:nom,total:''};
+        attendu.apercu=sec; if(R.mutation&&R.mutation.job===attendu)R.mutation.apercu={po:sec.po,items:sec.items,macros:sec.macros,recette:nom,total:''};
         relire(v,esc,api);
       }).catch(function(){});
       return;
@@ -840,15 +926,15 @@
     var mutation = {j:j,m:m,action:action,nom:nom};
     mutation.job={j:j,m:m,action:action,nom:nom,sem:sem,avant:avant};
     var repris=!!(job&&job.repris);
-    var connu = action==='repas_vider' ? {items:[],macros:null} : (job&&job.apercu) || apercus(scope)[nom];
+    var connu = action==='repas_vider' ? {items:[],macros:null} : (job&&job.apercu) || apercu(scope,nom);
     delete R.echecs[j+'_'+m];
-    if (connu) mutation.apercu = {items:connu.items,macros:connu.macros,recette:action==='repas_vider'?'':nom,total:''};
+    if (connu) mutation.apercu = {po:connu.po,items:connu.items,macros:connu.macros,recette:action==='repas_vider'?'':nom,total:''};
     R.mutation=mutation; R.version++; R.occupe = true; R.conf=null; garderFileRecettes(); relire(v, esc, api);
     window.NK_MESURE?.('repas-recette-interface',debut);
     if(action==='repas_recette'&&!avant){R.mutation=null;R.occupe=false;garderFileRecettes();toast('Repas non vérifiable : actualise avant son remplacement.');relire(v,esc,api);suivante(v,esc,api);return;}
     if(action==='repas_recette'&&!mutation.apercu) lireFicheApercu(api,scope,nom).then(function(sec){
       if(!sec||R.mutation!==mutation||R.scope!==scope)return;
-      mutation.apercu={items:sec.items,macros:sec.macros,recette:nom,total:''};relire(v,esc,api);
+      mutation.apercu={po:sec.po,items:sec.items,macros:sec.macros,recette:nom,total:''};relire(v,esc,api);
     }).catch(function(){});
     api({a:'repas'},18000).then(function(d){
       var lu=safe.section(d,j,m);
@@ -865,7 +951,10 @@
       }
       if(window.NK_PORTIONS)ancien?.sections?.[m]?.items?.forEach(it=>portionsCompte(scope)?.retirer(window.NK_PORTIONS.identite(sem,ancien,m,it.n,j)));
       R.version++; R.data.jours[j] = r.jour; sauve(); R.occupe = false; R.mutation = null;
-      if(action==='repas_recette')garderApercu(scope,nom,r.jour.sections[m]);
+      if(action==='repas_recette'){
+        const po=connu?.po||mutation.apercu?.po;
+        garderApercu(scope,nom,{...r.jour.sections[m],po});
+      }
       window.NK_MESURE?.('repas-recette-serveur',debut);
       garderFileRecettes();
       toast(action === 'repas_vider' ? 'Repas effacé' : 'Recette insérée'); relire(v, esc, api); suivante(v,esc,api);
@@ -896,7 +985,8 @@
   }
 
   function chargerRecettes(api, esc, lireSuivi) {
-    (lireSuivi ? lireSuivi('recettes') : api({ a: 'recettes' })).then(function (j) { R.recettes = j.recettes || []; try { localStorage.setItem('nk_recettes:'+R.scope, JSON.stringify(R.recettes)); } catch (e) {} if (!R.edit && !R.conf && R.recettes.length) relire(null, esc, api); preparerFavoris(api); }).catch(function () {});
+    const compte=R.scope;
+    (lireSuivi ? lireSuivi('recettes') : api({ a: 'recettes' })).then(function (j) { if(R.scope!==compte)return;R.recettes = j.recettes || []; try { localStorage.setItem('nk_recettes:'+R.scope, JSON.stringify(R.recettes)); } catch (e) {} if (!R.edit && !R.conf && R.recettes.length) relire(null, esc, api); preparerFavoris(api); }).catch(function () {});
   }
 
   /* ---------- Photo du plat : estimation par IA, toujours corrigeable avant ajout ---------- */
@@ -1055,6 +1145,7 @@
   })();
 
   function initialiser(api, esc, scope, semaine, lireSuivi) {
+    if(R.scope!==scope){details.clear();nouveaux.clear();}
     window.__nkApi = api;
     semaine = numeroSemaine(semaine);
     R.api = api; R.esc = esc; R.lireSuivi = lireSuivi; R.conf = null;
@@ -1105,6 +1196,7 @@
         if (R.occupe || scopeReperes!==R.scope || !actif()) { R.chargeReperes=false; return; }
         (lireSuivi ? lireSuivi('plan') : api({a:'plan'},18000)).then(function (rep) {
           if(scopeReperes!==R.scope)return;
+          if(rep?.jours)window.NK_PLAN_CACHE?.sauver(scopeReperes,rep);
           R.reperes = Array.isArray(rep.micro) ? rep.micro : [];
           if (!R.edit && !R.occupe) relire(v,esc,api);
         }).catch(function () {}).finally(function () { R.chargeReperes = false; });

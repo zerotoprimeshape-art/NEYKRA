@@ -2,7 +2,7 @@ function nkBm(on) { return '<svg viewBox="0 0 24 24" width="20" height="20" fill
 (function () {
   'use strict';
 
-  var profils = new WeakMap();
+  var profils = new WeakMap(), banques=new WeakMap();
   var triFrancais = new Intl.Collator('fr', { sensitivity: 'base', numeric: true });
 
   function filtrerNoms(noms, recherche) {
@@ -206,6 +206,11 @@ function nkBm(on) { return '<svg viewBox="0 0 24 24" width="20" height="20" fill
     var photo = scan.querySelector('[data-photo]');
     var scanMessage = scan.querySelector('[data-scan-message]');
     var bouton = formulaire.querySelector('[type=submit]');
+    let banque=banques.get(config.api);
+    if(!banque||!config.scope||banque.scope!==config.scope){
+      banque={scope:config.scope,lus:new Map(),generation:0};
+      banques.set(config.api,banque);profils.delete(config.api);
+    }
     var memorise = profils.get(config.api);
     var profil = memorise || { favoris: [], utilises: [], recherches: [] };
     var pret = !!memorise, chargement = false, minuterie, revision = 0, enregistrement = false, lectureProfil;
@@ -485,13 +490,29 @@ function nkBm(on) { return '<svg viewBox="0 0 24 24" width="20" height="20" fill
         return;
       }
       if (!/[a-z0-9]/.test(terme)) return;
+      const cle=q.toLowerCase(),generation=banque.generation;
+      const chaud=banque.lus.get(cle);
+      if(chaud&&Date.now()-chaud.date<60000&&window.NK_ACCESS_READY?.()!==false){
+        afficher(chaud.noms,false);
+        if(chaud.plus)message.textContent='Affine ta recherche pour voir d’autres résultats.';
+        chargerProfil();return;
+      }
+      if(pret){
+        const noms=filtrerNoms([...new Set([...profil.utilises,...profil.favoris])],terme);
+        if(noms.length)afficher(noms.slice(0,12),false);
+      }
       minuterie = setTimeout(async function () {
         try {
           var r = await api('chercher', { q: q });
           if (courant !== revision || !dialogue.open) return;
           var noms = r.res || [];
           if (terme.length === 1) noms = noms.filter(function (nom) { return normaliser(nom).includes(terme); });
-          afficher(repas ? noms.slice().sort(triFrancais.compare) : noms, false);
+          if(repas)noms=noms.slice().sort(triFrancais.compare);
+          if(generation===banque.generation&&!r.horsLigne&&noms.length){
+            banque.lus.set(cle,{date:Date.now(),noms,plus:r.plus});
+            if(banque.lus.size>40)banque.lus.delete(banque.lus.keys().next().value);
+          }
+          afficher(noms, false);
           if (r.plus) message.textContent = 'Affine ta recherche pour voir d’autres résultats.';
           chargerProfil();
         } catch (e) {
@@ -618,13 +639,12 @@ function nkBm(on) { return '<svg viewBox="0 0 24 24" width="20" height="20" fill
       message.textContent = 'Enregistrement…';
       try {
         var r = await api('creer', donnees);
-        var verifie = false;
-        if (config.verifie) {
-          message.textContent = 'Vérification dans ta banque d’aliments…';
-          try { verifie = ((await api('chercher', { q: r.nom })).res || []).indexOf(r.nom) >= 0; } catch (e) {}
-        }
+        if(!r?.nom||r.ok===false||banques.get(config.api)!==banque)throw Error('ALIMENT');
+        banque.generation++;banque.lus.clear();
+        window.NK_APPORTS?.ajout(config.scope,r.nom,Object.keys(nutriments).map(k=>donnees[k]===''?null:Number(donnees[k])));
         choisir(r.nom);
-        config.verifie?.(verifie, r.nom);
+        if(config.verifie)api('chercher',{q:r.nom}).then(a=>(a.res||[]).includes(r.nom),()=>false)
+          .then(ok=>{if(banques.get(config.api)===banque)config.verifie(ok,r.nom);});
       } catch (err) {
         message.textContent = erreurs[String(err.err || err.message || err)] || 'Création impossible. Réessaie dans un instant.';
       } finally {
@@ -638,7 +658,7 @@ function nkBm(on) { return '<svg viewBox="0 0 24 24" width="20" height="20" fill
         profil.favoris = r.profil.favoris;
         profil.utilises = r.profil.utilises;
         profil.recherches = r.profil.recherches;
-        profils.set(config.api, profil);
+        if(banques.get(config.api)===banque)profils.set(config.api, profil);
         pret = true;
         if (dialogue.open && !liste.hidden) {
           if (mode === 'tous' && (!repas || input.value.trim())) {
