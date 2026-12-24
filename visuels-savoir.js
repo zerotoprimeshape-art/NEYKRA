@@ -223,6 +223,28 @@
         titre(48, 108, 'Sangles') + leg(48, 123, 'prise qui lâche') + titre(160, 108, 'Ceinture') + leg(160, 123, 'charges lourdes') + titre(276, 108, 'Manchons') + leg(276, 123, 'confort'), 'Sangles, ceinture et manchons');
     }
   });
+  /* ---------- Positions et tensions : dessins au trait ---------- */
+  function haltere(x, y) { return o(x, y, 9, C, C); }
+  function poids(x, y) { return fleche(x, y + 12, x, y + 40); }
+  Object.assign(V, {
+    K531: function () {
+      var cas = [['Étiré', 'M14 34C34 34 46 84 96 88'], ['Mi-course', 'M14 88C36 88 40 34 55 34S74 88 96 88'], ['Contracté', 'M14 88C64 84 76 34 96 34']];
+      return svg(128, cas.map(function (c, i) { var x = i * 107; return r(x + 4, 8, 99, 112) + '<g transform="translate(' + x + ' 0)">' + titre(54, 28, c[0]) + p(c[1], C, 4) + l(14, 96, 96, 96, L, 1.5) + leg(22, 110, 'début') + leg(90, 110, 'fin') + '</g>'; }).join(''), 'Effort le plus fort au début, au milieu ou à la fin du geste');
+    },
+    K532: function () {
+      function bras(x, cx, cy, mx, my, nom, long) { return o(x, 30, 11, B) + l(x, 42, x, 112, G, 7) + p('M' + x + ' 52L' + cx + ' ' + cy, B, 8) + p('M' + cx + ' ' + cy + 'L' + mx + ' ' + my, C, 7) + haltere(mx, my) + titre(x, 138, nom) + leg(x, 154, long); }
+      return svg(164, bras(50, 24, 84, 34, 116, 'Derrière', 'plus étiré') + bras(150, 154, 92, 186, 90, 'Le long', 'moyen') + bras(250, 290, 46, 280, 14, 'Devant', 'plus court'), 'Position du coude : derrière, le long du corps, devant');
+    },
+    K533: function () {
+      return svg(170, p('M70 62L158 140', L, 22) + o(64, 26, 12, B) + p('M66 40L74 108', G, 9) + p('M70 52L132 114', B, 9) + p('M132 114L186 152', C, 8) + haltere(186, 152) + poids(220, 108) + titre(250, 40, 'Curl pupitre') + leg(250, 60, 'le plus dur') + leg(250, 76, 'en bas,') + leg(250, 92, 'muscle long') , 'Curl au pupitre : effort fort bras presque tendu');
+    },
+    K534: function () {
+      return svg(176, o(74, 26, 12, B) + l(74, 40, 74, 112, G, 8) + l(74, 112, 60, 164, G, 7) + l(74, 112, 90, 164, G, 7) + p('M74 52L80 100', B, 9) + p('M80 100L146 100', C, 8) + haltere(146, 100) + poids(146, 108) + l(80, 84, 146, 84, C, 1.5) + leg(113, 76, 'levier long') + titre(244, 60, 'Curl debout') + leg(244, 80, 'le plus dur quand') + leg(244, 96, 'l’avant-bras est') + leg(244, 112, 'à l’horizontale'), 'Curl debout : effort fort avant-bras à l’horizontale');
+    },
+    K535: function () {
+      return svg(176, o(110, 30, 13, B) + l(110, 46, 110, 114, G, 12) + l(110, 114, 92, 164, G, 8) + l(110, 114, 128, 164, G, 8) + p('M110 56L40 60', C, 8) + p('M110 56L180 60', C, 8) + haltere(36, 60) + haltere(184, 60) + poids(36, 68) + poids(184, 68) + titre(262, 60, 'Élévation') + leg(262, 80, 'le plus dur') + leg(262, 96, 'en haut,') + leg(262, 112, 'bras à plat'), 'Élévation latérale : effort fort bras à l’horizontale');
+    }
+  });
   window.NK_VISUELS = function (id) {
     if (Object.prototype.hasOwnProperty.call(V, id)) return V[id]();
     var x = Object.prototype.hasOwnProperty.call(S, id) && S[id];

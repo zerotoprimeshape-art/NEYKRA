@@ -486,5 +486,92 @@
    "LiverTox. Herbal and Dietary Supplements. https://www.ncbi.nlm.nih.gov/books/NBK548441/"
   ],
   "nv": 1
+ },
+ {
+  "id": "K531",
+  "r": "Entraînement",
+  "type": "sujet",
+  "t": "Ton exercice est dur au début, au milieu ou à la fin ?",
+  "ac": "Deux exercices pour le même muscle ne le fatiguent pas au même endroit.",
+  "p": [
+   "Trois moments\nÉtiré : le muscle est long.\nMi-course : à peu près au milieu.\nContracté : le muscle est court.",
+   "Comment le repérer\nL’endroit où la charge ralentit le plus, c’est là que la résistance est la plus forte pour toi.",
+   "Ce que disent les études\nTravailler aussi en position étirée semble au moins aussi efficace pour le muscle, parfois un peu plus. Les preuves restent modestes.",
+   "Dans ta séance\nGarde une amplitude complète et contrôlée. Inutile de tout changer : varie les exercices d’un même muscle."
+  ],
+  "s": [
+   "Wolf M. et al. Amplitude partielle ou complète : revue et méta-analyse. Int J Strength Cond. 2023. https://doaj.org/article/99e86b317bec40f5abc2f0008358737e",
+   "Kassiano W. et al. Amplitude de mouvement et hypertrophie : revue systématique. J Strength Cond Res. 2023. https://pubmed.ncbi.nlm.nih.gov/36662126/",
+   "Wolf M. et al. Partielles en position étirée ou amplitude complète chez des pratiquants. PeerJ. 2025. https://doi.org/10.7717/peerj.18904"
+  ],
+  "v": 1
+ },
+ {
+  "id": "K532",
+  "r": "Entraînement",
+  "type": "sujet",
+  "t": "Coude derrière ou devant : ton biceps change de longueur",
+  "ac": "Le biceps passe aussi par l’épaule.",
+  "p": [
+   "Coude derrière le buste\nCurl incliné : le biceps part plus étiré.",
+   "Coude le long du corps\nCurl debout : position intermédiaire.",
+   "Coude devant, bras levé\nCurl à la poulie haute ou bras devant : le biceps est plus raccourci.",
+   "Attention\nLa position fixe la longueur du muscle. La charge (haltère, barre, poulie, machine) décide où c’est le plus dur."
+  ],
+  "s": [
+   "Principe mécanique : l’effort est maximal quand la charge est la plus éloignée de l’articulation (bras de levier).",
+   "Kassiano W. et al. Amplitude de mouvement et hypertrophie : revue systématique. J Strength Cond Res. 2023. https://pubmed.ncbi.nlm.nih.gov/36662126/"
+  ],
+  "v": 1
+ },
+ {
+  "id": "K533",
+  "r": "Entraînement",
+  "type": "sujet",
+  "t": "Forte tension en étirement : des exemples",
+  "ac": "Le plus dur est quand le muscle est long.",
+  "p": [
+   "Biceps\nCurl pupitre à la barre ou à l’haltère : très dur dans le bas du mouvement.",
+   "Pectoraux et jambes\nÉcarté aux haltères : dur bras ouverts.\nSoulevé de terre roumain : ischios étirés en bas.\nSquat profond : quadriceps étirés en bas.",
+   "Prudence\nDescends lentement, sans rebond, avec une charge que tu contrôles sur toute l’amplitude. Une douleur n’est pas un bon signe."
+  ],
+  "s": [
+   "Principe mécanique : l’effort est maximal quand la charge est la plus éloignée de l’articulation (bras de levier).",
+   "Wolf M. et al. Amplitude partielle ou complète : revue et méta-analyse. Int J Strength Cond. 2023. https://doaj.org/article/99e86b317bec40f5abc2f0008358737e"
+  ],
+  "v": 1
+ },
+ {
+  "id": "K534",
+  "r": "Entraînement",
+  "type": "sujet",
+  "t": "Forte tension à mi-course : des exemples",
+  "ac": "Le plus dur est au milieu du geste.",
+  "p": [
+   "Curl debout\nQuand les avant-bras sont à l’horizontale, la charge est la plus loin du coude.",
+   "Curl incliné\nLe biceps est étiré au départ, mais le plus dur reste vers le milieu : étiré ne veut pas dire forte tension en bas.",
+   "Utile pour\nCes exercices permettent souvent de charger lourd avec un geste stable."
+  ],
+  "s": [
+   "Principe mécanique : l’effort est maximal quand la charge est la plus éloignée de l’articulation (bras de levier)."
+  ],
+  "v": 1
+ },
+ {
+  "id": "K535",
+  "r": "Entraînement",
+  "type": "sujet",
+  "t": "Forte tension en contraction : des exemples",
+  "ac": "Le plus dur est quand le muscle est court.",
+  "p": [
+   "Épaules\nÉlévation latérale aux haltères : le plus dur bras à l’horizontale, en haut.",
+   "Triceps\nKickback à l’haltère : le plus dur bras tendu vers l’arrière.",
+   "Sur machine\nLe point le plus dur dépend de la forme de la came et du réglage. Teste avec une charge légère et repère où ça force.",
+   "Conseil\nMarque un court arrêt en haut sans élan. Si tu dois te balancer, la charge est trop lourde."
+  ],
+  "s": [
+   "Principe mécanique : l’effort est maximal quand la charge est la plus éloignée de l’articulation (bras de levier)."
+  ],
+  "v": 1
  }
 ]
