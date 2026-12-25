@@ -200,7 +200,7 @@
         if(typeof navigator.vibrate!=='function'||performance.now()-dernier<180||
            matchMedia('(prefers-reduced-motion: reduce)').matches)return;
         dernier=performance.now();
-        try{navigator.vibrate(10);}catch(_){}
+        try{navigator.vibrate(15);}catch(_){}
       });
     }
     for(const nom of ['click','touchend'])document.addEventListener(nom,navigation,{capture:true,passive:true});
