@@ -939,20 +939,32 @@
   // Préférence visuelle locale, indépendante des droits du compte.
   var cleDiscretion='nk_chimie_masquee_v1';
   var chimieMasquee=LS.g(cleDiscretion,false)===true;
-  var oeil=document.createElement('button');
-  oeil.type='button';oeil.hidden=true;oeil.className='nk-discretion';
-  oeil.innerHTML='<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M2 12Q12 -3 22 12Q12 27 2 12Z"/><circle cx="12" cy="12" r="3"/><path class="nk-barre-oeil" d="M3 3L21 21"/></svg>';
-  $('#top')?.append(oeil);
+  var semaineDiscretion=$('#sem');
   stg.textContent+=`
-    .nk-discretion[hidden]{display:none!important}
-    button.nk-discretion{width:44px;height:44px;min-height:44px;flex:none;margin:-8px -6px;border:0;padding:5px;border-radius:50%;background:transparent;touch-action:manipulation}
-    .nk-discretion svg{box-sizing:border-box;display:block;width:34px;height:34px;padding:6px;border:1px solid #73839880;border-radius:50%;color:#ced9e9;background:#212936}
-    .nk-discretion:not([aria-pressed=true]) .nk-barre-oeil{display:none}
-    #top:has(.nk-discretion:not([hidden])){gap:7px}
-    .nk-grand .nk-discretion{float:right;position:sticky;top:0;z-index:6;margin:0 0 0 6px}
+    .nk-sem-action{position:relative;touch-action:manipulation;cursor:pointer;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+    .nk-sem-action::after{content:"";position:absolute;inset:50% auto auto 50%;transform:translate(-50%,-50%);width:max(100%,44px);height:max(100%,44px)}
+    .nk-sem-action:focus-visible{outline:2px solid currentColor;outline-offset:3px}
+    .nk-grand .nk-sem-action{float:right;position:sticky;top:10px;z-index:6;margin:10px 6px}
   `;
+  function configurerSemaine(el,actif){
+    if(!el)return;
+    const label=actif?el.textContent+' · '+(chimieMasquee?'Réafficher':'Masquer')+' l’onglet Chimie':null;
+    if(el.getAttribute('aria-label')===label)return;
+    el.classList.toggle('nk-sem-action',actif);
+    if(actif){
+      el.setAttribute('role','button');el.tabIndex=0;
+      el.setAttribute('aria-label',label);
+      el.onclick=basculerChimie;
+      el.onkeydown=e=>{
+        if(e.key==='Enter'||e.key===' '){e.preventDefault();if(!e.repeat)el.click();}
+      };
+    }else{
+      el.removeAttribute('role');el.removeAttribute('tabindex');el.removeAttribute('aria-label');
+      el.onclick=el.onkeydown=null;
+    }
+  }
   function basculerChimie(){
-    if(oeil.hidden)return;
+    if(!TOKEN||accesRefuse||!SO.chimie.some(x=>ongletDispo(x[0])))return;
     chimieMasquee=!chimieMasquee;
     LS.s(cleDiscretion,chimieMasquee);
     majChimie();
@@ -961,7 +973,6 @@
       ouvrirOnglet('aujourdhui');
     }
   }
-  oeil.onclick=basculerChimie;
   function btnTab(t) { return document.querySelector('#tabs [data-t="' + t + '"]'); }
   function ongletDispo(t) { var b = btnTab(t); return !!b && !b.hidden; }
   function groupeDe(t) { return SO[t] && SO[t][0][0] === t ? t : (GR[t] || null); }
@@ -970,12 +981,7 @@
       var b = btnTab(g); if (!b) return;
       var oui = SO[g].some(function (x) { return ongletDispo(x[0]); });
       if(g==='chimie'){
-        oeil.hidden=!oui||!TOKEN||!!accesRefuse;
-        const label=chimieMasquee?'Réafficher l’onglet Chimie':'Masquer l’onglet Chimie';
-        if(oeil.getAttribute('aria-label')!==label){
-          oeil.setAttribute('aria-label',label);
-          oeil.setAttribute('aria-pressed',String(chimieMasquee));
-        }
+        configurerSemaine(semaineDiscretion,oui&&!!TOKEN&&!accesRefuse);
         oui=oui&&!chimieMasquee;
       }
       if (b.hidden === oui) b.hidden = !oui;
@@ -2911,8 +2917,10 @@
         if(n==='docs')suite.open=true;
         if(n==='cal')suite.dispatchEvent(new Event('nk-cal-vue'));
       });
-      if(n==='docs'&&typeof oeil!=='undefined'&&!oeil.hidden){
-        const bouton=oeil.cloneNode(true);bouton.onclick=basculerChimie;d.append(bouton);
+      if(n==='docs'&&typeof semaineDiscretion!=='undefined'&&semaineDiscretion?.classList.contains('nk-sem-action')){
+        const badge=document.createElement('span');badge.className='pill';
+        badge.textContent=semaineDiscretion.textContent;
+        configurerSemaine(badge,true);d.append(badge);
       }
       node.replaceWith(place);d.append(b,node);document.body.append(d);
       page={d,place,node,obs};obs.observe(vue,{childList:true,attributes:true,attributeFilter:['data-tab']});
