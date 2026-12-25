@@ -230,12 +230,13 @@
     if (c === cleActive) { majBouton(); return; }
     cleActive = c; fermerSansSon(); majBouton(); autoOuvrir();
   }
-  function fermerSansSon() { document.querySelectorAll('#nk-guide-ecrit[open],#nk-guide-training[open],#nk-guide-repas[open],#nk-guide-tracking[open],#nk-tuto-video[open]').forEach(d=>d.close()); }
+  function fermerSansSon() { document.querySelectorAll('#nk-guide-chimie[open],#nk-guide-ecrit[open],#nk-guide-training[open],#nk-guide-repas[open],#nk-guide-tracking[open],#nk-tuto-video[open]').forEach(d=>d.close()); }
 
   function init() {
     var nav = document.getElementById('tabs');
     if (!nav) { setTimeout(init, 500); return; }
     var vue=document.getElementById('vue');if(vue)new MutationObserver(changement).observe(vue,{attributes:true,attributeFilter:['data-tab']});
+    window.addEventListener('nk-guide-chimie-close',function(){majBouton();autoOuvrir();});
     window.addEventListener('nk-guide-repas-close',function(){majBouton();autoOuvrir();});
     window.addEventListener('nk-guide-training-close',function(){majBouton();autoOuvrir();});
     new MutationObserver(changement).observe(nav, { attributes: true, subtree: true, attributeFilter: ['class'] });
@@ -252,6 +253,13 @@
   function ouvrirDirect(cle){
     if(!G[cle]||document.querySelector('dialog[open]')||ouvert)return;
     cleActive=cleCourante();
+    const groupe=['chimie','physio','protocole','outils'];
+    if(groupe.includes(cle)&&window.NK_GUIDE_CHIMIE){
+      clearTimeout(timer);
+      window.NK_GUIDE_CHIMIE.ouvrir();
+      groupe.forEach(noter);
+      majBouton();return;
+    }
     if(cle==='bilan' && window.NK_TUTORIEL_BILAN?.ouvrir?.(document.activeElement)){noter(cle);return;}
     if(!ouvrirTracking(cle)&&!ouvrirRepas(cle)&&!ouvrirTraining(cle))ouvrir(cle,false);
   }

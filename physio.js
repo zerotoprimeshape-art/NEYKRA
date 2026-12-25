@@ -3,6 +3,10 @@
 (function () {
   'use strict';
   try { var __gd = document.createElement('style'); __gd.textContent = '.ph-g.card::before,.pr-w.card::before{content:"";position:absolute;left:0;top:0;bottom:0;width:6px;border-radius:12px 0 0 12px;pointer-events:none;background:linear-gradient(180deg,var(--ph-accent,#91add0),color-mix(in srgb,var(--ph-accent,#91add0) 15%,transparent))}.ph-sante::before{content:"";position:absolute;left:0;top:0;bottom:0;width:6px;border-radius:12px 0 0 12px;pointer-events:none;background:linear-gradient(180deg,#91add0,color-mix(in srgb,#91add0 15%,transparent))}.pr-gb::before{content:"";position:absolute;left:0;top:0;bottom:0;width:6px;border-radius:12px 0 0 12px;pointer-events:none;background:linear-gradient(180deg,var(--c),color-mix(in srgb,var(--c) 15%,transparent))}'; document.head.appendChild(__gd); } catch (e) {}
+  function boutonGuide(cle){
+    if(!window.NK_GUIDE_CHIMIE)return '';
+    return '<button type="button" class="gc-launch" data-nk-guide="'+cle+'"><span>▶ Tutoriel Chimie</span><small>'+window.NK_GUIDE_CHIMIE.duree+'</small></button>';
+  }
   var CLE = 'nk_phy', CLE_ZOOM = 'nk_phy_zoom';
   var P = { data: null, j: null, pend: {}, chaine: Promise.resolve(), charge: false, vu: 0, docs: null, docCat: '', docMol: '', docTexte: '', docEtat: '' };
   var scope = '';
@@ -281,7 +285,7 @@
     if (d.pause || !d.sem) { v.innerHTML = '<div class="pause">Semaine clôturée. Ton coach prépare la suivante : la saisie reprendra dès son ouverture.</div>'; return; }
     if (P.j == null || P.j >= d.jours.length) P.j = aujourdhui(d.jours);
     var j = P.j;
-    var h = '<div class="tk-tete"><div><h1>Physio</h1><h2>📅 Semaine ' + esc(d.sem.replace(/^S/, '')) + '</h2></div></div>';
+    var h = boutonGuide('physio') + '<div class="tk-tete"><div><h1>Physio</h1><h2>📅 Semaine ' + esc(d.sem.replace(/^S/, '')) + '</h2></div></div>';
     h+='<div id="ph-archive" role="status" style="white-space:pre-line;overflow-wrap:anywhere;color:#f1c990"></div>';
     h+='<div id="ph-pend" hidden>Synchronisation · <button class="s" id="ph-retry">Réessayer</button></div>';
     h += window.nkJoursSuivi(d, j, esc);
@@ -658,7 +662,7 @@
     if (!v || !actifP()) return;
     if (!d) { v.innerHTML = '<div class="vide">' + (Q.charge ? 'Chargement…' : 'Protocole indisponible pour le moment.') + '</div>'; return; }
     if (d.absent) { v.innerHTML = '<div class="vide">Ce suivi n’est pas activé pour toi.</div>'; return; }
-    var h = '<div class="tk-tete"><div><h1>Protocole</h1><h2>' + esc(d.sous || 'Journal déclaratif') + '</h2></div></div>';
+    var h = boutonGuide('protocole') + '<div class="tk-tete"><div><h1>Protocole</h1><h2>' + esc(d.sous || 'Journal déclaratif') + '</h2></div></div>';
     const stamp=lireCompte('nk_phy_stamp',0);
     h+='<div class="lib" role="status" id="ph-age">'+(stamp?'Dernière actualisation · '+new Date(stamp).toLocaleString('fr-FR'):'Actualisation non confirmée')+
       (Q.failed||!navigator.onLine||!stamp||Date.now()-stamp>86400000?' · Copie potentiellement ancienne':'')+'</div>';
@@ -707,7 +711,7 @@
       liaisonDocs(esc, api);
       if (P.docOuvert) chargerDocs(esc, api);
     }
-            var cu = v.querySelector('.pr-w.cur'); if (cu && !Q.defile) { Q.defile = 1; setTimeout(function () { try { cu.scrollIntoView({ block: 'start' }); } catch (e) {} }, 50); }
+            var cu = v.querySelector('.pr-w.cur'); if (cu && !Q.defile) { Q.defile = 1; setTimeout(function () { try { if (cu.getBoundingClientRect().top > innerHeight * .7) cu.scrollIntoView({ block: 'start' }); } catch (e) {} }, 50); }
   }
   function copierP(d) {
     var t = (d.titre || 'Protocole') + '\n';
@@ -1058,7 +1062,7 @@
     return '<label class="ou-f" for="' + id + '">' + lib + '</label><input class="ou-i" id="' + id + '" type="text" inputmode="decimal" autocomplete="off" value="' + esc(String(val || '')) + '">';
   }
   function dessinerO(v, esc, api) {
-    var h = '<div class="tk-tete"><div><h1>Outils</h1><h2>Fiches et calculateurs</h2></div></div>' + blocDocs(esc);
+    var h = boutonGuide('outils') + '<div class="tk-tete"><div><h1>Outils</h1><h2>Fiches et calculateurs</h2></div></div>' + blocDocs(esc);
     h += '<div class="card ou-ct"><h3>⚗️ Calculateur testo</h3><p class="ph-aide">Conversion mathématique de quantités prescrites.</p>' +
       champO(esc, 'Concentration (mg/mL)', 'ot-c', O.t.c) + champO(esc, 'Quantité hebdomadaire prescrite (mg)', 'ot-w', O.t.w) +
       '<div id="ot-r">' + calcT() + '</div></div>';
