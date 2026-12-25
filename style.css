@@ -886,12 +886,6 @@ button.nk-consignes-fermer{flex:none;width:44px;min-height:44px;padding:0;font-s
 #nk-tuto-video .nk-tuto-close{position:absolute;top:calc(env(safe-area-inset-top) + 8px);right:12px;z-index:2;background:#24262acd;border:1px solid #666;color:white;border-radius:50%;width:44px;height:44px}
 #nk-tuto-video [data-bilan-seek]:not([hidden]){display:grid;grid-template-columns:1fr 2fr 1fr;gap:6px;padding:8px 12px;flex:none}
 
-/* Les anciennes vues Physio/Protocole conservent leurs couleurs métier. */
-@media (forced-colors: none) and (prefers-contrast: no-preference) {
-  html[data-nk-theme="premium"]:not(.nk-nuit-actif) #vue[data-tab="protocole"]:has(> .pr-w):not(:has(> .vide)) {background-image:linear-gradient(180deg,rgba(167,139,250,.15),transparent 270px)}
-  html[data-nk-theme="premium"]:not(.nk-nuit-actif) #vue[data-tab="sante"]:has(> .ph-note):not(:has(> .vide)) {background-image:linear-gradient(180deg,rgba(255,107,139,.13),transparent 270px)}
-  html[data-nk-theme="premium"]:not(.nk-nuit-actif) #vue[data-tab="physio"]:has(> .ph-g):not(:has(> .vide,> .pause)) {background-image:linear-gradient(180deg,rgba(47,208,200,.12),transparent 270px)}
-}
 @media (max-width:350px){#vue[data-tab=aujourdhui] .nk-v3i-face{gap:3px}}
 /* Premium V3 · lot A · Tracking — local-first, sans modification des saisies. */
 #vue[data-tab=tracking] #tk-parcours{padding:0!important;margin:6px 0 12px;border:0!important;background:none!important;box-shadow:none!important}
@@ -1123,7 +1117,7 @@ html[data-nk-theme=classic]{--nk-home:#bdc9d8;--nk-home-text:#dae4ee;--nk-home-b
 #nk-theme-dialog button[aria-pressed=true]{border:2px solid var(--nk-home);color:var(--nk-home-text);background:var(--nk-home-dark)}
 #nk-theme-dialog [data-theme-close]{text-align:center;margin-top:12px}
 @media (forced-colors:none) and (prefers-contrast:no-preference){
-  html[data-nk-theme=premium]:not(.nk-nuit-actif) body:where(:has(#vue:is([data-tab=aujourdhui],[data-tab=communaute],[data-tab=messages],[data-tab=logbook],[data-tab=seance],[data-tab=medias],[data-tab=evolution],[data-tab=repas],[data-tab=plan],[data-tab=tracking],[data-tab=roadmap],[data-tab=photos],[data-tab=bilan]):not(:empty)):not(:has(#vue > .vide:only-child,#vue > .pause:only-child,#nk-acces-reessai))){
+  html[data-nk-theme=premium]:not(.nk-nuit-actif) body:where(:has(#vue:is([data-tab=aujourdhui],[data-tab=communaute],[data-tab=messages],[data-tab=logbook],[data-tab=seance],[data-tab=medias],[data-tab=evolution],[data-tab=repas],[data-tab=plan],[data-tab=tracking],[data-tab=roadmap],[data-tab=photos],[data-tab=bilan],[data-tab=physio],[data-tab=protocole],[data-tab=outils],[data-tab=sante]):not(:empty)):not(:has(#vue > .vide:only-child,#vue > .pause:only-child,#nk-acces-reessai))){
     position:relative;isolation:isolate;background:#0b111c;--nk-wall:url("images/accueil-cosmos-etoiles.webp?v=1");--nk-tint:transparent;--nk-dim-top:rgba(7,10,19,.38);--nk-dim-mid:rgba(7,10,19,.32);--nk-dim-bottom:rgba(7,10,19,.4)
   }
   html[data-nk-theme=premium][data-nk-wallpaper=aurore-stars]:not(.nk-nuit-actif) body:has(#vue:is([data-tab=aujourdhui],[data-tab=communaute],[data-tab=messages])){
@@ -1131,14 +1125,21 @@ html[data-nk-theme=classic]{--nk-home:#bdc9d8;--nk-home-text:#dae4ee;--nk-home-b
   }
   html[data-nk-theme=premium]:not(.nk-nuit-actif) body:has(#vue:is([data-tab=logbook],[data-tab=seance],[data-tab=medias],[data-tab=evolution])){--nk-tint:#365c98}
   html[data-nk-theme=premium]:not(.nk-nuit-actif) body:has(#vue:is([data-tab=repas],[data-tab=plan])){--nk-tint:#307b78}
+  html[data-nk-theme=premium]:not(.nk-nuit-actif) body:has(#vue[data-tab=physio]){--nk-tint:#307b78}
+  html[data-nk-theme=premium]:not(.nk-nuit-actif) body:has(#vue[data-tab=protocole]){--nk-tint:#715998}
+  html[data-nk-theme=premium]:not(.nk-nuit-actif) body:has(#vue[data-tab=outils]){--nk-tint:#93733a}
+  html[data-nk-theme=premium]:not(.nk-nuit-actif) body:has(#vue[data-tab=sante]){--nk-tint:#975d82}
   html[data-nk-theme=premium]:not(.nk-nuit-actif) body:has(#vue[data-tab=tracking]){--nk-tint:#93733a}
   html[data-nk-theme=premium]:not(.nk-nuit-actif) body:has(#vue:is([data-tab=roadmap],[data-tab=photos],[data-tab=bilan])){--nk-tint:#975d82}
-  html[data-nk-theme=premium]:not(.nk-nuit-actif) body:where(:has(#vue:is([data-tab=aujourdhui],[data-tab=communaute],[data-tab=messages],[data-tab=logbook],[data-tab=seance],[data-tab=medias],[data-tab=evolution],[data-tab=repas],[data-tab=plan],[data-tab=tracking],[data-tab=roadmap],[data-tab=photos],[data-tab=bilan]):not(:empty)):not(:has(#vue > .vide:only-child,#vue > .pause:only-child,#nk-acces-reessai)))::before{
+  html[data-nk-theme=premium]:not(.nk-nuit-actif) body:where(:has(#vue:is([data-tab=aujourdhui],[data-tab=communaute],[data-tab=messages],[data-tab=logbook],[data-tab=seance],[data-tab=medias],[data-tab=evolution],[data-tab=repas],[data-tab=plan],[data-tab=tracking],[data-tab=roadmap],[data-tab=photos],[data-tab=bilan],[data-tab=physio],[data-tab=protocole],[data-tab=outils],[data-tab=sante]):not(:empty)):not(:has(#vue > .vide:only-child,#vue > .pause:only-child,#nk-acces-reessai)))::before{
     content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
+  }
+  html[data-nk-theme=premium]:not(.nk-nuit-actif) body:where(:has(#vue:is([data-tab=aujourdhui],[data-tab=communaute],[data-tab=messages],[data-tab=logbook],[data-tab=seance],[data-tab=medias],[data-tab=evolution],[data-tab=repas],[data-tab=plan],[data-tab=tracking],[data-tab=roadmap],[data-tab=photos],[data-tab=bilan],[data-tab=physio],[data-tab=protocole],[data-tab=outils],[data-tab=sante]):not(:empty)):not(:has(#vue > .vide:only-child,#vue > .pause:only-child,#nk-acces-reessai)))::before,
+  html[data-nk-theme=premium]:not(.nk-nuit-actif) body:has(#vue[data-tab=outils]) dialog.nk-grand[data-etape=docs][open]{
     background-image:linear-gradient(180deg,var(--nk-dim-top),var(--nk-dim-mid) 48%,var(--nk-dim-bottom)),linear-gradient(var(--nk-tint),var(--nk-tint)),var(--nk-wall);
     background-blend-mode:normal,color,normal;background-size:100% 100%,100% 100%,cover;background-position:center;background-repeat:no-repeat
   }
-  html[data-nk-theme=premium]:not(.nk-nuit-actif) #vue:is([data-tab=aujourdhui],[data-tab=communaute],[data-tab=messages],[data-tab=logbook],[data-tab=seance],[data-tab=medias],[data-tab=evolution],[data-tab=repas],[data-tab=plan],[data-tab=tracking],[data-tab=roadmap],[data-tab=photos],[data-tab=bilan]){background:transparent}
+  html[data-nk-theme=premium]:not(.nk-nuit-actif) #vue:is([data-tab=aujourdhui],[data-tab=communaute],[data-tab=messages],[data-tab=logbook],[data-tab=seance],[data-tab=medias],[data-tab=evolution],[data-tab=repas],[data-tab=plan],[data-tab=tracking],[data-tab=roadmap],[data-tab=photos],[data-tab=bilan],[data-tab=physio],[data-tab=protocole],[data-tab=outils],[data-tab=sante]){background:transparent}
   html[data-nk-theme=premium]:not(.nk-nuit-actif) #vue[data-tab=aujourdhui] .aj-entete{background:transparent}
   html[data-nk-theme=premium]:not(.nk-nuit-actif) #vue[data-tab=aujourdhui] :is(.aj-entete h1,.aj-entete>p,.nk-v3i-label,.nk-v3i-days,.nk-v3i-status,.nk-v3i-detail,.aj-journee-titre,#aj-etat:not(:empty)),
   html[data-nk-theme=premium]:not(.nk-nuit-actif) #vue :is(h1,h2,.log-avancement,.exo-apercu-label,.pl-t):not(.card *):not(.mc-fr *),
