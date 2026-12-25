@@ -936,6 +936,32 @@
   var stg = document.createElement('style');
   stg.textContent = '#tabs button,#top,#st-bar button[data-st]{touch-action:manipulation}#tabs button:active{opacity:.55}#tabs button.grp{color:var(--acc2);box-shadow:inset 0 3px 0 var(--acc)}#tabs button.sub{display:none}#rp-maj{display:none}';
   document.head.appendChild(stg);
+  // Préférence visuelle locale, indépendante des droits du compte.
+  var cleDiscretion='nk_chimie_masquee_v1';
+  var chimieMasquee=LS.g(cleDiscretion,false)===true;
+  var oeil=document.createElement('button');
+  oeil.type='button';oeil.hidden=true;oeil.className='nk-discretion';
+  oeil.innerHTML='<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M2 12Q12 -3 22 12Q12 27 2 12Z"/><circle cx="12" cy="12" r="3"/><path class="nk-barre-oeil" d="M3 3L21 21"/></svg>';
+  $('#top')?.append(oeil);
+  stg.textContent+=`
+    .nk-discretion[hidden]{display:none!important}
+    button.nk-discretion{width:44px;height:44px;min-height:44px;flex:none;margin:-8px -6px;border:0;padding:5px;border-radius:50%;background:transparent;touch-action:manipulation}
+    .nk-discretion svg{box-sizing:border-box;display:block;width:34px;height:34px;padding:6px;border:1px solid #73839880;border-radius:50%;color:#ced9e9;background:#212936}
+    .nk-discretion:not([aria-pressed=true]) .nk-barre-oeil{display:none}
+    #top:has(.nk-discretion:not([hidden])){gap:7px}
+    .nk-grand .nk-discretion{float:right;position:sticky;top:0;z-index:6;margin:0 0 0 6px}
+  `;
+  function basculerChimie(){
+    if(oeil.hidden)return;
+    chimieMasquee=!chimieMasquee;
+    LS.s(cleDiscretion,chimieMasquee);
+    majChimie();
+    if(chimieMasquee&&GR[S.tab]==='chimie'){
+      document.querySelector('.nk-grand[data-etape="docs"] .nk-revenir')?.click();
+      ouvrirOnglet('aujourdhui');
+    }
+  }
+  oeil.onclick=basculerChimie;
   function btnTab(t) { return document.querySelector('#tabs [data-t="' + t + '"]'); }
   function ongletDispo(t) { var b = btnTab(t); return !!b && !b.hidden; }
   function groupeDe(t) { return SO[t] && SO[t][0][0] === t ? t : (GR[t] || null); }
@@ -943,6 +969,15 @@
     ['chimie', 'progression'].forEach(function (g) {
       var b = btnTab(g); if (!b) return;
       var oui = SO[g].some(function (x) { return ongletDispo(x[0]); });
+      if(g==='chimie'){
+        oeil.hidden=!oui||!TOKEN||!!accesRefuse;
+        const label=chimieMasquee?'Réafficher l’onglet Chimie':'Masquer l’onglet Chimie';
+        if(oeil.getAttribute('aria-label')!==label){
+          oeil.setAttribute('aria-label',label);
+          oeil.setAttribute('aria-pressed',String(chimieMasquee));
+        }
+        oui=oui&&!chimieMasquee;
+      }
       if (b.hidden === oui) b.hidden = !oui;
     });
   }
@@ -2762,6 +2797,7 @@
   })();
   window.NK_CHANGEMENT_JOUR=parcours.changerJour;
   function ouvrirOnglet(onglet, ancre, retour) {
+    if((onglet==='chimie'||GR[onglet]==='chimie')&&btnTab('chimie')?.hidden)return;
     if (SO[onglet] && SO[onglet][0][0] !== onglet) { var gj = onglet; onglet = ongletDispo(S['g_' + gj]) ? S['g_' + gj] : (SO[gj].filter(function (x) { return ongletDispo(x[0]); })[0] || [])[0]; if (!onglet) return; }
     if (!Array.prototype.some.call(document.querySelectorAll('#tabs button'), function (b) { return b.dataset.t === onglet; })) return;
     var debutNavigation = performance.now();
@@ -2875,6 +2911,9 @@
         if(n==='docs')suite.open=true;
         if(n==='cal')suite.dispatchEvent(new Event('nk-cal-vue'));
       });
+      if(n==='docs'&&typeof oeil!=='undefined'&&!oeil.hidden){
+        const bouton=oeil.cloneNode(true);bouton.onclick=basculerChimie;d.append(bouton);
+      }
       node.replaceWith(place);d.append(b,node);document.body.append(d);
       page={d,place,node,obs};obs.observe(vue,{childList:true,attributes:true,attributeFilter:['data-tab']});
       d.addEventListener('cancel',e=>{e.preventDefault();fermer();});
