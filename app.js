@@ -133,6 +133,79 @@
     return lecture.promesse;
   }
 
+  // Un seul écran probable, en mémoire pour la semaine et la session en cours.
+  (function fluidite(){
+    const lectures=new Map([['repas','repas'],['plan','plan'],['tracking','tracking'],['logbook','historique']]);
+    const suites=new Map(), tentatives=new Map();
+    let compte, generation, semaine, timer, enCours, dernier=-Infinity;
+    function reset(){
+      clearTimeout(timer); suites.clear(); tentatives.clear();
+      compte=null; generation=null; semaine=null;
+    }
+    window.addEventListener('nk-acces-revoque',reset);
+    function contexte(){
+      if(!TOKEN||!S.etat?.semaine||!window.NK_ACCESS_READY())return false;
+      if(compte!==TOKEN||generation!==generationAcces||semaine!==S.etat.semaine){
+        reset(); compte=TOKEN;generation=generationAcces;semaine=S.etat.semaine;
+      }
+      return true;
+    }
+    function anticiper(cible){
+      const id=lectures.get(cible), connexion=navigator.connection;
+      if(!id||cible===S.tab||document.hidden||navigator.onLine===false||connexion?.saveData||
+         /^(slow-2g|2g|3g)$/.test(connexion?.effectiveType)||!contexte()||enCours||
+         NB||S.pending.length||indicateursBloques()||attenteBilan()||window.NK_PHYSIO_PENDING?.()||
+         document.querySelector('dialog[open]')||entreePrechargee(id)||!ongletDispo(cible))return;
+      if(Date.now()-(tentatives.get(id)??-Infinity)<60000)return;
+      tentatives.set(id,Date.now());
+      enCours=lireSuivi(id).catch(()=>{}).finally(()=>{enCours=null;});
+    }
+    document.addEventListener('pointerdown',e=>{
+      if(!e.isTrusted||!e.isPrimary||e.button!==0)return;
+      const b=e.target.closest?.('#tabs button[data-t],#st-bar button[data-st]');
+      if(b&&!b.disabled&&!b.hidden)anticiper(b.dataset.st||b.dataset.t);
+    },{capture:true,passive:true});
+    function apprendre(depart,arrivee){
+      clearTimeout(timer);
+      const precedent=suites.get(depart);
+      suites.set(depart,{vers:arrivee,repete:precedent?.vers===arrivee});
+      const suite=suites.get(arrivee);
+      if(!suite?.repete||!lectures.has(suite.vers))return;
+      const token=compte, gen=generation, sem=semaine;
+      timer=setTimeout(()=>{
+        if(token===TOKEN&&gen===generationAcces&&sem===S.etat?.semaine&&arrivee===S.tab)
+          anticiper(suite.vers);
+      },900);
+    }
+    function position(){
+      if(S.tab==='logbook')return S.s+'|'+S.e;
+      if(['tracking','physio','repas'].includes(S.tab))
+        return document.querySelector('#vue [data-j][aria-pressed=true],#vue .tk-jours .sel')?.dataset.j;
+    }
+    let departTouch=null;
+    document.addEventListener('touchstart',e=>{
+      departTouch=e.touches.length===1?e.touches[0]:null;
+    },{capture:true,passive:true});
+    function navigation(e){
+      if(!e.isTrusted||document.hidden||!contexte())return;
+      if(e.type==='touchend'){
+        const a=departTouch,b=e.changedTouches[0];departTouch=null;
+        if(!a||!b||a.identifier!==b.identifier||Math.abs(a.clientX-b.clientX)<Math.max(64,2*Math.abs(a.clientY-b.clientY)))return;
+      }
+      const tab=S.tab, pos=position(), token=compte, gen=generation, sem=semaine;
+      requestAnimationFrame(()=>{
+        if(document.hidden||token!==TOKEN||gen!==generationAcces||sem!==S.etat?.semaine||!contexte())return;
+        if(tab!==S.tab)apprendre(tab,S.tab);
+        else {const apres=position();if(pos===undefined||apres===undefined||pos===apres)return;}
+        if(typeof navigator.vibrate!=='function'||performance.now()-dernier<180||
+           matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+        dernier=performance.now();
+        try{navigator.vibrate(10);}catch(_){}
+      });
+    }
+    for(const nom of ['click','touchend'])document.addEventListener(nom,navigation,{capture:true,passive:true});
+  })();
+
   function prechargerSuivi() {
     if (!TOKEN || !S.accueilVerifie || accesRefuse || verificationAcces || compteDemarrage === TOKEN || navigator.onLine===false) return;
     compteDemarrage = TOKEN;
