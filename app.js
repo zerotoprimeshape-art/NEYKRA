@@ -736,6 +736,8 @@
       if (lecture !== S.lectureTout) return;
       S.chargementTout = null;
       S.accueilVerifie = true; S.derniereMaj = Date.now();
+      LS.s('nk_peptides_seuls:'+TOKEN,j.outilsPeptides===true);
+      window.nkOptionsOutils?.(TOKEN,j.outilsPeptides===true);
       reglerChimieCompte(j.chimieVisible===true);
       window.NK_THEME_V3?.contexte(TOKEN,api,j);
       window.NK_RGPD?.verifier(TOKEN,j.rgpd,api);
@@ -1046,7 +1048,7 @@
   function rendre() {
     var v = $('#vue'); if(S.tab!=='aujourdhui'){window.NK_INDICATEURS_UI?.invalider();etatIndicateurs='';} v.setAttribute('data-tab', S.tab); actualiserEcran();
     window.NK_MENSUEL?.context(TOKEN,S.etat?.semaine,S.accueilVerifie && !!S.etat && !enPause());
-    if (!S.phy && TOKEN && window.nkPhysioInit) { S.phy = 1; window.nkPhysioInit(api, esc, TOKEN); if (window.nkProtocoleInit) window.nkProtocoleInit(api, esc); }
+    if (!S.phy && TOKEN && window.nkPhysioInit) { S.phy = 1; window.nkPhysioInit(api, esc, TOKEN, LS.g('nk_peptides_seuls:'+TOKEN,false)===true); if (window.nkProtocoleInit) window.nkProtocoleInit(api, esc); }
     document.querySelectorAll('#tabs button').forEach(function (b) { b.classList.toggle('on', b.dataset.t === S.tab); b.classList.toggle('grp', !!GR[S.tab] && b.dataset.t === GR[S.tab]); });
     var gk0 = groupeDe(S.tab); if (gk0) S['g_' + gk0] = S.tab;
     majChimie();
