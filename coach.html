@@ -86,6 +86,50 @@ nav#tabs button.on,
 body .org button[aria-pressed=true],
 body .ed button.on {color:#fff}
 </style>
+<style>
+body.nk-coach-v4 main#vue:has(#nkboard){width:100%!important;max-width:1440px!important;margin-inline:auto;box-sizing:border-box}
+
+nav#tabs{grid-template-columns:repeat(6,minmax(0,1fr))!important}
+#nkboard{font:14px/1.45 system-ui;color:#eef6ff;background:#0b1220;padding:12px;border-radius:16px;overflow-wrap:anywhere}
+#nkboard :is(.obtop,.obhead,.obtrain,.obmeasure,.obmac,.obr,.obfood>div){display:flex;align-items:center;gap:10px;justify-content:space-between}
+#nkboard :is(.obtop,.obtrain,.obhead,.obmeasure){flex-wrap:wrap}
+#nkboard .obtop strong{font-size:21px;margin-right:auto}
+#nkboard :is(select,button){border:1px solid #456083;background:#1a304a;border-radius:10px;min-height:44px;padding:8px 14px;color:#eef6ff;font-size:15px;max-width:100%;width:auto}
+#nkboard .obout{margin-top:12px}
+#nkboard :is(article,.obhead){background:#152238;border:1px solid #263750;border-radius:12px;padding:13px;min-width:0}
+#nkboard .obhead{background:#1b304d}
+#nkboard .obhead strong{font-size:19px}
+#nkboard :is(.obhead button,.obtrain article:first-child){background:#9cd0ff;color:#081523;font-weight:700}
+#nkboard :is(.obhead button,.obtrain article:first-child) *{color:inherit}
+#nkboard small{display:block;color:#b9cde6;font-size:12px;margin:4px 0}
+#nkboard :is(.obgrid,.obnotes,.obphotos,.obfood){display:grid;grid-template-columns:1fr 1fr 1.18fr;gap:9px}
+#nkboard .obmid{grid-template-columns:.86fr 1.55fr 1.15fr}
+#nkboard :is(.obgrid,.obnotes,.obtrain,.obmeasure){margin-top:9px}
+#nkboard :is(.obnotes,.obphotos){grid-template-columns:repeat(4,minmax(0,1fr))}
+#nkboard h3{margin:0 0 10px;font-size:15px;color:#f5f8ff}
+#nkboard a{color:inherit;text-decoration:none;font-weight:650}
+#nkboard a:hover{text-decoration:underline}
+#nkboard :is(b,.obmid article:nth-child(2) h3){color:#87e6d5}
+#nkboard .obr{padding:4px 0;font-size:13px}
+#nkboard .obr span{color:#c7d4e5}
+#nkboard .obmac>div{flex:1;font-size:18px;border-bottom:3px solid currentColor;color:#ffbdc7;padding-bottom:5px}
+#nkboard .obmac>div:nth-child(2){color:#7ce3cf}
+#nkboard .obmac>div:nth-child(3){color:#c7b4ff}
+#nkboard .obtrain{align-items:stretch}
+#nkboard .obtrain article{flex:1 1 115px;background:#172941}
+#nkboard details{font-size:12px;color:#c6d6ef;cursor:pointer}
+#nkboard .obfood{grid-template-columns:repeat(2,minmax(0,1fr));font-size:12px}
+#nkboard .obfood img{width:42px;height:32px;object-fit:cover;border-radius:7px}
+#nkboard .obfood span{flex:1}
+#nkboard [data-obpose]{background:#22344e;border-radius:7px;overflow:hidden;height:145px;display:grid;place-items:center}
+#nkboard .obphotos img{height:145px;width:100%;object-fit:contain}
+#nkboard .obphotos{text-align:center;gap:5px}
+#nkboard .obnotes article{font-size:13px;white-space:pre-line}
+#nkboard .obnotes small{color:#ffdc96;font-weight:650}
+@media(max-width:1050px){#nkboard :is(.obmid,.obgrid){grid-template-columns:1fr}#nkboard .obnotes{grid-template-columns:1fr 1fr}}
+@media(max-width:650px){nav#tabs{grid-template-columns:repeat(3,minmax(0,1fr))!important;flex-wrap:wrap}#nkboard :is(.obfood,.obnotes){grid-template-columns:1fr}#nkboard .obtop strong{width:100%}#nkboard .obtop select{max-width:75%}#nkboard .obmac{gap:4px}#nkboard .obmac small{font-size:11px}}
+@media(max-width:550px){body.nk-coach-v4 nav#tabs button[data-t]{font-size:clamp(8px,2.25vw,11px)!important;letter-spacing:-.25px}}
+</style>
 </head>
 <body class="nk-coach-v2 nk-coach-v4" data-famille="accueil">
 <header id="top"><span class="logo"><img src="images/logo-neykra.png" alt="NEYKRA"></span><span class="pill">Coach</span><span id="sync" class="sync"></span><details id="nk-coach-compte" class="nk-coach-compte" hidden><summary>Compte</summary><button class="s" id="nk-coach-securite" type="button">Sécurité</button></details></header>
@@ -134,7 +178,7 @@ body .ed button.on {color:#fff}
 <script src="coach-modeles.js?v=v6a-recette-directe"></script>
 <script src="coach-contenu.js?v=v6a-k5"></script>
 <script src="decouvrir.js?v=decscience1-cat-lignes-modules"></script>
-<script src="coach.js?v=onboard-sync1"></script>
+<script src="coach.js?v=onboard-board1"></script>
 </body>
 </html>
 
