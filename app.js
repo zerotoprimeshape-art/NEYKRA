@@ -739,6 +739,8 @@
       LS.s('nk_peptides_seuls:'+TOKEN,j.outilsPeptides===true);
       window.nkOptionsOutils?.(TOKEN,j.outilsPeptides===true);
       reglerChimieCompte(j.chimieVisible===true);
+      const compteFiches=TOKEN;
+      setTimeout(()=>{if(compteFiches===TOKEN&&lecture===S.lectureTout&&S.accueilVerifie)window.nkPreparerFiches?.(compteFiches,j.chimieVisible===true);},1600);
       window.NK_THEME_V3?.contexte(TOKEN,api,j);
       window.NK_RGPD?.verifier(TOKEN,j.rgpd,api);
       prechargerSuivi();
@@ -2961,6 +2963,12 @@
       return i>=0&&jours.length>1&&click(jours[(i+(avance?1:-1)+jours.length)%jours.length]);
     }
     function naviguer(t,avance){
+      const fiche=t.closest('#ph-doc[open]');
+      if(fiche?.querySelector('.nkpages')){
+        const bouton=fiche.querySelector(avance?'[data-pas="1"]':'[data-pas="-1"]');
+        if(bouton&&!bouton.disabled)bouton.click();
+        return true;
+      }
       const section=vue.dataset.tab,modal=t.closest('dialog[open]');
       if(modal){
         if(modal.id==='nk-lex'&&!avance&&t.closest('.lx-corps'))return click(q('[data-lx=x]',modal));
