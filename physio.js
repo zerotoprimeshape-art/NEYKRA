@@ -348,7 +348,7 @@
     const fav=lireCompte('nk_phy_fav',[]),key=x=>JSON.stringify([x.c,x.m]);
     const title=c=>c.charAt(0)+c.slice(1).toLocaleLowerCase('fr');
     const list=docs.filter(x=>x.c===cat);
-    let h='<details class="card ph-doc" id="ph-doc"'+(P.docOuvert?' open':'')+'><summary>📚 Fiches de référence</summary><div class="astro" style="--a:'+(colors[cats.indexOf(cat)%7]||colors[0])+'">'+cielFiches()+'<div class="asttop">'+(cat?'<button type="button" class="back">‹  '+(mol?esc(title(cat)):'Catégories')+'</button>':'<span class="brand">✦  NEYKRA</span>')+'</div>';
+    let h='<details class="card ph-doc" id="ph-doc"'+(P.docOuvert?' open':'')+'><summary>📚 Fiches de référence</summary><div class="astro" style="--a:'+(colors[cats.indexOf(cat)%7]||colors[0])+'">'+cielFiches()+'<div class="asttop">'+(cat&&(!peptidesSeuls||mol)?'<button type="button" class="back">‹  '+(mol?esc(title(cat)):'Catégories')+'</button>':'<span class="brand">✦  NEYKRA</span>')+'</div>';
     h+='<div class="big" role="heading" aria-level="2">'+esc(mol||(cat?title(cat):'Fiches de\nréférence'))+'</div>';
     if(!P.docs)h+='<div class="hint">'+(P.docEtat==='erreur'?'Fiches indisponibles pour le moment.':'Chargement…')+'</div>';
     else if(!docs.length)h+='<div class="hint">Aucune fiche disponible.</div>';
@@ -408,12 +408,27 @@
     if(textes.size>24)textes.delete(textes.keys().next().value);
     return ajout.reponse;
   }
+  var peptidesSeuls=false;
+  function catalogue(liste){
+    if(!peptidesSeuls)return liste;
+    const choix=liste.filter(x=>x.c==='PEPTIDES');
+    P.docCat=choix.length?'PEPTIDES':'';
+    return choix;
+  }
+  window.nkOptionsOutils=function(compte,limite){
+    if(!scope||scope!==compte||peptidesSeuls===limite)return;
+    peptidesSeuls=limite===true;
+    const ouvert=P.docOuvert;
+    viderDocs(); P.docOuvert=ouvert;
+    if(actifO())dessinerO(document.querySelector('#vue'),P.esc,P.api);
+    else if(ouvert)chargerDocs(P.esc,P.api);
+  };
   function chargerDocs(esc, api) {
     const session=sessionDocs;
     if(!P.docs){
       const local=lireCompte('nk_phy_index',null);
       if(Array.isArray(local)&&local.every(x=>typeof x?.c==='string'&&typeof x.m==='string')){
-        P.docs=local; P.docEtat='';majDocs(esc,api);
+        P.docs=catalogue(local); P.docEtat='';majDocs(esc,api);
       }
     }
     if(!navigator.onLine){if(!P.docs){P.docEtat='erreur';majDocs(esc,api);}return;}
@@ -425,8 +440,9 @@
       if(refusDoc(r))throw r;
       if(!Array.isArray(r.l))throw Error('Index incomplet');
       indexFin=Date.now()+300000;
-      const change=JSON.stringify(P.docs)!==JSON.stringify(r.l);
-      P.docs=r.l;ecrireCompte('nk_phy_index',P.docs);
+      const liste=catalogue(r.l);
+      const change=JSON.stringify(P.docs)!==JSON.stringify(liste);
+      P.docs=liste;ecrireCompte('nk_phy_index',P.docs);
       if(!change)return;
       const admis=new Set(P.docs.map(x=>JSON.stringify([x.c,x.m])));
       ecrireCompte('nk_phy_text',copies().filter(x=>admis.has(x.k)));
@@ -682,8 +698,9 @@
   }, 30000);
 
   /* Appelé une fois par l'application : affiche l'onglet seulement si la feuille PHYSIO 7J est visible dans le classeur du client. */
-  window.nkPhysioInit = function (api, esc, compte) {
-    if(scope!==(compte||''))viderDocs();
+  window.nkPhysioInit = function (api, esc, compte, limite) {
+    if(scope!==(compte||'')||peptidesSeuls!==(limite===true))viderDocs();
+    peptidesSeuls=limite===true;
     epoch++;busy=P.ready=P.charge=false;clearTimeout(retryTimer);P.j=null;P.filter=false;P.metric=null;P.span=7;
     scope = compte || ''; P.data = lireCompte(CLE, null); Q.data = lireCompte(CLE_P, null); A.data = lireCompte(CLE_A, null); O = lireCompte(CLE_O, { t: {}, g: {} });
     P.esc = esc; P.api = api; montrerOnglet();
@@ -1141,7 +1158,8 @@
     return '<label class="ou-f" for="' + id + '">' + lib + '</label><input class="ou-i" id="' + id + '" type="text" inputmode="decimal" autocomplete="off" value="' + esc(String(val || '')) + '">';
   }
   function dessinerO(v, esc, api) {
-    var h = boutonGuide('outils') + '<div class="tk-tete"><div><h1>Outils</h1><h2>Fiches et calculateurs</h2></div></div>' + blocDocs(esc);
+    var h = boutonGuide('outils') + '<div class="tk-tete"><div><h1>Outils</h1><h2>' + (peptidesSeuls?'Fiches Peptides':'Fiches et calculateurs') + '</h2></div></div>' + blocDocs(esc);
+    if(!peptidesSeuls){
     h += '<div class="card ou-ct"><h3>⚗️ Calculateur testo</h3><p class="ph-aide">Conversion mathématique de quantités prescrites.</p>' +
       champO(esc, 'Concentration (mg/mL)', 'ot-c', O.t.c) + champO(esc, 'Quantité hebdomadaire prescrite (mg)', 'ot-w', O.t.w) +
       '<div id="ot-r">' + calcT() + '</div></div>';
@@ -1150,6 +1168,7 @@
       champO(esc, 'Quantité journalière prescrite (UI)', 'og-d', O.g.d) + champO(esc, 'Volume après reconstitution (mL)', 'og-v', O.g.v) +
       '<div id="og-r">' + calcG() + '</div></div>';
     h += '<p class="ou-av">Ces calculs convertissent uniquement des quantités déjà prescrites. Ils ne valident ni la posologie, ni la voie injectable, ni la sécurité du produit. En cas de doute, demande à ton médecin ou à ton pharmacien.</p>';
+    }
     v.innerHTML = h;
     var dd = v.querySelector('#ph-doc');
     if (dd) {
@@ -1157,6 +1176,7 @@
       liaisonDocs(esc, api);
       if (P.docOuvert) chargerDocs(esc, api);
     }
+    if(peptidesSeuls)return;
     if (!v.__ouT) { v.__ouT = 1; v.addEventListener('toggle', function (e) { var d = e.target; if (d && d.dataset && d.dataset.o != null) OU[d.dataset.o] = d.open; }, true); }
     function maj() { var a = v.querySelector('#ot-r'), b = v.querySelector('#og-r'); if (a) a.innerHTML = calcT(); if (b) b.innerHTML = calcG(); ecrireCompte(CLE_O, O); }
     [['ot-c', 't', 'c'], ['ot-w', 't', 'w'], ['og-d', 'g', 'd'], ['og-v', 'g', 'v']].forEach(function (x) {
@@ -1168,5 +1188,4 @@
   var initP = window.nkProtocoleInit;
   window.nkProtocoleInit = function (api, esc) { if (initP) initP(api, esc); window.nkSanteInit(api, esc); };
 })();
-
 
