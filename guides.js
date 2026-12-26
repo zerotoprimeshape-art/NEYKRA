@@ -151,6 +151,9 @@
     else { btn.style.right = '12px'; btn.style.bottom = '150px'; }
   }
 
+  function guideMasque(cle){
+    return ['chimie','physio','protocole','outils'].includes(cle)&&window.nkGuideChimieMasque?.();
+  }
   function majBouton() {
     if (!btn) {
       btn = document.createElement('button'); btn.id = 'nk-gb'; btn.type = 'button'; btn.textContent = '?'; btn.setAttribute('aria-label', 'Guide de cet écran');
@@ -158,7 +161,7 @@
       document.body.appendChild(btn);
     }
     var occupe = !!(document.querySelector('dialog[open]') || document.getElementById('nk-splash') || document.getElementById('nk-tuto') || document.getElementById('nk-easter') || document.getElementById('nk-guide-training'));
-    btn.classList.toggle('on', !!G[cleActive] && (cleActive!=='aujourdhui'||window.NK_SUCCES?.pseudoConfirme?.()) && !occupe && !ouvert);
+    btn.classList.toggle('on', !guideMasque(cleActive) && !!G[cleActive] && (cleActive!=='aujourdhui'||window.NK_SUCCES?.pseudoConfirme?.()) && !occupe && !ouvert);
     placerBouton();window.nkGuidePrefs?.();
   }
 
@@ -216,7 +219,7 @@
     var choix = etatActuel();
     if (!window.NK_SUCCES?.pseudoConfirme?.() || !choix || choix.off || ouvert || window.nkBienvenueEnAttente?.() || !window.NK_ACCESS_READY?.() || document.hidden) return;
     var cle = cleActive;
-    if (!G[cle] || cle === 'seance' || (cle==='aujourdhui' && accueilPresente) || choix.vus[cle] === true) return;
+    if (guideMasque(cle) || !G[cle] || cle === 'seance' || (cle==='aujourdhui' && accueilPresente) || choix.vus[cle] === true) return;
     timer = setTimeout(function () {
       var courant = etatActuel();
       if (document.hidden || !window.NK_SUCCES?.pseudoConfirme?.() || window.nkBienvenueEnAttente?.() || cle !== cleCourante() || ouvert || !courant || courant.off || courant.vus[cle] === true) return;
@@ -251,6 +254,7 @@
     setInterval(function () { if (!etat && !essais) charger(); if(window.NK_ACCESS_READY?.()===false)fermerSansSon(); majBouton(); if (etatActuel()) autoOuvrir(); }, 2500);
   }
   function ouvrirDirect(cle){
+    if(guideMasque(cle))return;
     if(cle==='aujourdhui'&&!window.NK_SUCCES?.pseudoConfirme?.())return;
     if(!G[cle]||document.querySelector('dialog[open]')||ouvert)return;
     cleActive=cleCourante();
