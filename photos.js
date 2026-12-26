@@ -50,12 +50,11 @@
     (P.vis || []).forEach(function(o) { URL.revokeObjectURL(o.url); });
     P.vis = []; P.th = Object.create(null); P.vol = Object.create(null); P.cmpPose = ''; P.cmpPct = 50; P.cmpMode = 'side'; P.cmpAlpha = 50; P.cmpMarks = cmpLoad(scope); if(P.cmpResize){P.cmpResize.disconnect();P.cmpResize=null;} P.msg = ''; P.occupe = false; P.envois = Object.create(null); P.chaine = Promise.resolve(); P.rangement = Promise.resolve(); P.s0 = null; P.s0open = false; P.s0err = ''; P.focus = '';
     P.scope = scope;
-    P.liste = null; P.vides = []; P.mes = null; P.prenom = ''; P.titre = ''; P.a = ''; P.b = '';
+    P.debutPhotos = ''; P.liste = null; P.vides = []; P.mes = null; P.prenom = ''; P.titre = ''; P.a = ''; P.b = '';
     P.revision++;
     try {
       if (!scope) return;
-      var c = JSON.parse(localStorage.getItem(CLE + scope) || 'null');
-      if (c) { P.liste = c.liste; P.vides = c.vides || []; P.prenom = c.prenom || ''; }
+      localStorage.removeItem(CLE + scope); // liste privée revalidée par le serveur
       P.mes = JSON.parse(localStorage.getItem('nk_ph_mes' + scope) || 'null');
       P.titre = JSON.parse(localStorage.getItem(CLE_T + scope) || '""') || '';
     } catch (e) {}
@@ -118,7 +117,10 @@
     return Array.from(poids.values()).reduce(function (a,b) { return a+b; },0) / poids.size;
   }
   function dateDepot() {
-    return samediSemaine(R.tracking, R.semaine) || samediSemaine(R.repas, R.semaine);
+    var fin = samediSemaine(R.tracking, R.semaine) || samediSemaine(R.repas, R.semaine);
+    if (!P.debutPhotos) return '';
+    if (Number(R.semaine) === 1 || Number(R.semaine) === 0) return P.debutPhotos;
+    return fin && fin >= P.debutPhotos ? fin : '';
   }
   function dateCourte(iso) { var p = String(iso).split('-'); return Number(p[2]) + ' ' + MOIS[Number(p[1]) - 1] + ' ' + p[0]; }
   function kg(p) { return (Math.round(p * 10) / 10).toFixed(1).replace('.', ','); }
@@ -144,7 +146,7 @@
     return Object.keys(g).sort().map(function (k) {
       var groupe = g[k];
       var moyenne = jourValide(k) ? moyennePoids(k, R.tracking, P.mes, R.semaine) : null;
-      if (moyenne != null) groupe.poids = moyenne;
+      if (groupe.jalon !== 0 && moyenne != null) groupe.poids = moyenne;
       return groupe;
     });
   }
@@ -152,7 +154,7 @@
     if (g.jalon != null) return 'Semaine ' + g.jalon;
     var tous = groupes(true);
     var avecJalon = tous.filter(function (x) { return x.jalon != null; });
-    if (avecJalon.length) return g.date < avecJalon[0].date ? 'Avant le suivi' : 'Hors jalon';
+    if (avecJalon.length) return 'Hors jalon';
     var premier = tous[0];
     return premier ? 'Semaine ' + Math.max(0, Math.round((Date.parse(g.date)-Date.parse(premier.date))/6048e5)) : '';
   }
@@ -160,7 +162,7 @@
   function photosJalon(liste, sem) {
     var poses = {};
     (liste || []).forEach(function (p) {
-      if (Number(p.jalon) !== sem || !p.id || !POSES.some(function (pose) { return pose[0] === p.pose; })) return;
+      if (p.jalon == null || Number(p.jalon) !== sem || !p.id || !POSES.some(function (pose) { return pose[0] === p.pose; })) return;
       var precedent = poses[p.pose];
       if (!precedent || p.date > precedent.date) poses[p.pose] = p;
     });
@@ -187,9 +189,7 @@
     return contenu ? '<dl class="ph-mes-jalon">' + contenu + '</dl>' : '<p class="notes">Aucune mensuration renseignée pour S' + sem + '.</p>';
   }
   function groupe(date) { return groupes().find(function (g) { return g.date === date; }); }
-  function cachePhotos() {
-    try { P.scope && localStorage.setItem(CLE + P.scope, JSON.stringify({ liste:P.liste, vides:P.vides, prenom:P.prenom })); } catch (e) {}
-  }
+  function cachePhotos() { /* Ne pas persister les identifiants de photos. */ }
   function msg(t) { P.msg = t; if (R.v) Array.prototype.forEach.call(R.v.querySelectorAll('.ph-msg'), function (e) { e.textContent = t; });
     try { var to = document.getElementById('toast'); if (to && t) { to.textContent = t; to.hidden = false; clearTimeout(msg.t); msg.t = setTimeout(function () { to.hidden = true; }, 4500); } } catch (e) {} }
   function actif() { var b = document.querySelector('#tabs button.on'); return b && b.dataset.t === 'photos'; }
@@ -533,8 +533,11 @@
     var revision = P.revision, lecture = ++P.lecture;
     return R.api({ a: 'photo_liste' }).then(function (r) {
       if (revision !== P.revision || lecture !== P.lecture) return;
-      P.liste = r.photos || [];
-      if (Array.isArray(r.vides)) P.vides = r.vides;
+      var debut = jourValide(r.s0) ? r.s0 : '';
+      function admis(p) { return debut && p && jourValide(p.date) && p.date >= debut; }
+      P.debutPhotos = debut;
+      P.liste = (r.photos || []).filter(admis);
+      P.vides = (r.vides || []).filter(admis);
       P.prenom = r.prenom || P.prenom;
       cachePhotos();
       if (actif()) dessiner();
@@ -558,7 +561,7 @@
       return Promise.all([image, Promise.race([R.mesuresLecture, new Promise(function (ok) { setTimeout(function () { ok(null); }, 8000); })])]);
     }).then(function (r) {
       if (P.scope !== scope) throw { err:'ACCES' };
-      poids = moyennePoids(date, tracking, r[1] || P.mes, sem) ?? '';
+      poids = date === P.debutPhotos ? '' : moyennePoids(date, tracking, r[1] || P.mes, sem) ?? '';
       return api({ a: 'photo_ajout', pose: pose, date: date, poids: poids, data: r[0], differe: 1 });
     })
       .then(function (r) {
@@ -989,8 +992,8 @@
     h += '<div class="card" id="ph-depot" tabindex="-1"><h2>📤 Ajouter mes photos</h2><p class="notes">Corps entier et visage visibles, même lumière et même distance à chaque bilan. Place le téléphone à hauteur de ton nombril.</p><p class="notes">Astuce : plus simple qu’un minuteur, filme une courte vidéo de toi, puis dans ta galerie mets-la en pause sur la bonne image et fais une capture d’écran. Touche ensuite une pose pour choisir la photo.</p><p class="notes"><b>Pas besoin de rogner tes photos :</b> l’application les recadre pour les standardiser. Compte quelques dizaines de secondes par photo. Pendant ce temps, tu peux déjà ajouter les autres poses.</p>' +
       (!samediDepot ? '<p class="notes" role="status">' + (R.chargeDate ? 'Chargement du jalon…' :
         (R.semaine ? 'Date du bilan indisponible. Rouvre Photos pour réessayer.' : 'Les dépôts reprennent à l’ouverture de la prochaine semaine.')) + '</p>' : '') +
-      (modele('face') ? '<p class="notes">Les images sont des <b>exemples</b> : reproduis la même pose, puis ajoute <b>ta</b> photo.</p>' : '') +
-      '<div class="ph-ups">' + POSES.map(function (p) { var enCours = !!P.envois[cleEnvoi(samediDepot, p[0])]; var m = modele(p[0]); return '<label class="ph-up' + (m ? ' ph-up-m' : '') + (!enCours && okP(p[0]) ? ' ok' : '') + '">' + (m ? '<img src="' + m + '" alt="Exemple de pose : ' + esc(p[1]) + '" loading="lazy">' : '') + (enCours ? '⏳ ' : okP(p[0]) ? '✓ ' : '＋ ') + esc(p[1]) + '<input type="file" accept="image/*" data-pose="' + p[0] + '" style="display:none"' + (P.occupe || enCours || !samediDepot ? ' disabled' : '') + '></label>'; }).join('') + '</div><p class="ph-msg">' + esc(P.msg) + '</p></div>';
+      (modele('face') && POSES.some(function(p){return !okP(p[0]);}) ? '<p class="notes">Les poses sans photo montrent des <b>exemples</b> : reproduis la même pose, puis ajoute <b>ta</b> photo.</p>' : '') +
+      '<div class="ph-ups">' + POSES.map(function (p) { var enCours = !!P.envois[cleEnvoi(samediDepot, p[0])]; var photo = okP(p[0]), m = !photo && modele(p[0]); return '<label class="ph-up' + (photo || m ? ' ph-up-m' : '') + (!enCours && okP(p[0]) ? ' ok' : '') + '">' + (photo ? '<img data-id="' + esc(photo.id) + '" alt="' + esc(p[1]) + '" style="filter:none;object-fit:contain" src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==">' : m ? '<img src="' + m + '" alt="Exemple de pose : ' + esc(p[1]) + '" loading="lazy">' : '') + (enCours ? '⏳ ' : okP(p[0]) ? '✓ ' : '＋ ') + esc(p[1]) + '<input type="file" accept="image/*" data-pose="' + p[0] + '" style="display:none"' + (P.occupe || enCours || !samediDepot ? ' disabled' : '') + '></label>'; }).join('') + '</div><p class="ph-msg">' + esc(P.msg) + '</p></div>';
     h += '<details class="card" id="ph-s0"' + (P.s0open ? ' open' : '') + '><summary style="font-weight:700;cursor:pointer;min-height:24px">📏 Semaine 0 · mes mensurations</summary>' + (P.s0open ? '<div class="s0-corps">' + s0Html(esc) + '</div>' : '') + '</details>';
     var debutGalerie = h.length;
     h += '<div class="card"><h2>🖼️ Mes photos</h2>';
@@ -1070,7 +1073,7 @@
         if (!f) return;
         var d = inp.dataset;
         var cible = d.date ? {pose:d.pose,date:d.date,jalon:d.jalon !== '' ? Number(d.jalon) : null}
-          : {pose:d.pose,date:samediDepot,jalon:JALONS.includes(R.semaine) ? R.semaine : null};
+          : {pose:d.pose,date:samediDepot,jalon:samediDepot === P.debutPhotos ? 0 : JALONS.includes(R.semaine) ? R.semaine : null};
         envoyer(f,cible);
       };
     });
@@ -1120,7 +1123,7 @@
       }
     }).catch(function () {});
     function encore() { return lecture === R.lecture && scope === P.scope; }
-    api({ a: 'photo_sync' }).catch(function () { return null; }).then(function (s) {
+    rafraichir().catch(function () {}).then(function () { if (encore()) return api({ a: 'photo_sync' }); }).catch(function () { return null; }).then(function (s) {
       if (!encore()) return;
       return rafraichir().then(function () { if (encore() && s && s.restant > 0) return api({ a: 'photo_sync' }).then(function () { if (encore()) return rafraichir(); }); });
     }).catch(function () { if (encore() && !P.liste) msg('Photos indisponibles hors ligne.'); });
