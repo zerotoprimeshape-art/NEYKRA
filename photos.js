@@ -1,7 +1,7 @@
 /* Onglet « Photos » : photos de suivi (4 poses), comparaison avant/après et visuels Instagram (carrousel 4:5 et story 9:16). */
 (function () {
   'use strict';
-  var POSES = [['face', 'Face'], ['dos', 'Dos'], ['profil', 'Profil'], ['bras', 'Profil bras tendu']];
+  var POSES = [['face', 'Face'], ['dos', 'Dos'], ['profil', 'Profil'], ['bras', 'Profil bras tendus']];
   var MOIS = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
   var FONT = '"Barlow Condensed","Arial Narrow","Roboto Condensed",Impact,sans-serif';
   var CLE = 'nk_ph', CLE_T = 'nk_ph_titre';
@@ -50,6 +50,9 @@
     (P.vis || []).forEach(function(o) { URL.revokeObjectURL(o.url); });
     P.vis = []; P.th = Object.create(null); P.vol = Object.create(null); P.cmpPose = ''; P.cmpPct = 50; P.cmpMode = 'side'; P.cmpAlpha = 50; P.cmpMarks = cmpLoad(scope); if(P.cmpResize){P.cmpResize.disconnect();P.cmpResize=null;} P.msg = ''; P.occupe = false; P.envois = Object.create(null); P.chaine = Promise.resolve(); P.rangement = Promise.resolve(); P.s0 = null; P.s0open = false; P.s0err = ''; P.focus = '';
     P.scope = scope;
+    P.lastList = P.lastSync = P.lastDetails = 0; P.pendingList = null; P.pendingData = new Map();
+    P.lastWeek = null; P.lastTracking = P.lastMeals = null;
+    if(scope) nettoyerPhotos(scope);
     P.debutPhotos = ''; P.liste = null; P.vides = []; P.mes = null; P.prenom = ''; P.titre = ''; P.a = ''; P.b = '';
     P.revision++;
     try {
@@ -205,28 +208,59 @@
   function bdEcrire(k, v) { return bd().then(function (d) { return new Promise(function (ok) { var t = d.transaction('p', 'readwrite'); t.objectStore('p').put(v, k); t.oncomplete = ok; t.onerror = ok; }); }).catch(function () {}); }
   function bdSuppr(k) { return bd().then(function (d) { return new Promise(function (ok) { var t = d.transaction('p', 'readwrite'); t.objectStore('p').delete(k); t.oncomplete = ok; t.onerror = ok; }); }).catch(function () {}); }
 
+  // Les identifiants autorisés viennent toujours du serveur. Aucun index local restauré.
+  function clePhoto(scope,id,mini) {
+    return scope && scope + ':cadre163:' + (mini ? 'mini:' : 'image:') + id;
+  }
+  function nettoyerPhotos(scope, purger) {
+    bd().then(function(db){
+      var prefix=scope+':', tx=db.transaction('p','readwrite'), store=tx.objectStore('p');
+      var cur=store.openKeyCursor(IDBKeyRange.bound(prefix,prefix+'\uffff'));
+      cur.onsuccess=function(){
+        var c=cur.result;if(!c)return;
+        if(purger || !c.key.startsWith(prefix+'cadre163:'))store.delete(c.key);
+        c.continue();
+      };
+    }).catch(function(){});
+  }
+  window.addEventListener('nk-acces-revoque',function(){
+    if(P.scope) nettoyerPhotos(P.scope,true);
+    if(R.v && R.v.querySelector('#ph-depot'))R.v.replaceChildren();
+    scopePhotos(null); R.lecture++; R.v=null;
+  });
+  function retirerPhoto(id){
+    delete P.th[id];
+    if(P.scope){bdSuppr(clePhoto(P.scope,id));bdSuppr(clePhoto(P.scope,id,true));}
+  }
+  function autorise(id) { return P.liste?.some(p=>p.id===id) && window.NK_ACCESS_READY?.()!==false; }
   var enCours = 0, attente = [];
   function limiter(fn) {
     return new Promise(function (ok, ko) {
       var go = function () { enCours++; fn().then(ok, ko).then(function () { enCours--; var n = attente.shift(); if (n) n(); }); };
-      if (enCours < 3) go(); else attente.push(go);
+      if (enCours < 4) go(); else attente.push(go);
     });
   }
   function raster(s) { return typeof s === 'string' && /^data:image\/(?:jpeg|jpg|png|webp|gif|avif);base64,[A-Za-z0-9+/=]+$/i.test(s); }
   function donnee(id) {
-    var scope = P.scope, api = R.api, revision = P.revision, cle = scope && scope + ':' + id;
-    function valide() { if (scope !== P.scope || revision !== P.revision) throw Error('photo périmée'); }
+    if(!autorise(id))return Promise.reject(Error('Photo non disponible'));
+    var pending=P.pendingData,key=P.revision+':'+id;
+    if(!pending.has(key))pending.set(key,lireImage(id).finally(()=>pending.delete(key)));
+    return pending.get(key);
+  }
+  function lireImage(id) {
+    var scope = P.scope, api = R.api, revision = P.revision, cle = clePhoto(scope,id);
+    function valide() { if (scope !== P.scope || revision !== P.revision || !autorise(id)) throw Error('photo périmée'); }
     return (cle ? bdLire(cle) : Promise.resolve(null)).then(function (d) {
       valide(); if (raster(d)) return d;
-      return limiter(function () { return Promise.resolve().then(function () { valide(); return api({ a: 'photo_donnee', id: id }, 20000); }); }).then(function (r) {
+      return limiter(function () { return Promise.resolve().then(function () { valide(); return api({ a: 'photo_donnee', id: id }, 45000); }); }).then(function (r) {
         valide(); if (!raster(r.data)) throw Error('image indisponible'); if (cle) bdEcrire(cle, r.data); return r.data;
       });
     });
   }
   function image(src) { return new Promise(function (ok, ko) { var i = new Image(); i.onload = function () { ok(i); }; i.onerror = function () { ko(new Error('image')); }; i.src = src; }); }
   function miniature(id) {
-    var scope = P.scope, revision = P.revision, cle = scope && scope + ':' + id + 't8';
-    function valide() { if (scope !== P.scope || revision !== P.revision) throw Error('photo périmée'); }
+    var scope = P.scope, revision = P.revision, cle = clePhoto(scope,id,true);
+    function valide() { if (scope !== P.scope || revision !== P.revision || !autorise(id)) throw Error('photo périmée'); }
     return (cle ? bdLire(cle) : Promise.resolve(null)).then(function (m) {
       valide(); if (raster(m)) return m;
       return donnee(id).then(image).then(function (i) {
@@ -529,18 +563,28 @@
   function blob(c) { return new Promise(function (ok) { c.toBlob(ok, 'image/jpeg', 0.92); }); }
 
   /* ---------- Actions ---------- */
-  function rafraichir() {
+  function rafraichir(force) {
+    if(!force && P.pendingList)return P.pendingList;
+    if(!force && P.liste && Date.now()-P.lastList<30000)return Promise.resolve();
+    var task=lireListe().finally(()=>{if(P.pendingList===task)P.pendingList=null;});
+    return P.pendingList=task;
+  }
+  function lireListe() {
     var revision = P.revision, lecture = ++P.lecture;
     return R.api({ a: 'photo_liste' }).then(function (r) {
       if (revision !== P.revision || lecture !== P.lecture) return;
+      if(!r?.ok || !Array.isArray(r.photos)) throw Error('Liste indisponible');
       var debut = jourValide(r.s0) ? r.s0 : '';
       function admis(p) { return debut && p && jourValide(p.date) && p.date >= debut; }
       P.debutPhotos = debut;
-      P.liste = (r.photos || []).filter(admis);
+      var before=P.liste||[];
+      P.liste = r.photos.filter(p=>admis(p)&&p.id&&POSES.some(x=>x[0]===p.pose));
+      P.lastList=Date.now();
+      before.forEach(p=>{if(!P.liste.some(q=>q.id===p.id))retirerPhoto(p.id);});
       P.vides = (r.vides || []).filter(admis);
       P.prenom = r.prenom || P.prenom;
       cachePhotos();
-      if (actif()) dessiner();
+      if (R.v && actif()) dessiner();
     });
   }
   function cleEnvoi(date, pose) { return date + '|' + pose; }
@@ -569,7 +613,7 @@
         var semaine = /^OK S(\d+)$/.exec(r.classeur || '');
         P.revision++;
         if (r.id) {
-          P.liste = (P.liste || []).filter(function(p){return p.pose !== pose || p.date !== date;});
+          P.liste = (P.liste || []).filter(function(p){if(p.pose !== pose || p.date !== date)return true;retirerPhoto(p.id);return false;});
           P.liste.push({ id:r.id, pose:pose, date:date, poids:poids===''?null:poids, jalon:semaine ? +semaine[1] : cible.jalon });
           P.vides = P.vides.filter(function(p){return p.date!==date;});
           cachePhotos();
@@ -602,7 +646,7 @@
     P.occupe = true; msg('Suppression…');
     R.api({ a: 'photo_suppr', id: id }).then(function (r) {
       if (scope !== P.scope) return;
-      if (P.scope) { bdSuppr(P.scope + ':' + id); bdSuppr(P.scope + ':' + id + 't8'); }
+      retirerPhoto(id);
       cmpForget(id);
       P.revision++;
       var g = groupe(photo.date), vide = r.emplacement || { date:photo.date, poids:g && g.poids, jalon:photo.jalon };
@@ -667,12 +711,32 @@
       p.then(function (s) { if (scope === P.scope && revision === P.revision && img.isConnected) img.src = s; }).catch(function () {});
     };
     imgs = Array.prototype.filter.call(imgs, function (i) { var m = P.th[i.dataset.id]; if (m) { i.src = m; return false; } return true; });
-    if (!('IntersectionObserver' in window)) { imgs.forEach(charge); return; }
-    var io = new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting) { io.unobserve(e.target); charge(e.target); } }); }, { rootMargin: '200px' });
-    imgs.forEach(function (i) { io.observe(i); });
-    /* Filet de sécurité : si l'observateur ne se déclenche pas, on charge quand même les miniatures. */
-    setTimeout(function () { imgs.forEach(function (i) { if (i.isConnected && /^data:image\/gif/.test(i.src)) { try { io.unobserve(i); } catch (e) {} charge(i); } }); }, 1200);
+    // Dépôt puis historique complet, en réutilisant les requêtes des comparaisons.
+    imgs.forEach(charge);
   }
+
+  window.nkPreparerPhotos = function(scope,api,progression){
+    if(!scope || !window.NK_ACCESS_READY?.() || actif() || document.hidden)return;
+    scopePhotos(scope);
+    R.api=api;
+    var revision=P.revision;
+    rafraichir().then(function(){
+      if(P.revision!==revision || !P.liste)return;
+      const recent=new Set(P.liste.slice().sort((a,b)=>b.date.localeCompare(a.date)).slice(0,4).map(p=>p.id));
+      P.liste.forEach(function(p){
+        if(P.th[p.id])return;
+        if(progression && recent.has(p.id) && !navigator.connection?.saveData){
+          miniature(p.id).then(function(src){
+            if(P.revision===revision && autorise(p.id))P.th[p.id]=src;
+          }).catch(function(){});
+          return;
+        }
+        bdLire(clePhoto(scope,p.id,true)).then(function(src){
+          if(P.revision===revision && autorise(p.id) && raster(src))P.th[p.id]=src;
+        });
+      });
+    }).catch(function(){});
+  };
 
   /* Poids et mensurations des jalons S0/S8/S16/S24 (saisis au bilan), avec l'écart depuis S0 sous chaque valeur. */
   function tableMes(esc, mm) {
@@ -1092,6 +1156,15 @@
 
   window.rendrePhotos = function (v, api, esc, options) {
     R.v = v; R.api = api; R.esc = esc; P.msg = '';
+    if (window.NK_ACCESS_READY?.()===false) {
+      scopePhotos(null);v.textContent='Vérification de l’accès aux photos…';
+      var attenteAcces=R.lecture=(R.lecture||0)+1;
+      setTimeout(function(){if(activite() && window.NK_ACCESS_READY?.()) window.rendrePhotos(v,api,esc,options);
+        else if(activite())v.textContent='Accès non confirmé. Rouvre Photos après la connexion.';
+      },3000);
+      function activite(){return actif()&&R.lecture===attenteAcces&&v.isConnected;}
+      return;
+    }
     scopePhotos(options && options.scope);
     var scope = P.scope;
     R.semaine = options && options.semaine;
@@ -1099,9 +1172,15 @@
     R.ancre = options && options.ancre;
     if(options?.repriseS0){P.s0open=true;P.s0=null;s0Charger();}
     var lecture = R.lecture = (R.lecture || 0) + 1;
-    R.tracking = null; R.repas = null; R.chargeDate = !!R.semaine;
+    var recent = P.lastWeek===R.semaine && Date.now()-P.lastDetails<30000 && P.mes && P.lastTracking && !options?.repriseS0;
+    R.tracking = P.lastWeek===R.semaine ? P.lastTracking : null;
+    R.repas = P.lastWeek===R.semaine ? P.lastMeals : null; R.chargeDate = !!R.semaine && !recent;
+    if (P.lastList && Date.now()-P.lastList>=300000 && !Object.keys(P.envois).length) {
+      // Ne pas réafficher un ancien manifeste sans revalidation.
+      P.liste=null; P.vides=[]; P.debutPhotos=''; P.th=Object.create(null); P.lastList=0;
+    }
     dessiner();
-    if (R.semaine) {
+    if (R.semaine && !recent) {
       api({ a:'tracking' }, 18000).catch(function () { return null; }).then(function (rep) {
         if (lecture !== R.lecture || scope !== P.scope) return;
         R.tracking = rep;
@@ -1112,11 +1191,11 @@
         }
       }).catch(function () {}).finally(function () {
         if (lecture !== R.lecture || scope !== P.scope) return;
-        R.chargeDate = false;
+        R.chargeDate = false; P.lastDetails=Date.now(); P.lastWeek=R.semaine; P.lastTracking=R.tracking; P.lastMeals=R.repas;
         if (actif()) dessiner();
       });
     }
-    R.mesuresLecture = api({ a: 'photo_mesures' }, 18000).then(function (r) {
+    if(!recent) R.mesuresLecture = api({ a: 'photo_mesures' }, 18000).then(function (r) {
       if (r?.ok && scope === P.scope && lecture === R.lecture) {
         P.mes = r;
         try { if (scope) localStorage.setItem('nk_ph_mes' + scope, JSON.stringify(r)); } catch (e) {}
@@ -1125,10 +1204,18 @@
       }
     }).catch(function () {});
     function encore() { return lecture === R.lecture && scope === P.scope; }
-    rafraichir().catch(function () {}).then(function () { if (encore()) return api({ a: 'photo_sync' }); }).catch(function () { return null; }).then(function (s) {
-      if (!encore()) return;
-      return rafraichir().then(function () { if (encore() && s && s.restant > 0) return api({ a: 'photo_sync' }).then(function () { if (encore()) return rafraichir(); }); });
-    }).catch(function () { if (encore() && !P.liste) msg('Photos indisponibles hors ligne.'); });
+    rafraichir().then(async function(){
+      if(!encore() || Date.now()-P.lastSync<60000 || Object.keys(P.envois).length)return;
+      P.lastSync=Date.now();
+      try {
+        for(let i=0;i<2&&encore();i++){
+          const sync=await api({a:'photo_sync'},45000);
+          if(!encore())return;
+          if(sync?.n>0 || sync?.restant>0 || sync?.n==null)await rafraichir(true);
+          if(!sync?.restant)break;
+        }
+      } catch(e){if(encore())P.lastSync=0;}
+    }).catch(function(){ if(encore()&&!P.liste)msg('Photos indisponibles. Rouvre cet onglet pour réessayer.'); });
   };
 })();
 
