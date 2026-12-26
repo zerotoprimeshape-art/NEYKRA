@@ -4,7 +4,7 @@
   'use strict';
   try { var __gd = document.createElement('style'); __gd.textContent = '.ph-g.card::before,.pr-w.card::before{content:"";position:absolute;left:0;top:0;bottom:0;width:6px;border-radius:12px 0 0 12px;pointer-events:none;background:linear-gradient(180deg,var(--ph-accent,#91add0),color-mix(in srgb,var(--ph-accent,#91add0) 15%,transparent))}.ph-sante::before{content:"";position:absolute;left:0;top:0;bottom:0;width:6px;border-radius:12px 0 0 12px;pointer-events:none;background:linear-gradient(180deg,#91add0,color-mix(in srgb,#91add0 15%,transparent))}.pr-gb::before{content:"";position:absolute;left:0;top:0;bottom:0;width:6px;border-radius:12px 0 0 12px;pointer-events:none;background:linear-gradient(180deg,var(--c),color-mix(in srgb,var(--c) 15%,transparent))}'; document.head.appendChild(__gd); } catch (e) {}
   function boutonGuide(cle){
-    if(!window.NK_GUIDE_CHIMIE)return '';
+    if(!window.NK_GUIDE_CHIMIE||window.nkGuideChimieMasque?.())return '';
     return '<button type="button" class="gc-launch" data-nk-guide="'+cle+'"><span>▶ Tutoriel Chimie</span><small>'+window.NK_GUIDE_CHIMIE.duree+'</small></button>';
   }
   var CLE = 'nk_phy', CLE_ZOOM = 'nk_phy_zoom';
