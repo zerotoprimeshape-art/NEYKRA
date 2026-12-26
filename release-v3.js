@@ -49,7 +49,11 @@
         else {
           button.textContent='Vérifier la version';
           var active=await ping(sw?.controller);
-          if(demandeManuelle)message(active===build?'Application à jour.':'Application à jour.');
+          if(active && active!==build){
+            available=publique;
+            button.textContent='Appliquer la mise à jour';
+            message('Le cache de cet appareil utilise encore une ancienne version.');
+          }else if(demandeManuelle)message('Application à jour.');
         }
       }catch(_){if(demandeManuelle)message('Version non vérifiable pour le moment. Réessaie en ligne.');}
       finally{button.disabled=false;checking=null;demandeManuelle=false;}
