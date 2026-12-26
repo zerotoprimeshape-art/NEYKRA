@@ -59,6 +59,9 @@
     if(compte!==TOKEN||accesRefuse)return null;
     return 'nk_construction_v1:'+Array.from(new Uint8Array(hash),b=>b.toString(16).padStart(2,'0')).join('');
   };
+  var sansGuideChimie=true;
+  window.nkGuideChimieMasque=()=>sansGuideChimie;
+  window.addEventListener('nk-acces-revoque',()=>{sansGuideChimie=true;});
   window.NK_ACCESS_READY=function(){return !!TOKEN&&!accesRefuse&&!verificationAcces&&S.accueilVerifie===true;};
   function codePersonnel(valeur) {
     var t=String(valeur||'').trim();
@@ -743,6 +746,11 @@
       if (lecture !== S.lectureTout) return;
       S.chargementTout = null;
       S.accueilVerifie = true; S.derniereMaj = Date.now(); anticiperPhotos();
+      sansGuideChimie=j.sansGuideChimie===true;
+      if(sansGuideChimie){
+        document.querySelectorAll('button.gc-launch').forEach(b=>b.remove());
+        document.querySelector('#nk-guide-chimie[open]')?.close();
+      }
       LS.s('nk_peptides_seuls:'+TOKEN,j.outilsPeptides===true);
       window.nkOptionsOutils?.(TOKEN,j.outilsPeptides===true);
       reglerChimieCompte(j.chimieVisible===true);
