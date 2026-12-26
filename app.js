@@ -206,6 +206,13 @@
     for(const nom of ['click','touchend'])document.addEventListener(nom,navigation,{capture:true,passive:true});
   })();
 
+  function anticiperPhotos(){
+    if(!bilanLocal.cle||!window.NK_ACCESS_READY?.())return;
+    const generation=generationAcces,cle=bilanLocal.cle;
+    setTimeout(function(){
+      if(generation===generationAcces&&cle===bilanLocal.cle&&window.NK_ACCESS_READY?.())window.nkPreparerPhotos?.(cle,api);
+    },350);
+  }
   function prechargerSuivi() {
     if (!TOKEN || !S.accueilVerifie || accesRefuse || verificationAcces || compteDemarrage === TOKEN || navigator.onLine===false) return;
     compteDemarrage = TOKEN;
@@ -735,7 +742,7 @@
     api({ a: 'tout' }, 35000).then(function (j) {
       if (lecture !== S.lectureTout) return;
       S.chargementTout = null;
-      S.accueilVerifie = true; S.derniereMaj = Date.now();
+      S.accueilVerifie = true; S.derniereMaj = Date.now(); anticiperPhotos();
       LS.s('nk_peptides_seuls:'+TOKEN,j.outilsPeptides===true);
       window.nkOptionsOutils?.(TOKEN,j.outilsPeptides===true);
       reglerChimieCompte(j.chimieVisible===true);
@@ -2169,6 +2176,7 @@
         var empreinte = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(token));
         if (token !== TOKEN) return;
         bilanLocal.cle = 'nk_bilan18:' + Array.from(new Uint8Array(empreinte), function (b) { return b.toString(16).padStart(2, '0'); }).join('');
+        anticiperPhotos();
       }
       if(S.accueilVerifie && bilanLocal.cle && !S.repriseInitialisee){S.repriseInitialisee=true;noterReprise();if(S.tab==='aujourdhui')rendreAujourdhui($('#vue'));}
       var semaine = Number(LS.g(bilanLocal.cle, 0));
