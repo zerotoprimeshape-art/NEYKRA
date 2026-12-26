@@ -203,6 +203,7 @@
   function toast(t) { var el = $('#toast'); el.textContent = t; el.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(function () { el.hidden = true; }, 3500); }
 
   function viderPhotosSession() {
+    T.board=null;
     fermerCorrectionsPubliees();
     Object.values(T.lecture || {}).forEach(l => { if (l.url) URL.revokeObjectURL(l.url); });
     Object.values(T.joints || {}).forEach(l => { if (l.url) URL.revokeObjectURL(l.url); });
@@ -715,6 +716,7 @@
   }
   var groupesCoach = [
     ['tableau', '🏠', 'Accueil', ['tableau','suivi','messages','alertes','securite'], 'accueil'],
+    ['onboarding', '◈', 'Onboarding', ['onboarding'], 'clients'],
     ['clients', '👤', 'Clients', ['clients','bilans','photos'], 'clients'],
     ['corr', '🎥', 'Corrections', ['corr'], 'corr'],
     ['argent', '💶', 'Argent', ['argent','paiements','presentiel'], 'argent'],
@@ -947,7 +949,7 @@ root.ontoggle=ouvrir
       if (compte !== TOKEN) return;
       if (!Array.isArray(r.clients)) throw Error();
       T.cl = r; T.clErreur = false; dessiner();
-    }).catch(function () { if (compte === TOKEN) { T.clErreur = true; if (vueFile() || T.onglet==='clients') dessiner(); } });
+    }).catch(function () { if (compte === TOKEN) { T.clErreur = true; if (vueFile() || T.onglet==='clients'||T.onglet==='onboarding') dessiner(); } });
   }
   function vueFile() { return T.onglet === 'tableau' || T.onglet === 'suivi'; }
   function modeleFile() {
@@ -1517,14 +1519,91 @@ root.ontoggle=ouvrir
     }
     charger();
   }
+  function nkRenderBoard(host) {
+    const clients=(T.cl?.clients||[]).filter(c=>c.ref&&c.nom);
+    const key=JSON.stringify(clients.map(c=>[c.ref,c.nom]));
+    if(T.board && T.board.key===key && T.board.account===TOKEN && clients.length){
+      host.append(T.board.node);return;
+    }
+    const node=document.createElement('div'), state=T.board={node,key,account:TOKEN};
+    host.append(node);
+    const e=x=>esc(String(x??'')), v=(x,u='')=>x==null||x===''?'—':e(typeof x==='number'?x.toLocaleString('fr-FR',{maximumFractionDigits:1}):x)+u;
+    node.innerHTML=`<div class="obtop"><strong>Onboarding</strong><select aria-label="Client"><option value="">Choisir un client</option>${clients.map(c=>'<option value="'+e(c.ref)+'">'+e(c.nom)+'</option>').join('')}</select><button type="button" aria-label="Actualiser la fiche">↻</button></div><div class="obout" aria-live="polite"></div>`;
+    const sel=node.querySelector('select'),out=node.querySelector('.obout');
+    out.textContent=clients.length?'Sélectionne un client pour consulter son suivi.':T.clErreur?'Chargement impossible. Réessaie.':T.cl?'Aucun client disponible.':'Chargement des clients…';
+    node.querySelector('button').onclick=()=>sel.value?sel.onchange():chargerClients();
+    sel.onchange=async()=>{
+      const ref=sel.value,request=state.request={},ok=()=>T.board===state&&request===state.request&&TOKEN===state.account&&accesVerifie;
+      out.textContent=ref?'Lecture du suivi…':'';
+      if(!ref)return;
+      try{
+        const {fiche:d}=await api({a:'coach_onboarding',ref,op:'fiche'});
+        if(!ok())return;
+        if(!d)throw Error();
+        const link=(title,k,range='')=>/^https:\/\/docs\.google\.com\/spreadsheets\/d\/[\w-]+\/edit$/.test(d.url)&&Number.isInteger(d.ids[k])?`<a target="_blank" rel="noopener noreferrer" href="${d.url}#gid=${d.ids[k]}${range}">${e(title)} ↗</a>`:e(title);
+        const delta=d.goal&&d.w?d.goal-d.w:null,diff=d.kcal&&d.tdee?d.kcal-d.tdee:null;
+        const row=(a,b)=>'<div class="obr"><span>'+a+'</span><b>'+b+'</b></div>';
+        const poses={face:'Face',dos:'Dos',profil:'Profil',bras:'Bras tendus'};
+        out.innerHTML=`
+        <div class="obhead"><div><strong>${v(d.name)}</strong><small>${[v(d.sex),v(d.age,' ans'),v(d.height,' cm'),v(d.experience)].join(' · ')}</small></div>
+        <div><small>Début souhaité</small>${v(d.start)}</div>
+        <div><small>${v(d.objective)}</small>${v(d.w,' kg')} → ${v(d.goal,' kg')} <b>${delta>0?'+':''}${v(delta,' kg')}</b></div>
+        <button type="button">Copier le lien client</button></div>
+        <div class="obgrid">
+        <article><h3>${link('Énergie quotidienne','CALCU')}</h3>${row('Dépense estimée',v(d.tdee,' kcal'))}${row('Apport moyen',v(d.kcal,' kcal'))}${row(diff<0?'Déficit':diff>0?'Surplus':'Écart quotidien',v(diff,' kcal'))}</article>
+        <article><h3>Répartition · ${v(d.nb,' repas')}</h3><div class="obmac">${['Protéines','Glucides','Lipides'].map((l,i)=>'<div><small>'+l+'</small>'+v([d.p,d.g,d.l][i],' g')+'</div>').join('')}</div>${row('Fibres',v(d.fib,' g'))}</article>
+        <article><h3>${link('Activité sur 7 jours','ROADMAP')}</h3>${row(d.steps?v(d.steps/7,' pas / jour'):'Pas',v(d.steps,' pas'))}${row('Équivalent estimé',v(d.energy,' kcal'))}<b>${d.steps&&d.energy?v(d.steps/2,' pas')+' + '+v(Math.round(d.energy/2),' kcal d’activité'):'—'}</b></article></div>
+        <div class="obtrain"><article>${link('Training','🏋️TRAINING')}<small>${d.sessions.length} séance(s)</small></article>${d.sessions.map((s,i)=>`<article><small>Séance 0${i+1}</small>${link(s.name,'🏋️TRAINING','&range=T'+Number(s.row))}<details><summary>Exercices</summary>${s.items.map(e).join('<br>')||'—'}</details></article>`).join('')}</div>
+        <div class="obgrid obmid"><article><h3>Priorités musculaires</h3>${d.focus.map(f=>row('Focus '+e(f[0]),v(f[1]))).join('')||'—'}<small>Lieu</small>${v(d.place)}</article>
+        <article><h3>${link('Plan alimentaire','🍽️ PLAN ALIM 7J')} · ${d.recipes.length} recettes</h3><div class="obfood">${d.recipes.map(t=>`<div><img alt="" src="assets/recettes/rec08/${Number(t.id)}-480.webp"><span>${e(t.name)}</span><b>×${e(t.count)}</b></div>`).join('')||'Aucune recette identifiée'}</div><small>Sur 7 jours, hors assemblages libres</small></article>
+        <article><h3>${link('Photos de départ','📸PHOTOS '+(d.sex==='Femme'?'F':'H'))} · S0</h3><div class="obphotos">${Object.entries(poses).map(([p,l])=>'<div><div data-obpose="'+p+'">—</div><small>'+l+'</small></div>').join('')}</div></article></div>
+        <article class="obmeasure"><strong>Mensurations S0</strong>${d.sizes.map(m=>row(e(m[0]),v(m[1],' cm'))).join('')||'—'}</article>
+        <div class="obnotes">${['Blessures et suivi','Allergies et intolérances','Cardio','Horaires de travail'].map((l,i)=>'<article><small>'+l+'</small>'+v([d.care,d.allergy,d.cardio,d.hours][i])+'</article>').join('')}</div>`;
+        out.querySelectorAll('img').forEach(im=>im.onerror=()=>im.remove());
+        const copy=out.querySelector('button');
+        copy.onclick=async()=>{
+          copy.disabled=true;
+          try{
+            const r=await api({a:'coach_admin_acces',op:'reveler',ref});
+            if(!ok()||!node.isConnected)return;
+            if(!r.url?.startsWith('https://zerotoprimeshape-art.github.io/NEYKRA/#k='))throw Error();
+            await navigator.clipboard.writeText(r.url);copy.textContent='Lien copié ✓';
+          }catch{copy.textContent='Copie impossible · Réessayer'}finally{copy.disabled=false}
+        };
+        const validImage=data=>/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/i.test(data);
+        const missing=[];
+        for(const pose of Object.keys(poses)){
+          const data=d.portraits?.[pose];
+          if(!validImage(data)){missing.push(pose);continue}
+          const im=new Image();im.alt=poses[pose];im.src=data;out.querySelector('[data-obpose="'+pose+'"]').replaceChildren(im);
+        }
+        if(!missing.length)return;
+        const {photos=[]}=await api({a:'coach_photos',ref}).catch(()=>({}));
+        for(const pose of missing){
+          if(!ok())return;
+          const p=photos.find(x=>String(x.jalon)==='0'&&x.pose===pose);
+          if(!p)continue;
+          try{
+            const {data}=await api({a:'coach_photo_donnee',ref,id:p.id});
+            if(!ok())return;
+            if(/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/i.test(data)){
+              const im=new Image();im.alt=poses[pose];im.src=data;out.querySelector('[data-obpose="'+pose+'"]').replaceChildren(im);
+            }
+          }catch{}
+        }
+      }catch{if(ok())out.textContent='Fiche indisponible. Vérifie le classeur du client ou réessaie avec ↻.'}
+    };
+  }
+
   function dessiner() {
     if (!TOKEN || !accesVerifie) return;
     var l = T.liste;
     var dossierRef=T.lienDossier?.ref;
     var cibleLiaison=contactsCoach().find(c=>c.ref===dossierRef);
     if (T.onglet==='corr' && dossierRef && l) l=l.filter(v=>window.NK_COACH_DOSSIER.refVideo(v,contactsCoach())===dossierRef);
-    var o = T.onglet || (T.onglet = 'tableau'), h = '';
+    var o = T.onglet || (T.onglet = location.hash==='#onboarding'?'onboarding':'tableau'), h = '';
     if (o === 'tableau') h = window.NK_V4.accueil(esc,modeleFile(),{anniversaires:(T.cl?.aujourdhui||[]).concat(T.cl?.semaine||[])});
+    else if (o === 'onboarding') h='<section id="nkboard"></section>';
     else if (o === 'suivi') h=blocTableau(o);
     else if (o === 'argent') h = window.NK_ARGENT.afficher(esc,contactsCoach(),T.argentRef);
     else if (o === 'contenu') h = window.NK_CONTENU.afficher(esc);
@@ -1566,6 +1645,7 @@ root.ontoggle=ouvrir
     vue.innerHTML = sousNavCoach(o) + repereDossier +
       (aDossier?'<button type="button" class="s nk-retour-file" data-dossier-depuis-action>Ouvrir la fiche client</button>':'') +
       (T.lienFile||T.seanceNavigation?'<button type="button" class="s nk-retour-file" data-retour-file>'+(T.seanceNavigation?'Retour':'Retour à la file')+'</button>':'') + h;
+    if(o==='onboarding')nkRenderBoard(vue.querySelector('#nkboard'));else T.board=null;
     var retourFile = vue.querySelector('[data-retour-file]');
     if (retourFile) retourFile.onclick = function () { history.back(); };
     var retourDossier=vue.querySelector('[data-retour-dossier]');
