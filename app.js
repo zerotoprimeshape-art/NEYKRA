@@ -1058,6 +1058,9 @@
     if (S.tab === 'sante') return window.rendreSante ? window.rendreSante(v, api, esc) : null;
     if (S.tab === 'outils') return window.rendreOutils ? window.rendreOutils(v, api, esc) : null;
     if (S.tab === 'messages') return window.rendreMessagerie ? window.rendreMessagerie(v, api, esc, { naviguer: ouvrirOnglet, videoBilan: ytId(window.NK_VIDEO_BILAN || '') }) : null;
+    if (S.tab === 'roadmap' && bilanLocal.cle && window.NK_ACCESS_READY()) {
+      window.nkPreparerPhotos?.(bilanLocal.cle,(req,delay)=>req.a==='photo_liste'?lireAccueil(req):api(req,delay),true);
+    }
     if (S.tab === 'roadmap') return window.rendreRoadmap ? window.rendreRoadmap(v, api, esc, TOKEN, function(){return window.NK_ACCESS_READY() && navigator.onLine!==false ? api({a:'tracking',indicateursV3:1},18000) : Promise.reject({err:'ACCES'});}) : null;
     if (S.tab === 'evolution') return window.rendreEvolution?.(v, api, esc, function () { return S.etat.seances; });
     if (S.tab === 'photos') return window.rendrePhotos ? window.rendrePhotos(v, api, esc, { scope: bilanLocal.cle, semaine: numSem(S.etat && S.etat.semaine), ancre: S.photoAncre, repriseS0: (S.photoReprise26?(S.photoReprise26=false,true):false), ouvrirMesures: ouvrirMesuresBilan }) : null;
@@ -2155,6 +2158,14 @@
         var empreinte = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(token));
         if (token !== TOKEN) return;
         bilanLocal.cle = 'nk_bilan18:' + Array.from(new Uint8Array(empreinte), function (b) { return b.toString(16).padStart(2, '0'); }).join('');
+      }
+      if(S.accueilVerifie && bilanLocal.cle && !S.photosPreparees){
+        S.photosPreparees=true;
+        const cle=bilanLocal.cle, generation=generationAcces;
+        setTimeout(function(){
+          if(token===TOKEN && generation===generationAcces && window.NK_ACCESS_READY() && navigator.onLine!==false)
+            window.nkPreparerPhotos?.(cle,(req,delay)=>req.a==='photo_liste'?lireAccueil(req):api(req,delay));
+        },1200);
       }
       if(S.accueilVerifie && bilanLocal.cle && !S.repriseInitialisee){S.repriseInitialisee=true;noterReprise();if(S.tab==='aujourdhui')rendreAujourdhui($('#vue'));}
       var semaine = Number(LS.g(bilanLocal.cle, 0));
