@@ -339,34 +339,89 @@
     return h + '</details>';
   }
 
-  var textes = new Map(), sessionDocs = 0;
+  var textes = new Map(), sessionDocs = 0, indexEnCours=false, indexFin=0;
   function viderDocs() {
-    textes.clear(); sessionDocs++;
+    textes.clear(); sessionDocs++;indexEnCours=false;indexFin=0;
     Object.assign(P,{docs:null,docOuvert:false,docCat:'',docMol:'',docTexte:'',docEtat:'',docGeneration:(P.docGeneration||0)+1});
+    document.querySelector('#ph-doc')?.replaceChildren();
   }
   window.addEventListener('nk-acces-revoque',viderDocs);
+  function refusDoc(e){return ['ACCES','MASQUE','PROTEGE'].includes(e?.err);}
+  function retirerDocs(){
+    for(const nom of ['nk_phy_index','nk_phy_text','nk_phy_recent','nk_phy_fav']){
+      try{if(scope)localStorage.removeItem(nom+':'+scope);}catch(_){}
+    }
+    const ouvert=P.docOuvert;
+    viderDocs();P.docOuvert=ouvert;P.docEtat='erreur';majDocs(P.esc,P.api);
+  }
+  function copies(){
+    const a=lireCompte('nk_phy_text',[]);
+    return Array.isArray(a)?a.filter(x=>typeof x?.k==='string'&&typeof x.t==='string'&&Number.isFinite(x.at)):[];
+  }
+  function retenir(k,t){
+    const a=copies().filter(x=>x.k!==k);
+    if(t)a.unshift({k,t,at:Date.now()});
+    let taille=0;
+    ecrireCompte('nk_phy_text',a.slice(0,100).filter(x=>(taille+=x.t.length+x.k.length)<300000));
+  }
   function anticiper() {return scope && navigator.onLine && !navigator.connection?.saveData && actifO();}
   function lireFiche(api,cat,m) {
-    var k=JSON.stringify([cat,m]), entree=textes.get(k);
+    const k=JSON.stringify([cat,m]), entree=textes.get(k), session=sessionDocs;
     if(entree && entree.fin>Date.now())return entree.reponse;
-    var ajout={fin:Date.now()+300000};
+    const ajout={fin:Date.now()+300000};
     ajout.reponse=api({a:'physio_doc',m:m,cat:cat}).then(function(r){
-      if(!r.t && textes.get(k)===ajout)textes.delete(k);
+      if(refusDoc(r))throw r;
+      if(session!==sessionDocs||!P.docs?.some(x=>x.c===cat&&x.m===m))throw Error('Fiche retirée');
+      if(typeof r.t!=='string')throw Error('Lecture incomplète');
+      retenir(k,r.t);
       return r;
-    }).catch(function(err){if(textes.get(k)===ajout)textes.delete(k);throw err;});
+    }).catch(function(err){
+      if(textes.get(k)===ajout)textes.delete(k);
+      if(session===sessionDocs&&refusDoc(err))retirerDocs();
+      throw err;
+    });
     textes.set(k,ajout);
-    if(textes.size>12)textes.delete(textes.keys().next().value);
+    if(textes.size>24)textes.delete(textes.keys().next().value);
     return ajout.reponse;
   }
   function chargerDocs(esc, api) {
-    var session=sessionDocs;
-    if(!navigator.onLine&&!P.docs){
-      P.docs=lireCompte('nk_phy_index',null);P.docEtat=P.docs?'':'erreur';majDocs(esc,api);return;
+    const session=sessionDocs;
+    if(!P.docs){
+      const local=lireCompte('nk_phy_index',null);
+      if(Array.isArray(local)&&local.every(x=>typeof x?.c==='string'&&typeof x.m==='string')){
+        P.docs=local; P.docEtat='';majDocs(esc,api);
+      }
     }
-    if (P.docs || P.docEtat === 'charge') return;
-    P.docEtat = 'charge'; majDocs(esc, api);
-    api({ a: 'physio_doc' }).then(function (r) { if(session!==sessionDocs)return; P.docs = r.l || []; ecrireCompte('nk_phy_index',P.docs); P.docEtat = ''; majDocs(esc, api); })
-      .catch(function () { if(session!==sessionDocs)return; P.docs=lireCompte('nk_phy_index',null); P.docEtat = P.docs?'':'erreur'; majDocs(esc, api); });
+    if(!navigator.onLine){if(!P.docs){P.docEtat='erreur';majDocs(esc,api);}return;}
+    if(indexEnCours||indexFin>Date.now())return;
+    indexEnCours=true;
+    if(!P.docs){P.docEtat='charge';majDocs(esc,api);}
+    api({a:'physio_doc'}).then(r=>{
+      if(session!==sessionDocs)return;
+      if(refusDoc(r))throw r;
+      if(!Array.isArray(r.l))throw Error('Index incomplet');
+      indexFin=Date.now()+300000;
+      const change=JSON.stringify(P.docs)!==JSON.stringify(r.l);
+      P.docs=r.l;ecrireCompte('nk_phy_index',P.docs);
+      if(!change)return;
+      const admis=new Set(P.docs.map(x=>JSON.stringify([x.c,x.m])));
+      ecrireCompte('nk_phy_text',copies().filter(x=>admis.has(x.k)));
+      for(const k of textes.keys())if(!admis.has(k))textes.delete(k);
+      if(P.docMol&&!admis.has(JSON.stringify([P.docCat,P.docMol]))){
+        P.docGeneration++;P.docMol=P.docTexte=P.docEtat='';
+      }
+      if(!P.docs.some(x=>x.c===P.docCat))P.docCat='';
+      if(P.docEtat!=='texte')P.docEtat='';
+      const search=document.querySelector('#ph-search'),q=search?.value,focus=search&&search===document.activeElement;
+      majDocs(esc,api);
+      const input=document.querySelector('#ph-search');
+      if(input&&q){input.value=q;input.oninput();}
+      if(input&&focus)input.focus({preventScroll:true});
+    }).catch(e=>{
+      if(session!==sessionDocs)return;
+      if(refusDoc(e))return retirerDocs();
+      if(!P.docs){P.docEtat='erreur';majDocs(esc,api);}
+    }).finally(()=>{if(session===sessionDocs)indexEnCours=false;});
   }
   function majDocs(esc, api) {
     var el = document.querySelector('#ph-doc'); if (!el || (!actif() && !actifP() && !actifO())) return;
@@ -414,28 +469,27 @@
       if(premier&&anticiper())lireFiche(api,P.docCat,premier.m).catch(function(){});
     };
     el.querySelectorAll('[data-ph-mol]').forEach(function(b){b.onclick=function(){
-      P.docMol=b.dataset.phMol;P.docTexte='';P.docEtat='texte';
-      var cible=P.docGeneration=(P.docGeneration||0)+1;majDocs(esc,api);
-      const k=JSON.stringify([P.docCat,P.docMol]);
+      P.docMol=b.dataset.phMol;
+      const cible=P.docGeneration=(P.docGeneration||0)+1;
+      const k=JSON.stringify([P.docCat,P.docMol]),copy=copies().find(x=>x.k===k);
       function recent(){ecrireCompte('nk_phy_recent',[k,...lireCompte('nk_phy_recent',[]).filter(a=>a!==k)].slice(0,4));}
-      function fallback(e){
+      function local(){return 'Copie locale du '+new Date(copy.at).toLocaleDateString('fr-FR')+'\n\n'+copy.t;}
+      P.docTexte=copy?local():'';
+      P.docEtat=copy?'':'texte';
+      if(copy)recent();
+      function montrer(t){
         if(cible!==P.docGeneration)return;
-        const copy=lireCompte('nk_phy_text',[]).find(x=>x.k===k);
-        if(copy&&!['ACCES','MASQUE','PROTEGE'].includes(e?.err)){
-          P.docTexte='Copie locale du '+new Date(copy.at).toLocaleDateString('fr-FR')+'\n\n'+copy.t;recent();
-        }else P.docTexte='Fiche indisponible pour le moment.';
-        P.docEtat='';majDocs(esc,api);
+        P.docTexte=t;P.docEtat='';
+        const zone=document.querySelector('#ph-doc .ph-texte');
+        if(zone)zone.textContent=t;
       }
-      if(!navigator.onLine)return fallback();
+      majDocs(esc,api);
+      if(!navigator.onLine){if(!copy)montrer('Cette fiche n’est pas encore enregistrée sur cet appareil.');return;}
       lireFiche(api,P.docCat,P.docMol).then(r=>{
         if(cible!==P.docGeneration)return;
-        P.docTexte=r.t||'Fiche vide.';P.docEtat='';
-        if(r.t){
-          recent();
-          ecrireCompte('nk_phy_text',[{k,t:r.t,at:Date.now()},...lireCompte('nk_phy_text',[]).filter(a=>a.k!==k)].slice(0,20));
-        }
-        majDocs(esc,api);
-      }).catch(fallback);
+        if(!copy&&r.t){recent();document.querySelector('#ph-search')?.oninput?.();}
+        montrer(r.t||'Fiche vide.');
+      }).catch(()=>{if(!copy)montrer('Fiche indisponible pour le moment.');});
     };});
     function z(dz) { zoom = Math.min(26, Math.max(12, zoom + dz)); try { localStorage.setItem(CLE_ZOOM, String(zoom)); } catch (e) {} var t = el.querySelector('.ph-texte'); if (t) t.style.fontSize = zoom + 'px'; }
     if (zm) zm.onclick = function () { z(-2); };
@@ -1089,3 +1143,4 @@
   var initP = window.nkProtocoleInit;
   window.nkProtocoleInit = function (api, esc) { if (initP) initP(api, esc); window.nkSanteInit(api, esc); };
 })();
+
