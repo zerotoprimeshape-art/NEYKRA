@@ -25,6 +25,7 @@
   ];
   const step=8,total=scenes.length*step;
   function open(){
+    if(window.nkGuideChimieMasque?.())return;
     if(document.querySelector('dialog[open]'))return;
     const origin=document.activeElement,d=document.createElement('dialog');
     d.id='nk-guide-chimie';d.setAttribute('aria-label','Tutoriel Chimie');
