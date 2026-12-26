@@ -45,6 +45,7 @@
   document.head.appendChild(st);
   function scopePhotos(scope) {
     if (P.scope === scope && P.initialise) return;
+    preparation=0;
     P.initialise = true;
     fermer();
     (P.vis || []).forEach(function(o) { URL.revokeObjectURL(o.url); });
@@ -529,18 +530,53 @@
   function blob(c) { return new Promise(function (ok) { c.toBlob(ok, 'image/jpeg', 0.92); }); }
 
   /* ---------- Actions ---------- */
-  function rafraichir() {
+  var listeEnCours=null, preparation=0;
+  window.addEventListener('nk-acces-revoque',function(){
+    if(actif() && R.v)R.v.replaceChildren();
+    R.lecture=(R.lecture||0)+1; R.v=null; R.api=null;
+    scopePhotos(null); listeEnCours=null; preparation=0;
+  });
+  window.nkPreparerPhotos=function(scope,api){
+    if(!scope||!window.NK_ACCESS_READY?.()||!navigator.onLine||document.hidden||navigator.connection?.saveData)return;
+    if(P.scope===scope&&(actif()||preparation))return;
+    scopePhotos(scope);
+    preparation=Date.now();
+    rafraichir(api).then(function(){
+      if(P.scope!==scope||!window.NK_ACCESS_READY?.())return;
+      var rev=P.revision;
+      (P.liste||[]).slice(0,32).forEach(function(photo){
+        var id=photo.id;
+        if(!id||P.th[id])return;
+        bdLire(scope+':'+id+'t8').then(function(m){
+          if(P.scope===scope&&rev===P.revision&&raster(m)&&window.NK_ACCESS_READY?.())P.th[id]=m;
+        }).catch(function(){});
+      });
+    }).catch(function(){if(P.scope===scope)preparation=0;});
+  };
+  function rafraichir(api) {
+    if(listeEnCours&&listeEnCours.revision===P.revision&&listeEnCours.scope===P.scope)return listeEnCours.p;
+    var req={scope:P.scope,revision:P.revision};
+    req.p=lireListe(api||R.api).finally(function(){if(listeEnCours===req)listeEnCours=null;});
+    listeEnCours=req;
+    return req.p;
+  }
+  function lireListe(api) {
     var revision = P.revision, lecture = ++P.lecture;
-    return R.api({ a: 'photo_liste' }).then(function (r) {
-      if (revision !== P.revision || lecture !== P.lecture) return;
+    return api({ a: 'photo_liste' }).then(function (r) {
+      if (revision !== P.revision || lecture !== P.lecture || !r?.ok) return;
       var debut = jourValide(r.s0) ? r.s0 : '';
       function admis(p) { return debut && p && jourValide(p.date) && p.date >= debut; }
       P.debutPhotos = debut;
-      P.liste = (r.photos || []).filter(admis);
+      var liste = (r.photos || []).filter(admis);
+      var ids = new Set(liste.map(function(p){return p.id;}));
+      (P.liste||[]).forEach(function(p){
+        if(!ids.has(p.id))delete P.th[p.id];
+      });
+      P.liste = liste;
       P.vides = (r.vides || []).filter(admis);
       P.prenom = r.prenom || P.prenom;
       cachePhotos();
-      if (actif()) dessiner();
+      if (actif() && R.v && R.api) dessiner();
     });
   }
   function cleEnvoi(date, pose) { return date + '|' + pose; }
@@ -603,6 +639,7 @@
     R.api({ a: 'photo_suppr', id: id }).then(function (r) {
       if (scope !== P.scope) return;
       if (P.scope) { bdSuppr(P.scope + ':' + id); bdSuppr(P.scope + ':' + id + 't8'); }
+      delete P.th[id];
       cmpForget(id);
       P.revision++;
       var g = groupe(photo.date), vide = r.emplacement || { date:photo.date, poids:g && g.poids, jalon:photo.jalon };
@@ -667,6 +704,16 @@
       p.then(function (s) { if (scope === P.scope && revision === P.revision && img.isConnected) img.src = s; }).catch(function () {});
     };
     imgs = Array.prototype.filter.call(imgs, function (i) { var m = P.th[i.dataset.id]; if (m) { i.src = m; return false; } return true; });
+    var groupes=Object.create(null);
+    imgs.forEach(function(i){(groupes[i.dataset.id]||=[]).push(i);});
+    Object.keys(groupes).forEach(function(id){
+      if(!scope)return;
+      bdLire(scope+':'+id+'t8').then(function(m){
+        if(!raster(m)||scope!==P.scope||revision!==P.revision)return;
+        P.th[id]=m;
+        groupes[id].forEach(function(i){if(i.isConnected)i.src=m;});
+      }).catch(function(){});
+    });
     if (!('IntersectionObserver' in window)) { imgs.forEach(charge); return; }
     var io = new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting) { io.unobserve(e.target); charge(e.target); } }); }, { rootMargin: '200px' });
     imgs.forEach(function (i) { io.observe(i); });
@@ -1099,6 +1146,7 @@
     R.ancre = options && options.ancre;
     if(options?.repriseS0){P.s0open=true;P.s0=null;s0Charger();}
     var lecture = R.lecture = (R.lecture || 0) + 1;
+    preparation=Date.now();
     R.tracking = null; R.repas = null; R.chargeDate = !!R.semaine;
     dessiner();
     if (R.semaine) {
