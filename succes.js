@@ -461,9 +461,11 @@
   }
   /* Code secret : 3 appuis rapides sur le pseudo = masque / affiche toute la partie Chimie (pour montrer l'appli). */
   var cptSecret = 0, tmSecret = null;
+  var chimieCompte=false;
+  window.NK_CHIMIE_COMPTE=function(oui){chimieCompte=oui===true;appliquerChimie();};
   function appliquerChimie() {
-    if(document.body) document.body.classList.toggle('nk-chimie-personnelle', D?.pseudo?.toLowerCase() === 'zerotoprimeshape');
-    var off = false; try { off = localStorage.getItem('nk_cacher_chimie') === '1'; } catch (e) {}
+    if(document.body) document.body.classList.toggle('nk-chimie-personnelle', chimieCompte || D?.pseudo?.toLowerCase() === 'zerotoprimeshape');
+    var off = false; try { off = !chimieCompte && localStorage.getItem('nk_cacher_chimie') === '1'; } catch (e) {}
     if (!document.getElementById('nk-chimie-css')) {
       var cs = document.createElement('style'); cs.id = 'nk-chimie-css';
       cs.textContent = ['chimie', 'physio', 'protocole', 'sante', 'outils'].map(function (t) { return 'body.nk-chimie-off #tabs [data-t="' + t + '"],body.nk-chimie-off #st-bar [data-st="' + t + '"],body.nk-chimie-off .aj-action[data-aj="' + t + '"]'; }).join(',') + '{display:none!important}';
