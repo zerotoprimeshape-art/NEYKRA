@@ -320,6 +320,92 @@
 
   /* ---------- Fiches de référence (lecture seule, zoomable) ---------- */
   const astStyle=document.createElement('style');astStyle.textContent="#ph-doc[open]{background:#090f21!important;border:0!important;padding:0!important;overflow:hidden;border-radius:22px;color:#f5f7ff}\n#ph-doc[open]>summary{padding:14px;color:#e3eaff}\ndialog.nk-grand #ph-doc[open]>summary{display:none}\n#ph-doc .astro{--a:#9ce7ff;background:radial-gradient(ellipse 90% 270px at 91% 0%,#41307299,transparent),radial-gradient(ellipse 85% 300px at 5% 10%,#13376888,transparent),#090f21;min-height:100%;font:15px/1.45 Inter,system-ui,sans-serif;position:relative;text-align:left;padding:20px 17px 26px;isolation:isolate;color:#edf4ff;overflow-wrap:anywhere}\n#ph-doc .astro *{box-sizing:border-box}\n#ph-doc .astro button,#ph-doc .astro input{appearance:none;box-shadow:none;background:#121d36;color:inherit;min-height:44px;font:inherit;line-height:1.3;border-radius:14px;margin:0;padding:10px 12px;width:auto;text-transform:none;letter-spacing:normal;cursor:pointer;border:1px solid #ffffff19}\n#ph-doc .astro button:hover{border-color:var(--a);background:#1b2b48}\n#ph-doc .astro button:active{transform:scale(.985)}\n#ph-doc .astro button:focus-visible,#ph-doc .astro input:focus-visible{outline:2px solid var(--a)}\n#ph-doc .stars{position:absolute;inset:0;pointer-events:none;z-index:-1;overflow:hidden}\n#ph-doc .stars svg{width:100%;height:auto;display:block}\n#ph-doc .asttop,#ph-doc .tools,#ph-doc .orbitrow{display:flex;align-items:center;gap:8px}\n#ph-doc .asttop{justify-content:space-between;margin-bottom:16px;min-height:38px}\n#ph-doc .asttop .back{background:none;border:0;padding:0 6px 0 0;font-weight:600;color:#d4deff;font-size:14px}\n#ph-doc .brand{font-size:12px;letter-spacing:3px;color:#d5eaff;font-weight:800}\n#ph-doc .astro .label{font-weight:750;font-size:10.5px;line-height:1.4;letter-spacing:1.55px;color:var(--a);text-transform:uppercase;margin:20px 0 11px}\n#ph-doc .astro .big{font-size:clamp(27px,8.2vw,38px);font-weight:750;line-height:1.08;letter-spacing:-1.3px;white-space:pre-line;text-wrap:balance;max-width:76%;margin:0 0 12px}\n#ph-doc .hint{font-size:13px;color:#bdcbe3}\n#ph-doc .astro .finder{position:relative;margin:20px 0 16px}\n#ph-doc .astro .finder svg{position:absolute;top:14px;left:15px;color:#bccce3}\n#ph-doc .astro #ph-search{width:100%;font-size:16px;min-height:48px;padding-left:44px;background:#131e37cf;border-color:#94b3e238;cursor:text}\n#ph-doc .astro input::placeholder{color:#acbad5;font-size:14px}\n#ph-doc .list{display:grid;gap:8px}\n#ph-doc .astro .orbitrow{display:flex;width:100%;text-align:left;gap:12px;padding:10px 13px 10px 10px;background:linear-gradient(112deg,color-mix(in srgb,var(--a) 10%,#0d162b),#10192ffe);border-color:color-mix(in srgb,var(--a) 19%,transparent);border-radius:16px;font-weight:650;font-size:14px}\n#ph-doc .ico{flex:none;display:grid;place-items:center;width:39px;height:39px;border-radius:12px;background:color-mix(in srgb,var(--a) 12%,transparent);color:var(--a)}\n#ph-doc .qty{margin-left:auto;color:var(--a);font-weight:700;font-size:13px}\n#ph-doc .chev{font-size:20px;font-weight:400;color:#93a9c7}\n#ph-doc .mols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}\n#ph-doc .astro .mol{display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between;gap:9px;min-height:76px;text-align:left;font-size:14px;font-weight:650;padding:11px 13px;background:linear-gradient(130deg,#1d304bde,#121b32);border-color:#9cceff30}\n#ph-doc .mol small{color:var(--a);font-size:11px;letter-spacing:1px;display:flex;width:100%;justify-content:space-between}\n#ph-doc .astro .tools button{padding:8px 11px;font-size:15px;font-weight:600}\n#ph-doc .astro .tools #ph-star{margin-right:auto;font-size:13px;color:#ffdf9a}\n#ph-doc .astro .tools{margin:18px 0 8px}\n#ph-doc .astro .ph-texte{font-family:inherit;text-align:left;white-space:pre-wrap;line-height:1.48;padding:0;background:none;color:#dae4f6;max-height:none;overflow:visible;border:none;margin:0}\n#ph-doc .astro .line{display:block;padding:11px 0 11px 18px;position:relative;border-bottom:1px solid #9eb4de21;--tone:#9bdcff}\n#ph-doc .line:before{content:'';position:absolute;left:1px;top:calc(11px + .55em);width:6px;height:6px;border-radius:50%;background:var(--tone);box-shadow:0 0 9px color-mix(in srgb,var(--tone) 42%,transparent)}\n#ph-doc .line b{font-weight:700;color:var(--tone)}\n#ph-doc .line[data-tone=\"1\"]{--tone:#bfb5ff}\n#ph-doc .line[data-tone=\"2\"]{--tone:#82e5d6}\n#ph-doc .line[data-tone=\"3\"]{--tone:#ffc49c}\n#ph-doc .intro{display:block;font-weight:650;color:#fff;line-height:1.35;font-size:1.1em;background:linear-gradient(110deg,#223657,#222345);padding:13px 15px;border-radius:14px;margin:14px 0 3px}\n#ph-doc .astro .nl{display:none}\n#ph-doc .astro .md{font-size:0}\n#ph-doc .astro .stamp{display:block;font-size:12px;color:#afc2de}\n@media(min-width:640px){#ph-doc .astro{padding:28px 32px}#ph-doc .mols{grid-template-columns:repeat(3,minmax(0,1fr))}#ph-doc .list{grid-template-columns:repeat(2,minmax(0,1fr))}}\n#ph-doc .stars{mask-image:linear-gradient(black 145px,#0003 235px,transparent 640px)}\n#ph-doc .astro .big{max-width:100%}\n#ph-doc .astro .line{padding-top:10px;padding-bottom:10px}\n#ph-doc .astro .line:before{top:calc(10px + .55em)}\n#ph-doc .astro [hidden]{display:none!important}\n#ph-doc .astro .back{max-width:78%;text-align:left}\n\n#ph-doc .line[data-tone=\"4\"]{--tone:#ffda78}\n#ph-doc .line[data-tone=\"5\"]{--tone:#ff9ccc}\n#ph-doc .line[data-tone=\"6\"]{--tone:#aff1a5}\n#ph-doc .intro[data-tone=\"6\"]{color:#aff1a5}\n";document.head.append(astStyle);
+  astStyle.textContent+="#ph-doc .horsligne{display:flex;align-items:center;gap:7px;color:#a6e9d8;font-size:12px;margin:0 0 12px}\n#ph-doc .horsligne:before{content:\"\";width:6px;height:6px;border-radius:50%;background:currentColor}\n#ph-doc .nksynth{background:linear-gradient(115deg,#182e47,#1d2341);border:1px solid #9edbff38;color:#e0eafa;padding:12px 14px;border-radius:16px;margin:14px 0 18px;font-size:inherit}\n#ph-doc .nksynth summary{cursor:pointer;color:#a7e7ff;font-weight:750;list-style:revert;pointer-events:auto}\n#ph-doc .nksynth div{padding-top:9px;white-space:pre-wrap}\n#ph-doc .nksynth b{display:block;color:#a1e2d4;font-size:.88em}\n#ph-doc .nkpages{display:flex;align-items:center;gap:6px;color:#c8dcff;font-size:13px;font-weight:650;font-variant-numeric:tabular-nums}\n#ph-doc .astro .nkpages button{min-width:40px;padding:3px;font-size:22px;border-radius:12px}\n#ph-doc .nkpages button:disabled{opacity:.36;cursor:default}\n#ph-doc .astro .asttop .back{flex:1;min-width:0;text-align:left}\n#ph-doc .astro .mol:hover,#ph-doc .astro .orbitrow:hover{border-color:var(--a)}\n@media(prefers-reduced-motion:no-preference){\n#ph-doc .stars circle:nth-child(4n){animation:astScintille 5s ease-in-out infinite alternate}\n#ph-doc .stars circle:nth-child(7n){animation:astScintille 3.8s -2s ease-in-out infinite alternate}\n#ph-doc .astro .big,#ph-doc .astro .mols,#ph-doc .astro .list,#ph-doc .astro .line,#ph-doc .nksynth{animation:astEntre .2s ease-out backwards}\n#ph-doc .astro .line:nth-of-type(n+3){animation-delay:.045s}\n#ph-doc .astro .line:nth-of-type(n+7){animation-delay:.085s}\n#ph-doc .astro button{transition:border-color .15s,transform .15s,background-color .15s}\n@keyframes astScintille{to{opacity:.13}}\n@keyframes astEntre{from{opacity:.5;transform:translateY(3px)}to{opacity:1;transform:none}}\n}\n";
+  // Chaque lecture passe par l'API du compte et par le catalogue filtré.
+  const docKey=x=>JSON.stringify([x.c,x.m]);
+  let attenteDoc, lotDoc=0, repriseDoc=false;
+  function disponibles(){
+    const stock=new Set(copies().map(x=>x.k)),liste=P.docs||[];
+    return liste.filter(x=>stock.has(docKey(x))).length+'/'+liste.length+' disponibles hors ligne';
+  }
+  function actualiserCompteur(){
+    const n=document.querySelector('#ph-doc .horsligne');
+    if(n)n.textContent=disponibles();
+  }
+  function preparerLot(api){
+    const id=++lotDoc,session=sessionDocs;
+    clearTimeout(attenteDoc);
+    if(!scope||!P.docs?.length||navigator.connection?.saveData)return;
+    const stock=new Map(copies().map(x=>[x.k,x.at]));
+    const queue=P.docs.filter(x=>!stock.has(docKey(x))||Date.now()-stock.get(docKey(x))>86400000)
+      .sort((a,b)=>(stock.get(docKey(a))||0)-(stock.get(docKey(b))||0)).slice(0,100);
+    let erreurs=0;
+    async function suivant(){
+      if(id!==lotDoc||session!==sessionDocs||!scope||!navigator.onLine||!queue.length||navigator.connection?.saveData)return;
+      if(document.hidden){attenteDoc=setTimeout(suivant,5000);return;}
+      const x=queue.shift();
+      if(!P.docs?.some(y=>docKey(x)===docKey(y)))return;
+      try{await lireFiche(api,x.c,x.m);erreurs=0;}
+      catch(e){if(refusDoc(e)||++erreurs>=3)return;queue.push(x);}
+      if(id===lotDoc&&session===sessionDocs&&queue.length)attenteDoc=setTimeout(suivant,erreurs?4000:550);
+    }
+    if(queue.length)attenteDoc=setTimeout(suivant,1300);
+  }
+  window.nkPreparerFiches=(compte,visible)=>{
+    if(!scope||compte!==scope)return;
+    if(!visible){clearTimeout(attenteDoc);lotDoc++;return;}
+    if(navigator.onLine&&!navigator.connection?.saveData)chargerDocs(P.esc,P.api);
+  };
+  window.addEventListener('online',()=>{
+    if(scope&&document.querySelector('#ph-doc[open]')){indexFin=0;chargerDocs(P.esc,P.api);}
+  });
+  const normalFiche=s=>String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]/g,'');
+  function correspond(x,q){
+    const nom=normalFiche(x.m);
+    if(nom.includes(q)||normalFiche(x.c).includes(q))return true;
+    return [['hgh','somatropine'],['cialis','tadalafil'],['viagra','sildenafil'],['mt2','melanotanii'],['reta','retatrutide']]
+      .some(g=>g.some(a=>nom.includes(a))&&g.some(a=>a.includes(q)));
+  }
+  function essentiels(t,esc){
+    if(!P.docMol||!t)return '';
+    const lignes=t.split(/\r?\n/),items=[];
+    for(const l of lignes){
+      const m=l.replace(/\*\*/g,'').trim().match(/^(Objectif|Effets recherchés|Indication|Demi-vie|Conservation(?: rapportée)?|Précautions?|Effets secondaires|Contre-indications?|Surveillance)\s*[:·]\s*(.+)$/i);
+      if(m)items.push('<div><b>'+esc(m[1])+'</b>'+esc(m[2])+'</div>');
+    }
+    if(!items.length)return '';
+    return '<details class="nksynth" open><summary>✦  L’essentiel</summary><div><b>Molécule</b>'+esc(P.docMol)+'</div>'+items.join('')+'</details>';
+  }
+  function pager(){
+    if(!P.docMol)return '';
+    const liste=P.docs.filter(x=>x.c===P.docCat),i=liste.findIndex(x=>x.m===P.docMol);
+    return '<div class="nkpages"><button type="button" data-pas="-1" aria-label="Fiche précédente" '+(i<=0?'disabled':'')+'>‹</button><span>'+(i+1)+' / '+liste.length+'</span><button type="button" data-pas="1" aria-label="Fiche suivante" '+(i>=liste.length-1?'disabled':'')+'>›</button></div>';
+  }
+  function positionDoc(el){
+    const page=el.closest('dialog');
+    return page?page.scrollTop:Math.max(0,-el.getBoundingClientRect().top);
+  }
+  function sauverPosition(){
+    const el=document.querySelector('#ph-doc[open]');
+    if(!scope||!el||!P.docMol||repriseDoc||!el.getClientRects().length)return;
+    ecrireCompte('nk_phy_lecture',{c:P.docCat,m:P.docMol,y:positionDoc(el),ferme:el.querySelector('.nksynth')?.open===false});
+  }
+  let frameDoc;
+  document.addEventListener('scroll',e=>{
+    if(!P.docMol||repriseDoc||!(e.target===document||e.target.matches?.('dialog.nk-grand')))return;
+    if(!frameDoc)frameDoc=requestAnimationFrame(()=>{frameDoc=0;sauverPosition();});
+  },true);
+  window.addEventListener('pagehide',sauverPosition);
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)sauverPosition();});
+  function reprendreDoc(el){
+    if(!el?.open||!P.docs||P.docMol||!el.isConnected)return;
+    const ancien=lireCompte('nk_phy_lecture',null);
+    const item=ancien&&P.docs.find(x=>x.c===ancien.c&&x.m===ancien.m);
+    if(item&&el.ouvrirDoc)el.ouvrirDoc(item,ancien);
+  }
+  document.addEventListener('toggle',e=>{
+    if(e.target.id==='ph-doc'&&e.target.open)reprendreDoc(e.target);
+  },true);
   function astroFiche(t){
     const safe=v=>String(v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
     let debut=true;
@@ -348,13 +434,14 @@
     const fav=lireCompte('nk_phy_fav',[]),key=x=>JSON.stringify([x.c,x.m]);
     const title=c=>c.charAt(0)+c.slice(1).toLocaleLowerCase('fr');
     const list=docs.filter(x=>x.c===cat);
-    let h='<details class="card ph-doc" id="ph-doc"'+(P.docOuvert?' open':'')+'><summary>📚 Fiches de référence</summary><div class="astro" style="--a:'+(colors[cats.indexOf(cat)%7]||colors[0])+'">'+cielFiches()+'<div class="asttop">'+(cat&&(!peptidesSeuls||mol)?'<button type="button" class="back">‹  '+(mol?esc(title(cat)):'Catégories')+'</button>':'<span class="brand">✦  NEYKRA</span>')+'</div>';
+    let h='<details class="card ph-doc" id="ph-doc"'+(P.docOuvert?' open':'')+'><summary>📚 Fiches de référence</summary><div class="astro" style="--a:'+(colors[cats.indexOf(cat)%7]||colors[0])+'">'+cielFiches()+'<div class="asttop">'+(cat&&(!peptidesSeuls||mol)?'<button type="button" class="back">‹  '+(mol?esc(title(cat)):'Catégories')+'</button>':'<span class="brand">✦  NEYKRA</span>')+pager()+'</div>';
+    if(docs.length&&!mol)h+='<div class="horsligne">'+disponibles()+'</div>';
     h+='<div class="big" role="heading" aria-level="2">'+esc(mol||(cat?title(cat):'Fiches de\nréférence'))+'</div>';
     if(!P.docs)h+='<div class="hint">'+(P.docEtat==='erreur'?'Fiches indisponibles pour le moment.':'Chargement…')+'</div>';
     else if(!docs.length)h+='<div class="hint">Aucune fiche disponible.</div>';
     else if(mol){
       const on=fav.includes(JSON.stringify([cat,mol]));
-      h+='<div class="tools"><button id="ph-star" type="button" aria-pressed="'+on+'" aria-label="'+(on?'Retirer des favoris':'Ajouter aux favoris')+'">'+(on?'★ Favori':'☆ Ajouter aux favoris')+'</button><button type="button" id="ph-zm" aria-label="Réduire le texte">A−</button><button type="button" id="ph-zp" aria-label="Agrandir le texte">A+</button></div><div class="ph-texte" aria-live="polite" style="font-size:'+zoom+'px">'+astroFiche(P.docTexte||(P.docEtat==='texte'?'Ouverture de la fiche…':''))+'</div>';
+      h+='<div class="tools"><button id="ph-star" type="button" aria-pressed="'+on+'" aria-label="'+(on?'Retirer des favoris':'Ajouter aux favoris')+'">'+(on?'★ Favori':'☆ Ajouter aux favoris')+'</button><button type="button" id="ph-zm" aria-label="Réduire le texte">A−</button><button type="button" id="ph-zp" aria-label="Agrandir le texte">A+</button></div><div class="synthbox" style="font-size:'+zoom+'px">'+essentiels(P.docTexte,esc)+'</div><div class="ph-texte" aria-live="polite" style="font-size:'+zoom+'px">'+astroFiche(P.docTexte||(P.docEtat==='texte'?'Ouverture de la fiche…':''))+'</div>';
     }else{
       h+='<div class="hint">'+(cat?list.length+' fiche'+(list.length>1?'s':''):docs.length+' fiches  ·  '+cats.length+' catégories')+'</div><div class="finder">'+svg('M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0Zm-2 5 6 6')+'<input id="ph-search" type="search" aria-label="Rechercher une fiche" placeholder="Rechercher une molécule…"></div><div id="ph-results"></div><div class="astmain">';
       if(!cat)h+='<div class="label">Catégories</div><div class="list">'+cats.map((c,i)=>'<button type="button" class="orbitrow" data-group="'+i+'" style="--a:'+colors[i%7]+'"><span class="ico">'+svg(paths[i%7])+'</span>'+esc(title(c))+'<span class="qty">'+docs.filter(x=>x.c===c).length+'</span><span class="chev">›</span></button>').join('')+'</div>';
@@ -365,14 +452,14 @@
   }
   var textes = new Map(), sessionDocs = 0, indexEnCours=false, indexFin=0;
   function viderDocs() {
-    textes.clear(); sessionDocs++;indexEnCours=false;indexFin=0;
+    clearTimeout(attenteDoc);lotDoc++;repriseDoc=false;textes.clear(); sessionDocs++;indexEnCours=false;indexFin=0;
     Object.assign(P,{docs:null,docOuvert:false,docCat:'',docMol:'',docTexte:'',docEtat:'',docGeneration:(P.docGeneration||0)+1});
     document.querySelector('#ph-doc')?.replaceChildren();
   }
   window.addEventListener('nk-acces-revoque',viderDocs);
   function refusDoc(e){return ['ACCES','MASQUE','PROTEGE'].includes(e?.err);}
   function retirerDocs(){
-    for(const nom of ['nk_phy_index','nk_phy_text','nk_phy_recent','nk_phy_fav']){
+    for(const nom of ['nk_phy_lecture','nk_phy_index','nk_phy_text','nk_phy_recent','nk_phy_fav']){
       try{if(scope)localStorage.removeItem(nom+':'+scope);}catch(_){}
     }
     const ouvert=P.docOuvert;
@@ -397,7 +484,7 @@
       if(refusDoc(r))throw r;
       if(session!==sessionDocs||!P.docs?.some(x=>x.c===cat&&x.m===m))throw Error('Fiche retirée');
       if(typeof r.t!=='string')throw Error('Lecture incomplète');
-      retenir(k,r.t);
+      retenir(k,r.t);actualiserCompteur();
       return r;
     }).catch(function(err){
       if(textes.get(k)===ajout)textes.delete(k);
@@ -443,9 +530,12 @@
       const liste=catalogue(r.l);
       const change=JSON.stringify(P.docs)!==JSON.stringify(liste);
       P.docs=liste;ecrireCompte('nk_phy_index',P.docs);
-      if(!change)return;
+      preparerLot(api);
       const admis=new Set(P.docs.map(x=>JSON.stringify([x.c,x.m])));
       ecrireCompte('nk_phy_text',copies().filter(x=>admis.has(x.k)));
+      const lecture=lireCompte('nk_phy_lecture',null);
+      if(lecture&&!admis.has(docKey(lecture)))ecrireCompte('nk_phy_lecture',null);
+      if(!change)return;
       for(const k of textes.keys())if(!admis.has(k))textes.delete(k);
       if(P.docMol&&!admis.has(JSON.stringify([P.docCat,P.docMol]))){
         P.docGeneration++;P.docMol=P.docTexte=P.docEtat='';
@@ -466,7 +556,7 @@
   function majDocs(esc, api) {
     var el = document.querySelector('#ph-doc'); if (!el || (!actif() && !actifP() && !actifO())) return;
     var tmp = document.createElement('div'); tmp.innerHTML = blocDocs(esc);
-    el.innerHTML = tmp.firstChild.innerHTML; liaisonDocs(esc, api);
+    el.innerHTML = tmp.firstChild.innerHTML; liaisonDocs(esc, api);reprendreDoc(el);
   }
   function liaisonDocs(esc, api) {
     var el = document.querySelector('#ph-doc'); if (!el) return;
@@ -477,6 +567,7 @@
       ecrireCompte('nk_phy_fav',fav.includes(k)?fav.filter(a=>a!==k):[k,...fav]);majDocs(esc,api);
     };
     function go(c,m){
+      repriseDoc=false;ecrireCompte('nk_phy_lecture',null);
       P.docGeneration=(P.docGeneration||0)+1;P.docCat=c;P.docMol=m;P.docTexte=P.docEtat='';
       majDocs(esc,api);
       const page=el.closest('dialog');if(page)page.scrollTop=0;else el.scrollIntoView({block:'start'});
@@ -500,15 +591,24 @@
       }
       if(!P.docCat)for(const [label,k] of [['Favoris','nk_phy_fav'],['Récentes','nk_phy_recent']])group(extras,label,lireCompte(k,[]).map(k=>keys.indexOf(k)));
       search.oninput=()=>{
-        const term=norm(search.value.trim());res.replaceChildren();
+        const term=normalFiche(search.value.trim());res.replaceChildren();
         el.querySelector('.astmain').hidden=extras.hidden=!!term;
         if(!term)return;
-        group(res,'Résultats',P.docs.map((x,i)=>norm(x.m+' '+x.c).includes(term)?i:-1));
+        group(res,'Résultats',P.docs.map((x,i)=>correspond(x,term)?i:-1));
         if(!res.childNodes.length)res.textContent='Aucune fiche trouvée';
       };
     }
     el.querySelectorAll('[data-idx]').forEach(b=>b.onclick=()=>openDoc(P.docs[+b.dataset.idx]));
-    function openDoc(item){
+    el.ouvrirDoc=openDoc;
+    el.querySelectorAll('[data-pas]').forEach(btn=>btn.onclick=()=>{
+      const rows=P.docs.filter(x=>x.c===P.docCat);
+      const next=rows[rows.findIndex(x=>x.m===P.docMol)+Number(btn.dataset.pas)];
+      if(next)openDoc(next);
+    });
+    function openDoc(item,ancienne){
+      if(!P.docs?.includes(item))return;
+      repriseDoc=!!ancienne;
+      if(!ancienne)ecrireCompte('nk_phy_lecture',{c:item.c,m:item.m,y:0});
       P.docCat=item.c;P.docMol=item.m;
       const page=el.closest('dialog');if(page)page.scrollTop=0;else el.scrollIntoView({block:'start'});
       const cible=P.docGeneration=(P.docGeneration||0)+1;
@@ -518,13 +618,32 @@
       P.docTexte=copy?local():'';
       P.docEtat=copy?'':'texte';
       if(copy)recent();
+      function restaurer(){
+        if(!ancienne||cible!==P.docGeneration)return;
+        const memo=ancienne;ancienne=null;
+        const synth=el.querySelector('.nksynth');
+        if(synth&&memo.ferme)synth.open=false;
+        requestAnimationFrame(()=>{
+          if(cible!==P.docGeneration)return;
+          const y=Math.max(0,Number(memo.y)||0);
+          const d=el.closest('dialog');
+          if(d)d.scrollTop=y;else window.scrollTo(0,window.scrollY+el.getBoundingClientRect().top+y);
+          repriseDoc=false;
+        });
+      }
       function montrer(t){
         if(cible!==P.docGeneration)return;
         P.docTexte=t;P.docEtat='';
         const zone=document.querySelector('#ph-doc .ph-texte');
-        if(zone)zone.innerHTML=astroFiche(t);
+        if(zone){
+          const box=el.querySelector('.synthbox'),closed=box?.querySelector('details')?.open===false;
+          if(box){box.innerHTML=essentiels(t,esc);if(closed&&box.firstChild)box.firstChild.open=false;}
+          zone.innerHTML=astroFiche(t);
+        }
+        restaurer();
       }
       majDocs(esc,api);
+      if(copy)restaurer();
       if(!navigator.onLine){if(!copy)montrer('Cette fiche n’est pas encore enregistrée sur cet appareil.');return;}
       lireFiche(api,P.docCat,P.docMol).then(r=>{
         if(cible!==P.docGeneration)return;
@@ -532,7 +651,7 @@
         montrer(r.t||'Fiche vide.');
       }).catch(()=>{if(!copy)montrer('Fiche indisponible pour le moment.');});
     }
-    function z(dz) { zoom = Math.min(26, Math.max(12, zoom + dz)); try { localStorage.setItem(CLE_ZOOM, String(zoom)); } catch (e) {} var t = el.querySelector('.ph-texte'); if (t) t.style.fontSize = zoom + 'px'; }
+    function z(dz) { zoom = Math.min(26, Math.max(12, zoom + dz)); try { localStorage.setItem(CLE_ZOOM, String(zoom)); } catch (e) {} el.querySelectorAll('.ph-texte,.synthbox').forEach(t=>t.style.fontSize=zoom+'px'); }
     if (zm) zm.onclick = function () { z(-2); };
     if (zp) zp.onclick = function () { z(2); };
   }
@@ -649,7 +768,7 @@
   function reessayer(){if(!scope||!window.NK_PHYSIO_PENDING())return;if(P.ready)drain();else charger(P.esc,P.api,true);}
   window.addEventListener('online',reessayer);
   window.addEventListener('nk-acces-revoque',()=>{
-    ['nk_phy','nk_prot','nk_phy_days','nk_phy_stamp','nk_phy_index','nk_phy_text','nk_phy_fav','nk_phy_recent','nk_phy_closed'].forEach(k=>{try{localStorage.removeItem(k+':'+scope)}catch(_){}});
+    ['nk_phy_lecture','nk_phy','nk_prot','nk_phy_days','nk_phy_stamp','nk_phy_index','nk_phy_text','nk_phy_fav','nk_phy_recent','nk_phy_closed'].forEach(k=>{try{localStorage.removeItem(k+':'+scope)}catch(_){}});
     epoch++;clearTimeout(retryTimer);scope='';P.pend={};P.data=Q.data=null;busy=P.ready=false;
   });
   function montrerOnglet() {
@@ -1188,4 +1307,3 @@
   var initP = window.nkProtocoleInit;
   window.nkProtocoleInit = function (api, esc) { if (initP) initP(api, esc); window.nkSanteInit(api, esc); };
 })();
-
