@@ -132,6 +132,7 @@
       dernier = Date.now();
       try { if (!j.besoinPseudo) localStorage.setItem('nk_succes:' + compte, JSON.stringify(j)); } catch (e) {}
       if (j.besoinPseudo) {
+        window.dispatchEvent(new Event('nk-pseudo-requis'));
         if (!pseudoReporte()) pseudoEcran();
       } else {
         synchroniserOuvertures();
@@ -574,7 +575,9 @@
   }
 
   setTimeout(function () { if (tok()) charger(false); }, 1500);
-  window.NK_SUCCES = { reveilSon:ctx, pointsSucces:pointsSucces, rangVu:function(i){if(i>=(rangVu()??-1))setRangVu(i);}, rafraichirRang:function(){majTuiles();if(ecran)dessinerEcran();}, verrouiller:function(){window.NK4?.stop();try{localStorage.removeItem('nk_succes:'+tok());localStorage.removeItem('nk_aj:'+tok());}catch(e){}D=null;dernier=0;enCours=null;pseudoOuvert=false;fermerEcran();document.querySelectorAll('.sc-ov').forEach(function(x){x.remove();});}, couleurGrade:couleurGrade,nomGrade:nomGrade, pret: function () { return memo(); }, profilScore:profilScore, tuile: tuile, charger: charger, ouvrir: ouvrirEcran, boite: ouvrirBoite, rangup: passageRang, badge: badgeA, chev: chev, gradeDe: gradeDe, tier: rangDe, savoirLu: function () { if (D && !D.besoinPseudo) appel('savoir_lu').catch(function () {}); } };
+  window.NK_SUCCES = { pseudoConfirme:function(){
+    return !!(dernier && compteCharge && compteCharge===tok() && D && !D.besoinPseudo && String(D.pseudo||'').trim() && window.NK_ACCESS_READY?.());
+  }, reveilSon:ctx, pointsSucces:pointsSucces, rangVu:function(i){if(i>=(rangVu()??-1))setRangVu(i);}, rafraichirRang:function(){majTuiles();if(ecran)dessinerEcran();}, verrouiller:function(){window.NK4?.stop();try{localStorage.removeItem('nk_succes:'+tok());localStorage.removeItem('nk_aj:'+tok());}catch(e){}D=null;dernier=0;enCours=null;pseudoOuvert=false;fermerEcran();document.querySelectorAll('.sc-ov').forEach(function(x){x.remove();});}, couleurGrade:couleurGrade,nomGrade:nomGrade, pret: function () { return memo(); }, profilScore:profilScore, tuile: tuile, charger: charger, ouvrir: ouvrirEcran, boite: ouvrirBoite, rangup: passageRang, badge: badgeA, chev: chev, gradeDe: gradeDe, tier: rangDe, savoirLu: function () { if (D && !D.besoinPseudo) appel('savoir_lu').catch(function () {}); } };
 })();
 
 

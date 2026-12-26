@@ -1567,7 +1567,10 @@ root.ontoggle=ouvrir
             const r=await api({a:'coach_admin_acces',op:'reveler',ref});
             if(!ok()||!node.isConnected)return;
             if(!r.url?.startsWith('https://zerotoprimeshape-art.github.io/NEYKRA/#k='))throw Error();
-            await navigator.clipboard.writeText(r.url);copy.textContent='Lien copié ✓';
+            const lien=new URL(r.url);
+            if(!/^#k=[a-zA-Z0-9]{32,128}$/.test(lien.hash))throw Error();
+            lien.searchParams.set('client',Date.now().toString(36));
+            await navigator.clipboard.writeText(lien.href);copy.textContent='Lien copié ✓';
           }catch{copy.textContent='Copie impossible · Réessayer'}finally{copy.disabled=false}
         };
         const validImage=data=>/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/i.test(data);

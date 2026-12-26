@@ -279,7 +279,7 @@
   }
   var premierGuideLance = false;
   function tuto(reprise) {
-    if (document.getElementById('nk-tuto') || document.getElementById('nk-easter')) return;
+    if (!window.NK_SUCCES?.pseudoConfirme?.() || document.getElementById('nk-tuto') || document.getElementById('nk-easter')) return;
     premierGuideLance=true;
     var liste = pages(), n = 0;
     var o = document.createElement('div');
@@ -312,10 +312,15 @@
   var guideVu = false;
   try { guideVu = localStorage.getItem('nk_tuto') === '1'; } catch (e) {}
   window.nkBienvenueEnAttente = () => !guideVu && !premierGuideLance;
-  if (!guideVu) {
+  // Une visite avec un pseudo manquant prime sur l'ancien témoin de cet appareil.
+  window.addEventListener('nk-pseudo-requis',function(){
+    if (guideVu && !premierGuideLance) { guideVu=false; attendrePseudo(); }
+  });
+  if (!guideVu) attendrePseudo();
+  function attendrePseudo() {
     var attenteGuide = setInterval(function () {
       if (premierGuideLance) { clearInterval(attenteGuide); return; }
-      if (!window.NK_ACCESS_READY?.() || document.visibilityState === 'hidden' ||
+      if (!window.NK_SUCCES?.pseudoConfirme?.() || document.querySelector('#vue')?.dataset.tab!=='aujourdhui' || document.visibilityState === 'hidden' ||
           document.querySelector('#nk-splash,#nk-tuto,#nk-easter,#nk-gf.on,.sc-ov,.sc-scene,dialog[open]')) return;
       clearInterval(attenteGuide);
       tuto(false);
