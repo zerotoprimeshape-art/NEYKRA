@@ -13,7 +13,7 @@
   function lireCompte(cle, def) { try { return scope ? JSON.parse(localStorage.getItem(cle + ':' + scope) || 'null') || def : def; } catch (_) { return def; } }
   function ecrireCompte(cle, v) { if (scope) try { localStorage.setItem(cle + ':' + scope, JSON.stringify(v)); } catch (_) {} }
   var zoom = 14;
-  try { zoom = Math.min(26, Math.max(12, parseInt(localStorage.getItem(CLE_ZOOM), 10) || 14)); } catch (e) {}
+  try { zoom = Math.min(26, Math.max(12, parseInt(localStorage.getItem(CLE_ZOOM), 10) || 16)); } catch (e) {}
 
   var st = document.createElement('style');
   st.textContent =
@@ -319,26 +319,50 @@
   }
 
   /* ---------- Fiches de référence (lecture seule, zoomable) ---------- */
-  function blocDocs(esc) {
-    var h = '<details class="card ph-doc" id="ph-doc"' + (P.docOuvert ? ' open' : '') + '><summary>📚 Fiches de référence</summary>';
-    if (P.docEtat === 'charge') h += '<p class="ph-aide">Chargement…</p>';
-    else if (P.docEtat === 'erreur') h += '<p class="ph-aide">Fiches indisponibles pour le moment.</p>';
-    else if (P.docs && !P.docs.length) h += '<p class="ph-aide">Aucune fiche disponible.</p>';
-    else if (P.docs) {
-      h+='<input id="ph-search" type="search" aria-label="Rechercher une fiche" placeholder="Rechercher une fiche…" style="width:100%;padding:10px;font-size:16px;min-height:44px;background:var(--card2);border:1px solid var(--line);border-radius:12px;color:var(--txt)"><div id="ph-results"></div>';
-      var cats = [];
-      P.docs.forEach(function (x) { if (cats.indexOf(x.c) < 0) cats.push(x.c); });
-      h += '<select aria-label="Catégorie de fiches" class="ph-cat"><option value="">Choisir une catégorie</option>' + cats.map(function(c){return '<option value="'+esc(c)+'"'+(c===P.docCat?' selected':'')+'>'+esc(c)+'</option>';}).join('')+'</select>';
-      if (P.docCat) h += '<div class="ph-picks ph-molecules" role="group" aria-label="Fiche">' + P.docs.filter(function(x){return x.c===P.docCat;}).map(function(x){return '<button type="button" class="s" data-ph-mol="'+esc(x.m)+'" aria-pressed="'+(x.m===P.docMol)+'">'+esc(x.m)+'</button>';}).join('')+'</div>';
-      if (P.docMol) {
-        h+='<button type="button" class="s" id="ph-star">'+(lireCompte('nk_phy_fav',[]).includes(JSON.stringify([P.docCat,P.docMol]))?'★ Retirer des favoris':'☆ Ajouter aux favoris')+'</button>';
-        h += '<div class="ph-zoom"><button class="s" id="ph-zm">A−</button><button class="s" id="ph-zp">A+</button><span class="ph-aide">Taille du texte</span></div>' +
-          '<div class="ph-texte" aria-live="polite" style="font-size:' + zoom + 'px">' + esc(P.docTexte || (P.docEtat === 'texte' ? 'Ouverture de la fiche « '+P.docMol+' »…' : '')) + '</div>';
-      }
-    } else h += '<p class="ph-aide">Touche pour afficher la liste des fiches.</p>';
-    return h + '</details>';
+  const astStyle=document.createElement('style');astStyle.textContent="#ph-doc[open]{background:#090f21!important;border:0!important;padding:0!important;overflow:hidden;border-radius:22px;color:#f5f7ff}\n#ph-doc[open]>summary{padding:14px;color:#e3eaff}\ndialog.nk-grand #ph-doc[open]>summary{display:none}\n#ph-doc .astro{--a:#9ce7ff;background:radial-gradient(ellipse 90% 270px at 91% 0%,#41307299,transparent),radial-gradient(ellipse 85% 300px at 5% 10%,#13376888,transparent),#090f21;min-height:100%;font:15px/1.45 Inter,system-ui,sans-serif;position:relative;text-align:left;padding:20px 17px 26px;isolation:isolate;color:#edf4ff;overflow-wrap:anywhere}\n#ph-doc .astro *{box-sizing:border-box}\n#ph-doc .astro button,#ph-doc .astro input{appearance:none;box-shadow:none;background:#121d36;color:inherit;min-height:44px;font:inherit;line-height:1.3;border-radius:14px;margin:0;padding:10px 12px;width:auto;text-transform:none;letter-spacing:normal;cursor:pointer;border:1px solid #ffffff19}\n#ph-doc .astro button:hover{border-color:var(--a);background:#1b2b48}\n#ph-doc .astro button:active{transform:scale(.985)}\n#ph-doc .astro button:focus-visible,#ph-doc .astro input:focus-visible{outline:2px solid var(--a)}\n#ph-doc .stars{position:absolute;inset:0;pointer-events:none;z-index:-1;overflow:hidden}\n#ph-doc .stars svg{width:100%;height:auto;display:block}\n#ph-doc .asttop,#ph-doc .tools,#ph-doc .orbitrow{display:flex;align-items:center;gap:8px}\n#ph-doc .asttop{justify-content:space-between;margin-bottom:16px;min-height:38px}\n#ph-doc .asttop .back{background:none;border:0;padding:0 6px 0 0;font-weight:600;color:#d4deff;font-size:14px}\n#ph-doc .brand{font-size:12px;letter-spacing:3px;color:#d5eaff;font-weight:800}\n#ph-doc .astro .label{font-weight:750;font-size:10.5px;line-height:1.4;letter-spacing:1.55px;color:var(--a);text-transform:uppercase;margin:20px 0 11px}\n#ph-doc .astro .big{font-size:clamp(27px,8.2vw,38px);font-weight:750;line-height:1.08;letter-spacing:-1.3px;white-space:pre-line;text-wrap:balance;max-width:76%;margin:0 0 12px}\n#ph-doc .hint{font-size:13px;color:#bdcbe3}\n#ph-doc .astro .finder{position:relative;margin:20px 0 16px}\n#ph-doc .astro .finder svg{position:absolute;top:14px;left:15px;color:#bccce3}\n#ph-doc .astro #ph-search{width:100%;font-size:16px;min-height:48px;padding-left:44px;background:#131e37cf;border-color:#94b3e238;cursor:text}\n#ph-doc .astro input::placeholder{color:#acbad5;font-size:14px}\n#ph-doc .list{display:grid;gap:8px}\n#ph-doc .astro .orbitrow{display:flex;width:100%;text-align:left;gap:12px;padding:10px 13px 10px 10px;background:linear-gradient(112deg,color-mix(in srgb,var(--a) 10%,#0d162b),#10192ffe);border-color:color-mix(in srgb,var(--a) 19%,transparent);border-radius:16px;font-weight:650;font-size:14px}\n#ph-doc .ico{flex:none;display:grid;place-items:center;width:39px;height:39px;border-radius:12px;background:color-mix(in srgb,var(--a) 12%,transparent);color:var(--a)}\n#ph-doc .qty{margin-left:auto;color:var(--a);font-weight:700;font-size:13px}\n#ph-doc .chev{font-size:20px;font-weight:400;color:#93a9c7}\n#ph-doc .mols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}\n#ph-doc .astro .mol{display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between;gap:9px;min-height:76px;text-align:left;font-size:14px;font-weight:650;padding:11px 13px;background:linear-gradient(130deg,#1d304bde,#121b32);border-color:#9cceff30}\n#ph-doc .mol small{color:var(--a);font-size:11px;letter-spacing:1px;display:flex;width:100%;justify-content:space-between}\n#ph-doc .astro .tools button{padding:8px 11px;font-size:15px;font-weight:600}\n#ph-doc .astro .tools #ph-star{margin-right:auto;font-size:13px;color:#ffdf9a}\n#ph-doc .astro .tools{margin:18px 0 8px}\n#ph-doc .astro .ph-texte{font-family:inherit;text-align:left;white-space:pre-wrap;line-height:1.48;padding:0;background:none;color:#dae4f6;max-height:none;overflow:visible;border:none;margin:0}\n#ph-doc .astro .line{display:block;padding:11px 0 11px 18px;position:relative;border-bottom:1px solid #9eb4de21;--tone:#9bdcff}\n#ph-doc .line:before{content:'';position:absolute;left:1px;top:calc(11px + .55em);width:6px;height:6px;border-radius:50%;background:var(--tone);box-shadow:0 0 9px color-mix(in srgb,var(--tone) 42%,transparent)}\n#ph-doc .line b{font-weight:700;color:var(--tone)}\n#ph-doc .line[data-tone=\"1\"]{--tone:#bfb5ff}\n#ph-doc .line[data-tone=\"2\"]{--tone:#82e5d6}\n#ph-doc .line[data-tone=\"3\"]{--tone:#ffc49c}\n#ph-doc .intro{display:block;font-weight:650;color:#fff;line-height:1.35;font-size:1.1em;background:linear-gradient(110deg,#223657,#222345);padding:13px 15px;border-radius:14px;margin:14px 0 3px}\n#ph-doc .astro .nl{display:none}\n#ph-doc .astro .md{font-size:0}\n#ph-doc .astro .stamp{display:block;font-size:12px;color:#afc2de}\n@media(min-width:640px){#ph-doc .astro{padding:28px 32px}#ph-doc .mols{grid-template-columns:repeat(3,minmax(0,1fr))}#ph-doc .list{grid-template-columns:repeat(2,minmax(0,1fr))}}\n#ph-doc .stars{mask-image:linear-gradient(black 145px,#0003 235px,transparent 640px)}\n#ph-doc .astro .big{max-width:100%}\n#ph-doc .astro .line{padding-top:10px;padding-bottom:10px}\n#ph-doc .astro .line:before{top:calc(10px + .55em)}\n#ph-doc .astro [hidden]{display:none!important}\n#ph-doc .astro .back{max-width:78%;text-align:left}\n\n#ph-doc .line[data-tone=\"4\"]{--tone:#ffda78}\n#ph-doc .line[data-tone=\"5\"]{--tone:#ff9ccc}\n#ph-doc .line[data-tone=\"6\"]{--tone:#aff1a5}\n#ph-doc .intro[data-tone=\"6\"]{color:#aff1a5}\n";document.head.append(astStyle);
+  function astroFiche(t){
+    const safe=v=>String(v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+    let debut=true;
+    return t.split(/(\r?\n)/).map(l=>{
+      if(!l.trim())return '<span class="nl">'+safe(l)+'</span>';
+      if(l.startsWith('Copie locale du '))return '<span class="stamp">'+safe(l)+'</span>';
+      const titre=debut&&l.includes(' — ')||/^#{1,3} /.test(l);debut=false;
+      const label=l.replace(/^[#*•0-9. –-]+/,'');
+      const tone=/^durée théorique/i.test(label)?4:/^cycle\b/i.test(label)?5:/^conservation/i.test(label)?6:/effets secondaires|précaution|risque|contre-indic|surveillance|attention/i.test(l.slice(0,35))?3:/durée|demi-vie/i.test(l.slice(0,24))?1:/dosage|dose|reconstitution|concentration|administration/i.test(l.slice(0,28))?2:0;
+      const rich=s=>safe(s).replace(/^(#{1,3} |[-•] )/,'<span class="md">$1</span>').replace(/\*\*/g,'<span class="md">**</span>');
+      const m=l.match(/^(.{1,62}?[ :](?:[:·]|$)\*{0,2}|[^:]{1,60}:\*{0,2})/);
+      return '<span class="'+(titre?'intro':'line')+'" data-tone="'+tone+'">'+(m&&!titre?'<b>'+rich(m[0])+'</b>'+rich(l.slice(m[0].length)):rich(l))+'</span>';
+    }).join('');
   }
-
+  function cielFiches(){
+    let seed=217;const rnd=()=>((seed=seed*16807%2147483647)/2147483647);
+    let ciel='<div class="stars"><svg viewBox="0 0 390 800" aria-hidden="true">';
+    for(let i=0;i<176;i++){const x=Math.round(rnd()*390),y=Math.round(rnd()*800);ciel+='<circle cx="'+x+'" cy="'+y+'" r="'+(.38+rnd()*.8).toFixed(1)+'" fill="white" opacity="'+(.16+rnd()*.59).toFixed(2)+'"/>';}
+    return ciel+'</svg></div>';
+  }
+  function blocDocs(esc){
+    const docs=P.docs||[],cats=[...new Set(docs.map(x=>x.c))],cat=P.docCat,mol=P.docMol;
+    const colors=['#8cddff','#bfa5ff','#74e7dc','#ffba99','#a5e5ad','#ffaacb','#ffda84'];
+    const paths=['M5 6l7 6 7-6M12 12v7 M5 3a3 3 0 1 0 .1 0M19 3a3 3 0 1 0 .1 0M12 9a3 3 0 1 0 .1 0M12 17a3 3 0 1 0 .1 0','M6 2c0 11 12 9 12 20M18 2C18 13 6 11 6 22M7 5h10M7 19h10M9 9h6M9 15h6','M12 2C10 6 5 11 5 15a7 7 0 0 0 14 0c0-4-5-9-7-13ZM9 15q0 3 3 3','M4 13l9-9a5 5 0 0 1 7 7l-9 9a5 5 0 0 1-7-7ZM8 9l7 7','M5 19C0 5 15 8 20 3c1 11-2 18-15 16ZM3 22l12-12','M10 3l2.5 7L20 13l-7.5 2.5L10 23l-2.5-7.5L1 13l6.5-3ZM19 2v6m-3-3h6','M4 12a8 8 0 1 0 16 0 8 8 0 1 0-16 0Zm2 5L18 7'];
+    const svg=d=>'<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+d+'"/></svg>';
+    const fav=lireCompte('nk_phy_fav',[]),key=x=>JSON.stringify([x.c,x.m]);
+    const title=c=>c.charAt(0)+c.slice(1).toLocaleLowerCase('fr');
+    const list=docs.filter(x=>x.c===cat);
+    let h='<details class="card ph-doc" id="ph-doc"'+(P.docOuvert?' open':'')+'><summary>📚 Fiches de référence</summary><div class="astro" style="--a:'+(colors[cats.indexOf(cat)%7]||colors[0])+'">'+cielFiches()+'<div class="asttop">'+(cat?'<button type="button" class="back">‹  '+(mol?esc(title(cat)):'Catégories')+'</button>':'<span class="brand">✦  NEYKRA</span>')+'</div>';
+    h+='<div class="big" role="heading" aria-level="2">'+esc(mol||(cat?title(cat):'Fiches de\nréférence'))+'</div>';
+    if(!P.docs)h+='<div class="hint">'+(P.docEtat==='erreur'?'Fiches indisponibles pour le moment.':'Chargement…')+'</div>';
+    else if(!docs.length)h+='<div class="hint">Aucune fiche disponible.</div>';
+    else if(mol){
+      const on=fav.includes(JSON.stringify([cat,mol]));
+      h+='<div class="tools"><button id="ph-star" type="button" aria-pressed="'+on+'" aria-label="'+(on?'Retirer des favoris':'Ajouter aux favoris')+'">'+(on?'★ Favori':'☆ Ajouter aux favoris')+'</button><button type="button" id="ph-zm" aria-label="Réduire le texte">A−</button><button type="button" id="ph-zp" aria-label="Agrandir le texte">A+</button></div><div class="ph-texte" aria-live="polite" style="font-size:'+zoom+'px">'+astroFiche(P.docTexte||(P.docEtat==='texte'?'Ouverture de la fiche…':''))+'</div>';
+    }else{
+      h+='<div class="hint">'+(cat?list.length+' fiche'+(list.length>1?'s':''):docs.length+' fiches  ·  '+cats.length+' catégories')+'</div><div class="finder">'+svg('M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0Zm-2 5 6 6')+'<input id="ph-search" type="search" aria-label="Rechercher une fiche" placeholder="Rechercher une molécule…"></div><div id="ph-results"></div><div class="astmain">';
+      if(!cat)h+='<div class="label">Catégories</div><div class="list">'+cats.map((c,i)=>'<button type="button" class="orbitrow" data-group="'+i+'" style="--a:'+colors[i%7]+'"><span class="ico">'+svg(paths[i%7])+'</span>'+esc(title(c))+'<span class="qty">'+docs.filter(x=>x.c===c).length+'</span><span class="chev">›</span></button>').join('')+'</div>';
+      else h+='<div class="label">Molécules</div><div class="mols">'+list.map((x,i)=>'<button type="button" class="mol" data-ph-mol="'+esc(x.m)+'" data-idx="'+docs.indexOf(x)+'"><small>'+String(i+1).padStart(2,'0')+'<span>'+(fav.includes(key(x))?'★':'↗')+'</span></small>'+esc(x.m)+'</button>').join('')+'</div>';
+      h+='</div><div class="extras"></div>';
+    }
+    return h+'</div></details>';
+  }
   var textes = new Map(), sessionDocs = 0, indexEnCours=false, indexFin=0;
   function viderDocs() {
     textes.clear(); sessionDocs++;indexEnCours=false;indexFin=0;
@@ -436,40 +460,41 @@
       const k=JSON.stringify([P.docCat,P.docMol]),fav=lireCompte('nk_phy_fav',[]);
       ecrireCompte('nk_phy_fav',fav.includes(k)?fav.filter(a=>a!==k):[k,...fav]);majDocs(esc,api);
     };
+    function go(c,m){
+      P.docGeneration=(P.docGeneration||0)+1;P.docCat=c;P.docMol=m;P.docTexte=P.docEtat='';
+      majDocs(esc,api);
+      const page=el.closest('dialog');if(page)page.scrollTop=0;else el.scrollIntoView({block:'start'});
+    }
+    const back=el.querySelector('.back');
+    if(back)back.onclick=()=>go(P.docMol?P.docCat:'','');
+    el.querySelectorAll('[data-group]').forEach(btn=>btn.onclick=()=>{
+      const c=[...new Set(P.docs.map(x=>x.c))][+btn.dataset.group];go(c,'');
+      const first=P.docs.find(x=>x.c===c);
+      if(first&&anticiper())lireFiche(api,c,first.m).catch(()=>{});
+    });
     if(search){
       const norm=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
       const keys=P.docs.map(x=>JSON.stringify([x.c,x.m]));
+      const res=el.querySelector('#ph-results'), extras=el.querySelector('.extras');
+      function group(parent,label,ids){
+        ids=ids.filter(i=>i>=0);if(!ids.length)return;
+        const title=document.createElement('div');title.className='label';title.textContent=label;
+        const row=document.createElement('div');row.className='list';parent.append(title,row);
+        ids.forEach(i=>{const b=document.createElement('button');b.type='button';b.className='orbitrow';b.textContent=P.docs[i].m;b.onclick=()=>openDoc(P.docs[i]);row.append(b);});
+      }
+      if(!P.docCat)for(const [label,k] of [['Favoris','nk_phy_fav'],['Récentes','nk_phy_recent']])group(extras,label,lireCompte(k,[]).map(k=>keys.indexOf(k)));
       search.oninput=()=>{
-        const term=norm(search.value.trim()),res=el.querySelector('#ph-results');
-        res.replaceChildren();
-        function list(title,ids){
-          ids=ids.filter(i=>i>=0);
-          if(!ids.length)return;
-          const row=document.createElement('div');row.className='ph-picks';
-          res.append(title,row);
-          ids.forEach(i=>{
-            const x=P.docs[i],b=document.createElement('button');b.type='button';b.className='s';b.textContent=x.m;
-            b.onclick=()=>{P.docCat=x.c;majDocs(esc,api);Array.from(el.querySelectorAll('[data-ph-mol]')).find(e=>e.dataset.phMol===x.m)?.click();};row.append(b);
-          });
-        }
-        if(term){
-          list('Résultats',P.docs.map((x,i)=>norm(x.m+' '+x.c).includes(term)?i:-1));
-          if(!res.childNodes.length)res.textContent='Aucune fiche trouvée';
-        }else{
-          list('Favoris',lireCompte('nk_phy_fav',[]).map(k=>keys.indexOf(k)));
-          list('Récentes',lireCompte('nk_phy_recent',[]).map(k=>keys.indexOf(k)));
-        }
-      };search.oninput();
+        const term=norm(search.value.trim());res.replaceChildren();
+        el.querySelector('.astmain').hidden=extras.hidden=!!term;
+        if(!term)return;
+        group(res,'Résultats',P.docs.map((x,i)=>norm(x.m+' '+x.c).includes(term)?i:-1));
+        if(!res.childNodes.length)res.textContent='Aucune fiche trouvée';
+      };
     }
-    var select=el.querySelector('.ph-cat');
-    if(select)select.onchange=function(){
-      P.docCat=select.value;P.docMol='';P.docTexte='';P.docEtat='';P.docGeneration=(P.docGeneration||0)+1;
-      majDocs(esc,api);
-      var premier=P.docs.find(x=>x.c===P.docCat);
-      if(premier&&anticiper())lireFiche(api,P.docCat,premier.m).catch(function(){});
-    };
-    el.querySelectorAll('[data-ph-mol]').forEach(function(b){b.onclick=function(){
-      P.docMol=b.dataset.phMol;
+    el.querySelectorAll('[data-idx]').forEach(b=>b.onclick=()=>openDoc(P.docs[+b.dataset.idx]));
+    function openDoc(item){
+      P.docCat=item.c;P.docMol=item.m;
+      const page=el.closest('dialog');if(page)page.scrollTop=0;else el.scrollIntoView({block:'start'});
       const cible=P.docGeneration=(P.docGeneration||0)+1;
       const k=JSON.stringify([P.docCat,P.docMol]),copy=copies().find(x=>x.k===k);
       function recent(){ecrireCompte('nk_phy_recent',[k,...lireCompte('nk_phy_recent',[]).filter(a=>a!==k)].slice(0,4));}
@@ -481,7 +506,7 @@
         if(cible!==P.docGeneration)return;
         P.docTexte=t;P.docEtat='';
         const zone=document.querySelector('#ph-doc .ph-texte');
-        if(zone)zone.textContent=t;
+        if(zone)zone.innerHTML=astroFiche(t);
       }
       majDocs(esc,api);
       if(!navigator.onLine){if(!copy)montrer('Cette fiche n’est pas encore enregistrée sur cet appareil.');return;}
@@ -490,7 +515,7 @@
         if(!copy&&r.t){recent();document.querySelector('#ph-search')?.oninput?.();}
         montrer(r.t||'Fiche vide.');
       }).catch(()=>{if(!copy)montrer('Fiche indisponible pour le moment.');});
-    };});
+    }
     function z(dz) { zoom = Math.min(26, Math.max(12, zoom + dz)); try { localStorage.setItem(CLE_ZOOM, String(zoom)); } catch (e) {} var t = el.querySelector('.ph-texte'); if (t) t.style.fontSize = zoom + 'px'; }
     if (zm) zm.onclick = function () { z(-2); };
     if (zp) zp.onclick = function () { z(2); };
@@ -1143,4 +1168,5 @@
   var initP = window.nkProtocoleInit;
   window.nkProtocoleInit = function (api, esc) { if (initP) initP(api, esc); window.nkSanteInit(api, esc); };
 })();
+
 
