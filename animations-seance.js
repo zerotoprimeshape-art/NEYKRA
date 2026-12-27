@@ -10,7 +10,7 @@
     seance_complete:{titre:'Séance terminée',symbole:'✓',style:'vert',priorite:4},
     seance_partielle:{titre:'Séance clôturée',symbole:'✓',style:'ardoise',priorite:5}
   };
-  var PREF='nk_acc_reduire_v1', SEUIL=2200, MAX=3;
+  var PREF=(window.NK_PRIVATE?.key('nk_acc_reduire_v1')||'nk_acc_reduire_v1'), SEUIL=2200, MAX=3;
   function num(v){return typeof v==='number'&&Number.isFinite(v);}
   function fr(v){return v.toLocaleString('fr-FR',{maximumFractionDigits:2});}
   function perf(d){return d&&num(d.reps)&&num(d.kg)&&d.reps>0&&d.kg>0?fr(d.reps)+' × '+fr(d.kg)+' kg':null;}

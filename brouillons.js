@@ -1,7 +1,7 @@
 /* Lot 26 : brouillons explicites par compte et semaine ; aucune écriture réseau depuis la restauration. */
 (function(root){
 'use strict';
-const kinds=['logbook','tracking','repas','recette','organisation','mesures'];
+const kinds=['logbook','tracking','repas','recette','mesures'];
 const blank=()=>({version:1,drafts:{},nav:null});
 function create(store,now=()=>Date.now()){
  let scope='',week=0;

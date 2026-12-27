@@ -88,6 +88,12 @@ window.NK_MES = (function () {
   document.body.appendChild(fond);
   st.textContent += '.ph-up-m img,.ph-remplacement.ph-m img{filter:url(#nk-pose-soir)}';
   document.head.appendChild(st);
+  window.nkPhotoPending=()=>!!Object.keys(P.envois||{}).length;
+  window.addEventListener('nk-prive-restaure',()=>{if(!P.scope||P.occupe)return;
+    try{P.cmpMarks=cmpLoad(P.scope);P.titre=JSON.parse(localStorage.getItem(CLE_T+P.scope)||'""')}catch(_){}
+  });
+  window.nkPhotosFaites=(sem,sa)=>!!P.scope&&['face','dos','profil','bras'].every(pose=>
+    (P.liste||[]).some(p=>p.pose===pose&&(p.jalon===sem||(p.jalon==null&&p.date===sa))));
   function scopePhotos(scope) {
     if (P.scope === scope && P.initialise) return;
     preparation=0;
@@ -636,7 +642,7 @@ window.NK_MES = (function () {
     var nom = POSES.find(function (p) { return p[0] === pose; })[1], poids;
     var image = reduire(f);
     image.catch(function () {});
-    envois[cle] = true;
+    envois[cle] = true;window.NK_SYNC_REFRESH?.();
     msg(suiviEnvois()); dessiner();
     P.chaine = P.chaine.then(function () {
       return Promise.all([image, Promise.race([R.mesuresLecture, new Promise(function (ok) { setTimeout(function () { ok(null); }, 8000); })])]);
@@ -656,11 +662,11 @@ window.NK_MES = (function () {
           cachePhotos();
           if (r.classeur === 'DIFFERE') ranger(api, r.id);
         }
-        delete envois[cle];
+        delete envois[cle];window.NK_SYNC_REFRESH?.();
         P.msg = nom + ' enregistrée ✓' + (Object.keys(envois).length ? ' · ' + suiviEnvois() : '');
       })
       .catch(function (e) {
-        delete envois[cle];
+        delete envois[cle];window.NK_SYNC_REFRESH?.();
         if (P.scope !== scope) return;
         P.msg = nom + (e?.err === 'RGPD_IMAGES' ? ' non envoyée : ton accord pour les photos est nécessaire.' : ' : envoi impossible. Réessaie.') + (Object.keys(envois).length ? ' · ' + suiviEnvois() : '');
       })

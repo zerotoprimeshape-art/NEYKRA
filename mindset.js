@@ -94,7 +94,7 @@
     let meta,secret,remote,conflict=false,busy=false,timer,ready=false,failed=false;
     try{meta=JSON.parse(localStorage.getItem(mk)||'null')||{rev:'0',enabled:false,dirty:!!raw};}
     catch(_){c.replaceChildren(note('Stockage local indisponible. Aucune réponse n’a été remplacée.'));return;}
-    const remember=()=>localStorage.setItem(mk,JSON.stringify(meta));
+    const remember=()=>{localStorage.setItem(mk,JSON.stringify(meta));window.NK_SYNC_REFRESH?.()};
     const same=()=>localStorage.getItem(key)===raw;
     const call=async body=>{
       if(key!==await window.NK_CLE_MINDSET())throw Error('session');
@@ -154,6 +154,10 @@
       clearTimeout(timer);
       if(meta.enabled&&!conflict&&!busy&&!failed)timer=setTimeout(send,1200);
     }
+    let retryMS=0;
+    const resumeMS=()=>{if(d.open&&same()&&meta.enabled&&meta.dirty&&!busy&&!conflict)connect()};
+    window.addEventListener('online',resumeMS);
+    d.addEventListener('close',()=>window.removeEventListener('online',resumeMS),{once:true});
     async function send(){
       if(!same()||busy||!ready||conflict||!meta.enabled||!meta.dirty||!raw||d.nkGarde)return;
       const snapshot=JSON.stringify(state);
@@ -164,7 +168,7 @@
         meta.rev=r.rev;meta.dirty=JSON.stringify(state)!==snapshot;remember();
         remote={rev:r.rev,value:JSON.parse(snapshot)};failed=false;
       }catch(e){failed=true;}
-      finally{busy=false;display();if(meta.dirty&&!failed)schedule();}
+      finally{busy=false;display();if(meta.dirty&&!failed)schedule();else if(failed&&retryMS++<4)setTimeout(resumeMS,3000*retryMS);}
     }
     async function connect(){
       if(busy||!same()||!d.open)return;

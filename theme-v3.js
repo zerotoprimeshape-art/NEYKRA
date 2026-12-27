@@ -2,7 +2,7 @@
    Profil déclaré = défaut seulement ; le choix manuel est local et réversible. */
 (function(){
   'use strict';
-  const root=document.documentElement,CLE='nk_theme_v3',CLE_PROG='nk_progression_v3';
+  const root=document.documentElement,CLE=(window.NK_PRIVATE?.key('nk_theme_v3')||'nk_theme_v3'),CLE_PROG=(window.NK_PRIVATE?.key('nk_progression_v3')||'nk_progression_v3');
   const labels={auto:'Automatique', 'cosmos-stars':'Cosmos · Étoiles', 'aurore-stars':'Aurore · Étoiles',classic:'Classique'};
   const progressionLabels={auto:'Automatique',bleu:'Bleu doux',rose:'Rose poudré'};
   const normaliserProg=v=>Object.hasOwn(progressionLabels,v)?v:'auto';

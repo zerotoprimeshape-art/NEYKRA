@@ -126,7 +126,7 @@
       { i: '📈', t: 'Ta progression', x: 'Roadmap rassemble tes objectifs, tes graphiques de poids et de mensurations et ton calendrier. Dans Photos, compare tes poses côte à côte ou par superposition. Chaque samedi, complète ton bilan : ton coach prépare ensuite la semaine suivante.' },
       { i: '🏆', t: 'Succès, score et grades', x: 'Chaque action régulière (séances, repas, pas, sommeil, bilans, photos) débloque des succès et des points. Ton score ne baisse jamais et fait évoluer ton grade, du bronze au diamant. Touche ton score pour voir tous les rangs.' },
       { i: '🎯', t: 'Les défis de la semaine', x: 'Ton coach peut te lancer des défis : un objectif de poids, une performance sur un exercice ou autre chose. Les réussir rapporte des points de succès.' },
-      { i: '📅', t: 'Ta semaine', x: 'Une semaine va du dimanche au samedi. Organise tes séances dans Organisation et retrouve-les dans ton calendrier.' },
+      { i: '📅', t: 'Ta semaine', x: 'Une semaine va du dimanche au samedi. Retrouve tes séances dans Training et retrouve-les dans ton calendrier.' },
       { i: '📚', t: 'Connaissances', x: 'Fais défiler vers le haut des fiches, citations et astuces sur la nutrition, l’entraînement, le sommeil et plus encore. L’onglet Quiz te permet de te tester.' },
       { i: '👥', t: 'Ma communauté', x: 'Touche la bulle 👥 à droite pour retrouver les membres NEYKRA et ton score. Tu choisis ce que tu partages : ton profil n’est jamais publié automatiquement.' }
     ];
@@ -289,7 +289,7 @@
     function fin(cle) {
       if (o.dataset.fin) return;
       o.dataset.fin='1';
-      if (reprise !== true) ecrire('nk_tuto', '1');
+      if (reprise !== true) ecrire((window.NK_PRIVATE?.key('nk_tuto')||'nk_tuto'), '1');
       o.classList.remove('in');
       setTimeout(function () { if (o.parentNode) o.parentNode.removeChild(o);
         window.dispatchEvent(new CustomEvent('nk-bienvenue-fin',{detail:typeof cle==='string'?cle:null}));
@@ -310,7 +310,7 @@
   }
   window.NK_TUTO = tuto;
   var guideVu = false;
-  try { guideVu = localStorage.getItem('nk_tuto') === '1'; } catch (e) {}
+  try { guideVu = localStorage.getItem((window.NK_PRIVATE?.key('nk_tuto')||'nk_tuto')) === '1'; } catch (e) {}
   window.nkBienvenueEnAttente = () => !guideVu && !premierGuideLance;
   // Une visite avec un pseudo manquant prime sur l'ancien témoin de cet appareil.
   window.addEventListener('nk-pseudo-requis',function(){

@@ -60,7 +60,7 @@
       ['Zones 3 et 4', 'Effort soutenu à dur, où parler devient difficile. En petite dose, elles entretiennent ton souffle et ton cœur.']
     ]]
   ];
-  var TAILLES = [12, 13, 15, 17, 20, 24], CLE = 'nk_lex_taille';
+  var TAILLES = [12, 13, 15, 17, 20, 24], CLE = (window.NK_PRIVATE?.key('nk_lex_taille')||'nk_lex_taille');
   function taille() { try { var n = +localStorage.getItem(CLE); return TAILLES.indexOf(n) >= 0 ? n : 13; } catch (e) { return 13; } }
   function ouvrir() {
     if (document.getElementById('nk-lex')) return;

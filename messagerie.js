@@ -1,6 +1,6 @@
 /* Onglet « Messages » : messages du jour (calculés sur l'appareil), bulle de non-lus et rappels essentiels. Aucun appel serveur. */
 (function () {
-  var CLE = 'nk_msg_vus';
+  var CLE = window.NK_PRIVATE.key('nk_msg_vus');
   var TELEPHONES = {
     apple: {
       nom: 'Apple / iPhone',
@@ -90,7 +90,7 @@
   /* Samedi de la semaine en cours (le samedi précédent si on est dimanche), comme dans l'onglet Photos. */
   function samediIso() { var d = new Date(), j = d.getDay(); d.setDate(d.getDate() + (j === 0 ? -1 : 6 - j)); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
   /* Photos déjà envoyées cette semaine (liste mise en cache par l'onglet Photos). */
-  function photosFaites(sem) { try { var c = JSON.parse(localStorage.getItem('nk_ph') || '{}'), sa = samediIso(); return ['face','dos','profil','bras'].every(function(pose){return (c.liste || []).some(function(p){return (p.jalon===sem || (p.jalon==null && p.date===sa)) && p.pose===pose;});}); } catch (e) { return false; } }
+  function photosFaites(sem){return !!window.nkPhotosFaites?.(sem,samediIso());}
 
   /* Messages du jour : photos et mensurations (S8/16/24, vendredi et samedi), bilan (samedi), suivi du soir (après 20 h). */
   function messages() {
@@ -107,37 +107,29 @@
 
   /* ---------- Fiches, citations, astuces, produits et quiz (connaissances.json), affichés dans Connaissances ---------- */
   var RUB = { 'Mindset': '🧠', 'Nutrition': '🥗', 'Entraînement': '🏋️', 'Sommeil': '😴', 'Corps': '🫀', 'Matériel': '🧰' };
-  var ITEMS = []; try { ITEMS = JSON.parse(localStorage.getItem('nk_kn_cache') || '[]'); } catch (e) {}
-  function lsj(c, d) { try { var x = JSON.parse(localStorage.getItem(c)); return x == null ? d : x; } catch (e) { return d; } }
-  function lss(c, v) { try { localStorage.setItem(c, JSON.stringify(v)); } catch (e) {} }
+  var ITEMS = []; try { ITEMS = JSON.parse(localStorage.getItem(window.NK_PRIVATE.key('nk_kn_cache')) || '[]'); } catch (e) {}
+  function lsj(c, d) { try { var x = JSON.parse(localStorage.getItem(window.NK_PRIVATE.key(c))); return x == null ? d : x; } catch (e) { return d; } }
+  function lss(c, v) { try { localStorage.setItem(window.NK_PRIVATE.key(c), JSON.stringify(v)); } catch (e) {} }
   /* ---------- État du Savoir conservé côté serveur (changement d'appareil) ---------- */
-  var PRET = false, SYNC_OK = false, tSync = null, ESC = function (s) { return String(s); };
-  function etatLocal() { return { vus: lsj('nk_kn_vus', []), jour: lsj('nk_kn_jour', null), rep: lsj('nk_kn_rep', {}), tr: lsj('nk_kn_try', {}), lus: lsj('nk_kn_lus', {}), seed: lsj('nk_kn_seed', 0) }; }
-  function sauveSrv() {
-    if (!API || !SYNC_OK) return;
-    clearTimeout(tSync);
-    tSync = setTimeout(function () { try { API({ a: 'kn_etat', op: 'sauver', etat: etatLocal() }).catch(function () {}); } catch (e) {} }, 700);
-  }
-  function lssS(c, v) { lss(c, v); sauveSrv(); }
-  function lireSrv(cb) {
-    var fait = false, fin = function () { if (!fait) { fait = true; cb(); } };
-    setTimeout(fin, 6000);
-    try {
-      API({ a: 'kn_etat', op: 'lire' }).then(function (j) {
-        var e = j && j.ok && j.etat;
-        if (e) {
-          var vide = !(e.vus && e.vus.length) && !e.seed && !Object.keys(e.lus || {}).length && !Object.keys(e.rep || {}).length;
-          if (vide) { SYNC_OK = true; if (lsj('nk_kn_vus', []).length || lsj('nk_kn_seed', 0) || Object.keys(lsj('nk_kn_lus', {})).length || Object.keys(lsj('nk_kn_rep', {})).length) sauveSrv(); }
-          else {
-            lss('nk_kn_vus', e.vus || []); if (e.jour) lss('nk_kn_jour', e.jour);
-            lss('nk_kn_rep', e.rep || {}); lss('nk_kn_try', e.tr || {}); lss('nk_kn_lus', e.lus || {});
-            if (e.seed) lss('nk_kn_seed', e.seed);
-            SYNC_OK = true;
-          }
-        }
-        fin();
-      }).catch(fin);
-    } catch (e) { fin(); }
+  var PRET=false, ESC=String;
+  function lssS(c,v){lss(c,v);}
+  // Une seule reprise du serveur historique, jamais depuis les anciennes clés globales.
+  function lireSrv(cb){
+    if(!API||lsj('nk_kn_import',false)){cb();return;}
+    let done=false;
+    const finish=()=>{if(!done){done=true;cb();}};
+    setTimeout(finish,6000);
+    API({a:'kn_etat',op:'lire'}).then(j=>{
+      if(!j?.ok||!j.etat)return;
+      const e=j.etat;
+      for(const [name,value] of Object.entries({rep:e.rep,try:e.tr,lus:e.lus})){
+        if(value&&Object.keys(value).length)lss('nk_kn_'+name,{...value,...lsj('nk_kn_'+name,{})});
+      }
+      if(e.vus?.length)lss('nk_kn_vus',Array.from(new Set([...e.vus,...lsj('nk_kn_vus',[])])));
+      if(e.seed&&!lsj('nk_kn_seed',0))lss('nk_kn_seed',e.seed);
+      if(e.jour&&!lsj('nk_kn_jour',null))lss('nk_kn_jour',e.jour);
+      lss('nk_kn_import',true);
+    }).catch(()=>{}).finally(finish);
   }
   function marqueLu(id) { var l = lsj('nk_kn_lus', {}); if (!l[id]) { l[id] = 1; lssS('nk_kn_lus', l); window.NK_MENSUEL?.savoir(id, 'lu'); } }
   var DEJA = {};
@@ -181,7 +173,7 @@
   var AC2 = null;
   function sonQ(t) {
     try {
-      if (localStorage.getItem('nk_son') === '0') return;
+      if (localStorage.getItem((window.NK_PRIVATE?.key('nk_son')||'nk_son')) === '0') return;
       var a = AC2 || (AC2 = new (window.AudioContext || window.webkitAudioContext)()); if (a.state === 'suspended') a.resume();
       var N = { ok: [[659, 0, 0.14, 'triangle'], [988, 0.12, 0.16, 'triangle'], [1319, 0.26, 0.4, 'sine']], err: [[392, 0, 0.16, 'triangle'], [294, 0.15, 0.32, 'triangle']], fin: [[330, 0, 0.24, 'sine'], [277, 0.24, 0.24, 'sine'], [220, 0.48, 0.6, 'sine']] }[t];
       N.forEach(function (n) {
@@ -247,7 +239,7 @@
 
   function noterLecture(id) {
     var lus = vus();
-    if (!lus.includes(id)) lss(CLE, lus.concat(id).slice(-60));
+    if (!lus.includes(id)) lss("nk_msg_vus", lus.concat(id).slice(-60));
     window.dispatchEvent(new Event('nk-infos-accueil'));
   }
 

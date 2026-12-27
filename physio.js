@@ -7,7 +7,7 @@
     if(!window.NK_GUIDE_CHIMIE||window.nkGuideChimieMasque?.())return '';
     return '<button type="button" class="gc-launch" data-nk-guide="'+cle+'"><span>▶ Tutoriel Chimie</span><small>'+window.NK_GUIDE_CHIMIE.duree+'</small></button>';
   }
-  var CLE = 'nk_phy', CLE_ZOOM = 'nk_phy_zoom';
+  var CLE = 'nk_phy', CLE_ZOOM = window.NK_PRIVATE.key('nk_phy_zoom');
   var P = { data: null, j: null, pend: {}, chaine: Promise.resolve(), charge: false, vu: 0, docs: null, docCat: '', docMol: '', docTexte: '', docEtat: '' };
   var scope = '';
   function lireCompte(cle, def) { try { return scope ? JSON.parse(localStorage.getItem(cle + ':' + scope) || 'null') || def : def; } catch (_) { return def; } }
@@ -974,7 +974,7 @@
     chargerP(esc, api, true);
   };
   /* ---------- Santé : bilans sanguins du classeur (lecture seule, feuille visible uniquement) ---------- */
-  var CLE_A = 'nk_sante', CLE_AZ = 'nk_sante_zoom', A = { data: null, sel: null, charge: false };
+  var CLE_A = 'nk_sante', CLE_AZ = window.NK_PRIVATE.key('nk_sante_zoom'), A = { data: null, sel: null, charge: false };
   
   var st3 = document.createElement('style');
   st3.textContent =

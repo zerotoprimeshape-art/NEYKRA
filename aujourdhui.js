@@ -177,7 +177,7 @@
     var date = jour.date.charAt(0).toUpperCase() + jour.date.slice(1);
     var premiersPas = '';
     try {
-      if (window.NK_AVENTURE?.guides() ? !window.NK_AVENTURE.guides().premiersPas : localStorage.getItem('nk_tuto') !== '1') {
+      if (window.NK_AVENTURE?.guides() ? !window.NK_AVENTURE.guides().premiersPas : localStorage.getItem((window.NK_PRIVATE?.key('nk_tuto')||'nk_tuto')) !== '1') {
         premiersPas = '<details class="card nk-premiers-pas" open><summary>Premiers pas</summary><ol>' +
           '<li>Dans Training, ouvre une séance et note ta première série.</li>' +
           '<li>Dans Repas, ajoute un aliment et sa quantité.</li>' +
@@ -233,7 +233,7 @@
       aide.querySelector('[data-premiers-pas]').onclick = function () {
         var essai = window.NK_AVENTURE?.guides();
         if (essai) { essai.premiersPas = true; window.NK_AVENTURE.sauver(); }
-        else try { localStorage.setItem('nk_tuto', '1'); } catch (e) {}
+        else try { localStorage.setItem((window.NK_PRIVATE?.key('nk_tuto')||'nk_tuto'), '1'); } catch (e) {}
         aide.remove();
         v.querySelector('[data-aj=logbook]')?.focus({ preventScroll: true });
       };
