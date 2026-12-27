@@ -1,4 +1,4 @@
-/* Construction de soi • réponses et versions locales par accès. */
+/* Construction de soi • réponses et versions privées par compte. */
 (function(){
   'use strict';
   const chapitres = [
@@ -89,11 +89,128 @@
       }
       if(!valide(state.a)||!Array.isArray(state.ok)||!Array.isArray(state.h)||!state.h.every(x=>valide(x.a))||!chapitres[state.i]||![0,1,2].includes(state.j))throw Error();
     }catch(_){c.replaceChildren(note('Parcours indisponible. Vérifie ton accès et le stockage du navigateur. Aucune réponse n’a été remplacée.'));return;}
+    const mk=key+':cloud1', panel=el('section','ms-bloc'), msg=note(''), actions=el('div','');
+    msg.setAttribute('role','status');panel.append(msg,actions);
+    let meta,secret,remote,conflict=false,busy=false,timer,ready=false,failed=false;
+    try{meta=JSON.parse(localStorage.getItem(mk)||'null')||{rev:'0',enabled:false,dirty:!!raw};}
+    catch(_){c.replaceChildren(note('Stockage local indisponible. Aucune réponse n’a été remplacée.'));return;}
+    const remember=()=>localStorage.setItem(mk,JSON.stringify(meta));
+    const same=()=>localStorage.getItem(key)===raw;
+    const call=async body=>{
+      if(key!==await window.NK_CLE_MINDSET())throw Error('session');
+      const r=await window.NK_MINDSET_API(key,body);
+      if(!r?.ok||key!==await window.NK_CLE_MINDSET())throw Error('session');
+      return r;
+    };
+    const bytes=s=>Uint8Array.from(atob(s),x=>x.charCodeAt(0));
+    async function seal(s){
+      const iv=crypto.getRandomValues(new Uint8Array(12));
+      const b=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},secret,new TextEncoder().encode(s)));
+      let bin=String.fromCharCode(...iv);
+      for(let i=0;i<b.length;i+=8192)bin+=String.fromCharCode(...b.subarray(i,i+8192));
+      return btoa(bin);
+    }
+    async function unpack(s){
+      if(!s)return null;
+      const b=bytes(s),value=JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:b.slice(0,12)},secret,b.slice(12))));
+      if(!valide(value.a)||!Array.isArray(value.h)||!value.h.every(x=>valide(x.a)&&Number.isFinite(x.t))||!Array.isArray(value.ok)||!Number.isInteger(value.i)||!chapitres[value.i]||![0,1,2].includes(value.j))throw Error('format');
+      return value;
+    }
+    function display(){
+      actions.replaceChildren();
+      const add=(t,f)=>actions.append(soft(t,f));
+      if(conflict){
+        msg.textContent='Deux versions différentes. Rien n’a été remplacé. Tu peux exporter ta copie locale avant de choisir.';
+        add(remote.value?'Utiliser la version du compte':'Appliquer la suppression du compte',()=>{
+          if(!confirm('Remplacer les réponses de cet appareil par la version du compte ?'))return;
+          if(!same())return;
+          restore();liste();
+        });
+        add('Conserver cet appareil',()=>{if(confirm('Remplacer la version du compte par celle de cet appareil ?'))enable();});
+      }else if(busy)msg.textContent='Synchronisation en cours…';
+      else if(failed){
+        msg.textContent='Sauvegarde locale uniquement. Reconnecte-toi ici avant de changer d’appareil.';
+        add('Réessayer',connect);
+      }else if(!meta.enabled){
+        msg.textContent='Pour retrouver ton parcours sur un autre appareil, enregistre tes réponses et tes versions sur ton compte privé NEYKRA. Sinon elles restent sur ce navigateur.';
+        add('Activer la synchronisation',()=>{if(confirm('Envoyer mes réponses et mes versions à NEYKRA et synchroniser mes prochaines modifications ?'))enable();});
+      }else{
+        msg.textContent=meta.dirty?'Sauvegardé ici · envoi en attente':'Synchronisé avec ton compte NEYKRA';
+        if(meta.dirty)add('Synchroniser maintenant',send);
+      }
+    }
+    function restore(){
+      const s=remote.value?JSON.stringify(remote.value):null;
+      if(s)localStorage.setItem(key,s);else localStorage.removeItem(key);
+      raw=s;state=remote.value||vide();meta={rev:remote.rev,dirty:false,enabled:!!s};remember();
+      conflict=false;display();
+    }
+    function enable(){
+      if(!same()||!ready||busy)return;
+      conflict=false;meta={rev:remote.rev,enabled:true,dirty:!!raw};remember();display();
+      if(raw)send();
+    }
+    function schedule(){
+      clearTimeout(timer);
+      if(meta.enabled&&!conflict&&!busy&&!failed)timer=setTimeout(send,1200);
+    }
+    async function send(){
+      if(!same()||busy||!ready||conflict||!meta.enabled||!meta.dirty||!raw||d.nkGarde)return;
+      const snapshot=JSON.stringify(state);
+      busy=true;display();
+      try{
+        const r=await call({op:'save',rev:meta.rev,data:await seal(snapshot)});
+        if(!same())return;
+        meta.rev=r.rev;meta.dirty=JSON.stringify(state)!==snapshot;remember();
+        remote={rev:r.rev,value:JSON.parse(snapshot)};failed=false;
+      }catch(e){failed=true;}
+      finally{busy=false;display();if(meta.dirty&&!failed)schedule();}
+    }
+    async function connect(){
+      if(busy||!same()||!d.open)return;
+      busy=true;failed=false;ready=false;display();
+      try{
+        const r=await call({op:'read'});
+        secret=await crypto.subtle.importKey('raw',bytes(r.key),'AES-GCM',false,['encrypt','decrypt']);
+        const value=await unpack(r.data);
+        if(!d.open||!same()||key!==await window.NK_CLE_MINDSET()||(!c.contains(panel)&&!c.textContent.includes('Ouverture du parcours')))throw Error('session');
+        remote={rev:r.rev,value};ready=true;
+        const equal=JSON.stringify(value)===JSON.stringify(state);
+        if(!raw&&value||equal||(!meta.dirty&&meta.enabled&&meta.rev!==r.rev)){
+          restore();
+        }else if(raw&&meta.rev!==r.rev){
+          conflict=true;
+        }else if(!raw){meta.rev=r.rev;remember();}
+      }catch(_){failed=true;}
+      finally{
+        busy=false;display();
+        if(d.open&&c.contains(panel))liste();
+        if(ready&&meta.dirty)schedule();
+      }
+    }
+    async function erase(){
+      if(busy||conflict||!same()){c.prepend(note('Attends la fin de la synchronisation ou règle le conflit avant de supprimer.'));return;}
+      if(!confirm(meta.enabled?'Effacer le parcours et les versions du compte et de cet appareil ? Les autres appareils seront actualisés à la prochaine ouverture.':'Effacer le parcours et les versions de cet appareil ?'))return;
+      clearTimeout(timer);busy=true;c.inert=true;display();
+      try{
+        if(meta.enabled)await call({op:'delete',rev:meta.rev});
+        if(!same()||!c.contains(panel))return;
+        localStorage.removeItem(key);localStorage.removeItem(mk);raw=null;state=vide();
+        meta={rev:'0',enabled:false,dirty:false};ready=false;failed=false;
+        liste();
+      }catch(_){failed=true;c.prepend(note('Suppression non confirmée. Tes réponses locales sont conservées.'));}
+      finally{busy=false;c.inert=false;display();if(!failed)connect();}
+    }
+    const resume=()=>{if(failed&&d.open&&c.contains(panel))connect();};
+    const revoke=()=>{clearTimeout(timer);secret=null;ready=false;d.close();};
+    window.addEventListener('nk-acces-revoque',revoke);
+    window.addEventListener('online',resume);
+    d.addEventListener('close',()=>{window.removeEventListener('nk-acces-revoque',revoke);window.removeEventListener('online',resume);clearTimeout(timer);if(!failed)send();});
     function garder(){
       try{
         if(localStorage.getItem(key)!==raw)throw Error('conflit');
         const s=JSON.stringify(state);
-        localStorage.setItem(key,s);raw=s;d.nkGarde=false;
+        if(s!==raw){meta.dirty=true;remember();localStorage.setItem(key,s);raw=s;schedule();display();}d.nkGarde=false;
         statut.textContent='Enregistré sur cet appareil';statut.classList.remove('ms-error');return true;
       }catch(e){
         d.nkGarde=true;statut.classList.add('ms-error');
@@ -124,7 +241,7 @@
         bloc.append(note('Trois questions par chapitre. Avance à ton rythme. Ta fiche de lecture sera prête après les neuf chapitres.'),
           action((state.a.flat().some(Boolean)||i||j?'Reprendre':'Commencer')+' · '+num(i)+' / '+chapitres[i][0],()=>question(i,j)));
       }
-      c.append(bloc,note('Tes réponses restent dans ce navigateur sur cet appareil. Si tu effaces ses données, tu perdras ton parcours.'));
+      panel.prepend(msg);c.append(bloc,panel);display();
       chapitres.forEach(([titre],i)=>{
         const b=bouton('nk-ms-carte ms-ligne','',()=>question(i,i===state.i&&!fini(i)?state.j:0));
         b.append(tag(num(i)),el('strong','',titre),el('small','',fini(i)?'✓ Terminé':state.a[i].some(Boolean)?'En cours':'›'));c.append(b);
@@ -136,11 +253,7 @@
       c.append(el('h3','','Sauvegarde privée'));
       if(raw)c.append(soft('Créer une sauvegarde chiffrée',()=>transfert(false)));
       c.append(soft('Restaurer une sauvegarde',()=>transfert(true)));
-      if(raw)c.append(soft('Effacer mon parcours et mes versions',()=>{
-        if(!confirm('Supprimer définitivement les réponses et toutes les versions de Construction de soi sur cet appareil ?'))return;
-        try{if(localStorage.getItem(key)!==raw)throw Error();localStorage.removeItem(key);raw=null;state=vide();liste();}
-        catch(_){c.prepend(note('Suppression impossible. Rouvre le parcours.'));}
-      }));
+      if(raw)c.append(soft('Effacer mon parcours et mes versions',erase));
     }
     function transfert(importer){
       page(importer?'Restaurer mon parcours':'Sauvegarde privée',liste);
@@ -185,7 +298,7 @@
             if(!valide(recu.a)||!Array.isArray(recu.ok)||!Array.isArray(recu.h)||recu.h.length>12||
               !recu.h.every(x=>valide(x.a)&&Number.isFinite(x.t))||!Number.isInteger(recu.i)||!chapitres[recu.i]||![0,1,2].includes(recu.j))throw Error();
             if(!d.open||!boutonOk.isConnected||key!==await window.NK_CLE_MINDSET())return;
-            if(!confirm('Restaurer ce parcours sur le profil ouvert ? Les réponses et versions locales seront remplacées.')){info.textContent='Restauration annulée.';return;}
+            if(!confirm('Restaurer ce parcours sur le profil ouvert ? Les réponses et versions seront remplacées, y compris sur le compte si la synchronisation est activée.')){info.textContent='Restauration annulée.';return;}
             const avant=state;state=recu;
             if(garder()){liste();c.prepend(note('Parcours restauré sur cet appareil.'));}
             else state=avant;
@@ -223,7 +336,7 @@
         if(k>=0){state.i=k;state.j=0;}
         if(garder())liste();
       });
-      c.append(label,statut,exemple,suivant);
+      c.append(label,statut,exemple,suivant);if(meta.enabled)c.append(msg);
       if(j)c.append(soft('Question précédente',()=>{if(garder())question(i,j-1);}));
       if(j<2)c.append(soft('Passer cette question',()=>{if(garder())question(i,j+1);}));
       c.append(soft('Enregistrer et reprendre plus tard',()=>{if(garder())liste();}));
@@ -274,7 +387,7 @@
         chapitre(a,i),action(i===chapitres.length-1?'Voir mon manifeste':'Suivant · '+(i+2)+' / 9',()=>avancer(true)));
       if(i)c.append(soft('Précédent',()=>avancer(false)));
     }
-    liste();
+    await connect();if(d.open)liste();
   }
   function choisir(flux) {
     if (document.querySelector('dialog[open]')) return;
