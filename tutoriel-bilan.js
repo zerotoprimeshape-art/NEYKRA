@@ -3,10 +3,11 @@
   'use strict';
   var URL='videos/tutoriel-bilan.mp4?v=2';
   function carte(){return '<button type="button" class="card nk-tuto-bilan nk-tuto-bilan-summary" data-nk-tuto-bilan aria-haspopup="dialog"><span aria-hidden="true">▶</span><span class="nk-tuto-bilan-label">Tutoriel Bilan</span><span class="nk-tuto-bilan-duration">1 min 02</span></button>';}
-  function ouvrir(origine){
+  function ouvrir(origine, accueil=false){
+    const source=accueil?'videos/NEYKRA-Accueil.mp4?v=1':URL;
     if(document.querySelector('dialog[open]'))return false;
-    var dlg=document.createElement('dialog');dlg.id='nk-tuto-video';dlg.setAttribute('aria-label','Tutoriel Bilan');
-    dlg.innerHTML='<video playsinline webkit-playsinline disablepictureinpicture disableremoteplayback preload="metadata" aria-label="Tutoriel pour compléter ton bilan" src="'+URL+'"></video><footer class="nk-guide-footer"><p class="nk-guide-media-status" role="status" hidden></p><div class="nk-guide-playrow" data-bilan-seek><button class="s" type="button" data-seek="-10" aria-label="Reculer de 10 secondes" hidden>−10 s</button><button class="p" type="button" data-bilan-play>Pause</button><button class="s" type="button" data-seek="10" aria-label="Avancer de 10 secondes" hidden>+10 s</button></div><button class="s nk-guide-skip" type="button">Passer le guide</button></footer>';
+    var dlg=document.createElement('dialog');dlg.id='nk-tuto-video';dlg.setAttribute('aria-label',accueil?'Tutoriel Accueil':'Tutoriel Bilan');
+    dlg.innerHTML='<video playsinline webkit-playsinline disablepictureinpicture disableremoteplayback preload="metadata" aria-label="'+(accueil?'Tutoriel Accueil':'Tutoriel pour compléter ton bilan')+'" src="'+source+'"></video><footer class="nk-guide-footer"><p class="nk-guide-media-status" role="status" hidden></p><div class="nk-guide-playrow" data-bilan-seek><button class="s" type="button" data-seek="-10" aria-label="Reculer de 10 secondes" hidden>−10 s</button><button class="p" type="button" data-bilan-play>Pause</button><button class="s" type="button" data-seek="10" aria-label="Avancer de 10 secondes" hidden>+10 s</button></div><button class="s nk-guide-skip" type="button">Passer le guide</button></footer>';
     var v=dlg.querySelector('video'),row=dlg.querySelector('[data-bilan-seek]'),play=row.querySelector('[data-bilan-play]'),status=dlg.querySelector('[role=status]'),vue=document.querySelector('#vue'),tab=vue?.dataset.tab;
     var obs=new MutationObserver(()=>{if(vue?.dataset.tab!==tab||window.NK_ACCESS_READY?.()===false)dlg.close();});
     var wanted=true,revision=0;
@@ -20,5 +21,6 @@
     document.body.append(dlg);dlg.showModal();if(vue)obs.observe(vue,{childList:true,subtree:true,attributes:true,attributeFilter:['data-tab']});resume();return true;
   }
   document.addEventListener('click',e=>{var b=e.target.closest('button[data-nk-tuto-bilan]');if(b)ouvrir(b);});
+  window.NK_TUTORIEL_ACCUEIL={ouvrir:origine=>ouvrir(origine,true)};
   window.NK_TUTORIEL_BILAN={carte,contenu:carte,ouvrir};
 })();
