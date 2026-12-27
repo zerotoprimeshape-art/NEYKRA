@@ -52,6 +52,11 @@
   window.addEventListener('online',function(){planifierRepriseAcces(true);});
   document.addEventListener('visibilitychange',function(){if(!document.hidden)planifierRepriseAcces(true);});
   window.addEventListener('pageshow',function(){planifierRepriseAcces(true);});
+  window.NK_MINDSET_API=async function(scope,payload){
+    const t=TOKEN;
+    if(!t||!scope||await window.NK_CLE_MINDSET()!==scope||t!==TOKEN)throw Error('session');
+    return api({...payload,a:'mindset_v1'},35000);
+  };
   window.NK_CLE_MINDSET=async function(){
     const compte=TOKEN;
     if(!compte||accesRefuse)return null;
@@ -347,7 +352,7 @@
     var controle = (suiviBilan || delai) && typeof AbortController !== 'undefined' ? new AbortController() : null;
     var expiration = controle ? setTimeout(function () { controle.abort(); }, patience) : 0;
     var debutAPI=performance.now();
-    var requete = window.NK_CAPACITE.envoyer(body, { signal: controle ? controle.signal : undefined, cache: body.a === 'ma_communaute' ? 'no-store' : 'default' })
+    var requete = window.NK_CAPACITE.envoyer(body, { signal: controle ? controle.signal : undefined, cache: (body.a === 'ma_communaute'||body.a === 'mindset_v1') ? 'no-store' : 'default' })
       .then(function (j) { if(generationRequete!==generationAcces||body.k!==TOKEN)throw {err:'SESSION_CHANGE'}; if (!j.ok) throw j; if(action==='tracking'&&!lectureIndicateurs&&Object.prototype.hasOwnProperty.call(j,'indicateursV3')){j=Object.assign({},j);delete j.indicateursV3;} if(accesRefuse && action!=='tout')throw {err:'ACCES'}; if(regSeq && body.k===TOKEN)window.NK_REGULARITE?.observer(body.k,body,j,regSeq); if(action==='tout'&&body.k===TOKEN){annulerRepriseAcces();window.NK_REGULARITE?.observerTraining(body.k,j);accesRefuse=false;accesIncertain=false;LS.s('nk_acces_refuse:'+TOKEN,false);}
         if(body.k===TOKEN&&!accesRefuse){
           if(/^photo_(ajout|suppr)$/.test(action)) window.NK_AUJOURDHUI?.invaliderPhotos();
