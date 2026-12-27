@@ -25,6 +25,20 @@
   st.textContent+='.rc-month{display:flex;align-items:center;justify-content:space-between;margin:8px 0;gap:8px}.rc-month button{width:44px;height:44px;font-size:23px}.rc-month strong{text-transform:capitalize}.rc-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;max-width:560px;margin:0 auto}.rc-weekday{text-align:center;font-size:12px;color:var(--mut);padding:4px}.rc-grid button{min-width:0;min-height:44px;display:grid;align-content:center;justify-items:center;gap:2px;background:var(--card2);border:1px solid var(--line);border-radius:8px;color:var(--txt);padding:4px 0;font:700 14px var(--font);cursor:pointer}.rc-grid button small{font-size:11px;line-height:1}.rc-grid button[data-rc-etat=complet]{background:#153b32;color:#9be9c2;border-color:#457965}.rc-grid button[data-rc-etat=partiel]{background:#443924;color:#f5d992;border-color:#7d653e}.rc-grid button[data-rc-etat=repos]{background:#263b57;color:#a8cdfb;border-color:#526f9b}.rc-grid button[data-rc-etat=inconnu],.rc-grid button[data-rc-etat=futur]{color:var(--mut)}.rc-grid button[aria-current=date]{border-color:#73b7f5}.rc-grid button[aria-pressed=true]{outline:2px solid #86baf0;outline-offset:1px}.rc-grid button:focus-visible{outline:2px solid white;outline-offset:1px}.rc-legend{display:flex;flex-wrap:wrap;gap:4px 12px;color:var(--mut);font-size:11px;margin:12px 0}.rc-total{font-weight:700;font-size:13px;margin:8px 0}.rc-detail{background:var(--card2);border-radius:10px;padding:12px;margin:8px 0}.rc-detail h3{margin:0 0 8px;font-size:14px}.rc-detail dl{margin:0 0 8px}.rc-detail dl div{display:flex;justify-content:space-between;gap:12px;border-bottom:1px solid var(--line);padding:6px 0;font-size:13px}.rc-detail dd{text-align:right;margin:0}.rc-detail button{min-height:44px;width:100%}.rc-info{margin:8px 0 0;font-size:12px}';
   // Premium V3 lot 02 : accents propres à Roadmap, sans modifier les données ni les autres onglets.
   st.textContent += "#vue[data-tab=roadmap] .rm-aventure{--rm-s8:#90aed6;--rm-s16:#a78bfa;--rm-s24:#f29ac5;border-color:#485368;border-left:3px solid #90aed6;background:linear-gradient(115deg,rgba(144,174,214,.10),rgba(167,139,250,.05) 62%,rgba(236,72,153,.07)),var(--card);container-type:inline-size}#vue[data-tab=roadmap] .rm-aventure-entete{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:3px 8px;line-height:1.35}#vue[data-tab=roadmap] .rm-aventure-entete h2{margin:0!important;min-width:0;font-size:.875rem!important;font-weight:750;color:var(--txt)}#vue[data-tab=roadmap] .rm-aventure-compte{font-size:.75rem;color:var(--mut);font-weight:600;white-space:normal}#vue[data-tab=roadmap] .rm-aventure-compte strong{font-size:.9rem;color:var(--acc2);font-weight:800;white-space:nowrap}#vue[data-tab=roadmap] .rm-parcours{margin:12px 0 2px;padding:0 15px}#vue[data-tab=roadmap] .rm-parcours-rail{height:8px;position:relative;border-radius:20px;background:#3a404b}#vue[data-tab=roadmap] .rm-parcours-fill{position:absolute;inset:0 auto 0 0;width:var(--rm-pct);border-radius:20px;background:linear-gradient(90deg,#90aed6,#a78bfa,#f29ac5)}#vue[data-tab=roadmap] .rm-parcours-jalons{position:relative;height:32px;margin-top:3px}#vue[data-tab=roadmap] .rm-jalon{position:absolute;left:var(--rm-pos);transform:translateX(-50%);top:0;display:grid;justify-items:center;gap:2px;white-space:nowrap;font-size:.75rem;color:var(--rm-jalon);line-height:1.3}#vue[data-tab=roadmap] .rm-jalon[data-jalon=\"8\"]{--rm-jalon:var(--rm-s8)}#vue[data-tab=roadmap] .rm-jalon[data-jalon=\"16\"]{--rm-jalon:var(--rm-s16)}#vue[data-tab=roadmap] .rm-jalon[data-jalon=\"24\"]{--rm-jalon:var(--rm-s24)}#vue[data-tab=roadmap] .rm-jalon-point{position:absolute;top:-15px;width:16px;height:16px;display:grid;place-items:center;border:2px solid var(--rm-jalon);border-radius:50%;background:#202225;color:#141516;font-size:10px;font-weight:900;line-height:1}#vue[data-tab=roadmap] .rm-jalon[data-atteint=true] .rm-jalon-point{background:var(--rm-jalon)}#vue[data-tab=roadmap] .rm-jalon-label{padding-top:8px;font-weight:700}#vue[data-tab=roadmap] .rm-jalon-texte{position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}@container(max-width:18rem){#vue[data-tab=roadmap] .rm-parcours-jalons[data-dense=true]{height:3.5rem}#vue[data-tab=roadmap] .rm-parcours-jalons[data-dense=true] .rm-jalon[data-jalon=\"16\"] .rm-jalon-label{padding-top:2rem}}#vue[data-tab=roadmap] .rm-box[data-rm-bio]{border-left:3px solid #a78bfa;border-color:#65588c;border-left-color:#a78bfa;background:linear-gradient(120deg,rgba(167,139,250,.10),transparent 85%),var(--card)}#vue[data-tab=roadmap] .rm-box[data-rm-bio]>summary{color:#d8c9f1}#vue[data-tab=roadmap] #rm-regularite{border-color:#49658a;border-left:3px solid #84adf0;background:linear-gradient(120deg,rgba(132,173,240,.10),transparent 85%),var(--card)}#vue[data-tab=roadmap] #rm-regularite .rc28-toggle strong,#vue[data-tab=roadmap] #rm-regularite>h2{color:#a7cdff}#vue[data-tab=roadmap] #rm-regularite .rc28-toggle::after{color:#a7cdff}#vue[data-tab=roadmap] .rm-box[data-rm-bio]>summary:focus-visible,#vue[data-tab=roadmap] #rm-regularite .rc28-toggle:focus-visible{outline:2px solid var(--acc2);outline-offset:2px;border-radius:4px}";
+  st.textContent += `
+    .rm-act-photo{display:inline-block;width:44px;height:44px;flex:none;border-radius:10px;background:#30374a url("images/activites.webp?v=1") no-repeat;background-size:800% 800%;box-shadow:inset 0 0 0 1px #ffffff20}
+    .rm-act-picker .rm-act-group,.rm-act-picker .rm-act-option{justify-content:flex-start;padding:6px 10px 6px 6px;gap:12px;line-height:1.28}
+    .rm-act-picker .rm-act-group::after{content:"›";margin-left:auto;font-size:21px;color:#c7bbeb}
+    .rm-act-picker .rm-act-option[aria-pressed=true]::after{content:"✓";margin-left:auto}
+    #rm-act-choice{display:flex;align-items:center;gap:10px;overflow-wrap:anywhere}
+    .rm-act-picker [data-act-search]{height:46px;font:inherit;font-size:16px;padding-left:36px;background:var(--card2)}
+    .rm-act-picker [data-act-search]::placeholder{color:#babec8;opacity:1}
+    .rm-act-picker [data-act-search]:focus{outline:2px solid #ad96ff;outline-offset:1px}
+    .rm-act-find{position:relative}
+    .rm-act-find svg{position:absolute;left:11px;top:14px;color:#bdaafa;pointer-events:none}
+    .rm-act-picker [data-act-list]{grid-template-columns:minmax(0,1fr);max-height:min(37dvh,310px)}
+    .rm-act-picker [data-act-list] p{font-size:14px;color:var(--mut);margin:8px 0}
+  `;
   document.head.appendChild(st);
   // Pas de cache non cloisonné entre les comptes.
 
@@ -127,13 +141,31 @@
   // Ajouts : Adult Compendium of Physical Activities 2024, sports et activités nautiques. MET renforcé dans DATA = MET brut - 1.
   var activitesMET = {"Machine à escalier":[["Escaliers léger (5.0)",4],["Escaliers modéré (7.0)",6],["Escaliers soutenu (9.0)",8]],"Vélo d’appartement":[["Vélo d’appartement 10-15 km/h • Résistance légère (3.0)",2],["Vélo d’appartement 10-15 km/h • Résistance modérée (4.0)",3],["Vélo d’appartement 10-15 km/h • Résistance soutenue (5.0)",4],["Vélo d’appartement 15-20 km/h • Résistance légère (4.0)",3],["Vélo d’appartement 15-20 km/h • Résistance modérée (5.5)",4.5],["Vélo d’appartement 15-20 km/h • Résistance soutenue (7.0)",6],["Vélo d’appartement 20-25 km/h • Résistance légère (5.0)",4],["Vélo d’appartement 20-25 km/h • Résistance modérée (6.5)",5.5],["Vélo d’appartement 20-25 km/h • Résistance soutenue (8.0)",7],["Vélo d’appartement 25-30 km/h • Résistance légère (6.0)",5],["Vélo d’appartement 25-30 km/h • Résistance modérée (7.5)",6.5],["Vélo d’appartement 25-30 km/h • Résistance soutenue (9.0)",8]],"Marche inclinée":[["Marche inclinée 3.5 km/h 3% (3.5)",2.5],["Marche inclinée 3.5 km/h 6% (4.3)",3.3],["Marche inclinée 3.5 km/h 9% (5.2)",4.2],["Marche inclinée 3.5 km/h 12% (6.2)",5.2],["Marche inclinée 4.0 km/h 3% (3.9)",2.9],["Marche inclinée 4.0 km/h 6% (4.9)",3.9],["Marche inclinée 4.0 km/h 9% (5.9)",4.9],["Marche inclinée 4.0 km/h 12% (6.9)",5.9],["Marche inclinée 4.5 km/h 3% (4.4)",3.4],["Marche inclinée 4.5 km/h 6% (5.5)",4.5],["Marche inclinée 4.5 km/h 9% (6.7)",5.7],["Marche inclinée 4.5 km/h 12% (7.9)",6.9],["Marche inclinée 5.0 km/h 3% (4.9)",3.9],["Marche inclinée 5.0 km/h 6% (6.1)",5.1],["Marche inclinée 5.0 km/h 9% (7.3)",6.3],["Marche inclinée 5.0 km/h 12% (8.6)",7.6],["Marche inclinée 5.5 km/h 3% (5.5)",4.5],["Marche inclinée 5.5 km/h 6% (6.8)",5.8],["Marche inclinée 5.5 km/h 9% (8.2)",7.2],["Marche inclinée 5.5 km/h 12% (9.5)",8.5],["Marche inclinée 6.0 km/h 3% (6.1)",5.1],["Marche inclinée 6.0 km/h 6% (7.5)",6.5],["Marche inclinée 6.0 km/h 9% (9.0)",8],["Marche inclinée 6.0 km/h 12% (10.5)",9.5],["Marche inclinée 4.0 km/h 15% (8.0)",7],["Marche inclinée 4.5 km/h 15% (8.9)",7.9],["Marche inclinée 5.0 km/h 15% (9.8)",8.8],["Marche inclinée 5.5 km/h 15% (10.7)",9.7],["Marche inclinée 4.0 km/h 18% (9.1)",8.1],["Marche inclinée 4.5 km/h 18% (10.1)",9.1],["Marche inclinée 5.0 km/h 18% (11.1)",10.1],["Marche inclinée 5.5 km/h 18% (12.1)",11.1]],"Course":[["Course 6 km/h (6.0)",5],["Course 8 km/h (8.3)",7.3],["Course 10 km/h (10.0)",9],["Course 12 km/h (11.8)",10.8],["Course 14 km/h (13.5)",12.5],["Course 16 km/h (15.0)",14]],"Vélo elliptique":[["Vélo elliptique léger (4.5)",3.5],["Vélo elliptique modéré (5.5)",4.5],["Vélo elliptique soutenu (7.0)",6]],"Rameur":[["Rameur léger (4.5)",3.5],["Rameur modéré (6.5)",5.5],["Rameur soutenu (8.5)",7.5]],"Natation et aquagym":[["Aquagym (4.0)",3],["Natation loisir (6.0)",5],["Natation soutenue (8.0)",7]],"Sports de raquette":[["Tennis loisir (6.0)",5],["Tennis match (8.0)",7],["Padel détente (3.5)",2.5],["Padel loisir (4.5)",3.5],["Padel compétition (6.5)",5.5],["Badminton loisir (4.5)",3.5],["Badminton match (7.0)",6],["Squash (12.0)",11],["Tennis de table / ping-pong (4.0)",3],["Tennis en double (4.5)",3.5]],"Sports collectifs":[["Football loisir (7.0)",6],["Football match (10.0)",9],["Basketball loisir (6.5)",5.5],["Basketball match (8.0)",7],["Volleyball loisir (4.0)",3],["Volleyball match (6.0)",5],["Rugby entraînement (8.0)",7],["Beach-volley (8.0)",7],["Handball en équipe (8.0)",7],["Futsal (7.8)",6.8],["Baseball / Softball (5.0)",4],["Hockey sur gazon (7.8)",6.8],["Hockey sur glace (8.0)",7],["Ultimate frisbee (8.0)",7]],"Sports de combat":[["Boxe loisir (7.0)",6],["Boxe anglaise intensive (10.0)",9],["Kick-boxing (9.5)",8.5],["Jiu-jitsu / Grappling (8.5)",7.5],["Judo (10.0)",9],["MMA (10.0)",9],["Escrime (6.0)",5],["Arts martiaux – pratique débutante (5.3)",4.3],["Kendo – intensité modérée (6.5)",5.5]],"Danse":[["Danse loisir (5.0)",4],["Danse fitness / Zumba (6.0)",5],["Pole dance (6.0)",5]],"Mobilité et bien-être":[["Pilates (3.0)",2],["Yoga (2.5)",1.5],["Stretching / Mobilité (2.3)",1.3],["Tai-chi / Qi gong (3.3)",2.3]],"Sports de plein air":[["Équitation loisir (5.5)",4.5],["Ski alpin (6.5)",5.5],["Ski de fond (9.0)",8],["Snowboard (5.5)",4.5],["VTT loisir (5.5)",4.5],["VTT soutenu (8.5)",7.5],["Roller (7.0)",6],["Longboard – allure tranquille (6.8)",5.8],["Golf (4.5)",3.5]],"Corde à sauter":[["Corde à sauter légère (8.8)",7.8],["Corde à sauter modérée (10.5)",9.5],["Corde à sauter intense (12.0)",11]],"Sports nautiques":[["Surf loisir (3.0)",2],["Surf – rame sur la planche (6.8)",5.8],["Surf compétition (5.0)",4],["Paddle / Stand-up paddle (6.5)",5.5],["Voile / Planche à voile (3.0)",2],["Ski nautique / Wakeboard (6.0)",5],["Snorkeling / Randonnée palmée (5.0)",4],["Plongée sous-marine loisir (6.8)",5.8],["Rafting / Kayak en eau vive (5.0)",4],["Water-polo (10.0)",9]],"Loisirs actifs":[["Bowling (3.0)",2],["Billard (2.5)",1.5],["Pétanque (3.3)",2.3],["Trampoline loisir (6.3)",5.3],["Frisbee loisir (3.0)",2]]};
   function libelleActivite(a){return a[0].replace(/\s*\([\d.]+\)$/,'');}
-  function normaliserActivite(x){return String(x).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[’']/g,' ').replace(/,/g,'.').replace(/[–—]/g,'-');}
+  function normaliserActivite(x){return String(x).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[’']/g,' ').replace(/,/g,'.').replace(/[–—]/g,'-').replace(/[-/]/g,' ');}
+  // Une photo locale par discipline, commune à toutes ses intensités.
+  var photosActivite = ["marche inclinee","velo d appartement","escaliers","pilates","yoga","stretching","aquagym","natation","danse","pole dance","velo elliptique","rameur","corde","tennis","padel","badminton","squash","football","basketball","volleyball","rugby","boxe","kick boxing","jiu jitsu","judo","mma","equitation","ski alpin","ski de fond","snowboard","vtt","course","tennis de table","beach volley","handball","futsal","baseball","hockey sur gazon","hockey sur glace","ultimate","escrime","arts martiaux","kendo","tai chi","surf","paddle","voile","ski nautique","snorkeling","plongee","rafting","water polo","roller","longboard","golf","bowling","billard","petanque","trampoline","frisbee"];
+  function photoActivite(lib) {
+    var nom=normaliserActivite(lib).replace(/-/g,' '), index=-1;
+    photosActivite.forEach(function(prefix,i){
+      if(nom.startsWith(prefix) && (index<0 || prefix.length>photosActivite[index].length)) index=i;
+    });
+    return index;
+  }
+  function illustrerActivite(el,lib) {
+    var index=photoActivite(lib);
+    if(index<0)return;
+    var photo=document.createElement('span');
+    photo.className='rm-act-photo';
+    photo.setAttribute('aria-hidden','true');
+    photo.style.backgroundPosition=((index%8)*100/7)+'% '+(Math.floor(index/8)*100/7)+'%';
+    el.prepend(photo);
+  }
   function rechercherActivites(q,famille){
     var termes=normaliserActivite(q).trim().split(/\s+/).filter(Boolean),out={};
     Object.keys(activitesMET).forEach(function(g){
       if(famille&&g!==famille&&!termes.length)return;
       var aliases=g==='Machine à escalier'?' stairmaster stepper escalier':g==='Vélo d’appartement'?' velo stationnaire bike':g==='Marche inclinée'?' tapis pente incline':'';
-      var arr=activitesMET[g].filter(function(a){var hay=normaliserActivite(g+' '+libelleActivite(a)+aliases);return termes.every(function(t){return hay.includes(t);});});
+      var arr=activitesMET[g].filter(function(a){var hay=normaliserActivite(g+' '+libelleActivite(a)+aliases+({Course:' running jogging',Natation:' piscine nage',Rameur:' rowing',VTT:' velo tout terrain',Football:' foot soccer',Basketball:' basket ball',Volleyball:' volley ball',Stretching:' etirements'}[a[0].split(' ')[0]]||''));return termes.every(function(t){return hay.includes(t);});});
       if(arr.length)out[g]=arr;
     });return out;
   }
@@ -184,7 +216,7 @@
       (poids ? '<p class="rm-act-ref">Poids moyen : '+decimal.format(poids)+' kg</p>' : '<p class="rm-act-ref">Poids moyen indisponible : renseigne ton Tracking de cette semaine pour calculer la durée.</p>')+
       '<div class="rm-act-tabs" role="group" aria-label="Mode de calcul"><button type="button" data-mode="plan" aria-pressed="true">Prévoir une activité</button><button type="button" data-mode="fait" aria-pressed="false">Activité réalisée</button></div>'+
       '<label>Pas hors de cette activité<input data-steps type="number" inputmode="numeric" min="0" step="1" value="'+plan.base+'"></label>'+
-      '<div class="rm-act-picker"><label id="rm-act-label">Activité supplémentaire</label><button type="button" data-act aria-labelledby="rm-act-label rm-act-choice" aria-expanded="false" aria-controls="rm-act-panel"><span id="rm-act-choice">Choisir mon activité…</span><span aria-hidden="true">▾</span></button><div id="rm-act-panel" hidden><input type="search" data-act-search aria-label="Rechercher une activité" placeholder="🔍 Rechercher une activité…" autocomplete="off"><div data-act-list></div></div></div>'+
+      '<div class="rm-act-picker"><label id="rm-act-label" for="rm-act-search">Activité supplémentaire</label><div class="rm-act-find"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10" cy="10" r="7"/><path d="M15 15l6 6"/></svg><input id="rm-act-search" type="search" data-act-search aria-label="Rechercher une activité" aria-controls="rm-act-panel" enterkeyhint="search" placeholder="Rechercher une activité…" autocomplete="off" autocapitalize="none" spellcheck="false"></div><button type="button" data-act aria-labelledby="rm-act-label rm-act-choice" aria-expanded="false" aria-controls="rm-act-panel"><span id="rm-act-choice">Parcourir les catégories</span><span aria-hidden="true">▾</span></button><div id="rm-act-panel" hidden><div data-act-list></div></div></div>'+
       '<div data-reglage-marche hidden><div class="rm-act-custom"><label>Vitesse (km/h)<input data-vitesse type="number" inputmode="decimal" min="3" max="6" step="0.1" value="4.5"></label><label>Inclinaison (%)<input data-pente type="number" inputmode="decimal" min="1" max="20" step="0.1" value="6"></label></div><small class="rm-act-ref">Estimation sur tapis, sans appui sur les poignées.</small></div>'+
       '<label data-min-label hidden>Durée réalisée (min)<input data-min type="number" inputmode="decimal" min="0" max="1440" step="any" placeholder="0"></label>'+
       '<div class="rm-act-result" aria-live="polite"></div>';
@@ -192,8 +224,8 @@
     var mode='plan',steps=d.querySelector('[data-steps]'),met=d.querySelector('[data-act]'),mins=d.querySelector('[data-min]'),result=d.querySelector('.rm-act-result');
     var liste=d.querySelector('[data-act-list]'), panneau=d.querySelector('#rm-act-panel'), recherche=d.querySelector('[data-act-search]'), choix=d.querySelector('#rm-act-choice');
     var retourListe=0, retourCategorie='', famille='', selection=null, perso=false, reglage=d.querySelector('[data-reglage-marche]'),vitesse=d.querySelector('[data-vitesse]'),pente=d.querySelector('[data-pente]');
-    function choisirPerso(){perso=true;selection=null;choix.textContent='Marche inclinée personnalisée';reglage.hidden=false;panneau.hidden=true;met.setAttribute('aria-expanded','false');update();}
-    function choisirStandard(a){perso=false;reglage.hidden=true;selection=a;choix.textContent=libelleActivite(a);panneau.hidden=true;met.setAttribute('aria-expanded','false');met.focus();update();}
+    function choisirPerso(){perso=true;selection=null;choix.textContent='Marche inclinée personnalisée';illustrerActivite(choix,choix.textContent);recherche.value='';met.focus();reglage.hidden=false;panneau.hidden=true;met.setAttribute('aria-expanded','false');update();}
+    function choisirStandard(a){perso=false;reglage.hidden=true;selection=a;choix.textContent=libelleActivite(a);illustrerActivite(choix,choix.textContent);recherche.value='';panneau.hidden=true;met.setAttribute('aria-expanded','false');met.focus();update();}
     function afficherActivites(){
       var q=recherche.value.trim();
       var groupes=rechercherActivites(q,famille);
@@ -202,21 +234,45 @@
         var b=document.createElement('button');b.type='button';b.textContent=lib;b.className=classe||'';b.addEventListener('click',action);liste.appendChild(b);return b;
       }
       if(famille){bouton('‹ Toutes les catégories',function(){famille='';recherche.value='';afficherActivites();liste.scrollTop=retourListe;var b=Array.from(liste.querySelectorAll('.rm-act-group')).find(function(x){return x.dataset.categorie===retourCategorie;});if(b)b.focus({preventScroll:true});liste.scrollTop=retourListe;},'rm-act-back');}
-      if(!q&&!famille){Object.keys(groupes).forEach(function(g){var b=bouton(g+'  ›',function(){retourListe=liste.scrollTop;retourCategorie=g;famille=g;afficherActivites();},'rm-act-group');b.dataset.categorie=g;});liste.scrollTop=0;return;}
+      if(!q&&!famille){Object.keys(groupes).forEach(function(g){var b=bouton(g,function(){retourListe=liste.scrollTop;retourCategorie=g;famille=g;afficherActivites();},'rm-act-group');b.dataset.categorie=g;illustrerActivite(b,groupes[g][0][0]);});liste.scrollTop=0;return;}
       if(famille==='Marche inclinée'||(q&&/march|inclin|tapis/.test(normaliserActivite(q))))bouton('⚙ Réglage personnalisé',choisirPerso,'rm-act-back');
       if(!Object.keys(groupes).length){var p=document.createElement('p');p.textContent='Aucune activité trouvée.';liste.appendChild(p);return;}
       Object.keys(groupes).forEach(function(g){
         var h=document.createElement('h3');h.textContent=g;liste.appendChild(h);
-        groupes[g].forEach(function(a){var b=bouton(libelleActivite(a),function(){choisirStandard(a);},'rm-act-option');b.setAttribute('aria-pressed',String(selection===a));});
+        groupes[g].forEach(function(a){var b=bouton(libelleActivite(a),function(){choisirStandard(a);},'rm-act-option');illustrerActivite(b,a[0]);b.setAttribute('aria-pressed',String(selection===a));});
       });
       liste.scrollTop=0;
     }
     function basculerActivites(){
-      panneau.hidden=!panneau.hidden;met.setAttribute('aria-expanded',String(!panneau.hidden));
+      panneau.hidden=!panneau.hidden;recherche.value='';met.setAttribute('aria-expanded',String(!panneau.hidden));
       if(!panneau.hidden){retourListe=0;retourCategorie='';famille='';recherche.value='';afficherActivites();}
     }
-    met.addEventListener('click',basculerActivites);
-    recherche.addEventListener('input',function(){retourListe=0;retourCategorie='';famille='';afficherActivites();});
+    met.addEventListener('click',function(){
+      if(!panneau.hidden && (famille || recherche.value)){
+        recherche.value='';filtrer();
+      }else basculerActivites();
+    });
+    function filtrer(){
+      panneau.hidden=false;
+      met.setAttribute('aria-expanded','true');
+      retourListe=0;retourCategorie='';famille='';afficherActivites();
+    }
+    recherche.addEventListener('input',filtrer);
+    recherche.addEventListener('focus',function(){
+      filtrer();
+      recherche.scrollIntoView({block:'nearest'});
+    });
+    recherche.addEventListener('keydown',function(e){
+      if(e.isComposing)return;
+      if(e.key==='Escape'&&!panneau.hidden){
+        e.preventDefault();e.stopPropagation();recherche.value='';basculerActivites();met.focus();
+      }else if(e.key==='Enter'||e.key==='ArrowDown'){
+        e.preventDefault();
+        var options=liste.querySelectorAll('.rm-act-option,.rm-act-group');
+        if(e.key==='Enter'&&options.length===1)options[0].click();
+        else if(options.length)options[0].focus();
+      }
+    });
     function update(){
       var pas=steps.value===''?NaN:Number(steps.value),m=perso?metMarche(vitesse.value===''?NaN:Number(vitesse.value),pente.value===''?NaN:Number(pente.value)):selection?selection[1]:NaN,t=mode==='fait'?(mins.value===''?NaN:Number(mins.value)):0;
       if(perso&&m==null){result.textContent='Vitesse : 3 à 6 km/h · pente : 1 à 20 %.';return;}
@@ -235,7 +291,7 @@
       d.querySelectorAll('[data-mode]').forEach(function(x){x.setAttribute('aria-pressed',String(x.dataset.mode===mode));});
       d.querySelector('[data-min-label]').hidden=mode!=='fait';steps.value=mode==='plan'?plan.base:'';mins.value='';update();
     });});
-    d.addEventListener('input',update);d.addEventListener('change',update);
+    d.addEventListener('input',function(e){if(e.target!==recherche)update();});d.addEventListener('change',update);
     d.querySelector('.rm-act-close').onclick=fermerActivite;
     d.addEventListener('click',function(e){if(e.target===d)fermerActivite();});
     d.addEventListener('close',function(){if(dlgActivite===d){dlgActivite=null;d.remove();if(origine?.isConnected)origine.focus();}});
