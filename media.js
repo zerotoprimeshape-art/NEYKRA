@@ -587,10 +587,10 @@
       image.className = 'md-image-correction';
       image.appendChild(vd);
       lecture.appendChild(image);
-      var vit = 1; try { vit = Number(localStorage.getItem('nk_corr_vit')) || 1; } catch (x) {}
+      var vit = 1; try { vit = Number(localStorage.getItem((window.NK_PRIVATE?.key('nk_corr_vit')||'nk_corr_vit'))) || 1; } catch (x) {}
       var barV = document.createElement('div'); barV.className = 'md-vit';
       barV.innerHTML = '<span>Vitesse</span>' + [0.75, 1, 1.25, 1.5].map(function (q) { return '<button type="button" data-vit="' + q + '">' + String(q).replace('.', ',') + '×</button>'; }).join('');
-      function setV(q) { vit = q; vd.playbackRate = q; try { localStorage.setItem('nk_corr_vit', String(q)); } catch (x) {} barV.querySelectorAll('button').forEach(function (b) { b.classList.toggle('on', Number(b.dataset.vit) === q); }); }
+      function setV(q) { vit = q; vd.playbackRate = q; try { localStorage.setItem((window.NK_PRIVATE?.key('nk_corr_vit')||'nk_corr_vit'), String(q)); } catch (x) {} barV.querySelectorAll('button').forEach(function (b) { b.classList.toggle('on', Number(b.dataset.vit) === q); }); }
       barV.querySelectorAll('button').forEach(function (b) { b.onclick = function () { setV(Number(b.dataset.vit)); }; });
       ['loadedmetadata', 'play'].forEach(function (n) { vd.addEventListener(n, function () { if (vd.playbackRate !== vit) vd.playbackRate = vit; }); });
       setV(vit);

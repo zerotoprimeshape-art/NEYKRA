@@ -30,8 +30,8 @@
   window.NK_CONFORT={intensite:intensite,matrice:matrice,fondNuit:fondNuit,heureNuit:heureNuit};
   function init(){
     var actif=false,niveau=90;
-    try{var p=JSON.parse(localStorage.getItem('nk_confort_nuit')||'null');if(p){actif=p.actif===true;}}catch(e){}
-    if(!disponible()&&actif){actif=false;try{localStorage.setItem('nk_confort_nuit',JSON.stringify({actif:false,niveau:niveau}));}catch(e){}}
+    try{var p=JSON.parse(localStorage.getItem((window.NK_PRIVATE?.key('nk_confort_nuit')||'nk_confort_nuit'))||'null');if(p){actif=p.actif===true;}}catch(e){}
+    if(!disponible()&&actif){actif=false;try{localStorage.setItem((window.NK_PRIVATE?.key('nk_confort_nuit')||'nk_confort_nuit'),JSON.stringify({actif:false,niveau:niveau}));}catch(e){}}
     var svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
     svg.setAttribute('aria-hidden','true');svg.setAttribute('width','0');svg.setAttribute('height','0');svg.style.cssText='position:absolute;pointer-events:none;overflow:hidden';
     svg.innerHTML='<defs><filter id="nk-nuit-filtre" color-interpolation-filters="sRGB"><feColorMatrix type="matrix"/></filter></defs>';document.body.appendChild(svg);
@@ -58,7 +58,7 @@
       o.addEventListener('animationend',function(e){if(e.target===o)nettoyerAnimation();});
       tAnimation=setTimeout(nettoyerAnimation,1050);
     }
-    function sauver(){try{localStorage.setItem('nk_confort_nuit',JSON.stringify({actif:actif,niveau:niveau}));}catch(e){}}
+    function sauver(){try{localStorage.setItem((window.NK_PRIVATE?.key('nk_confort_nuit')||'nk_confort_nuit'),JSON.stringify({actif:actif,niveau:niveau}));}catch(e){}}
     function appliquer(){
       matrix.setAttribute('values',matrice(niveau));document.documentElement.style.setProperty('--nk-nuit-fond',fondNuit(niveau));
       document.documentElement.classList.toggle('nk-nuit-actif',actif&&!enApproche);

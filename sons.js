@@ -7,7 +7,7 @@
     ouvertureAnnulee = true;
     if (busOuverture) { try { busOuverture.disconnect(); } catch (e) {} busOuverture = null; }
   }
-  function on() { try { if (document.body && document.body.classList.contains('nk-nosnd')) return false; return localStorage.getItem('nk_son') !== '0'; } catch (e) { return true; } }
+  function on() { try { if (document.body && document.body.classList.contains('nk-nosnd')) return false; return localStorage.getItem((window.NK_PRIVATE?.key('nk_son')||'nk_son')) !== '0'; } catch (e) { return true; } }
   function ctx() {
     if (!AC) { try { AC = new (window.AudioContext || window.webkitAudioContext)(); try { var d0 = AC.destination, cp = AC.createDynamicsCompressor(); cp.threshold.value = -10; cp.knee.value = 12; cp.ratio.value = 8; cp.attack.value = 0.003; cp.release.value = 0.25; cp.connect(d0); Object.defineProperty(AC, 'destination', { get: function () { return cp; } }); } catch (e2) {} } catch (e) { AC = null; } }
     return AC;
@@ -533,7 +533,7 @@ var CSSX = '.nf-rise{animation:nfRs 1.5s ease-in-out both}@keyframes nfRs{from{t
     return stop;
   }
   function reglerSon(actif){
-    try{localStorage.setItem('nk_son',actif?'1':'0');}catch(_){}
+    try{localStorage.setItem((window.NK_PRIVATE?.key('nk_son')||'nk_son'),actif?'1':'0');}catch(_){}
     if(actif)debloquer();
     window.dispatchEvent(new CustomEvent('nk-son-change'));
   }
@@ -565,7 +565,7 @@ var CSSX = '.nf-rise{animation:nfRs 1.5s ease-in-out both}@keyframes nfRs{from{t
   bouton();
   window.NK_SON = { accomplissement: sonAccomplissement, estActif: on, regler: reglerSon, feuArtifice: sonFeuArtifice, repos: sonRepos, preparer: debloquer, jouer: function (n) { jouer(n, true); }, jouerSiActif: function (n) {
     if (!document.hidden && on() && AC && AC.state === 'running') lancer(n);
-  }, boucle: boucle, activer: function () { try { localStorage.setItem('nk_son', '1'); } catch (e) {} debloquer(); var b = document.getElementById('nk-snd'); if (b) b.classList.remove('nkp'); }, go: function () { window.NK_GO = true; ouvertureAnnulee = false; if (ouvert && !ouvPlay) { ouvPlay = true; jouer('ouverture', true); } }, arreterOuverture: arreterOuverture,
+  }, boucle: boucle, activer: function () { try { localStorage.setItem((window.NK_PRIVATE?.key('nk_son')||'nk_son'), '1'); } catch (e) {} debloquer(); var b = document.getElementById('nk-snd'); if (b) b.classList.remove('nkp'); }, go: function () { window.NK_GO = true; ouvertureAnnulee = false; if (ouvert && !ouvPlay) { ouvPlay = true; jouer('ouverture', true); } }, arreterOuverture: arreterOuverture,
     /* Synchronisation : cliquetis d'engrenage + pulsation grave au rythme de la barre bleue. Retourne la fonction d'arrêt. */
     sync: function () {
       var stop = false;

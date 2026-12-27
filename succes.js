@@ -12,7 +12,7 @@
   var D = null, dernier = 0, enCours = null, ecran = null;
   var reduit = false; try { reduit = window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {}
 
-  function tok() { if(location.pathname.endsWith("/qa/training.html"))return ""; try { return JSON.parse(localStorage.getItem('nk_token')) || ''; } catch (e) { return ''; } }
+  function tok() { if(location.pathname.endsWith("/qa/training.html"))return ""; try { const id=JSON.parse(localStorage.getItem('nk_token'))||'';return window.NK_PRIVATE&&!window.NK_PRIVATE.same(id)?'':id; } catch (e) { return ''; } }
   function appel(a, extra) {
     if (!window.NEKRA_API || !tok() || !window.NK_ACCESS_READY?.()) return Promise.reject({ err: 'CONFIG' });
     return window.NK_CAPACITE.envoyer(Object.assign({ a: a, k: tok() }, extra || {}))
@@ -20,7 +20,7 @@
   }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function nb(n) { return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '\u202f'); }
-  function son() { if(location.pathname.endsWith("/qa/training.html"))return window.NK_SON?.estActif?.(); try { return localStorage.getItem('nk_son') !== '0'; } catch (e) { return true; } }
+  function son() { if(location.pathname.endsWith("/qa/training.html"))return window.NK_SON?.estActif?.(); try { return localStorage.getItem((window.NK_PRIVATE?.key('nk_son')||'nk_son')) !== '0'; } catch (e) { return true; } }
 
   /* ---------- Badge : le A du logo, seule la couleur change ---------- */
   function badgeA(i, w, ch, st) {
@@ -79,12 +79,6 @@
   }
   function synchroniserOuvertures() {
     var registre = ouverturesDuCompte();
-    var ancien = D.pseudo && 'nk_succes_ouverts:' + D.pseudo.toLowerCase();
-    try {
-      if (ancien) {
-        JSON.parse(localStorage.getItem(ancien) || '[]').forEach(function (entree) { registre.add(String(entree[0])); });
-      }
-    } catch (ignore) {}
     (D.succes || []).forEach(function (s) {
       if (s.ouvert) registre.add(String(s.id));
       else if (s.gagne && registre.has(String(s.id))) synchroniserOuverture(s.id);
@@ -573,7 +567,7 @@
     [].forEach.call(ecran.querySelectorAll('[data-ouv]'), function (el) { el.onclick = function () { var x = par(el.getAttribute('data-ouv')); if (x) ouvrirBoite(x, null, true); }; });
     [].forEach.call(ecran.querySelectorAll('[data-box]'), function (el) { el.onclick = function () { var x = par(el.getAttribute('data-box')); if (x) { fermerEcran(); ouvrirBoite(x, null); } }; });
     [].forEach.call(ecran.querySelectorAll('[data-rv]'), function (el) { el.onclick = function () { window.NK4?.promotion?.(parseInt(el.getAttribute('data-rv'), 10), true); }; });
-    ecran.querySelector('[data-s]').onclick = function () { try { localStorage.setItem('nk_son', son() ? '0' : '1'); } catch (e) {} dessinerEcran(); };
+    ecran.querySelector('[data-s]').onclick = function () { try { localStorage.setItem((window.NK_PRIVATE?.key('nk_son')||'nk_son'), son() ? '0' : '1'); } catch (e) {} dessinerEcran(); };
   }
 
   setTimeout(function () { if (tok()) charger(false); }, 1500);

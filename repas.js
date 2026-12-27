@@ -519,9 +519,9 @@
   function relire(v, esc, api) { if (actif()){var vue=document.querySelector('#vue');dessiner(vue,esc,api);if(R.reprise&&R.data)reprendreBrouillonRepas(vue,esc,api);} }
 
   function lier(v, esc, api) {
-    var rz=1;try{var z=Number(localStorage.getItem('nk_repas_zoom'));if(z>=.8&&z<=1.6)rz=z;}catch(_){}
+    var rz=1;try{var z=Number(localStorage.getItem((window.NK_PRIVATE?.key('nk_repas_zoom')||'nk_repas_zoom')));if(z>=.8&&z<=1.6)rz=z;}catch(_){}
     function zoomRepas(){v.style.setProperty('--rz',rz);v.querySelectorAll('[data-rz]').forEach(b=>b.disabled=+b.dataset.rz<0?rz<=.8:rz>=1.6);}
-    zoomRepas();v.querySelectorAll('[data-rz]').forEach(b=>b.onclick=()=>{rz=Math.max(.8,Math.min(1.6,Math.round((rz+(+b.dataset.rz)*.1)*10)/10));try{localStorage.setItem('nk_repas_zoom',String(rz));}catch(_){}zoomRepas();});
+    zoomRepas();v.querySelectorAll('[data-rz]').forEach(b=>b.onclick=()=>{rz=Math.max(.8,Math.min(1.6,Math.round((rz+(+b.dataset.rz)*.1)*10)/10));try{localStorage.setItem((window.NK_PRIVATE?.key('nk_repas_zoom')||'nk_repas_zoom'),String(rz));}catch(_){}zoomRepas();});
     var undo=v.querySelector('#rp-undo'),dismiss=v.querySelector('#rp-undo-dismiss');
     if(undo)undo.onclick=function(){annulerRepas(v,esc,api);};
     if(dismiss)dismiss.onclick=function(){if(R.undoBusy)return;if(R.undo?.started&&!window.confirm('Abandonner la restauration ? Les lignes déjà restaurées restent en place. Vérifie le repas après actualisation.'))return;R.undo=null;garderUndo(null);R.occupe=!!R.file.length;charger(esc,api,true);relire(v,esc,api);};

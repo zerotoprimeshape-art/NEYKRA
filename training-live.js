@@ -1,7 +1,7 @@
 (function(w,localStorage){
 'use strict'
 const {cat}=w.NK_TRAINING_DATA, day=86400000
-const owner=()=>{try{return JSON.parse(localStorage.getItem('nk_token'))||''}catch{return ''}}
+const owner=()=>{try{const id=JSON.parse(localStorage.getItem('nk_token'))||'';return w.NK_PRIVATE&&!w.NK_PRIVATE.same(id)?'':id}catch{return ''}}
 const key=()=> 'nk_training_v4:'+owner()
 const norm=x=>String(x||'').trim().normalize('NFC').toLowerCase()
 function read(){
@@ -20,19 +20,25 @@ function merge(d,b){
  const combine=(a,c,k)=>Array.from(new Map([...a,...c].map(x=>[x[k],x])).values())
  return {...d,debut:Math.min(b.debut||d.debut,d.debut),week:{...b.week,...d.week},plan:combine(b.plan,d.plan,'id'),seances:combine(b.seances,d.seances,'id'),actions:combine(b.actions,d.actions,'uid')}
 }
+let retryTimer,retries=0
+const waiting=()=>!!owner()&&!!localStorage.getItem(key()+':pending')
+function retry(){clearTimeout(retryTimer);if(waiting()&&api)retryTimer=setTimeout(sync,Math.min(120000,3000*2**Math.min(6,retries++)))}
+w.addEventListener?.('online',()=>{if(waiting())sync()})
 function sync(){
  const k=key(),send=api
  if(!send||!owner()||navigator.onLine===false)return
  queue=queue.then(async()=>{
    if(k!==key()||send!==api)return
-   const d=read();if(!d.debut)return
+   const stamp=localStorage.getItem(k+':pending');const d=read();if(!d.debut)return
    const res=await send({a:'training_v4',journal:{...d,seen:undefined}},20000)
-   if(k!==key()||send!==api||!res.journal)return
+   if(k!==key()||send!==api)return;if(!res.journal)throw Error()
    const combined=merge(read(),res.journal);if(combined.actions.some(x=>x.valideeParCoach))combined.actions=combined.actions.filter(x=>x.type!=="tech"||x.valideeParCoach)
-   localStorage.setItem(k,JSON.stringify(combined));online=true;refresh()
- }).catch(()=>{online=false})
+   localStorage.setItem(k,JSON.stringify(combined));online=true;retries=0;refresh()
+   if(localStorage.getItem(k+':pending')===stamp)localStorage.removeItem(k+':pending')
+   w.NK_SYNC_REFRESH?.()
+ }).catch(()=>{online=false;if(k===key())retry()})
 }
-function save(d,push=false){if(!owner())return;localStorage.setItem(key(),JSON.stringify(d));if(push)sync()}
+function save(d,push=false){if(!owner())return;localStorage.setItem(key(),JSON.stringify(d));if(push){localStorage.setItem(key()+':pending',String(Date.now())+Math.random());sync()}}
 function plan(j,send){
  if(!owner()||!j?.seances?.length)return
  if(api!==send){online=false;api=send}
@@ -170,7 +176,7 @@ function rise(){
  o.connect(v);v.connect(ac.destination);o.start();o.stop(t+2.2)
  return ()=>o.disconnect()
 }
-const quiet=()=>matchMedia('(prefers-reduced-motion: reduce)').matches||localStorage.getItem('nk_acc_reduire_v1')==='1'
+const quiet=()=>matchMedia('(prefers-reduced-motion: reduce)').matches||localStorage.getItem((window.NK_PRIVATE?.key('nk_acc_reduire_v1')||'nk_acc_reduire_v1'))==='1'
 function scene(wins,line,r,valid,before,again=false){
  if(document.querySelector('dialog.nk4[open]'))return
  const who=owner(),d=document.createElement('dialog'),reduced=quiet()
@@ -506,7 +512,7 @@ if(location.pathname.endsWith('/qa/training.html')){
  }
  w.NK4Trio=()=>promotion(0,false,()=>promotion(14,false,()=>promotion(29,false)))
 }
-w.NK4={snapshot:safe(snapshot),promotion:safe(promotion),replay:safe(replay),review:safe(review),plan:safe(plan),finish:safe(finish),panel:safe(panel),action:safe(action),view:safe(view),owner,norm,stop:()=>{abortGrade?.();current?.();document.querySelectorAll('dialog.nk4').forEach(x=>x.close());api=null;online=false}}
+w.NK4={pending:waiting,snapshot:safe(snapshot),promotion:safe(promotion),replay:safe(replay),review:safe(review),plan:safe(plan),finish:safe(finish),panel:safe(panel),action:safe(action),view:safe(view),owner,norm,stop:()=>{abortGrade?.();current?.();document.querySelectorAll('dialog.nk4').forEach(x=>x.close());api=null;online=false}}
  })(window,location.pathname.endsWith('/qa/training.html')?(()=>{
  const mem=new Map([['nk_token','"fictif"']])
  return {getItem:k=>mem.get(k)||null,setItem:(k,v)=>mem.set(k,v)}

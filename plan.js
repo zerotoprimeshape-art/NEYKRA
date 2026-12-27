@@ -1,7 +1,7 @@
 /* Onglet « Plan » : plan alimentaire 7J en lecture seule (action API « plan »). */
 (function () {
   'use strict';
-  var CLE = 'nk_plan', CLE_J = 'nk_plan_jour', CLE_M = 'nk_plan_mode';
+  var CLE = 'nk_plan', CLE_J = 'nk_plan_jour', CLE_M = window.NK_PRIVATE.key('nk_plan_mode');
   var P = { data: null, jour: null, mode: 'jour', charge: false };
   var CLE_S = 'nk_supp', SP = { data: null, charge: false };
   var st = document.createElement('style');
@@ -117,12 +117,12 @@
     }
     v.innerHTML = h;
     lier(v, esc, api);
-    var pz = 1; try { pz = parseFloat(localStorage.getItem('nk_plan_zoom')) || 1; } catch (e) {}
+    var pz = 1; try { pz = parseFloat(localStorage.getItem((window.NK_PRIVATE?.key('nk_plan_zoom')||'nk_plan_zoom'))) || 1; } catch (e) {}
     v.style.setProperty('--pz', pz);
     v.querySelectorAll('[data-pz]').forEach(function (b) {
       b.onclick = function () {
         pz = Math.max(0.8, Math.min(1.6, Math.round((pz + (+b.dataset.pz) * 0.1) * 10) / 10));
-        try { localStorage.setItem('nk_plan_zoom', String(pz)); } catch (e) {}
+        try { localStorage.setItem((window.NK_PRIVATE?.key('nk_plan_zoom')||'nk_plan_zoom'), String(pz)); } catch (e) {}
         v.style.setProperty('--pz', pz);
       };
     });

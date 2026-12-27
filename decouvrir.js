@@ -1,7 +1,7 @@
 /* Connaissances : fiches, citations, astuces, produits, sujets et quiz à faire défiler, une idée par écran. */
 (function () {
   'use strict';
-  var CACHE = 'nk_dc_cache', VUS = 'nk_dc_vus', dlg = null;
+  var CACHE = 'nk_dc_cache', VUS = window.NK_PRIVATE.key('nk_dc_vus'), dlg = null;
   var COUL = { Nutrition: '#4ade80', 'Entraînement': '#5aa2ff', Corps: '#f59eb5', Sommeil: '#a5b4fc', Mindset: '#c4b5fd', 'Matériel': '#fbbf24', 'Santé': '#5eead4' };
   var HUE = { Nutrition: -80, 'Entraînement': 0, Corps: 120, Sommeil: 15, Mindset: 35, 'Matériel': -175, 'Santé': -50 };
   var EMO = { Nutrition: '🥗', 'Entraînement': '🏋️', Corps: '🫀', Sommeil: '😴', Mindset: '🧠', 'Matériel': '🧰', 'Santé': '🌿' };

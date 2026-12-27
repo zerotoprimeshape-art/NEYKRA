@@ -79,6 +79,7 @@
       }catch(_){c.key=null;c.durable=false;}
     });comptes.set(scope,c);return c;
   }
+  root.addEventListener?.('nk-prive-restaure',()=>{for(const c of comptes.values())if(c.key){c.rows=lire(c.key);notifier(c)}});
   function notifier(c){c.listeners.forEach(f=>{try{f();}catch(_){}});}
   function enregistrer(c,changes,ref){
     // Relecture avant fusion pour ne pas effacer d'autres dates enregistrées dans un autre onglet.
