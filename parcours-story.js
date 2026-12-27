@@ -25,7 +25,7 @@ function preparer(roadmap,evolution,mesures,photos,pseudo,include=false){
  if(tracked.size)scenes.push({type:'number',title:'Le travail à la salle',value:fmt(volume)+' kg',sub:'Volume d’entraînement renseigné',foot:fmt(tracked.size)+' semaines avec un volume enregistré'});
  if(include){
   const js=(mesures?.jalons||[]).map(week),a=js.indexOf(0),b=js.indexOf(last);
-  if(a>=0&&b>=0){const rows=(mesures?.lignes||[]).filter(l=>/tour de taille|poitrine|bras|cuisse|hanches|mollet/i.test(l.l||'')).map(l=>({name:l.l,from:number(l.v?.[a]),to:number(l.v?.[b])})).filter(l=>l.from>0&&l.to>0);if(rows.length)scenes.push({type:'measure',title:'Tes mensurations',rows:rows.slice(0,4),last});}
+  if(a>=0&&b>=0){const rows=NK_MES.lignes(mesures).filter(l=>/nombril|tour de taille|poitrine|bras|cuisse|hanches|mollet/i.test(l.l||'')).map(l=>({name:l.l,from:number(l.v?.[a]),to:number(l.v?.[b])})).filter(l=>l.from>0&&l.to>0);if(rows.length)scenes.push({type:'measure',title:'Tes mensurations',rows:rows.slice(0,4),last});}
   const pairs=['face','dos','profil','bras'].map(p=>({pose:p,from:(photos||[]).find(x=>week(x.jalon)===0&&x.pose===p&&x.image),to:(photos||[]).find(x=>week(x.jalon)===last&&x.pose===p&&x.image)})).filter(p=>p.from&&p.to);
   for(const p of pairs)scenes.push({type:'photo',title:'Ton évolution en images',pair:p,last});
  }

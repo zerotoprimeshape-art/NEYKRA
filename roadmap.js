@@ -361,7 +361,7 @@
     gp.innerHTML=pp.length?courbe(pp,'kg')+(pp.length<2?'<p class="rm-g-n">Ta courbe se dessinera dès ton deuxième poids.</p>':''):'<p class="rm-g-n">Pas encore de poids enregistré.</p>';
     var cle='nk_ph_mes'+scope,sel=null,mes=null;
     try{mes=JSON.parse(localStorage.getItem(cle)||'null');}catch(e){}
-    function lignesOk(m){return (m&&Array.isArray(m.jalons)&&Array.isArray(m.lignes))?m.lignes.filter(function(l){return !/^poids/i.test(l.l)&&l.v.some(function(x){return x!=null;});}):[];}
+    function lignesOk(m){return (m&&Array.isArray(m.jalons)&&Array.isArray(m.lignes))?NK_MES.lignes(m).filter(function(l){return !/^poids/i.test(l.l)&&l.v.some(function(x){return x!=null;});}):[];}
     function tracer(){
       if(!gm.isConnected)return;
       var L=lignesOk(mes);

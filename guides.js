@@ -13,7 +13,7 @@
       'Tes repas, chaque jour : ajoute tes aliments et leurs quantités, puis coche « Valider mes repas ».',
       'Ton bilan, le samedi : réponds au questionnaire et envoie-le.',
       'Semaines 8, 16 et 24 : photos et mensurations le vendredi, au plus tard le samedi. Le matin, à jeun, après les toilettes. Même endroit, même distance, même lumière, téléphone à hauteur du nombril.',
-      'Mensurations : contracte les bras, les cuisses et les mollets. Le reste se mesure décontracté, sans forcer : taille en respirant normalement, hanches, épaules, pectoraux.',
+      'Mensurations : contracte les bras, les cuisses et les mollets. Le reste se mesure décontracté, sans forcer : nombril en respirant normalement, hanches / fesses au point le plus large, épaules, pectoraux.',
       'Ta semaine est remplie. Ton coach fait ton bilan : tu trouveras tes objectifs de la semaine suivante dans son retour.'] },
     logbook: { i: '🏋️', t: 'Ton logbook', p: [
       'Le bouton « Consulter le tutoriel » est au-dessus du compteur des séances restantes. Choisis ta séance ; la loupe à droite affiche ses exercices et permet d’en ouvrir un directement.',

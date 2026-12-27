@@ -2503,7 +2503,7 @@
       return;
     }
     function mesurerAvancement() {
-      var requis = p.champs.filter(function (c) { return !/mollet/i.test(c.titre || ''); });
+      var requis = p.champs.filter(function (c) { return !NK_MES.cache(p,c) && !/mollet/i.test(c.titre || ''); });
       var total = requis.length;
       var remplies = requis.filter(function (c) { return Number(c.valeur) > 0; }).length;
       avancement.textContent = 'Mensurations · ' + remplies + ' sur ' + total + (remplies === total ? ' · Complet' : '');
@@ -2511,8 +2511,12 @@
     mesurerAvancement();
     var html = '<details class="bilan-mesures-detail"' + (S.bilanFocusMesures === sem || mesuresOuvertes ? ' open' : '') + '><summary>Renseigner mes mensurations S' + esc(sem) + '</summary><form id="bilan-mesures">';
     p.champs.forEach(function (champ, i) {
-      html += '<div class="bilan-question"><label for="mesure-' + i + '">' + esc(champ.titre) +
-        ' (cm)' + (/mollet/i.test(champ.titre) ? ' · facultatif' : '') + '</label><input id="mesure-' + i + '" type="number" inputmode="decimal" min="0.1" step="any" value="' +
+      if (NK_MES.cache(p,champ)) {
+        html += '<input type="hidden" disabled>';
+        return;
+      }
+      html += '<div class="bilan-question"><label for="mesure-' + i + '">' + esc(NK_MES.label(p,champ)) +
+        ' (cm)' + NK_MES.aide(p,champ) + (/mollet/i.test(champ.titre) ? ' · facultatif' : '') + '</label><input id="mesure-' + i + '" type="number" inputmode="decimal" min="0.1" step="any" value="' +
         esc(champ.valeur) + '"></div>';
     });
     html += '<button class="s" type="submit">Enregistrer les mensurations</button><p class="notes" role="status"></p></form>';
@@ -2531,7 +2535,8 @@
     form.onsubmit = function (e) {
       e.preventDefault();
       if (submit.disabled) return;
-      var mesures = Array.from(form.querySelectorAll('input')).map(function (input) {
+      var mesures = Array.from(form.querySelectorAll('input')).map(function (input,i) {
+        if (input.disabled) return p.champs[i].valeur ?? '';
         return input.value === '' ? '' : input.valueAsNumber;
       });
       submit.disabled = true;
