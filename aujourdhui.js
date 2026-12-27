@@ -55,7 +55,7 @@
   function etatJalon(b, photos, sem) {
     var physique = b && semaine(b.semaine) === sem && b.physique;
     var mesures = physique && Array.isArray(physique.champs) && physique.champs.length
-      ? physique.champs.filter(function (c) { return !/mollet/i.test(c.titre || '') && !(Number(c.valeur) > 0); }).length : null;
+      ? physique.champs.filter(function (c) { return !NK_MES.cache(physique,c) && !/mollet/i.test(c.titre || '') && !(Number(c.valeur) > 0); }).length : null;
     var modules = window.visuelsPhotos;
     var poses = photos && Array.isArray(photos.photos) && modules
       ? 4 - Object.keys(modules.photosJalon(photos.photos, sem)).length : null;
@@ -73,7 +73,7 @@
 
   var CONSIGNES_PHOTOS = '<p><b>Quand</b> : le vendredi matin, au plus tard le samedi. Toujours à jeun, après être passé aux toilettes.</p>' +
     '<p><b>Photos</b></p><ul><li>Même endroit, même lumière, même distance.</li><li>Téléphone à hauteur du nombril, corps entier dans le cadre.</li><li>Filme les quatre poses en une seule vidéo, puis fais une capture de chaque pose sans la rogner.</li></ul>' +
-    '<p><b>Mensurations</b> (en cm)</p><ul><li><b>Contracté</b> : bras, cuisses, mollets.</li><li><b>Décontracté, sans forcer</b> : tour de taille (respiration normale), hanches, épaules, pectoraux.</li></ul><p>Reporte-les dans Bilan.</p>';
+    '<p><b>Mensurations</b> (en cm)</p><ul><li><b>Contracté</b> : bras, cuisses, mollets.</li><li><b>Décontracté, sans forcer</b> : nombril (respiration normale), hanches / fesses au point le plus large, épaules, pectoraux.</li></ul><p>Reporte-les dans Bilan.</p>';
 
   var stAj = document.createElement('style');
   var CAJ = '#vue .aj-action[data-aj][data-st=encours]{border:1.5px solid #facc15!important;background:color-mix(in srgb,#facc15 11%,var(--card))!important;color:var(--txt)}#vue .aj-action[data-aj][data-st=afaire]{border:1.5px solid #0770f9!important;background:color-mix(in srgb,#0770f9 15%,var(--card))!important;color:var(--txt)}#vue .aj-action[data-aj][data-st=fait]{border:1.5px solid #4ade80!important;background:color-mix(in srgb,#4ade80 10%,var(--card))!important;color:var(--txt)}#vue .aj-action[data-aj][data-st] small{color:var(--mut)}';

@@ -1,3 +1,26 @@
+// Les écritures restent positionnelles. Ne jamais compacter les tableaux envoyés.
+window.NK_MES = (function () {
+  const titre = c => String(c.titre || c.l || '').trim();
+  const hanche = c => /hanche|fess/i.test(titre(c));
+  function femme(m) {
+    if (/^(h|m)/i.test(m.sexe || '')) return false;
+    return /^f/i.test(m.sexe || '') || (m.champs || m.lignes || []).some(c => hanche(c) || /poitrine/i.test(titre(c)));
+  }
+  function cache(m,c) {
+    return femme(m) && (!titre(c) || /^(?:tour (?:de |de la )?)?taille\b/i.test(titre(c)));
+  }
+  function label(m,c) {
+    return femme(m) && hanche(c) ? 'Hanches / fesses' : titre(c);
+  }
+  function aide(m,c) {
+    return femme(m) && hanche(c) ? '<small class="notes" style="display:block">Pieds joints, ruban horizontal au plus large des fesses, sans serrer.</small>' : '';
+  }
+  function lignes(m) {
+    if (!m || !Array.isArray(m.lignes)) return [];
+    return m.lignes.filter(l => !cache(m,l)).map(l => ({...l,l:label(m,l)}));
+  }
+  return {cache,label,aide,lignes};
+})();
 /* Onglet « Photos » : photos de suivi (4 poses), comparaison avant/après et visuels Instagram (carrousel 4:5 et story 9:16). */
 (function () {
   'use strict';
@@ -181,7 +204,7 @@
     if (!m || !Array.isArray(m.jalons) || !Array.isArray(m.lignes)) return '';
     var col = m.jalons.indexOf(sem);
     if (col < 0) return '';
-    var contenu = m.lignes.filter(function (l) { return l.v[col] != null; }).map(function (l) {
+    var contenu = NK_MES.lignes(m).filter(function (l) { return l.v[col] != null; }).map(function (l) {
       var u = /^poids/i.test(l.l) ? ' kg' : ' cm', x = l.v[col];
       var d = l.v[0] == null ? null : Math.round((x - l.v[0]) * 10) / 10;
       return '<div><dt>' + esc(l.l) + '</dt><dd>' + kg(x) + u +
@@ -434,7 +457,7 @@
   }
   /* ---------- Page mensurations avant/après (avant la page finale du carrousel) ---------- */
   var REPERES = [['epaules', 'Épaules'], ['bras', 'Bras'], ['pectoraux', 'Pectoraux'], ['nombril', 'Nombril'], ['cuisse', 'Cuisse'], ['mollet', 'Mollets']];
-  var LIGNES_PAGE = [['nombril', /nombril|taille/i, 'Nombril'], ['pectoraux', /pector|poitrine/i, 'Pectoraux'], ['epaules', /[ée]paule/i, 'Épaules'], ['bras', /^(?!.*avant).*bras/i, 'Bras'], ['avantbras', /avant/i, 'Avant-bras'], ['cuisse', /cuisse/i, 'Cuisse'], ['mollet', /mollet/i, 'Mollets']];
+  var LIGNES_PAGE = [['nombril', /nombril|taille/i, 'Nombril'], ['hanches', /hanche|fess/i, 'Hanches / fesses'], ['pectoraux', /pector|poitrine/i, 'Pectoraux'], ['epaules', /[ée]paule/i, 'Épaules'], ['bras', /^(?!.*avant).*bras/i, 'Bras'], ['avantbras', /avant/i, 'Avant-bras'], ['cuisse', /cuisse/i, 'Cuisse'], ['mollet', /mollet/i, 'Mollets']];
   var F_VAL = function (s) { return '600 ' + s + 'px Manrope,Montserrat,Arial,sans-serif'; };
   function nombreMes(n) { return String(Math.round(n * 10) / 10).replace('.', ','); }
   function ecartMes(e) { return e === 0 ? '0' : (e > 0 ? '+' : '−') + nombreMes(Math.abs(e)); }
@@ -444,7 +467,7 @@
     var ca = m.jalons.indexOf(ja), cb = m.jalons.indexOf(jb);
     if (ca < 0 || cb < 0 || ca === cb) return [];
     var par = {}, out = [];
-    m.lignes.forEach(function (l) {
+    NK_MES.lignes(m).forEach(function (l) {
       if (/^poids/i.test(l.l)) return;
       for (var i = 0; i < LIGNES_PAGE.length; i++) if (LIGNES_PAGE[i][1].test(l.l)) { if (!par[LIGNES_PAGE[i][0]]) par[LIGNES_PAGE[i][0]] = l; return; }
     });
@@ -724,11 +747,11 @@
   /* Poids et mensurations des jalons S0/S8/S16/S24 (saisis au bilan), avec l'écart depuis S0 sous chaque valeur. */
   function tableMes(esc, mm) {
     var m = mm || P.mes; if (!m || !m.lignes) return '';
-    var cols = [0, 1, 2, 3].filter(function (j) { return m.lignes.some(function (l) { return l.v[j] != null; }); });
+    var cols = [0, 1, 2, 3].filter(function (j) { return NK_MES.lignes(m).some(function (l) { return l.v[j] != null; }); });
     if (!cols.length) return '';
     var lib = ['S0', 'S8', 'S16', 'S24'], bd = 'border-top:1px solid rgba(255,255,255,.12);';
     var h = '<div style="margin:0 0 14px"><p class="notes" style="margin:0 0 6px"><b>📏 Poids et mensurations</b> · l’écart depuis S0 est sous chaque valeur</p><table style="width:100%;border-collapse:collapse;text-align:center;font-size:.85rem"><tr><th></th>' + cols.map(function (j) { return '<th style="padding:4px 2px">' + lib[j] + '</th>'; }).join('') + '</tr>';
-    m.lignes.forEach(function (l) {
+    NK_MES.lignes(m).forEach(function (l) {
       if (!l.v.some(function (x) { return x != null; })) return;
       var u = /^poids/i.test(l.l) ? 'kg' : 'cm';
       h += '<tr><td style="text-align:left;padding:5px 2px;' + bd + '">' + esc(l.l) + ' (' + u + ')</td>' + cols.map(function (j) {
@@ -747,8 +770,9 @@
     S0.v = S0.v || {};
     return '<p class="notes">Mesure en centimètres, toujours du même côté et au même endroit, sans serrer le mètre.</p>' +
       S0.champs.map(function (c, k) {
+        if (NK_MES.cache(S0,c)) return '';
         var val = S0.v[k] !== undefined ? S0.v[k] : (c.valeur === '' ? '' : String(c.valeur).replace('.', ','));
-        return '<label class="log-choix"><span>' + esc(c.titre) + ' (cm)' + (c.opt ? ' · facultatif' : '') + '</span><input inputmode="decimal" autocomplete="off" data-s0="' + k + '" value="' + esc(val) + '"></label>';
+        return '<label class="log-choix"><span>' + esc(NK_MES.label(S0,c)) + ' (cm)' + NK_MES.aide(S0,c) + (c.opt ? ' · facultatif' : '') + '</span><input inputmode="decimal" autocomplete="off" data-s0="' + k + '" value="' + esc(val) + '"></label>';
       }).join('') +
       '<button type="button" class="p" id="ph-s0-ok" style="width:100%;margin-top:10px"' + (S0.occ ? ' disabled' : '') + '>Enregistrer mes mensurations S0</button>' +
       '<p class="notes" id="ph-s0-m" role="status">' + esc(S0.msg || '') + '</p>';
@@ -782,6 +806,7 @@
   function s0Enregistrer() {
     var S0 = P.s0; if (!S0 || S0.occ) return;
     var vals = S0.champs.map(function (c, k) {
+      if (NK_MES.cache(S0,c)) return c.valeur ?? '';
       var t = S0.v[k] !== undefined ? S0.v[k] : (c.valeur === '' ? '' : String(c.valeur));
       t = String(t).replace(',', '.').trim();
       return t === '' ? '' : Number(t);
@@ -804,6 +829,7 @@
 
   /* Mensurations compactes sous chaque série de photos (libellés abrégés, écart depuis S0). */
   function abrMes(l) {
+    if (l === 'Hanches / fesses') return l;
     var t = String(l || '').replace(/\s*\(.*?\)\s*/g, ' ').trim();
     /* nk-abr2 */ t = t.replace(/^tour (?:de la |de l['’]|d['’]|de |du |des )?/i, '').replace(/avant-bras/i, 'Av-bras').replace(/poitrine/i, 'Poitr.').replace(/pectoraux?/i, 'Pecs').replace(/hanches?/i, 'Hanch.')
       .replace(/[ée]paules?/i, 'Ép.').replace(/mollets?/i, 'Moll.').replace(/fessiers?/i, 'Fess.').replace(/\bgauche\b/i, 'G').replace(/\bdroit[e]?\b/i, 'D');
@@ -812,7 +838,7 @@
   function mesCompact(esc, m, sem) {
     if (!m || !Array.isArray(m.jalons) || !Array.isArray(m.lignes)) return '';
     var col = m.jalons.indexOf(sem); if (col < 0) return '';
-    var items = m.lignes.filter(function (l) { return !/^poids/i.test(l.l) && l.v[col] != null; }).map(function (l) {
+    var items = NK_MES.lignes(m).filter(function (l) { return !/^poids/i.test(l.l) && l.v[col] != null; }).map(function (l) {
       var x = l.v[col], d = (col > 0 && l.v[0] != null) ? Math.round((x - l.v[0]) * 10) / 10 : null;
       return '<span style="white-space:nowrap"><b style="font-weight:600">' + esc(abrMes(l.l)) + '</b> ' + kg(x) +
         (d == null || d === 0 ? '' : ' <small style="opacity:.75">' + (d > 0 ? '+' : '−') + kg(Math.abs(d)) + '</small>') + '</span>';
