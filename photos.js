@@ -19,7 +19,29 @@ window.NK_MES = (function () {
     if (!m || !Array.isArray(m.lignes)) return [];
     return m.lignes.filter(l => !cache(m,l)).map(l => ({...l,l:label(m,l)}));
   }
-  return {cache,label,aide,lignes};
+  function guide(m) {
+    const f = femme(m);
+    if (!f && !/^(h|m)/i.test(m.sexe || '') && !m.champs.some(c => /pector|épaule|avant.bras/i.test(titre(c)))) return '';
+    return '<button type="button" class="s" data-ruban="'+(f?'f':'h')+'" style="width:100%;margin:8px 0 14px;white-space:normal">📏 Où placer le mètre ruban ?</button>';
+  }
+  document.addEventListener('click', function(e) {
+    const btn = e.target.closest?.('button[data-ruban]');
+    if (!btn || document.querySelector('#nk-ruban')) return;
+    const f = btn.dataset.ruban === 'f';
+    const d = document.createElement('dialog');
+    d.id = 'nk-ruban';
+    d.setAttribute('aria-label','Guide des mensurations');
+    d.style.cssText = 'padding:0;border:0;border-radius:16px;background:#121927;color:white;width:min(96vw,600px);max-width:96vw;max-height:92dvh;overscroll-behavior:contain';
+    d.innerHTML = '<div style="display:flex;align-items:center;justify-content:space-between;padding:8px 12px;gap:8px;background:#121927;position:sticky;top:0"><b>Mes mensurations</b><button type="button" class="s" style="min-height:44px">Fermer</button></div>'+
+      '<img style="display:block;width:100%;height:auto" src="ruban-'+(f?'f':'h')+'-v1.webp" alt="Ruban à hauteur du nombril, au plus large de la poitrine, du bras contracté et de la cuisse. '+
+      (f?'Pieds joints, au plus large des fesses.':'Autour des deux épaules ensemble, au plus large de l’avant-bras et du mollet.')+'">'+
+      '<p style="padding:0 14px 14px">Garde le ruban à plat, sans serrer. Reprends chaque mesure du même côté et au même endroit.</p>';
+    d.querySelector('button').onclick = () => d.close();
+    d.onclose = () => d.remove();
+    document.body.appendChild(d);
+    d.showModal();
+  });
+  return {cache,label,aide,lignes,guide};
 })();
 /* Onglet « Photos » : photos de suivi (4 poses), comparaison avant/après et visuels Instagram (carrousel 4:5 et story 9:16). */
 (function () {
@@ -769,7 +791,7 @@ window.NK_MES = (function () {
     if (!S0) return '<p class="notes">' + esc(P.s0err || 'Chargement…') + '</p>';
     S0.v = S0.v || {};
     return '<p class="notes">Mesure en centimètres, toujours du même côté et au même endroit, sans serrer le mètre.</p>' +
-      S0.champs.map(function (c, k) {
+      NK_MES.guide(S0) + S0.champs.map(function (c, k) {
         if (NK_MES.cache(S0,c)) return '';
         var val = S0.v[k] !== undefined ? S0.v[k] : (c.valeur === '' ? '' : String(c.valeur).replace('.', ','));
         return '<label class="log-choix"><span>' + esc(NK_MES.label(S0,c)) + ' (cm)' + NK_MES.aide(S0,c) + (c.opt ? ' · facultatif' : '') + '</span><input inputmode="decimal" autocomplete="off" data-s0="' + k + '" value="' + esc(val) + '"></label>';
