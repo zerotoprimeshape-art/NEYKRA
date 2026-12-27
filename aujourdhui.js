@@ -191,7 +191,7 @@
         return '<button type="button" class="aj-action" data-aj="' + esc(o.id) + '"><span aria-hidden="true">' +
           esc(o.icone) + '</span><span><strong>' + esc(libelles[o.id] || o.nom) +
           '</strong></span><span class="aj-st-slot" hidden></span><span class="aj-chevron" aria-hidden="true">›</span><small hidden></small></button>';
-      }).join('') + '</nav><details class="card aj-victoires"><summary>⭐ Partage tes victoires</summary><p>Un pantalon qui flotte, un repas, une vidéo dont tu es fier : tague @neykra_coaching sur Instagram, avec une petite annotation. Je pourrai le partager en story.</p></details><button type="button" class="log-tutoriel" data-nk-guide="aujourdhui">▶ Tutoriel : remplir ma semaine</button><div id="aj-aventure" hidden></div>' + premiersPas;
+      }).join('') + '</nav><details class="card aj-victoires"><summary>⭐ Partage tes victoires</summary><p>Un pantalon qui flotte, un repas, une vidéo dont tu es fier : tague @neykra_coaching sur Instagram, avec une petite annotation. Je pourrai le partager en story.</p></details><button type="button" class="log-tutoriel" data-nk-guide="aujourdhui">▶ Tutoriel Accueil · 2 min 07</button><div id="aj-aventure" hidden></div>' + premiersPas;
     window.NK_THEME_V3?.monter(v);
     var holder=v.querySelector('#aj-indicateurs');
     if(sem && window.NK_INDICATEURS_UI){

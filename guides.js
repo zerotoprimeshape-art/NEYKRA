@@ -265,6 +265,7 @@
       groupe.forEach(noter);
       majBouton();return;
     }
+    if(cle==='aujourdhui' && window.NK_TUTORIEL_ACCUEIL?.ouvrir?.(document.activeElement)){clearTimeout(timer);noter(cle);majBouton();return;}
     if(cle==='bilan' && window.NK_TUTORIEL_BILAN?.ouvrir?.(document.activeElement)){noter(cle);return;}
     if(!ouvrirTracking(cle)&&!ouvrirRepas(cle)&&!ouvrirTraining(cle))ouvrir(cle,false);
   }
