@@ -116,6 +116,41 @@
     var f=m?({kg:1000,cl:10,dl:100,l:1000}[(m[2]||'').toLowerCase()]||1):1;
     return m?quantiteCopie(Math.round(Number(m[1].replace(',','.'))*f*1e6)/1e6):null;
   }
+  // Références historiques du catalogue sans indication « 1 = 1 ».
+  function uniteRepas(nom) {
+    const n=String(nom||'').trim().toLowerCase();
+    const m=n.match(/\b1\s*=\s*1\s*(gélule|comprimé|capsule|goutte|scoop|portion|sachet)s?(?=\s|[:)\]]|$)/);
+    if(m)return m[1];
+    if(/\(gouttes?\)|\(3 gouttes = 1000 ui\)/.test(n))return 'goutte';
+    if(n==='dim')return 'gélule';
+    if(/^metformine?$/.test(n))return 'à vérifier';
+    if(/^(berbérine|iode|vitamine d3 \+ k2 weightworld 4000ui 125ug k2)$/.test(n))return 'comprimé';
+    if(/\[1 bouteille = 810 ml ; 140 mg caféine\]/.test(n))return 'ml';
+    return '';
+  }
+  function afficherQte(nom,q,ancien){
+    const u=uniteRepas(nom),v=quantiteCopie(q);
+    if(u==='à vérifier')return 'Unité à vérifier';
+    if(!u||v===null)return ancien||q;
+    if(u!=='ml'&&v>=100)return 'Quantité à vérifier';
+    return String(v).replace('.',',')+' '+u+(v>1&&u!=='ml'?'s':'');
+  }
+  function ligneCopie(x,veille,matin){
+    const aliment=veille?x.a:x.n,u=uniteRepas(aliment);
+    let q=quantiteCopie(!veille&&matin&&'qCopie' in x?x.qCopie:x.q);
+    if(u==='à vérifier')q=null;
+    else if(u&&u!=='ml'){
+      // La quantité affichée du plan prime sur le facteur converti en grammes.
+      if(!veille&&String(x.q??'').trim()){
+        const lib=String(x.q).trim().toLowerCase();
+        if(/^\d+(?:[.,]\d+)?\s*g$/.test(lib)&&x.fact>0&&Math.abs(quantiteCopie(lib)-x.fact*100)<1e-6)q=quantiteCopie(x.fact);
+        else if(/[a-z]/.test(lib)&&!lib.endsWith(u)&&!lib.endsWith(u+'s'))q=null;
+        else q=quantiteCopie(x.q);
+      }else if(!veille&&x.fact!=null)q=quantiteCopie(x.fact);
+      if(q>=100||(q!==null&&Math.abs(q*10-Math.round(q*10))>1e-7))q=null;
+    }
+    return {aliment,q,qa:afficherQte(aliment,q,x.qa||x.q||x.qCopie||''),note:String(x.note||'').slice(0,80)};
+  }
   function preparerCopie(d, plan, mode, j, m) {
     var file=[], repas=0, ignores=0, invalides=[];
     var js=mode==='semaine'?d.jours.map(function(_,i){return i;}):[j];
@@ -136,7 +171,7 @@
         }
         if(match.length!==1||!match[0].items?.length)return;
         var source=match[0];
-        var lignes=match[0].items.map(function(x){return {aliment:mode==='veille'?x.a:x.n,q:quantiteCopie(mode!=='veille'&&sec.m===0&&'qCopie' in x?x.qCopie:x.q),qa:String(x.qa||x.q||x.qCopie||''),note:String(x.note||'').slice(0,80)};});
+        var lignes=source.items.map(x=>ligneCopie(x,mode==='veille',sec.m===0));
         if(lignes.length>9||lignes.some(function(x){return !x.aliment||x.q===null;})){invalides.push(dest.nom+' · '+sec.label);return;}
         repas++;
         lignes.forEach(function(x,idx){const it=source.items[idx];
@@ -371,7 +406,7 @@
       var coche = !lecture && confirme && confirme.sem === R.data.semaine && confirme.j === R.jour &&
         confirme.m === s.m && confirme.n === it.n ? '<span id="rp-sync-valide" class="rp-sync-valide" role="img" aria-label="Enregistré">✓</span>' : '';
       var corps = '<span>' + esc(it.a) + coche + (it.note ? '<br><span class="lib">' + esc(it.note) + '</span>' : '') + '</span>' +
-        '<span style="text-align:right;max-width:52%">' + esc(it.qa || it.q) + unite + (attente && !it.macros && it.kcal == null ? '' : window.NK_NUTRITION.aliment(esc,it)) + '</span>';
+        '<span style="text-align:right;max-width:52%">' + esc(afficherQte(it.a,it.q,it.qa)) + unite + (attente && !it.macros && it.kcal == null ? '' : window.NK_NUTRITION.aliment(esc,it)) + '</span>';
       return lecture ? '<div class="rp-ligne">' + corps + '</div>' : '<button class="rp-ligne" data-m="' + s.m + '" data-n="' + it.n + '"' + bloque + '>' + corps + '</button>';
     }).join('');
 
@@ -379,14 +414,14 @@
     envois.forEach(function (envoi) {
       if(envoi.photo&&envoi.etat!=='erreur'){
         const a=projection?.portions.get(envoi);
-        h+='<div class="rp-ligne"><span>'+esc(envoi.edit.aliment)+'</span><span style="text-align:right">'+esc(envoi.edit.q)+' g'+(a?window.NK_NUTRITION.aliment(esc,{macros:a}):'')+'</span></div>';
+        h+='<div class="rp-ligne"><span>'+esc(envoi.edit.aliment)+'</span><span style="text-align:right">'+esc(afficherQte(envoi.edit.aliment,envoi.edit.q,envoi.edit.q+' g'))+(a?window.NK_NUTRITION.aliment(esc,{macros:a}):'')+'</span></div>';
         return;
       }
       var statut = envoi.etat === 'erreur' ? envoi.message : envoi.etat === 'envoi' ? 'Enregistrement…' : 'En attente d’envoi';
       h += '<div class="rp-ligne"><span>' + esc(envoi.edit.aliment || 'Suppression de l’aliment') + '<br><span class="lib rp-sync-ligne" role="status">' +
         (envoi.etat === 'envoi' ? '<span class="rp-sync-point" aria-hidden="true"></span>' : '') + esc(statut) + '</span>' +
         (envoi.etat === 'erreur' ? '<span class="rp-attente-actions">'+(envoi.bloque?'':'<button class="s" data-file="reessayer">Réessayer</button>') +
-          '<button class="s" data-file="retirer">'+(envoi.photo&&envoi.lot?'Retirer le groupe photo':'Retirer de la file')+'</button></span>' : '') + '</span><span>' + esc(envoi.edit.qa || envoi.edit.q) + (projection?.portions.has(envoi) ? window.NK_NUTRITION.aliment(esc,{macros:projection.portions.get(envoi)}) : '') + '</span></div>';
+          '<button class="s" data-file="retirer">'+(envoi.photo&&envoi.lot?'Retirer le groupe photo':'Retirer de la file')+'</button></span>' : '') + '</span><span>' + esc(afficherQte(envoi.edit.aliment,envoi.edit.q,envoi.edit.qa)) + (projection?.portions.has(envoi) ? window.NK_NUTRITION.aliment(esc,{macros:projection.portions.get(envoi)}) : '') + '</span></div>';
     });
     return h + '</div>';
   }
@@ -408,7 +443,7 @@
     h += '<button type="button" class="s" id="rp-q">' + (e.aliment ? 'Changer d’aliment' : 'Rechercher ou créer un aliment') + '</button>';
     if (e.aliment) h += '<div class="card" style="margin:0 0 8px"><div class="lib">Aliment choisi</div><div style="font-weight:700">' + esc(e.aliment) + '</div></div>';
 
-    h += '<div class="lib">Quantité (g / ml)</div><input id="rp-qte" type="number" inputmode="decimal" min="1" step="any" placeholder="Ex. 150" value="' + esc(e.q) + '">';
+    h += '<div class="lib">Quantité (' + esc(uniteRepas(e.aliment)||'g / ml') + ')</div><input id="rp-qte" type="number" inputmode="decimal" min="1" step="any" placeholder="' + (uniteRepas(e.aliment)?'':'Ex. 150') + '" value="' + esc(e.q) + '">';
     h += '<div class="lib">Note</div><input id="rp-note" type="text" maxlength="80" placeholder="Ex. cuit, marque…" value="' + esc(e.note) + '">';
     var bloque = R.occupe && (e.existe || !R.file.length) ? ' disabled' : '';
     h += '<div class="rp-act"><button class="s" id="rp-annuler">Annuler</button><button class="p" id="rp-ok"' + bloque + '>Enregistrer</button></div>';
