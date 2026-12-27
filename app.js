@@ -378,9 +378,10 @@
     if(cloudStarting||window.NK_PRIVATE.state||!window.NK_ACCESS_READY())return;
     cloudStarting=true;
     window.NK_PRIVATE.start(TOKEN,api,window.NK_ACCESS_READY,()=>window.NK_SYNC_REFRESH?.(),()=>S.etat?.semaine)
-      .then(x=>{cloudFailed=!x;if(x?.status()==='Activer ☁')toast('Pour retrouver tes données sur un autre appareil, touche Activer ☁ en haut.');})
+      .then(x=>{cloudFailed=!x;})
       .catch(()=>{cloudFailed=true;}).finally(()=>{cloudStarting=false;window.NK_SYNC_REFRESH?.()});
   }
+  window.addEventListener('nk-accord-suivi',()=>window.NK_PRIVATE.state?.checkAccess());
   function extras(){
     try{return [window.NK_PRIVATE.state?.msPending()&&'Mindset',window.NK4?.pending?.()&&'Journal training',
       window.nkPhotoPending?.()&&'Photos',Object.keys(rgFile()).length&&'Réglages training',LS.g(at10Cle(),null)&&'Activité'].filter(Boolean)}
@@ -773,6 +774,7 @@
       setTimeout(()=>{if(compteFiches===TOKEN&&lecture===S.lectureTout&&S.accueilVerifie)window.nkPreparerFiches?.(compteFiches,j.chimieVisible===true);},1600);
       window.NK_THEME_V3?.contexte(TOKEN,api,j);
       window.NK_RGPD?.verifier(TOKEN,j.rgpd,api);
+      window.NK_PRIVATE.state?.checkAccess();
       prechargerSuivi();
       demarrage.training = 'pret';
       S.essaisTout = 0;

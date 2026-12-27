@@ -9,7 +9,7 @@ async function device(t,db=new Map(),width=390){
  const d={crypto,TextEncoder,TextDecoder,atob,btoa,Event,StorageEvent:Event,innerWidth:width,location:{search:'',hash:'#k='+t},
  navigator:{onLine:true},addEventListener(){},dispatchEvent(){},document:{addEventListener(){}},setInterval(){},clearInterval(){},
  localStorage:{get length(){return db.size},key:i=>[...db.keys()][i],setItem:(k,v)=>db.set(k,String(v)),getItem:k=>db.get(k)??null,removeItem:k=>db.delete(k)}};
- d.window=d;vm.createContext(d);
+ d.window=d;d.NK_RGPD={suiviAutorise:id=>id===t&&d.authorized!==false};vm.createContext(d);
  for(const f of ['compte-prive','regularite','portions','brouillons'])vm.runInContext(source(f),d);
  const k=x=>d.NK_PRIVATE.key('nk_'+x);
  const api=async q=>{
@@ -25,11 +25,12 @@ async function device(t,db=new Map(),width=390){
  };
  const st=await d.NK_PRIVATE.start(t,api,()=>true,()=>{},()=>1);
  const actions={};st.detail((tag,txt)=>actions[txt]={style:{}},()=>{});
- const enable=async()=>{if(actions['Activer la sauvegarde'])actions['Activer la sauvegarde'].onclick();for(let i=0;i<100&&st.status()==='En attente';i++)await new Promise(r=>setTimeout(r,3))};
+ assert(!actions['Activer la sauvegarde']);
+ const enable=()=>st.run(true);
  return {d,db,st,k,enable,get:n=>read(k(n),db),put:(n,v)=>db.set(k(n),JSON.stringify(v)),save:()=>st.run(true)};
 }
 (async()=>{
- const A=await device(a);assert(!cloud.size);
+ const A=await device(a);assert.equal(A.st.status(),'');assert(!cloud.get(a).data);
  A.put('rcp_fav_v3',['Exemple']);A.db.set(A.k('rcp_cat_v3'),'pd');
  A.put('courses_v2',{v:1,manual:[{id:'m:1',n:'Exemple'}],plan:[{jour:'dimanche'}],jours:['dimanche'],coches:['m:1'],retires:[]});
  A.put('kn_rep',{test:2});A.put('outils',{t:{test:1}});A.put('theme_v3','test');
@@ -57,7 +58,13 @@ async function device(t,db=new Map(),width=390){
  C.d.fail=false;C.d.stale=true;await C.save();assert.equal(C.st.status(),'À réessayer');await C.save();
  await A.save();assert.equal(A.get('kn_rep').test,1);
  C.put('kn_lus',{a:1});C.d.late=()=>C.put('kn_lus',{a:1,b:2});await C.save();assert.equal(C.st.status(),'En attente');C.d.late=null;await C.save();await A.save();assert.equal(A.get('kn_lus').b,2);
- const rev=cloud.get(a).rev;A.db.set('nk_token',JSON.stringify(b));A.put('kn_seed',2);await A.save();assert.equal(cloud.get(a).rev,rev);
+ const rev=cloud.get(a).rev;
+ A.d.authorized=false;A.st.checkAccess();A.put('kn_seed',3);await A.save();assert.equal(cloud.get(a).rev,rev);
+ const paused=token(),store=new Map();
+ const h=Buffer.from(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(paused))).toString('hex');
+ store.set('nk_cloud2:'+h+':choice','no');const off=await device(paused,store);
+ await off.save();assert(!cloud.has(paused));assert.equal(off.st.status(),'Local');
+ A.d.authorized=true;A.db.set('nk_token',JSON.stringify(b));A.put('kn_seed',2);await A.save();assert.equal(cloud.get(a).rev,rev);
  const bad=cloud.get(b);bad.data=cloud.get(a).data;await B.save();assert.equal(B.st.status(),'À réessayer');assert.deepEqual(B.get('rcp_fav_v3'),['B']);
  console.log('OK 2 comptes, 4 contextes, consentement, isolation, reprise, conflit, hors ligne, révision, écritures concurrentes, intégrité');
 })().catch(e=>{console.error(e);process.exitCode=1});

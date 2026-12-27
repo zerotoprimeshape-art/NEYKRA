@@ -25,6 +25,7 @@ w.NK_PRIVATE={key,same};
 const eq=(a,b)=>a===b||JSON.stringify(a)===JSON.stringify(b);
 const object=x=>x&&typeof x==='object'&&!Array.isArray(x);
 const keys=(...all)=>[...new Set(all.flatMap(x=>Object.keys(x||{})))];
+const sameFields=(a,b)=>keys(a,b).every(k=>eq(a[k],b[k]));
 function combine(base,left,right,id,depth=0){
  if(eq(left,right)||eq(base,right))return left;
  if(eq(base,left))return right;
@@ -87,7 +88,9 @@ async function start(token,api,ready,notify,week){
  const raw=new Set(prefs.concat(['rang_v2','rcp_cat_v3']));
  const get=k=>storage.getItem(k);
  const json=k=>JSON.parse(get(k)||'null');
- const consent=()=>get(cfg+':choice');
+ // Un choix local antérieur reste prioritaire. Ne jamais fabriquer une signature.
+ const allowed=()=>w.NK_RGPD?.suiviAutorise?.(token)===true;
+ const consent=()=>allowed()&&get(cfg+':choice')!=='no'?'yes':'no';
  let base=json(cfg)||{},busy=false,conflicts={},dirty=true,restored=false,stopped=false,problem='',next=0,tries=0,last=0;
  const memo={};
  function fields(){
@@ -134,8 +137,7 @@ async function start(token,api,ready,notify,week){
    if(consent()==='no')return 'Local';
    if(Object.keys(conflicts).length)return 'À vérifier';
    if(problem)return problem;
-   if(!consent())return 'Activer ☁';
-   if(!busy&&!dirty)try{dirty=!eq(scan(),base)}catch(e){return 'À vérifier'}
+   if(!busy&&!dirty)try{dirty=!sameFields(scan(),base)}catch(e){return 'À vérifier'}
    if(busy||dirty)return 'En attente';
    return '';
  }
@@ -166,30 +168,30 @@ async function start(token,api,ready,notify,week){
        }catch(e){if(e.message!=='conflict')throw e;rejected[id]={l,s,rev:r.rev}}
      }
      conflicts=rejected;
-     if(!eq(merged,server)){
+     if(!sameFields(merged,server)){
        const data=await seal({v:1,items:merged},secret);
        if(!active()||stopped||consent()!=='yes')return;
        if(data.length>1800000)throw Error('limit');
        const saved=await api({a:'prive_v1',op:'save',rev:r.rev,data},45000);
        if(!saved?.ok)throw saved||Error('write');
-       if(!active())return;
+       if(!active()||stopped||consent()!=='yes')return;
      }
      for(const id of Object.keys(map))if(!rejected[id])record[id]=merged[id];
      storage.setItem(cfg,JSON.stringify(record));base=JSON.parse(JSON.stringify(record));
-     dirty=!eq(scan(),base);last=Date.now();problem='';tries=0;next=last+2200;
+     dirty=!sameFields(scan(),base);last=Date.now();problem='';tries=0;next=last+2200;
      if(updated)w.dispatchEvent(new Event('nk-prive-restaure'));
    }catch(e){fail(e)}finally{busy=false;changed()}
  }
  function tick(){
    if(stopped||!active()||busy||consent()==='no'||document.hidden)return;
    try{
-     const diff=!eq(scan(),base);
+     const diff=!sameFields(scan(),base);
      if(diff!==dirty||diff&&Date.now()<next){dirty=diff;changed()}
      if(consent()==='yes'&&(dirty||Date.now()-last>300000))void run();
    }catch(e){fail(e);changed()}
  }
  function resolve(id,useServer){
-   if(!active()||busy)return;
+   if(!active()||busy||consent()!=='yes')return;
    const pair=conflicts[id];if(!pair||!eq(scan()[id],pair.l))return run(true);
    if(useServer){apply(id,pair.s);restored=true;w.dispatchEvent(new Event('nk-prive-restaure'))}
    base[id]=pair.s;storage.setItem(cfg,JSON.stringify(base));delete conflicts[id];dirty=true;
@@ -198,12 +200,13 @@ async function start(token,api,ready,notify,week){
  function detail(line,close){
    const button=(label,fn)=>{const b=line('button',label);b.className='s';b.style.cssText='display:block;width:100%;margin:8px 0;min-height:44px';b.onclick=()=>{fn();close()}};
    line('h3','Sauvegarde privée');
-   if(consent()!=='yes'){
-     line('p','Retrouve sur tes appareils tes favoris, courses, habitudes, quiz, réglages photo, préférences, brouillons et données sensibles des calculateurs. Ces données seront chiffrées et sauvegardées sur ton compte NEYKRA. Mindset garde son propre accord.');
-     button('Activer la sauvegarde',()=>{storage.setItem(cfg+':choice','yes');run(true)});
-     button('Garder sur cet appareil',()=>{storage.setItem(cfg+':choice','no');changed()});
+   if(!allowed()){
+     line('p','La sauvegarde attend la validation du suivi sur le compte client.');
+   }else if(consent()==='no'){
+     line('p','Sauvegarde en pause sur cet appareil.');
+     button('Reprendre la sauvegarde',()=>{storage.removeItem(cfg+':choice');next=0;dirty=true;changed();run(true)});
    }else{
-     line('p',status()||'Copie privée confirmée. Les envois de photos et les saisies non validées restent à vérifier avant de changer de téléphone.');
+     line('p',status()||'Sauvegarde automatique chiffrée à jour. Les envois de photos et les saisies non validées restent à vérifier avant de changer de téléphone.');
      if(restored)line('p','Données récupérées. Rouvre les rubriques concernées pour actualiser leur affichage.');
      for(const id of Object.keys(conflicts)){
        line('h4',names[id]||(id.startsWith('drafts')?'Brouillons':id.startsWith('kn_')?'Connaissances':id));
@@ -218,8 +221,15 @@ async function start(token,api,ready,notify,week){
  const timer=setInterval(tick,2500);
  w.addEventListener('nk-acces-revoque',stop,{once:true});
  w.addEventListener('online',()=>run(true));
- document.addEventListener('visibilitychange',()=>{if(document.hidden){if(consent()==='yes'&&!busy&&active()&&!stopped)try{if(!eq(scan(),base))run()}catch(e){fail(e)}}else if(Date.now()-last>30000)run()});
- const state={status,detail,run,resolve,stop,tick,msPending:()=>{const m=json(ms+':cloud1');return !!(m?.enabled&&m.dirty)}};
+ document.addEventListener('visibilitychange',()=>{if(document.hidden){if(consent()==='yes'&&!busy&&active()&&!stopped)try{if(!sameFields(scan(),base))run()}catch(e){fail(e)}}else if(Date.now()-last>30000)run()});
+ let permitted=allowed();
+ function checkAccess(){
+   const ok=allowed();
+   if(permitted===ok||stopped)return;
+   permitted=ok;next=0;dirty=true;changed();
+   if(ok)void run(true);
+ }
+ const state={status,detail,run,resolve,stop,tick,checkAccess,msPending:()=>{const m=json(ms+':cloud1');return !!(m?.enabled&&m.dirty)}};
  w.NK_PRIVATE.state=state;
  if(consent()==='yes')await run();else{last=Date.now();changed()}return state;
 }

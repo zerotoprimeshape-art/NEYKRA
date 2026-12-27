@@ -8,7 +8,7 @@ const RESPONSABLE={nom:'Jérôme Manissier, entrepreneur individuel (EI), coach 
 const CONTACT='<a href="mailto:'+RESPONSABLE.mail+'">'+RESPONSABLE.mail+'</a>';
 const TEXTE=[
  ['Qui est responsable de tes données ?','<p>'+RESPONSABLE.nom+'. Pour toute question ou demande : '+CONTACT+'.</p>'],
- ['Quelles données, et pour quoi faire ?','<ul><li><b>Ton compte</b> : nom, contact, lien personnel, offre et paiements. Pour gérer ton suivi.</li><li><b>Ton entraînement</b> : séances, charges, remarques. Pour construire et adapter ton programme.</li><li><b>Ton corps et ta santé</b> : poids, mensurations, sommeil, alimentation, activité, douleurs, maladie, compléments, et les documents ou analyses que tu choisis d’ajouter. Pour adapter ton suivi à ta situation.</li><li><b>Tes photos et vidéos</b> : photos de progression, vidéos d’exercices et corrections. Pour suivre ton évolution et corriger ta technique.</li></ul><p>Tes données ne sont ni vendues, ni utilisées pour de la publicité. Aucune photo ou vidéo n’est publiée sans une autorisation séparée de ta part.</p><p>NEYKRA est un suivi sportif. Il ne remplace pas un avis médical.</p>'],
+ ['Quelles données, et pour quoi faire ?','<ul><li><b>Ton compte</b> : nom, contact, lien personnel, offre et paiements. Pour gérer ton suivi.</li><li><b>Ton entraînement</b> : séances, charges, remarques. Pour construire et adapter ton programme.</li><li><b>Ton corps et ta santé</b> : poids, mensurations, sommeil, alimentation, activité, douleurs, maladie, compléments, et les documents ou analyses que tu choisis d’ajouter. Pour adapter ton suivi à ta situation.</li><li><b>Tes photos et vidéos</b> : photos de progression, vidéos d’exercices et corrections. Pour suivre ton évolution et corriger ta technique.</li></ul><p>La sauvegarde automatique chiffrée permet de retrouver tes favoris, courses, habitudes, quiz, préférences, réglages photo, brouillons et données des calculateurs sur tes appareils. Tu peux la mettre en pause depuis le bandeau. Mindset garde son accord séparé.</p><p>Tes données ne sont ni vendues, ni utilisées pour de la publicité. Aucune photo ou vidéo n’est publiée sans une autorisation séparée de ta part.</p><p>NEYKRA est un suivi sportif. Il ne remplace pas un avis médical.</p>'],
  ['Sur quelle base ?','<p>Ton compte et ton entraînement : le suivi que tu as demandé. Les paiements : aussi les obligations comptables. Tes données de santé : ton accord explicite. Tes photos et vidéos : ton accord, donné à part.</p>'],
  ['Qui peut les voir ?','<p>Ton coach. Les autres clients ne voient que ce que tu décides de partager dans la communauté.</p><p>Des prestataires techniques interviennent pour faire fonctionner l’application :</p><ul><li><b>Google</b> : stockage de ton suivi, de tes photos et de tes vidéos, polices d’affichage.</li><li><b>GitHub</b> : mise en ligne de l’application.</li><li><b>Anthropic</b> : analyse d’une photo de repas ou d’une recette, seulement si tu utilises cette fonction.</li><li><b>ElevenLabs</b> : sous-titres des vidéos de correction, à partir de la voix du coach.</li><li><b>Open Food Facts</b> : recherche d’un produit quand tu scannes un code-barres.</li><li><b>YouTube, Cloudflare et jsDelivr</b> : lecture de vidéos et outils de lecture de documents.</li></ul><p>Certains sont situés aux États-Unis : des données peuvent donc être traitées hors de l’Union européenne, dans le cadre des garanties prévues par ces prestataires.</p>'],
  ['Combien de temps ?','<p>Pendant toute la durée de ton suivi, puis 12 mois au maximum, pour te permettre de reprendre. Elles sont ensuite supprimées. Les factures et paiements sont conservés 10 ans, comme la loi l’impose. La preuve de ton accord est conservée 5 ans après la fin du suivi.</p><p>Une copie de tes dernières données reste aussi sur ton téléphone pour un affichage rapide et l’usage sans réseau.</p>'],
@@ -40,7 +40,7 @@ function ouvrirBoite(html,bloquante){
  document.body.append(d);d.showModal();d.scrollTop=0;return d;
 }
 function fermer(){const d=boite;boite=null;if(d){d.close();d.remove();}}
-async function envoyer(corps){const c=compte,r=await api(Object.assign({a:'rgpd',v:VERSION},corps));if(c===compte)etat=r.rgpd||null;return r;}
+async function envoyer(corps){const c=compte,r=await api(Object.assign({a:'rgpd',v:VERSION},corps));if(c===compte){etat=r.rgpd||null;root.dispatchEvent(new Event('nk-accord-suivi'));}return r;}
 function demanderAccord(){
  if(boite?.dataset.accord&&boite.open)return;
  const maj=etat&&etat.sante&&etat.v!==VERSION,retire=etat&&!etat.sante;
@@ -71,6 +71,7 @@ function mesDonnees(){
 }
 root.NK_RGPD={
  VERSION,ouvrir:mesDonnees,
+ suiviAutorise:token=>!!token&&compte===token&&!vueCoach()&&signe(),
  verifier(token,r,appel){
   compte=token;api=appel;etat=r&&typeof r==='object'?r:null;
   if(r==null||vueCoach())return; // r===false : jamais signé. serveur qui ne connaît pas encore cet accord, ou vue du coach
