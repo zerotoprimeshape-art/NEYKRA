@@ -2510,6 +2510,7 @@
     }
     mesurerAvancement();
     var html = '<details class="bilan-mesures-detail"' + (S.bilanFocusMesures === sem || mesuresOuvertes ? ' open' : '') + '><summary>Renseigner mes mensurations S' + esc(sem) + '</summary><form id="bilan-mesures">';
+    html += NK_MES.guide(p);
     p.champs.forEach(function (champ, i) {
       if (NK_MES.cache(p,champ)) {
         html += '<input type="hidden" disabled>';
@@ -2527,7 +2528,7 @@
     section.insertAdjacentHTML('beforeend', html);
     var form = $('#bilan-mesures');
     var status = form.querySelector('[role="status"]');
-    var submit = form.querySelector('button');
+    var submit = form.querySelector('button[type=submit]');
     var identMesures='jalon:'+sem, baseMesures=function(){return JSON.stringify([p.revision,p.champs.map(function(c){return [c.titre,c.valeur];})]);};
     var baseInitiale=baseMesures(), draftMesures=window.NK_DRAFT?.get('mesures',identMesures);
     if(draftMesures){if(draftMesures.data.base===baseInitiale){form.querySelectorAll('input').forEach(function(input,i){input.value=draftMesures.data.valeurs[i]??input.value;});form.closest('details').open=true;status.textContent='Brouillon local restauré · non envoyé.';}else{status.textContent='Les mensurations distantes ont changé. Brouillon conservé sans application.';}}
