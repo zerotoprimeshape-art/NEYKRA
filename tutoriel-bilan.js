@@ -4,7 +4,7 @@
   var URL='videos/tutoriel-bilan.mp4?v=2';
   function carte(){return '<button type="button" class="card nk-tuto-bilan nk-tuto-bilan-summary" data-nk-tuto-bilan aria-haspopup="dialog"><span aria-hidden="true">▶</span><span class="nk-tuto-bilan-label">Tutoriel Bilan</span><span class="nk-tuto-bilan-duration">1 min 02</span></button>';}
   function ouvrir(origine, accueil=false){
-    const source=accueil?'videos/NEYKRA-Accueil.mp4?v=1':URL;
+    const source=accueil?'videos/NEYKRA-Accueil.mp4?v=2':URL;
     if(document.querySelector('dialog[open]'))return false;
     var dlg=document.createElement('dialog');dlg.id='nk-tuto-video';dlg.setAttribute('aria-label',accueil?'Tutoriel Accueil':'Tutoriel Bilan');
     dlg.innerHTML='<video playsinline webkit-playsinline disablepictureinpicture disableremoteplayback preload="metadata" aria-label="'+(accueil?'Tutoriel Accueil':'Tutoriel pour compléter ton bilan')+'" src="'+source+'"></video><footer class="nk-guide-footer"><p class="nk-guide-media-status" role="status" hidden></p><div class="nk-guide-playrow" data-bilan-seek><button class="s" type="button" data-seek="-10" aria-label="Reculer de 10 secondes" hidden>−10 s</button><button class="p" type="button" data-bilan-play>Pause</button><button class="s" type="button" data-seek="10" aria-label="Avancer de 10 secondes" hidden>+10 s</button></div><button class="s nk-guide-skip" type="button">Passer le guide</button></footer>';
