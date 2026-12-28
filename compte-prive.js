@@ -229,7 +229,7 @@ async function start(token,api,ready,notify,week){
    permitted=ok;next=0;dirty=true;changed();
    if(ok)void run(true);
  }
- const state={status,detail,run,resolve,stop,tick,checkAccess,msPending:()=>{const m=json(ms+':cloud1');return !!(m?.enabled&&m.dirty)}};
+ const state={status,detail,run,resolve,stop,tick,checkAccess,msPending:()=>{const m=json(ms+':cloud1');return !!(w.NK_RGPD?.mindsetAutorise?.()&&m?.dirty)}};
  w.NK_PRIVATE.state=state;
  if(consent()==='yes')await run();else{last=Date.now();changed()}return state;
 }

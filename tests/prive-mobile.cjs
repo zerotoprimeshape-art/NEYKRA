@@ -14,7 +14,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),cryp
     if(path==='api'){
       const q=r.request().postDataJSON();assert.equal(q.k,user);
       if(q.a==='rgpd'&&q.op==='signer')signed=true;
-      const response={ok:true,semaine:'S1',seances:[],donnees:{},rgpd:signed&&{v:'2026-12-22',sante:true,images:false},pseudo:'Test',etat:{},jours:[],res:[]};
+      const response={ok:true,semaine:'S1',seances:[],donnees:{},rgpd:signed&&{v:'2026-12-22',sante:true,images:false,mindset:false},pseudo:'Test',etat:{},jours:[],res:[]};
       if(q.a==='prive_v1'){
         const s=db[user]??={key:crypto.randomBytes(32).toString('base64'),rev:'0',data:''};
         if(q.op==='save'){assert.equal(s.rev,q.rev);s.data=q.data;s.rev=crypto.randomUUID()}

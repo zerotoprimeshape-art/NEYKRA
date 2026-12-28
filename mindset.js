@@ -55,14 +55,49 @@
     d.showModal();
     return { d: d, c: c, h: h.firstChild };
   }
+    const bytes=s=>Uint8Array.from(atob(s),x=>x.charCodeAt(0));
+    async function seal(s,secret){
+      const iv=crypto.getRandomValues(new Uint8Array(12));
+      const b=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},secret,new TextEncoder().encode(s)));
+      let bin=String.fromCharCode(...iv);
+      for(let i=0;i<b.length;i+=8192)bin+=String.fromCharCode(...b.subarray(i,i+8192));
+      return btoa(bin);
+    }
+
+    const valide=a=>Array.isArray(a)&&a.length===chapitres.length&&a.every(r=>Array.isArray(r)&&r.length===3&&r.every(x=>typeof x==='string'));
+  const allowed=()=>window.NK_RGPD?.mindsetAutorise?.()===true;
+  let migration=null;
+  // Rattraper les réponses locales du compte, même si le module est fermé.
+  async function reprendreSauvegarde(){
+    if(!allowed()||migration||document.querySelector('dialog.nk-ms[open]'))return;
+    migration=(async()=>{
+      const k=await window.NK_CLE_MINDSET();if(!k||!allowed())return;
+      const raw=localStorage.getItem(k);if(!raw)return;
+      const mk=k+':cloud1',before=localStorage.getItem(mk);
+      const old=JSON.parse(before||'null')||{rev:'0',dirty:true};
+      if(!old.dirty&&old.enabled)return;
+      const v=JSON.parse(raw);
+      if(!valide(v.a)||!Array.isArray(v.ok)||!Array.isArray(v.h)||!v.h.every(x=>valide(x.a)&&Number.isFinite(x.t))||!Number.isInteger(v.i)||!chapitres[v.i]||![0,1,2].includes(v.j))return;
+      const valid=()=>allowed()&&raw===localStorage.getItem(k)&&before===localStorage.getItem(mk);
+      const r=await window.NK_MINDSET_API(k,{op:'read'});
+      if(!valid()||!r.ok||r.rev!==old.rev)return;
+      const secret=await crypto.subtle.importKey('raw',bytes(r.key),'AES-GCM',false,['encrypt','decrypt']);
+      const data=await seal(raw,secret);if(!valid())return;
+      const saved=await window.NK_MINDSET_API(k,{op:'save',rev:r.rev,data});
+      if(valid()&&saved.ok)localStorage.setItem(mk,JSON.stringify({rev:saved.rev,enabled:true,dirty:false}));
+    })().catch(()=>{}).finally(()=>{migration=null;window.NK_SYNC_REFRESH?.()});
+    return migration;
+  }
+  window.addEventListener('online',reprendreSauvegarde);
   async function ouvrir(retourMenu){
+    if(migration)await migration;
     const v=dialogue('Construction de soi'),{d,c}=v;
     let key,state,raw;
     const note=t=>el('p','nk-ms-note',t),tag=t=>el('div','ms-tag',t);
     const action=(t,f)=>bouton('ms-action',t,f),soft=(t,f)=>bouton('ms-soft',t,f);
     const statut=note('');statut.setAttribute('role','status');
     const vide=()=>({a:chapitres.map(()=>['','','']),ok:[],i:0,j:0,h:[]});
-    const valide=a=>Array.isArray(a)&&a.length===chapitres.length&&a.every(r=>Array.isArray(r)&&r.length===3&&r.every(x=>typeof x==='string'));
+
     const date=t=>new Date(t).toLocaleString('fr-FR',{dateStyle:'long',timeStyle:'short'});
     let imprime;
     function nettoyer(){imprime?.remove();imprime=null;document.body.classList.remove('ms-imprime');}
@@ -94,22 +129,15 @@
     let meta,secret,remote,conflict=false,busy=false,timer,ready=false,failed=false;
     try{meta=JSON.parse(localStorage.getItem(mk)||'null')||{rev:'0',enabled:false,dirty:!!raw};}
     catch(_){c.replaceChildren(note('Stockage local indisponible. Aucune réponse n’a été remplacée.'));return;}
+    meta.enabled=allowed();
     const remember=()=>{localStorage.setItem(mk,JSON.stringify(meta));window.NK_SYNC_REFRESH?.()};
     const same=()=>localStorage.getItem(key)===raw;
     const call=async body=>{
-      if(key!==await window.NK_CLE_MINDSET())throw Error('session');
+      if(!allowed()||key!==await window.NK_CLE_MINDSET())throw Error('session');
       const r=await window.NK_MINDSET_API(key,body);
-      if(!r?.ok||key!==await window.NK_CLE_MINDSET())throw Error('session');
+      if(!allowed()||!r?.ok||key!==await window.NK_CLE_MINDSET())throw Error('session');
       return r;
     };
-    const bytes=s=>Uint8Array.from(atob(s),x=>x.charCodeAt(0));
-    async function seal(s){
-      const iv=crypto.getRandomValues(new Uint8Array(12));
-      const b=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},secret,new TextEncoder().encode(s)));
-      let bin=String.fromCharCode(...iv);
-      for(let i=0;i<b.length;i+=8192)bin+=String.fromCharCode(...b.subarray(i,i+8192));
-      return btoa(bin);
-    }
     async function unpack(s){
       if(!s)return null;
       const b=bytes(s),value=JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:b.slice(0,12)},secret,b.slice(12))));
@@ -119,6 +147,7 @@
     function display(){
       actions.replaceChildren();
       const add=(t,f)=>actions.append(soft(t,f));
+      if(!allowed()){msg.textContent='Enregistré uniquement sur cet appareil. Pour modifier ton choix, touche le statut en haut de l’écran, puis Mes données.';return;}
       if(conflict){
         msg.textContent='Deux versions différentes. Rien n’a été remplacé. Tu peux exporter ta copie locale avant de choisir.';
         add(remote.value?'Utiliser la version du compte':'Appliquer la suppression du compte',()=>{
@@ -131,9 +160,6 @@
       else if(failed){
         msg.textContent='Sauvegarde locale uniquement. Reconnecte-toi ici avant de changer d’appareil.';
         add('Réessayer',connect);
-      }else if(!meta.enabled){
-        msg.textContent='Pour retrouver ton parcours sur un autre appareil, enregistre tes réponses et tes versions sur ton compte privé NEYKRA. Sinon elles restent sur ce navigateur.';
-        add('Activer la synchronisation',()=>{if(confirm('Envoyer mes réponses et mes versions à NEYKRA et synchroniser mes prochaines modifications ?'))enable();});
       }else{
         msg.textContent=meta.dirty?'Sauvegardé ici · envoi en attente':'Synchronisé avec ton compte NEYKRA';
         if(meta.dirty)add('Synchroniser maintenant',send);
@@ -142,7 +168,7 @@
     function restore(){
       const s=remote.value?JSON.stringify(remote.value):null;
       if(s)localStorage.setItem(key,s);else localStorage.removeItem(key);
-      raw=s;state=remote.value||vide();meta={rev:remote.rev,dirty:false,enabled:!!s};remember();
+      raw=s;state=remote.value||vide();meta={rev:remote.rev,dirty:false,enabled:allowed()};remember();
       conflict=false;display();
     }
     function enable(){
@@ -159,11 +185,11 @@
     window.addEventListener('online',resumeMS);
     d.addEventListener('close',()=>window.removeEventListener('online',resumeMS),{once:true});
     async function send(){
-      if(!same()||busy||!ready||conflict||!meta.enabled||!meta.dirty||!raw||d.nkGarde)return;
+      if(!allowed()||!same()||busy||!ready||conflict||!meta.enabled||!meta.dirty||!raw||d.nkGarde)return;
       const snapshot=JSON.stringify(state);
       busy=true;display();
       try{
-        const r=await call({op:'save',rev:meta.rev,data:await seal(snapshot)});
+        const r=await call({op:'save',rev:meta.rev,data:await seal(snapshot,secret)});
         if(!same())return;
         meta.rev=r.rev;meta.dirty=JSON.stringify(state)!==snapshot;remember();
         remote={rev:r.rev,value:JSON.parse(snapshot)};failed=false;
@@ -171,14 +197,15 @@
       finally{busy=false;display();if(meta.dirty&&!failed)schedule();else if(failed&&retryMS++<4)setTimeout(resumeMS,3000*retryMS);}
     }
     async function connect(){
-      if(busy||!same()||!d.open)return;
+      if(!allowed()||busy||!same()||!d.open)return;
       busy=true;failed=false;ready=false;display();
       try{
         const r=await call({op:'read'});
         secret=await crypto.subtle.importKey('raw',bytes(r.key),'AES-GCM',false,['encrypt','decrypt']);
         const value=await unpack(r.data);
-        if(!d.open||!same()||key!==await window.NK_CLE_MINDSET()||(!c.contains(panel)&&!c.textContent.includes('Ouverture du parcours')))throw Error('session');
+        if(!allowed()||!d.open||!same()||key!==await window.NK_CLE_MINDSET()||(!c.contains(panel)&&!c.textContent.includes('Ouverture du parcours')))throw Error('session');
         remote={rev:r.rev,value};ready=true;
+        meta.enabled=allowed();
         const equal=JSON.stringify(value)===JSON.stringify(state);
         if(!raw&&value||equal||(!meta.dirty&&meta.enabled&&meta.rev!==r.rev)){
           restore();
@@ -391,7 +418,10 @@
         chapitre(a,i),action(i===chapitres.length-1?'Voir mon manifeste':'Suivant · '+(i+2)+' / 9',()=>avancer(true)));
       if(i)c.append(soft('Précédent',()=>avancer(false)));
     }
-    await connect();if(d.open)liste();
+    const accord=()=>{clearTimeout(timer);meta.enabled=allowed();secret=null;ready=false;conflict=false;display();if(meta.enabled)connect()};
+    window.addEventListener('nk-accord-suivi',accord);
+    d.addEventListener('close',()=>window.removeEventListener('nk-accord-suivi',accord),{once:true});
+    if(allowed())await connect();if(d.open)liste();
   }
   function choisir(flux) {
     if (document.querySelector('dialog[open]')) return;
@@ -440,5 +470,5 @@
     #ms-papier ul{margin:0}#ms-papier li{margin:4pt 0;line-height:1.35;break-inside:avoid}#ms-papier li b{font-size:10pt;color:#51486c}
   }`;
   document.head.append(css);
-  window.NK_MINDSET={ouvrir,choisir};
+  window.NK_MINDSET={ouvrir,choisir,reprendreSauvegarde};
 })();
