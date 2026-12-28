@@ -80,6 +80,7 @@
     illustrationsExercice?.clear(); document.getElementById('nk-vs')?.remove();
     window.NK_SUCCES?.verrouiller();
     window.NK_DRAFT?.context('',0);accesRefuse = true; LS.s('nk_acces_refuse:' + TOKEN, true);
+    try{for(const key of Object.keys(localStorage))if(key.startsWith('nk_sport_lot:'+TOKEN+':'))localStorage.removeItem(key)}catch(_){}
     ['nk_aj','nk_ind','nk_succes','nk_cache','nk_repas','nk_trk','nk_plan','nk_aliments_profil'].forEach(function(k){try{localStorage.removeItem(k+':'+TOKEN);}catch(_){}});
     accueilEnCours?.clear(); lecturesSuivi.clear(); S.cache=null; S.etat=null; S.data=null; S.accueilVerifie=false; S.histo=null; window.NK_THEME_V3?.contexte(null);
     setSync('Lien invalide',true);
@@ -530,8 +531,13 @@
     }
     cells.forEach(function(x){var ex=S.data.exos.find(function(z){return z.e===x.e;});if(ex)window.NK_DRAFT?.remove('logbook',idBrouillonLog(seance,ex,x.n,x.c));});
     cacheSauve();
-    vider();
+    // Seul le départ réseau attend. Les cellules sont déjà journalisées.
+    if(S.pending.length&&!departLog)departLog=setTimeout(vider,240);
   }
+  var departLog;
+  function viderAvantPause(){if(departLog)vider();}
+  window.addEventListener('pagehide',viderAvantPause);
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)viderAvantPause()});
   function garderLog(){return window.NK_SYNC.durable(localStorage,cleFileLogbook(),S.pending,false);}
   var enCours = false, erreurLog = '', repriseLog, logEchecs = 0, serieAcceptee = true;
   function etatLogbook() {
@@ -547,6 +553,7 @@
     };
   }
   function vider() {
+    clearTimeout(departLog);departLog=null;
     if (enCours || !S.pending.length) return;
     // Une ancienne saisie bloquée ne doit jamais bloquer les saisies de la nouvelle semaine.
     if(S.accueilVerifie&&S.etat?.semaine&&S.pending[0].sem!==S.etat.semaine){
@@ -1451,6 +1458,24 @@
     return {seance:current&&sameSession?NUM(+chosen.sc.i):'',exercice:current&&sameSession?chosen.i+1:'',source:()=>illustrationPour(chosen.d,+chosen.sc.i,chosen.ex)};
   };
 
+  const lecteursPrepares=new Map();
+  function prechargerVideo(ex){
+    const id=ytId(ex?.video);
+    if(!id||lecteursPrepares.has(id)||document.hidden||navigator.onLine===false||
+       navigator.connection?.saveData||/2g/.test(navigator.connection?.effectiveType||''))return;
+    const link=document.createElement('link');
+    link.rel='prefetch';link.as='document';link.referrerPolicy='no-referrer';
+    link.href='https://www.youtube-nocookie.com/embed/'+id+'?rel=0&playsinline=1';
+    const img=new Image();
+    img.referrerPolicy='no-referrer';img.fetchPriority='low';
+    img.src='https://i.ytimg.com/vi/'+id+'/hqdefault.jpg';
+    document.head.append(link);
+    lecteursPrepares.set(id,{link,img});
+    if(lecteursPrepares.size>4){
+      const first=lecteursPrepares.keys().next().value;
+      lecteursPrepares.get(first).link.remove();lecteursPrepares.delete(first);
+    }
+  }
   function prechargerIllustration(onglet, d, seance, ex, delai) {
     clearTimeout(attenteIllustration);
     if (!d || !ex || navigator.connection?.saveData) return;
@@ -1471,7 +1496,11 @@
     function absent(){if(!valide())return;image.hidden=true;cadre.dataset.imageEtat='absente';if(statut)statut.textContent='Illustration indisponible';}
     illustrationPour(d,seance,ex,priorite!==false).then(function(source){
       if(!valide())return;
-      if(!source){absent();return;}
+      if(!source){
+        const preview=lecteursPrepares.get(ytId(ex.video))?.img;
+        if(!preview?.naturalWidth){absent();return;}
+        image.referrerPolicy='no-referrer';source=preview.src;
+      }
       image.onload=function(){if(valide()){image.hidden=false;cadre.dataset.imageEtat='prete';}};
       image.onerror=absent;
       image.decoding='async';image.src=source;
@@ -1752,6 +1781,7 @@
     });
     afficherIllustration(v.querySelector('#illustration-exercice'), D, S.s, ex);
     if (prochainExo) afficherIllustration(v.querySelector('#illustration-suivante'), D, S.s, prochainExo);
+    prechargerVideo(prochainExo);
     prechargerIllustration('logbook',D,S.s,D.exos[S.e+2],600);
     afficherCorrection(v, ex);
     var cm = $('#cr-menu');
@@ -2916,6 +2946,9 @@
   window.NK_RELEASE_SAFE = function () {
     return S.tab === 'aujourdhui' && !CR.actif && !NB && !S.pending.length &&
       !window.NK_REPAS_PENDING?.() && !window.NK_TRACKING_PENDING?.() &&
+      !document.hidden && S.accueilVerifie && !enCours && !window.NK_PRIVATE?.state?.saving?.() &&
+      !window.NK_PHYSIO_PENDING?.() && !seanceAReprendre() &&
+      !document.activeElement?.matches('input,textarea,select,[contenteditable]') &&
       !bilanLocal.occupe && !document.querySelector('dialog[open],#nk-splash,#nk-tuto,.sc-ov,.sc-scene,#nk-nuit-animation');
   };
   setTimeout(function () { if (window.nkMsgInit) window.nkMsgInit(api); }, 0);

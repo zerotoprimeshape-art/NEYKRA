@@ -456,7 +456,7 @@
     if(native&&est.total!=null){
       var bo=brut(native,j,'BO'),ae=brut(native,j,'AE'),bq=brut(native,j,'BQ');
       var exact=typeof bq==='number'?bq:typeof bo==='number'&&typeof ae==='number'?bo+ae:null;
-      if(exact!=null&&serverTotal!=null){compared++;if(exact!==est.total){mismatch=true;diffs.push('Total : '+fmtKcal(exact)+' (local '+fmtKcal(est.total)+')');b.textContent=fmtKcal(exact);}}
+      if(exact!=null&&serverTotal!=null){compared++;if(Math.round(exact)!==est.total){mismatch=true;diffs.push('Total : '+fmtKcal(exact)+' (local '+fmtKcal(est.total)+')');if(pas&&typeof bo==='number')energie(pas,bo);b.textContent=fmtKcal(exact);}}
     }
     var reason=est.weight==null?'Poids moyen non disponible.':est.incomplete?'Estimation partielle : activité incomplète.':est.overlap?'Estimation partielle : pas et activités non additionnés (doublon possible).':est.pas==null?'Estimation partielle : pas non renseignés.':'Estimation locale.';
     if(window.NK_TRACKING_ESTIMATION.repereAtteint(est))reason+=' ✓ Repère estimé atteint.';

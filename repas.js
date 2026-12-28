@@ -50,8 +50,7 @@
     var cle = cleFile();
     if (!cle) return false;
     try {
-      if (R.file.length) localStorage.setItem(cle, JSON.stringify(R.file));
-      else localStorage.removeItem(cle);
+      if(!window.NK_SYNC.durable(localStorage,cle,R.file,!R.file.length))throw Error('STOCKAGE');
       window.NK_SYNC_REFRESH?.();return true;
     } catch (e) { toast('Ta saisie n’est pas encore enregistrée : garde l’application ouverte.');return false; }
   }

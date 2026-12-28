@@ -33,6 +33,35 @@
       return v;
     }finally{clearTimeout(timer);}
   }
+  let idle,requested=null;
+  function safe(){return !document.hidden&&navigator.onLine!==false&&window.NK_RELEASE_SAFE?.()===true}
+  async function apply(){
+    if(!available||!safe())return;
+    const target=available,worker=reg?.waiting;
+    if(worker){
+      if(await ping(worker)!==target||worker!==reg.waiting||!safe()||target!==available)return;
+      requested=target;
+      worker.postMessage('NK_IDLE_ACTIVATE');
+      schedule();
+      message('Mise à jour prête. Ferme les autres onglets NEYKRA si nécessaire.');
+    }else if(await ping(sw?.controller)===target&&safe()&&target===available){
+      location.reload();
+    }
+  }
+  function schedule(){
+    clearTimeout(idle);
+    if(!available||document.hidden||!reg)return;
+    idle=setTimeout(()=>{if(safe())void apply();else schedule()},12000);
+  }
+  for(const name of ['pointerdown','keydown','input','focusin','scroll','visibilitychange'])
+    document.addEventListener(name,schedule,{capture:true,passive:true});
+  function watch(registration){
+    const listen=()=>{
+      const worker=registration.installing;
+      worker?.addEventListener('statechange',()=>{if(worker.state==='installed')schedule()});
+    };
+    registration.addEventListener('updatefound',listen);listen();
+  }
   async function verifier(manuel){
     if(navigator.onLine===false){if(manuel)message('Hors ligne. Aucune saisie supprimée.');return;}
     if(manuel){demandeManuelle=true;button.disabled=true;message('Vérification…');}
@@ -41,7 +70,7 @@
     last=Date.now();
     checking=(async function(){
       try{
-        if(sw && !reg){try{reg=await sw.register('sw.js',{updateViaCache:'none'});}catch(_){}}
+        if(sw && !reg){try{reg=await sw.register('sw.js',{updateViaCache:'none'});watch(reg);}catch(_){}}
         if(reg){try{await reg.update();}catch(_){}}
         var publique=await versionPublique();
         available=publique!==build?publique:null;
@@ -56,7 +85,7 @@
           }else if(demandeManuelle)message('Application à jour.');
         }
       }catch(_){if(demandeManuelle)message('Version non vérifiable pour le moment. Réessaie en ligne.');}
-      finally{button.disabled=false;checking=null;demandeManuelle=false;}
+      finally{schedule();button.disabled=false;checking=null;demandeManuelle=false;}
     })();
     return checking;
   }
@@ -64,11 +93,18 @@
     if(!available){await verifier(true);return;}
     if(navigator.onLine===false){message('Reconnecte-toi avant de mettre à jour.');return;}
     if(!window.NK_RELEASE_SAFE?.()){message('Reviens à l’accueil après avoir terminé tes saisies.');return;}
-    // Une navigation explicitement demandée, sans effacer le stockage local.
-    // Paramètre public non précaché : même un ancien worker laisse passer la requête.
-    var u=new URL(location.href);u.searchParams.set('nk_version',available);location.assign(u.href);
+    if(reg){
+      message('Préparation de la mise à jour…');await apply();
+    }else{
+      var u=new URL(location.href);u.searchParams.set('nk_version',available);location.assign(u.href);
+    }
   });
-  sw?.addEventListener('controllerchange',function(){last=0;verifier(false);});
+  sw?.addEventListener('controllerchange',async function(){
+    if(requested&&requested===available&&await ping(sw.controller)===requested&&safe()){
+      location.reload();return;
+    }
+    last=0;verifier(false);
+  });
   window.addEventListener('online',function(){verifier(false);});
   window.addEventListener('pageshow',function(){verifier(false);});
   document.addEventListener('visibilitychange',function(){if(!document.hidden)verifier(false);});
