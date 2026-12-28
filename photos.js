@@ -65,6 +65,7 @@ window.NK_MES = (function () {
     '.ph-vide{aspect-ratio:3/4;border-radius:8px;border:1px dashed var(--line);display:grid;place-items:center;color:var(--mut);font-size:12px}' +
     '.ph-remplacement{display:grid;place-items:center;align-content:center;gap:4px;width:100%;min-height:44px;aspect-ratio:3/4;padding:3px;border-radius:8px;border:1px dashed #6684a4;background:var(--card2);color:var(--acc2);text-align:center;font:700 11px var(--font);cursor:pointer}.ph-remplacement span{font-size:21px;line-height:1}.ph-remplacement:disabled{opacity:.55}.ph-remplacement:focus-visible{outline:2px solid var(--acc2);outline-offset:2px}' +
     '.ph-grid figcaption{font-size:11px;color:var(--mut);text-align:center;margin-top:3px;line-height:1.2}' +
+    '.ph-grid .ph-save{display:grid;place-items:center;margin:0 auto;width:44px;height:44px;min-height:44px;padding:0;border:none;background:none;cursor:pointer;color:var(--txt)}.ph-save span{display:grid;place-items:center;width:34px;height:30px;font-size:16px;background:var(--card2);border:1px solid var(--line);border-radius:10px}.ph-save:focus-visible{outline:2px solid var(--acc2)}' +
     '.ph-x{position:absolute;top:3px;right:3px;width:44px;height:44px;border-radius:50%;border:0;background:rgba(0,0,0,.7);color:#fff;font-size:16px;line-height:1;padding:0}' +
     '.ph-msg{min-height:20px;font-size:14px;color:var(--acc2);margin:10px 0 0}' +
     '.ph-vis{margin:14px 0 0}.ph-vis img{width:100%;display:block;border-radius:12px;border:1px solid var(--line)}' +
@@ -279,6 +280,30 @@ window.NK_MES = (function () {
     });
   }
   function image(src) { return new Promise(function (ok, ko) { var i = new Image(); i.onload = function () { ok(i); }; i.onerror = function () { ko(new Error('image')); }; i.src = src; }); }
+  // Exporter le fichier du jalon, jamais la miniature ni le modèle.
+  async function enregistrerPhoto(b) {
+    const scope=P.scope, id=b.dataset.savePhoto, icon=b.querySelector('span');
+    const valide=()=>b.isConnected&&actif()&&P.scope===scope&&P.liste?.some(p=>p.id===id);
+    if(b.disabled||!valide())return;
+    b.disabled=true;icon.textContent='⏳';
+    try {
+      const src=await donnee(id);
+      if(!valide())return;
+      const mime=src.slice(5,src.indexOf(';')).toLowerCase().replace('image/jpg','image/jpeg');
+      const ext=mime==='image/jpeg'?'jpg':mime.slice(6);
+      const bytes=Uint8Array.from(atob(src.slice(src.indexOf(',')+1)),c=>c.charCodeAt(0));
+      const file=new File([bytes],b.dataset.nom+'.'+ext,{type:mime});
+      const ios=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+      if(ios&&navigator.share&&navigator.canShare?.({files:[file]})){
+        try{await navigator.share({files:[file]});return;}
+        catch(e){if(e.name==='AbortError'||!valide())return;}
+      }
+      const link=document.createElement('a'),url=URL.createObjectURL(file);
+      link.href=url;link.download=file.name;document.body.appendChild(link);
+      try{link.click();}finally{link.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);}
+    }catch(e){if(valide())msg('Photo indisponible. Vérifie ta connexion et réessaie.');}
+    finally{icon.textContent='💾';b.disabled=false;}
+  }
   function miniature(id) {
     var scope = P.scope, revision = P.revision, cle = scope && scope + ':' + id + 't8';
     function valide() { if (scope !== P.scope || revision !== P.revision) throw Error('photo périmée'); }
@@ -1198,7 +1223,9 @@ window.NK_MES = (function () {
         var m = modele(p[0]);
         var vide = '<button type="button" class="ph-remplacement' + (m ? ' ph-m' : '') + '" id="'+esc(cle)+'" data-ajouter aria-label="Ajouter une photo : '+esc(p[1]+' · '+semLib(g)+' · '+dateCourte(g.date))+'"'+(P.occupe||enCours?' disabled':'')+'>'+(m?'<img src="'+m+'" alt="" loading="lazy">':'')+'<span aria-hidden="true">'+(enCours?'⏳':'＋')+'</span>'+(enCours?'Envoi…':'Ajouter')+'</button>'+
           '<input type="file" accept="image/*" hidden data-pose="'+p[0]+'" data-date="'+esc(g.date)+'" data-jalon="'+esc(g.jalon)+'"'+(P.occupe||enCours?' disabled':'')+'>';
-        h += '<figure>' + (ph ? '<img class="ph-th" data-id="' + esc(ph.id) + '" alt="' + esc(p[1]) + '" src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw=="><button class="ph-x" data-sup="' + esc(ph.id) + '" aria-label="Supprimer la photo : ' + esc(p[1]) + '">✕</button>' : vide) + '<figcaption>' + esc(p[1]) + '</figcaption></figure>';
+        const nom=['NEYKRA',posing?'Posing':'Photos',g.jalon==null?'archive':'S'+g.jalon,g.date,p[0]].join('-');
+        const save=ph?'<button type="button" class="ph-save" data-save-photo="'+esc(ph.id)+'" data-nom="'+esc(nom)+'" aria-label="Enregistrer '+esc(p[1]+' · '+semLib(g)+' · '+dateCourte(g.date))+'"><span aria-hidden="true">💾</span></button>':'';
+        h += '<figure>' + (ph ? '<img class="ph-th" data-id="' + esc(ph.id) + '" alt="' + esc(p[1]) + '" src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw=="><button class="ph-x" data-sup="' + esc(ph.id) + '" aria-label="Supprimer la photo : ' + esc(p[1]) + '">✕</button>' : vide) + '<figcaption>' + esc(p[1]) + '</figcaption>'+save+'</figure>';
       });
       h += '</div>' + mesGroupe(g) + '</div>';
     });
@@ -1283,6 +1310,7 @@ window.NK_MES = (function () {
       $('#ph-b').onchange = function () { P.b = this.value; choixDates('ph-b'); };
       lierComparaison(v);
     }
+    v.querySelectorAll('[data-save-photo]').forEach(b=>b.onclick=e=>{e.stopPropagation();enregistrerPhoto(b);});
     Array.prototype.forEach.call(v.querySelectorAll('[data-sup]'), function (b) { b.onclick = function (e) { e.stopPropagation(); supprimer(this.dataset.sup); }; });
     Array.prototype.forEach.call(v.querySelectorAll('.ph-vis img'), function (im, i) { im.onclick = function () { ouvrir(i); }; });
     miniatures();
