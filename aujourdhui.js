@@ -311,11 +311,12 @@
     }
     function majSerie() {
       var el = v.querySelector('#aj-serie'); if (!el) return;
+      if(window.NK_SUCCES&&!el._scTuile){el._scTuile=true;window.NK_SUCCES.tuile(el);}
       var p = window.NK_SUCCES?.profilScore();
       v.querySelector('#aj-bonjour').textContent = p?.pseudo ? 'Bonjour, ' + p.pseudo + ' !' : 'Bonjour !';
       if (window.NK_SUCCES?.pret()) {
         window.NK_AVENTURE?.monter(v.querySelector('#aj-aventure'));
-        if (!el._scTuile) { el._scTuile = true; window.NK_SUCCES.tuile(el); }
+
         return;
       }
       if (window.NK_SUCCES && !el._scDemande) { el._scDemande = true; window.NK_SUCCES.charger(false).then(function(){if(el.isConnected) majSerie();}); }
@@ -381,7 +382,7 @@
       var incomplet=sources.some(function(a){return !lectures[a]?.donnees;});
       compteur.textContent=connus.length ? faits+'/'+connus.length+' actions terminées' : incomplet ? '' : 'Aucune action identifiée';
       barre.hidden=!!reprise||!connus.length; compteur.hidden=!!reprise; barre.max=Math.max(1,connus.length); barre.value=faits;
-      v.dataset.ajScore=(!preference.score||reprise)?'masque':'visible';
+      v.dataset.ajScore=!preference.score?'masque':'visible';
       var actuel=function(a){return contexte.verifie&&LC[a]&&LC[a].l===lectures[a]&&Date.now()-LC[a].t<60000;};
       var dt=donnees('tracking'), jt=indiceJour(dt?.jours,jour);
       var texte=autonomie?.message({verifie:contexte.verifie,retour:!!reprise,
