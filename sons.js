@@ -404,23 +404,32 @@ var CSSX = '.nf-rise{animation:nfRs 1.5s ease-in-out both}@keyframes nfRs{from{t
       if (annule || programme || a.state !== 'running') return;
       programme = true;
       var maintenant = Date.now(), t0 = a.currentTime;
-      [3, 2, 1, 0].forEach(function (r) {
-        var dt = (fin - r * 1000 - maintenant) / 1000;
-        if (dt < -0.15) return; // ne jamais rejouer un décompte déjà passé
+      // Gain demandé +400 %, plafonné avant le compresseur commun.
+      // Tenir le niveau sur chaque impulsion pour éviter un simple pic très bref.
+      var sequence = [3, 2, 1, 0].map(function (r) {
+        return {offset:-r, duree:r ? .18 : .5, hz:r ? 840 : 1120, base:r ? .72 : .28};
+      });
+      for (var i = 0; i < 10; i++) {
+        sequence.push({offset:.55 + i * .105, duree:i === 9 ? .22 : .068, hz:1120, base:.28});
+      }
+      sequence.forEach(function (bip) {
+        var dt = (fin - maintenant) / 1000 + bip.offset;
+        if (dt < (bip.offset > 0 ? -.005 : -.15)) return;
         try {
-          var t = t0 + Math.max(0.005, dt), d = r ? 0.18 : 0.5;
+          var t = t0 + Math.max(.005, dt), d = bip.duree;
+          var niveau = Math.min(.95, bip.base * 5);
           var o = a.createOscillator(), g = a.createGain(), n = { o: o, g: g };
-          o.type = 'sine'; o.frequency.setValueAtTime(r ? 840 : 1120, t);
-          g.gain.setValueAtTime(0.0001, t);
-          g.gain.exponentialRampToValueAtTime(r ? 0.72 : 0.28, t + 0.012);
-          if (r) g.gain.setValueAtTime(0.72, t + 0.021);
-          g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+          o.type = 'sine'; o.frequency.setValueAtTime(bip.hz, t);
+          g.gain.setValueAtTime(0, t);
+          g.gain.linearRampToValueAtTime(niveau, t + .008);
+          g.gain.setValueAtTime(niveau, t + d - Math.min(.045, d / 4));
+          g.gain.linearRampToValueAtTime(0, t + d);
           o.connect(g); g.connect(a.destination);
           sons.push(n);
           o.onended = function () {
             try { o.disconnect(); g.disconnect(); } catch (e) {}
             sons = sons.filter(function (x) { return x !== n; });
-            if (r === 0) arreter();
+            if (!sons.length) arreter();
           };
           o.start(t); o.stop(t + d + 0.02);
         } catch (e) {}
