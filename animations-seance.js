@@ -70,13 +70,13 @@
       if(!doc.hidden&&sonActif())try{s.stopSon=w.NK_SON?.accomplissement?.(s.data[i].type)||null;}catch(_){}
       s.timer=setTimeout(()=>etape(s,i+1),1800);
     }
-    function ouvrir(detail){
+    function ouvrir(detail,lecture=false){
       if(doc.hidden||!doc.body||actif||detail?.storyValide&&!detail.storyValide())return;
       var compte='';try{compte=w.localStorage.getItem('nk_token')||'';}catch(_){}
       var cle=x=>compte+'|'+x.id;
       var nouveaux=preparer(Array.isArray(detail?.items)?detail.items.filter(x=>x&&!deja.has(cle(x))):[]).tout;
-      if(!nouveaux.length)return;
-      if(w.NK4?.finish(detail))return;
+      if(!lecture&&!nouveaux.length)return;
+      if(!lecture&&w.NK4?.finish(detail))return;
       var data=seance(detail?.story,detail?.total||detail?.items);if(!data.length)return;
       var dialog=node('dialog','nk-acc-dialog nk-acc-ceremonie');if(typeof dialog.showModal!=='function')return;
       dialog.id='nk-acc-scene';dialog.setAttribute('aria-labelledby','nk-acc-titre');
@@ -92,6 +92,11 @@
       try{dialog.showModal();}catch(_){fermer(s);return;}
       for(var a of nouveaux)deja.add(cle(a));if(reduit())final(s);else{s.skip.focus({preventScroll:true});etape(s,0);}
     }
+    // Lecture locale uniquement, sans attribution de succès ni écriture de séance.
+    w.NK_ANIM_SEANCE.recapLocal=story=>{
+      if(!actif&&!doc.querySelector('#nk-acc-scene[open]'))ouvrir({story},true);
+      return !!actif;
+    };
     w.addEventListener('nk-accomplissements',e=>ouvrir(e.detail));
     w.addEventListener('pagehide',()=>{if(actif)fermer(actif);});
     doc.addEventListener('visibilitychange',()=>{if(doc.hidden&&actif)fermer(actif);});

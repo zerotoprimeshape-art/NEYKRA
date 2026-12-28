@@ -1992,10 +1992,30 @@
       if(TOKEN===compte)toast(e?.err==='CONFLIT'?'Tracking déjà renseigné. Ta saisie est conservée.':'Séance non reportée automatiquement. Vérifie ton Tracking.');
     }
   }
+  var finVue=null, attenteFin;
+  function dejaVue(id){return finVue?.compte===TOKEN&&finVue.id===id;}
+  function rejouerFin(id){
+    if(!TOKEN||S.tab!=='seance'||S.data?.semaine+'|'+S.s!==id||document.hidden)return false;
+    if(document.querySelector('#nk-acc-scene[open]'))return true;
+    if(!window.NK4?.replay(id)){
+      var story=donneesRecap(S.data,null,S.cache?.donnees,[]);
+      if(!window.NK_ANIM_SEANCE?.recapLocal?.(story))return false;
+    }
+    finVue={compte:TOKEN,id};
+    return true;
+  }
   function planifierAccomplissements(D,idx){
     if(!TOKEN||!D?.semaine)return;
     reporterMuscu(D,idx);
     var file=LS.g(cleAccomplissements(),{}), id=D.semaine+'|'+idx;
+    if(!D.cloturePartielle){
+      var compte=TOKEN;
+      clearTimeout(attenteFin);
+      // Laisser la priorité aux médailles confirmées, même sur une connexion lente.
+      attenteFin=setTimeout(function(){
+        if(TOKEN===compte&&!dejaVue(id)&&document.querySelector('#log-rejouer'))rejouerFin(id);
+      },1400);
+    }
     file[id]={sem:D.semaine,s:idx};LS.s(cleAccomplissements(),file);
     traiterAccomplissements();
   }
@@ -2034,7 +2054,14 @@
       majAccomplissements(a);
       if(n.length){
         // Une seule célébration : le moteur du lot 8 reçoit les nouveaux et le récap complet.
-        window.dispatchEvent(new CustomEvent('nk-accomplissements',{detail:{echauffement:echauffementValide(compte,p.sem,p.s),semaine:p.sem,seance:p.s,items:n,total:a,story:donneesRecap(d,j[1],j[0].donnees,a),storyValide:()=>TOKEN===compte&&(S.accRevision||0)===revision}}));
+        var detail={echauffement:echauffementValide(compte,p.sem,p.s),semaine:p.sem,seance:p.s,items:n,total:a,story:donneesRecap(d,j[1],j[0].donnees,a),storyValide:()=>TOKEN===compte&&(S.accRevision||0)===revision};
+        if(dejaVue(id)){
+          // Synchronisation tardive : enregistrer les gains confirmés sans seconde animation.
+          window.NK4?.finish({...detail,storyValide:()=>false});
+        }else{
+          window.dispatchEvent(new CustomEvent('nk-accomplissements',{detail}));
+          if(document.querySelector('#nk-acc-scene[open]'))finVue={compte,id};
+        }
       }
     }catch(_){/* garde l'intention ; réessai à la prochaine ouverture ou synchronisation */}
     finally{S.accEnCours=false;if(((S.accRevision||0)!==revision||TOKEN!==compte||S.data?.semaine+'|'+S.s!==id)&&!S.pending.length&&!enCours)traiterAccomplissements();}
@@ -2047,7 +2074,7 @@
       v.innerHTML='<section class="log-fin29g"><h1>SÉANCE TERMINÉE<br>BRAVO !</h1><p class="lib">'+esc(D.titre||'Ma séance')+'</p><button class="p" id="rcp" type="button">Partager ma séance</button><button class="s" id="log-rejouer" type="button">Rejouer la fin de séance</button><button class="s" id="log-fin-retour" type="button">Retour au Logbook</button></section>';
       v.querySelector('#rcp').onclick=ouvrirPartageSeance;
       v.querySelector('#log-rejouer').onclick=function(){
-        if(!window.NK4?.replay(S.data.semaine+'|'+S.s))toast('Animation indisponible pour cette séance.');
+        if(!rejouerFin(S.data.semaine+'|'+S.s))toast('Impossible d’ouvrir le récapitulatif. Réessaie.');
       };
       v.querySelector('#log-fin-retour').onclick=retourChoix;
       traiterAccomplissements();return;
