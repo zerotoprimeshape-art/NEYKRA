@@ -253,7 +253,7 @@ window.NK_MES = (function () {
 
   /* ---------- Mémoire locale des images (IndexedDB) ---------- */
   // Versionner les images Posing sans invalider les envois hors ligne.
-  function cleImage(scope,id){return scope+(posing?':hd1:':':')+id;}
+  function cleImage(scope,id){return scope+(posing?':hd2:':':')+id;}
   function bd() {
     if (!bd.p) bd.p = new Promise(function (ok, ko) {
       try { var r = indexedDB.open('nk_photos', 1); r.onupgradeneeded = function () { r.result.createObjectStore('p'); }; r.onsuccess = function () { ok(r.result); }; r.onerror = function () { ko(r.error); }; } catch (e) { ko(e); }
