@@ -22,7 +22,7 @@ async function api(q){
   if(i<0||next[i]||next[i+1])throw Error('overwrite');
   next[i]=x.nom;next[i+1]=x.min;
  }
- if(!localStorage.getItem('nk_sport_lot:'+token+':2'))throw Error('not persisted');
+ if(!localStorage.getItem('nk_sport_lot:'+token+':2:'+q.date))throw Error('not persisted');
  journal.push(q.items.length);suivi.v[0]=next;
  if(window.perdre){window.perdre=false;throw Error('network')}
  return {ok:true,lot:1};
@@ -67,6 +67,14 @@ with sync_playwright() as pw:
   tap('.ac-top .ac-main')
   assert 'Natation' in p.inner_text('.ac-alt:first-of-type') and 'Rameur' not in p.inner_text('.ac-suggest')
   assert p.locator('.ac-alt').count()==4
+  for m in [10,15,20,30,45]:
+   tap(f'.ac-time button:text-is("{m} min")')
+   assert p.locator('.ac-alt').count()==4
+   if m==10:assert 'reste ' in p.inner_text('.ac-suggest')
+   if m==45:assert 'Objectif atteignable' in p.inner_text('.ac-suggest')
+   assert all(int(x.split()[0])<=m for x in p.locator('.ac-alt b').all_text_contents())
+   assert p.locator('.ac-suggest').evaluate('el=>el.scrollWidth<=el.clientWidth+1')
+  tap('.ac-time button:text-is("Libre")')
   tap('.ac-alt');assert p.input_value('[data-min]')
   assert not p.evaluate('journal.length')
   search('velo');tap('.ac-star');tap('.ac-zoom')
@@ -85,7 +93,8 @@ with sync_playwright() as pw:
   p.wait_for_function('journal.length===1')
   assert p.evaluate('journal.join()')=='2'
   assert p.evaluate('suivi.v[0][0]')==2100
-  choose('yoga');p.fill('[data-min]','30');tap('button:has-text("Enregistrer dans")');tap('button:has-text("Confirmer les activités")');p.locator('.ac-sub').wait_for(state='detached')
+  choose('yoga');p.fill('[data-min]','30')
+  assert p.locator('button:has-text("Enregistrer dans")').is_disabled()
   assert 'déjà saisie' in p.inner_text('dialog')
   assert p.evaluate('journal.length')==1
   tap('dialog > header .rm-act-close')
@@ -94,11 +103,16 @@ with sync_playwright() as pw:
   assert 'Padel' in p.input_value('select')
   assert p.evaluate("JSON.parse(localStorage.getItem('nk_sports_v1:'+token)).recent.length")<=5
   p.evaluate("suivi.validations[0]=true;ouvrir()")
-  tap('[data-mode=fait]');choose('velo appartement');p.fill('[data-min]','20');tap('button:has-text("Enregistrer dans")');tap('button:has-text("Confirmer les activités")');p.locator('.ac-sub').wait_for(state='detached')
+  tap('[data-mode=fait]');choose('velo appartement');p.fill('[data-min]','20')
+  assert p.locator('button:has-text("Enregistrer dans")').is_disabled()
   assert 'déjà validé' in p.inner_text('dialog') and p.evaluate('journal.length')==1
-  p.evaluate("suivi.validations[0]=false;ouvrir()")
+  p.evaluate("suivi.validations[0]=false;suivi.v[0][8]=suivi.v[0][9]='';ouvrir()")
   tap('[data-mode=fait]');choose('yoga');p.fill('[data-min]','20');tap('button:has-text("Cumuler")')
-  choose('tennis');p.fill('[data-min]','10');tap('button:has-text("Enregistrer dans")');tap('button:has-text("Confirmer les activités")');p.locator('.ac-sub').wait_for(state='detached')
+  choose('tennis')
+  assert 'même emplacement' in p.inner_text('dialog') and p.locator('button:has-text("Si tu l’as pratiquée")').count()==1
+  assert p.locator('button:has-text("Cumuler")').is_disabled()
+  p.fill('[data-min]','10')
+  assert p.locator('button:has-text("Enregistrer dans")').is_disabled()
   assert p.evaluate('journal.length')==1
   # A committed batch with no network reply must not be sent twice.
   p.evaluate("window.perdre=true;ouvrir()")
@@ -110,9 +124,19 @@ with sync_playwright() as pw:
   tap('dialog > header .rm-act-close');p.evaluate('ouvrir()');tap('button:has-text("Reprendre")')
   confirm()
   assert 'vérifiées' in p.inner_text('dialog') and p.evaluate('journal.length')==2
-  assert p.evaluate("localStorage.getItem('nk_sport_lot:'+token+':2')") is None
+  assert p.evaluate("Object.keys(localStorage).find(k=>k.startsWith('nk_sport_lot:'+token+':2:'))") is None
   assert p.evaluate("""()=>{const r=NK_REPERE_ACTIVITE_JOUR({ok:true,semaines:[{s:2,st:'EN COURS',mesures:{pas:[0,70000],energie:[0,2100]}}]},2);
   return r.parPas===0.03&&sport.estimate(suivi,0,r).pas===63&&NK_ROADMAP_ACTIVITE.calcul({total:10000,base:0,...r},75,0,1,0,177).kcal===300}""")
+  p.evaluate('''()=>{for(const n of [1,7,8]){
+   let date=new Date(Date.now()-86400000*n).toLocaleDateString('fr-FR',{timeZone:'Europe/Paris'});
+   localStorage.setItem('nk_sport_lot:'+token+':'+(n===1?'2':'1:'+date),JSON.stringify({date,items:[{nom:sport.catalog.escaliers[0][0],min:10}]}))
+  }ouvrir()}''')
+  assert p.locator('button:has-text("Copier le détail")').count()==2
+  assert not p.locator('button:text-is("Reprendre")').count()
+  assert p.evaluate("Object.keys(localStorage).filter(k=>k.startsWith('nk_sport_lot:'+token+':')).length")==2
+  assert p.evaluate('journal.length')==2
+  # Un autre compte sur le même navigateur ne doit pas voir les transferts.
+  assert not p.locator('button:text-is("Reprendre")').count()
   blob=p.evaluate("cloud('')")
   assert blob and 'rameur' not in blob.lower()
   p.evaluate("""()=>{for(const t of ['a','b','c']){localStorage.setItem('nk_theme_v3:'+token,t);window.dispatchEvent(new Event('change'))}}""")
@@ -125,5 +149,19 @@ with sync_playwright() as pw:
   other.close()
   p.reload();tap('[data-act]');assert 'Favoris' in p.inner_text('[data-act-list]')
   p.goto(url+'fiction-beta');tap('[data-act]');assert 'Favoris' not in p.inner_text('[data-act-list]')
+  assert not p.locator('.ac-draft:not([hidden])').count()
+  p.clock.set_fixed_time("2026-12-28T22:59:50Z")
+  p.goto(url+'fiction-minuit')
+  tap('[data-mode=fait]');choose('escaliers');p.fill('[data-min]','10')
+  ctx.set_offline(True)
+  confirm()
+  assert p.evaluate("localStorage.getItem('nk_sport_lot:'+token+':2:28/12/2026')") and not p.evaluate('journal.length')
+  p.clock.set_fixed_time("2026-12-28T23:00:10Z")
+  p.evaluate("ouvrir()")
+  assert p.locator('button:has-text("Copier le détail")').count()==1
+  assert '28/12/2026' in p.inner_text('.ac-draft:not([hidden])')
+  assert not p.locator('button:text-is("Reprendre")').count()
+  assert not p.evaluate('journal.length')
+  ctx.set_offline(False)
   assert not errors,errors
   print('OK',w);ctx.close()

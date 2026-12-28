@@ -6,16 +6,20 @@ from playwright.sync_api import sync_playwright
 worker=Path('sw.js').read_text()
 build=re.search("var BUILD = '([^']+)'",worker)[1]
 version='un'
+checks=[]
 class Handler(BaseHTTPRequestHandler):
  def log_message(self,*a):pass
  def do_GET(self):
   p=self.path.split('?')[0]
+  if 'nk_verification=' in self.path:checks.append(p)
   typ='text/javascript'
   body=''
   if p in ['/','/index.html']:
    typ='text/html'
    body=f'''<meta name="neykra-build" content="{version}"><body><footer class="signature-client"></footer>
    <script>window.NK_RELEASE_SAFE=()=>window.safe===true;</script><script src="release-v3.js"></script>'''
+  if p=='/version.json':
+   typ='application/json';body='{"build":"'+version+'"}'
   if p=='/sw.js':
    body=worker.replace(build,version).replace("var V = '","var V = '"+version)
   if p=='/release-v3.js':
@@ -43,6 +47,7 @@ with sync_playwright() as pw:
  a.evaluate("document.dispatchEvent(new Event('input'))")
  a.locator('meta[content=deux]').wait_for(state='attached')
  assert a.evaluate('!!navigator.serviceWorker.controller')
+ assert checks and set(checks)=={'/version.json'},checks
  print('OK transition différée, deux fenêtres, puis accueil libre')
  b.close()
 srv.shutdown()
