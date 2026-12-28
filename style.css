@@ -75,7 +75,7 @@ nav#tabs::-webkit-scrollbar{display:none}
 nav#tabs button .ic{display:block;font-size:19px;line-height:1.1;margin-bottom:2px}
 #vue[data-tab="logbook"] .card{border-left:0;position:relative}
 #vue[data-tab="evolution"] .card{border-left:0;position:relative}
-#vue[data-tab="photos"] .card{border-left:0;position:relative}
+#vue:is([data-tab="photos"],[data-tab="posing"]) .card{border-left:0;position:relative}
 #vue[data-tab="plan"] .card{border-left:0;position:relative}
 #vue[data-tab="repas"] .card{border-left:0;position:relative}
 #vue[data-tab="tracking"] .card{border-left:0;position:relative}
@@ -109,7 +109,7 @@ body:has(.signature-client) main{flex:1;padding-bottom:20px}
 /* Bordure gauche en dégradé (comme les fonds) */
 #vue[data-tab="logbook"] button.log-consignes-bouton::before,#vue[data-tab="logbook"] .card::before{content:"";position:absolute;left:0;top:0;bottom:0;width:6px;border-radius:14px 0 0 14px;pointer-events:none;background:linear-gradient(180deg,#3b82f6,color-mix(in srgb,#3b82f6 15%,transparent))}
 #vue[data-tab="evolution"] .card::before{content:"";position:absolute;left:0;top:0;bottom:0;width:6px;border-radius:14px 0 0 14px;pointer-events:none;background:linear-gradient(180deg,#a78bfa,color-mix(in srgb,#a78bfa 15%,transparent))}
-#vue[data-tab="photos"] .card::before{content:"";position:absolute;left:0;top:0;bottom:0;width:6px;border-radius:14px 0 0 14px;pointer-events:none;background:linear-gradient(180deg,#ec4899,color-mix(in srgb,#ec4899 15%,transparent))}
+#vue:is([data-tab="photos"],[data-tab="posing"]) .card::before{content:"";position:absolute;left:0;top:0;bottom:0;width:6px;border-radius:14px 0 0 14px;pointer-events:none;background:linear-gradient(180deg,#ec4899,color-mix(in srgb,#ec4899 15%,transparent))}
 #vue[data-tab="plan"] .card::before{content:"";position:absolute;left:0;top:0;bottom:0;width:6px;border-radius:14px 0 0 14px;pointer-events:none;background:linear-gradient(180deg,#14b8a6,color-mix(in srgb,#14b8a6 15%,transparent))}
 /* Repas : cadre de couleur par repas, pas de barre gauche en plus */
 #vue[data-tab="tracking"] .card::before{content:"";position:absolute;left:0;top:0;bottom:0;width:6px;border-radius:14px 0 0 14px;pointer-events:none;background:linear-gradient(180deg,#ef4444,color-mix(in srgb,#ef4444 15%,transparent))}
@@ -967,10 +967,10 @@ button.nk-consignes-fermer{flex:none;width:44px;min-height:44px;padding:0;font-s
 #tabs [data-t=logbook],#vue:is([data-tab=logbook],[data-tab=seance],[data-tab=medias],[data-tab=evolution]){--nk-family:#5b9cff;--nk-family-text:#b5d3ff;--nk-family-bg:#245c9e;--nk-family-dark:#132c4e}
 #tabs [data-t=repas],#vue:is([data-tab=repas],[data-tab=plan]),#nk-guide-repas{--nk-family:#58b9b2;--nk-family-text:#b4e8e4;--nk-family-bg:#236360;--nk-family-dark:#142f31}
 #tabs [data-t=tracking],#vue[data-tab=tracking]{--nk-family:#e6b955;--nk-family-text:#ffe0a0;--nk-family-bg:#806025;--nk-family-dark:#362a17}
-#tabs [data-t=progression],#vue:is([data-tab=roadmap],[data-tab=photos],[data-tab=bilan]){--nk-family:#d878ad;--nk-family-text:#f9c5e1;--nk-family-bg:#79405f;--nk-family-dark:#362337}
+#tabs [data-t=progression],#vue:is([data-tab=roadmap],[data-tab=photos],[data-tab=posing],[data-tab=bilan]){--nk-family:#d878ad;--nk-family-text:#f9c5e1;--nk-family-bg:#79405f;--nk-family-dark:#362337}
 nav#tabs.nk-client-tabs button:is(.on,.grp)[data-t]:not([data-t=chimie]){color:var(--nk-family-text,var(--acc2));box-shadow:inset 0 3px 0 var(--nk-family,var(--acc))}
 #st-bar .seances button[data-st]:focus-visible{outline:2px solid currentColor;outline-offset:2px}
-#vue:is([data-tab=aujourdhui],[data-tab=messages],[data-tab=communaute],[data-tab=logbook],[data-tab=seance],[data-tab=medias],[data-tab=evolution],[data-tab=repas],[data-tab=plan],[data-tab=tracking],[data-tab=roadmap],[data-tab=photos],[data-tab=bilan]){
+#vue:is([data-tab=aujourdhui],[data-tab=messages],[data-tab=communaute],[data-tab=logbook],[data-tab=seance],[data-tab=medias],[data-tab=evolution],[data-tab=repas],[data-tab=plan],[data-tab=tracking],[data-tab=roadmap],[data-tab=photos],[data-tab=posing],[data-tab=bilan]){
   --acc:var(--nk-family);--acc2:var(--nk-family-text);--btn:var(--nk-family-bg);--btn2:var(--nk-family-dark);--slate:var(--nk-family-dark)
 }
 #vue[data-tab=aujourdhui] .aj-action[data-aj][data-st=afaire]:not(.aj-principale){--aj-accent:var(--nk-home);border-color:var(--nk-home)!important;background:var(--nk-home-dark)!important;color:var(--nk-home-text)}
@@ -1004,16 +1004,16 @@ body:has(dialog[open],#rc-ecran,#nk-splash,#nk-tuto,#nk-signature-v3) #vue[data-
 #vue[data-tab=tracking] .tk-jours button[aria-current=date]{border-color:#ff9c65!important;background:#42271b!important;color:#ffd2b4!important;box-shadow:0 0 0 2px #ff8a4c40!important}
 #vue[data-tab=tracking] .tk-jours button[aria-pressed=true]{background:#965027!important;color:#fff!important;border-color:#ff8a4c!important}
 #vue[data-tab=tracking] .tk-jours .nk-jour-valide{color:#ffbf95}
-#vue:is([data-tab=repas],[data-tab=tracking],[data-tab=photos]) :is(.rp-validation,.tk-validation,.card:has(#ph-validation)){background:linear-gradient(135deg,var(--nk-family-bg),#101617 90%)!important;border:1px solid var(--nk-family)!important}
-#vue:is([data-tab=repas],[data-tab=tracking],[data-tab=photos]) :is(#rp-validation,[data-tk-validation],#ph-validation){accent-color:var(--nk-family)}
-#vue:is([data-tab=repas],[data-tab=tracking],[data-tab=photos]) :is(.rp-validation,.tk-validation,.card:has(#ph-validation))::before{content:none}
+#vue:is([data-tab=repas],[data-tab=tracking],[data-tab=photos],[data-tab=posing]) :is(.rp-validation,.tk-validation,.card:has(#ph-validation)){background:linear-gradient(135deg,var(--nk-family-bg),#101617 90%)!important;border:1px solid var(--nk-family)!important}
+#vue:is([data-tab=repas],[data-tab=tracking],[data-tab=photos],[data-tab=posing]) :is(#rp-validation,[data-tk-validation],#ph-validation){accent-color:var(--nk-family)}
+#vue:is([data-tab=repas],[data-tab=tracking],[data-tab=photos],[data-tab=posing]) :is(.rp-validation,.tk-validation,.card:has(#ph-validation))::before{content:none}
 #vue[data-tab=tracking] #tk-parcours :is(progress,button){accent-color:#ff8a4c}
 
 /* Actions des guides et bibliothèque dans la famille de leur écran, sans toucher à la lecture. */
 #nk-guide-repas,body:has(#vue:is([data-tab=repas],[data-tab=plan])) #rc-ecran{--acc:#58b9b2;--acc2:#b4e8e4;--btn:#236360;--btn2:#142f31;--slate:#142f31}
 #nk-guide-repas .nk-guide-playrow button.p{background:#236360!important;color:white}
 #nk-tuto-video .nk-guide-playrow button.p{background:#806025;color:white}
-body:has(#vue:is([data-tab=roadmap],[data-tab=photos],[data-tab=bilan])) #nk-guide-ecrit .nk-guide-playrow button.p{background:#806025}
+body:has(#vue:is([data-tab=roadmap],[data-tab=photos],[data-tab=posing],[data-tab=bilan])) #nk-guide-ecrit .nk-guide-playrow button.p{background:#806025}
 body:has(#vue:is([data-tab=repas],[data-tab=plan])) #nk-guide-ecrit .nk-guide-playrow button.p{background:#236360}
 body:has(#vue[data-tab=tracking]) #nk-guide-ecrit .nk-guide-playrow button.p,#guide-simple-controls #guide-pause{background:#965027}
 body:has(#vue:is([data-tab=aujourdhui],[data-tab=messages],[data-tab=communaute])) #nk-guide-ecrit .nk-guide-playrow button.p{background:var(--nk-home-bg)}
@@ -1067,7 +1067,7 @@ body:has(#vue:is([data-tab=aujourdhui],[data-tab=messages],[data-tab=communaute]
 #vue .rm-box[data-rm=activite] .rm-activite-barre progress::-webkit-progress-bar{background:#463a24}
 #vue .rm-box[data-rm=activite] .rm-activite-barre progress::-webkit-progress-value{background:#e6b955}
 #vue .rm-box[data-rm=activite] .rm-activite-barre progress::-moz-progress-bar{background:#e6b955}
-#nk-tuto-video .nk-guide-playrow button.p,body:has(#vue:is([data-tab=roadmap],[data-tab=photos],[data-tab=bilan])) #nk-guide-ecrit .nk-guide-playrow button.p{background:#79405f}
+#nk-tuto-video .nk-guide-playrow button.p,body:has(#vue:is([data-tab=roadmap],[data-tab=photos],[data-tab=posing],[data-tab=bilan])) #nk-guide-ecrit .nk-guide-playrow button.p{background:#79405f}
 body:has(#vue[data-tab=tracking]) #nk-guide-ecrit .nk-guide-playrow button.p,#guide-simple-controls #guide-pause{background:#806025}
 
 /* Lot G — commandes Repas au premier plan ; cibles 44 px, palette Repas existante. */
@@ -1117,7 +1117,7 @@ html[data-nk-theme=classic]{--nk-home:#bdc9d8;--nk-home-text:#dae4ee;--nk-home-b
 #nk-theme-dialog button[aria-pressed=true]{border:2px solid var(--nk-home);color:var(--nk-home-text);background:var(--nk-home-dark)}
 #nk-theme-dialog [data-theme-close]{text-align:center;margin-top:12px}
 @media (forced-colors:none) and (prefers-contrast:no-preference){
-  html[data-nk-theme=premium]:not(.nk-nuit-actif) body:where(:has(#vue:is([data-tab=aujourdhui],[data-tab=communaute],[data-tab=messages],[data-tab=logbook],[data-tab=seance],[data-tab=medias],[data-tab=evolution],[data-tab=repas],[data-tab=plan],[data-tab=tracking],[data-tab=roadmap],[data-tab=photos],[data-tab=bilan],[data-tab=physio],[data-tab=protocole],[data-tab=outils],[data-tab=sante]):not(:empty)):not(:has(#vue > .vide:only-child,#vue > .pause:only-child,#nk-acces-reessai))){
+  html[data-nk-theme=premium]:not(.nk-nuit-actif) body:where(:has(#vue:is([data-tab=aujourdhui],[data-tab=communaute],[data-tab=messages],[data-tab=logbook],[data-tab=seance],[data-tab=medias],[data-tab=evolution],[data-tab=repas],[data-tab=plan],[data-tab=tracking],[data-tab=roadmap],[data-tab=photos],[data-tab=posing],[data-tab=bilan],[data-tab=physio],[data-tab=protocole],[data-tab=outils],[data-tab=sante]):not(:empty)):not(:has(#vue > .vide:only-child,#vue > .pause:only-child,#nk-acces-reessai))){
     position:relative;isolation:isolate;background:#0b111c;--nk-wall:url("images/accueil-cosmos-etoiles.webp?v=1");--nk-tint:transparent;--nk-dim-top:rgba(7,10,19,.38);--nk-dim-mid:rgba(7,10,19,.32);--nk-dim-bottom:rgba(7,10,19,.4)
   }
   html[data-nk-theme=premium][data-nk-wallpaper=aurore-stars]:not(.nk-nuit-actif) body:has(#vue:is([data-tab=aujourdhui],[data-tab=communaute],[data-tab=messages])){
@@ -1130,16 +1130,16 @@ html[data-nk-theme=classic]{--nk-home:#bdc9d8;--nk-home-text:#dae4ee;--nk-home-b
   html[data-nk-theme=premium]:not(.nk-nuit-actif) body:has(#vue[data-tab=outils]){--nk-tint:#93733a}
   html[data-nk-theme=premium]:not(.nk-nuit-actif) body:has(#vue[data-tab=sante]){--nk-tint:#975d82}
   html[data-nk-theme=premium]:not(.nk-nuit-actif) body:has(#vue[data-tab=tracking]){--nk-tint:#93733a}
-  html[data-nk-theme=premium]:not(.nk-nuit-actif) body:has(#vue:is([data-tab=roadmap],[data-tab=photos],[data-tab=bilan])){--nk-tint:#975d82}
-  html[data-nk-theme=premium]:not(.nk-nuit-actif) body:where(:has(#vue:is([data-tab=aujourdhui],[data-tab=communaute],[data-tab=messages],[data-tab=logbook],[data-tab=seance],[data-tab=medias],[data-tab=evolution],[data-tab=repas],[data-tab=plan],[data-tab=tracking],[data-tab=roadmap],[data-tab=photos],[data-tab=bilan],[data-tab=physio],[data-tab=protocole],[data-tab=outils],[data-tab=sante]):not(:empty)):not(:has(#vue > .vide:only-child,#vue > .pause:only-child,#nk-acces-reessai)))::before{
+  html[data-nk-theme=premium]:not(.nk-nuit-actif) body:has(#vue:is([data-tab=roadmap],[data-tab=photos],[data-tab=posing],[data-tab=bilan])){--nk-tint:#975d82}
+  html[data-nk-theme=premium]:not(.nk-nuit-actif) body:where(:has(#vue:is([data-tab=aujourdhui],[data-tab=communaute],[data-tab=messages],[data-tab=logbook],[data-tab=seance],[data-tab=medias],[data-tab=evolution],[data-tab=repas],[data-tab=plan],[data-tab=tracking],[data-tab=roadmap],[data-tab=photos],[data-tab=posing],[data-tab=bilan],[data-tab=physio],[data-tab=protocole],[data-tab=outils],[data-tab=sante]):not(:empty)):not(:has(#vue > .vide:only-child,#vue > .pause:only-child,#nk-acces-reessai)))::before{
     content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
   }
-  html[data-nk-theme=premium]:not(.nk-nuit-actif) body:where(:has(#vue:is([data-tab=aujourdhui],[data-tab=communaute],[data-tab=messages],[data-tab=logbook],[data-tab=seance],[data-tab=medias],[data-tab=evolution],[data-tab=repas],[data-tab=plan],[data-tab=tracking],[data-tab=roadmap],[data-tab=photos],[data-tab=bilan],[data-tab=physio],[data-tab=protocole],[data-tab=outils],[data-tab=sante]):not(:empty)):not(:has(#vue > .vide:only-child,#vue > .pause:only-child,#nk-acces-reessai)))::before,
+  html[data-nk-theme=premium]:not(.nk-nuit-actif) body:where(:has(#vue:is([data-tab=aujourdhui],[data-tab=communaute],[data-tab=messages],[data-tab=logbook],[data-tab=seance],[data-tab=medias],[data-tab=evolution],[data-tab=repas],[data-tab=plan],[data-tab=tracking],[data-tab=roadmap],[data-tab=photos],[data-tab=posing],[data-tab=bilan],[data-tab=physio],[data-tab=protocole],[data-tab=outils],[data-tab=sante]):not(:empty)):not(:has(#vue > .vide:only-child,#vue > .pause:only-child,#nk-acces-reessai)))::before,
   html[data-nk-theme=premium]:not(.nk-nuit-actif) body:has(#vue[data-tab=outils]) dialog.nk-grand[data-etape=docs][open]{
     background-image:linear-gradient(180deg,var(--nk-dim-top),var(--nk-dim-mid) 48%,var(--nk-dim-bottom)),linear-gradient(var(--nk-tint),var(--nk-tint)),var(--nk-wall);
     background-blend-mode:normal,color,normal;background-size:100% 100%,100% 100%,cover;background-position:center;background-repeat:no-repeat
   }
-  html[data-nk-theme=premium]:not(.nk-nuit-actif) #vue:is([data-tab=aujourdhui],[data-tab=communaute],[data-tab=messages],[data-tab=logbook],[data-tab=seance],[data-tab=medias],[data-tab=evolution],[data-tab=repas],[data-tab=plan],[data-tab=tracking],[data-tab=roadmap],[data-tab=photos],[data-tab=bilan],[data-tab=physio],[data-tab=protocole],[data-tab=outils],[data-tab=sante]){background:transparent}
+  html[data-nk-theme=premium]:not(.nk-nuit-actif) #vue:is([data-tab=aujourdhui],[data-tab=communaute],[data-tab=messages],[data-tab=logbook],[data-tab=seance],[data-tab=medias],[data-tab=evolution],[data-tab=repas],[data-tab=plan],[data-tab=tracking],[data-tab=roadmap],[data-tab=photos],[data-tab=posing],[data-tab=bilan],[data-tab=physio],[data-tab=protocole],[data-tab=outils],[data-tab=sante]){background:transparent}
   html[data-nk-theme=premium]:not(.nk-nuit-actif) #vue[data-tab=aujourdhui] .aj-entete{background:transparent}
   html[data-nk-theme=premium]:not(.nk-nuit-actif) #vue[data-tab=aujourdhui] :is(.aj-entete h1,.aj-entete>p,.nk-v3i-label,.nk-v3i-days,.nk-v3i-status,.nk-v3i-detail,.aj-journee-titre,#aj-etat:not(:empty)),
   html[data-nk-theme=premium]:not(.nk-nuit-actif) #vue :is(h1,h2,.log-avancement,.exo-apercu-label,.pl-t):not(.card *):not(.mc-fr *),
@@ -1217,8 +1217,8 @@ html[data-nk-theme=classic]{--nk-home:#bdc9d8;--nk-home-text:#dae4ee;--nk-home-b
 #vue[data-tab=tracking] .tk-l.tk-prochain>:is(input:not([type=checkbox]),select){box-shadow:0 0 0 1px #e6b95565}
 #vue[data-tab=tracking] label[for=tk-I],#vue[data-tab=tracking] label[for=tk-I] .tk-u{color:#ffe0a0!important;text-decoration:none}
 #vue[data-tab=tracking] label[for=tk-P] .tk-titre-emoji,#vue[data-tab=roadmap] [data-rm=pas] .rm-emoji{display:inline-block;filter:brightness(0) invert(1)}
-#st-bar .seances button:is([data-st=roadmap],[data-st=photos],[data-st=bilan]){color:#f9c5e1!important;border:1.5px solid #aa6089!important;background:#362337!important}
-#st-bar .seances button:is([data-st=roadmap],[data-st=photos],[data-st=bilan])[aria-pressed=true]{color:#fff0f8!important;border-color:#d878ad!important;background:#79405f!important}
+#st-bar .seances button:is([data-st=roadmap],[data-st=photos],[data-st=posing],[data-st=bilan]){color:#f9c5e1!important;border:1.5px solid #aa6089!important;background:#362337!important}
+#st-bar .seances button:is([data-st=roadmap],[data-st=photos],[data-st=posing],[data-st=bilan])[aria-pressed=true]{color:#fff0f8!important;border-color:#d878ad!important;background:#79405f!important}
 #vue[data-tab=roadmap] .rm-box[data-rm=poids]{--rm-accent:#d878ad;border:1px solid #b8739b;background:#30232f}
 #vue[data-tab=roadmap] .rm-poids-groupe{border:1px solid #996382;background:#332832}
 #vue[data-tab=roadmap] .rm-poids-groupe+.rm-poids-groupe{border-top-color:#996382}
@@ -1271,7 +1271,7 @@ html:not([data-nk-wallpaper=aurore-stars]):not([data-nk-theme=classic]){
 #tabs [data-t=logbook],#vue:is([data-tab=logbook],[data-tab=seance],[data-tab=medias],[data-tab=evolution]){
  --nk-family:var(--nk-train);--nk-family-text:var(--nk-train-text);--nk-family-bg:var(--nk-train-bg);--nk-family-dark:var(--nk-train-dark)
 }
-#tabs [data-t=progression],#vue:is([data-tab=roadmap],[data-tab=photos],[data-tab=bilan]){
+#tabs [data-t=progression],#vue:is([data-tab=roadmap],[data-tab=photos],[data-tab=posing],[data-tab=bilan]){
  --nk-family:var(--nk-prog);--nk-family-text:var(--nk-prog-text);--nk-family-bg:var(--nk-prog-bg);--nk-family-dark:var(--nk-prog-dark)
 }
 #st-bar .seances.nk-progression-tabs{grid-template-columns:repeat(3,minmax(0,1fr)) 44px!important;gap:6px!important;padding-inline:8px;align-items:stretch}
@@ -1287,7 +1287,7 @@ html:not([data-nk-wallpaper=aurore-stars]):not([data-nk-theme=classic]){
 #nk-progression-open:focus-visible,#nk-progression-dialog button:focus-visible{outline:2px solid var(--nk-prog-text);outline-offset:2px}
 @media (forced-colors:none) and (prefers-contrast:no-preference){
  html[data-nk-theme=premium]:not(.nk-nuit-actif) body:has(#vue:is([data-tab=logbook],[data-tab=seance],[data-tab=medias],[data-tab=evolution])){--nk-tint:#40566e}
- html[data-nk-theme=premium]:not(.nk-nuit-actif) body:has(#vue:is([data-tab=roadmap],[data-tab=photos],[data-tab=bilan])){--nk-tint:var(--nk-prog-tint)}
+ html[data-nk-theme=premium]:not(.nk-nuit-actif) body:has(#vue:is([data-tab=roadmap],[data-tab=photos],[data-tab=posing],[data-tab=bilan])){--nk-tint:var(--nk-prog-tint)}
 }
 /* Cadre extérieur anthracite, référence neutre, valeur actuelle légèrement teintée. */
 #vue[data-tab=roadmap] .rm-box:is([data-rm=poids],[data-rm=mensurations]){border:1px solid #626872;background:#202225;--rm-accent:var(--nk-prog);padding:10px}
@@ -1320,7 +1320,7 @@ html:not([data-nk-wallpaper=aurore-stars]):not([data-nk-theme=classic]){
 #vue[data-tab=bilan] :is(button,input,select,textarea):focus-visible{outline-color:var(--nk-prog)}
 #vue[data-tab=bilan] .card.nk-tuto-bilan,#vue[data-tab=bilan] button.nk-tuto-bilan{border:1px solid var(--nk-prog);background:var(--nk-prog-bg);color:var(--nk-prog-text)}
 #vue[data-tab=bilan] .card.nk-tuto-bilan>summary,#vue[data-tab=bilan] .nk-tuto-bilan-duration,#vue[data-tab=bilan] .nk-tuto-bilan-contenu a{color:var(--nk-prog-text)!important}
-body:has(#vue:is([data-tab=roadmap],[data-tab=photos],[data-tab=bilan])) :is(#nk-guide-ecrit,#nk-tuto-video) .nk-guide-playrow button.p{background:var(--nk-prog-bg)}
+body:has(#vue:is([data-tab=roadmap],[data-tab=photos],[data-tab=posing],[data-tab=bilan])) :is(#nk-guide-ecrit,#nk-tuto-video) .nk-guide-playrow button.p{background:var(--nk-prog-bg)}
 /* Training : bordure acier, pas de bleu électrique sur les séances à faire.
    Les séances en cours/terminées restent orange/vert. */
 #st-bar .seances button:is([data-st=logbook],[data-st=medias]){color:var(--nk-train-text)!important;border-color:var(--nk-train)!important;background:var(--nk-train-dark)!important}
@@ -1346,8 +1346,8 @@ body:has(#vue:is([data-tab=logbook],[data-tab=seance])) #nk-sel .nk-ok{backgroun
 body:has(#vue:is([data-tab=logbook],[data-tab=seance])) #nk-sel .nk-sd{background:#819ec219;border-color:var(--nk-train)}
 #vue[data-tab=roadmap] #rm-regularite .rc-grid button[aria-current=date]:not([aria-pressed=true]){color:var(--nk-prog-text);background:var(--nk-prog-dark)}
 #vue[data-tab=roadmap] #rm-regularite .rc28-check{color:var(--nk-prog-text)}
-#vue[data-tab=photos] .card{border:1px solid var(--nk-prog-line);background:#202225}
-#vue[data-tab=photos] .card::before{content:none!important}
+#vue:is([data-tab=photos],[data-tab=posing]) .card{border:1px solid var(--nk-prog-line);background:#202225}
+#vue:is([data-tab=photos],[data-tab=posing]) .card::before{content:none!important}
 #vue[data-tab=aujourdhui] #aj-avancement::-webkit-progress-value{background:var(--nk-home)}
 #vue[data-tab=aujourdhui] #aj-avancement::-moz-progress-bar{background:var(--nk-home)}
 #vue[data-tab=roadmap] .rm-aventure .rm-parcours-fill{background:var(--nk-prog)}
@@ -1378,3 +1378,14 @@ html[data-nk-wallpaper=aurore-stars] #nk-tuto .nk-n{background:var(--nk-home-bg)
 
 /* Élastiques : liste « élastique · cran » dans les séries. */
 #vue .serie .f select{width:100%;min-height:56px!important;padding:20px 6px 4px!important;font-size:16px}
+
+#st-bar .seances:has([data-st=posing]){gap:4px!important;padding-inline:0!important}
+#st-bar .seances.nk-progression-tabs:has([data-st=posing]){grid-template-columns:repeat(4,minmax(0,1fr)) 40px!important}
+#st-bar .seances:has([data-st=posing]) button[data-st]{font-size:clamp(10px,3vw,14px)!important;padding:4px 1px!important;min-width:0}
+#vue[data-tab=posing] .ph-ups{grid-template-columns:repeat(2,minmax(0,1fr))}
+#vue[data-tab=posing] .ph-up-m img,#vue[data-tab=posing] .ph-remplacement.ph-m img{filter:none;object-fit:contain;aspect-ratio:1/2;background:#28374b}
+#vue[data-tab=posing] .ph-up{min-width:0;color:#ebf4ff;background:#142034;border:1px solid #405977;overflow-wrap:anywhere}
+#nk-poses{width:min(94vw,480px);text-align:center;border-radius:20px;background:#102039;color:white;border:1px solid #547395}
+#nk-poses img{max-width:100%;height:60dvh;object-fit:contain;margin-bottom:12px}
+#nk-poses::backdrop{background:#050b19eb}
+#nk-poses button{color:white;background:#254364;border-radius:12px;padding:12px}
