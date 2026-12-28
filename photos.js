@@ -46,7 +46,8 @@ window.NK_MES = (function () {
 /* Onglet « Photos » : photos de suivi (4 poses), comparaison avant/après et visuels Instagram (carrousel 4:5 et story 9:16). */
 (function () {
   'use strict';
-  var POSES = [['face', 'Face'], ['dos', 'Dos'], ['profil', 'Profil'], ['bras', 'Profil bras tendu']];
+  function monter(posing) {
+  var POSES = posing ? [["front", "Front relax"], ["side", "Side relax"], ["back", "Back relax"], ["lats", "Front lat spread · neutre"], ["smile", "Front lat spread · sourire"], ["chest", "Side chest"], ["triceps", "Side triceps"], ["most", "Most muscular"], ["doublefront", "Double biceps de face"], ["backlats", "Back lat spread"], ["abs", "Abdos et cuisses"], ["hips", "Most muscular · mains sur les hanches"], ["doubleback", "Double biceps de dos"]] : [['face', 'Face'], ['dos', 'Dos'], ['profil', 'Profil'], ['bras', 'Profil bras tendu']];
   var MOIS = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
   var FONT = '"Barlow Condensed","Arial Narrow","Roboto Condensed",Impact,sans-serif';
   var CLE = 'nk_ph', CLE_T = 'nk_ph_titre';
@@ -85,14 +86,14 @@ window.NK_MES = (function () {
   fond.innerHTML = '<defs><filter id="nk-pose-soir" color-interpolation-filters="sRGB" x="0%" y="0%" width="100%" height="100%">'+
     '<feColorMatrix in="SourceGraphic" type="matrix" values="0 0 0 0 .204  0 0 0 0 .267  0 0 0 0 .345  -8 3 11 0 -4.18" result="fond"/>'+
     '<feGaussianBlur in="fond" stdDeviation="0.65" result="b"/><feComponentTransfer in="b" result="e"><feFuncA type="linear" slope="2.1"/></feComponentTransfer><feComposite in="e" in2="SourceGraphic" operator="atop"/></filter></defs>';
-  document.body.appendChild(fond);
+  if (!posing) document.body.appendChild(fond);
   st.textContent += '.ph-up-m img,.ph-remplacement.ph-m img{filter:url(#nk-pose-soir)}';
-  document.head.appendChild(st);
-  window.nkPhotoPending=()=>!!Object.keys(P.envois||{}).length;
+  if (!posing) document.head.appendChild(st);
+  window[posing?'nkPosingPending':'nkPhotoPending']=()=>!!Object.keys(P.envois||{}).length;
   window.addEventListener('nk-prive-restaure',()=>{if(!P.scope||P.occupe)return;
     try{P.cmpMarks=cmpLoad(P.scope);P.titre=JSON.parse(localStorage.getItem(CLE_T+P.scope)||'""')}catch(_){}
   });
-  window.nkPhotosFaites=(sem,sa)=>!!P.scope&&['face','dos','profil','bras'].every(pose=>
+  if (!posing) window.nkPhotosFaites=(sem,sa)=>!!P.scope&&['face','dos','profil','bras'].every(pose=>
     (P.liste||[]).some(p=>p.pose===pose&&(p.jalon===sem||(p.jalon==null&&p.date===sa))));
   function scopePhotos(scope) {
     if (P.scope === scope && P.initialise) return;
@@ -102,7 +103,7 @@ window.NK_MES = (function () {
     (P.vis || []).forEach(function(o) { URL.revokeObjectURL(o.url); });
     P.vis = []; P.th = Object.create(null); P.vol = Object.create(null); P.cmpPose = ''; P.cmpPct = 50; P.cmpMode = 'side'; P.cmpAlpha = 50; P.cmpMarks = cmpLoad(scope); if(P.cmpResize){P.cmpResize.disconnect();P.cmpResize=null;} P.msg = ''; P.occupe = false; P.envois = Object.create(null); P.chaine = Promise.resolve(); P.rangement = Promise.resolve(); P.s0 = null; P.s0open = false; P.s0err = ''; P.focus = '';
     P.scope = scope;
-    P.debutPhotos = ''; P.liste = null; P.vides = []; P.mes = null; P.prenom = ''; P.titre = ''; P.a = ''; P.b = '';
+    P.poseDate=''; P.debutPhotos = ''; P.liste = null; P.vides = []; P.mes = null; P.prenom = ''; P.titre = ''; P.a = ''; P.b = '';
     P.revision++;
     try {
       if (!scope) return;
@@ -169,6 +170,7 @@ window.NK_MES = (function () {
     return Array.from(poids.values()).reduce(function (a,b) { return a+b; },0) / poids.size;
   }
   function dateDepot() {
+    if(posing)return Array.isArray(P.liste)?(P.poseDate||calendrierParis.format(new Date())):'';
     var fin = samediSemaine(R.tracking, R.semaine) || samediSemaine(R.repas, R.semaine);
     if (!P.debutPhotos) return '';
     if (Number(R.semaine) === 1 || Number(R.semaine) === 0) return P.debutPhotos;
@@ -203,6 +205,7 @@ window.NK_MES = (function () {
     });
   }
   function semLib(g) {
+    if(posing && g.jalon==null)return 'Hors jalon';
     if (g.jalon != null) return 'Semaine ' + g.jalon;
     var tous = groupes(true);
     var avecJalon = tous.filter(function (x) { return x.jalon != null; });
@@ -224,7 +227,7 @@ window.NK_MES = (function () {
     var poses = photosJalon(liste, sem);
     var restantes = POSES.filter(function (p) { return !poses[p[0]]; }).map(function (p) { return p[1]; });
     var total = POSES.length - restantes.length;
-    return total + ' pose' + (total === 1 ? '' : 's') + ' sur 4' +
+    return total + ' pose' + (total === 1 ? '' : 's') + ' sur '+POSES.length +
       (restantes.length === 0 ? ' · Complet' : restantes.length === 1 ? ' · ' + restantes[0] + ' manquant' + (restantes[0] === 'Face' ? 'e' : '') :
         ' · Poses manquantes : ' + restantes.join(', '));
   }
@@ -244,7 +247,7 @@ window.NK_MES = (function () {
   function cachePhotos() { /* Ne pas persister les identifiants de photos. */ }
   function msg(t) { P.msg = t; if (R.v) Array.prototype.forEach.call(R.v.querySelectorAll('.ph-msg'), function (e) { e.textContent = t; });
     try { var to = document.getElementById('toast'); if (to && t) { to.textContent = t; to.hidden = false; clearTimeout(msg.t); msg.t = setTimeout(function () { to.hidden = true; }, 4500); } } catch (e) {} }
-  function actif() { var b = document.querySelector('#tabs button.on'); return b && b.dataset.t === 'photos'; }
+  function actif() { var b = document.querySelector('#tabs button.on'); return b && b.dataset.t === (posing?'posing':'photos'); }
 
   /* ---------- Mémoire locale des images (IndexedDB) ---------- */
   function bd() {
@@ -577,7 +580,7 @@ window.NK_MES = (function () {
     logoCanva(x, W / 2, M.lgcy, M.lgw); devise(x, W / 2, M.bscy, M.bsw);
     return c;
   }
-  window.visuelsPhotos = { logoSource: LOGO_SRC, logoPret: logoPret, pageMes: pageMes, mesuresPage: mesuresPage, reperesDefaut: reperesDefaut, REPERES: REPERES, cible: cible, visuel: visuel, pageFin: pageFin, polices: polices, logoCanva: logoCanva, devise: devise, tableMes: tableMes, jalons: JALONS, photosJalon: photosJalon, avancement: avancement, mensurationsJalon: mensurationsJalon };
+  if (!posing) window.visuelsPhotos = { logoSource: LOGO_SRC, logoPret: logoPret, pageMes: pageMes, mesuresPage: mesuresPage, reperesDefaut: reperesDefaut, REPERES: REPERES, cible: cible, visuel: visuel, pageFin: pageFin, polices: polices, logoCanva: logoCanva, devise: devise, tableMes: tableMes, jalons: JALONS, photosJalon: photosJalon, avancement: avancement, mensurationsJalon: mensurationsJalon };
   function blob(c) { return new Promise(function (ok) { c.toBlob(ok, 'image/jpeg', 0.92); }); }
 
   /* ---------- Actions ---------- */
@@ -587,7 +590,7 @@ window.NK_MES = (function () {
     R.lecture=(R.lecture||0)+1; R.v=null; R.api=null;
     scopePhotos(null); listeEnCours=null; preparation=0;
   });
-  window.nkPreparerPhotos=function(scope,api){
+  if (!posing) window.nkPreparerPhotos=function(scope,api){
     if(!scope||!window.NK_ACCESS_READY?.()||!navigator.onLine||document.hidden||navigator.connection?.saveData)return;
     if(P.scope===scope&&(actif()||preparation))return;
     scopePhotos(scope);
@@ -616,7 +619,7 @@ window.NK_MES = (function () {
     return api({ a: 'photo_liste' }).then(function (r) {
       if (revision !== P.revision || lecture !== P.lecture || !r?.ok) return;
       var debut = jourValide(r.s0) ? r.s0 : '';
-      function admis(p) { return debut && p && jourValide(p.date) && p.date >= debut; }
+      function admis(p) { return debut && p && jourValide(p.date) && (posing || p.date >= debut); }
       P.debutPhotos = debut;
       var liste = (r.photos || []).filter(admis);
       var ids = new Set(liste.map(function(p){return p.id;}));
@@ -876,6 +879,7 @@ window.NK_MES = (function () {
 
   /* Comparaison privée : une seule pose commune, deux dates distinctes, aucun export ni recadrage. */
   function semainesDistinctes(a,b) {
+    if(posing)return !!(a&&b&&a.date!==b.date);
     return !!(a && b && a.date !== b.date && (a.jalon == null || b.jalon == null || Number(a.jalon) !== Number(b.jalon)));
   }
   function communes(a,b) {
@@ -1057,12 +1061,14 @@ window.NK_MES = (function () {
   /* ---------- Affichage ---------- */
   /* Silhouette d'exemple selon le sexe du client (images fictives). Sexe inconnu : pas d'image. */
   function modele(pose) {
+    if(posing) return 'images/posing/'+pose+'.webp?v=1';
     if (!Array.isArray(P.liste) || !P.debutPhotos) return '';
     var s = String((P.mes && P.mes.sexe) || (P.s0 && P.s0.sexe) || '').trim();
     var k = /^f/i.test(s) ? 'f' : /^(h|m)/i.test(s) ? 'h' : '';
     return k ? 'images/modeles/' + k + '-' + pose + '.webp?v=1' : '';
   }
   function dessiner() {
+    if(posing&&(!actif()||!R.v))return;
     /* Une case S0 est en cours de saisie : on ne redessine pas (sinon le clavier se ferme), on le fera à la sortie de la case. */
     var ae = document.activeElement;
     if (ae && ae.getAttribute && ae.getAttribute('data-s0') !== null && R.v && R.v.contains(ae)) { P.redessiner = true; return; }
@@ -1089,19 +1095,19 @@ window.NK_MES = (function () {
       if (!(n === 8 || n === 16 || n === 24) || (j !== 5 && j !== 6)) return '';
       return '<div class="pause" style="margin:8px 0 12px">📸📏 <b>Photos et mensurations de la semaine ' + n + '</b> : ' + (j === 6 ? 'dernier délai aujourd’hui (samedi). ' : 'à faire aujourd’hui (vendredi) ou demain au plus tard. ') + 'Fais-les à jeun, après être passé aux toilettes, puis ajoute tes photos dans l’onglet Photos.</div>';
     };
-    var h = '<h1>📸 Photos</h1>' + window.nkBandeau((document.querySelector('#sem') || {}).textContent);
+    var h = posing ? '<h1>Posing</h1>' : '<h1>📸 Photos</h1>' + window.nkBandeau((document.querySelector('#sem') || {}).textContent);
     var okP = function (p) { var g = groupe(samediDepot); return g && g.poses[p]; };
     h += '<div class="card" id="ph-depot" tabindex="-1"><h2>📤 Ajouter mes photos</h2><p class="notes">Corps entier et visage visibles, même lumière et même distance à chaque bilan. Place le téléphone à hauteur de ton nombril.</p><p class="notes">Astuce : plus simple qu’un minuteur, filme une courte vidéo de toi, puis dans ta galerie mets-la en pause sur la bonne image et fais une capture d’écran. Touche ensuite une pose pour choisir la photo.</p><p class="notes"><b>Pas besoin de rogner tes photos :</b> l’application les recadre pour les standardiser. Compte quelques dizaines de secondes par photo. Pendant ce temps, tu peux déjà ajouter les autres poses.</p>' +
       (!samediDepot ? '<p class="notes" role="status">' + (R.chargeDate ? 'Chargement du jalon…' :
         (R.semaine ? 'Date du bilan indisponible. Rouvre Photos pour réessayer.' : 'Les dépôts reprennent à l’ouverture de la prochaine semaine.')) + '</p>' : '') +
-      (modele('face') && POSES.some(function(p){return !okP(p[0]);}) ? '<p class="notes">Les poses sans photo montrent des <b>exemples</b> : reproduis la même pose, puis ajoute <b>ta</b> photo.</p>' : '') +
+      (modele(POSES[0][0]) && POSES.some(function(p){return !okP(p[0]);}) ? '<p class="notes">Les poses sans photo montrent des <b>exemples</b> : reproduis la même pose, puis ajoute <b>ta</b> photo.</p>' : '') +
       '<div class="ph-ups">' + POSES.map(function (p) { var enCours = !!P.envois[cleEnvoi(samediDepot, p[0])]; var photo = okP(p[0]), m = !photo && modele(p[0]); return '<label class="ph-up' + (photo || m ? ' ph-up-m' : '') + (!enCours && okP(p[0]) ? ' ok' : '') + '">' + (photo ? '<img data-id="' + esc(photo.id) + '" alt="' + esc(p[1]) + '" style="filter:none;object-fit:contain" src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==">' : m ? '<img src="' + m + '" alt="Exemple de pose : ' + esc(p[1]) + '" loading="lazy">' : '') + (enCours ? '⏳ ' : okP(p[0]) ? '✓ ' : '＋ ') + esc(p[1]) + '<input type="file" accept="image/*" data-pose="' + p[0] + '" style="display:none"' + (P.occupe || enCours || !samediDepot ? ' disabled' : '') + '></label>'; }).join('') + '</div><p class="ph-msg">' + esc(P.msg) + '</p></div>';
     h += '<details class="card" id="ph-s0"' + (P.s0open ? ' open' : '') + '><summary style="font-weight:700;cursor:pointer;min-height:24px">📏 Semaine 0 · mes mensurations</summary>' + (P.s0open ? '<div class="s0-corps">' + s0Html(esc) + '</div>' : '') + '</details>';
     var debutGalerie = h.length;
     h += '<div class="card"><h2>🖼️ Mes photos</h2>';
     JALONS.forEach(function (sem) {
       if (R.semaine !== sem) return;
-      var manque = !P.liste || Object.keys(photosJalon(P.liste, sem)).length < 4;
+      var manque = !P.liste || Object.keys(photosJalon(P.liste, sem)).length < POSES.length;
       if (!manque && !R.ouvrirMesures) return;
       h += '<section class="ph-jalon" id="ph-jalon-' + sem + '" tabindex="-1">' +
         (manque ? '<button type="button" class="s" id="ph-ajouter-jalon">Ajouter une photo S' + sem + '</button> ' : '') +
@@ -1148,7 +1154,29 @@ window.NK_MES = (function () {
       h += '</div>';
     } else if (G.length === 1) h += '<p class="notes">Ajoute des photos à une seconde date pour les comparer.</p>';
     h = h.slice(0,debutGalerie) + h.slice(finGalerie) + h.slice(debutGalerie,finGalerie);
+    if(posing) h=h.replace('Ajouter mes photos','Ajouter mes poses').replace('Mes photos','Mes poses')
+      .replace('tes quatre photos','tes 13 poses').replace('Rouvre Photos','Rouvre Posing')
+      .replace(/<p class="notes"><b>Pas besoin de rogner.*?<\/p>/,'')
+      .replace('<div class="ph-ups">','<label class="log-choix">Date des photos<input id="nk-jour-pose" type="date" min="2026-01-01" max="'+calendrierParis.format(new Date())+'" value="'+(samediDepot||calendrierParis.format(new Date()))+'"></label><button type="button" class="s" id="nk-exemples">Voir les 13 exemples</button><div class="ph-ups">');
     v.innerHTML = h;
+    if(posing) v.querySelector('#nk-jour-pose').onchange=function(){
+      if(this.validity.valid && jourValide(this.value))P.poseDate=this.value;
+      dessiner();
+    };
+    if(posing) v.querySelector('#nk-exemples').onclick=function(){
+      var d=document.createElement('dialog'), i=0;
+      d.id='nk-poses';
+      d.innerHTML='<button autofocus>Fermer</button><h2></h2><img><div><button>Précédente</button> <button>Suivante</button></div>';
+      function voir(n){
+        i=(n+POSES.length)%POSES.length;
+        d.querySelector('h2').textContent=(i+1)+' / 13 · '+POSES[i][1];
+        d.querySelector('img').src=modele(POSES[i][0]);
+        d.querySelector('img').alt=POSES[i][1];
+      }
+      var b=d.querySelectorAll('button');
+      b[0].onclick=()=>d.close(); b[1].onclick=()=>voir(i-1); b[2].onclick=()=>voir(i+1);
+      d.onclose=()=>d.remove(); document.body.appendChild(d); voir(0); d.showModal();
+    };
     ouverts.forEach(function (id) { var el = v.querySelector('#' + id); if (el) el.open = true; });
     var $ = function (s) { return v.querySelector(s); };
     v.querySelectorAll('[data-ouverture-mesures]').forEach(function (btn) {
@@ -1176,7 +1204,7 @@ window.NK_MES = (function () {
         if (!f) return;
         var d = inp.dataset;
         var cible = d.date ? {pose:d.pose,date:d.date,jalon:d.jalon !== '' ? Number(d.jalon) : null}
-          : {pose:d.pose,date:samediDepot,jalon:samediDepot === P.debutPhotos ? 0 : JALONS.includes(R.semaine) ? R.semaine : null};
+          : {pose:d.pose,date:samediDepot,jalon:samediDepot === P.debutPhotos ? 0 : posing ? null : JALONS.includes(R.semaine) ? R.semaine : null};
         envoyer(f,cible);
       };
     });
@@ -1191,7 +1219,25 @@ window.NK_MES = (function () {
     miniatures();
   }
 
-  window.rendrePhotos = function (v, api, esc, options) {
+  if(posing) window.nkFermerPosing=function(){
+    document.getElementById('nk-poses')?.close();
+    if(!P.scope)return;
+    R.lecture++; R.v=null; R.api=null; scopePhotos(null); listeEnCours=null;
+  };
+  window[posing?'rendrePosing':'rendrePhotos'] = function (v, api, esc, options) {
+    if(posing){
+      const base=api, compte=options.scope;
+      options={...options,scope:'posing:'+compte};
+      api=async function(q,t){
+        if(P.scope!=='posing:'+compte)throw Error('session');
+        if(!/^photo_(liste|donnee|ajout|suppr|classeur|sync)$/.test(q.a))return base(q,t);
+        try{return await base({...q,a:'posing',op:q.a},t||60000);}
+        catch(e){
+          if(e?.err==='POSING_MASQUE'&&P.scope==='posing:'+compte)options.masquer?.();
+          throw e;
+        }
+      };
+    }
     R.v = v; R.api = api; R.esc = esc; P.msg = '';
     scopePhotos(options && options.scope);
     var scope = P.scope;
@@ -1227,11 +1273,13 @@ window.NK_MES = (function () {
       }
     }).catch(function () {});
     function encore() { return lecture === R.lecture && scope === P.scope; }
+    if(posing)return rafraichir().catch(()=>{if(encore()&&actif())msg("Poses indisponibles. Rouvre Posing.");});
     rafraichir().catch(function () {}).then(function () { if (encore()) return api({ a: 'photo_sync' }); }).catch(function () { return null; }).then(function (s) {
       if (!encore()) return;
       return rafraichir().then(function () { if (encore() && s && s.restant > 0) return api({ a: 'photo_sync' }).then(function () { if (encore()) return rafraichir(); }); });
     }).catch(function () { if (encore() && !P.liste) msg('Photos indisponibles hors ligne.'); });
   };
+  }
+  monter(false);
+  monter(true);
 })();
-
-
