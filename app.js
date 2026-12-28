@@ -210,11 +210,15 @@
     for(const nom of ['click','touchend'])document.addEventListener(nom,navigation,{capture:true,passive:true});
   })();
 
+  function apiPhotos(q,delai){
+    if(q.a==='tracking'||q.a==='repas'||q.a==='photo_liste')return lireAccueil(q);
+    return api(q,delai);
+  }
   function anticiperPhotos(){
     if(!bilanLocal.cle||!window.NK_ACCESS_READY?.())return;
     const generation=generationAcces,cle=bilanLocal.cle;
     setTimeout(function(){
-      if(generation===generationAcces&&cle===bilanLocal.cle&&window.NK_ACCESS_READY?.())window.nkPreparerPhotos?.(cle,api);
+      if(generation===generationAcces&&cle===bilanLocal.cle&&window.NK_ACCESS_READY?.())window.nkPreparerPhotos?.(cle,apiPhotos);
     },350);
   }
   function prechargerSuivi() {
@@ -1155,7 +1159,7 @@
     if (S.tab === 'roadmap') return window.rendreRoadmap ? window.rendreRoadmap(v, api, esc, TOKEN, function(){return window.NK_ACCESS_READY() && navigator.onLine!==false ? api({a:'tracking',indicateursV3:1},18000) : Promise.reject({err:'ACCES'});}) : null;
     if (S.tab === 'evolution') return window.rendreEvolution?.(v, api, esc, function () { return S.etat.seances; });
     if(S.tab==='posing')return window.rendrePosing(v,api,esc,{scope:bilanLocal.cle,semaine:numSem(S.etat?.semaine),ouvrirMesures:ouvrirMesuresBilan,masquer:masquerPosing});
-    if (S.tab === 'photos') return window.rendrePhotos ? window.rendrePhotos(v, api, esc, { scope: bilanLocal.cle, semaine: numSem(S.etat && S.etat.semaine), ancre: S.photoAncre, repriseS0: (S.photoReprise26?(S.photoReprise26=false,true):false), ouvrirMesures: ouvrirMesuresBilan }) : null;
+    if (S.tab === 'photos') return window.rendrePhotos ? window.rendrePhotos(v, apiPhotos, esc, { scope: bilanLocal.cle, semaine: numSem(S.etat && S.etat.semaine), ancre: S.photoAncre, repriseS0: (S.photoReprise26?(S.photoReprise26=false,true):false), ouvrirMesures: ouvrirMesuresBilan }) : null;
     if (S.s == null || !S.data) return rendreChoix(v);
     if (S.tab === 'seance' || S.data.cloturePartielle) return rendreSeance(v);
     rendreExo(v);
