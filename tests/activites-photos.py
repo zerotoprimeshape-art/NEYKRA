@@ -29,19 +29,19 @@ with sync_playwright() as pw:
   ctx.set_offline(True);p.reload()
   assert p.evaluate("async()=>{let r=await fetch('images/activites.webp?v=1');return (await r.blob()).size>50000}")
   s=p.locator('[data-act-search]');s.tap()
-  assert p.locator('.rm-act-group .rm-act-photo').count()==16
+  assert p.locator('.ac-row:has(.rm-act-group) .rm-act-photo').count()==16
   s.fill('basket');p.tap('[data-act]');assert p.locator('.rm-act-group').count()==16
   s.fill('a');s.fill('zzzz');assert p.locator('.rm-act-option').count()==0
-  s.fill('velo elliptique');assert p.locator('.rm-act-option .rm-act-photo').count()==3
+  s.fill('velo elliptique');assert p.locator('.ac-row:has(.rm-act-option) .rm-act-photo').count()==3
   p.locator('.rm-act-option').first.tap();assert 'Durée' in p.inner_text('.rm-act-result')
   p.tap('[data-mode=fait]');p.fill('[data-steps]','2000');p.fill('[data-min]','20')
-  s.fill('ping pong');s.press('Enter');assert 'Tennis de table' in p.inner_text('#rm-act-choice')
+  s.fill('ping pong');s.press('Enter');p.fill('[data-min]','20');assert 'Tennis de table' in p.inner_text('#rm-act-choice')
   assert 'Dépense' in p.inner_text('.rm-act-result')
   p.tap('[data-act]');count=0
   for i in range(16):
    p.locator('.rm-act-group').nth(i).tap()
-   count+=p.locator('.rm-act-option .rm-act-photo').count()
-   assert p.locator('.rm-act-option:not(:has(.rm-act-photo))').count()==0
+   count+=p.locator('.ac-row:has(.rm-act-option) .rm-act-photo').count()
+   assert p.locator('.ac-row:has(.rm-act-option):not(:has(.rm-act-photo))').count()==0
    p.locator('.rm-act-back').first.tap()
   assert count==129
   assert p.evaluate('new Set(Array.from(document.querySelectorAll(".rm-act-group"),b=>b.textContent)).size')==16

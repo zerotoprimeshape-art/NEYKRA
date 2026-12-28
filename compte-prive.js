@@ -70,7 +70,7 @@ async function open(data,secret){
 const names={
  fav:'Recettes favorites',courses:'Liste de courses',portions:'Portions habituelles',regular:'Régularité',
  months:'Bilan mensuel',training:'Calendrier de training',title:'Titre des photos',align:'Comparaison des photos',
- tools:'Calculateurs',docs:'Fiches favorites',recent:'Fiches récentes',drafts:'Brouillons',position:'Séance'
+ sports:'Préférences sportives',tools:'Calculateurs',docs:'Fiches favorites',recent:'Fiches récentes',drafts:'Brouillons',position:'Séance'
 };
 async function start(token,api,ready,notify,week){
  if(!w.NK_PRIVATE.same(token)||!ready())return;
@@ -82,7 +82,7 @@ async function start(token,api,ready,notify,week){
  const cfg='nk_cloud2:'+hash;
  const map={fav:scope('nk_rcp_fav_v3'),courses:scope('nk_courses_v2'),portions:scope('nk_portions_v1'),
    regular:reg,months:reg+':mensuel23',training:reg+':training28',title:'nk_ph_titre'+ph,align:'nk_ph_align_v1:'+ph,
-   tools:scope('nk_outils'),docs:scope('nk_phy_fav'),recent:scope('nk_phy_recent')};
+   sports:scope('nk_sports_v1'),tools:scope('nk_outils'),docs:scope('nk_phy_fav'),recent:scope('nk_phy_recent')};
  const prefs='theme_v3 progression_v3 son lex_taille zoom_consigne plan_zoom repas_zoom confort_nuit acc_reduire_v1 corr_vit phy_zoom sante_zoom'.split(' ');
  for(const n of [...prefs,...'kn_vus kn_jour kn_rep kn_try kn_lus kn_seed dc_vus msg_vus plan_mode rcp_cat_v3 succes_ouverts_v3 rang_v2'.split(' ')])map[n]=scope('nk_'+n);
  const raw=new Set(prefs.concat(['rang_v2','rcp_cat_v3']));

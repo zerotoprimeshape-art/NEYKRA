@@ -39,6 +39,41 @@
     .rm-act-picker [data-act-list]{grid-template-columns:minmax(0,1fr);max-height:min(37dvh,310px)}
     .rm-act-picker [data-act-list] p{font-size:14px;color:var(--mut);margin:8px 0}
   `;
+  st.textContent+=`
+  .rm-act-dialog{max-height:90dvh;overscroll-behavior:contain}
+  .rm-act-dialog .ac-btn,.ac-row button{display:flex;align-items:center;justify-content:center;gap:7px;min-height:44px;margin:0;padding:8px 10px;font:inherit;font-weight:650;font-size:13px;border:1px solid var(--line);border-radius:11px;color:var(--txt);background:var(--card2);cursor:pointer}
+  .rm-act-dialog button:disabled{opacity:.52;cursor:default}
+  .rm-act-dialog .ac-main,.ac-btn[aria-pressed=true],.ac-row .rm-act-option[aria-pressed=true]{background:#423766;border-color:#a998ea;color:#fff}
+  .ac-actions,.ac-top,.ac-suggest,.ac-cart,.ac-scroll{display:grid;grid-template-columns:minmax(0,1fr);gap:7px}
+  .ac-guide{font-size:12px;color:var(--mut);text-align:center;line-height:1.4}
+  .rm-act-dialog .ac-actions:has(>button:only-child),.rm-act-dialog .ac-actions:has(>button[hidden]){grid-template-columns:1fr}
+  .ac-actions{grid-template-columns:repeat(auto-fit,minmax(115px,1fr));margin:9px 0}
+  .ac-cart:not(:empty),.ac-top{margin:10px 0}
+  .ac-top .ac-suggest:empty{display:none}
+  .ac-card{display:flex;align-items:center;gap:12px;padding:12px;border:1px solid #736596;border-radius:16px;background:linear-gradient(125deg,#332d4b,#222734);font-size:14px;color:#fff}
+  .ac-card small,.ac-card span{display:block;color:#e3ddfe;font-size:13px;margin-top:4px;line-height:1.35}
+  .ac-card span{color:#abdcd9;font-size:12px}
+  .ac-ring{position:relative;width:72px;flex:none;display:grid;place-items:center}
+  .ac-ring strong{position:absolute;font-size:14px}
+  .ac-ring svg{width:100%;transform:rotate(-90deg)}
+  .ac-ring circle{fill:none;stroke:#51486c;stroke-width:7}
+  .ac-ring .ac-fill{stroke:#8ce4d9;stroke-linecap:round;stroke-dasharray:100;stroke-dashoffset:100;transition:stroke-dashoffset .6s ease}
+  @media(prefers-reduced-motion:reduce){.ac-ring .ac-fill{transition:none}}
+  .ac-alt span:nth-child(2){flex:1;text-align:left;overflow-wrap:anywhere}
+  .ac-alt b{color:#98e9d8;white-space:nowrap}
+  .ac-filtres{display:flex;overflow-x:auto;gap:6px;margin:8px 0;max-width:100%;scrollbar-width:thin}
+  .ac-filtres .ac-btn{width:auto;flex:none;font-size:12px;min-height:39px}
+  .ac-row{display:flex;gap:4px;align-items:center;min-width:0}
+  .ac-row .ac-zoom,.ac-row .ac-star{width:44px;height:44px;flex:none;padding:0;background:transparent;border:none;font-size:24px;color:#ffdd85}
+  .ac-row .rm-act-option,.ac-row .rm-act-group{flex:1;min-width:0;justify-content:flex-start;text-align:left;overflow-wrap:anywhere}
+  .rm-act-dialog.ac-sub{width:min(94vw,440px);max-height:89dvh;overflow:auto}
+  .ac-sub>.rm-act-photo{display:block;width:min(180px,64vw);height:min(180px,64vw);margin:14px auto}
+  .ac-scroll{max-height:48dvh;overflow:auto;overscroll-behavior:contain;margin:10px 0}
+  .ac-avis strong{display:flex;gap:10px;align-items:center;font-size:15px}
+  .ac-avis .ac-actions{display:flex;flex-wrap:wrap;gap:4px}
+  .ac-avis .ac-btn{flex:auto;font-size:12px;padding:5px}
+  .ac-sub>.ac-btn{width:100%}
+  `;
   document.head.appendChild(st);
   // Pas de cache non cloisonné entre les comptes.
 
@@ -204,9 +239,206 @@
     if(restant < 1e-8) restant=0;
     return {kcal:restant,minutes:restant/(met*3.5*poids/200),pas:restant/facteur,realisees:realisees};
   }
+  // Activités et préférences privées. On ne mémorise que les identifiants du catalogue.
+  const disciplines="Marche inclinée|Vélo d’appartement|Escaliers|Pilates|Yoga|Stretching|Aquagym|Natation|Danse|Pole dance|Vélo elliptique|Rameur|Corde à sauter|Tennis|Padel|Badminton|Squash|Football|Basketball|Volleyball|Rugby|Boxe|Kick-boxing|Jiu-jitsu|Judo|MMA|Équitation|Ski alpin|Ski de fond|Snowboard|VTT|Course|Tennis de table|Beach-volley|Handball|Futsal|Baseball|Hockey sur gazon|Hockey sur glace|Ultimate|Escrime|Arts martiaux|Kendo|Tai-chi|Surf|Paddle|Voile|Ski nautique|Snorkeling|Plongée|Rafting|Water-polo|Roller|Longboard|Golf|Bowling|Billard|Pétanque|Trampoline|Frisbee".split('|');
+  const lieux={
+    'Maison':[0,1,2,3,4,5,8,9,10,11,12,21,32,43,58],
+    'Extérieur':[2,4,5,7,8,12,13,14,15,17,18,19,20,26,27,28,29,30,31,33,34,36,37,39,43,44,45,46,47,48,49,50,51,52,53,54,57,58,59],
+    'Salle':[0,1,2,3,4,5,8,9,10,11,12,13,14,15,16,18,19,21,22,23,24,25,31,32,34,35,40,41,42,43,58],
+    'Sans matériel':[2,3,4,5,8,31,43],
+    'Faible impact':[0,1,3,4,5,6,7,10,11,32,43,45,48,54,56,57]
+  };
+  const catalogue=Object.values(activitesMET).flat();
+  const parNom=nom=>catalogue.find(a=>a[0]===nom);
+  function noeud(tag,classe,txt){
+    const e=document.createElement(tag);e.className=classe;
+    if(txt!=null)e.textContent=txt;
+    return e;
+  }
+  function action(txt,fn,classe='ac-btn'){
+    const b=noeud('button',classe,txt);b.type='button';b.onclick=fn;return b;
+  }
+  function prefsSport(scope){
+    const key='nk_sports_v1:'+scope;
+    function lire(){
+      let p={};
+      try{if(scope)p=JSON.parse(localStorage.getItem(key))||{}}catch{}
+      const noms=x=>Array.isArray(x)?x.filter(parNom):[];
+      return {fav:noms(p.fav),recent:noms(p.recent).slice(0,5),avis:p.avis&&typeof p.avis==='object'?p.avis:{}};
+    }
+    function modifier(fn){
+      if(!scope||window.NK_PRIVATE&&!window.NK_PRIVATE.same(scope))return;
+      const p=lire();fn(p);
+      try{localStorage.setItem(key,JSON.stringify(p));window.NK_SYNC_REFRESH?.()}catch{ return false }
+    }
+    return {lire,modifier,dernier:a=>modifier(p=>{p.recent=[a[0],...p.recent.filter(x=>x!==a[0])].slice(0,5)})};
+  }
+  function sousFenetre(titre,origine){
+    const dlg=noeud('dialog','rm-act-dialog ac-sub');
+    dlg.setAttribute('aria-label',titre);
+    const top=noeud('header','');
+    const fin=action('×',()=>dlg.close(),'rm-act-close');
+    fin.setAttribute('aria-label','Fermer');
+    top.append(noeud('h2','',titre),fin);dlg.append(top);
+    dlg.onclick=e=>{if(e.target===dlg)dlg.close()};
+    dlg.onclose=()=>{dlg.remove();if(origine?.isConnected)origine.focus({preventScroll:true})};
+    (origine?.closest('dialog')||document.body).append(dlg);
+    dlg.showModal();return dlg;
+  }
+  function zoomSport(el,nom){
+    const dlg=sousFenetre(disciplines[photoActivite(nom)]||nom,el);
+    illustrerActivite(dlg,nom);
+    dlg.append(dlg.querySelector('.rm-act-photo'));
+    dlg.append(noeud('p','rm-act-ref',nom));
+  }
+  function ligneSport(b,nom,a,prefs){
+    const row=noeud('div','ac-row');
+    const photo=b.querySelector('.rm-act-photo');
+    if(photo){
+      const zoom=action('',()=>zoomSport(zoom,nom),'ac-zoom');
+      zoom.setAttribute('aria-label','Agrandir · '+nom);
+      zoom.append(photo);row.append(zoom);
+    }
+    row.append(b);
+    if(a){
+      const star=action('',()=>{
+        prefs.modifier(p=>{p.fav=p.fav.includes(a[0])?p.fav.filter(x=>x!==a[0]):[a[0],...p.fav]});
+        row.closest('dialog')?.querySelectorAll('[data-star]').forEach(x=>x.actualiser());
+      },'ac-star');
+      star.dataset.star='';
+      star.actualiser=()=>{
+        const on=prefs.lire().fav.includes(a[0]);star.textContent=on?'★':'☆';
+        star.setAttribute('aria-pressed',String(on));star.setAttribute('aria-label','Favori · '+nom);
+      };star.actualiser();row.append(star);
+    }
+    return row;
+  }
+  function questionnaireSport(btn,prefs,refresh){
+    const dlg=sousFenetre('Mes activités préférées',btn);
+    dlg.append(noeud('p','rm-act-ref','Réponds uniquement pour les sports qui te concernent. Les activités que tu n’aimes pas seront exclues des suggestions.'));
+    const q=noeud('input','');q.type='search';q.placeholder='Rechercher un sport';q.setAttribute('aria-label',q.placeholder);
+    const box=noeud('div','ac-scroll');dlg.append(q,box);
+    const lignes=disciplines.map((nom,i)=>{
+      const row=noeud('div','ac-avis'),title=noeud('strong','',nom);
+      illustrerActivite(title,nom);row.append(title);
+      const group=noeud('div','ac-actions');row.append(group);
+      function render(){
+        group.replaceChildren();
+        const value=prefs.lire().avis[i];
+        for(const [v,label] of [[2,'J’adore'],[1,'J’aime'],[-1,'Je n’aime pas']]){
+          const b=action(label,()=>{prefs.modifier(p=>{if(value===v)delete p.avis[i];else p.avis[i]=v});render();refresh()});
+          b.setAttribute('aria-pressed',String(v===value));b.setAttribute('aria-label',nom+' · '+label);group.append(b);
+        }
+      }
+      render();box.append(row);return row;
+    });
+    q.oninput=()=>lignes.forEach((row,i)=>row.hidden=!normaliserActivite(disciplines[i]).includes(normaliserActivite(q.value.trim())));
+    dlg.append(action('Terminé',()=>dlg.close(),'ac-btn ac-main'));
+  }
+  function filtresSport(parent,rafraichir){
+    const nav=noeud('div','ac-filtres'),actifs=new Set();
+    for(const nom of Object.keys(lieux)){
+      const b=action(nom,()=>{
+        if(actifs.has(nom))actifs.delete(nom);else actifs.add(nom);
+        b.setAttribute('aria-pressed',String(actifs.has(nom)));rafraichir();
+      });b.setAttribute('aria-pressed','false');nav.append(b);
+    }
+    parent.append(nav);
+    return nom=>[...actifs].every(k=>lieux[k].includes(photoActivite(nom)));
+  }
+  // Tracking conserve les valeurs exactes de ses listes et le gestionnaire de changement existant.
+  window.NK_CHOIX_SPORT=function(s){
+    if(!['Q','U','X','AA'].includes(s.dataset.c)||!s.closest('#vue[data-tab="tracking"]'))return false;
+    const prefs=prefsSport(window.NK_PRIVATE?.key('')?.slice(1));
+    const dlg=sousFenetre('Choisir une activité',s);
+    const q=noeud('input','');q.type='search';q.placeholder='Rechercher une activité…';q.setAttribute('aria-label',q.placeholder);
+    const box=noeud('div','ac-scroll');dlg.append(q);
+    const accepte=filtresSport(dlg,render);
+    dlg.append(box);
+    function choisir(o){
+      if(s.isConnected&&!s.disabled&&o&&!o.disabled&&s.value!==o.value){
+        s.value=o.value;const a=parNom(o.value);if(a)prefs.dernier(a);
+        s.dispatchEvent(new Event('input',{bubbles:true}));s.dispatchEvent(new Event('change',{bubbles:true}));
+      }
+      dlg.close();
+    }
+    function render(){
+      const p=prefs.lire(),matched=new Set(Object.values(rechercherActivites(q.value,'')).flat().map(x=>x[0]));
+      const rank=o=>p.fav.includes(o.value)?-10:p.recent.includes(o.value)?p.recent.indexOf(o.value):10;
+      box.replaceChildren();
+      const items=Array.from(s.options).filter(o=>o.value&&!o.disabled&&accepte(o.value)&&(matched.has(o.value)||normaliserActivite(o.text).includes(normaliserActivite(q.value.trim())))).sort((a,b)=>rank(a)-rank(b));
+      for(const o of items){
+        const b=action(o.text,()=>choisir(o),'rm-act-option');b.setAttribute('aria-pressed',String(s.value===o.value));illustrerActivite(b,o.value);
+        box.append(ligneSport(b,o.value,parNom(o.value),prefs));
+      }
+      if(!items.length)box.append(noeud('p','rm-act-ref','Aucun résultat avec ces filtres.'));
+      box.scrollTop=0;
+    }
+    q.oninput=render;render();
+    const vide=Array.from(s.options).find(o=>!o.value&&!o.disabled);
+    if(vide)dlg.append(action('Effacer la sélection',()=>choisir(vide)));
+    return true;
+  };
+  function jourActif(data,sem){
+    if(!data?.ok||data.pause||numero(data.sem)!==numero(sem)||!Array.isArray(data.jours))return -1;
+    const now=new Date(),date=now.toLocaleDateString('fr-FR'),jour=now.toLocaleDateString('fr-FR',{weekday:'long'});
+    return data.jours.findIndex(x=>{
+      const v=String(x.date||'').trim();
+      if(/^\d{2}\/\d{2}\/\d{4}$/.test(v))return v===date;
+      if(/^\d{2}\/\d{2}$/.test(v))return v===date.slice(0,5);
+      return String(x.nom).toLowerCase().startsWith(jour);
+    });
+  }
+  function suiviActivite(data,j){
+    const value=c=>data.v[j][data.champs.findIndex(x=>x.c===c)];
+    const p=value('P'),e=window.NK_TRACKING_ESTIMATION?.estimate(data,j,null);
+    return {pas:p===''||p==null?null:Number(p),sport:e?.activity||0,partiel:!!(e?.overlap||e?.incomplete),poids:e?.weight};
+  }
+  // Présélection des champs autorisés par le classeur du client, sans écrasement.
+  function preparerSports(data,j,items){
+    if(j<0||!data?.v?.[j]||data.validations?.[j])throw Error('Jour indisponible ou déjà validé.');
+    const occupe=new Set(),edits=[];
+    for(const item of items){
+      const pair=[['Q','R'],['U','V'],['X','Y'],['AA','AB']].find(([c])=>data.champs.find(x=>x.c===c)?.o?.includes(item.nom));
+      if(!pair)throw Error('Cette variante est disponible en simulation uniquement.');
+      if(occupe.has(pair[0]))throw Error('Deux activités utilisent le même emplacement. Enregistre-les séparément dans le Tracking si possible.');
+      occupe.add(pair[0]);
+      for(const [k,c] of pair.entries()){
+        const i=data.champs.findIndex(x=>x.c===c);
+        if(i<0||data.champs[i].y!==(k?'num':'list'))throw Error('Champ absent de ton Tracking.');
+        const avant=data.v[j][i];
+        if(avant!=null&&avant!=='')throw Error('Une activité est déjà saisie à cet emplacement. Aucune valeur remplacée.');
+        edits.push({c,i,avant:avant??'',val:k?item.min:item.nom});
+      }
+    }
+    return edits;
+  }
+  async function envoyerSports(api,scope,sem,items,actif){
+    const verifier=()=>{
+      if(!actif()||!window.NK_PRIVATE.same(scope)||navigator.onLine===false)throw Error('Connexion requise. Vérifie ton Tracking avant de réessayer.');
+      if(window.NK_TRACKING_PENDING?.()||Object.keys(JSON.parse(localStorage.getItem('nk_trk:envois:'+scope+':'+sem)||'{}')).length)throw Error('Synchronise tes saisies en attente avant le transfert.');
+    };
+    return window.NK_SYNC.locked(scope,async()=>{
+      verifier();
+      const data=await api({a:'tracking'},18000),j=jourActif(data,sem);
+      if(data.direct!==1)throw Error('Saisie protégée indisponible. Utilise le Tracking.');
+      const edits=preparerSports(data,j,items);
+      try{
+        for(const e of edits){
+          verifier();
+          const rep=await api({a:'tracking_ecrire',direct:true,sem:data.sem,j,c:e.c,v:String(e.val),brute:e.val,bases:[e.avant]},18000);
+          if(String(rep?.jour?.v?.[e.i])!==String(e.val))throw Error();
+        }
+        const check=await api({a:'tracking'},18000);
+        if(jourActif(check,sem)!==j||edits.some(e=>String(check.v[j][e.i])!==String(e.val)))throw Error();
+        window.NK_TRACKING_ACTUALISE?.(scope,sem);
+        return check;
+      }catch{throw Error('Transfert interrompu. Certaines cases peuvent être remplies. Vérifie le Tracking avant de réessayer.')}
+    });
+  }
   var dlgActivite = null;
   function fermerActivite() { if(dlgActivite){var d=dlgActivite;dlgActivite=null;d.close();d.remove();} }
-  function ouvrirActivite(plan, poids, sem, esc, origine, taille) {
+  function ouvrirActivite(plan, poids, sem, esc, origine, taille, scope, api) {
     fermerActivite();
     var d = document.createElement('dialog'); dlgActivite=d;
     d.className='rm-act-dialog';d.setAttribute('aria-labelledby','rm-act-titre');
@@ -224,22 +456,38 @@
     var mode='plan',steps=d.querySelector('[data-steps]'),met=d.querySelector('[data-act]'),mins=d.querySelector('[data-min]'),result=d.querySelector('.rm-act-result');
     var liste=d.querySelector('[data-act-list]'), panneau=d.querySelector('#rm-act-panel'), recherche=d.querySelector('[data-act-search]'), choix=d.querySelector('#rm-act-choice');
     var retourListe=0, retourCategorie='', famille='', selection=null, perso=false, reglage=d.querySelector('[data-reglage-marche]'),vitesse=d.querySelector('[data-vitesse]'),pente=d.querySelector('[data-pente]');
-    function choisirPerso(){perso=true;selection=null;choix.textContent='Marche inclinée personnalisée';illustrerActivite(choix,choix.textContent);recherche.value='';met.focus();reglage.hidden=false;panneau.hidden=true;met.setAttribute('aria-expanded','false');update();}
-    function choisirStandard(a){perso=false;reglage.hidden=true;selection=a;choix.textContent=libelleActivite(a);illustrerActivite(choix,choix.textContent);recherche.value='';panneau.hidden=true;met.setAttribute('aria-expanded','false');met.focus();update();}
+    function choisirPerso(){mins.value='';perso=true;selection=null;choix.textContent='Marche inclinée personnalisée';illustrerActivite(choix,choix.textContent);recherche.value='';met.focus();reglage.hidden=false;panneau.hidden=true;met.setAttribute('aria-expanded','false');update();}
+    function choisirStandard(a){prefs.dernier(a);mins.value='';perso=false;reglage.hidden=true;selection=a;choix.textContent=libelleActivite(a);illustrerActivite(choix,choix.textContent);recherche.value='';panneau.hidden=true;met.setAttribute('aria-expanded','false');met.focus();update();}
     function afficherActivites(){
       var q=recherche.value.trim();
       var groupes=rechercherActivites(q,famille);
+      for(const k in groupes){
+        groupes[k]=groupes[k].filter(a=>filtre(a[0]));
+        if(!groupes[k].length)delete groupes[k];
+      }
+      function sport(a){
+        const b=bouton(libelleActivite(a),()=>choisirStandard(a),'rm-act-option');
+        illustrerActivite(b,a[0]);b.setAttribute('aria-pressed',String(selection===a));
+        liste.append(ligneSport(b,libelleActivite(a),a,prefs));
+      }
       liste.replaceChildren();
       function bouton(lib,action,classe){
         var b=document.createElement('button');b.type='button';b.textContent=lib;b.className=classe||'';b.addEventListener('click',action);liste.appendChild(b);return b;
       }
       if(famille){bouton('‹ Toutes les catégories',function(){famille='';recherche.value='';afficherActivites();liste.scrollTop=retourListe;var b=Array.from(liste.querySelectorAll('.rm-act-group')).find(function(x){return x.dataset.categorie===retourCategorie;});if(b)b.focus({preventScroll:true});liste.scrollTop=retourListe;},'rm-act-back');}
-      if(!q&&!famille){Object.keys(groupes).forEach(function(g){var b=bouton(g,function(){retourListe=liste.scrollTop;retourCategorie=g;famille=g;afficherActivites();},'rm-act-group');b.dataset.categorie=g;illustrerActivite(b,groupes[g][0][0]);});liste.scrollTop=0;return;}
+      if(!q&&!famille&&Object.keys(groupes).length){
+        const p=prefs.lire();
+        for(const [titre,rows] of [['Favoris',p.fav],['Récents',p.recent]]){
+          const choices=rows.map(parNom).filter(a=>a&&filtre(a[0]));
+          if(choices.length){liste.append(noeud('h3','',titre));choices.forEach(sport)}
+        }
+        liste.append(noeud('h3','','Catégories'));
+        Object.keys(groupes).forEach(function(g){var b=bouton(g,function(){retourListe=liste.scrollTop;retourCategorie=g;famille=g;afficherActivites();},'rm-act-group');b.dataset.categorie=g;illustrerActivite(b,groupes[g][0][0]);liste.append(ligneSport(b,groupes[g][0][0],null,prefs));});liste.scrollTop=0;return;}
       if(famille==='Marche inclinée'||(q&&/march|inclin|tapis/.test(normaliserActivite(q))))bouton('⚙ Réglage personnalisé',choisirPerso,'rm-act-back');
       if(!Object.keys(groupes).length){var p=document.createElement('p');p.textContent='Aucune activité trouvée.';liste.appendChild(p);return;}
       Object.keys(groupes).forEach(function(g){
         var h=document.createElement('h3');h.textContent=g;liste.appendChild(h);
-        groupes[g].forEach(function(a){var b=bouton(libelleActivite(a),function(){choisirStandard(a);},'rm-act-option');illustrerActivite(b,a[0]);b.setAttribute('aria-pressed',String(selection===a));});
+        groupes[g].forEach(sport);
       });
       liste.scrollTop=0;
     }
@@ -273,23 +521,167 @@
         else if(options.length)options[0].focus();
       }
     });
+    const prefs=prefsSport(scope),picker=d.querySelector('.rm-act-picker');
+    const card=noeud('section','ac-card');
+    card.innerHTML='<div class="ac-ring"><svg viewBox="0 0 80 80" aria-hidden="true"><circle cx="40" cy="40" r="34"/><circle class="ac-fill" cx="40" cy="40" r="34" pathLength="100"/></svg><strong>—</strong></div><div><b></b><small></small><span></span></div>';
+    const suggestions=noeud('div','ac-suggest');
+    const auto=action('Compléter mon objectif',()=>{show=!show;update();if(show)suggestions.scrollIntoView({block:'nearest'})},'ac-btn ac-main');
+    const rates=action('♡ Mes préférences sportives',()=>questionnaireSport(rates,prefs,()=>{update();if(!panneau.hidden)afficherActivites()}));
+    const guide=noeud('small','ac-guide','Indique les sports que tu aimes pour personnaliser tes suggestions.');
+    const top=noeud('div','ac-top');top.append(card,auto,suggestions,rates,guide);
+    d.querySelector('.rm-act-tabs').before(top);
+    const filtre=filtresSport(panneau,()=>{famille='';afficherActivites();update()});
+    panneau.append(liste);
+    const panier=noeud('div','ac-cart'),actions=noeud('div','ac-actions'),msg=noeud('p','rm-act-ref');
+    const add=action('+ Cumuler',()=>{
+      const x=current();if(!x)return;
+      lots[mode].push(x);if(selection)prefs.dernier(selection);
+      reset();msg.textContent='';update();
+    });
+    const send=action('Enregistrer dans le Tracking',confirmer,'ac-btn ac-main');
+    actions.append(add,send);result.before(panier);d.append(actions,msg);
+    d.addEventListener('input',()=>{msg.textContent=''});
+    const lots={plan:[],fait:[]};
+    let real=null,show=false,busy=false,edited=false;
+    const visible=()=>d.isConnected&&dlgActivite===d&&R.scope===scope;
+    const manuel=noeud('label','','Poids pour la simulation (kg)');
+    const kg=noeud('input','');kg.type='number';kg.min='1';kg.max='500';kg.inputMode='decimal';kg.step='any';
+    manuel.append(kg);manuel.hidden=!!poids;top.before(manuel);
+    kg.oninput=()=>{poids=kg.valueAsNumber>0&&kg.valueAsNumber<=500?kg.valueAsNumber:null};
+    steps.oninput=()=>{edited=true};
+    function lireJour(data){
+      const j=jourActif(data,sem);if(j<0)return;
+      real=suiviActivite(data,j);
+      if(!poids&&real.poids>0&&!kg.value){
+        poids=real.poids;manuel.hidden=true;
+        d.querySelectorAll('.rm-act-ref')[1].textContent='Poids moyen : '+decimal.format(poids)+' kg';
+      }
+      if(!edited&&real.pas!=null)steps.value=real.pas;
+      update();
+    }
+    if(scope){
+      try{lireJour(JSON.parse(localStorage.getItem('nk_trk:'+scope)))}catch{}
+      if(api&&navigator.onLine!==false)api({a:'tracking'},18000).then(data=>{
+        if(visible()&&!busy&&!window.NK_TRACKING_PENDING?.())lireJour(data);
+      }).catch(()=>{});
+    }
+    function reset(){
+      selection=null;perso=false;reglage.hidden=true;mins.value='';choix.textContent='Parcourir les catégories';
+    }
+    function current(){
+      const met=perso?metMarche(vitesse.valueAsNumber,pente.valueAsNumber):selection?.[1];
+      const min=mins.valueAsNumber;
+      return met>0&&min>0&&min<=1440?{nom:perso?'Tapis '+vitesse.value+' km/h · '+pente.value+' %':selection[0],met,min}:null;
+    }
+    function confirmer(){
+      if(busy||mode!=='fait')return;
+      const items=lots.fait.concat(current()?[current()]:[]);
+      if(!items.length)return;
+      const confirm=sousFenetre('Vers le Tracking',send);
+      confirm.append(noeud('p','rm-act-ref','Aujourd’hui uniquement • Sans modifier tes pas. Confirme seulement les activités réellement terminées et non encore saisies.'));
+      for(const x of items)confirm.append(noeud('p','',libelleActivite([x.nom])+' · '+x.min+' min'));
+      const save=action('Confirmer les activités réalisées',async()=>{
+        if(busy)return;
+        busy=true;save.disabled=true;save.textContent='Enregistrement…';
+        confirm.oncancel=e=>e.preventDefault();confirm.onclick=null;confirm.querySelector('.rm-act-close').disabled=true;
+        try{
+          const checked=await envoyerSports(api,scope,sem,items,visible);
+          lots.fait.length=0;reset();lireJour(checked);
+          msg.textContent='Activités vérifiées dans le Tracking. Pas inchangés.';
+        }catch(e){msg.textContent=e instanceof Error?e.message:'Tracking indisponible. Réessaie après synchronisation.'}
+        finally{busy=false;confirm.close();update();msg.scrollIntoView({block:'nearest'})}
+      },'ac-btn ac-main');
+      confirm.append(save);
+    }
+    function proposer(reste,facteur){
+      suggestions.replaceChildren();auto.setAttribute('aria-expanded',String(show));
+      if(!show||auto.disabled)return;
+      const p=prefs.lire(),scores=a=>{
+        const i=photoActivite(a[0]);
+        return (p.avis[i]||0)*100+(p.fav.includes(a[0])?60:0)+(p.recent.includes(a[0])?25:0)
+          +([1,0,11,7,10,31].includes(i)?8:0)-Math.abs(a[1]-4);
+      };
+      const vus=new Set();
+      const choixAuto=catalogue.filter(a=>filtre(a[0])&&p.avis[photoActivite(a[0])]!==-1)
+        .sort((a,b)=>scores(b)-scores(a)).filter(a=>{
+          const i=photoActivite(a[0]);if(vus.has(i))return false;vus.add(i);return true;
+        }).slice(0,4);
+      suggestions.append(noeud('small','', 'Au choix • '+fmt(Math.ceil(reste/facteur))+' pas de plus ou une activité ci-dessous'));
+      for(const [i,a] of choixAuto.entries()){
+        const minutes=Math.ceil(reste/(a[1]*3.5*poids/200));
+        if(minutes>1440)return;
+        const b=action('',()=>{
+          mode='plan';steps.value=real?.pas??plan.base;edited=false;
+          d.querySelectorAll('[data-mode]').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.mode==='plan')));
+          show=false;choisirStandard(a);mins.value=minutes;update();result.scrollIntoView({block:'nearest'});
+        },'ac-btn ac-alt');
+        illustrerActivite(b,a[0]);b.append(noeud('span','',(i===0?'★ Suggestion · ':'')+libelleActivite(a)),noeud('b','',minutes+' min'));
+        suggestions.append(b);
+      }
+      if(!choixAuto.length)suggestions.append(noeud('p','','Aucun sport avec ces filtres. Ajuste tes choix.'));
+    }
+    function progression(total,facteur){
+      const saisi=real?.pas!=null||real?.sport>0;
+      const partiel=real?.partiel||real?.pas==null&&real?.sport>0;
+      const kcal=real?.partiel?Math.max((real.pas||0)*facteur,real.sport):(real?.pas||0)*facteur+(real?.sport||0);
+      const pct=total&&saisi?Math.min(100,Math.floor(kcal/total*100+1e-8)):0;
+      const reste=Math.max(0,total-kcal);
+      card.querySelector('.ac-fill').style.strokeDashoffset=100-pct;
+      card.querySelector('strong').textContent=total&&saisi?pct+' %':'—';
+      card.querySelector('b').textContent=partiel?'Aujourd’hui · partiel':'Aujourd’hui · estimation';
+      card.querySelector('small').textContent=total?(saisi?(partiel?'Au moins ':'')+fmt(kcal)+' / '+fmt(total)+' kcal':'Objectif · '+fmt(total)+' kcal'):'Renseigne ton poids';
+      card.querySelector('span').textContent=!total?'Calcul indisponible':partiel?'Vérifie les pas et activités dans Tracking':!saisi?'Sans saisie • simulation sur la base prévue':reste<1?'Objectif atteint':fmt(reste)+' kcal • '+fmt(Math.ceil(reste/facteur))+' pas restants';
+      auto.disabled=!total||!!partiel||reste<1;
+      auto.textContent=total&&reste<1?'Objectif atteint':'Compléter mon objectif';
+      const budget=Math.max(0,(saisi?reste:total-plan.base*facteur)-lots.plan.reduce((n,x)=>n+x.met*x.min*3.5*poids/200,0));
+      if(!auto.disabled&&budget<1){auto.textContent='Simulation complète';auto.disabled=true}
+      proposer(budget,facteur);
+      if(!auto.disabled){
+        const p=prefs.lire();
+        const ex=p.fav.map(parNom).find(a=>a&&p.avis[photoActivite(a[0])]!==-1)||catalogue.find(a=>p.avis[photoActivite(a[0])]===2)||activitesMET.Rameur[1];
+        if(ex&&p.avis[photoActivite(ex[0])]!==-1&&saisi){
+          card.querySelector('span').append(noeud('small','', '≈ '+Math.ceil(reste/(ex[1]*3.5*poids/200))+' min · '+disciplines[photoActivite(ex[0])]));
+        }
+      }
+      guide.hidden=Object.keys(prefs.lire().avis).length>0;
+      return !partiel&&real?.sport||0;
+    }
     function update(){
-      var pas=steps.value===''?NaN:Number(steps.value),m=perso?metMarche(vitesse.value===''?NaN:Number(vitesse.value),pente.value===''?NaN:Number(pente.value)):selection?selection[1]:NaN,t=mode==='fait'?(mins.value===''?NaN:Number(mins.value)):0;
-      if(perso&&m==null){result.textContent='Vitesse : 3 à 6 km/h · pente : 1 à 20 %.';return;}
-      var val=calculActivite(plan,poids,pas,Number.isFinite(m)?m:1,Number.isFinite(t)?t:0,taille);
-      if(!poids||!val||!Number.isInteger(pas)||pas>100000||t>1440){result.textContent='Renseigne des valeurs valides pour obtenir une estimation.';return;}
-      if(mode==='plan'){
-        if(val.kcal===0){result.innerHTML='<strong>Repère déjà atteint</strong><small>Aucune activité supplémentaire nécessaire selon cette estimation.</small>';return;}
-        result.innerHTML='<small>Équivalent estimé restant</small><strong>'+fmt(val.kcal)+' kcal</strong>'+
-          ((selection||perso)?'<small>Durée estimée · '+fmt(Math.round(val.minutes))+' min</small>':'<small>Choisis une activité pour estimer sa durée.</small>');
-      }else if((!selection&&!perso)||!Number.isFinite(t)){result.textContent='Choisis ton activité et renseigne sa durée.';}
-      else {result.innerHTML='<small>Dépense nette estimée · '+fmt(val.realisees)+' kcal</small>'+
-        '<strong>'+(val.pas===0?'Repère déjà atteint':'≈ '+fmt(val.pas)+' pas restants')+'</strong><small>Équivalence estimée.</small>';}
+      const total=calculActivite(plan,poids,0,1,0,taille)?.kcal||0, facteur=total/plan.total;
+      const deja=progression(total,facteur);
+      const pas=steps.valueAsNumber,x=current(),items=lots[mode],minutes=items.reduce((s,y)=>s+y.min,0)+(x?.min||0);
+      const active=!!selection||perso;
+      d.querySelector('[data-min-label]').hidden=mode==='plan'&&!active;
+      add.hidden=!active;
+      add.disabled=!x||minutes>1440;
+      send.hidden=mode!=='fait';send.disabled=busy||!scope||!api||minutes>1440||(!items.length&&!x)||active&&!x||perso||items.some(y=>!parNom(y.nom));
+      panier.replaceChildren();
+      items.forEach((y,i)=>{
+        const b=action(libelleActivite([y.nom])+' · '+y.min+' min   ×',()=>{items.splice(i,1);update()});
+        b.setAttribute('aria-label','Retirer '+b.textContent);panier.append(b);
+      });
+      if(!total||!Number.isInteger(pas)||pas<0||pas>100000||minutes>1440||mins.value!==''&&!x){
+        result.textContent='Vérifie le poids, les pas et la durée totale (maximum 24 h).';return;
+      }
+      const rate=poids*3.5/200;
+      const met=perso?metMarche(vitesse.valueAsNumber,pente.valueAsNumber):selection?.[1];
+      if(perso&&!met){result.textContent='Vitesse de 3 à 6 km/h et pente de 1 à 20 %.';return}
+      const extra=items.reduce((s,y)=>s+y.min*y.met*rate,0);
+      const avant=Math.max(0,total-pas*facteur-deja-extra);
+      const dep=extra+(x?x.min*x.met*rate:0),reste=Math.max(0,avant-(dep-extra));
+      if(mode==='fait'&&!x&&!items.length){result.textContent='Choisis ton activité et renseigne sa durée.';return}
+      result.replaceChildren(noeud('small','',mode==='plan'?'Simulation • '+fmt(dep)+' kcal ajoutées':'Dépense nette estimée · '+fmt(dep)+' kcal'));
+      result.append(noeud('strong','',reste<1?'Repère déjà atteint':fmt(reste)+' kcal restantes'));
+      if(reste>=1)result.append(noeud('small','',fmt(Math.ceil(reste/facteur))+' pas'+(met?' ou '+Math.ceil(reste/(met*rate))+' min de plus':'') ));
+      if(mode==='plan'&&met)result.append(noeud('small','','Durée estimée · '+Math.ceil(avant/(met*rate))+' min au total pour cette activité'));
+      if(mode==='fait'&&!x&&items.length)result.append(noeud('small','',items.length+' activité(s) à enregistrer'));
+      if(real?.partiel)result.append(noeud('small','','Activités déjà saisies exclues du calcul, cumul à vérifier.'));
+      if(perso)result.append(noeud('small','','Pente personnalisée • simulation uniquement'));
     }
     d.querySelectorAll('[data-mode]').forEach(function(b){b.addEventListener('click',function(){
       if(mode===b.dataset.mode)return;mode=b.dataset.mode;
       d.querySelectorAll('[data-mode]').forEach(function(x){x.setAttribute('aria-pressed',String(x.dataset.mode===mode));});
-      d.querySelector('[data-min-label]').hidden=mode!=='fait';steps.value=mode==='plan'?plan.base:'';mins.value='';update();
+      d.querySelector('[data-min-label]').hidden=mode!=='fait';steps.value=real?.pas??(mode==='plan'?plan.base:0);edited=false;reset();show=false;panneau.hidden=true;met.setAttribute('aria-expanded','false');recherche.value='';msg.textContent='';update();
     });});
     d.addEventListener('input',function(e){if(e.target!==recherche)update();});d.addEventListener('change',update);
     d.querySelector('.rm-act-close').onclick=fermerActivite;
@@ -492,7 +884,7 @@
     window.NK_REGULARITE?.mountTraining(v.querySelector('#rm-regularite'),scope,api);
     var bio=v.querySelector('[data-rm-bio]');
     if(bio)bio.addEventListener('toggle',async function(){if(!bio.open)return;var p=bio.querySelector('[data-rm-bio-texte]');p.textContent='Chargement…';try{var t=await api({a:'tracking'});if(!bio.isConnected||R.scope!==scope)return;var r=numero(t.sem??t.semaine)===numero(courante.s)?tendanceSommeil(t):null;var fmt=n=>Math.floor(n/60)+' h '+String(n%60).padStart(2,'0');p.textContent=r?'Temps entre coucher et lever : '+fmt(r.debut)+' en début de semaine → '+fmt(r.fin)+' en fin de semaine ('+r.n+' jours validés). Ce n’est pas une mesure du sommeil.':'Il manque des horaires validés en début et en fin de semaine.';}catch(_){if(bio.isConnected)p.textContent='Données indisponibles pour le moment.';}});
-    v.querySelector('[data-rm-activite]')?.addEventListener('click',function(e){if(R.scope===scope && v.dataset.tab==='roadmap')ouvrirActivite(planAct,poidsSemaine(d,numero(courante.s)),numero(courante.s),esc,e.currentTarget,d.tailleCm);});
+    v.querySelector('[data-rm-activite]')?.addEventListener('click',function(e){if(R.scope===scope && v.dataset.tab==='roadmap')ouvrirActivite(planAct,poidsSemaine(d,numero(courante.s)),numero(courante.s),esc,e.currentTarget,d.tailleCm,scope,api);});
     v.querySelectorAll?.('[data-rm-mois]')?.forEach(function(b){b.onclick=function(){var end=+b.dataset.rmMois;if(R.scope===scope)window.NK_MENSUEL?.ouvrir({roadmap:d,api,scope,periode:{start:end-3,end:end},isCurrent:()=>R.scope===scope&&v.isConnected&&v.dataset.tab==='roadmap'});};});
     v.querySelector('[data-rm-story]')?.addEventListener('click',function(){if(R.scope===scope)window.NK_PARCOURS_STORY?.ouvrir({roadmap:d,api,isCurrent:()=>R.scope===scope&&v.isConnected&&v.dataset.tab==='roadmap'});});
     v.querySelector('[data-rm-final]')?.addEventListener('click',function(){window.NK_OUVRIR?.('photos');});
