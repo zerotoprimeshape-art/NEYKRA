@@ -412,7 +412,8 @@ var CSSX = '.nf-rise{animation:nfRs 1.5s ease-in-out both}@keyframes nfRs{from{t
           var o = a.createOscillator(), g = a.createGain(), n = { o: o, g: g };
           o.type = 'sine'; o.frequency.setValueAtTime(r ? 840 : 1120, t);
           g.gain.setValueAtTime(0.0001, t);
-          g.gain.exponentialRampToValueAtTime(r ? 0.24 : 0.28, t + 0.012);
+          g.gain.exponentialRampToValueAtTime(r ? 0.72 : 0.28, t + 0.012);
+          if (r) g.gain.setValueAtTime(0.72, t + 0.021);
           g.gain.exponentialRampToValueAtTime(0.0001, t + d);
           o.connect(g); g.connect(a.destination);
           sons.push(n);

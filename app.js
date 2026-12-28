@@ -1111,7 +1111,7 @@
     const seq=++controlePosing,compte=TOKEN;
     const rep=await api({a:'posing',op:'acces'},15000).catch(()=>null);
     if(seq!==controlePosing||compte!==TOKEN)return;
-    if(rep?.ok!==true||rep.pilot!==1||rep.visible!==true||!window.NK_ACCESS_READY()){
+    if(rep?.ok!==true||rep.visible!==true||!window.NK_ACCESS_READY()){
       if(autorisePosing)masquerPosing();
       return;
     }
