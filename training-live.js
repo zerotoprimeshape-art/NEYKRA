@@ -89,7 +89,7 @@ function finish(detail,preview=false){
  if(!series.some(x=>x.reps>=4)){
    if(preview){
      const score=NEYKRA.unifier(calculate(d),baseScore())
-     scene([],{succes:[]},score,detail.storyValide,score,true)
+     scene([],{succes:[]},score,detail.storyValide,score,true,detail.detailsSeuls)
    }
    return true
  }
@@ -109,7 +109,7 @@ function finish(detail,preview=false){
  if(!line)return false
  if(preview){
    const base=baseScore()
-   scene(cat.filter(x=>line.succes.includes(x.id)),line,NEYKRA.unifier(r,base),detail.storyValide,NEYKRA.unifier(before,base),true)
+   scene(cat.filter(x=>line.succes.includes(x.id)),line,NEYKRA.unifier(r,base),detail.storyValide,NEYKRA.unifier(before,base),true,detail.detailsSeuls)
    return true
  }
  if(previous&&previous.shown){save(d,true);refresh();return true}
@@ -197,7 +197,7 @@ function rise(){
  return ()=>o.disconnect()
 }
 const quiet=()=>matchMedia('(prefers-reduced-motion: reduce)').matches||localStorage.getItem((window.NK_PRIVATE?.key('nk_acc_reduire_v1')||'nk_acc_reduire_v1'))==='1'
-function scene(wins,line,r,valid,before,again=false){
+function scene(wins,line,r,valid,before,again=false,detailsSeuls=false){
  if(document.querySelector('dialog.nk4[open]'))return
  const who=owner(),d=document.createElement('dialog'),reduced=quiet()
  const demo=location.pathname.endsWith('/qa/training.html')
@@ -342,7 +342,21 @@ function scene(wins,line,r,valid,before,again=false){
  const next=button(foot,'Passer',()=>mode===0?recap(true):close())
  d.oncancel=e=>{if(e.target!==d)return;e.preventDefault();if(mode===0)recap(true);else close()}
  d.addEventListener('close',close,{once:true})
+ // Consultation directe : même classement et même zoom, sans lecture audio ni progression animée.
+ if(detailsSeuls){
+   mode=2
+   focus.remove();rail.remove()
+   end.hidden=false
+   const list=end.querySelector('details')
+   list.open=true
+   list.querySelector('summary').textContent='Détail des accomplissements'
+   if(!ranked.length)list.querySelector('.nk4-list').textContent='Aucun accomplissement pour cette séance.'
+   paint(r.grade.index,r.xp)
+   next.textContent='Fermer'
+   d.setAttribute('aria-label','Détail des accomplissements')
+ }
  document.body.append(d);d.showModal();document.addEventListener('visibilitychange',hide);w.addEventListener('pagehide',hide)
+ if(detailsSeuls){d.scrollTop=0;return}
  stop=music('acier-quatre.mp3',foot)
  w.NK_SON?.preparer?.()
  if(reduced)return recap(true)
@@ -437,7 +451,7 @@ function promotion(i,replay=false,next=()=>{},cancel=()=>{},duringSession=false,
  abortGrade=abort;document.addEventListener('visibilitychange',hide);w.addEventListener('pagehide',abort);d.oncancel=abort
  w.NK_SUCCES.rangup(Math.floor(i/6)*5+Math.min(i%6,4),replay,options)
 }
-function replay(id){
+function replay(id,detailsSeuls=false){
  if(!owner())return false
  const d=read(),sessions=[...d.seances].sort((a,b)=>a.date-b.date)
  const index=id?sessions.findIndex(s=>s.id===id):sessions.length-1
@@ -450,7 +464,7 @@ function replay(id){
  if(!line?.succes?.length)return false
  const wins=cat.filter(x=>line.succes.includes(x.id))
  if(!wins.length)return false
- const base=saved?.base??baseScore();scene(wins,line,NEYKRA.unifier({...end,annuel:end.annuel??end.grade?.index===29},base),null,NEYKRA.unifier({...before,annuel:before.annuel??before.grade?.index===29},base),true)
+ const base=saved?.base??baseScore();scene(wins,line,NEYKRA.unifier({...end,annuel:end.annuel??end.grade?.index===29},base),null,NEYKRA.unifier({...before,annuel:before.annuel??before.grade?.index===29},base),true,detailsSeuls)
  return true
 }
 function replays(box,state){
