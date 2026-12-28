@@ -643,7 +643,7 @@ window.NK_MES = (function () {
             bdLire(key).then(d=>{
               if(P.scope!==scope||!d||!raster(d.data)||P.envois[cle]||lecture!==P.lecture)return;
               const now=P.liste.find(x=>x.date===date&&x.pose===pose)?.id||'';
-              if(now!==d.ancien){bdSuppr(key);return;}
+              if(now!==d.ancien){delete P.apercus[cle];delete P.reprises[cle];bdSuppr(key);if(actif())dessiner();return;}
               P.apercus[cle]=d.data;P.reprises[cle]={pose,date,jalon:n};
               if(actif())dessiner();
             });
@@ -688,7 +688,22 @@ window.NK_MES = (function () {
     }).then(function (r) {
       if (P.scope !== scope) throw { err:'ACCES' };
       poids = date === P.debutPhotos ? '' : moyennePoids(date, tracking, r[1] || P.mes, sem) ?? '';
-      return api({ a: 'photo_ajout', pose: pose, date: date, poids: poids, data: r[0], differe: 1 });
+      const ajout=()=>api({ a: 'photo_ajout', pose: pose, date: date, poids: poids, data: r[0], differe: 1 });
+      if(!posing)return ajout();
+      // Une réponse perdue peut cacher un dépôt réussi. Relire avant tout nouvel envoi.
+      return ajout().catch(async e=>{
+        if(scope!==P.scope||navigator.onLine===false||['ACCES','SESSION_CHANGE','RGPD_IMAGES','POSING_DATE','POSING_MASQUE','POSING_JPEG'].includes(e?.err))throw e;
+        await new Promise(resolve=>setTimeout(resolve,1200));
+        if(scope!==P.scope)throw e;
+        const etat=await api({a:'photo_liste'});
+        if(scope!==P.scope||!etat?.ok||!Array.isArray(etat.photos))throw e;
+        const distant=etat.photos.find(p=>p.date===date&&p.pose===pose);
+        if(distant?.id&&distant.id!==ancien){
+          return {...distant,ok:true,rognee:true,classeur:etat.pending?.includes(distant.id)?'DIFFERE':'OK'};
+        }
+        if((distant?.id||'')!==ancien||etat.current?.date!==date)throw e;
+        return ajout();
+      });
     })
       .then(function (r) {
         if (P.scope !== scope) return;
@@ -726,7 +741,9 @@ window.NK_MES = (function () {
   function ranger(api, id) {
     var appel = function () { return api({ a: 'photo_classeur', id: id }, 90000).then(function (r) { if (!r || !r.ok || /^(ERR|VIGNETTE)/.test(r.classeur || '')) throw r; }); };
     const scope=P.scope;
-    P.rangement = P.rangement.then(appel).catch(appel).catch(function () {
+    // Dépôt et insertion Posing utilisent le même verrou serveur. Ajouter en queue sans attendre ici.
+    const file=posing?'chaine':'rangement';
+    P[file] = P[file].then(appel).catch(appel).catch(function () {
       if(posing&&P.scope===scope&&actif())msg('Photo sauvegardée. Copie dans le classeur en attente.');
     });
   }
