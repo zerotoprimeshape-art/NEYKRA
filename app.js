@@ -49,7 +49,7 @@
   window.addEventListener('pageshow',function(){planifierRepriseAcces(true);});
   window.NK_MINDSET_API=async function(scope,payload){
     const t=TOKEN;
-    if(!t||!scope||await window.NK_CLE_MINDSET()!==scope||t!==TOKEN)throw Error('session');
+    if(!t||!scope||await window.NK_CLE_MINDSET()!==scope||t!==TOKEN||!window.NK_RGPD?.mindsetAutorise?.())throw Error('session');
     return api({...payload,a:'mindset_v1'},35000);
   };
   window.NK_CLE_MINDSET=async function(){
@@ -395,6 +395,10 @@
     function ligne(tag,t){const e=document.createElement(tag);e.textContent=t;d.append(e);return e;}
     const fermer=ligne('button','Fermer');fermer.className='s';fermer.style.float='right';fermer.onclick=()=>d.close();
     ligne('h3',$('#sync').textContent);
+    if(window.NK_RGPD?.ouvrir){
+      const privacy=ligne('button','Mes données');privacy.className='s';
+      privacy.onclick=()=>{d.close();window.NK_RGPD.ouvrir()};
+    }
     window.NK_PRIVATE.state?.detail(ligne,()=>d.close());
     const files=[...extras(),window.NK_PHYSIO_PENDING?.()&&'Physio',S.pending.length&&'Training',window.NK_TRACKING_PENDING?.()&&'Tracking',window.NK_REPAS_PENDING?.()&&'Repas',attenteBilan()&&'Bilan'].filter(Boolean);
     ligne('p',files.length?'En attente · '+files.join(', '):'Aucune saisie en attente dans les files actives.');
