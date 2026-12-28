@@ -47,7 +47,7 @@ window.NK_MES = (function () {
 (function () {
   'use strict';
   function monter(posing) {
-  var POSES = posing ? [["front", "Front relax"], ["side", "Side relax"], ["back", "Back relax"], ["lats", "Front lat spread · neutre"], ["smile", "Front lat spread · sourire"], ["chest", "Side chest"], ["triceps", "Side triceps"], ["most", "Most muscular"], ["doublefront", "Double biceps de face"], ["backlats", "Back lat spread"], ["abs", "Abdos et cuisses"], ["hips", "Most muscular · mains sur les hanches"], ["doubleback", "Double biceps de dos"]] : [['face', 'Face'], ['dos', 'Dos'], ['profil', 'Profil'], ['bras', 'Profil bras tendu']];
+  var POSES = posing ? [["front", "Front relax"], ["side", "Side relax"], ["back", "Back relax"], ["lats", "Front lat spread"], ["chest", "Side chest"], ["triceps", "Side triceps"], ["most", "Most muscular"], ["doublefront", "Double biceps de face"], ["backlats", "Back lat spread"], ["abs", "Abdos et cuisses"], ["hips", "Most muscular · mains sur les hanches"], ["doubleback", "Double biceps de dos"]] : [['face', 'Face'], ['dos', 'Dos'], ['profil', 'Profil'], ['bras', 'Profil bras tendu']];
   var MOIS = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
   var FONT = '"Barlow Condensed","Arial Narrow","Roboto Condensed",Impact,sans-serif';
   var CLE = 'nk_ph', CLE_T = 'nk_ph_titre';
@@ -103,7 +103,7 @@ window.NK_MES = (function () {
     (P.vis || []).forEach(function(o) { URL.revokeObjectURL(o.url); });
     P.vis = []; P.th = Object.create(null); P.vol = Object.create(null); P.cmpPose = ''; P.cmpPct = 50; P.cmpMode = 'side'; P.cmpAlpha = 50; P.cmpMarks = cmpLoad(scope); if(P.cmpResize){P.cmpResize.disconnect();P.cmpResize=null;} P.msg = ''; P.occupe = false; P.envois = Object.create(null); P.chaine = Promise.resolve(); P.rangement = Promise.resolve(); P.s0 = null; P.s0open = false; P.s0err = ''; P.focus = '';
     P.scope = scope;
-    P.poseDate=''; P.debutPhotos = ''; P.liste = null; P.vides = []; P.mes = null; P.prenom = ''; P.titre = ''; P.a = ''; P.b = '';
+    P.bilan=null; P.apercus=Object.create(null); P.reprises=Object.create(null); P.debutPhotos = ''; P.liste = null; P.vides = []; P.mes = null; P.prenom = ''; P.titre = ''; P.a = ''; P.b = '';
     P.revision++;
     try {
       if (!scope) return;
@@ -170,7 +170,7 @@ window.NK_MES = (function () {
     return Array.from(poids.values()).reduce(function (a,b) { return a+b; },0) / poids.size;
   }
   function dateDepot() {
-    if(posing)return Array.isArray(P.liste)?(P.poseDate||calendrierParis.format(new Date())):'';
+    if(posing)return P.bilan?.date||'';
     var fin = samediSemaine(R.tracking, R.semaine) || samediSemaine(R.repas, R.semaine);
     if (!P.debutPhotos) return '';
     if (Number(R.semaine) === 1 || Number(R.semaine) === 0) return P.debutPhotos;
@@ -322,10 +322,10 @@ window.NK_MES = (function () {
       i.onload = function () {
         /* Photo entière : le serveur détecte la personne et la recadre au format exact de la case du classeur. */
         var sx = 0, sy = 0, sw = i.naturalWidth, sh = i.naturalHeight;
-        var k = Math.min(1, 1800 / Math.max(sw, sh)), c = document.createElement('canvas');
+        var k = Math.min(1, (posing?1500:1800) / Math.max(sw, sh)), c = document.createElement('canvas');
         c.width = Math.round(sw * k); c.height = Math.round(sh * k);
         c.getContext('2d').drawImage(i, sx, sy, sw, sh, 0, 0, c.width, c.height);
-        URL.revokeObjectURL(u); ok(c.toDataURL('image/jpeg', 0.85));
+        URL.revokeObjectURL(u); var jpeg=c.toDataURL('image/jpeg',0.85); if(posing&&jpeg.length>2550000)jpeg=c.toDataURL('image/jpeg',0.65);ok(jpeg);
       };
       i.onerror = function () { URL.revokeObjectURL(u); ko(new Error('format')); };
       i.src = u;
@@ -621,12 +621,35 @@ window.NK_MES = (function () {
       var debut = jourValide(r.s0) ? r.s0 : '';
       function admis(p) { return debut && p && jourValide(p.date) && (posing || p.date >= debut); }
       P.debutPhotos = debut;
+      if(posing){
+        P.bilan=null;
+        if(!debut||!r.current||![0,8,16,24].includes(r.current.jalon)||
+          r.current.date!==jourIso(debut,7*r.current.jalon)||new Date(debut+'T12:00:00Z').getUTCDay()!==6)throw Error('calendrier');
+        P.bilan=r.current;
+        (r.pending||[]).forEach(id=>ranger(api,id));
+      }
       var liste = (r.photos || []).filter(admis);
       var ids = new Set(liste.map(function(p){return p.id;}));
       (P.liste||[]).forEach(function(p){
         if(!ids.has(p.id))delete P.th[p.id];
       });
       P.liste = liste;
+      if(posing){
+        const scope=P.scope;
+        for(const n of [0,8,16,24].filter(n=>n<=P.bilan.jalon)){
+          const date=jourIso(debut,7*n);
+          POSES.forEach(([pose])=>{
+            const cle=cleEnvoi(date,pose), key=scope+':attente:'+cle;
+            bdLire(key).then(d=>{
+              if(P.scope!==scope||!d||!raster(d.data)||P.envois[cle]||lecture!==P.lecture)return;
+              const now=P.liste.find(x=>x.date===date&&x.pose===pose)?.id||'';
+              if(now!==d.ancien){bdSuppr(key);return;}
+              P.apercus[cle]=d.data;P.reprises[cle]={pose,date,jalon:n};
+              if(actif())dessiner();
+            });
+          });
+        }
+      }
       P.vides = (r.vides || []).filter(admis);
       P.prenom = r.prenom || P.prenom;
       cachePhotos();
@@ -643,12 +666,25 @@ window.NK_MES = (function () {
     var cle = cleEnvoi(date, pose), envois = P.envois;
     if (envois[cle]) return;
     var nom = POSES.find(function (p) { return p[0] === pose; })[1], poids;
-    var image = reduire(f);
+    const key=scope+':attente:'+cle;
+    const ancien=posing?(P.liste||[]).find(p=>p.date===date&&p.pose===pose)?.id||'':'';
+    var image = f ? reduire(f) : Promise.resolve(P.apercus[cle]);
+    if(posing){
+      delete P.reprises[cle];
+      image=image.then(async data=>{
+        if(scope!==P.scope||!raster(data))throw Error('image');
+        if(data.length>2550000)throw {err:'POSING_JPEG'};
+        P.apercus[cle]=data;
+        if(actif())dessiner();
+        await bdEcrire(key,{data,ancien});
+        return data;
+      });
+    }
     image.catch(function () {});
     envois[cle] = true;window.NK_SYNC_REFRESH?.();
     msg(suiviEnvois()); dessiner();
     P.chaine = P.chaine.then(function () {
-      return Promise.all([image, Promise.race([R.mesuresLecture, new Promise(function (ok) { setTimeout(function () { ok(null); }, 8000); })])]);
+      return Promise.all([image, posing ? P.mes : Promise.race([R.mesuresLecture, new Promise(function (ok) { setTimeout(function () { ok(null); }, 8000); })])]);
     }).then(function (r) {
       if (P.scope !== scope) throw { err:'ACCES' };
       poids = date === P.debutPhotos ? '' : moyennePoids(date, tracking, r[1] || P.mes, sem) ?? '';
@@ -656,11 +692,17 @@ window.NK_MES = (function () {
     })
       .then(function (r) {
         if (P.scope !== scope) return;
+        if(posing){
+          if(!r?.ok||!r.id)throw Error('envoi');
+          if(!r.rognee)bdEcrire(scope+':'+r.id,P.apercus[cle]);
+          if(ancien){bdSuppr(scope+':'+ancien);bdSuppr(scope+':'+ancien+'t8');delete P.th[ancien];}
+          bdSuppr(key);delete P.apercus[cle];delete P.reprises[cle];
+        }
         var semaine = /^OK S(\d+)$/.exec(r.classeur || '');
         P.revision++;
         if (r.id) {
           P.liste = (P.liste || []).filter(function(p){return p.pose !== pose || p.date !== date;});
-          P.liste.push({ id:r.id, pose:pose, date:date, poids:poids===''?null:poids, jalon:semaine ? +semaine[1] : cible.jalon });
+          P.liste.push({ id:r.id, pose:pose, date:date, poids:poids===''?null:poids, jalon:posing ? r.jalon??cible.jalon : semaine ? +semaine[1] : cible.jalon });
           P.vides = P.vides.filter(function(p){return p.date!==date;});
           cachePhotos();
           if (r.classeur === 'DIFFERE') ranger(api, r.id);
@@ -671,6 +713,10 @@ window.NK_MES = (function () {
       .catch(function (e) {
         delete envois[cle];window.NK_SYNC_REFRESH?.();
         if (P.scope !== scope) return;
+        if(posing&&P.apercus[cle]&&!['RGPD_IMAGES','POSING_DATE','POSING_MASQUE','ACCES'].includes(e?.err)){
+          P.reprises[cle]=cible;P.msg=nom+' · En attente de synchronisation.';return;
+        }
+        if(posing){delete P.apercus[cle];bdSuppr(key);}
         P.msg = nom + (e?.err === 'RGPD_IMAGES' ? ' non envoyée : ton accord pour les photos est nécessaire.' : ' : envoi impossible. Réessaie.') + (Object.keys(envois).length ? ' · ' + suiviEnvois() : '');
       })
       .then(function () { if (P.scope === scope && actif()) { dessiner(); msg(P.msg); } })
@@ -679,8 +725,12 @@ window.NK_MES = (function () {
   /* Le rangement dans le classeur se fait après, sans bloquer l'affichage ; un seul nouvel essai en cas d'échec. */
   function ranger(api, id) {
     var appel = function () { return api({ a: 'photo_classeur', id: id }, 90000).then(function (r) { if (!r || !r.ok || /^(ERR|VIGNETTE)/.test(r.classeur || '')) throw r; }); };
-    P.rangement = P.rangement.then(appel).catch(appel).catch(function () {});
+    const scope=P.scope;
+    P.rangement = P.rangement.then(appel).catch(appel).catch(function () {
+      if(posing&&P.scope===scope&&actif())msg('Photo sauvegardée. Copie dans le classeur en attente.');
+    });
   }
+  if(posing)window.addEventListener('online',()=>{if(actif()&&P.scope&&R.api)rafraichir().catch(()=>{});});
   function suiviEnvois() {
     var n = Object.keys(P.envois).length;
     return n + (n > 1 ? ' photos en cours d’envoi' : ' photo en cours d’envoi') + ' : garde l’application ouverte.';
@@ -1061,7 +1111,7 @@ window.NK_MES = (function () {
   /* ---------- Affichage ---------- */
   /* Silhouette d'exemple selon le sexe du client (images fictives). Sexe inconnu : pas d'image. */
   function modele(pose) {
-    if(posing) return 'images/posing/'+pose+'.webp?v=1';
+    if(posing) return 'images/posing/'+pose+'.webp?v=2';
     if (!Array.isArray(P.liste) || !P.debutPhotos) return '';
     var s = String((P.mes && P.mes.sexe) || (P.s0 && P.s0.sexe) || '').trim();
     var k = /^f/i.test(s) ? 'f' : /^(h|m)/i.test(s) ? 'h' : '';
@@ -1101,7 +1151,7 @@ window.NK_MES = (function () {
       (!samediDepot ? '<p class="notes" role="status">' + (R.chargeDate ? 'Chargement du jalon…' :
         (R.semaine ? 'Date du bilan indisponible. Rouvre Photos pour réessayer.' : 'Les dépôts reprennent à l’ouverture de la prochaine semaine.')) + '</p>' : '') +
       (modele(POSES[0][0]) && POSES.some(function(p){return !okP(p[0]);}) ? '<p class="notes">Les poses sans photo montrent des <b>exemples</b> : reproduis la même pose, puis ajoute <b>ta</b> photo.</p>' : '') +
-      '<div class="ph-ups">' + POSES.map(function (p) { var enCours = !!P.envois[cleEnvoi(samediDepot, p[0])]; var photo = okP(p[0]), m = !photo && modele(p[0]); return '<label class="ph-up' + (photo || m ? ' ph-up-m' : '') + (!enCours && okP(p[0]) ? ' ok' : '') + '">' + (photo ? '<img data-id="' + esc(photo.id) + '" alt="' + esc(p[1]) + '" style="filter:none;object-fit:contain" src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==">' : m ? '<img src="' + m + '" alt="Exemple de pose : ' + esc(p[1]) + '" loading="lazy">' : '') + (enCours ? '⏳ ' : okP(p[0]) ? '✓ ' : '＋ ') + esc(p[1]) + '<input type="file" accept="image/*" data-pose="' + p[0] + '" style="display:none"' + (P.occupe || enCours || !samediDepot ? ' disabled' : '') + '></label>'; }).join('') + '</div><p class="ph-msg">' + esc(P.msg) + '</p></div>';
+      '<div class="ph-ups">' + POSES.map(function (p) { var enCours = !!P.envois[cleEnvoi(samediDepot, p[0])]; var apercu=posing&&P.apercus[cleEnvoi(samediDepot,p[0])], photo = !apercu&&okP(p[0]), m = apercu||(!photo && modele(p[0])); return '<label class="ph-up' + (photo || m ? ' ph-up-m' : '') + (!enCours && okP(p[0]) ? ' ok' : '') + '">' + (photo ? '<img data-id="' + esc(photo.id) + '" alt="' + esc(p[1]) + '" style="filter:none;object-fit:contain" src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==">' : m ? '<img src="' + m + '" alt="Exemple de pose : ' + esc(p[1]) + '" loading="lazy">' : '') + (enCours ? '⏳ ' : okP(p[0]) ? '✓ ' : '＋ ') + esc(p[1]) + '<input type="file" accept="image/*" data-pose="' + p[0] + '" style="display:none"' + (P.occupe || enCours || !samediDepot ? ' disabled' : '') + '></label>'; }).join('') + '</div><p class="ph-msg">' + esc(P.msg) + '</p></div>';
     h += '<details class="card" id="ph-s0"' + (P.s0open ? ' open' : '') + '><summary style="font-weight:700;cursor:pointer;min-height:24px">📏 Semaine 0 · mes mensurations</summary>' + (P.s0open ? '<div class="s0-corps">' + s0Html(esc) + '</div>' : '') + '</details>';
     var debutGalerie = h.length;
     h += '<div class="card"><h2>🖼️ Mes photos</h2>';
@@ -1126,6 +1176,7 @@ window.NK_MES = (function () {
       h += '<div class="ph-g"><div class="ph-gt"><b>' + esc((d.length > 1 || g.jalon != null ? semLib(g) + ' · ' : '') + dateCourte(g.date)) + '</b><span>' + (g.poids != null ? esc(kg(g.poids)) + ' kg' : '') + '</span></div><div class="ph-grid">';
       POSES.forEach(function (p) {
         var ph = g.poses[p[0]];
+        if(posing&&!ph&&g.jalon==null)return;
         var cle = 'ph-ajout-'+g.date+'-'+p[0], enCours = !!P.envois[cleEnvoi(g.date, p[0])];
         var m = modele(p[0]);
         var vide = '<button type="button" class="ph-remplacement' + (m ? ' ph-m' : '') + '" id="'+esc(cle)+'" data-ajouter aria-label="Ajouter une photo : '+esc(p[1]+' · '+semLib(g)+' · '+dateCourte(g.date))+'"'+(P.occupe||enCours?' disabled':'')+'>'+(m?'<img src="'+m+'" alt="" loading="lazy">':'')+'<span aria-hidden="true">'+(enCours?'⏳':'＋')+'</span>'+(enCours?'Envoi…':'Ajouter')+'</button>'+
@@ -1154,22 +1205,23 @@ window.NK_MES = (function () {
       h += '</div>';
     } else if (G.length === 1) h += '<p class="notes">Ajoute des photos à une seconde date pour les comparer.</p>';
     h = h.slice(0,debutGalerie) + h.slice(finGalerie) + h.slice(debutGalerie,finGalerie);
-    if(posing) h=h.replace('Ajouter mes photos','Ajouter mes poses').replace('Mes photos','Mes poses')
-      .replace('tes quatre photos','tes 13 poses').replace('Rouvre Photos','Rouvre Posing')
+    if(posing){
+      const retries=Object.keys(P.reprises).map(c=>'<button type="button" class="s" data-retry-pose="'+esc(c)+'">↻ Synchroniser · '+esc(POSES.find(x=>x[0]===P.reprises[c].pose)[1])+' · '+dateCourte(P.reprises[c].date)+'</button>').join('');
+      const bilan=P.bilan?'<div class="nk-pose-date"><b>S'+P.bilan.jalon+'</b> Samedi '+dateCourte(samediDepot)+'</div>'+mesCompact(esc,P.mes,P.bilan.jalon):'';
+      h=h.replace('Ajouter mes photos','Ajouter mes poses').replace('Mes photos','Mes poses')
+      .replace('tes quatre photos','tes 12 poses').replace('Rouvre Photos','Rouvre Posing')
       .replace(/<p class="notes"><b>Pas besoin de rogner.*?<\/p>/,'')
-      .replace('<div class="ph-ups">','<label class="log-choix">Date des photos<input id="nk-jour-pose" type="date" min="2026-01-01" max="'+calendrierParis.format(new Date())+'" value="'+(samediDepot||calendrierParis.format(new Date()))+'"></label><button type="button" class="s" id="nk-exemples">Voir les 13 exemples</button><div class="ph-ups">');
+      .replace('<div class="ph-ups">',()=>bilan+retries+'<button type="button" class="s" id="nk-exemples">Voir les 12 exemples</button><div class="ph-ups">');
+    }
     v.innerHTML = h;
-    if(posing) v.querySelector('#nk-jour-pose').onchange=function(){
-      if(this.validity.valid && jourValide(this.value))P.poseDate=this.value;
-      dessiner();
-    };
+    if(posing)v.querySelectorAll('[data-retry-pose]').forEach(b=>b.onclick=()=>envoyer(null,P.reprises[b.dataset.retryPose]));
     if(posing) v.querySelector('#nk-exemples').onclick=function(){
       var d=document.createElement('dialog'), i=0;
       d.id='nk-poses';
       d.innerHTML='<button autofocus>Fermer</button><h2></h2><img><div><button>Précédente</button> <button>Suivante</button></div>';
       function voir(n){
         i=(n+POSES.length)%POSES.length;
-        d.querySelector('h2').textContent=(i+1)+' / 13 · '+POSES[i][1];
+        d.querySelector('h2').textContent=(i+1)+' / 12 · '+POSES[i][1];
         d.querySelector('img').src=modele(POSES[i][0]);
         d.querySelector('img').alt=POSES[i][1];
       }
@@ -1204,7 +1256,7 @@ window.NK_MES = (function () {
         if (!f) return;
         var d = inp.dataset;
         var cible = d.date ? {pose:d.pose,date:d.date,jalon:d.jalon !== '' ? Number(d.jalon) : null}
-          : {pose:d.pose,date:samediDepot,jalon:samediDepot === P.debutPhotos ? 0 : posing ? null : JALONS.includes(R.semaine) ? R.semaine : null};
+          : {pose:d.pose,date:samediDepot,jalon:posing ? P.bilan?.jalon : samediDepot === P.debutPhotos ? 0 : JALONS.includes(R.semaine) ? R.semaine : null};
         envoyer(f,cible);
       };
     });
@@ -1231,7 +1283,7 @@ window.NK_MES = (function () {
       api=async function(q,t){
         if(P.scope!=='posing:'+compte)throw Error('session');
         if(!/^photo_(liste|donnee|ajout|suppr|classeur|sync)$/.test(q.a))return base(q,t);
-        try{return await base({...q,a:'posing',op:q.a},t||60000);}
+        try{return await base({...q,a:'posing',op:q.a},t||90000);}
         catch(e){
           if(e?.err==='POSING_MASQUE'&&P.scope==='posing:'+compte)options.masquer?.();
           throw e;
@@ -1249,7 +1301,7 @@ window.NK_MES = (function () {
     preparation=Date.now();
     R.tracking = null; R.repas = null; R.chargeDate = !!R.semaine;
     dessiner();
-    if (R.semaine) {
+    if (!posing&&R.semaine) {
       api({ a:'tracking' }, 18000).catch(function () { return null; }).then(function (rep) {
         if (lecture !== R.lecture || scope !== P.scope) return;
         R.tracking = rep;

@@ -1389,3 +1389,9 @@ html[data-nk-wallpaper=aurore-stars] #nk-tuto .nk-n{background:var(--nk-home-bg)
 #nk-poses img{max-width:100%;height:60dvh;object-fit:contain;margin-bottom:12px}
 #nk-poses::backdrop{background:#050b19eb}
 #nk-poses button{color:white;background:#254364;border-radius:12px;padding:12px}
+
+#vue[data-tab=posing] .nk-pose-date{display:flex;align-items:center;gap:10px;font-size:15px;line-height:20px;margin:10px 0;color:inherit;flex-wrap:wrap}
+#vue[data-tab=posing] .nk-pose-date b{background:#324667;color:white;border-radius:10px;padding:4px 9px}
+#vue[data-tab=posing] #nk-exemples,#vue[data-tab=posing] [data-retry-pose]{max-width:100%;margin-top:10px;white-space:normal}
+#vue[data-tab=posing] .ph-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+#vue[data-tab=posing] .ph-grid figure{min-width:0;overflow-wrap:anywhere}
