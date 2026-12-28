@@ -98,7 +98,7 @@ window.NK_MES = (function () {
     (P.liste||[]).some(p=>p.pose===pose&&(p.jalon===sem||(p.jalon==null&&p.date===sa))));
   function scopePhotos(scope) {
     if (P.scope === scope && P.initialise) return;
-    preparation=0;
+    preparation=0; P.lot=null;
     P.initialise = true;
     fermer();
     (P.vis || []).forEach(function(o) { URL.revokeObjectURL(o.url); });
@@ -265,7 +265,7 @@ window.NK_MES = (function () {
   function limiter(fn) {
     return new Promise(function (ok, ko) {
       var go = function () { enCours++; fn().then(ok, ko).then(function () { enCours--; var n = attente.shift(); if (n) n(); }); };
-      if (enCours < (posing ? 3 : 4)) go(); else attente.push(go);
+      if (enCours < 4) go(); else attente.push(go);
     });
   }
   function raster(s) { return typeof s === 'string' && /^data:image\/(?:jpeg|jpg|png|webp|gif|avif);base64,[A-Za-z0-9+/=]+$/i.test(s); }
@@ -317,12 +317,84 @@ window.NK_MES = (function () {
       const ext=mime==='image/jpeg'?'jpg':mime.slice(6);
       const bytes=Uint8Array.from(atob(src.slice(src.indexOf(',')+1)),c=>c.charCodeAt(0));
       const file=new File([bytes],b.dataset.nom+'.'+ext,{type:mime});
-      const link=document.createElement('a'),url=URL.createObjectURL(file);
-      link.href=url;link.download=file.name;document.body.appendChild(link);
-      try{link.click();}finally{link.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);}
+      telecharger(file,file.name);
     }catch(e){if(valide())msg('Photo indisponible. Vérifie ta connexion et réessaie.');}
     finally{icon.textContent='💾';b.disabled=false;}
   }
+  // Archive ZIP sans recompression. Les noms ASCII proviennent du catalogue des poses.
+  function archive(lignes) {
+    const pieces=[], index=[], encode=new TextEncoder();
+    let offset=0, longueur=0;
+    for(const {bytes,name} of lignes){
+      const nom=encode.encode(name), local=new DataView(new ArrayBuffer(30)), centre=new DataView(new ArrayBuffer(46));
+      let crc=-1;
+      for(const octet of bytes){
+        crc^=octet;
+        for(let i=0;i<8;i++)crc=(crc>>>1)^((crc&1)?0xedb88320:0);
+      }
+      local.setUint32(0,0x04034b50,true);local.setUint16(4,20,true);
+      local.setUint16(12,33,true);local.setUint32(14,~crc,true);
+      local.setUint32(18,bytes.length,true);local.setUint32(22,bytes.length,true);
+      local.setUint16(26,nom.length,true);
+      centre.setUint32(0,0x02014b50,true);centre.setUint16(4,20,true);
+      new Uint8Array(centre.buffer).set(new Uint8Array(local.buffer,4),6);
+      centre.setUint32(42,offset,true);
+      pieces.push(local,nom,bytes);index.push(centre,nom);
+      offset+=30+nom.length+bytes.length;longueur+=46+nom.length;
+    }
+    const fin=new DataView(new ArrayBuffer(22));
+    fin.setUint32(0,0x06054b50,true);
+    fin.setUint16(8,lignes.length,true);fin.setUint16(10,lignes.length,true);
+    fin.setUint32(12,longueur,true);fin.setUint32(16,offset,true);
+    return new Blob([...pieces,...index,fin],{type:'application/zip'});
+  }
+  function telecharger(blob,nom){
+    const lien=document.createElement('a'),url=URL.createObjectURL(blob);
+    lien.href=url;lien.download=nom;document.body.appendChild(lien);
+    try{lien.click();}finally{lien.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);}
+  }
+  function listeLot(g){
+    return POSES.map(([pose])=>g?.poses[pose]).filter(p=>p?.id);
+  }
+  function fichierLot(src,p){
+    const type=src.slice(5,src.indexOf(';')).toLowerCase().replace('image/jpg','image/jpeg');
+    const name=['NEYKRA',posing?'Posing':'Photos',p.date,p.pose].join('-')+'.'+(type==='image/jpeg'?'jpg':type.slice(6));
+    const data=atob(src.slice(src.indexOf(',')+1)),bytes=new Uint8Array(data.length);
+    for(let i=0;i<data.length;i++)bytes[i]=data.charCodeAt(i);
+    return {name,bytes,type};
+  }
+  function exporterLot(lignes,zip,valide){if(valide())zip();}
+  async function sauverLot(btn){
+    const date=btn.dataset.lot,scope=P.scope,revision=P.revision,vue=R.v;
+    const photos=listeLot(groupe(date)),total=photos.length;
+    if(P.lot||!total||!scope||!jourValide(date))return;
+    const lot=P.lot={date,nb:0};
+    const valide=()=>P.lot===lot&&actif()&&vue===R.v&&vue.isConnected&&scope===P.scope&&revision===P.revision&&
+      window.NK_ACCESS_READY?.()&&photos.every(p=>groupe(date)?.poses[p.pose]?.id===p.id);
+    function progres(){
+      vue.querySelectorAll('[data-lot]').forEach(b=>{
+        b.disabled=!!P.lot;
+        b.textContent=P.lot&&b.dataset.lot===date?'Préparation · '+lot.nb+'/'+total:b.dataset.libelle;
+      });
+    }
+    progres();
+    try{
+      const lignes=await Promise.all(photos.map(async p=>{
+        if(!valide())throw Error('session');
+        const src=await donnee(p.id);
+        if(!valide())throw Error('session');
+        lot.nb++;progres();return fichierLot(src,p);
+      }));
+      if(!valide()||listeLot(groupe(date)).length!==total)return;
+      const zip=()=>telecharger(archive(lignes),'NEYKRA-'+(posing?'Posing':'Photos')+'-'+date+'.zip');
+      await exporterLot(lignes,zip,valide);
+    }catch(e){
+      if(P.lot===lot&&actif()&&scope===P.scope&&vue===R.v&&e.name!=='AbortError')msg('Lot interrompu. Vérifie les photos et réessaie.');
+    }finally{
+      if(P.lot===lot){P.lot=null;if(vue===R.v&&actif())progres();}
+    }
+  }
+
   function miniature(id, source) {
     var scope = P.scope, revision = P.revision, cle = scope && scope + ':' + id + 't8';
     function valide() { if (scope !== P.scope || revision !== P.revision || !P.liste?.some(p=>p.id===id)) throw Error('photo périmée'); }
@@ -634,7 +706,11 @@ window.NK_MES = (function () {
     R.lecture=(R.lecture||0)+1; R.v=null; R.api=null;
     scopePhotos(null); listeEnCours=null; preparation=0;
   });
-  if (!posing) window.nkPreparerPhotos=function(scope,api){
+  window[posing?'nkPreparerPosing':'nkPreparerPhotos']=function(scope,api,masquer){
+    if(posing&&scope){
+      api=apiPoses(api,{scope,masquer});
+      scope='posing:'+scope;
+    }
     if(!scope||!window.NK_ACCESS_READY?.()||!navigator.onLine||document.hidden||navigator.connection?.saveData)return;
     if(P.scope===scope&&(actif()||preparation))return;
     scopePhotos(scope);
@@ -643,8 +719,8 @@ window.NK_MES = (function () {
       if(P.scope!==scope||!window.NK_ACCESS_READY?.())return;
       var rev=P.revision;
       const recents=(P.liste||[]).slice().sort((a,b)=>b.date.localeCompare(a.date));
-      recents.slice(0,4).forEach(p=>{if(p.id)vignette(p.id,api).catch(()=>{});});
-      recents.slice(4,32).forEach(function(photo){
+      recents.slice(0,POSES.length).forEach(p=>{if(p.id)vignette(p.id,api).catch(()=>{});});
+      recents.slice(POSES.length,48).forEach(function(photo){
         var id=photo.id;
         if(!id||P.th[id])return;
         bdLire(scope+':'+id+'t8').then(function(m){
@@ -884,7 +960,7 @@ window.NK_MES = (function () {
       }).catch(function(){});
     });
     imgs=imgs.filter(i=>{
-      if(!posing&&i.closest('.ph-ups')){charge(i);return false;}
+      if(i.closest('.ph-ups')){charge(i);return false;}
       return true;
     });
     if(!imgs.length)return;
@@ -1255,7 +1331,13 @@ window.NK_MES = (function () {
         const save=ph?'<button type="button" class="ph-save" data-save-photo="'+esc(ph.id)+'" data-nom="'+esc(nom)+'" aria-label="Enregistrer '+esc(p[1]+' · '+semLib(g)+' · '+dateCourte(g.date))+'"><span aria-hidden="true">💾</span></button>':'';
         h += '<figure>' + (ph ? '<img class="ph-th" data-id="' + esc(ph.id) + '" alt="' + esc(p[1]) + '" src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw=="><button class="ph-x" data-sup="' + esc(ph.id) + '" aria-label="Supprimer la photo : ' + esc(p[1]) + '">✕</button>' : vide) + '<figcaption>' + esc(p[1]) + '</figcaption>'+save+'</figure>';
       });
-      h += '</div>' + mesGroupe(g) + '</div>';
+      h += '</div>';
+      const total=listeLot(g).length;
+      if(total){
+        const label='💾 Tout télécharger ('+total+')';
+        h+='<button type="button" class="s" style="width:100%;margin:12px 0;min-height:44px" data-lot="'+esc(g.date)+'" data-libelle="'+label+'"'+(P.lot?' disabled':'')+'>'+(P.lot?.date===g.date?'Préparation · '+P.lot.nb+'/'+total:label)+'</button>';
+      }
+      h+=mesGroupe(g)+'</div>';
     });
     h += '</div>';
     var finGalerie = h.length;
@@ -1338,6 +1420,7 @@ window.NK_MES = (function () {
       $('#ph-b').onchange = function () { P.b = this.value; choixDates('ph-b'); };
       lierComparaison(v);
     }
+    v.querySelectorAll('[data-lot]').forEach(b=>b.onclick=()=>sauverLot(b));
     v.querySelectorAll('[data-save-photo]').forEach(b=>b.onclick=e=>{e.stopPropagation();enregistrerPhoto(b);});
     Array.prototype.forEach.call(v.querySelectorAll('[data-sup]'), function (b) { b.onclick = function (e) { e.stopPropagation(); supprimer(this.dataset.sup); }; });
     Array.prototype.forEach.call(v.querySelectorAll('.ph-vis img'), function (im, i) { im.onclick = function () { ouvrir(i); }; });
@@ -1349,19 +1432,23 @@ window.NK_MES = (function () {
     if(!P.scope)return;
     R.lecture++; R.v=null; R.api=null; scopePhotos(null); listeEnCours=null;
   };
+  function apiPoses(base,options){
+    const compte=options.scope;
+    return async function(q,t){
+      if(!compte||P.scope!=='posing:'+compte||!window.NK_ACCESS_READY?.())throw Error('session');
+      if(!/^photo_(liste|donnee|ajout|suppr|classeur|sync)$/.test(q.a))return base(q,t);
+      try{return await base({...q,a:'posing',op:q.a},t||90000);}
+      catch(e){
+        if(e?.err==='POSING_MASQUE'&&P.scope==='posing:'+compte)options.masquer?.();
+        throw e;
+      }
+    };
+  }
   window[posing?'rendrePosing':'rendrePhotos'] = function (v, api, esc, options) {
     if(posing){
-      const base=api, compte=options.scope;
-      options={...options,scope:'posing:'+compte};
-      api=async function(q,t){
-        if(P.scope!=='posing:'+compte)throw Error('session');
-        if(!/^photo_(liste|donnee|ajout|suppr|classeur|sync)$/.test(q.a))return base(q,t);
-        try{return await base({...q,a:'posing',op:q.a},t||90000);}
-        catch(e){
-          if(e?.err==='POSING_MASQUE'&&P.scope==='posing:'+compte)options.masquer?.();
-          throw e;
-        }
-      };
+      if(!options.scope){v.textContent='Vérification du compte…';return;}
+      api=apiPoses(api,options);
+      options={...options,scope:'posing:'+options.scope};
     }
     R.v = v; R.api = api; R.esc = esc; P.msg = '';
     scopePhotos(options && options.scope);

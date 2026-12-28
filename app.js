@@ -1119,6 +1119,7 @@
       if(autorisePosing)masquerPosing();
       return;
     }
+    if(GR[S.tab]==='progression'&&S.tab!=='posing')window.nkPreparerPosing?.(bilanLocal.cle,api,masquerPosing);
     if(autorisePosing!==TOKEN){
       autorisePosing=TOKEN;btnTab('posing').hidden=false;
       if(GR[S.tab]==='progression')majSousOnglets($('#vue'));
