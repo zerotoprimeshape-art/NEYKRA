@@ -404,25 +404,24 @@ var CSSX = '.nf-rise{animation:nfRs 1.5s ease-in-out both}@keyframes nfRs{from{t
       if (annule || programme || a.state !== 'running') return;
       programme = true;
       var maintenant = Date.now(), t0 = a.currentTime;
-      // Gain demandé +400 %, plafonné avant le compresseur commun.
-      // Tenir le niveau sur chaque impulsion pour éviter un simple pic très bref.
+      // Signal de repos plus grave, avec quatre rappels de moins en moins forts.
       var sequence = [3, 2, 1, 0].map(function (r) {
-        return {offset:-r, duree:r ? .18 : .5, hz:r ? 840 : 1120, base:r ? .72 : .28};
+        return {offset:-r, duree:r ? .18 : .32, hz:r ? 620 : 780, niveau:.38};
       });
-      for (var i = 0; i < 10; i++) {
-        sequence.push({offset:.55 + i * .105, duree:i === 9 ? .22 : .068, hz:1120, base:.28});
+      for (var i = 0; i < 4; i++) {
+        sequence.push({offset:.39 + i * .145, duree:i === 3 ? .18 : .10, hz:720, niveau:.32 - i * .04});
       }
       sequence.forEach(function (bip) {
         var dt = (fin - maintenant) / 1000 + bip.offset;
         if (dt < (bip.offset > 0 ? -.005 : -.15)) return;
         try {
           var t = t0 + Math.max(.005, dt), d = bip.duree;
-          var niveau = Math.min(.95, bip.base * 5);
+          var niveau = bip.niveau;
           var o = a.createOscillator(), g = a.createGain(), n = { o: o, g: g };
           o.type = 'sine'; o.frequency.setValueAtTime(bip.hz, t);
           g.gain.setValueAtTime(0, t);
-          g.gain.linearRampToValueAtTime(niveau, t + .008);
-          g.gain.setValueAtTime(niveau, t + d - Math.min(.045, d / 4));
+          g.gain.linearRampToValueAtTime(niveau, t + .018);
+          g.gain.linearRampToValueAtTime(niveau * .80, t + d * .48);
           g.gain.linearRampToValueAtTime(0, t + d);
           o.connect(g); g.connect(a.destination);
           sons.push(n);
