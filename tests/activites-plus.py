@@ -11,22 +11,28 @@ html="""<!doctype html><meta charset=utf-8><meta name="viewport" content="width=
 <script>
 const journal=[],sport=NK_TRACKING_ESTIMATION;
 const champs=[{c:'P',y:'num'},{c:'I',y:'num'},...sport.fields.flatMap(([k,c,m])=>[{c,y:'list',o:sport.catalog[k].map(a=>a[0])},{c:m,y:'num'}])];
-const suivi={ok:true,sem:2,direct:1,jours:[{nom:new Date().toLocaleDateString('fr-FR',{weekday:'long'})}],champs,validations:[false],v:[[2100,75,'','','','','','','','']]};
+const suivi={ok:true,sem:2,direct:1,jours:[{nom:new Date().toLocaleDateString('fr-FR',{weekday:'long',timeZone:'Europe/Paris'})}],champs,validations:[false],v:[[2100,75,'','','','','','','','']]};
 const sel=document.querySelector('select');sel.add(new Option('—',''));champs.find(c=>c.c==='AA').o.forEach(n=>sel.add(new Option(n,n)));
 async function api(q){
  if(q.a==='tracking')return structuredClone(suivi);
- if(q.a!=='tracking_ecrire'||!q.direct||q.sem!==2||q.j!==0)throw Error('unexpected');
- const i=champs.findIndex(x=>x.c===q.c);
- if(!q.bases.includes(suivi.v[0][i]))throw Error('overwrite');
- journal.push(q.c);suivi.v[0][i]=q.brute;
- return {jour:{v:suivi.v[0].slice()}};
+ if(q.a!=='tracking_ecrire'||q.c!=='SPORTS_LOT'||q.sem!==2||q.j!==0)throw Error('unexpected');
+ const next=suivi.v[0].slice();
+ for(const x of q.items){
+  const i=champs.findIndex(f=>f.o?.includes(x.nom));
+  if(i<0||next[i]||next[i+1])throw Error('overwrite');
+  next[i]=x.nom;next[i+1]=x.min;
+ }
+ if(!localStorage.getItem('nk_sport_lot:'+token+':2'))throw Error('not persisted');
+ journal.push(q.items.length);suivi.v[0]=next;
+ if(window.perdre){window.perdre=false;throw Error('network')}
+ return {ok:true,lot:1};
 }
 async function cloud(data){
  window.NK_RGPD={suiviAutorise:()=>true};
  const key=btoa('0'.repeat(32));
  await NK_PRIVATE.start(token,async q=>{
   if(q.op==='read')return {ok:true,rev:'1',key,data};
-  if(q.op==='save'){data=q.data;return {ok:true}}
+  if(q.op==='save'){window.saved=(window.saved||0)+1;data=q.data;return {ok:true}}
  },()=>true,()=>{},()=>2);
  return data;
 }
@@ -76,12 +82,12 @@ with sync_playwright() as pw:
   choose('rameur');p.fill('[data-min]','15')
   tap('button:has-text("Enregistrer dans")');assert not p.evaluate('journal.length')
   tap('button:has-text("Confirmer les activités")');p.locator('.ac-sub').wait_for(state='detached')
-  p.wait_for_function('journal.length===4')
-  assert p.evaluate('journal.join()')=='U,V,AA,AB'
+  p.wait_for_function('journal.length===1')
+  assert p.evaluate('journal.join()')=='2'
   assert p.evaluate('suivi.v[0][0]')==2100
   choose('yoga');p.fill('[data-min]','30');tap('button:has-text("Enregistrer dans")');tap('button:has-text("Confirmer les activités")');p.locator('.ac-sub').wait_for(state='detached')
   assert 'déjà saisie' in p.inner_text('dialog')
-  assert p.evaluate('journal.length')==4
+  assert p.evaluate('journal.length')==1
   tap('dialog > header .rm-act-close')
   p.evaluate("NK_SELECTEUR_OUVRIR(sel)")
   p.fill('.ac-sub input','padel');tap('.ac-sub .rm-act-option')
@@ -89,13 +95,29 @@ with sync_playwright() as pw:
   assert p.evaluate("JSON.parse(localStorage.getItem('nk_sports_v1:'+token)).recent.length")<=5
   p.evaluate("suivi.validations[0]=true;ouvrir()")
   tap('[data-mode=fait]');choose('velo appartement');p.fill('[data-min]','20');tap('button:has-text("Enregistrer dans")');tap('button:has-text("Confirmer les activités")');p.locator('.ac-sub').wait_for(state='detached')
-  assert 'déjà validé' in p.inner_text('dialog') and p.evaluate('journal.length')==4
+  assert 'déjà validé' in p.inner_text('dialog') and p.evaluate('journal.length')==1
   p.evaluate("suivi.validations[0]=false;ouvrir()")
   tap('[data-mode=fait]');choose('yoga');p.fill('[data-min]','20');tap('button:has-text("Cumuler")')
   choose('tennis');p.fill('[data-min]','10');tap('button:has-text("Enregistrer dans")');tap('button:has-text("Confirmer les activités")');p.locator('.ac-sub').wait_for(state='detached')
-  assert p.evaluate('journal.length')==4
+  assert p.evaluate('journal.length')==1
+  # A committed batch with no network reply must not be sent twice.
+  p.evaluate("window.perdre=true;ouvrir()")
+  tap('[data-mode=fait]');choose('velo appartement');p.fill('[data-min]','20')
+  def confirm():
+   tap('button:has-text("Enregistrer dans")');tap('button:has-text("Confirmer les activités")');p.locator('.ac-sub').wait_for(state='detached')
+  confirm()
+  assert 'non confirmé' in p.inner_text('dialog') and p.evaluate('journal.length')==2
+  tap('dialog > header .rm-act-close');p.evaluate('ouvrir()');tap('button:has-text("Reprendre")')
+  confirm()
+  assert 'vérifiées' in p.inner_text('dialog') and p.evaluate('journal.length')==2
+  assert p.evaluate("localStorage.getItem('nk_sport_lot:'+token+':2')") is None
+  assert p.evaluate("""()=>{const r=NK_REPERE_ACTIVITE_JOUR({ok:true,semaines:[{s:2,st:'EN COURS',mesures:{pas:[0,70000],energie:[0,2100]}}]},2);
+  return r.parPas===0.03&&sport.estimate(suivi,0,r).pas===63&&NK_ROADMAP_ACTIVITE.calcul({total:10000,base:0,...r},75,0,1,0,177).kcal===300}""")
   blob=p.evaluate("cloud('')")
   assert blob and 'rameur' not in blob.lower()
+  p.evaluate("""()=>{for(const t of ['a','b','c']){localStorage.setItem('nk_theme_v3:'+token,t);window.dispatchEvent(new Event('change'))}}""")
+  p.wait_for_function('window.saved===2',timeout=5500)
+  assert p.evaluate("localStorage.getItem('nk_theme_v3:'+token)")=='c'
   other=br.new_context(viewport={'width':360,'height':750},is_mobile=True,has_touch=True)
   second=other.new_page();second.goto(url+'fiction-alpha')
   second.evaluate("data=>cloud(data)",blob)

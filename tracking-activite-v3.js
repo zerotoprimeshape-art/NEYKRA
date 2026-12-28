@@ -11,7 +11,8 @@ const positive=x=>{const n=num(x);return Number.isFinite(n)&&n>0?n:null;};
 const steps=x=>{const n=num(x);return Number.isSafeInteger(n)&&n>=0?n:null;};
 const average=xs=>{const ns=xs.filter(x=>typeof x==='number'&&Number.isFinite(x));return ns.length?ns.reduce((s,n)=>s+n,0)/ns.length:null;};
 const rounded=x=>Number.isSafeInteger(Math.round(x))?Math.round(x):null;
-const stepKcal=(p,w)=>steps(p)!=null&&positive(w)!=null?rounded(p*w*.000375):null;
+const stepKcal=(p,w,rep)=>steps(p)!=null&&positive(w)!=null?
+ rounded(p*(positive(rep?.parPas)??w*.000375)):null;
 function estimate(d,j,rep,overlay={}){
  if(!d||!Array.isArray(d.champs)||!Array.isArray(d.v?.[j]))return null;
  const ix=new Map(d.champs.map((c,i)=>[c.c,i])),get=(col,day=j)=>day===j&&Object.prototype.hasOwnProperty.call(overlay,col)?overlay[col]:d.v[day]?.[ix.get(col)];
@@ -19,7 +20,8 @@ function estimate(d,j,rep,overlay={}){
  // tracking read contract: when absent, do not invent a profile weight.
  const weights=d.v.slice(0,7).map((_,day)=>{const x=get('I',day);return typeof x==='number'?x:day===j&&Object.prototype.hasOwnProperty.call(overlay,'I')?num(x):null;});
  const w=average(weights), weight=positive(w);
- const p=steps(get('P')), pas=stepKcal(p,weight), target=positive(rep?.pasCible)!=null&&weight!=null?rounded(rep.pasCible*weight*.000375):null;
+ const p=steps(get('P')), pas=stepKcal(p,weight,rep), target=positive(rep?.pasCible)!=null&&weight!=null?
+ rounded(rep.pasCible*(positive(rep.parPas)??weight*.000375)):null;
  const rows={},signature=[p];let activity=0, incomplete=false, any=false;
  for(const [id,tcol,mcol,kcol] of fields){
    // A hidden group may still contain server-side data; never assert a complete total.

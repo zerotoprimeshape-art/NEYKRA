@@ -234,6 +234,7 @@
     // Le repère en kcal du coach est prioritaire s'il est fourni. Le poids de
     // la semaine sert au MET; le coefficient des pas suit le repère prescrit.
     if(!longueur && plan.total > plan.base && plan.kcal > 0) facteur = plan.kcal / (plan.total-plan.base);
+    if(Number.isFinite(plan.parPas)&&plan.parPas>0)facteur=plan.parPas;
     var cible = plan.total * facteur, realisees = minutes * met * 3.5 * poids / 200;
     var restant = Math.max(0,cible - pas * facteur - realisees);
     if(restant < 1e-8) restant=0;
@@ -269,7 +270,7 @@
     function modifier(fn){
       if(!scope||window.NK_PRIVATE&&!window.NK_PRIVATE.same(scope))return;
       const p=lire();fn(p);
-      try{localStorage.setItem(key,JSON.stringify(p));window.NK_SYNC_REFRESH?.()}catch{ return false }
+      try{localStorage.setItem(key,JSON.stringify(p));window.NK_PRIVATE?.state?.signal?.();window.NK_SYNC_REFRESH?.()}catch{ return false }
     }
     return {lire,modifier,dernier:a=>modifier(p=>{p.recent=[a[0],...p.recent.filter(x=>x!==a[0])].slice(0,5)})};
   }
@@ -381,7 +382,7 @@
   };
   function jourActif(data,sem){
     if(!data?.ok||data.pause||numero(data.sem)!==numero(sem)||!Array.isArray(data.jours))return -1;
-    const now=new Date(),date=now.toLocaleDateString('fr-FR'),jour=now.toLocaleDateString('fr-FR',{weekday:'long'});
+    const now=new Date(),date=dateSport(),jour=now.toLocaleDateString('fr-FR',{weekday:'long',timeZone:'Europe/Paris'});
     return data.jours.findIndex(x=>{
       const v=String(x.date||'').trim();
       if(/^\d{2}\/\d{2}\/\d{4}$/.test(v))return v===date;
@@ -413,27 +414,48 @@
     }
     return edits;
   }
+  const dateSport=()=>new Date().toLocaleDateString('fr-FR',{timeZone:'Europe/Paris'});
+  const cleSport=(scope,sem)=>'nk_sport_lot:'+scope+':'+sem;
+  function correspond(data,j,items){
+    if(j<0||!data?.v?.[j])return false;
+    const get=c=>data.v[j][data.champs.findIndex(ch=>ch.c===c)];
+    return items.every(x=>[['Q','R'],['U','V'],['X','Y'],['AA','AB']].some(([a,b])=>get(a)===x.nom&&Number(get(b))===x.min));
+  }
   async function envoyerSports(api,scope,sem,items,actif){
     const verifier=()=>{
       if(!actif()||!window.NK_PRIVATE.same(scope)||navigator.onLine===false)throw Error('Connexion requise. Vérifie ton Tracking avant de réessayer.');
       if(window.NK_TRACKING_PENDING?.()||Object.keys(JSON.parse(localStorage.getItem('nk_trk:envois:'+scope+':'+sem)||'{}')).length)throw Error('Synchronise tes saisies en attente avant le transfert.');
     };
     return window.NK_SYNC.locked(scope,async()=>{
+      if(!actif()||!window.NK_PRIVATE.same(scope))throw Error('Compte indisponible.');
+      const key=cleSport(scope,sem),date=dateSport();
+      const lot={date,items:items.map(({nom,min})=>({nom,min}))};
+      if(!items.length||items.length>4||items.some(x=>!parNom(x.nom)||!Number.isFinite(x.min)||x.min<=0||Math.round(x.min*100)/100!==x.min))
+        throw Error('Vérifie les activités et les durées (deux décimales maximum).');
+      const pending=localStorage.getItem(key);
+      if(pending&&JSON.parse(pending).date===date&&pending!==JSON.stringify(lot))throw Error('Vérifie le transfert précédent avant de le remplacer.');
+      if(!window.NK_SYNC.durable(localStorage,key,lot,false))throw Error('Stockage local indisponible. Aucun envoi.');
       verifier();
       const data=await api({a:'tracking'},18000),j=jourActif(data,sem);
-      if(data.direct!==1)throw Error('Saisie protégée indisponible. Utilise le Tracking.');
-      const edits=preparerSports(data,j,items);
-      try{
-        for(const e of edits){
-          verifier();
-          const rep=await api({a:'tracking_ecrire',direct:true,sem:data.sem,j,c:e.c,v:String(e.val),brute:e.val,bases:[e.avant]},18000);
-          if(String(rep?.jour?.v?.[e.i])!==String(e.val))throw Error();
-        }
-        const check=await api({a:'tracking'},18000);
-        if(jourActif(check,sem)!==j||edits.some(e=>String(check.v[j][e.i])!==String(e.val)))throw Error();
+      verifier();
+      if(data.direct!==1||date!==dateSport())throw Error('Saisie protégée indisponible. Utilise le Tracking.');
+      const finish=check=>{
+        if(localStorage.getItem(key)===JSON.stringify(lot))localStorage.removeItem(key);
         window.NK_TRACKING_ACTUALISE?.(scope,sem);
         return check;
-      }catch{throw Error('Transfert interrompu. Certaines cases peuvent être remplies. Vérifie le Tracking avant de réessayer.')}
+      };
+      if(pending===JSON.stringify(lot)&&correspond(data,j,items))return finish(data);
+      try{preparerSports(data,j,items)}
+      catch(e){if(localStorage.getItem(key)===JSON.stringify(lot))localStorage.removeItem(key);throw e}
+      try{
+        const rep=await api({a:'tracking_ecrire',c:'SPORTS_LOT',sem:data.sem,j,...lot},30000);
+        if(rep?.lot!==1)throw Error();
+        verifier();
+        const check=await api({a:'tracking'},18000);
+        verifier();
+        if(jourActif(check,sem)!==j||!correspond(check,j,items))throw Error();
+        return finish(check);
+      }catch{throw Error('Transfert non confirmé. Brouillon conservé. Vérifie le Tracking avant de réessayer.')}
     });
   }
   var dlgActivite = null;
@@ -541,7 +563,26 @@
     const send=action('Enregistrer dans le Tracking',confirmer,'ac-btn ac-main');
     actions.append(add,send);result.before(panier);d.append(actions,msg);
     d.addEventListener('input',()=>{msg.textContent=''});
-    const lots={plan:[],fait:[]};
+    const lots={plan:[],fait:[]},jourOuverture=dateSport();
+    if(scope&&window.NK_PRIVATE?.same(scope)){
+      const key=cleSport(scope,sem);
+      try{
+        const raw=localStorage.getItem(key),draft=JSON.parse(raw);
+        if(draft?.date===dateSport()&&Array.isArray(draft.items)&&draft.items.length<=4&&
+          draft.items.every(x=>x&&parNom(x.nom)&&Number.isFinite(x.min)&&x.min>0&&x.min<=1440)){
+          const panel=noeud('div','ac-actions');
+          const remove=()=>{if(localStorage.getItem(key)===raw)localStorage.removeItem(key);panel.remove()};
+          panel.append(noeud('small','','Transfert à vérifier dans le Tracking'),
+            action('Reprendre',()=>{
+              if(!visible()||busy||!window.NK_PRIVATE.same(scope)||dateSport()!==draft.date)return;
+              if(localStorage.getItem(key)!==raw){panel.remove();return}
+              lots.fait=draft.items.map(x=>({...x,met:parNom(x.nom)?.[1]}));
+              d.querySelector('[data-mode=fait]').click();reset();update();panel.remove();
+            }),action('Ignorer le brouillon',()=>{if(!busy)remove()}));
+          actions.before(panel);
+        }else if(raw)localStorage.removeItem(key);
+      }catch{}
+    }
     let real=null,show=false,busy=false,edited=false;
     const visible=()=>d.isConnected&&dlgActivite===d&&R.scope===scope;
     const manuel=noeud('label','','Poids pour la simulation (kg)');
@@ -575,6 +616,7 @@
     }
     function confirmer(){
       if(busy||mode!=='fait')return;
+      if(jourOuverture!==dateSport()){msg.textContent='Le jour a changé. Rouvre le calculateur.';return}
       const items=lots.fait.concat(current()?[current()]:[]);
       if(!items.length)return;
       const confirm=sousFenetre('Vers le Tracking',send);
@@ -585,6 +627,7 @@
         busy=true;save.disabled=true;save.textContent='Enregistrement…';
         confirm.oncancel=e=>e.preventDefault();confirm.onclick=null;confirm.querySelector('.rm-act-close').disabled=true;
         try{
+          if(jourOuverture!==dateSport())throw Error('Le jour a changé. Rouvre le calculateur.');
           const checked=await envoyerSports(api,scope,sem,items,visible);
           lots.fait.length=0;reset();lireJour(checked);
           msg.textContent='Activités vérifiées dans le Tracking. Pas inchangés.';
@@ -869,6 +912,7 @@
     });
     var planAct = courante ? strategieActivite(strategie) : null;
     // Le texte du classeur reste le repère du coach; l'équivalence personnalisée est distinguée.
+    if(planAct)planAct.parPas=window.NK_REPERE_ACTIVITE_JOUR(d,numero(courante.s))?.parPas;
     var equivAct=planAct&&longueurPas(d.tailleCm)?calculActivite(planAct,poidsSemaine(d,numero(courante.s)),planAct.base,1,0,d.tailleCm):null;
     var blocStrat = strategie.length ? '<section class="rm-box rm-strat" data-rm="strategie"><h2>' + emoji('🧭') + ' Stratégie</h2><div class="rm-strat-options">' + strategie.join('\n').split('\n').map(function(ligne) {
       var m = /(?:OPTION|STRAT[ÉE]GIE)\s*(?:N[°º]\s*)?([12])\b/i.exec(ligne);
@@ -894,6 +938,7 @@
     var w=(d?.semaines||[]).find(x=>numero(x.s)===Number(sem)&&/COURS/i.test(x.st));
     if(!d?.ok||!w)return null;
     var m=mesuresActivite(w), plan=strategieActivite(d.strat||[]);
+    if(!(m.ciblePas>0)&&plan){m.ciblePas=plan.total*7;m.cible=null}
     if(!(m.ciblePas>0)||(plan&&Math.abs(plan.total*7-m.ciblePas)>0.01))return null;
     var calc=plan?calculActivite(plan,poidsSemaine(d,Number(sem)),0,1,0,d.tailleCm):null;
     // The existing weekly tracker supplies its paired kcal/steps reference. Do not mix a different strategy or week.

@@ -180,14 +180,18 @@ async function start(token,api,ready,notify,week){
      storage.setItem(cfg,JSON.stringify(record));base=JSON.parse(JSON.stringify(record));
      dirty=!sameFields(scan(),base);last=Date.now();problem='';tries=0;next=last+2200;
      if(updated)w.dispatchEvent(new Event('nk-prive-restaure'));
-   }catch(e){fail(e)}finally{busy=false;changed()}
+   }catch(e){fail(e)}finally{
+     busy=false;changed();
+     if(dirty&&!Object.keys(conflicts).length)signal();
+   }
  }
  function tick(){
    if(stopped||!active()||busy||consent()==='no'||document.hidden)return;
    try{
      const diff=!sameFields(scan(),base);
      if(diff!==dirty||diff&&Date.now()<next){dirty=diff;changed()}
-     if(consent()==='yes'&&(dirty||Date.now()-last>300000))void run();
+     if(dirty&&Date.now()<next)signal();
+     else if(dirty||Date.now()-last>300000)void run();
    }catch(e){fail(e);changed()}
  }
  function resolve(id,useServer){
@@ -217,11 +221,24 @@ async function start(token,api,ready,notify,week){
      button('Mettre en pause sur cet appareil',()=>{storage.setItem(cfg+':choice','no');changed()});
    }
  }
- const stop=()=>{stopped=true;clearInterval(timer);w.NK_PRIVATE.state=null};
- const timer=setInterval(tick,2500);
+ let wake;
+ function signal(){
+   if(stopped||!active()||consent()!=='yes'||document.hidden)return;
+   clearTimeout(wake);
+   wake=setTimeout(tick,Math.max(650,next-Date.now()+10));
+ }
+ const events=['input','change','click','storage'];
+ for(const ev of events)w.addEventListener(ev,signal,true);
+ const stop=()=>{
+   stopped=true;clearTimeout(wake);clearInterval(timer);
+   for(const ev of events)w.removeEventListener(ev,signal,true);
+   w.NK_PRIVATE.state=null;
+ };
+ // Filet de sécurité pour les mutations silencieuses, sans scruter chaque frappe.
+ const timer=setInterval(tick,60000);
  w.addEventListener('nk-acces-revoque',stop,{once:true});
  w.addEventListener('online',()=>run(true));
- document.addEventListener('visibilitychange',()=>{if(document.hidden){if(consent()==='yes'&&!busy&&active()&&!stopped)try{if(!sameFields(scan(),base))run()}catch(e){fail(e)}}else if(Date.now()-last>30000)run()});
+ document.addEventListener('visibilitychange',()=>{if(document.hidden){if(consent()==='yes'&&!busy&&active()&&!stopped)try{if(!sameFields(scan(),base))run()}catch(e){fail(e)}}else if(Date.now()-last>30000)run();else signal()});
  let permitted=allowed();
  function checkAccess(){
    const ok=allowed();
@@ -229,7 +246,7 @@ async function start(token,api,ready,notify,week){
    permitted=ok;next=0;dirty=true;changed();
    if(ok)void run(true);
  }
- const state={status,detail,run,resolve,stop,tick,checkAccess,msPending:()=>{const m=json(ms+':cloud1');return !!(w.NK_RGPD?.mindsetAutorise?.()&&m?.dirty)}};
+ const state={signal,saving:()=>busy,status,detail,run,resolve,stop,tick,checkAccess,msPending:()=>{const m=json(ms+':cloud1');return !!(w.NK_RGPD?.mindsetAutorise?.()&&m?.dirty)}};
  w.NK_PRIVATE.state=state;
  if(consent()==='yes')await run();else{last=Date.now();changed()}return state;
 }

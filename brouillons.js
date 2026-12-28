@@ -8,7 +8,12 @@ function create(store,now=()=>Date.now()){
  const key=()=>scope&&week?'nk_brouillons26:'+scope+':'+week:'';
  function context(s,w){scope=typeof s==='string'?s:'';week=Number(String(w||'').match(/\d+/)?.[0]||0);}
  function load(){try{const k=key(),v=k?JSON.parse(store.getItem(k)||'null'):null;return v?.version===1&&v.drafts&&typeof v.drafts==='object'&&!Array.isArray(v.drafts)?v:blank();}catch(_){return blank();}}
- function put(v){try{const k=key();if(!k)return false;const raw=JSON.stringify(v);if(raw.length>160000)return false;store.setItem(k,raw);return true;}catch(_){return false;}}
+ function put(v){try{const k=key();if(!k)return false;const raw=JSON.stringify(v);if(raw.length>160000)return false;if(store.getItem(k)!==raw){
+   store.setItem(k,raw);
+   if(store.getItem(k)!==raw)return false;
+   root.NK_PRIVATE?.state?.signal?.();
+  }
+  return true;}catch(_){return false;}}
  const ident=(kind,id)=>kind+':'+String(id);
  function save(kind,id,data,where){
   if(!kinds.includes(kind)||typeof id!=='string'||id.length>500||!data||typeof data!=='object')return false;
