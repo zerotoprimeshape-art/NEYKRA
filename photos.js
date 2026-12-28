@@ -98,6 +98,7 @@ window.NK_MES = (function () {
     (P.liste||[]).some(p=>p.pose===pose&&(p.jalon===sem||(p.jalon==null&&p.date===sa))));
   function scopePhotos(scope) {
     if (P.scope === scope && P.initialise) return;
+    P.derniereListe=0;P.calendrier=null;
     preparation=0; P.lot=null;
     P.initialise = true;
     fermer();
@@ -321,33 +322,6 @@ window.NK_MES = (function () {
     }catch(e){if(valide())msg('Photo indisponible. Vérifie ta connexion et réessaie.');}
     finally{icon.textContent='💾';b.disabled=false;}
   }
-  // Archive ZIP sans recompression. Les noms ASCII proviennent du catalogue des poses.
-  function archive(lignes) {
-    const pieces=[], index=[], encode=new TextEncoder();
-    let offset=0, longueur=0;
-    for(const {bytes,name} of lignes){
-      const nom=encode.encode(name), local=new DataView(new ArrayBuffer(30)), centre=new DataView(new ArrayBuffer(46));
-      let crc=-1;
-      for(const octet of bytes){
-        crc^=octet;
-        for(let i=0;i<8;i++)crc=(crc>>>1)^((crc&1)?0xedb88320:0);
-      }
-      local.setUint32(0,0x04034b50,true);local.setUint16(4,20,true);
-      local.setUint16(12,33,true);local.setUint32(14,~crc,true);
-      local.setUint32(18,bytes.length,true);local.setUint32(22,bytes.length,true);
-      local.setUint16(26,nom.length,true);
-      centre.setUint32(0,0x02014b50,true);centre.setUint16(4,20,true);
-      new Uint8Array(centre.buffer).set(new Uint8Array(local.buffer,4),6);
-      centre.setUint32(42,offset,true);
-      pieces.push(local,nom,bytes);index.push(centre,nom);
-      offset+=30+nom.length+bytes.length;longueur+=46+nom.length;
-    }
-    const fin=new DataView(new ArrayBuffer(22));
-    fin.setUint32(0,0x06054b50,true);
-    fin.setUint16(8,lignes.length,true);fin.setUint16(10,lignes.length,true);
-    fin.setUint32(12,longueur,true);fin.setUint32(16,offset,true);
-    return new Blob([...pieces,...index,fin],{type:'application/zip'});
-  }
   function telecharger(blob,nom){
     const lien=document.createElement('a'),url=URL.createObjectURL(blob);
     lien.href=url;lien.download=nom;document.body.appendChild(lien);
@@ -363,14 +337,47 @@ window.NK_MES = (function () {
     for(let i=0;i<data.length;i++)bytes[i]=data.charCodeAt(i);
     return {name,bytes,type};
   }
-  function exporterLot(lignes,zip,valide){if(valide())zip();}
+  function panneauLot(files,valide,mode){
+    fermer();
+    const d=document.createElement('dialog'),info=document.createElement('p'),ferme=document.createElement('button');
+    d.id='ph-lot';d.setAttribute('aria-label','Enregistrer les images');
+    d.style.cssText='max-width:92vw;max-height:85vh;overflow:auto;background:#111720;color:white;text-align:center;border:0;border-radius:16px;padding:14px';
+    info.textContent=mode==='pret'?'Tes photos sont prêtes. Choisis « Enregistrer les images » dans le menu du téléphone.':'Cet appareil ne permet pas cet enregistrement groupé. Enregistre chaque image séparément.';
+    d.append(info);
+    const urls=[];
+    const bouton=(nom,fn)=>{
+      const b=document.createElement('button');b.textContent=nom;b.className='s';b.style.cssText='width:100%;margin:5px 0;min-height:44px';
+      b.onclick=()=>{if(!valide()){d.close();return;}fn();};d.append(b);
+    };
+    if(mode==='pret')bouton('Enregistrer les '+files.length+' images',()=>{d.close();partageImages(files,valide,true);});
+    else files.forEach(f=>{
+      if(/iPhone|iPod|iPad/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)){
+        const im=new Image();im.src=URL.createObjectURL(f);urls.push(im.src);im.alt=f.name;
+        im.style.cssText='width:100%;-webkit-touch-callout:default!important';d.append(im);
+      }else bouton(f.name,()=>telecharger(f,f.name));
+    });
+    ferme.textContent='Fermer';ferme.onclick=()=>d.close();d.append(ferme);
+    d.onclose=()=>{urls.forEach(u=>URL.revokeObjectURL(u));d.remove();};
+    document.body.appendChild(d);d.showModal();
+  }
+  async function partageImages(files,valide,relance=false){
+    if(!valide())return;
+    if(!navigator.share||(navigator.canShare&&!navigator.canShare({files})))return panneauLot(files,valide,'individuel');
+    if(!relance&&navigator.userActivation?.isActive===false)return panneauLot(files,valide,'pret');
+    try{await navigator.share({files});}
+    catch(e){
+      if(e.name==='AbortError'||!valide())return;
+      panneauLot(files,valide,!relance&&e.name==='NotAllowedError'?'pret':'individuel');
+    }
+  }
   async function sauverLot(btn){
     const date=btn.dataset.lot,scope=P.scope,revision=P.revision,vue=R.v;
     const photos=listeLot(groupe(date)),total=photos.length;
     if(P.lot||!total||!scope||!jourValide(date))return;
     const lot=P.lot={date,nb:0};
-    const valide=()=>P.lot===lot&&actif()&&vue===R.v&&vue.isConnected&&scope===P.scope&&revision===P.revision&&
+    const courant=()=>actif()&&vue===R.v&&vue.isConnected&&scope===P.scope&&revision===P.revision&&
       window.NK_ACCESS_READY?.()&&photos.every(p=>groupe(date)?.poses[p.pose]?.id===p.id);
+    const valide=()=>P.lot===lot&&courant();
     function progres(){
       vue.querySelectorAll('[data-lot]').forEach(b=>{
         b.disabled=!!P.lot;
@@ -386,8 +393,8 @@ window.NK_MES = (function () {
         lot.nb++;progres();return fichierLot(src,p);
       }));
       if(!valide()||listeLot(groupe(date)).length!==total)return;
-      const zip=()=>telecharger(archive(lignes),'NEYKRA-'+(posing?'Posing':'Photos')+'-'+date+'.zip');
-      await exporterLot(lignes,zip,valide);
+      const files=lignes.map(({bytes,name,type})=>new File([bytes],name,{type}));
+      await partageImages(files,courant);
     }catch(e){
       if(P.lot===lot&&actif()&&scope===P.scope&&vue===R.v&&e.name!=='AbortError')msg('Lot interrompu. Vérifie les photos et réessaie.');
     }finally{
@@ -712,7 +719,7 @@ window.NK_MES = (function () {
       scope='posing:'+scope;
     }
     if(!scope||!window.NK_ACCESS_READY?.()||!navigator.onLine||document.hidden||navigator.connection?.saveData)return;
-    if(P.scope===scope&&(actif()||preparation))return;
+    if(P.scope===scope&&(actif()||Date.now()-preparation<60000))return;
     scopePhotos(scope);
     preparation=Date.now();
     rafraichir(api).then(function(){
@@ -748,14 +755,14 @@ window.NK_MES = (function () {
         if(!debut||!r.current||![0,8,16,24].includes(r.current.jalon)||
           r.current.date!==jourIso(debut,7*r.current.jalon)||new Date(debut+'T12:00:00Z').getUTCDay()!==6)throw Error('calendrier');
         P.bilan=r.current;
-        (r.pending||[]).forEach(id=>ranger(api,id));
+        if(actif())(r.pending||[]).forEach(id=>ranger(api,id));
       }
       var liste = (r.photos || []).filter(admis);
       var ids = new Set(liste.map(function(p){return p.id;}));
       (P.liste||[]).forEach(function(p){
         if(!ids.has(p.id))delete P.th[p.id];
       });
-      P.liste = liste;
+      P.liste = liste;P.derniereListe=Date.now();
       if(posing){
         const scope=P.scope;
         for(const n of [0,8,16,24].filter(n=>n<=P.bilan.jalon)){
@@ -921,7 +928,7 @@ window.NK_MES = (function () {
       .catch(function (e) { P.msg = 'Création impossible' + (e && e.err ? ' (' + e.err + ')' : '') + '. Vérifie la connexion.'; })
       .then(function () { P.occupe = false; if (actif()) dessiner(); if (P.vis.length) ouvrir(0); });
   }
-  function fermer() { ['ph-lb', 'ph-lbx', 'ph-enregistrer'].forEach(function (id) { var e = document.getElementById(id); if (e) e.parentNode.removeChild(e); }); }
+  function fermer() { ['ph-lb', 'ph-lbx', 'ph-enregistrer','ph-lot'].forEach(function (id) { var e = document.getElementById(id); if (e) {if(e.open&&e.close)e.close();e.remove();} }); }
   function ouvrir(i) {
     fermer();
     var lb = document.createElement('div'); lb.className = 'ph-lb'; lb.id = 'ph-lb';
@@ -1334,9 +1341,10 @@ window.NK_MES = (function () {
       h += '</div>';
       const total=listeLot(g).length;
       if(total){
-        const label='💾 Tout télécharger ('+total+')';
+        const label='💾 Enregistrer '+total+(total>1?' images':' image');
         h+='<button type="button" class="s" style="width:100%;margin:12px 0;min-height:44px" data-lot="'+esc(g.date)+'" data-libelle="'+label+'"'+(P.lot?' disabled':'')+'>'+(P.lot?.date===g.date?'Préparation · '+P.lot.nb+'/'+total:label)+'</button>';
       }
+      if(total&&/iPhone|iPad|iPod/.test(navigator.userAgent))h+='<p class="notes">Dans le menu de l’iPhone, choisis « Enregistrer les images ».</p>';
       h+=mesGroupe(g)+'</div>';
     });
     h += '</div>';
@@ -1459,9 +1467,11 @@ window.NK_MES = (function () {
     if(options?.repriseS0){P.s0open=true;P.s0=null;s0Charger();}
     var lecture = R.lecture = (R.lecture || 0) + 1;
     preparation=Date.now();
-    R.tracking = null; R.repas = null; R.chargeDate = !!R.semaine;
+    if(P.calendrier?.semaine!==R.semaine||P.calendrier?.scope!==scope)P.calendrier=null;
+    R.tracking=P.calendrier?.tracking||null;R.repas=P.calendrier?.repas||null;R.chargeDate=!!R.semaine;
     dessiner();
-    const premiereLecture=posing ? rafraichir() : rafraichir().catch(()=>null);
+    const recente=Date.now()-P.derniereListe<10000&&Array.isArray(P.liste);
+    const premiereLecture=posing ? rafraichir() : recente ? Promise.resolve() : rafraichir().catch(()=>null);
     if (!posing&&R.semaine) {
       api({ a:'tracking' }, 18000).catch(function () { return null; }).then(function (rep) {
         if (lecture !== R.lecture || scope !== P.scope) return;
@@ -1474,6 +1484,7 @@ window.NK_MES = (function () {
       }).catch(function () {}).finally(function () {
         if (lecture !== R.lecture || scope !== P.scope) return;
         R.chargeDate = false;
+        if(R.tracking||R.repas)P.calendrier={scope,semaine:R.semaine,tracking:R.tracking,repas:R.repas};
         if (actif()) dessiner();
       });
     }
