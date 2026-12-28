@@ -265,13 +265,20 @@ window.NK_MES = (function () {
   function limiter(fn) {
     return new Promise(function (ok, ko) {
       var go = function () { enCours++; fn().then(ok, ko).then(function () { enCours--; var n = attente.shift(); if (n) n(); }); };
-      if (enCours < 3) go(); else attente.push(go);
+      if (enCours < (posing ? 3 : 4)) go(); else attente.push(go);
     });
   }
   function raster(s) { return typeof s === 'string' && /^data:image\/(?:jpeg|jpg|png|webp|gif|avif);base64,[A-Za-z0-9+/=]+$/i.test(s); }
-  function donnee(id) {
-    var scope = P.scope, api = R.api, revision = P.revision, cle = scope && scope + ':' + id;
-    function valide() { if (scope !== P.scope || revision !== P.revision) throw Error('photo périmée'); }
+  // Une lecture par image, même si le comparateur et la grille la demandent ensemble.
+  const originaux = new Map();
+  function donnee(id, source) {
+    const key=JSON.stringify([P.scope,P.revision,id]);
+    if(!originaux.has(key))originaux.set(key,lireOriginal(id,source).finally(()=>originaux.delete(key)));
+    return originaux.get(key);
+  }
+  function lireOriginal(id, source) {
+    var scope = P.scope, api = source || R.api, revision = P.revision, cle = scope && scope + ':' + id;
+    function valide() { if (scope !== P.scope || revision !== P.revision || !P.liste?.some(p=>p.id===id)) throw Error('photo périmée'); }
     return (cle ? bdLire(cle) : Promise.resolve(null)).then(function (d) {
       valide(); if (raster(d)) return d;
       return limiter(function () { return Promise.resolve().then(function () { valide(); return api({ a: 'photo_donnee', id: id }, 20000); }); }).then(function (r) {
@@ -283,33 +290,45 @@ window.NK_MES = (function () {
   // Exporter le fichier du jalon, jamais la miniature ni le modèle.
   async function enregistrerPhoto(b) {
     const scope=P.scope, id=b.dataset.savePhoto, icon=b.querySelector('span');
-    const valide=()=>b.isConnected&&actif()&&P.scope===scope&&P.liste?.some(p=>p.id===id);
+    const vue=R.v, revision=P.revision;
+    const valide=()=>vue===R.v&&vue.isConnected&&actif()&&P.revision===revision&&P.scope===scope&&P.liste?.some(p=>p.id===id);
     if(b.disabled||!valide())return;
     b.disabled=true;icon.textContent='⏳';
     try {
       const src=await donnee(id);
       if(!valide())return;
+      const ios=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+      if(ios){
+        fermer();
+        const d=document.createElement('dialog'), im=new Image(), hint=document.createElement('p'), close=document.createElement('button');
+        d.id='ph-enregistrer';
+        d.style.cssText='max-width:94vw;background:#111720;color:white;text-align:center;border:0;border-radius:16px;padding:14px';
+        hint.textContent='Maintiens le doigt sur la photo, puis choisis « Enregistrer dans Photos ».';
+        d.setAttribute('aria-label','Enregistrer la photo');
+        im.alt='Photo à enregistrer';
+        im.style.cssText='display:block;margin:auto;max-width:82vw;max-height:62vh;-webkit-touch-callout:default!important;user-select:auto;pointer-events:auto';
+        im.src=src;
+        close.textContent='Fermer';close.onclick=()=>d.close();
+        d.onclose=()=>d.remove();
+        d.append(hint,im,close);document.body.appendChild(d);d.showModal();
+        return;
+      }
       const mime=src.slice(5,src.indexOf(';')).toLowerCase().replace('image/jpg','image/jpeg');
       const ext=mime==='image/jpeg'?'jpg':mime.slice(6);
       const bytes=Uint8Array.from(atob(src.slice(src.indexOf(',')+1)),c=>c.charCodeAt(0));
       const file=new File([bytes],b.dataset.nom+'.'+ext,{type:mime});
-      const ios=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
-      if(ios&&navigator.share&&navigator.canShare?.({files:[file]})){
-        try{await navigator.share({files:[file]});return;}
-        catch(e){if(e.name==='AbortError'||!valide())return;}
-      }
       const link=document.createElement('a'),url=URL.createObjectURL(file);
       link.href=url;link.download=file.name;document.body.appendChild(link);
       try{link.click();}finally{link.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);}
     }catch(e){if(valide())msg('Photo indisponible. Vérifie ta connexion et réessaie.');}
     finally{icon.textContent='💾';b.disabled=false;}
   }
-  function miniature(id) {
+  function miniature(id, source) {
     var scope = P.scope, revision = P.revision, cle = scope && scope + ':' + id + 't8';
-    function valide() { if (scope !== P.scope || revision !== P.revision) throw Error('photo périmée'); }
+    function valide() { if (scope !== P.scope || revision !== P.revision || !P.liste?.some(p=>p.id===id)) throw Error('photo périmée'); }
     return (cle ? bdLire(cle) : Promise.resolve(null)).then(function (m) {
       valide(); if (raster(m)) return m;
-      return donnee(id).then(image).then(function (i) {
+      return donnee(id, source).then(image).then(function (i) {
         valide();
         var k = Math.min(1, 800 / Math.max(i.naturalWidth, i.naturalHeight)), c = document.createElement('canvas');
         c.width = Math.round(i.naturalWidth * k); c.height = Math.round(i.naturalHeight * k);
@@ -623,7 +642,9 @@ window.NK_MES = (function () {
     rafraichir(api).then(function(){
       if(P.scope!==scope||!window.NK_ACCESS_READY?.())return;
       var rev=P.revision;
-      (P.liste||[]).slice(0,32).forEach(function(photo){
+      const recents=(P.liste||[]).slice().sort((a,b)=>b.date.localeCompare(a.date));
+      recents.slice(0,4).forEach(p=>{if(p.id)vignette(p.id,api).catch(()=>{});});
+      recents.slice(4,32).forEach(function(photo){
         var id=photo.id;
         if(!id||P.th[id])return;
         bdLire(scope+':'+id+'t8').then(function(m){
@@ -824,7 +845,7 @@ window.NK_MES = (function () {
       .catch(function (e) { P.msg = 'Création impossible' + (e && e.err ? ' (' + e.err + ')' : '') + '. Vérifie la connexion.'; })
       .then(function () { P.occupe = false; if (actif()) dessiner(); if (P.vis.length) ouvrir(0); });
   }
-  function fermer() { ['ph-lb', 'ph-lbx'].forEach(function (id) { var e = document.getElementById(id); if (e) e.parentNode.removeChild(e); }); }
+  function fermer() { ['ph-lb', 'ph-lbx', 'ph-enregistrer'].forEach(function (id) { var e = document.getElementById(id); if (e) e.parentNode.removeChild(e); }); }
   function ouvrir(i) {
     fermer();
     var lb = document.createElement('div'); lb.className = 'ph-lb'; lb.id = 'ph-lb';
@@ -832,21 +853,23 @@ window.NK_MES = (function () {
     var bx = document.createElement('button'); bx.className = 'ph-lbx'; bx.id = 'ph-lbx'; bx.textContent = '×'; bx.setAttribute('aria-label', 'Fermer'); bx.onclick = fermer;
     document.body.appendChild(lb); document.body.appendChild(bx); lb.scrollLeft = i * lb.clientWidth;
   }
-  function partager() {
-    var fs = P.vis.map(function (o) { return o.fichier; });
-    if (navigator.canShare && navigator.canShare({ files: fs })) {
-      navigator.share({ files: fs, title: 'NEYKRA' }).catch(function (e) { if (!e || e.name !== 'AbortError') msg('Partage impossible : utilise « Enregistrer » sous chaque image.'); });
-    } else msg('Partage indisponible ici : utilise « Enregistrer » sous chaque image.');
+  function vignette(id, source) {
+    const scope=P.scope, revision=P.revision;
+    if(P.th[id])return Promise.resolve(P.th[id]);
+    if(P.volRevision!==revision){P.vol=Object.create(null);P.volRevision=revision;}
+    const vol=P.vol;
+    if(!vol[id])vol[id]=miniature(id,source).then(m=>{
+      if(scope!==P.scope||revision!==P.revision||!P.liste?.some(p=>p.id===id))throw Error('photo périmée');
+      return P.th[id]=m;
+    }).finally(()=>{delete vol[id]});
+    return vol[id];
   }
   function miniatures() {
     var scope = P.scope, revision = P.revision, imgs = R.v.querySelectorAll('img[data-id]');
     P.th = P.th || Object.create(null);
-    if (P.volRevision !== revision) { P.vol = Object.create(null); P.volRevision=revision; }
-    P.vol = P.vol || Object.create(null);
     var charge = function (img) {
       if (scope !== P.scope || revision !== P.revision || !img.isConnected) return;
-      var id = img.dataset.id, th = P.th, vol = P.vol;
-      var p = vol[id] || (vol[id] = miniature(id).then(function (s) { if (scope === P.scope && revision === P.revision) th[id] = s; delete vol[id]; return s; }, function (e) { delete vol[id]; throw e; }));
+      var p = vignette(img.dataset.id);
       p.then(function (s) { if (scope === P.scope && revision === P.revision && img.isConnected) img.src = s; }).catch(function () {});
     };
     imgs = Array.prototype.filter.call(imgs, function (i) { var m = P.th[i.dataset.id]; if (m) { i.src = m; return false; } return true; });
@@ -860,6 +883,11 @@ window.NK_MES = (function () {
         groupes[id].forEach(function(i){if(i.isConnected)i.src=m;});
       }).catch(function(){});
     });
+    imgs=imgs.filter(i=>{
+      if(!posing&&i.closest('.ph-ups')){charge(i);return false;}
+      return true;
+    });
+    if(!imgs.length)return;
     if (!('IntersectionObserver' in window)) { imgs.forEach(charge); return; }
     var io = new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting) { io.unobserve(e.target); charge(e.target); } }); }, { rootMargin: '200px' });
     imgs.forEach(function (i) { io.observe(i); });
@@ -1346,6 +1374,7 @@ window.NK_MES = (function () {
     preparation=Date.now();
     R.tracking = null; R.repas = null; R.chargeDate = !!R.semaine;
     dessiner();
+    const premiereLecture=posing ? rafraichir() : rafraichir().catch(()=>null);
     if (!posing&&R.semaine) {
       api({ a:'tracking' }, 18000).catch(function () { return null; }).then(function (rep) {
         if (lecture !== R.lecture || scope !== P.scope) return;
@@ -1370,8 +1399,8 @@ window.NK_MES = (function () {
       }
     }).catch(function () {});
     function encore() { return lecture === R.lecture && scope === P.scope; }
-    if(posing)return rafraichir().catch(()=>{if(encore()&&actif())msg("Poses indisponibles. Rouvre Posing.");});
-    rafraichir().catch(function () {}).then(function () { if (encore()) return api({ a: 'photo_sync' }); }).catch(function () { return null; }).then(function (s) {
+    if(posing)return premiereLecture.catch(()=>{if(encore()&&actif())msg("Poses indisponibles. Rouvre Posing.");});
+    premiereLecture.then(function () { if (encore()) return api({ a: 'photo_sync' }); }).catch(function () { return null; }).then(function (s) {
       if (!encore()) return;
       return rafraichir().then(function () { if (encore() && s && s.restant > 0) return api({ a: 'photo_sync' }).then(function () { if (encore()) return rafraichir(); }); });
     }).catch(function () { if (encore() && !P.liste) msg('Photos indisponibles hors ligne.'); });
