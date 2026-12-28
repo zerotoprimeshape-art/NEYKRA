@@ -252,6 +252,8 @@ window.NK_MES = (function () {
   function actif() { var b = document.querySelector('#tabs button.on'); return b && b.dataset.t === (posing?'posing':'photos'); }
 
   /* ---------- Mémoire locale des images (IndexedDB) ---------- */
+  // Versionner les images Posing sans invalider les envois hors ligne.
+  function cleImage(scope,id){return scope+(posing?':hd1:':':')+id;}
   function bd() {
     if (!bd.p) bd.p = new Promise(function (ok, ko) {
       try { var r = indexedDB.open('nk_photos', 1); r.onupgradeneeded = function () { r.result.createObjectStore('p'); }; r.onsuccess = function () { ok(r.result); }; r.onerror = function () { ko(r.error); }; } catch (e) { ko(e); }
@@ -278,7 +280,7 @@ window.NK_MES = (function () {
     return originaux.get(key);
   }
   function lireOriginal(id, source) {
-    var scope = P.scope, api = source || R.api, revision = P.revision, cle = scope && scope + ':' + id;
+    var scope = P.scope, api = source || R.api, revision = P.revision, cle = scope && cleImage(scope,id);
     function valide() { if (scope !== P.scope || revision !== P.revision || !P.liste?.some(p=>p.id===id)) throw Error('photo périmée'); }
     return (cle ? bdLire(cle) : Promise.resolve(null)).then(function (d) {
       valide(); if (raster(d)) return d;
@@ -403,7 +405,7 @@ window.NK_MES = (function () {
   }
 
   function miniature(id, source) {
-    var scope = P.scope, revision = P.revision, cle = scope && scope + ':' + id + 't8';
+    var scope = P.scope, revision = P.revision, cle = scope && cleImage(scope,id) + 't8';
     function valide() { if (scope !== P.scope || revision !== P.revision || !P.liste?.some(p=>p.id===id)) throw Error('photo périmée'); }
     return (cle ? bdLire(cle) : Promise.resolve(null)).then(function (m) {
       valide(); if (raster(m)) return m;
@@ -730,7 +732,7 @@ window.NK_MES = (function () {
       recents.slice(POSES.length,48).forEach(function(photo){
         var id=photo.id;
         if(!id||P.th[id])return;
-        bdLire(scope+':'+id+'t8').then(function(m){
+        bdLire(cleImage(scope,id)+'t8').then(function(m){
           if(P.scope===scope&&rev===P.revision&&raster(m)&&window.NK_ACCESS_READY?.())P.th[id]=m;
         }).catch(function(){});
       });
@@ -838,8 +840,8 @@ window.NK_MES = (function () {
         if (P.scope !== scope) return;
         if(posing){
           if(!r?.ok||!r.id)throw Error('envoi');
-          if(!r.rognee)bdEcrire(scope+':'+r.id,P.apercus[cle]);
-          if(ancien){bdSuppr(scope+':'+ancien);bdSuppr(scope+':'+ancien+'t8');delete P.th[ancien];}
+          if(!r.rognee)bdEcrire(cleImage(scope,r.id),P.apercus[cle]);
+          if(ancien){bdSuppr(cleImage(scope,ancien));bdSuppr(cleImage(scope,ancien)+'t8');delete P.th[ancien];}
           bdSuppr(key);delete P.apercus[cle];delete P.reprises[cle];
         }
         var semaine = /^OK S(\d+)$/.exec(r.classeur || '');
@@ -888,7 +890,7 @@ window.NK_MES = (function () {
     P.occupe = true; msg('Suppression…');
     R.api({ a: 'photo_suppr', id: id }).then(function (r) {
       if (scope !== P.scope) return;
-      if (P.scope) { bdSuppr(P.scope + ':' + id); bdSuppr(P.scope + ':' + id + 't8'); }
+      if (P.scope) { bdSuppr(cleImage(P.scope,id)); bdSuppr(cleImage(P.scope,id) + 't8'); }
       delete P.th[id];
       cmpForget(id);
       P.revision++;
@@ -960,7 +962,7 @@ window.NK_MES = (function () {
     imgs.forEach(function(i){(groupes[i.dataset.id]||=[]).push(i);});
     Object.keys(groupes).forEach(function(id){
       if(!scope)return;
-      bdLire(scope+':'+id+'t8').then(function(m){
+      bdLire(cleImage(scope,id)+'t8').then(function(m){
         if(!raster(m)||scope!==P.scope||revision!==P.revision)return;
         P.th[id]=m;
         groupes[id].forEach(function(i){if(i.isConnected)i.src=m;});
