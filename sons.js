@@ -404,13 +404,19 @@ var CSSX = '.nf-rise{animation:nfRs 1.5s ease-in-out both}@keyframes nfRs{from{t
       if (annule || programme || a.state !== 'running') return;
       programme = true;
       var maintenant = Date.now(), t0 = a.currentTime;
-      // Signal de repos plus grave, avec quatre rappels de moins en moins forts.
-      var sequence = [3, 2, 1, 0].map(function (r) {
-        return {offset:-r, duree:r ? .18 : .32, hz:r ? 620 : 780, niveau:.38};
+      // Décompte, puis son 05 « Réveil à quartz » : deux salves de quatre bips.
+      var sequence = [3, 2, 1].map(function (r) {
+        return {offset:-r, duree:.18, hz:620, niveau:.46};
       });
-      for (var i = 0; i < 4; i++) {
-        sequence.push({offset:.39 + i * .145, duree:i === 3 ? .18 : .10, hz:720, niveau:.32 - i * .04});
-      }
+      var quartz;
+      try {
+        quartz = a.createPeriodicWave(new Float32Array(4), new Float32Array([0, 1, 0, .14]), {disableNormalization:true});
+      } catch (e) {} // Conserver un bip sinusoïdal sur les anciens navigateurs.
+      [0, .79].forEach(function (debut) {
+        for (var i = 0; i < 4; i++) {
+          sequence.push({offset:debut + i * .115, duree:.073, hz:1950, niveau:.365});
+        }
+      });
       sequence.forEach(function (bip) {
         var dt = (fin - maintenant) / 1000 + bip.offset;
         if (dt < (bip.offset > 0 ? -.005 : -.15)) return;
@@ -418,10 +424,14 @@ var CSSX = '.nf-rise{animation:nfRs 1.5s ease-in-out both}@keyframes nfRs{from{t
           var t = t0 + Math.max(.005, dt), d = bip.duree;
           var niveau = bip.niveau;
           var o = a.createOscillator(), g = a.createGain(), n = { o: o, g: g };
-          o.type = 'sine'; o.frequency.setValueAtTime(bip.hz, t);
+          var finRepos = bip.offset >= 0;
+          if (finRepos && quartz) o.setPeriodicWave(quartz);
+          else o.type = 'sine';
+          o.frequency.setValueAtTime(bip.hz, t);
           g.gain.setValueAtTime(0, t);
-          g.gain.linearRampToValueAtTime(niveau, t + .018);
-          g.gain.linearRampToValueAtTime(niveau * .80, t + d * .48);
+          g.gain.linearRampToValueAtTime(niveau, t + (finRepos ? .006 : .018));
+          if (finRepos) g.gain.setValueAtTime(niveau, t + d - .014);
+          else g.gain.linearRampToValueAtTime(niveau * .80, t + d * .48);
           g.gain.linearRampToValueAtTime(0, t + d);
           o.connect(g); g.connect(a.destination);
           sons.push(n);
