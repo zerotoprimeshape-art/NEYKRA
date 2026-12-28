@@ -1,8 +1,21 @@
 /* Lot 3 : réglages personnels, indépendants du texte technique du coach. */
 (function(){
 'use strict';
-const extra=['Hauteur du siège','Position du dossier','Hauteur de poulie','Position du boudin','Position de départ','Position des pieds','Inclinaison du banc (°)','Écartement de prise','Élastique','Couleur','Amplitude','Sécurités / butées'];
+const extra=['Hauteur du siège','Position du dossier','Hauteur de poulie','Position du boudin','Position de départ','Position des pieds','Inclinaison du banc (°)','Écartement de prise','Élastique','Couleur','Amplitude','Sécurités / butées',
+  'BARRE PRIME','Distance','Fatgripz','Assise','Sangle à cliquer','Ajout de stabilité','Accessoire 1','Accessoire 2','Cuff','Sangle de tirage'];
 const norm=s=>String(s||'').trim().toLowerCase().replace(/\s+/g,' ');
+const accessoires=new Set(['Fatgripz','Sangle à cliquer','Cuff','Sangle de tirage'].map(norm));
+// Une seule valeur par accessoire dans le format texte existant (60 caractères).
+function accessoire(f,attrs,esc){
+  const value=String(f.value??'');
+  const match=value.match(/^(oui|non)(?: · (.*))?$/i);
+  const checked=match?norm(match[1])==='oui':!!value;
+  const note=match?match[2]||'':value;
+  return '<div class="nk-reg-row"><label style="display:flex;align-items:center;gap:7px;min-height:44px;overflow-wrap:anywhere">'+
+    '<input type="checkbox" style="appearance:auto;flex:0 0 21px;width:21px;height:21px;min-height:21px;margin:0;accent-color:var(--acc,#85b9fa)"'+attrs+(checked?' checked':'')+'>'+
+    '<span>'+esc(f.label)+'</span></label>'+
+    '<input type="text" data-reg-detail maxlength="54" aria-label="Note · '+esc(f.label)+'" placeholder="Petite note" value="'+esc(note)+'"></div>';
+}
 function champs(texte){
   const first=String(texte||'').split(/\r?\n/)[0], out=[];
   const re=/(?:^|\s+)([^\[\]:]+?)\s*:\s*\[([^\]]*)\]/g;
@@ -74,6 +87,7 @@ function html(ex,esc){
 }
 function champ(f,i,esc){
   const attrs=' data-reg-value="'+esc(f.label)+'" aria-label="'+esc(f.label)+'"';
+  if(accessoires.has(norm(f.label)))return accessoire(f,attrs,esc);
   let input;
   if(f.opts.length){
     const opts=[...f.opts];if(f.value&&!opts.includes(f.value))opts.push(f.value);
@@ -85,7 +99,17 @@ function champ(f,i,esc){
   }else input='<input type="text" maxlength="60"'+attrs+' value="'+esc(f.value)+'" placeholder="Repère réel">';
   return '<label class="nk-reg-row"><span>'+esc(f.label)+'</span>'+input+'</label>';
 }
-function snapshot(zone){const fields={};zone.querySelectorAll('[data-reg-value]').forEach(x=>{fields[x.dataset.regValue]=x.value.trim();});return {champs:fields,note:zone.querySelector('[data-reg-note]').value.trim()};}
+function snapshot(zone){
+  const fields={};
+  zone.querySelectorAll('[data-reg-value]').forEach(x=>{
+    const key=x.dataset.regValue;
+    if(x.type!=='checkbox'){fields[key]=x.value.trim();return;}
+    const note=x.closest('.nk-reg-row').querySelector('[data-reg-detail]').value.trim();
+    const state=x.checked?'Oui':'Non';
+    fields[key]=note?state+' · '+note:(x.checked?'Oui':'');
+  });
+  return {champs:fields,note:zone.querySelector('[data-reg-note]').value.trim()};
+}
 function connecter(zone,ex,esc,save){
   if(!zone)return;
   let index=modele(ex).fields.length;
@@ -94,7 +118,7 @@ function connecter(zone,ex,esc,save){
   const status=zone.querySelector('[data-reg-status]'),retry=zone.querySelector('[data-reg-retry]');
   const envoyer=()=>save(snapshot(zone),status,retry);
   add.addEventListener('change',()=>{let label=add.value;if(!label)return;fields.insertAdjacentHTML('beforeend',champ({label,value:'',opts:label==='Élastique'?['Oui','Non']:[]},index++,esc));add.remove(add.selectedIndex);add.value='';envoyer();});
-  zone.addEventListener('input',e=>{if(e.target.matches('input[data-reg-value],textarea[data-reg-note]'))envoyer();});
+  zone.addEventListener('input',e=>{if(e.target.matches('input[data-reg-value],input[data-reg-detail],textarea[data-reg-note]'))envoyer();});
   zone.addEventListener('change',e=>{let s=e.target;if(!s.matches('select[data-reg-value]'))return;if(s.value==='__autre__'){const i=document.createElement('input');i.type='text';i.maxLength=60;i.dataset.regValue=s.dataset.regValue;i.setAttribute('aria-label',s.dataset.regValue);i.placeholder='Couleur réelle';s.replaceWith(i);i.focus();}envoyer();});
   retry.onclick=envoyer;
 }
