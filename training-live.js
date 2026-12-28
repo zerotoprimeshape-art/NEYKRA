@@ -71,13 +71,28 @@ function view(v,id,ex){
  }
  v.addEventListener('timeupdate',count);v.addEventListener('ended',count)
 }
-function finish(detail){
+function finish(detail,preview=false){
  const {story,total,semaine,seance}=detail
  if(!owner()||!story?.exos||!Array.isArray(total))return false
  const d=read(),id=semaine+'|'+seance
+ // En lecture seule, reconstruire le planning manquant uniquement dans la copie en mémoire.
+ if(preview&&!d.plan.some(x=>x.id===id)){
+   const monday=new Date();monday.setUTCHours(0,0,0,0);monday.setUTCDate(monday.getUTCDate()-(monday.getUTCDay()+6)%7)
+   if(!d.debut)d.debut=+monday
+   for(const i of new Set([...(detail.slots||[]),seance].map(String))){
+     const slot=semaine+'|'+i
+     if(!d.plan.some(x=>x.id===slot))d.plan.push({id:slot,date:+monday})
+   }
+ }
  if(!d.plan.some(x=>x.id===id))return false
  const series=story.exos.flatMap(e=>e.series.map(s=>({reps:s.reps,kg:s.kg,assiste:/assist[ée]|d[ée]lest|élastique/i.test(e.nom)})))
- if(!series.some(x=>x.reps>=4))return true
+ if(!series.some(x=>x.reps>=4)){
+   if(preview){
+     const score=NEYKRA.unifier(calculate(d),baseScore())
+     scene([],{succes:[]},score,detail.storyValide,score,true)
+   }
+   return true
+ }
  const previous=d.seances.find(x=>x.id===id)
  const p=d.plan.find(x=>x.id===id)
  if(!previous&&Math.floor((Date.now()-p.date)/(7*day))!==0){
@@ -92,6 +107,11 @@ function finish(detail){
  if(previous)Object.assign(previous,row);else d.seances.push(row)
  const r=calculate(d),line=r.journal.find(x=>x.id===id)
  if(!line)return false
+ if(preview){
+   const base=baseScore()
+   scene(cat.filter(x=>line.succes.includes(x.id)),line,NEYKRA.unifier(r,base),detail.storyValide,NEYKRA.unifier(before,base),true)
+   return true
+ }
  if(previous&&previous.shown){save(d,true);refresh();return true}
  const base=baseScore(),summary=x=>({xp:x.xp,grade:x.grade,annuel:x.bilans.some(b=>b.ok)})
  ;(previous||row).celebration={base,before:summary(before),end:summary(r),line,index:d.seances.length-1}
@@ -512,7 +532,7 @@ if(location.pathname.endsWith('/qa/training.html')){
  }
  w.NK4Trio=()=>promotion(0,false,()=>promotion(14,false,()=>promotion(29,false)))
 }
-w.NK4={pending:waiting,snapshot:safe(snapshot),promotion:safe(promotion),replay:safe(replay),review:safe(review),plan:safe(plan),finish:safe(finish),panel:safe(panel),action:safe(action),view:safe(view),owner,norm,stop:()=>{abortGrade?.();current?.();document.querySelectorAll('dialog.nk4').forEach(x=>x.close());api=null;online=false}}
+w.NK4={pending:waiting,snapshot:safe(snapshot),promotion:safe(promotion),replay:safe(replay),preview:safe(detail=>finish(detail,true)),review:safe(review),plan:safe(plan),finish:safe(finish),panel:safe(panel),action:safe(action),view:safe(view),owner,norm,stop:()=>{abortGrade?.();current?.();document.querySelectorAll('dialog.nk4').forEach(x=>x.close());api=null;online=false}}
  })(window,location.pathname.endsWith('/qa/training.html')?(()=>{
  const mem=new Map([['nk_token','"fictif"']])
  return {getItem:k=>mem.get(k)||null,setItem:(k,v)=>mem.set(k,v)}

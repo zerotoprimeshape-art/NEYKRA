@@ -1998,8 +1998,14 @@
     if(!TOKEN||S.tab!=='seance'||S.data?.semaine+'|'+S.s!==id||document.hidden)return false;
     if(document.querySelector('#nk-acc-scene[open]'))return true;
     if(!window.NK4?.replay(id)){
-      var story=donneesRecap(S.data,null,S.cache?.donnees,[]);
-      if(!window.NK_ANIM_SEANCE?.recapLocal?.(story))return false;
+      var compte=TOKEN, D=S.data, idx=S.s, ensemble=S.cache?.donnees;
+      var H=S.histoVerifie===compte&&!S.histoErreur?S.histo:null;
+      var total=window.NK_ACCOMPLISSEMENTS?.detecter(D,idx,H,ensemble)||[];
+      if(!window.NK4?.preview?.({
+        semaine:D.semaine,seance:idx,slots:(S.etat?.seances||S.cache?.seances||[]).map(x=>x.i),
+        total,story:donneesRecap(D,H,ensemble,total),echauffement:echauffementValide(compte,D.semaine,idx),
+        storyValide:()=>TOKEN===compte&&S.tab==='seance'&&S.data?.semaine+'|'+S.s===id
+      }))return false;
     }
     finVue={compte:TOKEN,id};
     return true;
