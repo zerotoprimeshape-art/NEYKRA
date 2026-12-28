@@ -22,13 +22,13 @@
   }
   async function versionPublique(){
     // URL publique fixe + paramètre unique, jamais le fragment ou le code du client.
-    var u=new URL('index.html',document.baseURI);u.searchParams.set('nk_verification',Date.now().toString(36));
+    var u=new URL('version.json',document.baseURI);u.searchParams.set('nk_verification',Date.now().toString(36));
     var ctl=new AbortController(),timer=setTimeout(function(){ctl.abort();},8000);
     try{
       var r=await fetch(u.href,{cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer',signal:ctl.signal});
       if(!r.ok)throw Error('HTTP');
-      var html=new DOMParser().parseFromString(await r.text(),'text/html');
-      var v=html.querySelector('meta[name="neykra-build"]')?.content;
+      var v=(await r.json()).build;
+      if(typeof v!=='string')throw Error('Version non vérifiable');
       if(!v||!/^[a-z0-9._-]+$/i.test(v))throw Error('Version non vérifiable');
       return v;
     }finally{clearTimeout(timer);}

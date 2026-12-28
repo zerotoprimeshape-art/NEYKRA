@@ -49,6 +49,12 @@
   .rm-act-dialog .ac-actions:has(>button:only-child),.rm-act-dialog .ac-actions:has(>button[hidden]){grid-template-columns:1fr}
   .ac-actions{grid-template-columns:repeat(auto-fit,minmax(115px,1fr));margin:9px 0}
   .ac-cart:not(:empty),.ac-top{margin:10px 0}
+  .ac-draft[hidden]{display:none}
+  .ac-draft{display:grid;gap:6px;padding:12px;border:1px solid #736596;border-radius:14px;margin:10px 0;font-size:14px;overflow-wrap:anywhere}
+  .ac-draft textarea{width:100%;box-sizing:border-box}
+  .ac-time{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+  .ac-time button.ac-btn{min-width:0;min-height:44px;font-size:13px;padding:4px}
+  .ac-time button[aria-pressed=true]{background:#98e9d8;color:#142536}
   .ac-top .ac-suggest:empty{display:none}
   .ac-card{display:flex;align-items:center;gap:12px;padding:12px;border:1px solid #736596;border-radius:16px;background:linear-gradient(125deg,#332d4b,#222734);font-size:14px;color:#fff}
   .ac-card small,.ac-card span{display:block;color:#e3ddfe;font-size:13px;margin-top:4px;line-height:1.35}
@@ -406,7 +412,7 @@
       occupe.add(pair[0]);
       for(const [k,c] of pair.entries()){
         const i=data.champs.findIndex(x=>x.c===c);
-        if(i<0||data.champs[i].y!==(k?'num':'list'))throw Error('Champ absent de ton Tracking.');
+        if(i<0||data.champs[i].l||data.champs[i].y!==(k?'num':'list'))throw Error('Champ absent de ton Tracking.');
         const avant=data.v[j][i];
         if(avant!=null&&avant!=='')throw Error('Une activité est déjà saisie à cet emplacement. Aucune valeur remplacée.');
         edits.push({c,i,avant:avant??'',val:k?item.min:item.nom});
@@ -415,26 +421,52 @@
     return edits;
   }
   const dateSport=()=>new Date().toLocaleDateString('fr-FR',{timeZone:'Europe/Paris'});
-  const cleSport=(scope,sem)=>'nk_sport_lot:'+scope+':'+sem;
+  const cleSport=(scope,sem,date=dateSport())=>'nk_sport_lot:'+scope+':'+sem+':'+date;
+  function brouillonsSport(scope){
+    const prefix='nk_sport_lot:'+scope+':', result=[];
+    const day=s=>/^\d{2}\/\d{2}\/\d{4}$/.test(s)?Date.parse(s.split('/').reverse().join('-')):NaN;
+    const today=day(dateSport());
+    for(const key of Object.keys(localStorage).filter(k=>k.startsWith(prefix))){
+      try{
+        const raw=localStorage.getItem(key),draft=JSON.parse(raw);
+        const age=(today-day(draft.date))/86400000;
+        const [sem,date]=key.slice(prefix.length).split(':');
+        if(!Number.isInteger(age)||age<0||!/^S?\d+$/.test(sem)||date&&date!==draft.date)continue;
+        if(age>7){if(localStorage.getItem(key)===raw)localStorage.removeItem(key);continue}
+        if(!Array.isArray(draft.items)||!draft.items.length||draft.items.length>4||
+           !draft.items.every(x=>x&&parNom(x.nom)&&Number.isFinite(x.min)&&x.min>0&&x.min<=1440))continue;
+        // Ancien format, une clé par semaine. Copier puis vérifier avant de retirer.
+        const dest=cleSport(scope,sem,draft.date);
+        if(!date){
+          if(localStorage.getItem(dest)===null)localStorage.setItem(dest,raw);
+          if(localStorage.getItem(dest)===raw&&localStorage.getItem(key)===raw)localStorage.removeItem(key);
+          else continue;
+        }
+        if(!result.some(x=>x.key===dest))result.push({key:dest,raw,draft,age,sem});
+      }catch{}
+    }
+    return result.sort((a,b)=>a.age-b.age);
+  }
   function correspond(data,j,items){
     if(j<0||!data?.v?.[j])return false;
     const get=c=>data.v[j][data.champs.findIndex(ch=>ch.c===c)];
     return items.every(x=>[['Q','R'],['U','V'],['X','Y'],['AA','AB']].some(([a,b])=>get(a)===x.nom&&Number(get(b))===x.min));
   }
-  async function envoyerSports(api,scope,sem,items,actif){
+  async function envoyerSports(api,scope,sem,items,actif,date){
     const verifier=()=>{
       if(!actif()||!window.NK_PRIVATE.same(scope)||navigator.onLine===false)throw Error('Connexion requise. Vérifie ton Tracking avant de réessayer.');
       if(window.NK_TRACKING_PENDING?.()||Object.keys(JSON.parse(localStorage.getItem('nk_trk:envois:'+scope+':'+sem)||'{}')).length)throw Error('Synchronise tes saisies en attente avant le transfert.');
     };
     return window.NK_SYNC.locked(scope,async()=>{
       if(!actif()||!window.NK_PRIVATE.same(scope))throw Error('Compte indisponible.');
-      const key=cleSport(scope,sem),date=dateSport();
+      const key=cleSport(scope,sem,date);
       const lot={date,items:items.map(({nom,min})=>({nom,min}))};
       if(!items.length||items.length>4||items.some(x=>!parNom(x.nom)||!Number.isFinite(x.min)||x.min<=0||Math.round(x.min*100)/100!==x.min))
         throw Error('Vérifie les activités et les durées (deux décimales maximum).');
       const pending=localStorage.getItem(key);
       if(pending&&JSON.parse(pending).date===date&&pending!==JSON.stringify(lot))throw Error('Vérifie le transfert précédent avant de le remplacer.');
       if(!window.NK_SYNC.durable(localStorage,key,lot,false))throw Error('Stockage local indisponible. Aucun envoi.');
+      if(date!==dateSport())throw Error('Jour changé. Brouillon conservé à sa date initiale.');
       verifier();
       const data=await api({a:'tracking'},18000),j=jourActif(data,sem);
       verifier();
@@ -446,7 +478,7 @@
       };
       if(pending===JSON.stringify(lot)&&correspond(data,j,items))return finish(data);
       try{preparerSports(data,j,items)}
-      catch(e){if(localStorage.getItem(key)===JSON.stringify(lot))localStorage.removeItem(key);throw e}
+      catch(e){if(!pending&&localStorage.getItem(key)===JSON.stringify(lot))localStorage.removeItem(key);throw e}
       try{
         const rep=await api({a:'tracking_ecrire',c:'SPORTS_LOT',sem:data.sem,j,...lot},30000);
         if(rep?.lot!==1)throw Error();
@@ -565,25 +597,73 @@
     d.addEventListener('input',()=>{msg.textContent=''});
     const lots={plan:[],fait:[]},jourOuverture=dateSport();
     if(scope&&window.NK_PRIVATE?.same(scope)){
-      const key=cleSport(scope,sem);
       try{
-        const raw=localStorage.getItem(key),draft=JSON.parse(raw);
-        if(draft?.date===dateSport()&&Array.isArray(draft.items)&&draft.items.length<=4&&
-          draft.items.every(x=>x&&parNom(x.nom)&&Number.isFinite(x.min)&&x.min>0&&x.min<=1440)){
-          const panel=noeud('div','ac-actions');
-          const remove=()=>{if(localStorage.getItem(key)===raw)localStorage.removeItem(key);panel.remove()};
-          panel.append(noeud('small','','Transfert à vérifier dans le Tracking'),
-            action('Reprendre',()=>{
-              if(!visible()||busy||!window.NK_PRIVATE.same(scope)||dateSport()!==draft.date)return;
-              if(localStorage.getItem(key)!==raw){panel.remove();return}
-              lots.fait=draft.items.map(x=>({...x,met:parNom(x.nom)?.[1]}));
-              d.querySelector('[data-mode=fait]').click();reset();update();panel.remove();
-            }),action('Ignorer le brouillon',()=>{if(!busy)remove()}));
-          actions.before(panel);
-        }else if(raw)localStorage.removeItem(key);
+        for(const {key,raw,draft,age,sem:week} of brouillonsSport(scope)){
+          const panel=noeud('div','ac-draft'),currentDay=age===0&&numero(week)===numero(sem);
+          const valid=()=>visible()&&!busy&&window.NK_PRIVATE.same(scope)&&localStorage.getItem(key)===raw;
+          const summary=draft.items.map(x=>libelleActivite([x.nom])+' · '+x.min+' min').join(' / ');
+          panel.append(noeud('b','','Transfert à vérifier · '+draft.date),noeud('span','',summary));
+          const controls=noeud('div','ac-actions');
+          if(currentDay)controls.append(action('Reprendre',()=>{
+            if(!valid()||dateSport()!==draft.date)return;
+            lots.fait=draft.items.map(x=>({...x,met:parNom(x.nom)[1]}));
+            d.querySelector('[data-mode=fait]').click();reset();update();panel.remove();
+          }));
+          else{
+            panel.append(noeud('small','','Vérifie le Tracking du '+draft.date+' avant toute saisie. Aucun report sur aujourd’hui.'));
+            controls.append(action('Copier le détail',async e=>{
+              if(!valid())return;
+              const btn=e.currentTarget,txt=draft.date+' · '+summary;
+              try{await navigator.clipboard.writeText(txt);btn.textContent='Copié ✓'}
+              catch{const box=noeud('textarea','');box.readOnly=true;box.value=txt;panel.append(box);box.select()}
+            }));
+          }
+          controls.append(action('Ignorer le brouillon',()=>{
+            if(valid()&&window.confirm('Retirer ce brouillon du téléphone ? Le Tracking reste inchangé.')){
+              localStorage.removeItem(key);panel.remove();
+            }
+          }));
+          panel.append(controls);actions.before(panel);
+        }
       }catch{}
     }
-    let real=null,show=false,busy=false,edited=false;
+    let real=null,show=false,busy=false,edited=false,tracking=null;
+    const warning=noeud('div','ac-draft');warning.setAttribute('role','status');
+    actions.before(warning);
+    function conflit(items){
+      if(!items.length)return '';
+      if(!tracking){
+        const groups=window.NK_TRACKING_ESTIMATION?.catalog;
+        if(!groups)return '';
+        const slots=items.map(x=>Object.keys(groups).find(k=>groups[k].some(a=>a[0]===x.nom))).filter(Boolean);
+        return new Set(slots).size<slots.length?'Deux activités utilisent le même emplacement dans le Tracking.':'';
+      }
+      const j=jourActif(tracking,sem);
+      if(j<0)return '';
+      try{
+        const pending=JSON.parse(localStorage.getItem(cleSport(scope,sem))||'null');
+        if(pending&&JSON.stringify(pending.items)===JSON.stringify(items.map(({nom,min})=>({nom,min})))&&correspond(tracking,j,items))return '';
+      }catch{}
+      try{preparerSports(tracking,j,items);return ''}catch(e){return e.message}
+    }
+    function anticiper(){
+      warning.hidden=true;warning.replaceChildren();
+      if(mode!=='fait')return false;
+      const item=selection?{nom:selection[0],min:mins.valueAsNumber}:null;
+      const probleme=conflit(item?lots.fait.concat(item):lots.fait);
+      if(!probleme)return false;
+      warning.hidden=false;
+      warning.append(noeud('span','',probleme));
+      if(item&&!conflit(lots.fait)&&!tracking?.validations?.[jourActif(tracking,sem)]){
+        const p=prefs.lire();
+        const alt=catalogue.filter(a=>filtre(a[0])&&p.avis[photoActivite(a[0])]!==-1)
+          .sort((a,b)=>(p.avis[photoActivite(b[0])]||0)-(p.avis[photoActivite(a[0])]||0))
+          .find(a=>!conflit(lots.fait.concat({nom:a[0],min:1})));
+        if(alt)warning.append(action('Si tu l’as pratiquée · '+libelleActivite(alt),()=>choisirStandard(alt)));
+        warning.append(action('Retirer cette sélection',()=>{reset();update()}));
+      }
+      return true;
+    }
     const visible=()=>d.isConnected&&dlgActivite===d&&R.scope===scope;
     const manuel=noeud('label','','Poids pour la simulation (kg)');
     const kg=noeud('input','');kg.type='number';kg.min='1';kg.max='500';kg.inputMode='decimal';kg.step='any';
@@ -592,7 +672,7 @@
     steps.oninput=()=>{edited=true};
     function lireJour(data){
       const j=jourActif(data,sem);if(j<0)return;
-      real=suiviActivite(data,j);
+      tracking=data;real=suiviActivite(data,j);
       if(!poids&&real.poids>0&&!kg.value){
         poids=real.poids;manuel.hidden=true;
         d.querySelectorAll('.rm-act-ref')[1].textContent='Poids moyen : '+decimal.format(poids)+' kg';
@@ -615,7 +695,7 @@
       return met>0&&min>0&&min<=1440?{nom:perso?'Tapis '+vitesse.value+' km/h · '+pente.value+' %':selection[0],met,min}:null;
     }
     function confirmer(){
-      if(busy||mode!=='fait')return;
+      if(busy||mode!=='fait'||anticiper())return;
       if(jourOuverture!==dateSport()){msg.textContent='Le jour a changé. Rouvre le calculateur.';return}
       const items=lots.fait.concat(current()?[current()]:[]);
       if(!items.length)return;
@@ -628,7 +708,7 @@
         confirm.oncancel=e=>e.preventDefault();confirm.onclick=null;confirm.querySelector('.rm-act-close').disabled=true;
         try{
           if(jourOuverture!==dateSport())throw Error('Le jour a changé. Rouvre le calculateur.');
-          const checked=await envoyerSports(api,scope,sem,items,visible);
+          const checked=await envoyerSports(api,scope,sem,items,visible,jourOuverture);
           lots.fait.length=0;reset();lireJour(checked);
           msg.textContent='Activités vérifiées dans le Tracking. Pas inchangés.';
         }catch(e){msg.textContent=e instanceof Error?e.message:'Tracking indisponible. Réessaie après synchronisation.'}
@@ -636,9 +716,22 @@
       },'ac-btn ac-main');
       confirm.append(save);
     }
+    let temps=null;
     function proposer(reste,facteur){
       suggestions.replaceChildren();auto.setAttribute('aria-expanded',String(show));
       if(!show||auto.disabled)return;
+      const options=noeud('div','ac-time');
+      options.setAttribute('role','group');options.setAttribute('aria-label','Temps disponible');
+      for(const minutes of [10,15,20,30,45,null]){
+        const b=action(minutes?minutes+' min':'Libre',()=>{
+          temps=minutes;update();
+          suggestions.querySelector('.ac-time [aria-pressed=true]')?.focus({preventScroll:true});
+        });
+        b.setAttribute('aria-pressed',String(temps===minutes));options.append(b);
+      }
+      suggestions.append(noeud('small','','Combien de temps as-tu devant toi ?'),options);
+      const cout=a=>a[1]*3.5*poids/200;
+      const complet=a=>!temps||temps*cout(a)>=reste;
       const p=prefs.lire(),scores=a=>{
         const i=photoActivite(a[0]);
         return (p.avis[i]||0)*100+(p.fav.includes(a[0])?60:0)+(p.recent.includes(a[0])?25:0)
@@ -646,13 +739,14 @@
       };
       const vus=new Set();
       const choixAuto=catalogue.filter(a=>filtre(a[0])&&p.avis[photoActivite(a[0])]!==-1)
-        .sort((a,b)=>scores(b)-scores(a)).filter(a=>{
+        .sort((a,b)=>Number(complet(b))-Number(complet(a))||scores(b)-scores(a)).filter(a=>{
           const i=photoActivite(a[0]);if(vus.has(i))return false;vus.add(i);return true;
         }).slice(0,4);
       suggestions.append(noeud('small','', 'Au choix • '+fmt(Math.ceil(reste/facteur))+' pas de plus ou une activité ci-dessous'));
       for(const [i,a] of choixAuto.entries()){
-        const minutes=Math.ceil(reste/(a[1]*3.5*poids/200));
-        if(minutes>1440)return;
+        const minutes=Math.min(temps||Infinity,Math.ceil(reste/cout(a)));
+        if(minutes>1440)continue;
+        const manque=Math.max(0,reste-minutes*cout(a));
         const b=action('',()=>{
           mode='plan';steps.value=real?.pas??plan.base;edited=false;
           d.querySelectorAll('[data-mode]').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.mode==='plan')));
@@ -660,6 +754,10 @@
         },'ac-btn ac-alt');
         illustrerActivite(b,a[0]);b.append(noeud('span','',(i===0?'★ Suggestion · ':'')+libelleActivite(a)),noeud('b','',minutes+' min'));
         suggestions.append(b);
+        if(temps)suggestions.append(noeud('small','ac-guide',manque>0?
+          '≈ '+fmt(minutes*cout(a))+' kcal · reste '+fmt(Math.ceil(manque))+' kcal (≈ '+fmt(Math.ceil(manque/facteur))+' pas)':
+          'Objectif atteignable en '+minutes+' min'));
+
       }
       if(!choixAuto.length)suggestions.append(noeud('p','','Aucun sport avec ces filtres. Ajuste tes choix.'));
     }
@@ -696,8 +794,9 @@
       const active=!!selection||perso;
       d.querySelector('[data-min-label]').hidden=mode==='plan'&&!active;
       add.hidden=!active;
-      add.disabled=!x||minutes>1440;
-      send.hidden=mode!=='fait';send.disabled=busy||!scope||!api||minutes>1440||(!items.length&&!x)||active&&!x||perso||items.some(y=>!parNom(y.nom));
+      const incompatible=anticiper();
+      add.disabled=incompatible||!x||minutes>1440;
+      send.hidden=mode!=='fait';send.disabled=incompatible||busy||!scope||!api||minutes>1440||(!items.length&&!x)||active&&!x||perso||items.some(y=>!parNom(y.nom));
       panier.replaceChildren();
       items.forEach((y,i)=>{
         const b=action(libelleActivite([y.nom])+' · '+y.min+' min   ×',()=>{items.splice(i,1);update()});
