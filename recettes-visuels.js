@@ -258,9 +258,11 @@
   var map=new Map(entries.map(function(e){return [e.c,e];}));
   function normal(s){return String(s||'').normalize('NFC').trim();}
   function resolve(f,big){
-    if(!f||f.pe||f.photo||!f.titreCatalogue)return '';
+    if(!f||f.pe||f.photo)return '';
+    if(root?.NK_PLATS?.base(f.n)?.c===959)return 'assets/recettes/rec08/bavette-gorgonzola.webp';
+    if(!f.titreCatalogue)return '';
     var e=map.get(Number(f.c));
-    if(!e||normal(f.titreCatalogue)!==normal(e.titreCatalogue))return '';
+    if(!e||(normal(f.titreCatalogue)!==normal(e.titreCatalogue)&&(!root?.NK_PLATS||root.NK_PLATS.titre(e.n)!==f.titreCatalogue)))return '';
     return 'assets/recettes/rec08/'+e.c+'-'+(big?1200:480)+'.webp';
   }
   var api={entries:entries,resolve:resolve};

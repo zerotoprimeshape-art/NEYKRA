@@ -375,7 +375,7 @@
     var echec = !lecture && R.echecs && R.echecs[R.jour+'_'+s.m];
     if (echec && !mutation && !enFile) h += '<div class="lib" role="alert">' + esc(echec) + ' : non enregistré. Recommence.</div>';
     const parts=attente?.po||s.po||connue(R.scope,s.recette)?.po;
-    if (s.recette || (!s.macros && s.total)) h += '<div class="lib">' + esc(s.recette ? s.recette + ' · 1 portion'+(parts>1?' sur '+parts:'') : fk(s.total || '')) + '</div>';
+    if (s.recette || (!s.macros && s.total)) h += '<div class="lib">' + esc(s.recette ? (window.NK_PLATS?.titre(s.recette)||s.recette) + ' · 1 portion'+(parts>1?' sur '+parts:'') : fk(s.total || '')) + '</div>';
     h += '</div>' + (!lecture && !vide ? '<button class="rp-x" data-vider="' + s.m + '" aria-label="Effacer ce repas" title="Effacer ce repas"' + bloqueRecette + '>✕</button>' : '') + '</div>';
     if (!lecture && R.conf && R.conf.m === s.m) {
       h += '<div class="rp-conf">' + (R.conf.k === 'vider' ? 'Effacer tous les aliments de ce repas ?' : 'Remplacer les aliments de ce repas par « ' + esc(R.conf.nom) + ' » ?') +
@@ -386,7 +386,7 @@
       var favoris = new Set(window.NK_RCP?.favoris?.(R.scope) || []);
       var favorisRepas = R.recettes.filter(function (n) { return favoris.has(n); });
       var autres = R.recettes.filter(function (n) { return !favoris.has(n); });
-      function options(noms, favori) { return noms.map(function (n) { return '<option value="' + esc(n) + '">' + (favori ? '🔖 ' : '') + esc(n) + '</option>'; }).join(''); }
+      function options(noms, favori) { return noms.map(function (n) { return '<option value="' + esc(n) + '">' + (favori ? '🔖 ' : '') + esc(window.NK_PLATS?.titre(n)||n) + '</option>'; }).join(''); }
       h += '<label class="log-choix rp-insert-recipe"><span>Recette</span><select aria-label="Insérer une recette" data-rec="' + s.m + '"' + bloqueRecette + '><option value="">Insérer une recette…</option>' +
         (favorisRepas.length ? '<optgroup label="Favoris">' + options(favorisRepas, true) + '</optgroup>' : '') +
         (autres.length && favorisRepas.length ? '<optgroup label="Autres recettes">' + options(autres) + '</optgroup>' : options(autres)) + '</select></label>';
@@ -608,6 +608,14 @@
       sel.onchange = function () {
         if (!sel.value) return;
         var m = +sel.dataset.rec, sec = R.data.jours[R.jour].sections[m];
+        if((sec.items.length||sec.recette)&&(window.NK_PLATS?.base(sel.value)?.c===959||connue(R.scope,sel.value)?.commun)){sel.value='';toast('Choisis un repas vide pour cette recette.');return;}
+        if(sec.items.length&&window.NK_PLATS?.base(sel.value)&&!connue(R.scope,sel.value)){
+          const n=sel.value,scope=R.scope,j=R.jour;sel.disabled=true;
+          fiche(api,scope,n).then(f=>{if(!sel.isConnected||scope!==R.scope||j!==R.jour)return;
+            if(f.commun){toast('Choisis un repas vide pour cette recette.');return;}
+            R.conf={k:'recette',m,nom:n};dessiner(v,esc,api);
+          }).catch(()=>toast('Recette indisponible.')).finally(()=>{sel.disabled=false;sel.value='';});return;
+        }
         if (sec.items.length) { R.conf = { k: 'recette', m: m, nom: sel.value }; dessiner(v, esc, api); } else appliquer(v, esc, api, 'repas_recette', m, sel.value);
       };
     });
@@ -859,7 +867,7 @@
   }
 
   /* Aperçu immédiat d'une recette : gardé sur le téléphone, remplacé par la réponse du serveur. */
-  var CLE_APERCU='nk_rcp_apercu';
+  var CLE_APERCU='nk_rcp_apercu_v2';
   function apercus(scope){try{return JSON.parse(localStorage.getItem(CLE_APERCU+':'+scope)||'{}')||{};}catch(_){return {};}}
   function garderApercu(scope,nom,sec){
     if(!scope||!nom||!sec||!sec.items||!sec.items.length)return;
@@ -916,6 +924,8 @@
     garderApercu(scope,f.n,apercuDepuisFiche(f,f.n));
   }
   function fiche(api,scope,n){
+    const locale=window.NK_PLATS?.base(n);
+    if(locale?.c===959&&scope&&scope===R.scope&&window.NK_ACCESS_READY?.()!==false)return Promise.resolve(locale);
     if(!scope||scope!==R.scope)return api({a:'recette_fiche',n},25000);
     if(connue(scope,n))return Promise.resolve(details.get(n).f);
     if(details.get(n)?.lecture)return details.get(n).lecture;
@@ -924,7 +934,7 @@
       if(scope!==R.scope||details.get(n)!==d)throw {err:'SESSION_CHANGE'};
       if(!f||f.ok===false||f.n!==n||!Array.isArray(f.ing))throw f||{err:'FORMAT'};
       const valide={...f,et:Array.isArray(f.et)?f.et:[],prep:typeof f.prep==='string'?f.prep:''};
-      confirmerFiche(scope,valide);return valide;
+      const cible=window.NK_PLATS?.fiche(valide)||valide;confirmerFiche(scope,cible);return cible;
     }).finally(()=>{if(details.get(n)===d)details.delete(n);});
     return d.lecture;
   }
@@ -1048,6 +1058,21 @@
       /* Reprise après fermeture : la recette a déjà été écrite, rien à refaire. */
       if(R.scope===scope&&d.semaine===sem&&R.data.semaine===sem&&repris&&lu&&(action==='repas_vider'?!lu.recette&&!lu.items.length:lu.recette===nom)) return {jour:d.jours[j],dejaFait:true};
       if(R.scope!==scope||d.semaine!==sem||R.data.semaine!==sem||!safe.equal(lu,avant))throw {err:'COPIE_CONFLIT'};
+      // Les anciens classeurs ne connaissent pas toujours la nouvelle fiche.
+      if(action==='repas_recette'&&window.NK_PLATS?.base(nom)&&!lu.items.length&&!lu.recette){
+        return fiche(api,scope,nom).then(f=>{
+          if(R.scope!==scope||R.data?.semaine!==sem||R.mutation!==mutation)throw {err:'SESSION_CHANGE'};
+          if(!f.commun)return api({a:action,sem,j,m,recette:nom},90000);
+          const blocs=[{m,items:f.ing.map(x=>({aliment:x.al,q:x.q,note:x.note||''}))}];
+          const state=safe.copyState(d,j,blocs);
+          if(!state?.pending.length)throw {err:'COPIE_CONFLIT'};
+          return api({a:'repas_copie_jour',sem,j,blocs:state.pending},90000).then(r=>{
+            const check=safe.copyState({jours:{[j]:r.jour}},j,blocs);
+            if(!check||check.pending.length)throw {err:'COPIE_CONFLIT'};
+            return r;
+          });
+        });
+      }
       return api({a:action,sem:sem,j:j,m:m,recette:nom},90000);
     }).then(function (r) {
       if(R.scope!==scope || R.data?.semaine!==sem || R.mutation!==mutation)return;
@@ -1096,7 +1121,7 @@
 
   function chargerRecettes(api, esc, lireSuivi) {
     const compte=R.scope;
-    (lireSuivi ? lireSuivi('recettes') : api({ a: 'recettes' })).then(function (j) { if(R.scope!==compte)return;R.recettes = j.recettes || []; try { localStorage.setItem('nk_recettes:'+R.scope, JSON.stringify(R.recettes)); } catch (e) {} if (!R.edit && !R.conf && R.recettes.length) relire(null, esc, api); preparerFavoris(api); }).catch(function () {});
+    (lireSuivi ? lireSuivi('recettes') : api({ a: 'recettes' })).then(function (j) { if(R.scope!==compte)return;R.recettes = window.NK_PLATS?.noms(j.recettes||[]) || j.recettes || []; try { localStorage.setItem('nk_recettes:'+R.scope, JSON.stringify(R.recettes)); } catch (e) {} if (!R.edit && !R.conf && R.recettes.length) relire(null, esc, api); preparerFavoris(api); }).catch(function () {});
   }
 
   /* ---------- Photo du plat : estimation par IA, toujours corrigeable avant ajout ---------- */

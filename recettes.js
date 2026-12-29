@@ -1,3 +1,307 @@
+// Portions du catalogue commun. Ne pas modifier les fiches personnelles ni les identifiants serveur.
+(function(root){
+  const bases=[
+  {
+    "c": 579,
+    "n": "🥔 Pommes rissolées & bacon croustillant, sauce cheddar légère",
+    "titreCatalogue": "🥔 Pommes rissolées & bacon croustillant, sauce cheddar légère",
+    "k": 457.81600000000003,
+    "p": 34.39,
+    "g": 37.239999999999995,
+    "l": 17.92,
+    "f": 4.7,
+    "t": "dj",
+    "po": 1,
+    "edit": false,
+    "commun": true,
+    "ing": [
+      {
+        "al": "Pomme de terre rissolées \"imparfaites\" FINDUS",
+        "q": 150,
+        "note": "",
+        "macros": [
+          183,
+          3.4499999999999997,
+          30,
+          4.5,
+          4.5
+        ]
+      },
+      {
+        "al": "Filet de bacon",
+        "q": 100,
+        "note": "1 barquette de 100 g",
+        "macros": [
+          118.60000000000001,
+          23.1,
+          0.7,
+          2.6,
+          0
+        ]
+      },
+      {
+        "al": "Cheddar",
+        "q": 20,
+        "note": "2 tranches",
+        "macros": [
+          80.21600000000001,
+          4.94,
+          0.24,
+          6.5200000000000005,
+          0
+        ]
+      },
+      {
+        "al": "Crème fraiche 4% ELLE & VIRE (ou autres)",
+        "q": 100,
+        "note": "",
+        "macros": [
+          76,
+          2.9,
+          6.3,
+          4.3,
+          0.2
+        ]
+      }
+    ],
+    "et": [
+      "Faire dorer les pommes de terre selon les indications du paquet.",
+      "Faire croustiller le bacon à la poêle.",
+      "Faire fondre le cheddar dans la crème à feu doux. Napper et servir."
+    ]
+  },
+  {
+    "c": 598,
+    "n": "🌮 Galettes de sarrasin – bœuf & fromage fondu",
+    "titreCatalogue": "🌮 Galettes de sarrasin – bœuf & fromage fondu",
+    "k": 497.47776,
+    "p": 36.6175,
+    "g": 40.41049999999999,
+    "l": 20.178,
+    "f": 3.795,
+    "t": "dj",
+    "po": 1,
+    "edit": false,
+    "commun": true,
+    "ing": [
+      {
+        "al": "Galette de sarrasin, nature, préemballée",
+        "q": 100,
+        "note": "2 galettes de 50 g",
+        "macros": [
+          160.94,
+          5.32,
+          30.5,
+          1.74,
+          1
+        ]
+      },
+      {
+        "al": "Beurre BRIDELIGHT doux 15% MG ",
+        "q": 35,
+        "note": "",
+        "macros": [
+          54.949999999999996,
+          0,
+          1.9599999999999997,
+          5.25,
+          0
+        ]
+      },
+      {
+        "al": "Fromage En Tranches Le Léger LEERDAMMER",
+        "q": 25,
+        "note": "1 tranche",
+        "macros": [
+          65.5,
+          7.375,
+          0.025,
+          4,
+          0
+        ]
+      },
+      {
+        "al": "Boeuf, steak haché 5% MG, cru",
+        "q": 100,
+        "note": "",
+        "macros": [
+          130.11,
+          21.9,
+          0.3,
+          4.59,
+          0
+        ]
+      },
+      {
+        "al": "Poivron rouge, cru",
+        "q": 30,
+        "note": "",
+        "macros": [
+          11.643,
+          0.318,
+          1.794,
+          0.15,
+          0.96
+        ]
+      },
+      {
+        "al": "Oignon rouge, cru",
+        "q": 15,
+        "note": "",
+        "macros": [
+          5.388,
+          0.1965,
+          0.8444999999999999,
+          0.06,
+          0.375
+        ]
+      },
+      {
+        "al": "Laitue iceberg, crue",
+        "q": 100,
+        "note": "Laver et couper",
+        "macros": [
+          17.26,
+          0.95,
+          2.5,
+          0.14,
+          1.1
+        ]
+      },
+      {
+        "al": "Sauce crudites nature legere benedicta",
+        "q": 30,
+        "note": "",
+        "macros": [
+          45.9,
+          0.3,
+          1.74,
+          4.17,
+          0
+        ]
+      },
+      {
+        "al": "Tomate, crue",
+        "q": 30,
+        "note": "",
+        "macros": [
+          5.78676,
+          0.258,
+          0.747,
+          0.078,
+          0.36
+        ]
+      }
+    ],
+    "et": [
+      "Cuire le bœuf à cœur avec les oignons et le poivron.",
+      "Répartir la garniture et le fromage sur les deux galettes. Faire dorer au beurre.",
+      "Servir avec la laitue, la tomate et la sauce."
+    ]
+  },
+  {
+    "c": 959,
+    "n": "🍚 Riz thaï, bavette et crème de gorgonzola",
+    "titreCatalogue": "🍚 Riz thaï, bavette et crème de gorgonzola",
+    "k": 575.9825000000001,
+    "p": 46.21000000000001,
+    "g": 61.95,
+    "l": 15.7225,
+    "f": 0.895,
+    "t": "dj",
+    "po": 1,
+    "edit": false,
+    "commun": true,
+    "ing": [
+      {
+        "al": "Riz thaï ou basmati, cru",
+        "q": 75,
+        "note": "75 g crus",
+        "macros": [
+          262.2825,
+          5.3100000000000005,
+          58.800000000000004,
+          0.47250000000000003,
+          0.795
+        ]
+      },
+      {
+        "al": "Boeuf, bavette d'aloyau grillée/poêlée",
+        "q": 150,
+        "note": "150 g cuits",
+        "macros": [
+          243.69,
+          37.5,
+          0,
+          10.41,
+          0
+        ]
+      },
+      {
+        "al": "Gorgonzola",
+        "q": 10,
+        "note": "10 g",
+        "macros": [
+          32.010000000000005,
+          1.9500000000000002,
+          0,
+          2.69,
+          0
+        ]
+      },
+      {
+        "al": "Crème fraiche 4% ELLE & VIRE (ou autres)",
+        "q": 50,
+        "note": "50 g",
+        "macros": [
+          38,
+          1.45,
+          3.15,
+          2.15,
+          0.1
+        ]
+      }
+    ],
+    "et": [
+      "Cuire les 75 g de riz cru selon les indications du paquet.",
+      "Saisir la bavette dans une poêle antiadhésive. Laisser reposer puis émincer 150 g de viande cuite.",
+      "Faire fondre 10 g de gorgonzola dans 50 g de crème à feu doux. Servir avec le riz et la bavette."
+    ]
+  }
+];
+  const normal=n=>String(n||'').normalize('NFC').trim();
+  function base(n){return bases.find(b=>normal(b.n)===normal(n));}
+  function titre(n){
+    if(/^🌯 Fajitas old el paso\s*\(\s*4\s*portions\s*\)(?:\s*\[\d+\])?$/i.test(n))return '🌯 Fajitas Old El Paso'+(/788|125 g/i.test(n)?' · bœuf 125 g':'');
+    if(/^🥪 Mini-sandwich jambon\/beurre\s*\[\d+\]$/i.test(n))return '🥪 Mini-sandwich jambon/beurre'+(/560|sans sauce/i.test(n)?' sans sauce':'');
+    return n;
+  }
+  function fiche(f){
+    if(!f||f.pe||f.commun)return f;
+    const b=base(f.n);
+    if(b&&((b.c===959&&!f.ing&&!(f.k>0))||(b.c!==959&&+f.po===2&&Math.abs(Number(f.k)-(b.c===579?229:209))<2))){
+      if(!f.ing||(f.ing.length===b.ing.length&&f.ing.every((x,j)=>x.al.trim()===b.ing[j].al.trim()&&Math.abs(+x.q-(b.c===598&&j===0?25:b.ing[j].q/2))<.01)))return {...b,n:f.n};
+    }
+    const t=titre(f.n);
+    let notes;
+    if(/^🌯 Fajitas Old El Paso/.test(t)&&+f.po===4)notes=t.includes('125 g')?['1 tortilla','125 g','77 g','20 g','⅛ de sachet','¼ de poivron','½ tranche','25 g']:["1 tortilla","1 steak de 100 g","¼ de pot (98 g)","½ oignon","¼ de sachet","¼ de poivron","15 g","15 g","7 g"];
+    const out={...f,titreCatalogue:t===f.n?f.titreCatalogue:t};
+    if(f.ing)out.ing=f.ing.map((r,j)=>{
+      let note=notes?.[j]??r.note;
+      if(notes&&j===2)note=Math.trunc(+r.q)+' g';
+      if(/omelette jambon fromage/i.test(f.n)&&/jambon/i.test(r.al)&&+r.q===85)note='2 tranches';
+      if(/cheddar/i.test(r.al)&&[20,40].includes(+r.q))note=(+r.q/10)+' tranches de 10 g';
+      if(/riz cuisiné poulet curry/i.test(f.n)&&/oignon/i.test(r.al)&&+r.q===52.5)note='¾ d’oignon';
+      if(notes&&/steak/i.test(r.al))note=r.q+' g';
+      return {...r,note};
+    });
+    if(b?.c===959&&!out.et?.length&&!out.prep)out.et=b.et;
+    return out;
+  }
+  function liste(arr){const a=arr.map(fiche);if(!a.some(x=>base(x.n)?.c===959))a.push(bases[2]);return a;}
+  function noms(arr){return arr.some(n=>base(n)?.c===959)?arr:arr.concat(bases[2].n);}
+  root.NK_PLATS={titre,base,fiche,liste,noms};
+})(window);
 function nkBm(on) { return '<svg viewBox="0 0 24 24" width="20" height="20" fill="' + (on ? 'currentColor' : 'none') + '" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-3px"><path d="M6 3h12v18l-6-4.5L6 21z"/></svg>'; }
 /* « Mes recettes » : fiches des recettes NEYKRA (quantités modifiables) + emplacements de recettes perso (actions API recettes_liste, recette_fiche, recette_qte, recette_perso, aliments). */
 (function () {
@@ -64,7 +368,7 @@ function nkBm(on) { return '<svg viewBox="0 0 24 24" width="20" height="20" fill
 
   var RE = /^(\p{Extended_Pictographic}️?(?:‍\p{Extended_Pictographic}️?)*)\s*/u;
   function emo(n) { var m = String(n).match(RE); return m ? m[1] : '🍽️'; }
-  function titre(n) { var t = String(n).replace(RE, '').replace(/\s*\[\d+\]\s*$/, '').trim(); return t.charAt(0).toUpperCase() + t.slice(1); }
+  function titre(n) { var t = String(window.NK_PLATS.titre(n)).replace(RE, '').replace(/\s*\[\d+\]\s*$/, '').trim(); return t.charAt(0).toUpperCase() + t.slice(1); }
   function duree(m) { m = Math.round(m); return m >= 60 ? Math.floor(m / 60) + ' h' + (m % 60 ? ' ' + ('0' + (m % 60)).slice(-2) : '') : m + ' min'; }
   function photo(id, w, big) { return '<div class="rc-ph' + (big ? ' big' : '') + '"><img loading="lazy" decoding="async" alt="" src="https://drive.google.com/thumbnail?id=' + encodeURIComponent(id) + '&sz=w' + w + '" onerror="this.parentNode.style.display=\'none\'"></div>'; }
   function photoCatalogue(f,big) {
@@ -172,7 +476,7 @@ function nkBm(on) { return '<svg viewBox="0 0 24 24" width="20" height="20" fill
   /* ---------- liste ---------- */
   function visibles() {
     var q = recherche(S.q.trim());
-    return (S.liste.fiches || []).filter(function(f){
+    return window.NK_PLATS.liste(S.liste.fiches || []).filter(function(f){
       if(categorie(f)!==S.categorie)return false;
       if(S.filtre==='fav'&&S.fav.indexOf(f.n)<0)return false;
       if(S.filtre==='perso'&&!f.pe)return false;
@@ -259,13 +563,14 @@ function nkBm(on) { return '<svg viewBox="0 0 24 24" width="20" height="20" fill
       e.querySelector('#rc-etat').textContent=msg||'Actualisation de la fiche…';
       var b=e.querySelector('#rc-reessai');if(b)b.onclick=function(){ouvrirFiche(n);};
     }
-    const rapide=accesFiche(o)&&window.NK_APPORTS?.connue(o.scope,n);
-    if(rapide){S.fiche=rapide;dessinerFiche();ficheEnCours=false;return;}
+    const locale=window.NK_PLATS.base(n);
+    const rapide=accesFiche(o)&&(locale?.c===959?locale:window.NK_APPORTS?.connue(o.scope,n));
+    if(rapide){S.fiche=window.NK_PLATS.fiche(rapide);dessinerFiche();ficheEnCours=false;return;}
     attente();
     lireFiche(o,n).then(function(f){
       if(!actif())return;
       if(!accesFiche(o))throw {err:'VERIFICATION'};
-      S.fiche=f;dessinerFiche();ficheEnCours=false;
+      S.fiche=window.NK_PLATS.fiche(f);dessinerFiche();ficheEnCours=false;
     }).catch(function(er){
       if(!actif())return;
       S.fiche=null;attente(erreur(er));
@@ -393,6 +698,7 @@ function nkBm(on) { return '<svg viewBox="0 0 24 24" width="20" height="20" fill
       ficheLecture++;ficheEnCours=false;S.fiche=null;dessinerListe();e.scrollTop=0;
     },toast);};
     var po=e.querySelector('#rc-po'), bpo=e.querySelector('#rc-pos'), qs=e.querySelector('#rc-qs');
+    if(f.commun){po.readOnly=true;bpo.hidden=true;e.querySelector('#rc-proposer').hidden=true;}
     var inputs=Array.from(e.querySelectorAll('[data-q]'));
     function encoreActif(){return S.fiche===f&&S.o===o&&e.isConnected&&(!o.actif||o.actif());}
     function portionsChangees(){return +po.value!==+f.po;}
