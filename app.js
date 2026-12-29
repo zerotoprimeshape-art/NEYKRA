@@ -389,7 +389,7 @@
   }
   window.addEventListener('nk-accord-suivi',()=>window.NK_PRIVATE.state?.checkAccess());
   function extras(){
-    try{return [window.NK_PRIVATE.state?.msPending()&&'Mindset',window.NK4?.pending?.()&&'Journal training',
+    try{return [window.NK_PRIVATE.state?.msPending()&&'Mindset',(window.NK4?.pending?.()||Object.values(LS.g(cleAccomplissements(),{})||{}).some(p=>p?.sem===S.etat?.semaine))&&'Journal training',
       window.nkPhotoPending?.()&&'Photos',window.nkPosingPending?.()&&'Posing',Object.keys(rgFile()).length&&'Réglages training',LS.g(at10Cle(),null)&&'Activité'].filter(Boolean)}
     catch(_){return ['Stockage à vérifier']}
   }
@@ -445,19 +445,26 @@
     const pret=/^(À jour|Enregistré)/.test(t)&&S.accueilVerifie&&!NB&&!S.pending.length&&!attenteBilan()&&!window.NK_REPAS_PENDING?.()&&!window.NK_TRACKING_PENDING?.()&&!window.NK_PHYSIO_PENDING?.()&&
       !(S.tab==='aujourdhui'&&['loading','waiting','unavailable'].includes(etatIndicateurs));
     const cloud=cloudFailed?'À vérifier':window.NK_PRIVATE.state?.status();
-    el.textContent=offline?'Hors ligne':cloud|| (extras().length?'En attente':pret&&window.NK_PRIVATE.state?'À jour':'Synchronisation');
+    const statutLocal=S.tab==='aujourdhui'&&etatIndicateurs==='unavailable'?'À vérifier':S.cache&&!S.accueilVerifie?'Copie locale · synchro…':'Synchronisation';
+    el.textContent=offline?'Hors ligne':cloud|| (extras().length?'En attente':pret&&window.NK_PRIVATE.state?'À jour':statutLocal);
     el.className='sync'+(offline?' ko':'');
     el.setAttribute('role','button');el.tabIndex=0;
     el.style.cssText='cursor:pointer;min-height:44px;margin-block:-7px;display:flex;align-items:center;font-size:clamp(11px,3.3vw,13px)';
     el.onclick=detailSync;
     el.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();detailSync();}};
   }
-  /* « À jour » n'apparaît que lorsque plus aucune requête vers le serveur n'est en cours (tâches, succès, etc.). */
+  /* « À jour » n'apparaît que lorsque plus aucune requête de suivi n'est en cours (tâches, succès, etc.). */
   var NB = 0, tCalme = 0, veutOk = false;
   (function () {
     var f0 = window.fetch; if (!f0) return;
     window.fetch = function (u) {
       var mien = !!(window.NEKRA_API && String(u).indexOf(window.NEKRA_API) === 0);
+      // Les aperçus et les médias en lecture seule ont leur propre état.
+      if(mien&&typeof arguments[1]?.body==='string'&&arguments[1].body.length<8192)try{
+        const q=JSON.parse(arguments[1].body);
+        const media=x=>['photo_donnee','photo_liste','media_liste'].includes(x.a)||(x.a==='posing'&&['photo_donnee','photo_liste','acces'].includes(x.op));
+        if(media(q)||(q.a==='lot'&&q.l?.length&&q.l.every(media)))mien=false;
+      }catch(_){}
       if (mien) NB++;
       var p = f0.apply(this, arguments);
       if (mien) { var fin = function () { NB = Math.max(0, NB - 1); if (veutOk) attendreCalme(); }; p.then(fin, fin); }
@@ -471,7 +478,7 @@
       if(navigator.onLine===false){veutOk=false;setSyncBrut('Hors connexion');return;}
       if (NB > 0 || S.pending.length || window.NK_REPAS_PENDING?.() || window.NK_TRACKING_PENDING?.() || window.NK_ACC === false) { attendreCalme(); return; }
       veutOk = false; window.NK_PRET2 = true; setSyncBrut('À jour ✓');
-    }, 1500);
+    }, 250);
   }
   function setSync(t, ko) {
     if(navigator.onLine===false&&!ko){veutOk=false;setSyncBrut('Hors connexion · copie locale');return;}
@@ -678,6 +685,7 @@
     if(!S.accueilVerifie){if(S.etat||S.cache){derniereReprise=Date.now();S.essaisTout=0;charger(false);}return;}
     if(!S.etat?.semaine)return;
     derniereReprise=Date.now();
+    if(!S.pending.length&&!enCours)traiterAccomplissements();
     if(S.pending.length&&!enCours){logEchecs=0;vider();}
     if(window.NK_TRACKING_PENDING?.())window.NK_TRACKING_REPRENDRE?.(api,esc,TOKEN,S.etat.semaine);
     if(window.NK_REPAS_PENDING?.())window.NK_REPAS_REPRENDRE?.(api,esc,TOKEN,S.etat.semaine);
@@ -796,7 +804,11 @@
       S.essaisTout = 0;
       S.accueilErreur = '';
       var c = { semaine: j.semaine, seances: j.seances, donnees: j.donnees };
-      window.NK4?.plan(j,api);
+      const journal=window.NK4?.plan(j,api);
+      if(journal&& !S.pending.length && !enCours){
+        const valide=JSON.parse(JSON.stringify(c)),rev=S.accRevision||0;
+        journal.then(ok=>ok&&reparerJournal(valide,compteFiches,lecture,rev)).catch(()=>{});
+      }
       appliquerPending(c);
       rgAppliquer(c); S.cache = c; cacheSauve(); rgReprendre(); setTimeout(prechargerToutes,4000);
       if (reset || S.s == null || !c.donnees[S.s]) { S.s = null; S.e = 0; }
@@ -930,6 +942,9 @@
       v.innerHTML = '<h1>Aujourd’hui</h1><p class="notes" role="status">' +
         esc(S.accueilErreur || 'Chargement…') + '</p>' +
         (S.accueilErreur ? '<button class="s" id="aj-reessayer" type="button">Actualiser</button>' : '');
+      if(!accesRefuse&&window.NK_SUCCES?.pret()){
+        const score=document.createElement('div');v.prepend(score);window.NK_SUCCES.tuile(score);
+      }
       var bouton = v.querySelector('#aj-reessayer');
       if (bouton) bouton.onclick = function () { charger(false); };
       return;
@@ -2060,39 +2075,55 @@
       return '<div class="acc-ligne"><b>'+ (x.type==='record'?'🏆 ':'✓ ')+esc(x.titre)+'</b><small>'+texte+'</small></div>';
     }).join(''):'';
   }
+  // Uniquement depuis la réponse serveur, avant application des brouillons.
+  async function reparerJournal(c,compte,lecture,rev){
+    const A=window.NK_ACCOMPLISSEMENTS, moteur=window.NK4;
+    const actif=()=>A&&moteur&&TOKEN===compte&&window.NK_ACCESS_READY()&&moteur.owner()===compte&&lecture===S.lectureTout&&
+      rev===(S.accRevision||0)&&!S.pending.length&&!enCours&&!S.accEnCours&&S.etat?.semaine===c.semaine;
+    if(!actif())return;
+    let h={lignes:[]};
+    for(const {i} of c.seances){
+      const id=c.semaine+'|'+i,d=c.donnees[i];
+      if(!actif())return;
+      if(d?.semaine!==c.semaine||moteur.recorded(id)||!A.detecter(d,i,h,c.donnees).length)continue;
+      if(numSem(c.semaine)>1&&!h.verifie)h={...await chargerHisto(),verifie:true};
+      if(!actif()||!Array.isArray(h.lignes)||moteur.recorded(id))return;
+      const total=A.detecter(d,i,h,c.donnees);
+      const detail={recovery:true,semaine:c.semaine,seance:i,total,story:donneesRecap(d,h,c.donnees,total),
+        echauffement:echauffementValide(compte,c.semaine,i),storyValide:()=>false};
+      if(moteur.finish(detail)){
+        A.nouveaux(localStorage,compte,total);
+        const file=LS.g(cleAccomplissements(),{});delete file[id];LS.s(cleAccomplissements(),file);window.NK_SYNC_REFRESH?.();
+      }
+    }
+  }
   async function traiterAccomplissements(){
     var A=window.NK_ACCOMPLISSEMENTS;
-    if(!A||!TOKEN||!S.accueilVerifie||S.accEnCours||S.pending.length||enCours||navigator.onLine===false||S.tab!=='seance'||!S.data)return;
-    var compte=TOKEN,id=S.data.semaine+'|'+S.s, cle=cleAccomplissements(), file=LS.g(cle,{}), p=file[id];
+    if(!A||!window.NK_ACCESS_READY()||S.accEnCours||S.pending.length||enCours||navigator.onLine===false)return;
+    var compte=TOKEN,cle=cleAccomplissements(),file=LS.g(cle,{}),id=Object.keys(file).find(k=>file[k]?.sem===S.etat?.semaine),p=file[id];
     if(!p)return;
     var revision=S.accRevision||0;
     S.accEnCours=true;
     try{
-      var j=await Promise.all([api({a:'tout'},18000),api({a:'historique'},18000)]);
-      if(TOKEN!==compte||S.pending.length||enCours||(S.accRevision||0)!==revision||S.tab!=='seance'||S.s!==p.s||S.data?.semaine!==p.sem)return;
-      if(j[0].semaine!==p.sem||!j[0].donnees?.[p.s]||!Array.isArray(j[1].lignes))return;
+      const premiere=numSem(p.sem)===1;
+      var j=await Promise.all([api({a:'tout'},35000),premiere?{lignes:[]}:chargerHisto()]);
+      if(TOKEN!==compte||!window.NK_ACCESS_READY()||S.pending.length||enCours||(S.accRevision||0)!==revision)return;
+      if(j[0].semaine!==p.sem||!j[0].donnees?.[p.s]||!Array.isArray(j[1]?.lignes))return;
       var d=j[0].donnees[p.s], a=A.detecter(d,p.s,j[1],j[0].donnees);
       if(!a.length){file=LS.g(cle,{});delete file[id];LS.s(cle,file);return;} // séance modifiée ou rouverte
-      S.histo=j[1];S.histoVerifie=compte;S.histoErreur=false;LS.s('nk_histo:'+compte,j[1]);
       const ident=String(p.sem)+'|'+p.s;
       if(d.exos.some(x=>String(x.remarque||'').trim()))window.NK4?.action('note',{seance:ident,texte:'ok'});
       for(const ex of d.exos)if(Object.entries(ex.reglages?.champs||{}).filter(x=>!x[0].startsWith('nk_elast')).map(x=>x[1]).some(x=>String(x??'').trim()))window.NK4?.action('reutilisation',{exercice:rgNom(ex.nom),seance:ident});
       var n=A.nouveaux(localStorage,compte,a);
+      const visible=()=>TOKEN===compte&&window.NK_ACCESS_READY()&&(S.accRevision||0)===revision&&S.tab==='seance'&&S.s===p.s&&S.data?.semaine===p.sem&&!document.hidden;
+      const detail={echauffement:echauffementValide(compte,p.sem,p.s),semaine:p.sem,seance:p.s,items:n,total:a,story:donneesRecap(d,j[1],j[0].donnees,a),storyValide:visible};
+      const jouer=n.length&&visible()&&!dejaVue(id);
+      if(!window.NK4?.finish(jouer?detail:{...detail,storyValide:()=>false}))return;
       file=LS.g(cle,{});delete file[id];LS.s(cle,file);
-      majAccomplissements(a);
-      if(n.length){
-        // Une seule célébration : le moteur du lot 8 reçoit les nouveaux et le récap complet.
-        var detail={echauffement:echauffementValide(compte,p.sem,p.s),semaine:p.sem,seance:p.s,items:n,total:a,story:donneesRecap(d,j[1],j[0].donnees,a),storyValide:()=>TOKEN===compte&&(S.accRevision||0)===revision};
-        if(dejaVue(id)){
-          // Synchronisation tardive : enregistrer les gains confirmés sans seconde animation.
-          window.NK4?.finish({...detail,storyValide:()=>false});
-        }else{
-          window.dispatchEvent(new CustomEvent('nk-accomplissements',{detail}));
-          if(document.querySelector('#nk-acc-scene[open]'))finVue={compte,id};
-        }
-      }
-    }catch(_){/* garde l'intention ; réessai à la prochaine ouverture ou synchronisation */}
-    finally{S.accEnCours=false;if(((S.accRevision||0)!==revision||TOKEN!==compte||S.data?.semaine+'|'+S.s!==id)&&!S.pending.length&&!enCours)traiterAccomplissements();}
+      if(visible())majAccomplissements(a);
+      if(jouer&&document.querySelector('#nk-acc-scene[open]'))finVue={compte,id};
+    }catch(_){/* L'intention reste disponible pour la prochaine synchronisation. */}
+    finally{S.accEnCours=false;if(TOKEN===compte&&window.NK_ACCESS_READY())window.NK_SYNC_REFRESH?.();if(!S.pending.length&&!enCours&&(TOKEN!==compte||(S.accRevision||0)!==revision||!LS.g(cle,{})[id]))traiterAccomplissements();}
   }
 
   function rendreSeance(v) {

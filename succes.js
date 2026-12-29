@@ -124,7 +124,7 @@
       if (tok() !== compte || enCours !== requete || !window.NK_ACCESS_READY?.()) return null;
       D = j;
       dernier = Date.now();
-      try { if (!j.besoinPseudo) localStorage.setItem('nk_succes:' + compte, JSON.stringify(j)); } catch (e) {}
+      try { if(j.besoinPseudo)localStorage.removeItem('nk_succes:'+compte);else localStorage.setItem('nk_succes:' + compte, JSON.stringify(j)); } catch (e) {}
       if (j.besoinPseudo) {
         window.dispatchEvent(new Event('nk-pseudo-requis'));
         if (!pseudoReporte()) pseudoEcran();
@@ -488,7 +488,7 @@
 
   function majTuiles() {
     tuiles = tuiles.filter(function (el) { return el.isConnected; });
-    tuiles.forEach(function (el) { el.innerHTML = tuileHtml(); var bt = el.querySelector('[data-sc]'); if (bt) bt.onclick = toucheTuile; });
+    tuiles.forEach(function (el) { const html=tuileHtml(); if(el._nkHtml===html&&(!html||el.firstElementChild))return;el._nkHtml=html;el.innerHTML=html; var bt = el.querySelector('[data-sc]'); if (bt) bt.onclick = toucheTuile; });
   }
   function tuile(el) { if (tuiles.indexOf(el) < 0) tuiles.push(el); majTuiles(); charger(false); }
 

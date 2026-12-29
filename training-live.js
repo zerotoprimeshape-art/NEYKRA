@@ -18,31 +18,51 @@ function merge(d,b){
  if(!b)return d
  if(!d.debut)return {...b,seen:d.seen}
  const combine=(a,c,k)=>Array.from(new Map([...a,...c].map(x=>[x[k],x])).values())
- return {...d,debut:Math.min(b.debut||d.debut,d.debut),week:{...b.week,...d.week},plan:combine(b.plan,d.plan,'id'),seances:combine(b.seances,d.seances,'id'),actions:combine(b.actions,d.actions,'uid')}
+ return {...d,debut:Math.min(b.debut||d.debut,d.debut),week:{...d.week,...b.week},plan:combine(d.plan,b.plan,'id'),seances:combine(b.seances,d.seances,'id'),actions:combine(b.actions,d.actions,'uid')}
 }
 let retryTimer,retries=0
 const waiting=()=>!!owner()&&!!localStorage.getItem(key()+':pending')
 function retry(){clearTimeout(retryTimer);if(waiting()&&api)retryTimer=setTimeout(sync,Math.min(120000,3000*2**Math.min(6,retries++)))}
 w.addEventListener?.('online',()=>{if(waiting())sync()})
+let scheduled, generation=0
 function sync(){
+ const epoch=generation
  const k=key(),send=api
  if(!send||!owner()||navigator.onLine===false)return
+ if(scheduled===k)return queue
+ scheduled=k
  queue=queue.then(async()=>{
+   if(scheduled===k)scheduled=null
+   if(epoch!==generation)return
    if(k!==key()||send!==api)return
    const stamp=localStorage.getItem(k+':pending');const d=read();if(!d.debut)return
    const res=await send({a:'training_v4',journal:{...d,seen:undefined}},20000)
-   if(k!==key()||send!==api)return;if(!res.journal)throw Error()
+   if(epoch!==generation||k!==key()||send!==api)return;if(!res.journal)throw Error()
    const combined=merge(read(),res.journal);if(combined.actions.some(x=>x.valideeParCoach))combined.actions=combined.actions.filter(x=>x.type!=="tech"||x.valideeParCoach)
+   // Un ancien planning local ne doit pas invalider une séance distante.
+   align(combined)
    localStorage.setItem(k,JSON.stringify(combined));online=true;retries=0;refresh()
+   if(d.seances.some(s=>s.confirmee&&!res.journal.seances.some(t=>t.id===s.id&&t.confirmee)))throw Error('Journal non confirmé')
    if(localStorage.getItem(k+':pending')===stamp)localStorage.removeItem(k+':pending')
    w.NK_SYNC_REFRESH?.()
- }).catch(()=>{online=false;if(k===key())retry()})
+   return true
+ }).catch(()=>{online=false;if(epoch===generation&&k===key()){retry();w.NK_SYNC_REFRESH?.()}})
+ return queue
 }
-function save(d,push=false){if(!owner())return;localStorage.setItem(key(),JSON.stringify(d));if(push){localStorage.setItem(key()+':pending',String(Date.now())+Math.random());sync()}}
+function align(d){
+ for(const s of d.seances){
+   const slot=d.plan.find(x=>x.id===s.id)
+   if(slot&&!slot.exempte&&s.confirmee&&Number.isFinite(s.date)&&s.date>=d.debut&&Math.floor((s.date-d.debut)/(7*day))!==Math.floor((slot.date-d.debut)/(7*day))){
+     slot.date=d.debut+Math.floor((s.date-d.debut)/(7*day))*7*day
+   }
+ }
+ return d
+}
+function save(d,push=false){if(!owner())return;localStorage.setItem(key(),JSON.stringify(d));if(push){localStorage.setItem(key()+':pending',String(Date.now())+Math.random());return sync()}}
 function plan(j,send){
  if(!owner()||!j?.seances?.length)return
  if(api!==send){online=false;api=send}
- const d=read(),now=Date.now(),sem=String(j.semaine),n=Number(sem.match(/\d+/)?.[0])
+ const d=read(),initial=JSON.stringify(d),now=Date.now(),sem=String(j.semaine),n=Number(sem.match(/\d+/)?.[0])
  if(!n)return
 
  const monday=new Date(now);monday.setUTCHours(0,0,0,0);monday.setUTCDate(monday.getUTCDate()-(monday.getUTCDay()+6)%7)
@@ -52,7 +72,10 @@ function plan(j,send){
    const id=sem+'|'+x.i
    if(!d.plan.some(p=>p.id===id))d.plan.push({id,date:d.week[sem]})
  }
- save(d,true)
+ align(d)
+ if(initial!==JSON.stringify(d)||waiting())return save(d,true)
+ // Vérifier les autres appareils sans marquer une écriture en attente.
+ return sync()
 }
 function action(type,fields={},account=owner()){
  if(!account||account!==owner())return
@@ -89,18 +112,20 @@ function finish(detail,preview=false){
  if(!series.some(x=>x.reps>=4)){
    if(preview){
      const score=NEYKRA.unifier(calculate(d),baseScore())
-     scene([],{succes:[]},score,detail.storyValide,score,true,detail.detailsSeuls)
+     scene([],{succes:[],attente:true},score,detail.storyValide,score,true,detail.detailsSeuls)
    }
    return true
  }
  const previous=d.seances.find(x=>x.id===id)
+ if(detail.recovery&&previous?.confirmee)return true
+ const at=detail.recovery&&d.actions.filter(x=>x.confirmee&&x.seance===id&&['note','reutilisation'].includes(x.type)&&x.date<=Date.now()).reduce((t,x)=>Math.max(t,x.date),0)||Date.now()
  const p=d.plan.find(x=>x.id===id)
- if(!previous&&Math.floor((Date.now()-p.date)/(7*day))!==0){
-   const monday=new Date();monday.setUTCHours(0,0,0,0);monday.setUTCDate(monday.getUTCDate()-(monday.getUTCDay()+6)%7)
+ if(!previous&&Math.floor((at-p.date)/(7*day))!==0){
+   const monday=new Date(at);monday.setUTCHours(0,0,0,0);monday.setUTCDate(monday.getUTCDate()-(monday.getUTCDay()+6)%7)
    p.date=+monday
  }
  const before=calculate({...d,seances:d.seances.filter(x=>x.id!==id)})
- const row={id,date:previous?.date||Date.now(),confirmee:true,series,etat:story.partielle?'partielle':'complete',echauffement:detail.echauffement===true}
+ const row={id,date:previous?.date||at,confirmee:true,series,etat:story.partielle?'partielle':'complete',echauffement:detail.echauffement===true}
  for(const k of ['charge','record','repetitions'])row[k]=total.filter(x=>x.type===k).length
  row.volume=total.find(x=>x.type==='volume')?.details?.pct||0
  row.exercicesDistincts=total.some(a=>a.type==='charge'&&total.some(b=>b.type==='repetitions'&&norm(a.exercice)!==norm(b.exercice)))
@@ -109,7 +134,9 @@ function finish(detail,preview=false){
  if(!line)return false
  if(preview){
    const base=baseScore()
-   scene(cat.filter(x=>line.succes.includes(x.id)),line,NEYKRA.unifier(r,base),detail.storyValide,NEYKRA.unifier(before,base),true,detail.detailsSeuls)
+   // Une relecture locale sans confirmation ne promet aucune promotion.
+   const score=NEYKRA.unifier(calculate(read()),base)
+   scene([],{succes:[],attente:true},score,detail.storyValide,score,true,detail.detailsSeuls)
    return true
  }
  if(previous&&previous.shown){save(d,true);refresh();return true}
@@ -210,6 +237,10 @@ function scene(wins,line,r,valid,before,again=false,detailsSeuls=false){
  d.className='nk4';d.id='nk-acc-scene';d.setAttribute('aria-label','Fin de séance')
  d.innerHTML='<header><img src="neykra-blanc.png" alt="NEYKRA"><small>FIN DE SÉANCE</small></header><main><div class="nk4-focus"><div class="nk-check">✓</div><h2>Séance terminée</h2></div><div class="nk4-row" role="region" aria-label="Accomplissements à la une"></div><div class="nk4-end" hidden><strong>'+wins.length+' accomplissement'+(wins.length>1?'s':'')+' · +'+Math.max(0,delta)+' pts NEYKRA</strong><section class="nk-xp"><b></b><div><span></span><output></output></div><progress></progress><div class="nk-next"></div></section><details><summary>Voir le détail des accomplissements</summary><div class="nk4-list">'+details+'</div></details></div></main><footer></footer>'
  const foot=d.querySelector('footer'),focus=d.querySelector('.nk4-focus'),rail=d.querySelector('.nk4-row'),end=d.querySelector('.nk4-end'),xp=end.querySelector('section'),bar=xp.querySelector('progress')
+ if(line.attente){
+   end.querySelector('strong').textContent='Points en attente de confirmation'
+   if(!detailsSeuls)end.querySelector('details').hidden=true
+ }
  xp.querySelector('b').textContent=(profile?.pseudo||'Mon profil')+' · Score NEYKRA'
  let halt=()=>{},sheet=null,pausedAt=0,pausedMs=0
  let timers=[],closed=false,stop=()=>{},mode=0,frame
@@ -350,7 +381,7 @@ function scene(wins,line,r,valid,before,again=false,detailsSeuls=false){
    const list=end.querySelector('details')
    list.open=true
    list.querySelector('summary').textContent='Détail des accomplissements'
-   if(!ranked.length)list.querySelector('.nk4-list').textContent='Aucun accomplissement pour cette séance.'
+   if(!ranked.length)list.querySelector('.nk4-list').textContent=line.attente?'Le détail sera disponible après synchronisation.':'Aucun accomplissement pour cette séance.'
    paint(r.grade.index,r.xp)
    next.textContent='Fermer'
    d.setAttribute('aria-label','Détail des accomplissements')
@@ -546,7 +577,7 @@ if(location.pathname.endsWith('/qa/training.html')){
  }
  w.NK4Trio=()=>promotion(0,false,()=>promotion(14,false,()=>promotion(29,false)))
 }
-w.NK4={pending:waiting,snapshot:safe(snapshot),promotion:safe(promotion),replay:safe(replay),preview:safe(detail=>finish(detail,true)),review:safe(review),plan:safe(plan),finish:safe(finish),panel:safe(panel),action:safe(action),view:safe(view),owner,norm,stop:()=>{abortGrade?.();current?.();document.querySelectorAll('dialog.nk4').forEach(x=>x.close());api=null;online=false}}
+w.NK4={recorded:id=>!!owner()&&read().seances.some(s=>s.id===id&&s.confirmee),pending:waiting,snapshot:safe(snapshot),promotion:safe(promotion),replay:safe(replay),preview:safe(detail=>finish(detail,true)),review:safe(review),plan:safe(plan),finish:safe(finish),panel:safe(panel),action:safe(action),view:safe(view),owner,norm,stop:()=>{generation++;scheduled=null;clearTimeout(retryTimer);abortGrade?.();current?.();document.querySelectorAll('dialog.nk4').forEach(x=>x.close());api=null;online=false}}
  })(window,location.pathname.endsWith('/qa/training.html')?(()=>{
  const mem=new Map([['nk_token','"fictif"']])
  return {getItem:k=>mem.get(k)||null,setItem:(k,v)=>mem.set(k,v)}
