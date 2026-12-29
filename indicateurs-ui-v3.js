@@ -4,7 +4,7 @@
   const definitions=[
     ['sommeil','Sommeil','🌙','#a9bfff','Indice de durée déclarée : 10 points par heure, affichage plafonné à 100. Ce n’est ni un objectif de sommeil ni une mesure de sa qualité.'],
     ['recuperation','Récupération','⭐','#c9a7f7','Indice de ressenti : 45 % énergie, 35 % sommeil perçu, 20 % stress inversé. Ce n’est pas un diagnostic.'],
-    ['depense','Dépense','🔥','#a8dcd4','Estimation moyenne du programme et de la thermogenèse observée. Ne correspond pas à une mesure du métabolisme réel.'],
+    ['depense','Dépense','🔥','#a8dcd4','Base estimée sur 24 h, plus les pas et activités saisis et la digestion des repas validés. Les activités prévues sont exclues.'],
     ['activite','Activité','🏃','#f4bd86','Estimation moyenne des dépenses liées aux pas et aux activités renseignées, sans les compter deux fois.']
   ];
   const reasons={
@@ -69,7 +69,9 @@
     const buttons=new Map();
     /* Derniers indicateurs gardés sur le téléphone : affichés tout de suite, puis actualisés. */
     let memoire=null;
-    try{const m=cle?JSON.parse(localStorage.getItem(cle)||'null'):null;if(m?.semaine===semaine&&m.data?.indicateurs){memoire=m;data=m.data;trendData=m.trendData||null;cible=m.cible||null;}}catch(_){}
+    try{const m=cle?JSON.parse(localStorage.getItem(cle)||'null'):null;if(m?.semaine===semaine&&m.data?.indicateurs){const old=m.data.indicateurs.depense;
+      if(old?.source!=='journal_v1'||old.date!==window.NK_INDICATEURS_V3.dateParis())delete m.data.indicateurs.depense;
+      memoire=m;data=m.data;trendData=m.trendData||null;cible=m.cible||null;}}catch(_){}
     function garder(){
       if(!cle||!data)return;
       memoire={semaine,data,trendData,cible};
@@ -81,16 +83,22 @@
       detail.hidden=!selected;detail.replaceChildren();if(!selected)return;
       const d=definitions.find(x=>x[0]===selected),item=data?.indicateurs?.[selected];
       detail.append(el('strong','',d[1]+' · '+(item?.valeur!=null?nfmt.format(item.valeur)+' '+item.unite:'Indisponible')));
-      const programme=item?.etat==='estime_actuel';
-      detail.append(el('p','',programme?'Estimation de ton maintien avec le programme actuel. Elle inclut la base, les activités prévues et la thermogenèse cible. Ce chiffre n’est ni une mesure réelle ni une moyenne de jours observés.':d[4]));
-      detail.append(el('p','',programme?'Programme actuel · S'+semaine+' · non historisé':item?item.jours+'/7 jours retenus · semaine '+semaine:'Pas encore de donnée.'));
+      detail.append(el('p','',d[4]));
+      if(selected==='depense'){
+        const x=item?.detail;
+        if(!x){detail.append(el('p','','Métabolisme de base indisponible pour le moment.'));return;}
+        const fmt=v=>v==null?'à renseigner':nfmt.format(Math.round(v))+' kcal';
+        detail.append(el('p','','Métabolisme de base · '+fmt(x.base)));
+        if(x.horsDate){detail.append(el('p','','Aucune date de cette semaine ne correspond à aujourd’hui. Seule la base est affichée.'));return;}
+        detail.append(el('p','','Pas · '+(x.conflit?'à confirmer dans Tracking':fmt(x.pas))+' • Activités · '+fmt(x.sport)));
+        detail.append(el('p','','Thermogenèse · '+(x.valide?fmt(x.tef):'en attente de la validation des repas')));
+        if(state!=='ready')detail.append(el('p','','Dernière estimation enregistrée sur cet appareil.'));
+        return;
+      }
+      detail.append(el('p','',item?item.jours+'/7 jours retenus · semaine '+semaine:'Pas encore de donnée.'));
       if(selected==='activite'&&cible)detail.append(el('p','','Objectif du jour : '+nfmt.format(Math.round(cible))+' kcal.'));
       if(legendes[selected]&&(selected!=='activite'||cible))detail.append(el('p','',legendes[selected]));
       if(item)for(const [reason,count] of Object.entries(item.exclusions||{}))detail.append(el('p','',count+' j · '+(reasons[reason]||'Donnée à compléter')));
-      if(selected==='depense'&&item?.detail){
-        const x=item.detail;
-        detail.append(el('p','','Base du programme : '+nfmt.format(Math.round(x.baseProgramme))+' kcal/j · cardio planifié : '+nfmt.format(Math.round(x.cardioPlanifie))+' kcal/j · thermogenèse estimée : '+nfmt.format(Math.round(x.thermogenese))+' kcal/j.'));
-      }
       if(selected==='sommeil'){
         if(item?.brut>100)detail.append(el('p','','Indice brut : '+nfmt.format(Math.round(item.brut))+' points (affichage plafonné).'));
         const fmt=n=>Math.floor(n/60)+' h '+String(n%60).padStart(2,'0');
@@ -101,14 +109,14 @@
       for(const [key,b] of buttons){
         const d=data?.indicateurs?.[key], score=key==='sommeil'||key==='recuperation';
         b.querySelector('.nk-v3i-value').textContent=d?.valeur!=null?nfmt.format(d.valeur):'—';
-        b.querySelector('.nk-v3i-days').textContent=d?.etat==='estime_actuel'?'Programme':d?d.jours+'/7 j':'— / 7 j';
-        /* Anneau : la note sur 100 pour le sommeil et la récupération ; les jours renseignés sur 7 pour les calories (complet pour l'estimation du programme). */
+        b.querySelector('.nk-v3i-days').textContent=key==='depense'?"Aujourd’hui" :d?d.jours+'/7 j':'— / 7 j';
+        /* Anneau : la note sur 100 pour le sommeil et la récupération ; les jours renseignés sur 7 pour les calories (complet pour le jour). */
         const pct=key==='activite'&&cible&&d?.valeur!=null?d.valeur*100/cible:null;
-        const avance=pct!==null?Math.max(pct,3):score?(d?.valeur??0):d?.etat==='estime_actuel'&&d.valeur!=null?100:(d?.jours||0)*100/7;
+        const avance=pct!==null?Math.max(pct,3):score?(d?.valeur??0):key==='depense'&&d?.valeur!=null?100:(d?.jours||0)*100/7;
         const circle=b.querySelector('.nk-v3i-circle');circle.dataset.score=String(avance>0);circle.style.setProperty('--score',String(Math.min(100,avance)));
         const note=score?d?.valeur:pct, couleur=key==='depense'&&d?.valeur!=null?'#ffaa22':note==null?null:niveau(key,note);
         if(couleur){circle.dataset.niveau='1';circle.dataset.score='true';circle.style.setProperty('--niveau',couleur);if(note===0)circle.style.setProperty('--score','3');}else delete circle.dataset.niveau;
-        b.setAttribute('aria-label',definitions.find(x=>x[0]===key)[1]+', '+(d?.valeur!=null?nfmt.format(d.valeur)+' '+d.unite+', '+(d.etat==='estime_actuel'?'estimation du programme actuel':d.jours+' jours sur 7'):'indisponible'));
+        b.setAttribute('aria-label',definitions.find(x=>x[0]===key)[1]+', '+(d?.valeur!=null?nfmt.format(d.valeur)+' '+d.unite+', '+(key==='depense'?'estimation du jour':d.jours+' jours sur 7'):'indisponible'));
       }
       status.textContent=message;status.hidden=!message;drawDetail();
     }
@@ -181,8 +189,20 @@
     if(window.nkApi&&window.NK_ROADMAP_SUIVI?.cibleActiviteJour&&isCurrent())Promise.resolve().then(()=>window.NK_OBJECTIFS_ACTIVITE?window.NK_OBJECTIFS_ACTIVITE(semaine):window.nkApi({a:'roadmap'},45000).then(j=>({cible:window.NK_ROADMAP_SUIVI.cibleActiviteJour(j,semaine)}))).then(j=>{
       if(!current())return;cible=j.cible;if(state==='ready')garder();render(status.textContent);
     }).catch(()=>{});
+    let dateVue=window.NK_INDICATEURS_V3.dateParis();
+    function changementJour(){
+      if(cancelled||!holder.isConnected||document.hidden)return;
+      const date=window.NK_INDICATEURS_V3.dateParis();
+      if(date===dateVue)return;
+      dateVue=date;
+      if(memoire?.data?.indicateurs)delete memoire.data.indicateurs.depense;
+      if(data?.indicateurs)delete data.indicateurs.depense;
+      render('');refresh();
+    }
+    const horloge=setInterval(changementJour,30000);
+    document.addEventListener('visibilitychange',changementJour);
     const session={suspend,reevaluate,accessError(){if(current()){memoire=null;clear();signal('error','Indicateurs momentanément indisponibles.',true);}},cancel(){
-      cancelled=true;clearTimeout(relance);memoire=null;clear();
+      cancelled=true;clearInterval(horloge);document.removeEventListener('visibilitychange',changementJour);clearTimeout(relance);memoire=null;clear();
       if(holder.isConnected){retry.hidden=true;holder.dataset.nkIndicateursState='unavailable';render(navigator.onLine===false?'Hors ligne':'');}
     }};
     active=session;
