@@ -2001,12 +2001,27 @@
     if(tm&&tm.k===(D.semaine+'|'+S.s)&&Number.isFinite(tm.t1)){d=new Date(tm.t1);if(tm.t1-tm.t0>=60000)dur=Math.round((tm.t1-tm.t0)/60000);}
     return {titre:D.titre||'Ma séance',num:idx>=0?idx+1:0,total:seances.length,dateTxt:d?d.getDate()+' '+M[d.getMonth()]+' '+d.getFullYear():'SEMAINE '+D.semaine,duree:dur,exos,accomplissements:acc||[],partielle:!!D.cloturePartielle};
   }
+  function moyennePoidsStory(d,sem){
+    if(!sem||!d?.ok||numSem(d.sem)!==sem||!Array.isArray(d.champs)||!Array.isArray(d.v))return null;
+    const i=d.champs.findIndex(ch=>ch.c==='I');
+    if(i<0)return null;
+    const poids=d.v.slice(0,7).map(row=>nombreHisto(row?.[i],'kg')).filter(v=>v>0);
+    return poids.length?poids.reduce((sum,v)=>sum+v,0)/poids.length:null;
+  }
   function ouvrirPartageSeance(){
     if(!window.recapSeance){toast('Recharge l’application.');return;}
     var compte=TOKEN, D=S.data, revision=S.accRevision||0, H=S.histoVerifie===compte&&!S.histoErreur?S.histo:null;
     var confirme=S.accueilVerifie&&!S.pending.length&&!enCours&&navigator.onLine!==false;
     var a=confirme&&window.NK_ACCOMPLISSEMENTS?window.NK_ACCOMPLISSEMENTS.detecter(D,S.s,H,S.cache?.donnees):[];
-    window.recapSeance.ouvrir(donneesRecap(D,confirme?H:null,S.cache?.donnees,a),()=>TOKEN===compte&&(S.accRevision||0)===revision);
+    const recap=donneesRecap(D,confirme?H:null,S.cache?.donnees,a);
+    recap.semaine=numSem(D.semaine);
+    const valide=()=>TOKEN===compte&&(S.accRevision||0)===revision;
+    recap.lirePoids=async()=>{
+      if(!valide()||!window.NK_ACCESS_READY?.()||window.NK_TRACKING_PENDING?.())return null;
+      const d=await lireSuivi('tracking');
+      return valide()&&!window.NK_TRACKING_PENDING?.()?moyennePoidsStory(d,recap.semaine):null;
+    };
+    window.recapSeance.ouvrir(recap,valide);
   }
 
   /* Lot 7 : réception différée après synchronisation, jamais sur une saisie non confirmée. */
