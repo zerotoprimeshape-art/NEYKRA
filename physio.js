@@ -412,6 +412,8 @@
     return t.split(/(\r?\n)/).map(l=>{
       if(!l.trim())return '<span class="nl">'+safe(l)+'</span>';
       if(l.startsWith('Copie locale du '))return '<span class="stamp">'+safe(l)+'</span>';
+      const ref=l.match(/^(Guide|Article thématique) · (https:\/\/peptidesfrance\.com\/actualites\/[a-z0-9-]+)$/);
+      if(ref)return '<a href="'+ref[2]+'" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">'+ref[1]+' · Peptides France ↗</a>';
       const titre=debut&&l.includes(' — ')||/^#{1,3} /.test(l);debut=false;
       const label=l.replace(/^[#*•0-9. –-]+/,'');
       const tone=/^durée théorique/i.test(label)?4:/^cycle\b/i.test(label)?5:/^conservation/i.test(label)?6:/effets secondaires|précaution|risque|contre-indic|surveillance|attention/i.test(l.slice(0,35))?3:/durée|demi-vie/i.test(l.slice(0,24))?1:/dosage|dose|reconstitution|concentration|administration/i.test(l.slice(0,28))?2:0;
@@ -476,11 +478,41 @@
     ecrireCompte('nk_phy_text',a.slice(0,100).filter(x=>(taille+=x.t.length+x.k.length)<300000));
   }
   function anticiper() {return scope && navigator.onLine && !navigator.connection?.saveData && actifO();}
+  function sectionsDocs(liste){
+    return liste.flatMap(x=>{
+      if(!x.m.startsWith('Repères | '))return [x];
+      const noms=x.m.slice('Repères | '.length).split(' / ');
+      if(noms.some(n=>!n.trim())||new Set(noms).size!==noms.length)return [x];
+      return noms.map(n=>({c:x.c,m:n+' · Repères',groupe:x.m,rubrique:n}));
+    });
+  }
+  function demanderDoc(api,cat,m){
+    const x=P.docs?.find(d=>d.c===cat&&d.m===m);
+    if(!x?.groupe||!x.rubrique)return api({a:'physio_doc',m,cat});
+    const key=JSON.stringify([cat,x.groupe,'source']);
+    let bloc=textes.get(key);
+    if(!bloc||bloc.fin<=Date.now()){
+      bloc={fin:Date.now()+300000};
+      bloc.reponse=api({a:'physio_doc',m:x.groupe,cat}).then(r=>{
+        if(refusDoc(r))throw r;
+        if(typeof r.t!=='string')throw Error('Lecture incomplète');
+        const parts=r.t.replace(/\r\n?/g,'\n').split(/^## /m).slice(1);
+        parts.source=r.t.split('\n',1)[0].replace(/^# /,'').trim();
+        return parts;
+      }).catch(e=>{if(textes.get(key)===bloc)textes.delete(key);throw e;});
+      textes.set(key,bloc);
+    }
+    return bloc.reponse.then(parts=>{
+      const part=parts.find(p=>p.split('\n',1)[0]===x.rubrique);
+      if(!part)throw Error('Rubrique introuvable');
+      return {t:'## '+part.trim()+'\n'+parts.source};
+    });
+  }
   function lireFiche(api,cat,m) {
     const k=JSON.stringify([cat,m]), entree=textes.get(k), session=sessionDocs;
     if(entree && entree.fin>Date.now())return entree.reponse;
     const ajout={fin:Date.now()+300000};
-    ajout.reponse=api({a:'physio_doc',m:m,cat:cat}).then(function(r){
+    ajout.reponse=demanderDoc(api,cat,m).then(function(r){
       if(refusDoc(r))throw r;
       if(session!==sessionDocs||!P.docs?.some(x=>x.c===cat&&x.m===m))throw Error('Fiche retirée');
       if(typeof r.t!=='string')throw Error('Lecture incomplète');
@@ -497,10 +529,10 @@
   }
   var peptidesSeuls=false;
   function catalogue(liste){
-    if(!peptidesSeuls)return liste;
+    if(!peptidesSeuls)return sectionsDocs(liste);
     const choix=liste.filter(x=>x.c==='PEPTIDES');
     P.docCat=choix.length?'PEPTIDES':'';
-    return choix;
+    return sectionsDocs(choix);
   }
   window.nkOptionsOutils=function(compte,limite){
     if(!scope||scope!==compte||peptidesSeuls===limite)return;
