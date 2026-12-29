@@ -99,18 +99,25 @@
     if(steps>0&&sum>0&&proof!==true)return result(null,'chevauchement_non_resolu');
     return result(steps+sum,null);
   }
-  function expenditure(get,plan){
-    if(!plan)return result(null,'base_programme_semaine_absente');
-    // BW is a separate checkbox in master, not the tracking validation.
-    if(get('BW')!==true)return result(null,'nutrition_non_validee');
-    const [intake,p,c,f,tef]=['BJ','BK','BL','BM','BX'].map(k=>nonneg(get(k)));
-    if(intake===null||intake<=0||[p,c,f,tef].some(n=>n===null))return result(null,'nutrition_incomplete');
-    const expected=p+c*.28+f*.18;
-    if(!close(tef,expected,.51))return result(null,'thermogenese_incoherente');
-    // F31 already includes basal, NEAT, planned resistance and other sport.
-    // F52 adds planned cardio. BX replaces the target TEF F33.
-    // Never use BQ / intake / BY / CC as a component of expenditure.
-    return result(plan.f31+plan.f52+tef,null);
+  const paris=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Paris',year:'numeric',month:'2-digit',day:'2-digit'});
+  function dateParis(){return paris.format(new Date());}
+  function depenseJour(d,ext){
+    const date=dateParis(),base=ext?.baseJour;
+    const out={source:'journal_v1',date,valeur:null,brut:null,unite:'kcal/j',jours:0,total:1,etat:'indisponible',exclusions:{}};
+    if(ext?.projection!=='MESURES_JOUR_V1'||!Number.isFinite(base)||base<=0)return out;
+    const jours=Array.isArray(d.jours)?d.jours:[];
+    const indexes=jours.map((j,i)=>{
+      const dt=String(j?.date||'').trim(),m=/^(\d{1,2})[.,/-](\d{1,2})[.,/-](\d{2}|\d{4})$/.exec(dt);
+      const iso=m?[m[3].length===2?'20'+m[3]:m[3],m[2].padStart(2,'0'),m[1].padStart(2,'0')].join('-'):dt;
+      return iso===date?i:-1;
+    }).filter(i=>i>=0);
+    const i=indexes.length===1&&jours.length===7?indexes[0]:-1;
+    const x=i>=0&&ext.jours?.length===7&&ext.jours[i]?.index===i?ext.jours[i].journal:null;
+    const kcal=v=>Number.isFinite(v)&&v>=0?v:null;
+    const pas=kcal(x?.pas),sport=kcal(x?.sport),tef=x?.valide===true?kcal(x.tef):null;
+    const brut=base+(pas??0)+(sport??0)+(tef??0);
+    return {...out,brut,valeur:Math.round(brut),jours:x?1:0,etat:'jour',
+      detail:{base,pas,sport,tef,horsDate:i<0,conflit:x?.conflit===true,valide:x?.valide===true}};
   }
   function aggregate(values,unite,source,score,reason){
     const data=values.filter(x=>x.value!==null),n=data.length;
@@ -137,14 +144,10 @@
     // données d'un autre compte. L'appelant doit fournir la réponse authentifiée.
     const extra=d?.indicateursV3;
     const ext=validResponse&&extra?.version===VERSION&&week(extra.semaine)===sem?extra:null;
-    const p=ext?.plan;
-    const f31=nonneg(p?.f31),f52=nonneg(p?.f52);
-    const plan=p?.modele==='CALCU_F31_F52_BX_V1'&&p?.snapshotSemaine===true&&p?.composantsSansRecouvrement===true&&
-      f31!==null&&f31>0&&f52!==null?{f31,f52}:null;
-    const ss=[],rr=[],aa=[],dd=[];
+    const ss=[],rr=[],aa=[];
     for(let i=0;i<NB;i++){
       if(!validResponse||d.validations[i]!==true||!Array.isArray(d.v[i])){
-        [ss,rr,aa,dd].forEach(a=>a.push(result(null,reason||'jour_non_valide')));continue;
+        [ss,rr,aa].forEach(a=>a.push(result(null,reason||'jour_non_valide')));continue;
       }
       const projected=ext?.projection==='MESURES_JOUR_V1'&&Array.isArray(ext.jours)&&ext.jours.length===NB&&ext.jours[i]?.index===i?ext.jours[i].mesures:null;
       const allowed=['BO','BJ','BK','BL','BM','BW','BX'];
@@ -171,16 +174,9 @@
         aa.push(v===null?result(null,activityReasons.includes(serverActivity.raison)?serverActivity.raison:'donnee_absente_ou_invalide'):
           typeof v==='number'&&Number.isFinite(v)&&v>=0&&serverActivity.raison===null?result(v,null):result(null,'activite_incoherente'));
       }else aa.push(activity(get,typeof proof==='boolean'?proof:confirmationServeur(get,d.pasActivites?.[i])));
-      dd.push(expenditure(get,plan));
+
     }
-    let depense=aggregate(dd,'kcal/j','estimation_programme_et_thermogenese_observee',false,reason);
-    const current=ext?.programmeActuel;
-    if(!plan&&current?.modele==='CALCU_F32_PROGRAMME_ACTUEL_V1'&&current.semaine===sem&&
-      [current.f31,current.f52,current.f33,current.f32].every(v=>typeof v==='number'&&Number.isFinite(v)&&v>=0)&&
-      current.f31>0&&current.f32>0&&Math.abs(current.f32-Math.round(current.f31+current.f52+current.f33))<=.01){
-      depense={valeur:Math.round(current.f32),brut:current.f32,jours:0,total:0,unite:'kcal/j',source:'estimation_programme_actuel_calcu',etat:'estime_actuel',exclusions:{},raison:null,detail:{baseProgramme:current.f31,cardioPlanifie:current.f52,thermogenese:current.f33}};
-    }
-    if(plan&&depense.brut!==null)depense.detail={baseProgramme:plan.f31,cardioPlanifie:plan.f52,thermogenese:depense.brut-plan.f31-plan.f52};
+    const depense=depenseJour(d,ext);
     return {version:VERSION,semaine:sem,contratValide:validResponse,indicateurs:{
       sommeil:aggregate(ss,'/100','duree_sommeil_tracking',true,reason),
       recuperation:aggregate(rr,'/100','biofeedback_45_35_20',true,reason),
@@ -211,5 +207,5 @@
     }
     return Object.freeze({read,invalidate});
   }
-  return Object.freeze({VERSION,calculer,createReader});
+  return Object.freeze({VERSION,calculer,createReader,dateParis});
 });
