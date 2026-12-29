@@ -5,7 +5,7 @@
     ['sommeil','Sommeil','🌙','#a9bfff','Indice de durée déclarée : 10 points par heure, affichage plafonné à 100. Ce n’est ni un objectif de sommeil ni une mesure de sa qualité.'],
     ['recuperation','Récupération','⭐','#c9a7f7','Indice de ressenti : 45 % énergie, 35 % sommeil perçu, 20 % stress inversé. Ce n’est pas un diagnostic.'],
     ['depense','Dépense','🔥','#a8dcd4','Base estimée sur 24 h, plus les pas et activités saisis et la digestion des repas validés. Les activités prévues sont exclues.'],
-    ['activite','Activité','🏃','#f4bd86','Estimation moyenne des dépenses liées aux pas et aux activités renseignées, sans les compter deux fois.']
+    ['activite','Activité','🏃','#f4bd86','Calories estimées à partir des pas et des activités saisis aujourd’hui, sans double comptage.']
   ];
   const reasons={
     jour_non_valide:'Jour non validé',contrat_ou_semaine_invalide:'Données de la semaine incomplètes',
@@ -71,6 +71,8 @@
     let memoire=null;
     try{const m=cle?JSON.parse(localStorage.getItem(cle)||'null'):null;if(m?.semaine===semaine&&m.data?.indicateurs){const old=m.data.indicateurs.depense;
       if(old?.source!=='journal_v1'||old.date!==window.NK_INDICATEURS_V3.dateParis())delete m.data.indicateurs.depense;
+      const a=m.data.indicateurs.activite;
+      if(a?.source!=='activite_jour_v1'||a.date!==window.NK_INDICATEURS_V3.dateParis()){delete m.data.indicateurs.activite;m.cible=null;}
       memoire=m;data=m.data;trendData=m.trendData||null;cible=m.cible||null;}}catch(_){}
     function garder(){
       if(!cle||!data)return;
@@ -95,7 +97,11 @@
         if(state!=='ready')detail.append(el('p','','Dernière estimation enregistrée sur cet appareil.'));
         return;
       }
-      detail.append(el('p','',item?item.jours+'/7 jours retenus · semaine '+semaine:'Pas encore de donnée.'));
+      if(selected==='activite'){
+        const x=item?.detail,fmt=v=>v==null?'à renseigner':nfmt.format(Math.round(v))+' kcal';
+        if(x)detail.append(el('p','','Pas · '+(x.conflit?'à confirmer dans Tracking':fmt(x.pas))+' • Activités · '+fmt(x.sport)));
+        if(state!=='ready'&&item?.valeur!=null)detail.append(el('p','','Dernière estimation enregistrée sur cet appareil.'));
+      }else detail.append(el('p','',item?item.jours+'/7 jours retenus · semaine '+semaine:'Pas encore de donnée.'));
       if(selected==='activite'&&cible)detail.append(el('p','','Objectif du jour : '+nfmt.format(Math.round(cible))+' kcal.'));
       if(legendes[selected]&&(selected!=='activite'||cible))detail.append(el('p','',legendes[selected]));
       if(item)for(const [reason,count] of Object.entries(item.exclusions||{}))detail.append(el('p','',count+' j · '+(reasons[reason]||'Donnée à compléter')));
@@ -109,21 +115,21 @@
       for(const [key,b] of buttons){
         const d=data?.indicateurs?.[key], score=key==='sommeil'||key==='recuperation';
         b.querySelector('.nk-v3i-value').textContent=d?.valeur!=null?nfmt.format(d.valeur):'—';
-        b.querySelector('.nk-v3i-days').textContent=key==='depense'?"Aujourd’hui" :d?d.jours+'/7 j':'— / 7 j';
-        /* Anneau : la note sur 100 pour le sommeil et la récupération ; les jours renseignés sur 7 pour les calories (complet pour le jour). */
+        b.querySelector('.nk-v3i-days').textContent=!score?"Aujourd’hui" :d?d.jours+'/7 j':'— / 7 j';
+        /* Anneau : la note sur 100 pour le sommeil et la récupération ; la part de l’objectif du jour pour l’activité. */
         const pct=key==='activite'&&cible&&d?.valeur!=null?d.valeur*100/cible:null;
-        const avance=pct!==null?Math.max(pct,3):score?(d?.valeur??0):key==='depense'&&d?.valeur!=null?100:(d?.jours||0)*100/7;
+        const avance=pct!==null?Math.max(pct,3):score?(d?.valeur??0):key==='depense'&&d?.valeur!=null?100:0;
         const circle=b.querySelector('.nk-v3i-circle');circle.dataset.score=String(avance>0);circle.style.setProperty('--score',String(Math.min(100,avance)));
         const note=score?d?.valeur:pct, couleur=key==='depense'&&d?.valeur!=null?'#ffaa22':note==null?null:niveau(key,note);
         if(couleur){circle.dataset.niveau='1';circle.dataset.score='true';circle.style.setProperty('--niveau',couleur);if(note===0)circle.style.setProperty('--score','3');}else delete circle.dataset.niveau;
-        b.setAttribute('aria-label',definitions.find(x=>x[0]===key)[1]+', '+(d?.valeur!=null?nfmt.format(d.valeur)+' '+d.unite+', '+(key==='depense'?'estimation du jour':d.jours+' jours sur 7'):'indisponible'));
+        b.setAttribute('aria-label',definitions.find(x=>x[0]===key)[1]+', '+(d?.valeur!=null?nfmt.format(d.valeur)+' '+d.unite+', '+(!score?'estimation du jour':d.jours+' jours sur 7'):'indisponible'));
       }
       status.textContent=message;status.hidden=!message;drawDetail();
     }
     for(const [key,label,symbol,tone] of definitions){
       const b=el('button','nk-v3i-item');b.type='button';b.style.setProperty('--tone',tone);b.setAttribute('aria-controls',detail.id);b.setAttribute('aria-expanded','false');
       const circle=el('span','nk-v3i-circle'),face=el('span','nk-v3i-face'),ico=el('span','nk-v3i-symbol',symbol);ico.setAttribute('aria-hidden','true');
-      face.append(ico,el('span','nk-v3i-value','—'),el('span','nk-v3i-unit',key==='sommeil'||key==='recuperation'?'/100':'kcal/j'));
+      face.append(ico,el('span','nk-v3i-value','—'),el('span','nk-v3i-unit',key==='sommeil'||key==='recuperation'?'/100':key==='activite'?'kcal':'kcal/j'));
       circle.append(face);b.append(circle,el('span','nk-v3i-label',label),el('span','nk-v3i-days','— / 7 j'));grid.append(b);buttons.set(key,b);
       b.addEventListener('click',()=>{selected=selected===key?null:key;drawDetail();});
     }
@@ -195,8 +201,7 @@
       const date=window.NK_INDICATEURS_V3.dateParis();
       if(date===dateVue)return;
       dateVue=date;
-      if(memoire?.data?.indicateurs)delete memoire.data.indicateurs.depense;
-      if(data?.indicateurs)delete data.indicateurs.depense;
+      for(const items of [memoire?.data?.indicateurs,data?.indicateurs])if(items){delete items.depense;delete items.activite;}
       render('');refresh();
     }
     const horloge=setInterval(changementJour,30000);

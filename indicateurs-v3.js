@@ -7,7 +7,6 @@
 })(typeof window==='object'?window:globalThis,function(){
   'use strict';
   const VERSION=1, NB=7, ABSENT=Symbol('colonne absente');
-  const PAIRS=[['Q','R','S'],['U','V','W'],['X','Y','Z'],['AA','AB','AC']];
   function num(v){
     if(typeof v==='number')return Number.isFinite(v)?v:null;
     if(typeof v!=='string'||!/^\d+(?:[.,]\d+)?$/.test(v.trim()))return null;
@@ -54,57 +53,13 @@
     return 9*e+7*s+4*(6-t);
   }
   function result(value,reason){return {value,reason};}
-  function confirmationServeur(get,entry){
-    if(entry?.requis!==true||entry?.confirme!==true||typeof entry.signature!=='string')return false;
-    const steps=get('P');
-    if(typeof steps!=='number'||!Number.isFinite(steps)||steps<=0)return false;
-    const ids=['tapis','escaliers','velo','autres'], sig=[steps];
-    for(let i=0;i<PAIRS.length;i++){
-      const [type,minutes]=PAIRS[i], name=get(type), n=get(minutes);
-      if(blank(name)&&blank(n))continue;
-      if(typeof name!=='string'||blank(name)||typeof n!=='number'||!Number.isFinite(n)||n<=0)return false;
-      sig.push([ids[i],name,n]);
-    }
-    return sig.length>1&&JSON.stringify(sig)===entry.signature;
-  }
-  function activity(get,proof){
-    const stepCount=nonneg(get('P'));
-    if(stepCount===null||!Number.isInteger(stepCount))return result(null,'pas_absents_ou_invalides');
-    let steps=nonneg(get('BO'));
-    // BO is formula default zero without steps/weight. Positive steps + zero kcal
-    // are not proof of a real zero (weight might be absent). Do not reconstruct
-    // using I(day): the master uses I(weekly average), fallback CALCU C50.
-    if(stepCount===0&&steps===null&&(get('BO')===ABSENT||blank(get('BO'))))steps=0;
-    if(steps===null||stepCount>0&&steps===0||stepCount===0&&steps!==0)return result(null,'kcal_pas_non_confirmes');
-    let sum=0;
-    for(const [type,minutes,kcal] of PAIRS){
-      const a=get(type),b=get(minutes),c=get(kcal);
-      if(a===ABSENT||b===ABSENT)return result(null,'champs_activite_absents');
-      if(blank(a)&&blank(b)){
-        if(c!==ABSENT&&!blank(c)&&nonneg(c)!==0)return result(null,'activite_incoherente');
-        continue;
-      }
-      if(typeof a!=='string'||blank(a)||nonneg(b)===null||nonneg(b)<=0||
-         (type==='Q'&&/^marche\s+[àa]\s+plat/i.test(a.trim())))return result(null,'activite_incomplete');
-      const n=nonneg(c);
-      if(n===null||n<=0)return result(null,'kcal_activite_non_confirmes');
-      sum+=n;
-    }
-    for(const k of ['AE','BP']){
-      const raw=get(k);
-      if(raw!==ABSENT&&!blank(raw)&&(nonneg(raw)===null||!close(nonneg(raw),sum)))return result(null,'activite_incoherente');
-    }
-    const total=get('BQ');
-    if(total!==ABSENT&&!blank(total)&&(nonneg(total)===null||!close(nonneg(total),steps+sum)))return result(null,'activite_incoherente');
-    if(steps>0&&sum>0&&proof!==true)return result(null,'chevauchement_non_resolu');
-    return result(steps+sum,null);
-  }
   const paris=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Paris',year:'numeric',month:'2-digit',day:'2-digit'});
   function dateParis(){return paris.format(new Date());}
-  function depenseJour(d,ext){
+  function energieJour(d,ext){
     const date=dateParis(),base=ext?.baseJour;
     const out={source:'journal_v1',date,valeur:null,brut:null,unite:'kcal/j',jours:0,total:1,etat:'indisponible',exclusions:{}};
-    if(ext?.projection!=='MESURES_JOUR_V1'||!Number.isFinite(base)||base<=0)return out;
+    const activite={...out,source:'activite_jour_v1',unite:'kcal'};
+    if(ext?.projection!=='MESURES_JOUR_V1')return {depense:out,activite};
     const jours=Array.isArray(d.jours)?d.jours:[];
     const indexes=jours.map((j,i)=>{
       const dt=String(j?.date||'').trim(),m=/^(\d{1,2})[.,/-](\d{1,2})[.,/-](\d{2}|\d{4})$/.exec(dt);
@@ -114,10 +69,14 @@
     const i=indexes.length===1&&jours.length===7?indexes[0]:-1;
     const x=i>=0&&ext.jours?.length===7&&ext.jours[i]?.index===i?ext.jours[i].journal:null;
     const kcal=v=>Number.isFinite(v)&&v>=0?v:null;
-    const pas=kcal(x?.pas),sport=kcal(x?.sport),tef=x?.valide===true?kcal(x.tef):null;
-    const brut=base+(pas??0)+(sport??0)+(tef??0);
-    return {...out,brut,valeur:Math.round(brut),jours:x?1:0,etat:'jour',
-      detail:{base,pas,sport,tef,horsDate:i<0,conflit:x?.conflit===true,valide:x?.valide===true}};
+    const pas=x?.conflit===true?null:kcal(x?.pas),sport=kcal(x?.sport),tef=x?.valide===true?kcal(x.tef):null;
+    const mouvement=(pas??0)+(sport??0);
+    activite.detail={pas,sport,conflit:x?.conflit===true};
+    if(pas!==null||sport!==null)Object.assign(activite,{brut:mouvement,valeur:Math.round(mouvement),jours:1,etat:'jour'});
+    if(!Number.isFinite(base)||base<=0)return {depense:out,activite};
+    const brut=base+mouvement+(tef??0);
+    return {activite,depense:{...out,brut,valeur:Math.round(brut),jours:x?1:0,etat:'jour',
+      detail:{base,pas,sport,tef,horsDate:i<0,conflit:x?.conflit===true,valide:x?.valide===true}}};
   }
   function aggregate(values,unite,source,score,reason){
     const data=values.filter(x=>x.value!==null),n=data.length;
@@ -144,10 +103,10 @@
     // données d'un autre compte. L'appelant doit fournir la réponse authentifiée.
     const extra=d?.indicateursV3;
     const ext=validResponse&&extra?.version===VERSION&&week(extra.semaine)===sem?extra:null;
-    const ss=[],rr=[],aa=[];
+    const ss=[],rr=[];
     for(let i=0;i<NB;i++){
       if(!validResponse||d.validations[i]!==true||!Array.isArray(d.v[i])){
-        [ss,rr,aa].forEach(a=>a.push(result(null,reason||'jour_non_valide')));continue;
+        [ss,rr].forEach(a=>a.push(result(null,reason||'jour_non_valide')));continue;
       }
       const projected=ext?.projection==='MESURES_JOUR_V1'&&Array.isArray(ext.jours)&&ext.jours.length===NB&&ext.jours[i]?.index===i?ext.jours[i].mesures:null;
       const allowed=['BO','BJ','BK','BL','BM','BW','BX'];
@@ -164,23 +123,12 @@
         return ABSENT;
       };
       ss.push(result(sleep(get),null));rr.push(result(recovery(get),null));
-      const proof=ext?.projection==='MESURES_JOUR_V1'?(projected?ext.jours[i].pasHorsActivitesConfirmes:false):ext?.jours?.[i]?.pasHorsActivitesConfirmes;
-      // The authenticated extension can return an already checked, strictly
-      // validated activity estimate without exposing hidden activity inputs.
-      const serverActivity=ext?.projection==='MESURES_JOUR_V1'&&ext.jours?.length===NB&&ext.jours[i]?.index===i?ext.jours[i].activiteJournalisee:null;
-      const activityReasons=['pas_absents_ou_invalides','kcal_pas_non_confirmes','activite_incoherente','activite_incomplete','kcal_activite_non_confirmes','chevauchement_non_resolu','jour_non_valide'];
-      if(serverActivity&&typeof serverActivity==='object'){
-        const v=serverActivity.valeur;
-        aa.push(v===null?result(null,activityReasons.includes(serverActivity.raison)?serverActivity.raison:'donnee_absente_ou_invalide'):
-          typeof v==='number'&&Number.isFinite(v)&&v>=0&&serverActivity.raison===null?result(v,null):result(null,'activite_incoherente'));
-      }else aa.push(activity(get,typeof proof==='boolean'?proof:confirmationServeur(get,d.pasActivites?.[i])));
-
     }
-    const depense=depenseJour(d,ext);
+    const {depense,activite}=energieJour(d,ext);
     return {version:VERSION,semaine:sem,contratValide:validResponse,indicateurs:{
       sommeil:aggregate(ss,'/100','duree_sommeil_tracking',true,reason),
       recuperation:aggregate(rr,'/100','biofeedback_45_35_20',true,reason),
-      activite:aggregate(aa,'kcal/j','pas_et_activite_journalisee_sans_recouvrement',false,reason),
+      activite,
       depense
     }};
   }
