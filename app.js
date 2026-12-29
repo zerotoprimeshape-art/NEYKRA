@@ -651,7 +651,7 @@
     if(!TOKEN||!S.accueilVerifie||!S.cache?.semaine||S.pending.length||enCours)return;
     var c=S.cache, etat=JSON.stringify([TOKEN,c.semaine,Object.entries(c.donnees||{}).map(function(pair){
       var d=pair[1],series=(d.exos||[]).flatMap(function(e){return e.series||[];});
-      return series.length&&(series.every(fait)||d.cloturePartielle)?[pair[0],!!d.cloturePartielle,(d.exos||[]).map(function(e){return [e.nom,e.series.map(function(x){return [x.reps,x.kg];})];})]:[pair[0],false];
+      return series.length&&((series.every(fait)&&finExplicite(d,pair[0]))||d.cloturePartielle)?[pair[0],!!d.cloturePartielle,(d.exos||[]).map(function(e){return [e.nom,e.series.map(function(x){return [x.reps,x.kg];})];})]:[pair[0],false];
     })]);
     if(etat!==at10Memo){at10Memo=etat;LS.s(at10Cle(),{sem:c.semaine,rev:Date.now()+':'+Math.random()});at10Failures=0;}
     clearTimeout(at10Timer);at10Timer=setTimeout(at10Vider,1200);
@@ -807,7 +807,12 @@
       const journal=window.NK4?.plan(j,api);
       if(journal&& !S.pending.length && !enCours){
         const valide=JSON.parse(JSON.stringify(c)),rev=S.accRevision||0;
-        journal.then(ok=>ok&&reparerJournal(valide,compteFiches,lecture,rev)).catch(()=>{});
+        const avantFin=etatSeances().restantes;
+        journal.then(ok=>{
+          if(!ok||TOKEN!==compteFiches||lecture!==S.lectureTout)return;
+          if(avantFin!==etatSeances().restantes&&(S.tab==='aujourdhui'||(S.tab==='logbook'&&S.s==null)))rendre();
+          return reparerJournal(valide,compteFiches,lecture,rev);
+        }).catch(()=>{});
       }
       appliquerPending(c);
       rgAppliquer(c); S.cache = c; cacheSauve(); rgReprendre(); setTimeout(prechargerToutes,4000);
@@ -1069,7 +1074,7 @@
   function majSousOnglets(v) {
     var bar = document.getElementById('st-bar');
     if (!bar) { bar = document.createElement('div'); bar.id = 'st-bar'; v.parentNode.insertBefore(bar, v); }
-    if (S.tab === 'seance' && S.data?.exos?.length && S.data.exos.every(e=>e.series.every(fait))) {bar.innerHTML='';return;}
+    if (S.tab === 'seance' && S.data?.exos?.length && finExplicite(S.data,S.s) && S.data.exos.every(e=>e.series.every(fait))) {bar.innerHTML='';return;}
     if ((S.tab === 'logbook' || S.tab === 'seance') && S.s != null && S.data && !accesRefuse) {
       bar.innerHTML = '<div class="seances log29-bar-retour"><button type="button" class="on" data-st="logbook" id="logbook-retour" aria-label="Retour au Logbook"><span aria-hidden="true">←</span> Logbook</button></div>';
       bar.querySelector('button').onclick = retourChoix;
@@ -1311,13 +1316,34 @@
     var p=zone.querySelector('progress');p.max=a.total||1;p.value=a.faites;
   }
 
+  // Le journal des performances peut être reconstruit depuis une périodisation.
+  // Seule l'action de fin explicite (ou l'ancien reçu AF_FIN) fait foi.
+  function finExplicite(d,idx){
+    if(!TOKEN||!d?.semaine)return false;
+    const id=d.semaine+'|'+idx;
+    return !!LS.g('nk_muscu_fin:'+TOKEN,{})?.[id] ||
+      !!LS.g('nk_training_v4:'+TOKEN,{})?.actions?.some(a=>a.type==='fin_explicite'&&a.seance===id&&a.confirmee===true);
+  }
+  function terminerDepuisBouton(d){
+    if(d!==S.data||S.s==null||!TOKEN||d.semaine!==S.etat?.semaine||d.cloturePartielle)return;
+    const series=d.exos.flatMap(e=>e.series||[]);
+    const ok=!enPause()&&series.length&&series.every(fait);
+    if(ok){
+      window.NK4?.action('fin_explicite',{seance:d.semaine+'|'+S.s},TOKEN);
+      if(!finExplicite(d,S.s)){toast('Validation impossible. Vérifie le stockage et réessaie.');return;}
+    }
+    S.tab='seance';rendre();scrollTo(0,0);
+    if(ok){planifierAccomplissements(d,S.s);at10Planifier();}
+  }
   function etatSeances() {
     var par = {}, restantes = 0, liste = (S.etat && S.etat.seances) || [], total = liste.length;
     liste.forEach(function (x) {
       var d = S.cache && S.cache.donnees && S.cache.donnees[x.i], st = 'afaire';
       if (d && d.semaine === S.etat.semaine && Array.isArray(d.exos)) {
         var series = d.exos.flatMap(function (ex) { return ex.series || []; });
-        if (series.length && series.every(fait)) st = 'faite'; else if (series.some(fait)) st = d.cloturePartielle ? 'partielle' : 'encours';
+        if (d.cloturePartielle) st = 'partielle';
+        else if (series.length && series.every(fait)) st = finExplicite(d,x.i) ? 'faite' : 'afaire';
+        else if (series.some(fait)) st = 'encours';
       }
       par[x.i] = st; if (st !== 'faite' && st !== 'partielle') restantes++;
     });
@@ -1824,7 +1850,7 @@
         LS.g((window.NK_PRIVATE?.key('nk_zoom_consigne')||'nk_zoom_consigne'),18),function(n){LS.s((window.NK_PRIVATE?.key('nk_zoom_consigne')||'nk_zoom_consigne'),n);});
     };
     var finPartielle=v.querySelector('#log-fin-partielle');
-    if(finPartielle)finPartielle.onclick=function(){S.tab='seance';rendre();scrollTo(0,0);if(D.exos.every(e=>e.series.every(fait)))planifierAccomplissements(D,S.s);};
+    if(finPartielle)finPartielle.onclick=function(){terminerDepuisBouton(D);};
 
     etatLogbook(); majAvancementSeance(v,D);
     function aller(i){if(!D.exos[i])return;S.e=i;LS.s('nk_e:'+TOKEN,S.e);S.vid=-1;rendre();scrollTo(0,0);}
@@ -1971,7 +1997,7 @@
     }
     $('#prec').onclick = function () { aller(S.e-1); };
     $('#suiv').onclick = function () {
-      if (S.e >= D.exos.length - 1) { S.tab = 'seance'; rendre(); scrollTo(0,0); if(D.exos.every(e=>e.series.every(fait)))planifierAccomplissements(D,S.s); } else { aller(S.e+1); }
+      if (S.e >= D.exos.length - 1) { terminerDepuisBouton(D); } else { aller(S.e+1); }
     };
   }
 
@@ -2080,6 +2106,7 @@
   function majAccomplissements(confirmes){
     var el=$('#log-accomplissements'), A=window.NK_ACCOMPLISSEMENTS;
     if(!el||!A||!S.data)return;
+    if(!S.data.cloturePartielle&&!finExplicite(S.data,S.s)){el.hidden=true;return;}
     var attente=LS.g(cleAccomplissements(),{})[S.data.semaine+'|'+S.s];
     var a= confirmes||(!attente&&S.accueilVerifie&&!S.pending.length&&!enCours?A.detecter(S.data,S.s,S.histoVerifie===TOKEN&&!S.histoErreur?S.histo:null,S.cache?.donnees):[]);
     el.hidden=!a.length;
@@ -2100,7 +2127,7 @@
     for(const {i} of c.seances){
       const id=c.semaine+'|'+i,d=c.donnees[i];
       if(!actif())return;
-      if(d?.semaine!==c.semaine||moteur.recorded(id)||!A.detecter(d,i,h,c.donnees).length)continue;
+      if(d?.semaine!==c.semaine||(!d.cloturePartielle&&!finExplicite(d,i))||moteur.recorded(id)||!A.detecter(d,i,h,c.donnees).length)continue;
       if(numSem(c.semaine)>1&&!h.verifie)h={...await chargerHisto(),verifie:true};
       if(!actif()||!Array.isArray(h.lignes)||moteur.recorded(id))return;
       const total=A.detecter(d,i,h,c.donnees);
@@ -2144,7 +2171,7 @@
   function rendreSeance(v) {
     var D = S.data, ton = 0, tot = 0, fts = 0, partielle=!!D.cloturePartielle;
     var complet=D.exos.length>0&&D.exos.some(e=>e.series.length)&&D.exos.every(e=>e.series.every(fait));
-    if(complet){
+    if(complet&&finExplicite(D,S.s)){
       v.innerHTML='<section class="log-fin29g"><h1>SÉANCE TERMINÉE<br>BRAVO !</h1><p class="lib">'+esc(D.titre||'Ma séance')+'</p><button class="p" id="rcp" type="button">Partager ma séance</button><button class="s" id="log-details" type="button" aria-haspopup="dialog">Voir le détail des accomplissements</button><button class="s" id="log-rejouer" type="button">Rejouer la fin de séance</button><button class="s" id="log-fin-retour" type="button">Retour au Logbook</button></section>';
       v.querySelector('#rcp').onclick=ouvrirPartageSeance;
       v.querySelector('#log-details').onclick=function(){
@@ -2163,12 +2190,14 @@
       h += '<div class="card row" data-i="' + i + '" style="cursor:pointer"><div class="grow"><b>' + (i + 1) + '. ' + esc(ex.nom) + '</b><div class="lib">' + f + '/' + ex.series.length + ' séries' + (f<ex.series.length?' · '+(ex.series.length-f)+(partielle?' non réalisées':' à renseigner'):'') + '</div></div><span class="tag">' + (f === ex.series.length ? 'Fait' : partielle?'Non réalisées':'Ouvrir') + '</span></div>';
     });
 
-    h += (tot && fts === tot ? '<p class="pill" style="color:#4ade80">✓ Séance terminée · Bravo !</p>' : '') + '<div class="card"><h2>Bilan de la séance</h2><div><b>' + fts + '</b> / ' + tot + ' séries · tonnage <b>' + Math.round(ton).toLocaleString('fr-FR') + ' kg</b></div><div id="log-tonnage-prev" class="lib"></div></div><div id="log-accomplissements" class="card" hidden></div>';
+    h += (complet && !enPause() && !partielle ? '<button class="p" id="log-confirmer-fin" type="button">Terminer ma séance</button>' : '') + '<div class="card"><h2>Bilan de la séance</h2><div><b>' + fts + '</b> / ' + tot + ' séries · tonnage <b>' + Math.round(ton).toLocaleString('fr-FR') + ' kg</b></div><div id="log-tonnage-prev" class="lib"></div></div><div id="log-accomplissements" class="card" hidden></div>';
     if(!enPause() && fts<tot && !partielle)h += '<button class="p" id="log-continuer" type="button" style="width:100%;margin-bottom:8px">Continuer ma séance</button>';
     if(!enPause() && fts<tot)h += partielle?'<button class="p" id="log-reprendre-partielle" type="button">Reprendre ma séance</button>':fts?'<button class="s log-fin-partielle" id="log-cloturer-partielle" type="button">Clôturer cette séance</button>':'';
     h += (fts ? '<button class="p" id="rcp" style="width:100%;margin-bottom:8px">📤 Partager ma séance</button>' : '') + '<button class="s" id="rl" style="width:100%">Actualiser</button>';
     v.innerHTML = h;
     if(!partielle)v.querySelectorAll('[data-i]').forEach(function (c) { c.onclick = function () { S.e = +c.dataset.i; LS.s('nk_e:'+TOKEN, S.e); S.tab = 'logbook'; rendre(); scrollTo(0, 0); }; });
+    const confirmer=v.querySelector('#log-confirmer-fin');
+    if(confirmer)confirmer.onclick=()=>terminerDepuisBouton(D);
     var cloturer=v.querySelector('#log-cloturer-partielle'), reprendre=v.querySelector('#log-reprendre-partielle');
     var continuer=v.querySelector('#log-continuer');if(continuer)continuer.onclick=function(){choisirSeance(S.s,Math.max(0,D.exos.findIndex(e=>e.series.some(x=>!fait(x)))));scrollTo(0,0);};
     if(cloturer)cloturer.onclick=function(){if(confirm('Clôturer la séance ? '+(tot-fts)+' série(s) seront indiquées comme non réalisées. Tes performances restent enregistrées.')) changerCloture(D,true,cloturer);};
