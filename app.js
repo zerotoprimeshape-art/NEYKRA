@@ -999,14 +999,14 @@
   }
 
   /* ---------- Rendu ---------- */
-  var GR = { seance: 'logbook', evolution: 'logbook', medias: 'logbook', physio: 'chimie', protocole: 'chimie', sante: 'chimie', outils: 'chimie', plan: 'repas', roadmap: 'progression', photos: 'progression', posing:'progression', bilan: 'progression', communaute: 'aujourdhui', messages: 'aujourdhui' };
+  var GR = { seance: 'logbook', evolution: 'logbook', medias: 'logbook', physio: 'chimie', protocole: 'chimie', sante: 'chimie', outils: 'chimie', calculateur: 'chimie', plan: 'repas', roadmap: 'progression', photos: 'progression', posing:'progression', bilan: 'progression', communaute: 'aujourdhui', messages: 'aujourdhui' };
   var SO = {
     logbook: [['logbook', 'Logbook'], ['medias', 'Corrections']],
-    chimie: [['physio', 'Physio'], ['protocole', 'Protocole'], ['outils', 'Outils']],
+    chimie: [['physio', 'Physio'], ['protocole', 'Protocole'], ['outils', 'Outils'], ['calculateur', 'Calculateur']],
     repas: [['repas', 'Repas'], ['plan', 'Plan']],
     progression: [['roadmap', 'Roadmap'], ['photos', 'Photos'], ['posing','Posing'], ['bilan', 'Bilan']]
   };
-  var CL = { logbook: '#5b9cff', evolution: '#8bbcff', medias: '#8bbcff', physio: '#2fd0c8', protocole: '#a78bfa', sante: '#ff6b8b', outils: '#f2c14e', repas: '#58b9b2', plan: '#8bd5d2', roadmap: '#d878ad', photos: '#eda8ce', posing:'#eda8ce', bilan: '#e18ebc', messages: '#bdc9d8', communaute: '#a8b7c8', tracking: '#e6b955', organisation: '#38bdf8' };
+  var CL = { logbook: '#5b9cff', evolution: '#8bbcff', medias: '#8bbcff', physio: '#2fd0c8', protocole: '#a78bfa', sante: '#ff6b8b', outils: '#f2c14e', calculateur: '#76cff5', repas: '#58b9b2', plan: '#8bd5d2', roadmap: '#d878ad', photos: '#eda8ce', posing:'#eda8ce', bilan: '#e18ebc', messages: '#bdc9d8', communaute: '#a8b7c8', tracking: '#e6b955', organisation: '#38bdf8' };
   var stg = document.createElement('style');
   stg.textContent = '#tabs button,#top,#st-bar button[data-st]{touch-action:manipulation}#tabs button:active{opacity:.55}#tabs button.grp{color:var(--acc2);box-shadow:inset 0 3px 0 var(--acc)}#tabs button.sub{display:none}#rp-maj{display:none}';
   document.head.appendChild(stg);
@@ -1192,6 +1192,7 @@
     if (S.tab === 'physio') return window.rendrePhysio ? window.rendrePhysio(v, api, esc, entree?.j) : null;
     if (S.tab === 'protocole') return window.rendreProtocole ? window.rendreProtocole(v, api, esc) : null;
     if (S.tab === 'sante') return window.rendreSante ? window.rendreSante(v, api, esc) : null;
+    if (S.tab === 'calculateur') return window.rendreCalculateur?.(v, api, esc);
     if (S.tab === 'outils') return window.rendreOutils ? window.rendreOutils(v, api, esc) : null;
     if (S.tab === 'messages') return window.rendreMessagerie ? window.rendreMessagerie(v, api, esc, { naviguer: ouvrirOnglet, videoBilan: ytId(window.NK_VIDEO_BILAN || '') }) : null;
     if (S.tab === 'roadmap') return window.rendreRoadmap ? window.rendreRoadmap(v, api, esc, TOKEN, function(){return window.NK_ACCESS_READY() && navigator.onLine!==false ? api({a:'tracking',indicateursV3:1},18000) : Promise.reject({err:'ACCES'});}) : null;
@@ -3067,6 +3068,7 @@
     if((onglet==='chimie'||GR[onglet]==='chimie')&&btnTab('chimie')?.hidden)return;
     if (SO[onglet] && SO[onglet][0][0] !== onglet) { var gj = onglet; onglet = ongletDispo(S['g_' + gj]) ? S['g_' + gj] : (SO[gj].filter(function (x) { return ongletDispo(x[0]); })[0] || [])[0]; if (!onglet) return; }
     if (!Array.prototype.some.call(document.querySelectorAll('#tabs button'), function (b) { return b.dataset.t === onglet; })) return;
+    if(onglet==='calculateur'&&!ongletDispo(onglet))return;
     if(onglet==='posing'&&!posingPermis()){
       if(posingEnAttente()){
         const depart=S.tab,compte=TOKEN;
@@ -3147,6 +3149,8 @@
         background-image:linear-gradient(#9ba7ba99,#9ba7ba99);
         background-position:center 4px;background-size:32px 3px;background-repeat:no-repeat
       }
+      #st-bar .seances:has([data-st="calculateur"]){grid-template-columns:0.87fr 1.12fr .8fr 1.24fr!important;gap:4px!important}
+      #st-bar .seances:has([data-st="calculateur"]) [data-st]{padding:4px 1px!important;font-size:clamp(11px,3.3vw,14px)!important;min-width:0}
       .nk-grand::backdrop{background:#101218}
       .nk-grand .nk-revenir{position:sticky;top:0;z-index:5;min-height:44px;background:var(--card2,#272c34);margin-bottom:12px}
       .nk-grand>.rm-box,.nk-grand>#ph-doc{max-width:900px;margin:0 auto;width:100%;box-sizing:border-box}
@@ -3226,6 +3230,7 @@
     }
     function naviguer(t,avance){
       const fiche=t.closest('#ph-doc[open]');
+      if(!avance&&fiche&&click(fiche.querySelector('.back')))return true;
       if(fiche?.querySelector('.nkpages')){
         const bouton=fiche.querySelector(avance?'[data-pas="1"]':'[data-pas="-1"]');
         if(bouton&&!bouton.disabled)bouton.click();
@@ -3288,7 +3293,8 @@
         case 'plan':return q('[data-mode="supp"].on',vue)?click(q(avance?'#pl-courses':'[data-mode="jour"]',vue)):avance&&click(q('[data-mode="supp"]',vue));
         case 'tracking':case 'physio':return jour(avance);
         case 'protocole':return avance&&tab('outils');
-        case 'outils':return avance?plein('docs'):tab('protocole');
+        case 'outils':return avance?(fiche?plein('docs'):tab('calculateur')):tab('protocole');
+        case 'calculateur':return !avance&&tab('outils');
         case 'photos':return tab(avance?(posingPermis()?'posing':'bilan'):'roadmap');
         case 'posing':return tab(avance?'bilan':'photos');
         case 'bilan':return !avance&&tab(posingPermis()?'posing':'photos');

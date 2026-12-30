@@ -453,7 +453,9 @@
     return h+'</div></details>';
   }
   var textes = new Map(), sessionDocs = 0, indexEnCours=false, indexFin=0;
+  let retourCategories=null, retourListe=null;
   function viderDocs() {
+    retourCategories=retourListe=null;
     clearTimeout(attenteDoc);lotDoc++;repriseDoc=false;textes.clear(); sessionDocs++;indexEnCours=false;indexFin=0;
     Object.assign(P,{docs:null,docOuvert:false,docCat:'',docMol:'',docTexte:'',docEtat:'',docGeneration:(P.docGeneration||0)+1});
     document.querySelector('#ph-doc')?.replaceChildren();
@@ -536,7 +538,8 @@
   }
   window.nkOptionsOutils=function(compte,limite){
     if(!scope||scope!==compte||peptidesSeuls===limite)return;
-    peptidesSeuls=limite===true;
+    peptidesSeuls=limite===true;montrerOutils();
+    if(peptidesSeuls&&document.querySelector('#vue')?.dataset.tab==='calculateur'){document.querySelector('#vue').replaceChildren();document.querySelector('#tabs [data-t=outils]')?.click();}
     const ouvert=P.docOuvert;
     viderDocs(); P.docOuvert=ouvert;
     if(actifO())dessinerO(document.querySelector('#vue'),P.esc,P.api);
@@ -547,7 +550,7 @@
     if(!P.docs){
       const local=lireCompte('nk_phy_index',null);
       if(Array.isArray(local)&&local.every(x=>typeof x?.c==='string'&&typeof x.m==='string')){
-        P.docs=catalogue(local); P.docEtat='';majDocs(esc,api);
+        P.docs=catalogue(local.filter(x=>!x.groupe&&!x.m.startsWith('Repères | '))); P.docEtat='';majDocs(esc,api);
       }
     }
     if(!navigator.onLine){if(!P.docs){P.docEtat='erreur';majDocs(esc,api);}return;}
@@ -598,15 +601,36 @@
       const k=JSON.stringify([P.docCat,P.docMol]),fav=lireCompte('nk_phy_fav',[]);
       ecrireCompte('nk_phy_fav',fav.includes(k)?fav.filter(a=>a!==k):[k,...fav]);majDocs(esc,api);
     };
-    function go(c,m){
+    function positionListe(){
+      const d=el.closest('dialog');
+      return {cat:P.docCat,q:search?.value||'',y:d?d.scrollTop:window.scrollY,dialog:!!d};
+    }
+    function go(c,m,memo){
       repriseDoc=false;ecrireCompte('nk_phy_lecture',null);
       P.docGeneration=(P.docGeneration||0)+1;P.docCat=c;P.docMol=m;P.docTexte=P.docEtat='';
       majDocs(esc,api);
-      const page=el.closest('dialog');if(page)page.scrollTop=0;else el.scrollIntoView({block:'start'});
+      const page=el.closest('dialog');
+      if(memo?.q){
+        const champ=el.querySelector('#ph-search');
+        if(champ){champ.value=memo.q;champ.oninput();}
+      }
+      if(memo&&memo.dialog===!!page){
+        const gen=P.docGeneration;
+        const restore=()=>{
+          if(gen!==P.docGeneration||!el.isConnected)return;
+          (page||window).scrollTo({top:memo.y,behavior:'instant'});
+        };
+        restore();requestAnimationFrame(restore);
+      }else if(page)page.scrollTop=0;else el.scrollIntoView({block:'start'});
     }
     const back=el.querySelector('.back');
-    if(back)back.onclick=()=>go(P.docMol?P.docCat:'','');
+    if(back)back.onclick=()=>{
+      const fiche=!!P.docMol, memo=fiche?retourListe:retourCategories;
+      if(fiche)retourListe=null;else retourCategories=null;
+      go(memo?.cat??(fiche?P.docCat:''),'',memo);
+    };
     el.querySelectorAll('[data-group]').forEach(btn=>btn.onclick=()=>{
+      retourCategories=positionListe();retourListe=null;
       const c=[...new Set(P.docs.map(x=>x.c))][+btn.dataset.group];go(c,'');
       const first=P.docs.find(x=>x.c===c);
       if(first&&anticiper())lireFiche(api,c,first.m).catch(()=>{});
@@ -639,6 +663,7 @@
     });
     function openDoc(item,ancienne){
       if(!P.docs?.includes(item))return;
+      if(!P.docMol)retourListe=ancienne?null:positionListe();
       repriseDoc=!!ancienne;
       if(!ancienne)ecrireCompte('nk_phy_lecture',{c:item.c,m:item.m,y:0});
       P.docCat=item.c;P.docMol=item.m;
@@ -854,7 +879,7 @@
     peptidesSeuls=limite===true;
     epoch++;busy=P.ready=P.charge=false;clearTimeout(retryTimer);P.j=null;P.filter=false;P.metric=null;P.span=7;
     scope = compte || ''; P.data = lireCompte(CLE, null); Q.data = lireCompte(CLE_P, null); A.data = lireCompte(CLE_A, null); O = lireCompte(CLE_O, { t: {}, g: {} });
-    P.esc = esc; P.api = api; montrerOnglet();
+    P.esc = esc; P.api = api; montrerOnglet();montrerOutils();
     Q.failed=Q.charge=false;P.pend=lireCompte('nk_phy_queue',{});
     Object.values(P.pend).forEach(x=>applyLocal(P.data,x));
     charger(esc,api,true);
@@ -1280,6 +1305,8 @@
     var b = document.querySelector('#tabs [data-t="outils"]'); if (!b) return;
     var oui = !!((P.data && P.data.ok && !P.data.absent) || (Q.data && Q.data.ok && !Q.data.absent));
     if (b.hidden === oui) b.hidden = !oui;
+    const calc=document.querySelector('#tabs [data-t="calculateur"]');
+    if(calc&&calc.hidden!==(!oui||peptidesSeuls))calc.hidden=!oui||peptidesSeuls;
   }
   setInterval(montrerOutils, 1500);
   function nbO(s) { s = String(s == null ? '' : s).replace(/\s/g, '').replace(',', '.'); return /^\d+(\.\d+)?$/.test(s) ? parseFloat(s) : NaN; }
@@ -1308,9 +1335,10 @@
   function champO(esc, lib, id, val) {
     return '<label class="ou-f" for="' + id + '">' + lib + '</label><input class="ou-i" id="' + id + '" type="text" inputmode="decimal" autocomplete="off" value="' + esc(String(val || '')) + '">';
   }
-  function dessinerO(v, esc, api) {
-    var h = boutonGuide('outils') + '<div class="tk-tete"><div><h1>Outils</h1><h2>' + (peptidesSeuls?'Fiches Peptides':'Fiches et calculateurs') + '</h2></div></div>' + blocDocs(esc);
-    if(!peptidesSeuls){
+  function dessinerO(v, esc, api, calcul=false) {
+    if(calcul&&peptidesSeuls){v.replaceChildren();return;}
+    var h = calcul?'<div class="tk-tete"><h1>Calculateur</h1></div>': '<div class="tk-tete"><div><h1>Outils</h1><h2>' + (peptidesSeuls?'Fiches Peptides':'Fiches de référence') + '</h2></div></div>' + blocDocs(esc);
+    if(calcul){
     h += '<div class="card ou-ct"><h3>⚗️ Calculateur testo</h3><p class="ph-aide">Conversion mathématique de quantités prescrites.</p>' +
       champO(esc, 'Concentration (mg/mL)', 'ot-c', O.t.c) + champO(esc, 'Quantité hebdomadaire prescrite (mg)', 'ot-w', O.t.w) +
       '<div id="ot-r">' + calcT() + '</div></div>';
@@ -1327,7 +1355,7 @@
       liaisonDocs(esc, api);
       if (P.docOuvert) chargerDocs(esc, api);
     }
-    if(peptidesSeuls)return;
+    if(!calcul)return;
     if (!v.__ouT) { v.__ouT = 1; v.addEventListener('toggle', function (e) { var d = e.target; if (d && d.dataset && d.dataset.o != null) OU[d.dataset.o] = d.open; }, true); }
     function maj() { var a = v.querySelector('#ot-r'), b = v.querySelector('#og-r'); if (a) a.innerHTML = calcT(); if (b) b.innerHTML = calcG(); ecrireCompte(CLE_O, O); }
     [['ot-c', 't', 'c'], ['ot-w', 't', 'w'], ['og-d', 'g', 'd'], ['og-v', 'g', 'v']].forEach(function (x) {
@@ -1335,6 +1363,7 @@
     });
     var sf = v.querySelector('#og-f'); if (sf) sf.onchange = function () { O.g.f = sf.value; maj(); };
   }
+  window.rendreCalculateur = (v,api,esc)=>dessinerO(v,esc,api,true);
   window.rendreOutils = function (v, api, esc) { dessinerO(v, esc, api); if(anticiper())chargerDocs(esc,api); };
   var initP = window.nkProtocoleInit;
   window.nkProtocoleInit = function (api, esc) { if (initP) initP(api, esc); window.nkSanteInit(api, esc); };
