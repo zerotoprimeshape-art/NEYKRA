@@ -1,30 +1,73 @@
-/* Aucun état médical persistant côté navigateur. */
+/* État de signalement en mémoire. Les précisions utilisent la note du Tracking. */
 (function(root){
   'use strict';
   function valide(r){return r&&r.ok===true&&typeof r.active==='boolean'&&Number.isInteger(r.revision)&&r.revision>=0;}
   // Un seul état en mémoire pour la session. Le serveur confirme chaque transition.
   let session;
   function reset(){
-    session?.box?.remove();
-    session={state:null,reading:null,pending:false,epoch:0,stamp:0,error:'',message:''};
+    session?.dialog?.close();session?.box?.remove();
+    session={state:null,reading:null,pending:false,epoch:0,stamp:0,error:''};
   }
   reset();
   root.addEventListener('nk-acces-revoque',reset);
   function afficher(s){
     if(s!==session||!s.box)return;
-    const {box,title,status,btn,state:r}=s;
-    const action=r?.active?'Signaler mon rétablissement':'Signaler un épisode de maladie';
-    title.textContent=r?action+(r.active?' 🌿':' 🤒'):'Épisode de maladie';
+    const {box,status,btn,state:r}=s;
     box.dataset.episode=r?(r.active?'actif':'inactif'):'attente';
-    status.textContent=s.pending?'Envoi…':s.error||s.message||(!r?'Vérification…':r.active?'Épisode signalé à ton coach. Prends le temps dont tu as besoin.':'Aucun épisode en cours.');
+    status.textContent=s.error;
+    status.hidden=!s.error;
     btn.disabled=s.pending||(!r&&!s.error)||!!(s.error&&s.reading);
     btn.dataset.mode=s.error?'lire':!r?'attente':r.active?'fin':'debut';
-    btn.textContent=s.error?'Vérifier l’état':r?action:'Vérification…';
+    btn.textContent=s.error?'Vérifier l’état':!r?'Vérification…':r.active?'Signaler mon rétablissement 🌿':'Signaler un épisode de maladie 🤒';
+    btn.setAttribute('aria-busy',String(s.pending));
+    s.extra.hidden=!r?.active||!note(box.parentElement);
+    s.extra.disabled=s.pending||!!s.error;
+  }
+  function note(v){
+    return Array.from(v?.querySelectorAll('details.tk-g')||[])
+      .find(g=>/observation[s]? libre/i.test(g.querySelector('summary')?.textContent||''))
+      ?.querySelector('input[type=text][data-c]:not(:disabled):not([readonly])');
+  }
+  function demander(s,precision){
+    return new Promise(resolve=>{
+      if(s.dialog)return resolve(false);
+      const d=document.createElement('dialog'),rev=s.state.revision;
+      s.dialog=d;d.className='nk-episode-confirm';
+      d.setAttribute('aria-labelledby','nk-episode-question');
+      d.innerHTML='<form method="dialog"><h3 id="nk-episode-question"></h3><div class="actions"><button value="non" type="submit" autofocus>Annuler</button><button value="oui" type="submit">Confirmer</button></div></form>';
+      const titre=d.querySelector('h3'),v=s.box.parentElement;
+      titre.textContent=s.state.active?'Informer ton coach de ton rétablissement ?':'Signaler cet épisode à ton coach ?';
+      if(precision){
+        const champ=note(v),date=v.querySelector('[data-tk-date]')?.textContent;
+        if(!champ||!date){s.dialog=null;return resolve(false);}
+        const avant=champ.value,prefix=(avant?' · ':'')+'Symptômes : ';
+        titre.textContent='Précisions pour ton coach';
+        const label=document.createElement('label'),input=document.createElement('textarea');
+        label.textContent='Ajouter à « Observation libre » · '+date;
+        input.rows=4;input.maxLength=Math.max(0,(champ.maxLength>0?champ.maxLength:500)-avant.length-prefix.length);
+        label.append(input);titre.after(label);
+        const ok=d.querySelector('[value=oui]');
+        ok.textContent='Ajouter à la note';ok.disabled=true;
+        if(!input.maxLength)input.placeholder='La note de ce jour est pleine.';
+        input.oninput=()=>{ok.disabled=!input.value.trim();};
+        d.querySelector('form').onsubmit=e=>{
+          if(e.submitter!==ok)return;
+          const cible=note(v);
+          if(!cible||!s.box.isConnected||s!==session||rev!==s.state?.revision||s.pending||s.error||cible.value!==avant||date!==v.querySelector('[data-tk-date]')?.textContent){
+            e.preventDefault();titre.textContent='La journée ou la note a changé. Vérifie avant d’ajouter.';return;
+          }
+          cible.value=avant+prefix+input.value.trim().replace(/[\r\n]+/g,' ');
+          cible.dispatchEvent(new Event('input',{bubbles:true}));
+          cible.dispatchEvent(new Event('change',{bubbles:true}));
+        };
+      }
+      d.onclose=()=>{s.dialog=null;d.remove();resolve(d.returnValue==='oui'&&s===session&&rev===s.state?.revision&&s.box.isConnected&&!s.error);};
+      document.body.append(d);d.showModal();
+    });
   }
   function accepter(s,r){
     if(!valide(r)||s!==session)return false;
     if(s.state&&(r.revision<s.state.revision||(r.revision===s.state.revision&&r.active!==s.state.active)))return false;
-    if(s.state?.revision!==r.revision)s.message='';
     s.state={active:r.active,revision:r.revision};
     s.stamp=Date.now();s.error='';
     return true;
@@ -48,35 +91,34 @@
     const s=session;
     s.api=api;
     if(s.box){
-      v.append(s.box);
+      v.append(s.box);afficher(s);
       lire(s);
       return;
     }
-    const box=document.createElement('details');
-    box.className='card';box.dataset.nkMaladie='';
-    box.innerHTML='<summary></summary><p class="notes">Ce signalement facultatif est réservé à ton coach. Aucun diagnostic ni détail médical demandé.</p><p data-maladie-etat role="status"></p><button class="s" type="button" disabled data-maladie-action></button>';
-    const btn=box.querySelector('button');
-    Object.assign(s,{box,btn,title:box.querySelector('summary'),status:box.querySelector('[data-maladie-etat]')});
-    box.ontoggle=()=>{if(box.open)lire(s);};
+    const box=document.createElement('div');
+    box.dataset.nkMaladie='';
+    box.innerHTML='<button type="button" disabled data-maladie-action></button><button type="button" hidden data-symptomes>Veux-tu ajouter des précisions concernant tes symptômes ? <small>(facultatif)</small></button><p hidden role="status"></p>';
+    const btn=box.querySelector('button'),extra=box.querySelector('[data-symptomes]');
+    Object.assign(s,{box,btn,extra,status:box.querySelector('[role=status]')});
+    extra.onclick=()=>demander(s,true);
     btn.onclick=async function(){
       if(s!==session||s.pending||!box.isConnected)return;
       if(s.error)return lire(s,true);
       if(!s.state)return;
       const active=!s.state.active;
-      if(!root.confirm(active?'Signaler cet épisode à ton coach ?':'Informer ton coach de ton rétablissement ?'))return;
+      if(!await demander(s,false)||s.pending)return;
       root.NK_SON?.preparer?.();
-      s.epoch++;s.reading=null;s.pending=true;s.message='';afficher(s);
+      s.epoch++;s.reading=null;s.pending=true;afficher(s);
       try{
         const r=await s.api({a:active?'maladie_debut':'maladie_fin',revision:s.state.revision});
         if(s!==session)return;
         if(!valide(r)||r.active!==active||!accepter(s,r))throw Error();
-        if(!active)s.message='Rétablissement signalé à ton coach. Reprends à ton rythme.';
         if(box.isConnected)root.dispatchEvent(new CustomEvent('nk-fete',{detail:{type:active?'maladie':'retablissement',valide:()=>s===session&&box.isConnected&&s.state?.active===active}}));
       }catch(_){
         s.error='Envoi non confirmé. Vérifie l’état avant de réessayer.';
       }finally{s.pending=false;afficher(s);}
     };
-    afficher(s);v.append(box);lire(s);
+    v.append(box);afficher(s);lire(s);
   }
   root.addEventListener('online',()=>lire(session,true));
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)lire(session);});
