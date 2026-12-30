@@ -78,6 +78,12 @@
   dialog.rm-act-dialog.ac-video{width:min(96vw,520px);padding:10px;background:#100e21;border:1px solid #8869bb;max-height:96dvh}
   dialog.ac-video header{position:static;margin:0 0 6px}
   dialog.ac-video video{display:block;width:100%;height:auto;max-height:calc(94vh - 100px);max-height:calc(94dvh - 100px);aspect-ratio:9/16;object-fit:contain;background:#060a18;border-radius:11px}
+  .ac-trio{margin:12px 0;border-radius:16px;background:#a681ff0e;padding:0 9px;border:1px solid #bc9aff44}
+  .ac-trio summary{padding:12px 3px;color:#e3d5ff;font-size:15px;font-weight:700;cursor:pointer}
+  .ac-trio .ac-list3{display:grid;grid-template-columns:minmax(0,1fr);gap:7px;padding-bottom:10px}
+  dialog.rm-act-dialog .ac-trio button.ac-choice{display:flex;align-items:center;width:100%;gap:8px;min-height:54px;padding:7px;background:linear-gradient(115deg,#342954,#201e3c);color:white;border:1px solid #9b84d450;border-radius:13px;font-size:13px;line-height:1.28}
+  .ac-trio .ac-choice .rm-act-photo{width:38px;height:38px;flex:0 0 38px}
+  .ac-trio .ac-choice b{font-size:15px}
   .ac-video p{font-size:14px;color:#f5eaff;margin:6px}
   .rm-act-dialog [hidden]{display:none!important}
   .rm-act-dialog .rm-act-result.duo{display:grid;grid-template-columns:1fr;gap:8px;background:none!important;border:none;padding:0}
@@ -319,6 +325,7 @@
       const star=action('',()=>{
         prefs.modifier(p=>{p.fav=p.fav.includes(a[0])?p.fav.filter(x=>x!==a[0]):[a[0],...p.fav]});
         row.closest('dialog')?.querySelectorAll('[data-star]').forEach(x=>x.actualiser());
+        star.dispatchEvent(new Event('nk-favori',{bubbles:true}));
       },'ac-star');
       star.dataset.star='';
       star.actualiser=()=>{
@@ -712,14 +719,47 @@
       }
       modal.addEventListener('close',stop,{once:true});
       d.addEventListener('close',stop,{once:true});
-      film.src='videos/activite-alex-v2.mp4';
+      film.src='videos/activite-alex-v3.mp4';
       film.play()?.catch(()=>{if(modal.open&&!film.error)aide('Appuie sur Lecture pour démarrer avec le son.')});
     },'ac-guide-video');
     const icon=noeud('span','','▶');icon.setAttribute('aria-hidden','true');
-    guide.append(icon,noeud('span','','Tutoriel Calculateur d’activité'),noeud('small','','1 min 28'));
+    guide.append(icon,noeud('span','','Tutoriel Calculateur d’activité'),noeud('small','','1 min 47'));
     info.append(caption,val);top.before(guide,info);
     const already=noeud('div','ac-sofar');
-    picker.before(already,panier);
+    const trio=noeud('details','ac-trio');
+    trio.open=true;
+    const titreTrio=noeud('summary','','Suggestions pour toi');
+    const choixTrio=noeud('div','ac-list3');
+    trio.append(titreTrio,choixTrio);
+    picker.before(already,panier,trio);
+    d.addEventListener('nk-favori',update);
+    function comparer(reste){
+      trio.hidden=mode!=='plan'||auto.disabled||show;
+      choixTrio.replaceChildren();
+      if(trio.hidden)return;
+      const p=prefs.lire();
+      const favoris=[...new Set(p.fav)].map(parNom);
+      const defauts=['Vélo d’appartement 10-15 km/h • Résistance modérée (4.0)','Escaliers modéré (7.0)','Marche inclinée 4.5 km/h 6% (5.5)'].map(parNom);
+      const seen=new Set(favoris.map(a=>photoActivite(a[0])));
+      const picks=favoris.slice(0,3);
+      for(const a of [...defauts,...catalogue]){
+        if(picks.length===3)break;
+        if(!a)continue;
+        const id=photoActivite(a[0]);
+        if(seen.has(id)||p.avis[id]===-1)continue;
+        picks.push(a);seen.add(id);
+      }
+      for(const a of picks){
+        const min=ceil(reste/(a[1]*3.5*poids/200));
+        const b=action('',()=>{
+          trio.open=false;choisirStandard(a);result.scrollIntoView({block:'nearest'});
+        },'ac-btn ac-alt ac-choice');
+        illustrerActivite(b,a[0]);
+        b.append(noeud('span','',(p.fav.includes(a[0])?'★ ':'')+libelleActivite(a).replace('4.5 km/h 6%','4,5 km/h · 6 %')),noeud('b','',min+' min'));
+        choixTrio.append(b);
+      }
+      trio.hidden=!picks.length;
+    }
     result.classList.add('duo');
     const plus=action('+ Ajouter une activité déjà réalisée',()=>{d.querySelector('[data-mode=fait]').click();recherche.focus()});
     const fallback=poids;
@@ -860,6 +900,7 @@
       });
       auto.hidden=!planifie;auto.disabled=!ok||reste<1e-8;
       auto.textContent=ok&&reste<1e-8?'Objectif atteint':'Compléter mon objectif';
+      comparer(reste);
       proposer(reste,facteur);
       result.replaceChildren();
       if(!ok){result.textContent=minutes>1440?'La durée dépasse 24 h.':!okPas?'Renseigne tes pas de 0 à 100 000.':'Poids indisponible';return;}
@@ -885,7 +926,7 @@
         if(x&&!add.disabled)lots.fait.push(x);
         else if(mins.value){msg.textContent='Corrige la durée ou retire la sélection avant de changer de mode.';return}
       }
-      mode=b.dataset.mode;
+      mode=b.dataset.mode;trio.open=true;
       d.querySelectorAll('[data-mode]').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.mode===mode)));
       reset();show=false;panneau.hidden=true;met.setAttribute('aria-expanded','false');recherche.value='';msg.textContent='';update();
     }));

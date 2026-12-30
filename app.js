@@ -3220,7 +3220,7 @@
       if(vue.dataset.tab==='roadmap'&&e.target.closest('[data-open-calendar]'))plein('cal');
     });
     function calcul(sens){
-      if(!click(q('[data-rm-activite]',vue)))return plein(sens?'graph':'cal');
+      if(!click(q('[data-rm-activite]',vue)))return sens?plein('cal'):true;
       const d=q('dialog.rm-act-dialog[open]');if(d)d.classList.add('nk-grand');
       return true;
     }
@@ -3263,13 +3263,14 @@
           return click(q('.nk-ms-grand',modal));
         }
         if(modal.matches('.rm-act-dialog.nk-grand')){
-          click(q('.rm-act-close',modal));return plein(avance?'graph':'cal');
+          click(q('.rm-act-close',modal));return avance?plein('cal'):true;
         }
         if(page?.d===modal){
           const n=modal.dataset.etape;
           if(n==='docs'&&avance||n==='graph'&&avance)return false;
           fermer();
-          if(n==='cal'&&avance&&!modal.dataset.inverse||n==='graph'&&!avance)calcul(avance);
+          if(n==='cal'&&!modal.dataset.inverse)return avance?plein('graph'):calcul(false);
+          if(n==='graph')return plein('cal');
           return true;
         }
         return false;
@@ -3307,7 +3308,7 @@
         case 'photos':return tab(avance?(posingPermis()?'posing':'bilan'):'roadmap');
         case 'posing':return tab(avance?'bilan':'photos');
         case 'bilan':return !avance&&tab(posingPermis()?'posing':'photos');
-        case 'roadmap':return plein('cal',!avance);
+        case 'roadmap':return avance?calcul(true):plein('cal',true);
       }
       return false;
     }
