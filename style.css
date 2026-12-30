@@ -1372,7 +1372,7 @@ html[data-nk-wallpaper=aurore-stars] #nk-tuto .nk-p i.on{background:var(--nk-hom
 html[data-nk-wallpaper=aurore-stars] #nk-tuto .nk-n{background:var(--nk-home-bg)}
 
 /* Tracking : la case en cours est surlignée en jaune-orangé, intitulé compris. */
-#vue[data-tab=tracking] .tk-l.tk-prochain{background:rgba(255,176,64,.20);box-shadow:0 0 0 2px #ffb040;border-radius:10px;outline:none}
+#vue[data-tab=tracking] .tk-l.tk-prochain{background:rgba(255,176,64,.20);box-shadow:none;border-radius:10px;outline:none}
 #vue[data-tab=tracking] .tk-l.tk-prochain>.tk-n{color:#ffc46b;font-weight:800;text-decoration:none}
 #vue[data-tab=tracking] .tk-l.tk-prochain>:is(input:not([type=checkbox]),select){box-shadow:0 0 0 2px #ffb040}
 
@@ -1395,3 +1395,5 @@ html[data-nk-wallpaper=aurore-stars] #nk-tuto .nk-n{background:var(--nk-home-bg)
 #vue[data-tab=posing] #nk-exemples,#vue[data-tab=posing] [data-retry-pose]{max-width:100%;margin-top:10px;white-space:normal}
 #vue[data-tab=posing] .ph-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
 #vue[data-tab=posing] .ph-grid figure{min-width:0;overflow-wrap:anywhere}
+
+#vue[data-tab=tracking] details[data-nk-maladie][data-episode=attente]{background:var(--card,#25282d)!important;border-color:transparent!important}
