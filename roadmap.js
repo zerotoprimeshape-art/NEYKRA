@@ -79,6 +79,15 @@
   dialog.ac-video header{position:static;margin:0 0 6px}
   dialog.ac-video video{display:block;width:100%;height:auto;max-height:calc(94vh - 100px);max-height:calc(94dvh - 100px);aspect-ratio:9/16;object-fit:contain;background:#060a18;border-radius:11px}
   .ac-video p{font-size:14px;color:#f5eaff;margin:6px}
+  .rm-act-dialog [hidden]{display:none!important}
+  .rm-act-dialog .rm-act-result.duo{display:grid;grid-template-columns:1fr;gap:8px;background:none!important;border:none;padding:0}
+  .duo .ac-energy,.duo .ac-duration{padding:12px;border-radius:16px;background:linear-gradient(110deg,#3b2338,#241b36);border:1px solid #995971;color:#ffddbe;text-align:center}
+  .duo .ac-duration{background:linear-gradient(120deg,#382269,#1a2348);border-color:#9775ea;color:#e3dafd;padding:16px}
+  .duo .ac-duration strong{font-size:32px;color:#fff;display:block}
+  .duo .ac-energy strong{display:block;color:#ffcc91;font-size:23px}
+  .ac-sofar{font-size:14px;color:#ccdef6;display:grid;gap:5px;margin:10px 0}
+  .ac-sofar .ac-btn{padding:8px;min-height:42px;width:100%}
+  .rm-act-dialog .ac-cart:empty{display:none}
   .ac-sub>.rm-act-photo{display:block;width:min(180px,64vw);height:min(180px,64vw);margin:14px auto}
   .ac-scroll{max-height:48dvh;overflow:auto;overscroll-behavior:contain;margin:10px 0}
   .ac-avis strong{display:flex;gap:10px;align-items:center;font-size:15px}
@@ -230,9 +239,9 @@
     if (!(total > 0) || base == null || base < 0 || base > total) return null;
     return {total:total,base:base,kcal:kcal?nombre(kcal[1]):null};
   }
-  function longueurPas(taille) {
+  function longueurPas(taille,sexe) {
     var x=String(taille??'').trim().toLowerCase().replace(',','.'),m=/^(\d)[m ](\d{2})$/.exec(x);var h=m?Number(m[1])*100+Number(m[2]):Number(x.replace(/\s*(cm|m)$/,''));if(h>=1.2&&h<=2.3)h*=100;
-    return h>=120&&h<=230 ? h*.413/100 : null;
+    return h>=120&&h<=230 ? h*(/^(m|h|homme|male|masculin)$/i.test(String(sexe||"").trim())?.415:.413)/100 : null;
   }
   function metMarche(vitesse,pente) {
     if(!Number.isFinite(vitesse)||!Number.isFinite(pente)||vitesse<3||vitesse>6||pente<1||pente>20)return null;
@@ -384,12 +393,46 @@
       return String(x.nom).toLowerCase().startsWith(jour);
     });
   }
+  function strategieSemaine(d,w,scope){
+    if(!w)return null;
+    const hebdo=mesuresActivite(w).ciblePas;
+    if(!(hebdo>0))return null;
+    const total=hebdo/7;
+    return {total,hebdo,base:Math.floor(total/2),taille:d.tailleCm,sexe:d.sexe,scope,longueur:nombre(w.mesures?.longueurPasM)};
+  }
+  function coutPas(plan,kg,taille){
+    const l=plan.longueur;
+    return kg*(l>=.25&&l<=1.5?l:longueurPas(taille,plan.sexe||window.nkSexePas?.(plan.scope))||.75)*.0005;
+  }
+  function poidsGlissant(data,sem,fallback,cache={}){
+    const reg=window.NK_REGULARITE,today=reg?.aujourdHui(),last=today&&reg.ajoute(today,-6);
+    if(today){
+      for(const date in cache)if(date<last||date>today)delete cache[date];
+      for(const [date,value] of Object.entries(data?.recentKg||{}))
+        if(reg.valideDate(date)&&date>=last&&date<=today&&poidsValide(value))cache[date]=poidsValide(value);
+    }
+    const i=data?.champs?.findIndex(x=>x.c==='I');
+    if(data?.ok&&i>=0&&numero(data.sem)===numero(sem)&&today){
+      const dates=reg.dates(data,today),j=jourActif(data,sem);
+      data.v?.forEach((row,n)=>{
+        const day=dates?.[n]||reg.dateJour(data.jours?.[n]?.date,today)||(j>=0&&n<=j?reg.ajoute(today,n-j):null);
+        if(!day||day<last||day>today)return;
+        const kg=poidsValide(row[i]);if(kg)cache[day]=kg;else delete cache[day];
+      });
+    }
+    const vs=Object.values(cache);
+    return vs.length?vs.reduce((a,b)=>a+b,0)/vs.length:fallback;
+  }
   function suiviActivite(data,j){
     const value=c=>data.v[j][data.champs.findIndex(x=>x.c===c)];
-    const p=value('P'),e=window.NK_TRACKING_ESTIMATION?.estimate(data,j,null);
-    return {pas:p===''||p==null?null:Number(p),sport:e?.activity||0,partiel:!!(e?.overlap||e?.incomplete),poids:e?.weight};
+    const p=value('P'),sports=[];let incomplet=false;
+    for(const [a,b] of [['Q','R'],['U','V'],['X','Y'],['AA','AB']]){
+      const nom=value(a),min=nombre(value(b)),met=parNom(nom)?.[1];
+      if(!nom&&!min)continue;
+      if(met>0&&min>0)sports.push({nom,min,met});else incomplet=true;
+    }
+    return {pas:p===''||p==null?null:Number(p),sports,incomplet};
   }
-  // Présélection des champs autorisés par le classeur du client, sans écrasement.
   function preparerSports(data,j,items){
     if(j<0||!data?.v?.[j]||data.validations?.[j])throw Error('Jour indisponible ou déjà validé.');
     const occupe=new Set(),edits=[];
@@ -482,12 +525,12 @@
   function fermerActivite() { if(dlgActivite){var d=dlgActivite;dlgActivite=null;d.close();d.remove();} }
   function ouvrirActivite(plan, poids, sem, esc, origine, taille, scope, api) {
     fermerActivite();
-    var d = document.createElement('dialog'); dlgActivite=d;
+    var d = document.createElement('dialog'); dlgActivite=d;d.dataset.week=sem;d.dataset.goal=plan.hebdo;
     d.className='rm-act-dialog nk-grand';d.setAttribute('aria-labelledby','rm-act-titre');
     var fmt = function(x){return entier.format(Math.round(x));};
     d.innerHTML='<header><h2 id="rm-act-titre">Calculateur d’activité</h2><button type="button" class="rm-act-close" aria-label="Fermer">×</button></header>'+
       '<div class="rm-act-tabs" role="group" aria-label="Mode de calcul"><button type="button" data-mode="plan" aria-pressed="true">Prévoir une activité</button><button type="button" data-mode="fait" aria-pressed="false">Activité réalisée</button></div>'+
-      '<label>Pas hors de cette activité<input data-steps type="number" inputmode="numeric" min="0" step="1" value="'+plan.base+'"></label>'+
+      '<label>Pas hors de cette activité<input data-steps type="number" inputmode="numeric" min="0" step="1" value="0"></label>'+
       '<div class="rm-act-picker"><label id="rm-act-label" for="rm-act-search">Activité supplémentaire</label><div class="rm-act-find"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10" cy="10" r="7"/><path d="M15 15l6 6"/></svg><input id="rm-act-search" type="search" data-act-search aria-label="Rechercher une activité" aria-controls="rm-act-panel" enterkeyhint="search" placeholder="Rechercher une activité…" autocomplete="off" autocapitalize="none" spellcheck="false"></div><button type="button" data-act aria-labelledby="rm-act-label rm-act-choice" aria-expanded="false" aria-controls="rm-act-panel"><span id="rm-act-choice">Parcourir les catégories</span><span aria-hidden="true">▾</span></button><div id="rm-act-panel" hidden><div data-act-list></div></div></div>'+
       '<div data-reglage-marche hidden><div class="rm-act-custom"><label>Vitesse (km/h)<input data-vitesse type="number" inputmode="decimal" min="3" max="6" step="0.1" value="4.5"></label><label>Inclinaison (%)<input data-pente type="number" inputmode="decimal" min="1" max="20" step="0.1" value="6"></label></div><small class="rm-act-ref">Estimation sur tapis, sans appui sur les poignées.</small></div>'+
       '<label data-min-label hidden>Durée réalisée (min)<input data-min type="number" inputmode="decimal" min="0" max="1440" step="any" placeholder="0"></label>'+
@@ -651,51 +694,18 @@
     }
     const visible=()=>d.isConnected&&dlgActivite===d&&R.scope===scope;
     const info=noeud('div','nc-weight'),caption=noeud('span'),val=noeud('strong');
-    const guide=action('',()=>{
-      const modal=sousFenetre('Calculateur d’activité',guide);
-      modal.classList.add('ac-video');
-      const film=noeud('video',''),notice=noeud('p','');
-      film.setAttribute('aria-label','Tutoriel du calculateur d’activité avec Alex');
-      film.controls=true;film.playsInline=true;film.muted=false;
-      notice.setAttribute('role','status');notice.hidden=true;
-      const aide=t=>{notice.textContent=t;notice.hidden=false};
-      film.onplaying=()=>{notice.hidden=true};
-      film.onerror=()=>aide('Vidéo indisponible. Vérifie ta connexion et rouvre le tutoriel.');
-      modal.append(film,notice);
-      function stop(){
-        d.removeEventListener('close',stop);
-        film.onplaying=film.onerror=null;film.pause();film.removeAttribute('src');film.load();
-        if(modal.open)modal.close();
-      }
-      modal.addEventListener('close',stop,{once:true});
-      d.addEventListener('close',stop,{once:true});
-      film.src='videos/activite-alex-v1.mp4';
-      film.play()?.catch(()=>{if(modal.open&&!film.error)aide('Appuie sur Lecture pour démarrer avec le son.')});
-    },'ac-guide-video');
-    const icon=noeud('span','','▶');icon.setAttribute('aria-hidden','true');
-    guide.append(icon,noeud('span','','Tutoriel Calculateur d’activité'),noeud('small','','1 min 54'));
-    info.append(caption,val);top.before(guide,info);
+    info.append(caption,val);top.before(info);
+    const already=noeud('div','ac-sofar');
+    picker.before(already,panier);
+    result.classList.add('duo');
+    const plus=action('+ Ajouter une activité déjà réalisée',()=>{d.querySelector('[data-mode=fait]').click();recherche.focus()});
     const fallback=poids;
     let cache={};
     function actualiserPoids(data){
-      const reg=window.NK_REGULARITE,today=reg?.aujourdHui(),last=today&&reg.ajoute(today,-6);
-      if(today){
-        for(const [date,value] of Object.entries(data?.recentKg||{}))
-          if(reg.valideDate(date)&&date>=last&&date<=today&&poidsValide(value))cache[date]=poidsValide(value);
-      }
-      const i=data?.champs?.findIndex(x=>x.c==='I');
-      if(data?.ok&&i>=0&&numero(data.sem)===numero(sem)&&today){
-        const dates=reg.dates(data,today),j=jourActif(data,sem);
-        data.v?.forEach((row,n)=>{
-          const day=dates?.[n]||reg.dateJour(data.jours?.[n]?.date,today)||(j>=0&&n<=j?reg.ajoute(today,n-j):null);
-          if(!day||day<last||day>today)return;
-          const kg=poidsValide(row[i]);
-          if(kg)cache[day]=kg;else delete cache[day];
-        });
-      }
-      const values=Object.values(cache);
-      poids=values.length?values.reduce((a,b)=>a+b,0)/values.length:fallback;
-      caption.textContent=values.length>1?'Poids moyen · 7 derniers jours':values.length?'Dernière pesée':'Dernière moyenne disponible';
+      poids=poidsGlissant(data,sem,fallback,cache);
+      const n=Object.keys(cache).length;
+      caption.textContent=n>1?'Poids moyen · 7 derniers jours':n?'Dernière pesée':'Dernier poids de référence';
+      plan.afficher?.(poids);
       val.textContent=poids?decimal.format(poids)+' kg':'—';
     }
     actualiserPoids(null);
@@ -722,7 +732,7 @@
       return met>0&&min>0&&min<=1440?{nom:perso?'Tapis '+vitesse.value+' km/h · '+pente.value+' %':selection[0],met,min}:null;
     }
     function confirmer(){
-      if(busy||mode!=='fait'||anticiper())return;
+      if(busy||mode!=='fait'||send.disabled||anticiper())return;
       if(jourOuverture!==dateSport()){msg.textContent='Le jour a changé. Rouvre le calculateur.';return}
       const items=lots.fait.concat(current()?[current()]:[]);
       if(!items.length)return;
@@ -775,9 +785,9 @@
         if(minutes>1440)continue;
         const manque=Math.max(0,reste-minutes*cout(a));
         const b=action('',()=>{
-          mode='plan';steps.value=real?.pas??plan.base;edited=false;
+          if(mode!=='plan')d.querySelector('[data-mode=plan]').click();
           d.querySelectorAll('[data-mode]').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.mode==='plan')));
-          show=false;choisirStandard(a);mins.value=minutes;update();result.scrollIntoView({block:'nearest'});
+          show=false;choisirStandard(a);update();result.scrollIntoView({block:'nearest'});
         },'ac-btn ac-alt');
         illustrerActivite(b,a[0]);b.append(noeud('span','',(i===0?'★ Suggestion · ':'')+libelleActivite(a)),noeud('b','',minutes+' min'));
         suggestions.append(b);
@@ -788,73 +798,79 @@
       }
       if(!choixAuto.length)suggestions.append(noeud('p','','Aucun sport avec ces filtres. Ajuste tes choix.'));
     }
-    function progression(total,facteur){
-      const saisi=real?.pas!=null||real?.sport>0;
-      const partiel=real?.partiel||real?.pas==null&&real?.sport>0;
-      const kcal=real?.partiel?Math.max((real.pas||0)*facteur,real.sport):(real?.pas||0)*facteur+(real?.sport||0);
-      const pct=total&&saisi?Math.min(100,Math.floor(kcal/total*100+1e-8)):0;
-      const reste=Math.max(0,total-kcal);
-      card.querySelector('.ac-fill').style.strokeDashoffset=100-pct;
-      card.querySelector('strong').textContent=total&&saisi?pct+' %':'—';
-      card.querySelector('b').textContent=partiel?'Aujourd’hui · partiel':'Aujourd’hui · estimation';
-      card.querySelector('small').textContent=total?(saisi?(partiel?'Au moins ':'')+fmt(kcal)+' / '+fmt(total)+' kcal':'Objectif · '+fmt(total)+' kcal'):'—';
-      card.querySelector('span').textContent=!total?'Calcul indisponible':partiel?'Vérifie les pas et activités dans Tracking':!saisi?'Sans saisie • simulation sur la base prévue':reste<1?'Objectif atteint':fmt(reste)+' kcal • '+fmt(Math.ceil(reste/facteur))+' pas restants';
-      auto.disabled=!total||!!partiel||reste<1;
-      auto.textContent=total&&reste<1?'Objectif atteint':'Compléter mon objectif';
-      const budget=Math.max(0,(saisi?reste:total-plan.base*facteur)-lots.plan.reduce((n,x)=>n+x.met*x.min*3.5*poids/200,0));
-      if(!auto.disabled&&budget<1){auto.textContent='Simulation complète';auto.disabled=true}
-      proposer(budget,facteur);
-      if(!auto.disabled){
-        const p=prefs.lire();
-        const ex=p.fav.map(parNom).find(a=>a&&p.avis[photoActivite(a[0])]!==-1)||catalogue.find(a=>p.avis[photoActivite(a[0])]===2)||activitesMET.Rameur[1];
-        if(ex&&p.avis[photoActivite(ex[0])]!==-1&&saisi){
-          card.querySelector('span').append(noeud('small','', '≈ '+Math.ceil(reste/(ex[1]*3.5*poids/200))+' min · '+disciplines[photoActivite(ex[0])]));
-        }
-      }
-      return !partiel&&real?.sport||0;
-    }
+    const ceil=x=>Math.ceil(Math.max(0,x-1e-8));
     function update(){
-      const total=calculActivite(plan,poids,0,1,0,taille)?.kcal||0, facteur=total/plan.total;
-      const deja=progression(total,facteur);
-      const pas=steps.valueAsNumber,x=current(),items=lots[mode],minutes=items.reduce((s,y)=>s+y.min,0)+(x?.min||0);
-      const active=!!selection||perso;
-      d.querySelector('[data-min-label]').hidden=mode==='plan'&&!active;
-      add.hidden=!active;
+      const planifie=mode==='plan',active=!!selection||perso;
+      const pas=steps.valueAsNumber,okPas=Number.isInteger(pas)&&pas>=0&&pas<=100000;
+      const x=planifie?null:current(),items=lots.fait;
+      const known=real?.sports||[],rate=poids*3.5/200,facteur=coutPas(plan,poids,taille),total=plan.total*facteur;
+      const pending=x?items.concat(x):items;
+      const fresh=pending.filter(a=>!known.some(b=>a.nom===b.nom&&a.min===b.min));
+      const all=known.concat(fresh);
+      const minutes=all.reduce((s,y)=>s+y.min,0);
+      const sport=all.reduce((s,y)=>s+y.min*y.met*rate,0);
+      const spent=(okPas?pas:0)*facteur+sport;
+      const reste=Math.max(0,total-spent);
+      const ok=total>0&&okPas&&minutes<=1440;
+      const pct=ok?Math.min(100,Math.floor(spent/total*100+1e-8)):0;
+      card.querySelector('.ac-fill').style.strokeDashoffset=100-pct;
+      card.querySelector('strong').textContent=ok?pct+' %':'—';
+      card.querySelector('b').textContent='Objectif · '+fmt(plan.total)+' pas / jour';
+      card.querySelector('small').textContent=ok?fmt(spent)+' / '+fmt(total)+' kcal estimées':'—';
+      card.querySelector('span').textContent=real?.incomplet?'Activité incomplète exclue du calcul':!ok?'':reste<1e-8?'Objectif atteint':fmt(ceil(reste/facteur))+' pas restants';
+      steps.parentNode.firstChild.nodeValue=planifie?'Nombre de pas déjà réalisés':'Pas hors de cette activité';
+      d.querySelector('#rm-act-label').textContent=planifie?'Activité pour atteindre mon objectif':'Activité réalisée';
+      d.querySelector('[data-min-label]').hidden=planifie;
+      add.hidden=planifie||!active;
+      actions.hidden=planifie;
       const incompatible=anticiper();
       add.disabled=incompatible||!x||minutes>1440;
-      send.hidden=mode!=='fait';send.disabled=incompatible||busy||!scope||!api||minutes>1440||(!items.length&&!x)||active&&!x||perso||items.some(y=>!parNom(y.nom));
+      send.hidden=planifie;send.disabled=planifie||incompatible||busy||!scope||!api||minutes>1440||(!items.length&&!x)||active&&!x||perso||items.some(y=>!parNom(y.nom));
+      already.replaceChildren();
+      if(known.length||items.length)already.append(noeud('b','','Activités déjà réalisées'));
+      for(const y of known)already.append(noeud('span','','✓ '+libelleActivite([y.nom])+' · '+y.min+' min · Tracking'));
+      if(planifie)already.append(plus);
       panier.replaceChildren();
       items.forEach((y,i)=>{
         const b=action(libelleActivite([y.nom])+' · '+y.min+' min   ×',()=>{items.splice(i,1);update()});
         b.setAttribute('aria-label','Retirer '+b.textContent);panier.append(b);
       });
-      if(!total||!Number.isInteger(pas)||pas<0||pas>100000||minutes>1440||mins.value!==''&&!x){
-        result.textContent=minutes>1440||mins.valueAsNumber>1440?'La durée dépasse 24 h.':!Number.isInteger(pas)||pas<0||pas>100000?'Nombre de pas invalide.':'';return;
-      }
-      const rate=poids*3.5/200;
+      auto.hidden=!planifie;auto.disabled=!ok||reste<1e-8;
+      auto.textContent=ok&&reste<1e-8?'Objectif atteint':'Compléter mon objectif';
+      proposer(reste,facteur);
+      result.replaceChildren();
+      if(!ok){result.textContent=minutes>1440?'La durée dépasse 24 h.':!okPas?'Renseigne tes pas de 0 à 100 000.':'Poids indisponible';return;}
       const met=perso?metMarche(vitesse.valueAsNumber,pente.valueAsNumber):selection?.[1];
       if(perso&&!met){result.textContent='Vitesse de 3 à 6 km/h et pente de 1 à 20 %.';return}
-      const extra=items.reduce((s,y)=>s+y.min*y.met*rate,0);
-      const avant=Math.max(0,total-pas*facteur-deja-extra);
-      const dep=extra+(x?x.min*x.met*rate:0),reste=Math.max(0,avant-(dep-extra));
-      if(mode==='fait'&&!x&&!items.length){result.textContent='Choisis ton activité et renseigne sa durée.';return}
-      result.replaceChildren(noeud('small','',mode==='plan'?'Simulation • '+fmt(dep)+' kcal ajoutées':'Dépense nette estimée · '+fmt(dep)+' kcal'));
-      result.append(noeud('strong','',reste<1?'Repère déjà atteint':fmt(reste)+' kcal restantes'));
-      if(reste>=1)result.append(noeud('small','',fmt(Math.ceil(reste/facteur))+' pas'+(met?' ou '+Math.ceil(reste/(met*rate))+' min de plus':'') ));
-      if(mode==='plan'&&met)result.append(noeud('small','','Durée estimée · '+Math.ceil(avant/(met*rate))+' min au total pour cette activité'));
-      if(mode==='fait'&&!x&&items.length)result.append(noeud('small','',items.length+' activité(s) à enregistrer'));
-      if(real?.partiel)result.append(noeud('small','','Activités déjà saisies exclues du calcul, cumul à vérifier.'));
-      if(perso)result.append(noeud('small','','Pente personnalisée • simulation uniquement'));
+      if(!planifie&&active&&!x){result.textContent='Renseigne la durée réalisée.';return}
+      const tile=(classe,label,value)=>{
+        const t=noeud('div',classe);t.append(noeud('span','',label),noeud('strong','',value));result.append(t);
+      };
+      if(planifie){
+        tile('ac-energy','🔥 Calories restantes à brûler',fmt(reste>1e-8?Math.max(1,reste):0)+' kcal');
+        if(met)tile('ac-duration','Durée à prévoir',fmt(ceil(reste/(met*rate)))+' min');
+      }else{
+        tile('ac-energy','🔥 Pas et activités · estimation',fmt(spent)+' kcal');
+        tile('ac-duration','Pas restants',fmt(ceil(reste/facteur))+' pas');
+        result.append(action('Prévoir la suite',()=>d.querySelector('[data-mode=plan]').click()));
+      }
     }
-    d.querySelectorAll('[data-mode]').forEach(function(b){b.addEventListener('click',function(){
-      if(mode===b.dataset.mode)return;mode=b.dataset.mode;
-      d.querySelectorAll('[data-mode]').forEach(function(x){x.setAttribute('aria-pressed',String(x.dataset.mode===mode));});
-      d.querySelector('[data-min-label]').hidden=mode!=='fait';steps.value=real?.pas??(mode==='plan'?plan.base:0);edited=false;reset();show=false;panneau.hidden=true;met.setAttribute('aria-expanded','false');recherche.value='';msg.textContent='';update();
-    });});
-    d.addEventListener('input',function(e){if(e.target!==recherche)update();});d.addEventListener('change',update);
+    d.querySelectorAll('[data-mode]').forEach(b=>b.addEventListener('click',()=>{
+      if(mode===b.dataset.mode||busy)return;
+      if(mode==='fait'&&(selection||perso)){
+        const x=current();
+        if(x&&!add.disabled)lots.fait.push(x);
+        else if(mins.value){msg.textContent='Corrige la durée ou retire la sélection avant de changer de mode.';return}
+      }
+      mode=b.dataset.mode;
+      d.querySelectorAll('[data-mode]').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.mode===mode)));
+      reset();show=false;panneau.hidden=true;met.setAttribute('aria-expanded','false');recherche.value='';msg.textContent='';update();
+    }));
+    d.addEventListener('input',function(e){if(e.target!==recherche)update();});
     d.querySelector('.rm-act-close').onclick=fermerActivite;
     
-    d.addEventListener('close',function(){if(dlgActivite===d){dlgActivite=null;d.remove();if(origine?.isConnected)origine.focus();}});
+    window.addEventListener('nk-profil-pas',update);
+    d.addEventListener('close',function(){window.removeEventListener('nk-profil-pas',update);if(dlgActivite===d){dlgActivite=null;d.remove();if(origine?.isConnected)origine.focus();}});
     update();
   }
   window.NK_ROADMAP_ACTIVITE = {strategie:strategieActivite,calcul:calculActivite,activites:activitesMET,rechercher:rechercherActivites,longueurPas:longueurPas,metMarche:metMarche,fermer:fermerActivite};
@@ -1041,14 +1057,9 @@
     var strategie = (d.strat || []).filter(function (l) {
       return l && !/^(?:perdre|prendre|gagner|maintenir)\b/i.test(l.trim()) && !/poids de r[ée]f[ée]rence/i.test(l);
     });
-    var planAct = courante ? strategieActivite(strategie) : null;
-    // Le texte du classeur reste le repère du coach; l'équivalence personnalisée est distinguée.
-    if(planAct)planAct.parPas=window.NK_REPERE_ACTIVITE_JOUR(d,numero(courante.s))?.parPas;
-    var equivAct=planAct&&longueurPas(d.tailleCm)?calculActivite(planAct,poidsSemaine(d,numero(courante.s)),planAct.base,1,0,d.tailleCm):null;
-    var blocStrat = strategie.length ? '<section class="rm-box rm-strat" data-rm="strategie"><h2>' + emoji('🧭') + ' Stratégie et calculateur d’activité</h2><div class="rm-strat-options">' + strategie.join('\n').split('\n').map(function(ligne) {
-      var m = /(?:OPTION|STRAT[ÉE]GIE)\s*(?:N[°º]\s*)?([12])\b/i.exec(ligne);
-      return '<div class="rm-t rm-strat-option"'+(m?' data-rm-option="'+m[1]+'"':'')+'>'+esc(ligne).replace(/(OPTION\s+[12]\b)/i,'<strong>$1</strong>')+'</div>';
-    }).join('') + '</div>' + (equivAct?'<p class="rm-act-ref">Équivalence personnalisée des pas : ≈ '+entier.format(Math.round(equivAct.kcal))+' kcal</p>':'') + (planAct ? '<button type="button" class="rm-act-open" data-rm-activite>🚴 Calculer mon activité</button>' : '') + '</section>' : '';
+    var planAct=strategieSemaine(d,courante,scope);
+    const autre=strategie.filter(x=>!/option|strat[ée]gie.*[12]|pas\s*\/|neat/i.test(x)).map(x=>'<div class="rm-t">'+esc(x)+'</div>').join('');
+    const blocStrat='<section class="rm-box rm-strat" data-rm="strategie"><h2>🧭 Stratégie et calculateur d’activité</h2>'+autre+(planAct?'<div class="rm-strat-options"><div class="rm-t rm-strat-option" data-rm-option="1"><strong>Option 1 · Pas</strong><br>'+entier.format(planAct.hebdo)+' pas / semaine · '+entier.format(planAct.total)+' pas / jour</div><div class="rm-t rm-strat-option" data-rm-option="2"><strong>Option 2 · Pas + activité</strong><br>'+entier.format(planAct.base)+' pas / jour + <span data-equivalence>—</span> kcal / jour</div></div><button type="button" class="rm-act-open" data-rm-activite>🚴 Calculer mon activité</button>':'<p class="rm-act-ref">Objectif de pas à définir pour la semaine.</p>')+'</section>';
     h += nutrition(courante || !semaine ? d.macros : null, semaine?.mesures || {}) + blocStrat + activite(semaine) + '<div class="nc-metrics">'+poids(esc,d,semaine);
     const mesure=c=>/mensuration|tour de taille|nombril/i.test(c.t);
     for(const c of (d.cartes||[]).filter(mesure))h+=cartes(esc,c.t,c.champs||[]);
@@ -1058,11 +1069,26 @@
     });
     h += '<section class="rm-box rm-graph" data-rm-graph><h2>Mes courbes 📈</h2><div class="rm-g"><h3>Poids</h3><div data-rm-g-poids></div></div><div class="rm-g"><h3>Mensurations</h3><div data-rm-g-mes></div></div></section>';
     v.innerHTML = h;
+    if(planAct){
+      const cible=v.querySelector('[data-equivalence]'),sem=numero(courante.s),fallback=dernierPoids(d,sem),cache={};
+      const afficher=kg=>{
+        if(!cible.isConnected||R.scope!==scope)return;
+        planAct.kg=kg;
+        cible.textContent=kg?'≈ '+entier.format(Math.round((planAct.total-planAct.base)*coutPas(planAct,kg,d.tailleCm))):'—';
+      };
+      planAct.afficher=afficher;
+      let saved;try{saved=JSON.parse(localStorage.getItem('nk_trk:'+scope))}catch{}
+      afficher(poidsGlissant(saved,sem,fallback,cache));
+      if(frais&&lireTracking&&!window.NK_TRACKING_PENDING?.())Promise.resolve().then(lireTracking).then(t=>{
+        if(!window.NK_TRACKING_PENDING?.()&&jourActif(t,sem)>=0)afficher(poidsGlissant(t,sem,fallback,cache));
+      }).catch(()=>{});
+      if(!d.sexe&&!window.nkSexePas?.(scope))window.addEventListener('nk-profil-pas',()=>afficher(planAct.kg),{once:true});
+    }
     try{graphes(v,d,scope,api);}catch(e){}
     window.NK_REGULARITE?.mountTraining(v.querySelector('#rm-regularite'),scope,api);
     var bio=v.querySelector('[data-rm-bio]');
     if(bio)bio.addEventListener('toggle',async function(){if(!bio.open)return;var p=bio.querySelector('[data-rm-bio-texte]');p.textContent='Chargement…';try{var t=await api({a:'tracking'});if(!bio.isConnected||R.scope!==scope)return;var r=numero(t.sem??t.semaine)===numero(courante.s)?tendanceSommeil(t):null;var fmt=n=>Math.floor(n/60)+' h '+String(n%60).padStart(2,'0');p.textContent=r?'Temps entre coucher et lever : '+fmt(r.debut)+' en début de semaine → '+fmt(r.fin)+' en fin de semaine ('+r.n+' jours validés). Ce n’est pas une mesure du sommeil.':'Il manque des horaires validés en début et en fin de semaine.';}catch(_){if(bio.isConnected)p.textContent='Données indisponibles pour le moment.';}});
-    v.querySelector('[data-rm-activite]')?.addEventListener('click',function(e){if(R.scope===scope && v.dataset.tab==='roadmap')ouvrirActivite(planAct,dernierPoids(d,numero(courante.s)),numero(courante.s),esc,e.currentTarget,d.tailleCm,scope,api);});
+    v.querySelector('[data-rm-activite]')?.addEventListener('click',function(e){if(R.scope===scope && v.dataset.tab==='roadmap')ouvrirActivite(planAct,planAct.kg,numero(courante.s),esc,e.currentTarget,d.tailleCm,scope,api);});
     v.querySelectorAll?.('[data-rm-mois]')?.forEach(function(b){b.onclick=function(){var end=+b.dataset.rmMois;if(R.scope===scope)window.NK_MENSUEL?.ouvrir({roadmap:d,api,scope,periode:{start:end-3,end:end},isCurrent:()=>R.scope===scope&&v.isConnected&&v.dataset.tab==='roadmap'});};});
     v.querySelector('[data-rm-story]')?.addEventListener('click',function(){if(R.scope===scope)window.NK_PARCOURS_STORY?.ouvrir({roadmap:d,api,isCurrent:()=>R.scope===scope&&v.isConnected&&v.dataset.tab==='roadmap'});});
     v.querySelector('[data-rm-final]')?.addEventListener('click',function(){window.NK_OUVRIR?.('photos');});
@@ -1073,7 +1099,8 @@
     if(!d?.ok||!w)return null;
     var m=mesuresActivite(w), plan=strategieActivite(d.strat||[]);
     if(!(m.ciblePas>0)&&plan){m.ciblePas=plan.total*7;m.cible=null}
-    if(!(m.ciblePas>0)||(plan&&Math.abs(plan.total*7-m.ciblePas)>0.01))return null;
+    if(!(m.ciblePas>0))return null;
+    if(plan&&Math.abs(plan.total*7-m.ciblePas)>0.01)plan=null;
     var calc=plan?calculActivite(plan,poidsSemaine(d,Number(sem)),0,1,0,d.tailleCm):null;
     // The existing weekly tracker supplies its paired kcal/steps reference. Do not mix a different strategy or week.
     var cible=m.cible>0?m.cible/7:calc?.kcal;
@@ -1088,6 +1115,10 @@
     dessiner(v,esc,api,scope,lireTracking,false);
     api({a:'roadmap'}).then(function(j){
       if(lecture!==R.lecture||R.scope!==scope)return;
+      if(dlgActivite&&R.scope===scope){
+        const w=j.semaines?.find(w=>/COURS/i.test(w.st));
+        if(numero(w?.s)!==+dlgActivite.dataset.week||mesuresActivite(w).ciblePas!==+dlgActivite.dataset.goal)fermerActivite();
+      }
       R.data=j;
       if(scope)try{localStorage.setItem(CLE+':'+scope,JSON.stringify(j));}catch(e){}
       if(v.isConnected&&v.dataset.tab==='roadmap')dessiner(v,esc,api,scope,lireTracking,true);
