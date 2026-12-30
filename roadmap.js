@@ -73,6 +73,12 @@
   .ac-row .ac-zoom,.ac-row .ac-star{width:44px;height:44px;flex:none;padding:0;background:transparent;border:none;font-size:24px;color:#ffdd85}
   .ac-row .rm-act-option,.ac-row .rm-act-group{flex:1;min-width:0;justify-content:flex-start;text-align:left;overflow-wrap:anywhere}
   .rm-act-dialog.ac-sub{width:min(94vw,440px);max-height:89dvh;overflow:auto}
+  dialog.nk-grand.rm-act-dialog .ac-guide-video{display:flex;width:100%;min-height:42px;gap:8px;align-items:center;text-align:left;background:linear-gradient(110deg,#5b3e92,#382664);color:white;border:1px solid #aa89ec;border-radius:13px;font-size:clamp(13px,3.55vw,16px);font-weight:700;line-height:1.24;padding:8px 10px;margin:9px 0}
+  .ac-guide-video small{margin-left:auto;white-space:nowrap;color:#eadfff;font-size:12px}
+  dialog.rm-act-dialog.ac-video{width:min(96vw,520px);padding:10px;background:#100e21;border:1px solid #8869bb;max-height:96dvh}
+  dialog.ac-video header{position:static;margin:0 0 6px}
+  dialog.ac-video video{display:block;width:100%;height:auto;max-height:calc(94vh - 100px);max-height:calc(94dvh - 100px);aspect-ratio:9/16;object-fit:contain;background:#060a18;border-radius:11px}
+  .ac-video p{font-size:14px;color:#f5eaff;margin:6px}
   .ac-sub>.rm-act-photo{display:block;width:min(180px,64vw);height:min(180px,64vw);margin:14px auto}
   .ac-scroll{max-height:48dvh;overflow:auto;overscroll-behavior:contain;margin:10px 0}
   .ac-avis strong{display:flex;gap:10px;align-items:center;font-size:15px}
@@ -645,7 +651,30 @@
     }
     const visible=()=>d.isConnected&&dlgActivite===d&&R.scope===scope;
     const info=noeud('div','nc-weight'),caption=noeud('span'),val=noeud('strong');
-    info.append(caption,val);top.before(info);
+    const guide=action('',()=>{
+      const modal=sousFenetre('Calculateur d’activité',guide);
+      modal.classList.add('ac-video');
+      const film=noeud('video',''),notice=noeud('p','');
+      film.setAttribute('aria-label','Tutoriel du calculateur d’activité avec Alex');
+      film.controls=true;film.playsInline=true;film.muted=false;
+      notice.setAttribute('role','status');notice.hidden=true;
+      const aide=t=>{notice.textContent=t;notice.hidden=false};
+      film.onplaying=()=>{notice.hidden=true};
+      film.onerror=()=>aide('Vidéo indisponible. Vérifie ta connexion et rouvre le tutoriel.');
+      modal.append(film,notice);
+      function stop(){
+        d.removeEventListener('close',stop);
+        film.onplaying=film.onerror=null;film.pause();film.removeAttribute('src');film.load();
+        if(modal.open)modal.close();
+      }
+      modal.addEventListener('close',stop,{once:true});
+      d.addEventListener('close',stop,{once:true});
+      film.src='videos/activite-alex-v1.mp4';
+      film.play()?.catch(()=>{if(modal.open&&!film.error)aide('Appuie sur Lecture pour démarrer avec le son.')});
+    },'ac-guide-video');
+    const icon=noeud('span','','▶');icon.setAttribute('aria-hidden','true');
+    guide.append(icon,noeud('span','','Tutoriel Calculateur d’activité'),noeud('small','','1 min 54'));
+    info.append(caption,val);top.before(guide,info);
     const fallback=poids;
     let cache={};
     function actualiserPoids(data){
