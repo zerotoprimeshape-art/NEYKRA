@@ -428,7 +428,37 @@
     for(let i=0;i<176;i++){const x=Math.round(rnd()*390),y=Math.round(rnd()*800);ciel+='<circle cx="'+x+'" cy="'+y+'" r="'+(.38+rnd()*.8).toFixed(1)+'" fill="white" opacity="'+(.16+rnd()*.59).toFixed(2)+'"/>';}
     return ciel+'</svg></div>';
   }
+  const optionBleue='NEYKRA_UI_FICHES_BLEU_V1';
+  let bleu=false;
+  window.nkFichesBleues=()=>bleu;
+  function appliquerBleu(on){
+    bleu=on===true;
+    const label=bleu?'Fiches':'Outils';
+    const b=document.querySelector('#st-bar [data-st="outils"]');
+    if(b&&b.textContent!==label){
+      b.textContent=label;
+      const col=bleu?'#91caff':'#f2c14e',active=b.classList.contains('on');
+      b.style.color=col;b.style.borderColor=col+(active?'':'66');
+      b.style.background=active?col+'36':'var(--card)';
+    }
+    const nav=document.querySelector('#tabs [data-t="outils"]');
+    if(nav?.lastChild?.nodeType===3)nav.lastChild.nodeValue=label;
+  }
+  const azur=document.createElement('style');
+  azur.textContent=`
+    html[data-nk-theme=premium] body:has(#vue[data-tab=outils] #ph-doc.nk-azur){--nk-tint:#315c9e!important}
+    #vue[data-tab=outils]:has(#ph-doc.nk-azur){padding-inline:0;background:transparent}
+    #vue #ph-doc.nk-azur[open]{margin:0;width:100%;border-radius:0;box-shadow:none;background:transparent!important;scroll-margin-top:155px}
+    #ph-doc.nk-azur .astro{min-height:calc(100dvh - 190px);padding:20px clamp(14px,4.6vw,24px) 100px;background:radial-gradient(ellipse at 86% 0%,#174b85aa,transparent 58%),linear-gradient(165deg,#0d254cda,#050e21cc 75%)}
+    #ph-doc.nk-azur .astro .big{max-width:100%;color:white;font-size:clamp(25px,7.55vw,37px);letter-spacing:-.8px;line-height:1.15}
+    #ph-doc.nk-azur .astro .finder{margin:16px 0}
+    #ph-doc.nk-azur .astro .orbitrow{--a:#9ed5ff!important;min-height:62px;background:linear-gradient(115deg,#18375ad9,#0d1e39e8);border-color:#38618d;font-size:15px}
+    #ph-doc.nk-azur .astro .asttop:not(:has(button)){display:none}
+    #ph-doc.nk-azur .astro .brand{display:none}
+    #ph-doc.nk-azur .astro .label{color:#abd9ff;font-size:12px}
+  `;document.head.append(azur);
   function blocDocs(esc){
+    const direct=bleu&&actifO();
     const docs=P.docs||[],cats=[...new Set(docs.map(x=>x.c))],cat=P.docCat,mol=P.docMol;
     const colors=['#8cddff','#bfa5ff','#74e7dc','#ffba99','#a5e5ad','#ffaacb','#ffda84'];
     const paths=['M5 6l7 6 7-6M12 12v7 M5 3a3 3 0 1 0 .1 0M19 3a3 3 0 1 0 .1 0M12 9a3 3 0 1 0 .1 0M12 17a3 3 0 1 0 .1 0','M6 2c0 11 12 9 12 20M18 2C18 13 6 11 6 22M7 5h10M7 19h10M9 9h6M9 15h6','M12 2C10 6 5 11 5 15a7 7 0 0 0 14 0c0-4-5-9-7-13ZM9 15q0 3 3 3','M4 13l9-9a5 5 0 0 1 7 7l-9 9a5 5 0 0 1-7-7ZM8 9l7 7','M5 19C0 5 15 8 20 3c1 11-2 18-15 16ZM3 22l12-12','M10 3l2.5 7L20 13l-7.5 2.5L10 23l-2.5-7.5L1 13l6.5-3ZM19 2v6m-3-3h6','M4 12a8 8 0 1 0 16 0 8 8 0 1 0-16 0Zm2 5L18 7'];
@@ -436,25 +466,26 @@
     const fav=lireCompte('nk_phy_fav',[]),key=x=>JSON.stringify([x.c,x.m]);
     const title=c=>c.charAt(0)+c.slice(1).toLocaleLowerCase('fr');
     const list=docs.filter(x=>x.c===cat);
-    let h='<details class="card ph-doc" id="ph-doc"'+(P.docOuvert?' open':'')+'><summary>📚 Fiches de référence</summary><div class="astro" style="--a:'+(colors[cats.indexOf(cat)%7]||colors[0])+'">'+cielFiches()+'<div class="asttop">'+(cat&&(!peptidesSeuls||mol)?'<button type="button" class="back">‹  '+(mol?esc(title(cat)):'Catégories')+'</button>':'<span class="brand">✦  NEYKRA</span>')+pager()+'</div>';
-    if(docs.length&&!mol)h+='<div class="horsligne">'+disponibles()+'</div>';
-    h+='<div class="big" role="heading" aria-level="2">'+esc(mol||(cat?title(cat):'Fiches de\nréférence'))+'</div>';
+    let h=(direct?'<section class="ph-doc nk-azur" id="ph-doc" open>':'<details class="card ph-doc" id="ph-doc"'+(P.docOuvert?' open':'')+'><summary>📚 Fiches de référence</summary>')+'<div class="astro" style="--a:'+(colors[cats.indexOf(cat)%7]||colors[0])+'">'+cielFiches()+'<div class="asttop">'+(cat&&(!peptidesSeuls||mol)?'<button type="button" class="back">‹  '+(mol?esc(title(cat)):'Catégories')+'</button>':'<span class="brand">✦  NEYKRA</span>')+pager()+'</div>';
+    if(!direct&&docs.length&&!mol)h+='<div class="horsligne">'+disponibles()+'</div>';
+    h+='<div class="big" role="heading" aria-level="2">'+esc(mol||(cat?title(cat):direct?'Fiches de référence':'Fiches de\nréférence'))+'</div>';
     if(!P.docs)h+='<div class="hint">'+(P.docEtat==='erreur'?'Fiches indisponibles pour le moment.':'Chargement…')+'</div>';
     else if(!docs.length)h+='<div class="hint">Aucune fiche disponible.</div>';
     else if(mol){
       const on=fav.includes(JSON.stringify([cat,mol]));
       h+='<div class="tools"><button id="ph-star" type="button" aria-pressed="'+on+'" aria-label="'+(on?'Retirer des favoris':'Ajouter aux favoris')+'">'+(on?'★ Favori':'☆ Ajouter aux favoris')+'</button><button type="button" id="ph-zm" aria-label="Réduire le texte">A−</button><button type="button" id="ph-zp" aria-label="Agrandir le texte">A+</button></div><div class="synthbox" style="font-size:'+zoom+'px">'+essentiels(P.docTexte,esc)+'</div><div class="ph-texte" aria-live="polite" style="font-size:'+zoom+'px">'+astroFiche(P.docTexte||(P.docEtat==='texte'?'Ouverture de la fiche…':''))+'</div>';
     }else{
-      h+='<div class="hint">'+(cat?list.length+' fiche'+(list.length>1?'s':''):docs.length+' fiches  ·  '+cats.length+' catégories')+'</div><div class="finder">'+svg('M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0Zm-2 5 6 6')+'<input id="ph-search" type="search" aria-label="Rechercher une fiche" placeholder="Rechercher une molécule…"></div><div id="ph-results"></div><div class="astmain">';
+      h+=(direct?'':'<div class="hint">'+(cat?list.length+' fiche'+(list.length>1?'s':''):docs.length+' fiches  ·  '+cats.length+' catégories')+'</div>')+'<div class="finder">'+svg('M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0Zm-2 5 6 6')+'<input id="ph-search" type="search" aria-label="Rechercher une fiche" placeholder="Rechercher une molécule…"></div><div id="ph-results"></div><div class="astmain">';
       if(!cat)h+='<div class="label">Catégories</div><div class="list">'+cats.map((c,i)=>'<button type="button" class="orbitrow" data-group="'+i+'" style="--a:'+colors[i%7]+'"><span class="ico">'+svg(paths[i%7])+'</span>'+esc(title(c))+'<span class="qty">'+docs.filter(x=>x.c===c).length+'</span><span class="chev">›</span></button>').join('')+'</div>';
       else h+='<div class="label">Molécules</div><div class="mols">'+list.map((x,i)=>'<button type="button" class="mol" data-ph-mol="'+esc(x.m)+'" data-idx="'+docs.indexOf(x)+'"><small>'+String(i+1).padStart(2,'0')+'<span>'+(fav.includes(key(x))?'★':'↗')+'</span></small>'+esc(x.m)+'</button>').join('')+'</div>';
       h+='</div><div class="extras"></div>';
     }
-    return h+'</div></details>';
+    return h+(direct?'</div></section>':'</div></details>');
   }
   var textes = new Map(), sessionDocs = 0, indexEnCours=false, indexFin=0;
   let retourCategories=null, retourListe=null;
   function viderDocs() {
+    appliquerBleu(false);
     retourCategories=retourListe=null;
     clearTimeout(attenteDoc);lotDoc++;repriseDoc=false;textes.clear(); sessionDocs++;indexEnCours=false;indexFin=0;
     Object.assign(P,{docs:null,docOuvert:false,docCat:'',docMol:'',docTexte:'',docEtat:'',docGeneration:(P.docGeneration||0)+1});
@@ -463,7 +494,7 @@
   window.addEventListener('nk-acces-revoque',viderDocs);
   function refusDoc(e){return ['ACCES','MASQUE','PROTEGE'].includes(e?.err);}
   function retirerDocs(){
-    for(const nom of ['nk_phy_lecture','nk_phy_index','nk_phy_text','nk_phy_recent','nk_phy_fav']){
+    for(const nom of ['nk_phy_bleu','nk_phy_lecture','nk_phy_index','nk_phy_text','nk_phy_recent','nk_phy_fav']){
       try{if(scope)localStorage.removeItem(nom+':'+scope);}catch(_){}
     }
     const ouvert=P.docOuvert;
@@ -562,7 +593,10 @@
       if(refusDoc(r))throw r;
       if(!Array.isArray(r.l))throw Error('Index incomplet');
       indexFin=Date.now()+300000;
-      const liste=catalogue(r.l);
+      const previous=bleu;
+      appliquerBleu(!peptidesSeuls&&r.l.some(x=>x.m===optionBleue));
+      ecrireCompte('nk_phy_bleu',bleu);
+      const liste=catalogue(r.l.filter(x=>x.m!==optionBleue));
       const change=JSON.stringify(P.docs)!==JSON.stringify(liste);
       P.docs=liste;ecrireCompte('nk_phy_index',P.docs);
       preparerLot(api);
@@ -570,7 +604,7 @@
       ecrireCompte('nk_phy_text',copies().filter(x=>admis.has(x.k)));
       const lecture=lireCompte('nk_phy_lecture',null);
       if(lecture&&!admis.has(docKey(lecture)))ecrireCompte('nk_phy_lecture',null);
-      if(!change)return;
+      if(!change&&previous===bleu)return;
       for(const k of textes.keys())if(!admis.has(k))textes.delete(k);
       if(P.docMol&&!admis.has(JSON.stringify([P.docCat,P.docMol]))){
         P.docGeneration++;P.docMol=P.docTexte=P.docEtat='';
@@ -578,7 +612,8 @@
       if(!P.docs.some(x=>x.c===P.docCat))P.docCat='';
       if(P.docEtat!=='texte')P.docEtat='';
       const search=document.querySelector('#ph-search'),q=search?.value,focus=search&&search===document.activeElement;
-      majDocs(esc,api);
+      if(previous!==bleu&&actifO()&&document.querySelector('#vue [id=ph-doc]'))dessinerO(document.querySelector('#vue'),esc,api);
+      else majDocs(esc,api);
       const input=document.querySelector('#ph-search');
       if(input&&q){input.value=q;input.oninput();}
       if(input&&focus)input.focus({preventScroll:true});
@@ -879,7 +914,7 @@
     peptidesSeuls=limite===true;
     epoch++;busy=P.ready=P.charge=false;clearTimeout(retryTimer);P.j=null;P.filter=false;P.metric=null;P.span=7;
     scope = compte || ''; P.data = lireCompte(CLE, null); Q.data = lireCompte(CLE_P, null); A.data = lireCompte(CLE_A, null); O = lireCompte(CLE_O, { t: {}, g: {} });
-    P.esc = esc; P.api = api; montrerOnglet();montrerOutils();
+    appliquerBleu(lireCompte('nk_phy_bleu',false)===true&&!peptidesSeuls);P.esc = esc; P.api = api; montrerOnglet();montrerOutils();
     Q.failed=Q.charge=false;P.pend=lireCompte('nk_phy_queue',{});
     Object.values(P.pend).forEach(x=>applyLocal(P.data,x));
     charger(esc,api,true);
@@ -1337,7 +1372,8 @@
   }
   function dessinerO(v, esc, api, calcul=false) {
     if(calcul&&peptidesSeuls){v.replaceChildren();return;}
-    var h = calcul?'<div class="tk-tete"><h1>Calculateur</h1></div>': '<div class="tk-tete"><div><h1>Outils</h1><h2>' + (peptidesSeuls?'Fiches Peptides':'Fiches de référence') + '</h2></div></div>' + blocDocs(esc);
+    if(!calcul&&bleu)P.docOuvert=true;
+    var h = calcul?'<div class="tk-tete"><h1>Calculateur</h1></div>': bleu?blocDocs(esc):'<div class="tk-tete"><div><h1>Outils</h1><h2>' + (peptidesSeuls?'Fiches Peptides':'Fiches de référence') + '</h2></div></div>' + blocDocs(esc);
     if(calcul){
     h += '<div class="card ou-ct"><h3>⚗️ Calculateur testo</h3><p class="ph-aide">Conversion mathématique de quantités prescrites.</p>' +
       champO(esc, 'Concentration (mg/mL)', 'ot-c', O.t.c) + champO(esc, 'Quantité hebdomadaire prescrite (mg)', 'ot-w', O.t.w) +
