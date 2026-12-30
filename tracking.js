@@ -88,7 +88,23 @@
     zone.hidden = !message.textContent && !echec;
   }
   window.addEventListener('online', function () { if (T.api) reessayer(T.esc, T.api); });
-  function sauve() { if (T.scope) try { localStorage.setItem(CLE + ':' + T.scope, JSON.stringify(T.data)); } catch (e) {} }
+  function sauve() { if (T.scope) try { const key=CLE+':'+T.scope;
+    const d=T.data,reg=window.NK_REGULARITE;
+    if(!d||!reg){localStorage.setItem(key,JSON.stringify(d));return;}
+    const today=reg.aujourdHui(),last=reg.ajoute(today,-6);
+    let old;try{old=JSON.parse(localStorage.getItem(key))}catch{}
+    const weights={};
+    for(const [date,value] of Object.entries(old?.recentKg||{}))if(reg.valideDate(date)&&date>=last&&date<=today&&Number.isFinite(value)&&value>0)weights[date]=value;
+    for(const src of [old,d]){
+      const dates=reg.dates(src,today),idx=src?.champs?.findIndex(c=>c.c==='I');
+      if(!dates||!(idx>=0))continue;
+      dates.forEach((date,i)=>{
+        if(date<last||date>today)return;
+        const kg=Number(String(src.v?.[i]?.[idx]??'').replace(',','.'));
+        if(kg>0&&Number.isFinite(kg))weights[date]=kg;else delete weights[date];
+      });
+    }
+    localStorage.setItem(key,JSON.stringify({...d,recentKg:weights})); } catch (e) {} }
   function toast(t) { var el = document.querySelector('#toast'); if (!el) return; el.textContent = t; el.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(function () { el.hidden = true; }, 3500); }
   function actif() { var b = document.querySelector('#tabs button.on'); return b && b.dataset.t === 'tracking'; }
   function aujourdhui(jours) {
