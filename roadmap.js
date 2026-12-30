@@ -248,13 +248,6 @@
   }
   // Activités et préférences privées. On ne mémorise que les identifiants du catalogue.
   const disciplines="Marche inclinée|Vélo d’appartement|Escaliers|Pilates|Yoga|Stretching|Aquagym|Natation|Danse|Pole dance|Vélo elliptique|Rameur|Corde à sauter|Tennis|Padel|Badminton|Squash|Football|Basketball|Volleyball|Rugby|Boxe|Kick-boxing|Jiu-jitsu|Judo|MMA|Équitation|Ski alpin|Ski de fond|Snowboard|VTT|Course|Tennis de table|Beach-volley|Handball|Futsal|Baseball|Hockey sur gazon|Hockey sur glace|Ultimate|Escrime|Arts martiaux|Kendo|Tai-chi|Surf|Paddle|Voile|Ski nautique|Snorkeling|Plongée|Rafting|Water-polo|Roller|Longboard|Golf|Bowling|Billard|Pétanque|Trampoline|Frisbee".split('|');
-  const lieux={
-    'Maison':[0,1,2,3,4,5,8,9,10,11,12,21,32,43,58],
-    'Extérieur':[2,4,5,7,8,12,13,14,15,17,18,19,20,26,27,28,29,30,31,33,34,36,37,39,43,44,45,46,47,48,49,50,51,52,53,54,57,58,59],
-    'Salle':[0,1,2,3,4,5,8,9,10,11,12,13,14,15,16,18,19,21,22,23,24,25,31,32,34,35,40,41,42,43,58],
-    'Sans matériel':[2,3,4,5,8,31,43],
-    'Faible impact':[0,1,3,4,5,6,7,10,11,32,43,45,48,54,56,57]
-  };
   const catalogue=Object.values(activitesMET).flat();
   const parNom=nom=>catalogue.find(a=>a[0]===nom);
   function noeud(tag,classe,txt){
@@ -342,17 +335,6 @@
     q.oninput=()=>lignes.forEach((row,i)=>row.hidden=!normaliserActivite(disciplines[i]).includes(normaliserActivite(q.value.trim())));
     dlg.append(action('Terminé',()=>dlg.close(),'ac-btn ac-main'));
   }
-  function filtresSport(parent,rafraichir){
-    const nav=noeud('div','ac-filtres'),actifs=new Set();
-    for(const nom of Object.keys(lieux)){
-      const b=action(nom,()=>{
-        if(actifs.has(nom))actifs.delete(nom);else actifs.add(nom);
-        b.setAttribute('aria-pressed',String(actifs.has(nom)));rafraichir();
-      });b.setAttribute('aria-pressed','false');nav.append(b);
-    }
-    parent.append(nav);
-    return nom=>[...actifs].every(k=>lieux[k].includes(photoActivite(nom)));
-  }
   // Tracking conserve les valeurs exactes de ses listes et le gestionnaire de changement existant.
   window.NK_CHOIX_SPORT=function(s){
     if(!['Q','U','X','AA'].includes(s.dataset.c)||!s.closest('#vue[data-tab="tracking"]'))return false;
@@ -360,7 +342,7 @@
     const dlg=sousFenetre('Choisir une activité',s);
     const q=noeud('input','');q.type='search';q.placeholder='Rechercher une activité…';q.setAttribute('aria-label',q.placeholder);
     const box=noeud('div','ac-scroll');dlg.append(q);
-    const accepte=filtresSport(dlg,render);
+    const accepte=()=>true;
     dlg.append(box);
     function choisir(o){
       if(s.isConnected&&!s.disabled&&o&&!o.disabled&&s.value!==o.value){
@@ -495,11 +477,9 @@
   function ouvrirActivite(plan, poids, sem, esc, origine, taille, scope, api) {
     fermerActivite();
     var d = document.createElement('dialog'); dlgActivite=d;
-    d.className='rm-act-dialog';d.setAttribute('aria-labelledby','rm-act-titre');
+    d.className='rm-act-dialog nk-grand';d.setAttribute('aria-labelledby','rm-act-titre');
     var fmt = function(x){return entier.format(Math.round(x));};
     d.innerHTML='<header><h2 id="rm-act-titre">Calculateur d’activité</h2><button type="button" class="rm-act-close" aria-label="Fermer">×</button></header>'+
-      '<p class="rm-act-ref">Repère coach : '+fmt(plan.total)+' pas/j · S'+esc(sem)+'</p>'+
-      (poids ? '<p class="rm-act-ref">Poids moyen : '+decimal.format(poids)+' kg</p>' : '<p class="rm-act-ref">Poids moyen indisponible : renseigne ton Tracking de cette semaine pour calculer la durée.</p>')+
       '<div class="rm-act-tabs" role="group" aria-label="Mode de calcul"><button type="button" data-mode="plan" aria-pressed="true">Prévoir une activité</button><button type="button" data-mode="fait" aria-pressed="false">Activité réalisée</button></div>'+
       '<label>Pas hors de cette activité<input data-steps type="number" inputmode="numeric" min="0" step="1" value="'+plan.base+'"></label>'+
       '<div class="rm-act-picker"><label id="rm-act-label" for="rm-act-search">Activité supplémentaire</label><div class="rm-act-find"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10" cy="10" r="7"/><path d="M15 15l6 6"/></svg><input id="rm-act-search" type="search" data-act-search aria-label="Rechercher une activité" aria-controls="rm-act-panel" enterkeyhint="search" placeholder="Rechercher une activité…" autocomplete="off" autocapitalize="none" spellcheck="false"></div><button type="button" data-act aria-labelledby="rm-act-label rm-act-choice" aria-expanded="false" aria-controls="rm-act-panel"><span id="rm-act-choice">Parcourir les catégories</span><span aria-hidden="true">▾</span></button><div id="rm-act-panel" hidden><div data-act-list></div></div></div>'+
@@ -581,10 +561,9 @@
     const suggestions=noeud('div','ac-suggest');
     const auto=action('Compléter mon objectif',()=>{show=!show;update();if(show)suggestions.scrollIntoView({block:'nearest'})},'ac-btn ac-main');
     const rates=action('♡ Mes préférences sportives',()=>questionnaireSport(rates,prefs,()=>{update();if(!panneau.hidden)afficherActivites()}));
-    const guide=noeud('small','ac-guide','Indique les sports que tu aimes pour personnaliser tes suggestions.');
-    const top=noeud('div','ac-top');top.append(card,auto,suggestions,rates,guide);
+    const top=noeud('div','ac-top');top.append(card,auto,suggestions,rates);
     d.querySelector('.rm-act-tabs').before(top);
-    const filtre=filtresSport(panneau,()=>{famille='';afficherActivites();update()});
+    const filtre=()=>true;
     panneau.append(liste);
     const panier=noeud('div','ac-cart'),actions=noeud('div','ac-actions'),msg=noeud('p','rm-act-ref');
     const add=action('+ Cumuler',()=>{
@@ -665,18 +644,37 @@
       return true;
     }
     const visible=()=>d.isConnected&&dlgActivite===d&&R.scope===scope;
-    const manuel=noeud('label','','Poids pour la simulation (kg)');
-    const kg=noeud('input','');kg.type='number';kg.min='1';kg.max='500';kg.inputMode='decimal';kg.step='any';
-    manuel.append(kg);manuel.hidden=!!poids;top.before(manuel);
-    kg.oninput=()=>{poids=kg.valueAsNumber>0&&kg.valueAsNumber<=500?kg.valueAsNumber:null};
+    const info=noeud('div','nc-weight'),caption=noeud('span'),val=noeud('strong');
+    info.append(caption,val);top.before(info);
+    const fallback=poids;
+    let cache={};
+    function actualiserPoids(data){
+      const reg=window.NK_REGULARITE,today=reg?.aujourdHui(),last=today&&reg.ajoute(today,-6);
+      if(today){
+        for(const [date,value] of Object.entries(data?.recentKg||{}))
+          if(reg.valideDate(date)&&date>=last&&date<=today&&poidsValide(value))cache[date]=poidsValide(value);
+      }
+      const i=data?.champs?.findIndex(x=>x.c==='I');
+      if(data?.ok&&i>=0&&numero(data.sem)===numero(sem)&&today){
+        const dates=reg.dates(data,today),j=jourActif(data,sem);
+        data.v?.forEach((row,n)=>{
+          const day=dates?.[n]||reg.dateJour(data.jours?.[n]?.date,today)||(j>=0&&n<=j?reg.ajoute(today,n-j):null);
+          if(!day||day<last||day>today)return;
+          const kg=poidsValide(row[i]);
+          if(kg)cache[day]=kg;else delete cache[day];
+        });
+      }
+      const values=Object.values(cache);
+      poids=values.length?values.reduce((a,b)=>a+b,0)/values.length:fallback;
+      caption.textContent=values.length>1?'Poids moyen · 7 derniers jours':values.length?'Dernière pesée':'Dernière moyenne disponible';
+      val.textContent=poids?decimal.format(poids)+' kg':'—';
+    }
+    actualiserPoids(null);
     steps.oninput=()=>{edited=true};
     function lireJour(data){
-      const j=jourActif(data,sem);if(j<0)return;
+      actualiserPoids(data);
+      const j=jourActif(data,sem);if(j<0){update();return;}
       tracking=data;real=suiviActivite(data,j);
-      if(!poids&&real.poids>0&&!kg.value){
-        poids=real.poids;manuel.hidden=true;
-        d.querySelectorAll('.rm-act-ref')[1].textContent='Poids moyen : '+decimal.format(poids)+' kg';
-      }
       if(!edited&&real.pas!=null)steps.value=real.pas;
       update();
     }
@@ -770,7 +768,7 @@
       card.querySelector('.ac-fill').style.strokeDashoffset=100-pct;
       card.querySelector('strong').textContent=total&&saisi?pct+' %':'—';
       card.querySelector('b').textContent=partiel?'Aujourd’hui · partiel':'Aujourd’hui · estimation';
-      card.querySelector('small').textContent=total?(saisi?(partiel?'Au moins ':'')+fmt(kcal)+' / '+fmt(total)+' kcal':'Objectif · '+fmt(total)+' kcal'):'Renseigne ton poids';
+      card.querySelector('small').textContent=total?(saisi?(partiel?'Au moins ':'')+fmt(kcal)+' / '+fmt(total)+' kcal':'Objectif · '+fmt(total)+' kcal'):'—';
       card.querySelector('span').textContent=!total?'Calcul indisponible':partiel?'Vérifie les pas et activités dans Tracking':!saisi?'Sans saisie • simulation sur la base prévue':reste<1?'Objectif atteint':fmt(reste)+' kcal • '+fmt(Math.ceil(reste/facteur))+' pas restants';
       auto.disabled=!total||!!partiel||reste<1;
       auto.textContent=total&&reste<1?'Objectif atteint':'Compléter mon objectif';
@@ -784,7 +782,6 @@
           card.querySelector('span').append(noeud('small','', '≈ '+Math.ceil(reste/(ex[1]*3.5*poids/200))+' min · '+disciplines[photoActivite(ex[0])]));
         }
       }
-      guide.hidden=Object.keys(prefs.lire().avis).length>0;
       return !partiel&&real?.sport||0;
     }
     function update(){
@@ -803,7 +800,7 @@
         b.setAttribute('aria-label','Retirer '+b.textContent);panier.append(b);
       });
       if(!total||!Number.isInteger(pas)||pas<0||pas>100000||minutes>1440||mins.value!==''&&!x){
-        result.textContent='Vérifie le poids, les pas et la durée totale (maximum 24 h).';return;
+        result.textContent=minutes>1440||mins.valueAsNumber>1440?'La durée dépasse 24 h.':!Number.isInteger(pas)||pas<0||pas>100000?'Nombre de pas invalide.':'';return;
       }
       const rate=poids*3.5/200;
       const met=perso?metMarche(vitesse.valueAsNumber,pente.valueAsNumber):selection?.[1];
@@ -827,11 +824,15 @@
     });});
     d.addEventListener('input',function(e){if(e.target!==recherche)update();});d.addEventListener('change',update);
     d.querySelector('.rm-act-close').onclick=fermerActivite;
-    d.addEventListener('click',function(e){if(e.target===d)fermerActivite();});
+    
     d.addEventListener('close',function(){if(dlgActivite===d){dlgActivite=null;d.remove();if(origine?.isConnected)origine.focus();}});
     update();
   }
   window.NK_ROADMAP_ACTIVITE = {strategie:strategieActivite,calcul:calculActivite,activites:activitesMET,rechercher:rechercherActivites,longueurPas:longueurPas,metMarche:metMarche,fermer:fermerActivite};
+  function dernierPoids(d,n){
+    for(let i=Math.min(n,104);i>0;i--){const p=poidsSemaine(d,i);if(p)return p;}
+    const fields=d.cartes?.find(x=>/^poids$/i.test(x.t))?.champs;return poidsValide(fields?.find(x=>/^poids actuel$/i.test(x[0]))?.[1])??poidsValide(fields?.find(x=>/^poids initial$/i.test(x[0]))?.[1]);
+  }
   function poidsSemaine(d, sem) {
     if (sem == null) return null;
     var p = (d.poids || []).find(function (x) { return numero(x.s) === sem; });
@@ -919,7 +920,7 @@
   function fmtG(n,u){return (Math.round(n*10)/10).toFixed(1).replace('.',',')+(u?'\u00a0'+u:'');}
   function courbe(pts,unit){
     if(!pts.length)return '';
-    var W=320,H=150,L=34,Rr=14,T=16,B=26,ys=pts.map(function(p){return p.y;}),mn=Math.min.apply(null,ys),mx=Math.max.apply(null,ys);
+    var W=320,H=170,L=38,Rr=16,T=24,B=28,ys=pts.map(function(p){return p.y;}),mn=Math.min.apply(null,ys),mx=Math.max.apply(null,ys);
     if(mx-mn<0.6){var c=(mx+mn)/2;mn=c-.5;mx=c+.5;}else{var m=(mx-mn)*.12;mn-=m;mx+=m;}
     var xs=pts.map(function(p){return p.n;}),x0=Math.min.apply(null,xs),x1=Math.max.apply(null,xs);
     function X(n){return x1===x0?(L+(W-L-Rr)/2):L+(n-x0)/(x1-x0)*(W-L-Rr);}
@@ -928,12 +929,14 @@
     var area=pts.length>1?d+' L'+X(x1).toFixed(1)+' '+(H-B)+' L'+X(x0).toFixed(1)+' '+(H-B)+' Z':'';
     var o='<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Courbe">';
     [mx,(mx+mn)/2,mn].forEach(function(v){var y=Y(v).toFixed(1);o+='<line class="ax" x1="'+L+'" x2="'+(W-Rr)+'" y1="'+y+'" y2="'+y+'"/><text x="'+(L-4)+'" y="'+(+y+3)+'" text-anchor="end">'+(Math.round(v*10)/10).toFixed(1).replace('.',',')+'</text>';});
-    if(area)o+='<path class="ar" d="'+area+'"/>';
+    const gid=unit==='kg'?'nc-weight-grad':'nc-size-grad';
+    o+='<defs><linearGradient id="'+gid+'" x2="0" y2="1"><stop stop-color="var(--gc)" stop-opacity=".36"/><stop offset="1" stop-color="var(--gc)" stop-opacity="0"/></linearGradient></defs>';
+    if(area)o+='<path class="ar" style="fill:url(#'+gid+');opacity:1" d="'+area+'"/>';
     if(pts.length>1)o+='<path class="ln" d="'+d+'"/>';
     var pas=Math.max(1,Math.ceil(pts.length/7));
-    pts.forEach(function(p,i){var last=i===pts.length-1;o+='<circle class="pt'+(last?' last':'')+'" cx="'+X(p.n).toFixed(1)+'" cy="'+Y(p.y).toFixed(1)+'" r="'+(last?4.5:3.2)+'"/>';if(i%pas===0||last)o+='<text x="'+X(p.n).toFixed(1)+'" y="'+(H-8)+'" text-anchor="middle">'+p.l+'</text>';});
-    var lp=pts[pts.length-1];o+='<text class="v" x="'+Math.min(W-Rr-2,X(lp.n)).toFixed(1)+'" y="'+(Y(lp.y)-9).toFixed(1)+'" text-anchor="'+(X(lp.n)>W-60?'end':'middle')+'">'+fmtG(lp.y,unit)+'</text>';
-    return o+'</svg>';
+    pts.forEach(function(p,i){var last=i===pts.length-1;o+='<circle class="pt'+(last?' last':'')+'" cx="'+X(p.n).toFixed(1)+'" cy="'+Y(p.y).toFixed(1)+'" r="'+(last?4.5:3.2)+'"/>';if((i%pas===0&&i<pts.length-Math.max(2,pas))||last||i===0)o+='<text x="'+X(p.n).toFixed(1)+'" y="'+(H-8)+'" text-anchor="middle">'+p.l+'</text>';});
+    var lp=pts[pts.length-1];
+    return '<div class="nc-key"><strong>'+fmtG(lp.y,unit)+'</strong>'+(pts.length>1?'<span>'+(lp.y>ys[0]?'+':'')+fmtG(lp.y-ys[0],unit)+' depuis '+pts[0].l+'</span>':'')+'</div>'+o+'</svg>';
   }
   function court(l){var r=[[/nombril/i,'Nombril'],[/taille/i,'Taille'],[/pector|poitrine/i,'Pecs'],[/bras/i,'Bras'],[/cuisse/i,'Cuisses'],[/[ée]paule/i,'Épaules'],[/mollet/i,'Mollet']].find(function(x){return x[0].test(l);});return r?r[1]:l;}
   function pointsPoids(d){
@@ -1005,7 +1008,7 @@
     var changements=changementsProgramme(recent,courante);
     if(changements.length)h+='<details class="rm-box" data-rm-programme><summary>🧪 Mon programme actualisé</summary><div class="rm-labo" aria-hidden="true">⚗️</div><h2>Semaine '+numero(recent.s)+' → '+numero(courante.s)+'</h2><p>Ton programme contient '+changements.length+' objectif(s) modifié(s). Voici les nouveaux repères enregistrés.</p><div class="lib">Synthèse automatique · objectifs du programme</div>'+changements.map(c=>cellule(esc,c.nom,format(c.avant,c.unite)+' → '+format(c.apres,c.unite))).join('')+'</details>';
     if(courante&&!window.NK_INDICATEURS_UI)h+='<details class="rm-box" data-rm-bio><summary>Mes tendances de récupération 🌙</summary><p class="lib" data-rm-bio-texte role="status">Ouvre pour consulter les horaires renseignés cette semaine.</p></details>';
-    h+='<section class="rm-box" id="rm-regularite"><h2>Mon calendrier d’entraînement ' + emoji('🏋️') + '</h2><p class="notes">Chargement…</p></section>';
+    h+='<button type="button" class="nc-open" data-open-calendar><span>Voir mon calendrier d’entraînement</span><b>›</b></button><section class="rm-box" id="rm-regularite" ><h2>Mon calendrier d’entraînement ' + emoji('🏋️') + '</h2><p class="notes">Chargement…</p></section>';
     var strategie = (d.strat || []).filter(function (l) {
       return l && !/^(?:perdre|prendre|gagner|maintenir)\b/i.test(l.trim()) && !/poids de r[ée]f[ée]rence/i.test(l);
     });
@@ -1013,13 +1016,16 @@
     // Le texte du classeur reste le repère du coach; l'équivalence personnalisée est distinguée.
     if(planAct)planAct.parPas=window.NK_REPERE_ACTIVITE_JOUR(d,numero(courante.s))?.parPas;
     var equivAct=planAct&&longueurPas(d.tailleCm)?calculActivite(planAct,poidsSemaine(d,numero(courante.s)),planAct.base,1,0,d.tailleCm):null;
-    var blocStrat = strategie.length ? '<section class="rm-box rm-strat" data-rm="strategie"><h2>' + emoji('🧭') + ' Stratégie</h2><div class="rm-strat-options">' + strategie.join('\n').split('\n').map(function(ligne) {
+    var blocStrat = strategie.length ? '<section class="rm-box rm-strat" data-rm="strategie"><h2>' + emoji('🧭') + ' Stratégie et calculateur d’activité</h2><div class="rm-strat-options">' + strategie.join('\n').split('\n').map(function(ligne) {
       var m = /(?:OPTION|STRAT[ÉE]GIE)\s*(?:N[°º]\s*)?([12])\b/i.exec(ligne);
       return '<div class="rm-t rm-strat-option"'+(m?' data-rm-option="'+m[1]+'"':'')+'>'+esc(ligne).replace(/(OPTION\s+[12]\b)/i,'<strong>$1</strong>')+'</div>';
     }).join('') + '</div>' + (equivAct?'<p class="rm-act-ref">Équivalence personnalisée des pas : ≈ '+entier.format(Math.round(equivAct.kcal))+' kcal</p>':'') + (planAct ? '<button type="button" class="rm-act-open" data-rm-activite>🚴 Calculer mon activité</button>' : '') + '</section>' : '';
-    h += nutrition(courante || !semaine ? d.macros : null, semaine?.mesures || {}) + blocStrat + activite(semaine) + poids(esc,d,semaine);
+    h += nutrition(courante || !semaine ? d.macros : null, semaine?.mesures || {}) + blocStrat + activite(semaine) + '<div class="nc-metrics">'+poids(esc,d,semaine);
+    const mesure=c=>/mensuration|tour de taille|nombril/i.test(c.t);
+    for(const c of (d.cartes||[]).filter(mesure))h+=cartes(esc,c.t,c.champs||[]);
+    h+='</div>';
     (d.cartes || []).forEach(function (c) {
-      if (!/^(?:poids|activit[ée]|nutrition)\b/i.test(c.t)) h += cartes(esc,c.t,c.champs || []);
+      if (!mesure(c)&&!/^(?:poids|activit[ée]|nutrition)\b/i.test(c.t)) h += cartes(esc,c.t,c.champs || []);
     });
     h += '<section class="rm-box rm-graph" data-rm-graph><h2>Mes courbes 📈</h2><div class="rm-g"><h3>Poids</h3><div data-rm-g-poids></div></div><div class="rm-g"><h3>Mensurations</h3><div data-rm-g-mes></div></div></section>';
     v.innerHTML = h;
@@ -1027,7 +1033,7 @@
     window.NK_REGULARITE?.mountTraining(v.querySelector('#rm-regularite'),scope,api);
     var bio=v.querySelector('[data-rm-bio]');
     if(bio)bio.addEventListener('toggle',async function(){if(!bio.open)return;var p=bio.querySelector('[data-rm-bio-texte]');p.textContent='Chargement…';try{var t=await api({a:'tracking'});if(!bio.isConnected||R.scope!==scope)return;var r=numero(t.sem??t.semaine)===numero(courante.s)?tendanceSommeil(t):null;var fmt=n=>Math.floor(n/60)+' h '+String(n%60).padStart(2,'0');p.textContent=r?'Temps entre coucher et lever : '+fmt(r.debut)+' en début de semaine → '+fmt(r.fin)+' en fin de semaine ('+r.n+' jours validés). Ce n’est pas une mesure du sommeil.':'Il manque des horaires validés en début et en fin de semaine.';}catch(_){if(bio.isConnected)p.textContent='Données indisponibles pour le moment.';}});
-    v.querySelector('[data-rm-activite]')?.addEventListener('click',function(e){if(R.scope===scope && v.dataset.tab==='roadmap')ouvrirActivite(planAct,poidsSemaine(d,numero(courante.s)),numero(courante.s),esc,e.currentTarget,d.tailleCm,scope,api);});
+    v.querySelector('[data-rm-activite]')?.addEventListener('click',function(e){if(R.scope===scope && v.dataset.tab==='roadmap')ouvrirActivite(planAct,dernierPoids(d,numero(courante.s)),numero(courante.s),esc,e.currentTarget,d.tailleCm,scope,api);});
     v.querySelectorAll?.('[data-rm-mois]')?.forEach(function(b){b.onclick=function(){var end=+b.dataset.rmMois;if(R.scope===scope)window.NK_MENSUEL?.ouvrir({roadmap:d,api,scope,periode:{start:end-3,end:end},isCurrent:()=>R.scope===scope&&v.isConnected&&v.dataset.tab==='roadmap'});};});
     v.querySelector('[data-rm-story]')?.addEventListener('click',function(){if(R.scope===scope)window.NK_PARCOURS_STORY?.ouvrir({roadmap:d,api,isCurrent:()=>R.scope===scope&&v.isConnected&&v.dataset.tab==='roadmap'});});
     v.querySelector('[data-rm-final]')?.addEventListener('click',function(){window.NK_OUVRIR?.('photos');});

@@ -242,6 +242,7 @@
     var no=d.seances.findIndex(x=>Number(x.i)===s)+1;if(!no)return Promise.resolve();var titre=String(d.seances[no-1].titre||d.donnees[s].titre||'Séance '+no).slice(0,100);
     var neuf=(p.cells||[]).some(x=>x.c==='reps'&&x.v!==''&&x.v!==null&&x.v!==undefined&&(x.avant===''||x.avant===null));
     return modifierTraining(scope,j=>{
+      if(j.events["fin:"+sem+"|"+s])return;
       var same=e=>e.sem===sem&&e.s===s&&e.titre===titre;
       var events=Object.values(j.events).filter(same).sort((a,b)=>a.date.localeCompare(b.date));
       if(!st.n){Object.keys(j.events).forEach(k=>{if(same(j.events[k]))delete j.events[k]});return;}
@@ -256,6 +257,49 @@
       if(valideDate(date)&&date<=aujourdHui())j.observed[date]=d.seances.every(x=>{var t=trainingState(d.donnees[x.i]);return t&&(!t.n||Object.values(j.events).some(e=>e.sem===sem&&e.s===Number(x.i)));});
     });
   }
+  function finTraining(scope,d,s,liste,date=aujourdHui()){
+    const sem=semaine(d?.semaine),index=liste?.findIndex(x=>+x.i===s);
+    if(!scope||!sem||!(index>=0)||d.cloturePartielle||trainingState(d)?.status!=='complet')return;
+    return modifierTraining(scope,j=>{
+      const key='fin:'+sem+'|'+s;
+      if(j.events[key])return;
+      for(const [k,e] of Object.entries(j.events))if(e.sem===sem&&e.s===s){
+        if(e.date===date)delete j.events[k];else e.status='partiel';
+      }
+      j.events[key]={sem,s,num:index+1,titre:String(d.titre||liste[index].titre||'Séance '+(index+1)).slice(0,100),date,heure:Date.now(),status:'complet',explicite:true};
+    });
+  }
+  function journalConfirme(scope,j,today){
+    const events={},fins=new Map(),lire=(k,def)=>{try{return JSON.parse(root.localStorage.getItem(k+':'+scope))||def}catch{return def}};
+    const key=e=>e.sem+'|'+e.s;
+    for(const e of Object.values(j.events))if(e.explicite&&e.status==='complet')fins.set(key(e),e);
+    function ajouter(id,date){
+      const [n,i]=String(id).split('|'),sem=semaine(n),s=Number(i);
+      if(!sem||!Number.isInteger(s)||s<0||!valideDate(date)||date>today||date<ajoute(today,-730)||fins.has(sem+'|'+s))return;
+      const ancien=Object.values(j.events).find(e=>e.sem===sem&&e.s===s);
+      fins.set(sem+'|'+s,{sem,s,num:ancien?.num||s+1,titre:ancien?.titre||'Séance '+(s+1),date,status:'complet',explicite:true});
+    }
+    const actions=lire('nk_training_v4',{}).actions;
+    if(Array.isArray(actions))for(const a of actions)if(a.type==='fin_explicite'&&a.confirmee===true&&Number.isFinite(a.date))ajouter(a.seance,aujourdHui(new Date(a.date)));
+    for(const [id,date] of Object.entries(lire('nk_muscu_fin',{})))ajouter(id,date);
+    for(const [id,e] of Object.entries(j.events))if(!fins.has(key(e))&&e.status==='partiel')events[id]=e;
+    for(const [id,e] of fins)events['fin:'+id]=e;
+    return {events,observed:j.observed};
+  }
+  function statsSuivi(events,today){
+    const sessions=events.filter(e=>e.status==='complet'&&e.date<=today);
+    const mois={},weeks=new Set();
+    for(const e of sessions){
+      const m=e.date.slice(0,7);mois[m]=(mois[m]||0)+1;
+      weeks.add(ajoute(e.date,-new Date(e.date+'T12:00Z').getUTCDay()));
+    }
+    let previous='',best=0,n=0;
+    for(const w of [...weeks].sort()){n=previous&&ajoute(previous,7)===w?n+1:1;best=Math.max(best,n);previous=w;}
+    const top=Object.keys(mois).sort((a,b)=>mois[b]-mois[a]||b.localeCompare(a))[0];
+    const current=semaine(root.document?.querySelector('#sem')?.textContent);
+    const duration=Math.max(current||0,...sessions.map(e=>e.sem),1);
+    return {total:sessions.length,best,avg:(sessions.length/duration).toFixed(1).replace('.',','),top:top?libDate(top+'-01',{month:'short'})+' · '+mois[top]:'—'};
+  }
   function trainingDay(j,date,today){
     var list=Object.values(j.events||{}).filter(e=>e.date===date).sort((a,b)=>a.num-b.num);
     if(date>today)return {state:'futur',list:[]};
@@ -264,39 +308,37 @@
   }
   function mountTraining(el,scope){
     if(!el||!scope)return;
-    var c=compte(scope),today=aujourdHui(),m=c.trainingUI?.m||mois(today),selection=c.trainingUI?.selection||today,open=c.trainingUI?.open??false;
+    var c=compte(scope),today=aujourdHui(),m=c.trainingUI?.m||mois(today),selection=c.trainingUI?.selection||'',open=c.trainingUI?.open??false;
     // Le plein écran a sa propre ouverture, même si les données arrivent après le geste.
     el.addEventListener('nk-cal-vue',()=>{
       open=!!el.closest('dialog[data-etape="cal"]');
       if(!open&&c.trainingUI)c.trainingUI.open=false;
-      if(el.querySelector('[data-rc-toggle]'))rendu();
+      if(el.querySelector('.nc-head'))rendu();
     });
     function rendu(){
       if(!el.isConnected){c.listeners.delete(rendu);return;}
-      var j=lireTraining(c),cal=grille(m),events=Object.values(j.events).filter(e=>e.date<=today);
+      var j=journalConfirme(scope,lireTraining(c),today),cal=grille(m),events=Object.values(j.events).filter(e=>e.date<=today);
       var count=events.filter(e=>e.date.startsWith(m)&&e.status==='complet').length;
-      var last=events.slice().sort((a,b)=>b.date.localeCompare(a.date)||(b.heure||0)-(a.heure||0)||b.num-a.num)[0],sel=trainingDay(j,selection,today);
+      var stats=statsSuivi(events,today),last=events.filter(e=>e.status==='complet').sort((a,b)=>b.date.localeCompare(a.date)||(b.heure||0)-(a.heure||0)||b.num-a.num)[0],sel=trainingDay(j,selection,today);
       var labels28={complet:'Terminée',partiel:'Partielle',repos:'Repos estimé',vide:'Aucune séance enregistrée',futur:'À venir',inconnu:'Données indisponibles'};
       var focus=root.document.activeElement?.dataset?.rcDate;
       var nomMois=libDate(m+'-01',{month:'long'});
-      var bilan=(/^[ao]/.test(nomMois)?'Mois d’':'Mois de ')+nomMois+' : '+count+(count>1?' séances réalisées':' séance réalisée');
-      el.innerHTML='<button type="button" class="rc28-toggle" data-rc-toggle aria-expanded="'+open+'" aria-controls="rc28-contenu"><span><strong>Mon calendrier d’entraînement <span class="rm-emoji" aria-hidden="true">🏋️</span></strong><small>'+echappe(bilan)+'</small></span></button>'+
-      '<div class="rc28-last">Dernière séance : '+(last?echappe(last.titre+' · '+libDate(last.date,{day:'numeric',month:'long'})):'—')+'</div>'+
-      '<div id="rc28-contenu"'+(open?'':' hidden')+'><div class="rc-month"><button type="button" class="s" data-rc-prev aria-label="Mois précédent"'+(m<=mois(ajoute(today,-730))?' disabled':'')+'>‹</button><strong aria-live="polite">'+echappe(libDate(m+'-01',{month:'long',year:'numeric'}))+'</strong><button type="button" class="s" data-rc-next aria-label="Mois suivant"'+(m>=mois(today)?' disabled':'')+'>›</button></div>'+
+      const chosen=sel.list.length?sel.list:[];
+      el.innerHTML='<div class="nc-head"><small>TRAINING · '+stats.total+' SÉANCE'+(stats.total>1?'S':'')+' DEPUIS LE DÉBUT</small><h2>Mon calendrier d’entraînement</h2></div>'+
+      '<div id="rc28-contenu"><div class="rc-month"><button type="button" class="s" data-rc-prev aria-label="Mois précédent"'+(m<=mois(ajoute(today,-730))?' disabled':'')+'>‹</button><strong aria-live="polite">'+echappe(libDate(m+'-01',{month:'long',year:'numeric'}))+'<small>'+count+' séance'+(count>1?'s réalisées':' réalisée')+'</small></strong><button type="button" class="s" data-rc-next aria-label="Mois suivant"'+(m>=mois(today)?' disabled':'')+'>›</button></div>'+
       '<div class="rc-grid rc28-grid" role="group" aria-label="Calendrier des entraînements">'+['D','L','M','M','J','V','S'].map((l,i)=>'<span class="rc-weekday" aria-label="'+jours[i]+'">'+l+'</span>').join('')+cal.map(d=>{
         if(!d)return '<span aria-hidden="true"></span>';
         var x=trainingDay(j,d,today);
-        return '<button type="button" data-rc-date="'+d+'" data-rc-etat="'+x.state+'" aria-pressed="'+(d===selection)+'"'+(d===today?' aria-current="date"':'')+' aria-label="'+echappe(libDate(d,{weekday:'long',day:'numeric',month:'long'})+' · '+(x.list.length?x.list.map(e=>'Séance '+e.num+' '+e.titre+' '+labels28[e.status]).join(', '):labels28[x.state]))+'"><span>'+Number(d.slice(-2))+'</span><small aria-hidden="true">'+(x.list.length?x.list.map(e=>'<span class="rc28-num">'+e.num+' <b class="'+(e.status==='complet'?'rc28-check':'rc28-part')+'">'+(e.status==='complet'?'✓':'◐')+'</b></span>').join(''):({repos:'R',futur:'',vide:'·',inconnu:'–'}[x.state]))+'</small></button>';
-      }).join('')+'</div><div class="rc-legend"><span class="rc28-check">✓ Terminée</span><span>◐ Partielle</span><span>R Repos estimé</span><span>– Inconnu</span></div>'+
-      '<section class="rc-detail" aria-live="polite"><h3>'+echappe(libDate(selection,{weekday:'long',day:'numeric',month:'long'}))+'</h3>'+(sel.list.length?sel.list.map(e=>'<div class="rc28-session"><b>'+e.num+' · '+echappe(e.titre)+'</b><span>'+labels28[e.status]+'</span></div>').join(''):'<p>'+labels28[sel.state]+'</p>')+'</section><p class="notes rc-info">Historique daté sur cet appareil. R = journée observée sans séance enregistrée ; les anciennes dates inconnues ne sont pas assimilées à du repos.'+(!c.durable||c.trainingEchec?' Stockage local indisponible.':'')+'</p></div>';
-      function save(){c.trainingUI={m,selection,open:open&&!el.closest('dialog[data-etape="cal"]')};rendu();}
-      el.querySelector('[data-rc-toggle]').onclick=()=>{open=!open;save();el.querySelector('[data-rc-toggle]').focus({preventScroll:true});};
-      el.querySelector('[data-rc-prev]').onclick=()=>{m=moisDecale(m,-1);selection=m+'-01';save();};
-      el.querySelector('[data-rc-next]').onclick=()=>{m=moisDecale(m,1);selection=m===mois(today)?today:m+'-01';save();};
+        return '<button type="button" data-rc-date="'+d+'" data-rc-etat="'+x.state+'" aria-pressed="'+(d===selection)+'"'+(d===today?' aria-current="date"':'')+' aria-label="'+echappe(libDate(d,{weekday:'long',day:'numeric',month:'long'})+' · '+(x.list.length?x.list.map(e=>'Séance '+e.num+' '+e.titre+' '+labels28[e.status]).join(', '):labels28[x.state]))+'"><span>'+Number(d.slice(-2))+'</span><small aria-hidden="true">'+(x.list.length?x.list.map(e=>'<span class="nc-num">'+(e.status==='complet'?'🏋️':'◐')+e.num+'</span>').join(''):x.state==='repos'?'💤':'')+'</small></button>';
+      }).join('')+'</div><section class="nc-last" aria-live="polite">'+(chosen.length?'<small>'+echappe(libDate(selection,{weekday:'long',day:'numeric',month:'long'}))+'</small>'+chosen.map(e=>'<strong>'+echappe(e.titre)+'</strong>'+labels28[e.status]).join(''):last?'<small>DERNIÈRE SÉANCE</small><strong>'+echappe(last.titre)+'</strong>'+echappe(libDate(last.date,{weekday:'long',day:'numeric',month:'long',year:'numeric'})):'Ta première séance terminée apparaîtra ici.')+'</section>'+
+      '<div class="nc-stats"><div><b>'+stats.avg+'</b>Séances / sem.</div><div><b>'+stats.best+' sem.</b>Record de régularité</div><div><b>'+echappe(stats.top)+'</b>Meilleur mois</div></div></div>';
+      function save(){c.trainingUI={m,selection,open};rendu();}
+      el.querySelector('[data-rc-prev]').onclick=()=>{m=moisDecale(m,-1);selection='';save();};
+      el.querySelector('[data-rc-next]').onclick=()=>{m=moisDecale(m,1);selection='';save();};
       el.querySelectorAll('[data-rc-date]').forEach(b=>b.onclick=()=>{selection=b.dataset.rcDate;save();el.querySelector('[data-rc-date="'+selection+'"]')?.focus({preventScroll:true});});
       if(focus&&open)el.querySelector('[data-rc-date="'+focus+'"]')?.focus({preventScroll:true});
     }
     c.listeners.add(rendu);c.ready.then(rendu);
   }
-  return {valideDate,ajoute,aujourdHui,dateJour,dates,tracking,repas,etat,moisDecale,grille,propre,debut,observer,mount,compte,noterSavoir,resumeMensuel,observerTraining,noterTraining,trainingState,trainingDay,lireTraining,mountTraining};
+  return {valideDate,ajoute,aujourdHui,dateJour,dates,tracking,repas,etat,moisDecale,grille,propre,debut,observer,mount,compte,noterSavoir,resumeMensuel,observerTraining,noterTraining,finTraining,statsSuivi,journalConfirme,trainingState,trainingDay,lireTraining,mountTraining};
 });

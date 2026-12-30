@@ -1334,7 +1334,7 @@
       if(!finExplicite(d,S.s)){toast('Validation impossible. Vérifie le stockage et réessaie.');return;}
     }
     S.tab='seance';rendre();scrollTo(0,0);
-    if(ok){planifierAccomplissements(d,S.s);at10Planifier();}
+    if(ok){window.NK_REGULARITE?.finTraining?.(TOKEN,d,S.s,S.etat.seances);planifierAccomplissements(d,S.s);at10Planifier();}
   }
   function etatSeances() {
     var par = {}, restantes = 0, liste = (S.etat && S.etat.seances) || [], total = liste.length;
@@ -3210,6 +3210,9 @@
       if(n==='cal')node.dispatchEvent(new Event('nk-cal-vue'));
       d.showModal();return true;
     }
+    vue.addEventListener('click',e=>{
+      if(vue.dataset.tab==='roadmap'&&e.target.closest('[data-open-calendar]'))plein('cal');
+    });
     function calcul(sens){
       if(!click(q('[data-rm-activite]',vue)))return plein(sens?'graph':'cal');
       const d=q('dialog.rm-act-dialog[open]');if(d)d.classList.add('nk-grand');
