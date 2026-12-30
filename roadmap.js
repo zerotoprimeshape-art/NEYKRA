@@ -694,7 +694,30 @@
     }
     const visible=()=>d.isConnected&&dlgActivite===d&&R.scope===scope;
     const info=noeud('div','nc-weight'),caption=noeud('span'),val=noeud('strong');
-    info.append(caption,val);top.before(info);
+    const guide=action('',()=>{
+      const modal=sousFenetre('Calculateur d’activité',guide);
+      modal.classList.add('ac-video');
+      const film=noeud('video',''),notice=noeud('p','');
+      film.setAttribute('aria-label','Tutoriel du calculateur d’activité avec Alex');
+      film.controls=true;film.playsInline=true;film.muted=false;
+      notice.setAttribute('role','status');notice.hidden=true;
+      const aide=t=>{notice.textContent=t;notice.hidden=false};
+      film.onplaying=()=>{notice.hidden=true};
+      film.onerror=()=>aide('Vidéo indisponible. Vérifie ta connexion et rouvre le tutoriel.');
+      modal.append(film,notice);
+      function stop(){
+        d.removeEventListener('close',stop);
+        film.onplaying=film.onerror=null;film.pause();film.removeAttribute('src');film.load();
+        if(modal.open)modal.close();
+      }
+      modal.addEventListener('close',stop,{once:true});
+      d.addEventListener('close',stop,{once:true});
+      film.src='videos/activite-alex-v2.mp4';
+      film.play()?.catch(()=>{if(modal.open&&!film.error)aide('Appuie sur Lecture pour démarrer avec le son.')});
+    },'ac-guide-video');
+    const icon=noeud('span','','▶');icon.setAttribute('aria-hidden','true');
+    guide.append(icon,noeud('span','','Tutoriel Calculateur d’activité'),noeud('small','','1 min 28'));
+    info.append(caption,val);top.before(guide,info);
     const already=noeud('div','ac-sofar');
     picker.before(already,panier);
     result.classList.add('duo');
