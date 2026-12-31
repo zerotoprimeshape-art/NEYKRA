@@ -53,6 +53,10 @@
   function vibra(t0) { [175, 220, 262, 349].forEach(function (f, i) { ton(f * 1.25, t0 + i * 0.13, 1.2, 'sine', 0.2); ton(f * 5, t0 + i * 0.13, 0.15, 'sine', 0.03); }); }
   function scint(t0, n) { var k; for (k = 0; k < n; k++) ton(2000 + Math.random() * 2200, t0 + k * 0.07, 0.25, 'sine', 0.07 - k * 0.004); }
   var S = {
+    departRepos: function () {
+      ton(825, 0, .145, 'sine', .82, 875);
+      ton(1150, .105, .225, 'sine', .91, 1180);
+    },
     menu: function () { S.caseOn(); },
     ouvreSel: function () { balayage(0, 0.2, 320, 950, 0.05); ton(520, 0, 0.09, 'sine', 0.35, 800); },
     fermeSel: function () { ton(700, 0, 0.09, 'sine', 0.25, 430); },
@@ -230,7 +234,7 @@
     if (b.closest('.sc-ov,.sc-scene,#nk-splash,#nk-acc-scene') || b.hasAttribute('data-qi')) return;
     var t = (b.tagName === 'BUTTON' ? (b.textContent || '') : '').trim().toLowerCase(), n = null;
     if (b.closest('#tabs')) n = 'menu';
-    else if (b.hasAttribute('data-ok')) n = 'impact';
+    else if (b.hasAttribute('data-ok')) return;
     else if (/^(\+|ajouter|insérer|créer|nouvel)|ajouter à la banque/.test(t)) n = 'ajout';
     else if (/supprimer|retirer|effacer/.test(t) || /^(✕|×|x)$/.test(t) || b.classList.contains('md-x')) n = 'vitre';
     else if (/valider|envoyer|enregistrer|clôturer|cloturer|terminer|confirmer|publier/.test(t)) n = 'valide';

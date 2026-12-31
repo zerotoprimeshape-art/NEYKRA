@@ -2020,7 +2020,7 @@
         sauver([{ e: ex.e, n: n, c: 'reps', v: r, avant:avantR }, { e: ex.e, n: n, c: 'kg', v: k===null?'':k, avant:avantK }]);
         // Repos prescrit entre séries/exercices, jamais automatiquement après la dernière série.
         if(reposAuto(D,S.e,n,relance)){
-          chrono(x.repos, x.repos);
+          chrono(x.repos, x.repos, true);
           if(parseRepos(x.repos))CR.serie=cleFiche+'|'+n;
         }else if(!$('#chrono').hidden)$('#cr-stop').click();
         ciblerRepos(n);actualiserProgression(v,D,ex);
@@ -2916,13 +2916,14 @@
   function majCibleRepos() {
     $('#cr-cible').textContent = (CR.minimum ? '≥ ' : '') + formatRepos(CR.duree);
   }
-  function chrono(txt, txtPrevu) {
+  function chrono(txt, txtPrevu, depuisSerie) {
     var p = parseRepos(txt); if (!p) return;
     CR.serie=null; CR.debut = Date.now(); CR.duree = p.s; CR.minimum = p.plus;
     CR.reco = parseRepos(arguments.length > 1 ? txtPrevu : txt);
     $('#chrono').hidden = false; $('#chrono').classList.remove('fin');
     afficherOptionsRepos(false); majCibleRepos();
     lancerChrono(CR.debut + CR.duree * 1000);
+    if (depuisSerie && CR.actif) window.NK_SON?.jouer?.('departRepos');
   }
   function modifierRepos(p) {
     if (!p || $('#chrono').hidden) return;
