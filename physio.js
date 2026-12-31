@@ -58,7 +58,7 @@
   }
   function minutes(s) { var m = /^(\d{1,2}):(\d{2})$/.exec(String(s || '').trim()); return m ? (+m[1]) * 60 + (+m[2]) : -1; }
   function titre(c) {
-    var t = String(c.t || '');
+    var t = String(c.t || '').replace(marqueLMV,'').trim();
     if (/^sys\b/i.test(t)) return 'Systolique';
     if (/^dia\b/i.test(t)) return 'Diastolique';
     if (/^fc\b/i.test(t)) return 'Fréquence cardiaque';
@@ -107,18 +107,14 @@
   }
 
   // Le libellé de la semaine porte la fréquence. Aucun changement de la valeur déclarée.
-  function calendrierLMV(c) {
-    return c.y === 'bool' && / · LMV$/i.test(titre(c));
-  }
+  // Le calendrier est une métadonnée du libellé, indépendante du type de contrôle.
+  const marqueLMV = /(?:\s*[·•|/–—-]\s*|\s+)L[\s./-]*M[\s./-]*V\.?\s*$/i;
   function jourLMV(j,d) {
     const jour=String(d.jours[j]?.nom || '').trim();
     return /^(lun(?:di)?|mer(?:credi)?|ven(?:dredi)?)\b/i.test(jour);
   }
   function champVisible(c, j, d) {
-    if (calendrierLMV(c)) {
-      // Une déclaration antérieure reste consultable après un changement de fréquence.
-      return jourLMV(j,d) || d.v[j]?.[d.champs.indexOf(c)] === true;
-    }
+    if (marqueLMV.test(String(c.t || ''))) return jourLMV(j,d);
     if (c.y === 'bool' && groupeTraitements(c)) {
       var traitement = titre(c);
       return !!traitement && !/^(?:m[ée]dicament\s*\d*|[—–-]+)$/i.test(traitement);
@@ -152,7 +148,6 @@
 
   function champ(c, i, j, d, esc, paire) {
     var raw = d.v[j][i], id = 'ph-' + c.c, nom = titre(c).replace(/ · Jour : (dimanche|lundi|mardi|mercredi|jeudi|vendredi|samedi)$/i, '');
-    if(calendrierLMV(c)) nom=nom.replace(/ · LMV$/i,jourLMV(j,d)?' · Lun / Mer / Ven':' · Déjà déclaré hors calendrier');
     var u = c.u ? '<span class="ph-u">' + esc(c.u) + '</span>' : '';
     if (c.l) return '<div class="ph-l ro"><div class="ph-n">' + esc(nom) + '</div><div class="ph-val">' + esc(d.a[j][i] || '—') + '</div></div>';
     if (/ · site$/i.test(c.t) && raw != null && String(raw).trim() !== '') return '<div class="ph-l ro"><div class="ph-n">' + esc(nom.replace(/ · site$/i, '')) + ' · site du jour</div><div class="ph-val">' + esc(raw) + '</div></div>';
