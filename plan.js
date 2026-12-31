@@ -32,15 +32,15 @@
   function jourHtml(esc, j, reperes) {
     var nutrition = window.NK_NUTRITION;
     var h = nutrition.macros(esc, j.totaux, j.objectifs, reperes);
-    function carte(m) {
-      return '<div class="mc-fr" style="--fc:' + couleurPlan(m) + '"><h1>' + esc(m.label) + '</h1><div class="lib">' + esc(m.titre || '') + '</div>' +
+    function carte(m, i) {
+      return '<details class="mc-fr nk-meal" data-meal="' + i + '" style="--fc:' + couleurPlan(m) + '"><summary><div><h1>' + esc(m.label) + '</h1><div class="lib">' + esc(m.titre || '') + '</div></div></summary>' +
         nutrition.macros(esc, m.macros || m) + '<table>' +
         m.items.map(function (it) {
           return '<tr><td>' + esc(it.n) + (it.note ? '<br><span class="lib">' + esc(it.note) + '</span>' : '') + '</td><td style="text-align:right">' + esc(it.q) + nutrition.aliment(esc,it) + '</td></tr>';
-        }).join('') + '</table></div>';
+        }).join('') + '</table></details>';
     }
     var tous = j.repas.filter(function (m) { return m.items.length; });
-    h += (tous.length ? tous.map(carte).join('') : '<div class="vide">Aucun repas renseigné pour ce jour.</div>');
+    h += (tous.length ? tous.map(m => carte(m, j.repas.indexOf(m))).join('') : '<div class="vide">Aucun repas renseigné pour ce jour.</div>');
     return h;
   }
 
@@ -115,7 +115,7 @@
         return '<button data-j="' + i + '" type="button" class="s" aria-pressed="'+actif+'"' + (auj ? ' aria-current="date"' : '') + '>' + esc(maj(j.nom).slice(0, 3)) + '</button>';
       }).join('') + '</div><div class="pl-t"><h1>Plan alimentaire · ' + esc(maj(d.jours[P.jour].nom)) + '</h1><span class="pl-sub">Apports du jour</span><span class="pl-z"><button type="button" data-pz="-1" aria-label="Réduire le texte">A−</button><button type="button" data-pz="1" aria-label="Agrandir le texte">A+</button></span></div>' + jourHtml(esc, d.jours[P.jour], d.micro);
     }
-    v.innerHTML = h;
+    window.NK_NUTRITION.afficherRepas(v, h, P.scope, d.semaine, P.jour, "plan");
     lier(v, esc, api);
     var pz = 1; try { pz = parseFloat(localStorage.getItem((window.NK_PRIVATE?.key('nk_plan_zoom')||'nk_plan_zoom'))) || 1; } catch (e) {}
     v.style.setProperty('--pz', pz);

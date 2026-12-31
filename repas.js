@@ -368,7 +368,7 @@
     var envois = lecture ? [] : R.file.filter(function (p) { return p.edit.j === R.jour && p.edit.m === s.m; });
     var bloque = R.occupe ? ' disabled' : '';
     var vide = !s.items.length && !s.recette;
-    var h = '<div class="card" data-rp-card="' + s.m + '"' + (lecture ? '' : ' style="border:2px solid ' + couleurRepas(s) + '"') + '><div class="rp-tete"><div><h1>' + esc(s.label || 'Repas') + '</h1>';
+    var h = '<details class="card nk-meal" data-meal="' + s.m + '" data-rp-card="' + s.m + '"' + (lecture ? '' : ' style="border:2px solid ' + couleurRepas(s) + '"') + '><summary class="rp-tete"><div><h1>' + esc(s.label || 'Repas') + '</h1>';
     var mutation = R.mutation && R.mutation.j === R.jour && R.mutation.m === s.m ? R.mutation : null;
     if (mutation) h += '<div class="lib rp-sync-ligne" role="status"><span class="rp-sync-point" aria-hidden="true"></span>' + esc(mutation.action !== 'repas_recette' ? 'Effacement du repas…' : mutation.apercu ? 'Enregistrement…' : 'Insertion de « '+mutation.nom+' »…') + '</div>';
     if (enFile) h += '<div class="lib rp-sync-ligne" role="status"><span class="rp-sync-point" aria-hidden="true"></span>En attente d’enregistrement…</div>';
@@ -376,7 +376,7 @@
     if (echec && !mutation && !enFile) h += '<div class="lib" role="alert">' + esc(echec) + ' : non enregistré. Recommence.</div>';
     const parts=attente?.po||s.po||connue(R.scope,s.recette)?.po;
     if (s.recette || (!s.macros && s.total)) h += '<div class="lib">' + esc(s.recette ? (window.NK_PLATS?.titre(s.recette)||s.recette) + ' · 1 portion'+(parts>1?' sur '+parts:'') : fk(s.total || '')) + '</div>';
-    h += '</div>' + (!lecture && !vide ? '<button class="rp-x" data-vider="' + s.m + '" aria-label="Effacer ce repas" title="Effacer ce repas"' + bloqueRecette + '>✕</button>' : '') + '</div>';
+    h += '</div></summary>' + (!lecture && !vide ? '<button class="rp-x" data-vider="' + s.m + '" aria-label="Effacer ce repas" title="Effacer ce repas"' + bloqueRecette + '>✕ Effacer ce repas</button>' : '');
     if (!lecture && R.conf && R.conf.m === s.m) {
       h += '<div class="rp-conf">' + (R.conf.k === 'vider' ? 'Effacer tous les aliments de ce repas ?' : 'Remplacer les aliments de ce repas par « ' + esc(R.conf.nom) + ' » ?') +
         '<div class="rp-act"><button class="s" data-conf="non">Annuler</button><button class="p" data-conf="oui"' + bloqueRecette + '>' + (R.conf.k === 'vider' ? 'Effacer' : 'Remplacer') + '</button></div></div>';
@@ -422,7 +422,7 @@
         (envoi.etat === 'erreur' ? '<span class="rp-attente-actions">'+(envoi.bloque?'':'<button class="s" data-file="reessayer">Réessayer</button>') +
           '<button class="s" data-file="retirer">'+(envoi.photo&&envoi.lot?'Retirer le groupe photo':'Retirer de la file')+'</button></span>' : '') + '</span><span>' + esc(afficherQte(envoi.edit.aliment,envoi.edit.q,envoi.edit.qa)) + (projection?.portions.has(envoi) ? window.NK_NUTRITION.aliment(esc,{macros:projection.portions.get(envoi)}) : '') + '</span></div>';
     });
-    return h + '</div>';
+    return h + '</details>';
   }
 
   function choixHtml(esc, c, enPause) {
@@ -511,7 +511,7 @@
     });
     if (!pause && Array.isArray(d.validations)) h += '<div class="card rp-validation"><label><input id="rp-validation" type="checkbox"' +
       (d.validations[R.jour] ? ' checked' : '') + (R.validation || (R.occupe && !ecritureEnCours()) ? ' disabled' : '') + '> Valider mes repas</label></div>';
-    v.innerHTML = h + (R.edit && !R.edit.dialogue ? feuilleHtml(esc) : '');
+    window.NK_NUTRITION.afficherRepas(v, h + (R.edit && !R.edit.dialogue ? feuilleHtml(esc) : ''), R.scope, R.semaine, R.jour, 'repas');
     lier(v, esc, api);
   }
 
@@ -578,6 +578,7 @@
     };
     var reprendre=v.querySelector('#rp-reprendre');if(reprendre)reprendre.onclick=function(){
       var carte=v.querySelector('[data-rp-card="'+reprendre.dataset.rpSection+'"]');
+      if(carte) carte.open=true;
       if(carte) carte.scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
     };
     v.querySelectorAll('[data-j]').forEach(function (b) { b.onclick = function () { const retour=window.NK_CHANGEMENT_JOUR?.(b); R.jour = +b.dataset.j; R.moyenne = false; try { localStorage.setItem(CLE_J+':'+R.scope+':'+R.semaine, R.jour); } catch (e) {} dessiner(v, esc, api); retour?.(); }; });

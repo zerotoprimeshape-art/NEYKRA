@@ -128,5 +128,32 @@
     return w ? details(esc, w.groupes, 'Vitamines, minéraux et acides gras · moyenne par jour',
       typeof w.n === 'number' ? 'Moyenne sur '+w.n+'/7 jours' : '', refs) : '';
   }
-  window.NK_NUTRITION = { macros:macros, aliment:aliment, details:details, recap:recap };
+  style.textContent += `
+    #vue details.nk-meal > summary {display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;list-style:none;cursor:pointer;touch-action:manipulation}
+    #vue details.nk-meal > summary::-webkit-details-marker {display:none}
+    #vue details.nk-meal > summary::before {display:none}
+    #vue details.nk-meal > summary::after {content:"";flex:none;width:9px;height:9px;border:solid #58b9b2;border-width:0 2px 2px 0;margin:0 6px 5px 0;transform:rotate(45deg)}
+    #vue details.nk-meal[open] > summary::after {transform:rotate(225deg);margin-bottom:-5px}
+    #vue details.nk-meal > summary > div {min-width:0;overflow-wrap:anywhere}
+    #vue details.nk-meal > summary h1 {margin:0}
+    #vue details.nk-meal[open] > summary {padding-bottom:8px;border-bottom:1px solid var(--line);margin-bottom:8px}
+    #vue details.nk-meal > summary:focus-visible {outline:2px solid #58b9b2;outline-offset:3px}
+    #vue details.nk-meal > .rp-x {display:block;width:auto;margin:0 0 0 auto;font-size:13px;padding:0 8px}
+  `;
+  // Conserver les ouvertures pendant un rafraîchissement de la même journée uniquement.
+  const vues = new WeakMap();
+  function afficherRepas(v, html, scope, semaine, jour, onglet) {
+    const avant = vues.get(v);
+    const ouverts = new Set();
+    if (avant && avant.scope === scope && avant.semaine === semaine &&
+        avant.jour === jour && avant.onglet === onglet) {
+      v.querySelectorAll('details.nk-meal[open]').forEach(el => ouverts.add(el.dataset.meal));
+    }
+    v.innerHTML = html;
+    vues.set(v, {scope, semaine, jour, onglet});
+    v.querySelectorAll('details.nk-meal').forEach(el => {
+      if (ouverts.has(el.dataset.meal)) el.open = true;
+    });
+  }
+  window.NK_NUTRITION = { afficherRepas:afficherRepas, macros:macros, aliment:aliment, details:details, recap:recap };
 })();
