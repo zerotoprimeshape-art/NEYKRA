@@ -81,7 +81,7 @@
     S.phy=0;annulerRepriseAcces();accesIncertain=false; generationAcces++;reglerChimieCompte(false);window.NK_INDICATEURS_UI?.invalider();
     illustrationsExercice?.clear(); document.getElementById('nk-vs')?.remove();
     window.NK_SUCCES?.verrouiller();
-    window.NK_DRAFT?.context('',0);accesRefuse = true; LS.s('nk_acces_refuse:' + TOKEN, true);
+    oublierRetour();window.NK_DRAFT?.context('',0);accesRefuse = true; LS.s('nk_acces_refuse:' + TOKEN, true);
     try{for(const key of Object.keys(localStorage))if(key.startsWith('nk_sport_lot:'+TOKEN+':'))localStorage.removeItem(key)}catch(_){}
     ['nk_aj','nk_ind','nk_succes','nk_cache','nk_repas','nk_trk','nk_plan','nk_aliments_profil'].forEach(function(k){try{localStorage.removeItem(k+':'+TOKEN);}catch(_){}});
     accueilEnCours?.clear(); lecturesSuivi.clear(); S.cache=null; S.etat=null; S.data=null; S.accueilVerifie=false; S.histo=null; window.NK_THEME_V3?.contexte(null);
@@ -708,6 +708,7 @@
     S.etat = { semaine: c.semaine, seances: c.seances }; window.NK_DRAFT?.context(TOKEN,c.semaine);
     if (S.s != null && !c.donnees[S.s]) { S.s = null; S.e = 0; }
     S.data = S.s != null ? c.donnees[S.s] : null;
+    lireRetour(c,true);
     $('#sem').textContent = c.semaine || '—';
     $('#sem').classList.add('nk-perime');
     rendre();
@@ -825,6 +826,7 @@
       S.etat = { semaine: c.semaine, seances: c.seances }; window.NK_DRAFT?.context(TOKEN,c.semaine);
       if(!S.repriseInitialisee && bilanLocal.cle){S.repriseInitialisee=true;noterReprise();}
       S.data = S.s != null ? c.donnees[S.s] : null;
+      lireRetour(c,false);
       $('#sem').textContent = c.semaine || '—';
       $('#sem').classList.remove('nk-perime');
       window.NK_PRET = true;
@@ -886,7 +888,55 @@
     if (!TOKEN || !S.accueilVerifie || !bilanLocal.cle || document.hidden) return;
     return window.NK_REPRISE?.observer(bilanLocal.cle,true,S.tab,S.etat?.semaine);
   }
+  // Position uniquement. Les performances et brouillons restent gérés par le Logbook.
+  var retourLu=false, retourInitial=null, retourCache=null;
+  function retourActif(){return !!TOKEN && !accesRefuse && LS.g('nk_auto_training:'+TOKEN,true)===true;}
+  function oublierRetour(){
+    retourInitial=retourCache=null;
+    try{if(TOKEN)localStorage.removeItem('nk_retour_training:'+TOKEN);}catch(_){}
+  }
+  function correspondRetour(c,p){
+    const d=c?.donnees?.[p.s], x=d?.exos?.[p.e];
+    return !!c?.semaine && p.sem===c.semaine && d?.semaine===p.sem &&
+      Number.isInteger(p.s)&&Number.isInteger(p.e)&&p.s>=0&&p.e>=0&&
+      c.seances?.some(a=>+a.i===p.s) && !!x && x.nom===p.nom && x.e===p.id &&
+      x.series?.length===p.nb && !d.cloturePartielle && !finExplicite(d,p.s);
+  }
+  function lireRetour(c,local){
+    if(retourLu){
+      if(!local && retourCache){
+        if(S.tab==='logbook' && S.s===retourCache.s && S.e===retourCache.e && !correspondRetour(c,retourCache)){
+          S.tab='aujourdhui';S.s=null;S.data=null;S.e=0;oublierRetour();
+        }
+        retourCache=null;
+      }
+      return;
+    }
+    retourLu=true;
+    const p=LS.g('nk_retour_training:'+TOKEN,null);
+    if(!p)return;
+    const age=Date.now()-p.date;
+    if(!retourActif()||S.tab!=='aujourdhui'||!(age>=0&&age<14400000)||
+       !Array.isArray(p.ouvertes)||!Number.isFinite(p.y)||!correspondRetour(c,p))return oublierRetour();
+    S.s=p.s;S.e=p.e;S.data=c.donnees[p.s];S.tab='logbook';
+    retourInitial=p;if(local)retourCache=p;
+    if('scrollRestoration' in history)history.scrollRestoration='manual';
+  }
+  function noterRetour(){
+    if(!retourLu||S.tab!=='logbook'||!retourActif()||S.s==null)return;
+    const d=S.data,x=d?.exos?.[S.e],v=$('#vue');
+    if(!x||d.semaine!==S.etat?.semaine||v.dataset.logFiche!==[d.semaine,S.s,x.e].join('|'))return;
+    if(d.cloturePartielle||finExplicite(d,S.s))return oublierRetour();
+    LS.s('nk_retour_training:'+TOKEN,{date:Date.now(),sem:d.semaine,s:S.s,e:S.e,id:x.e,nom:x.nom,nb:x.series.length,
+      y:Math.max(0,Math.round(scrollY)),serie:+v.dataset.crSerie,
+      ouvertes:Array.from(v.querySelectorAll('details[data-sr][open]'),el=>el.dataset.sr),
+      notes:!!v.querySelector('#log-remarques[open]'),chrono:!!v.querySelector('#cr-menu[open]')});
+  }
+  document.addEventListener('toggle',function(ev){
+    if(ev.target.matches?.('#vue details[data-sr],#log-remarques,#cr-menu'))noterRetour();
+  },true);
   function memoriserPosition(){
+    noterRetour();
     if(!TOKEN||accesRefuse||!S.etat?.semaine||S.tab==='aujourdhui')return;
     if(!['logbook','seance','tracking','repas','plan','bilan','photos','roadmap','communaute'].includes(S.tab))return;
     var where={tab:S.tab,y:Math.max(0,Math.round(scrollY||0))};
@@ -1174,6 +1224,7 @@
   document.addEventListener('visibilitychange',verifierPosing);
   setInterval(verifierPosing,30000);
   function rendre() {
+    if(retourLu && (S.tab!=='logbook'||!S.data||S.data.cloturePartielle))oublierRetour();
     if(S.tab==='posing'&&!posingPermis())S.tab='roadmap';
     if(GR[S.tab]==='progression')verifierPosing();
     var v = $('#vue'); if(S.tab!=='aujourdhui'){window.NK_INDICATEURS_UI?.invalider();etatIndicateurs='';} v.setAttribute('data-tab', S.tab); actualiserEcran();
@@ -1228,6 +1279,14 @@
       h+='<div class="log29-choix-ligne"><button type="button" class="log28-choice" data-state="'+st+'" data-s="'+x.i+'" aria-label="'+esc(NUM(i)+' '+titre+' · '+detail+' · '+label)+'"><span class="log29-titre"><span aria-hidden="true">'+NUM(i)+'</span><b title="'+esc(titre)+'">'+esc(titre)+'</b></span><small>'+esc(detail)+'</small><span class="log28-state">'+esc(label)+'</span></button><button type="button" class="log29-apercu" data-vue-seance="'+x.i+'" aria-label="'+esc('Voir les exercices de '+titre)+'"'+(!d?.exos?.length?' disabled':'')+'>🔍</button></div>';
     });
     v.innerHTML = '<button type="button" class="s log-tutoriel" id="log-tutoriel"><span aria-hidden="true">▶</span><span>Consulter le tutoriel</span><small>1 min 30</small></button><button type="button" class="s log-tutoriel" data-lexique><span aria-hidden="true">📖</span><span>Lexique de l’entraînement</span><small>En savoir plus</small></button>' + h + '</div>';
+    v.insertAdjacentHTML('beforeend','<label class="card" style="display:flex;align-items:center;gap:12px;padding:14px"><input type="checkbox" id="log-auto-retour" style="width:20px;height:20px;flex:none"><span>Reprendre ma séance à la réouverture<br><small>Sur cet appareil, pendant 4 h</small></span></label>');
+    const autoRetour=v.querySelector('#log-auto-retour');
+    autoRetour.checked=retourActif();
+    autoRetour.onchange=function(){
+      LS.s('nk_auto_training:'+TOKEN,this.checked);
+      if(!this.checked)oublierRetour();
+      if(this.checked!==retourActif()){this.checked=retourActif();toast('Réglage non enregistré. Vérifie le stockage.');}
+    };
     v.querySelector('#log-tutoriel').onclick = function () { window.nkGuideTrainingOuvrir?.(); };
     v.querySelectorAll('[data-s]').forEach(function (b) { b.onclick = function () { choisirSeance(+b.dataset.s); }; });
     proposerElastiques();
@@ -1805,6 +1864,11 @@
     var remarques = memeFiche && !!v.querySelector('#log-remarques[open]');
     // La série ouverte est prioritaire ; sinon la première série non renseignée.
     var crSerie = memeFiche && v.dataset.crSerie !== undefined ? Number(v.dataset.crSerie) : -1;
+    const position=retourInitial;retourInitial=null;
+    if(position){
+      ouvertes=new Set(position.ouvertes);remarques=position.notes===true;
+      S.crOpen=position.chrono===true;crSerie=position.serie;
+    }
     if (!ex.series[crSerie]) crSerie = ex.series.findIndex(function (x) { return !fait(x); });
     if (crSerie < 0 && ex.series.length) crSerie = ex.series.length - 1;
     v.dataset.logFiche = cleFiche; v.dataset.crSerie = crSerie;
@@ -2000,6 +2064,7 @@
     if(!enPause()&&!D.cloturePartielle){
       v.querySelectorAll('input[data-n][data-c],select[data-n][data-c]').forEach(function(inp){var n=+inp.dataset.n,c=inp.dataset.c;window.NK_DRAFT?.field(inp,'logbook',idBrouillonLog(S.s,ex,n,c),endroitLog(ex,n,c));});
       window.NK_DRAFT?.field($('#rem'),'logbook',idBrouillonLog(S.s,ex,null,'rem'),endroitLog(ex,null,'rem'));
+      if(position)window.scrollTo({top:position.y,behavior:'instant'});
       memoriserPosition();
     }
     $('#prec').onclick = function () { aller(S.e-1); };
