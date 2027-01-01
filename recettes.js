@@ -1,286 +1,47 @@
 // Portions du catalogue commun. Ne pas modifier les fiches personnelles ni les identifiants serveur.
 (function(root){
-  const bases=[
-  {
-    "c": 579,
-    "n": "🥔 Pommes rissolées & bacon croustillant, sauce cheddar légère",
-    "titreCatalogue": "🥔 Pommes rissolées & bacon croustillant, sauce cheddar légère",
-    "k": 457.81600000000003,
-    "p": 34.39,
-    "g": 37.239999999999995,
-    "l": 17.92,
-    "f": 4.7,
-    "t": "dj",
-    "po": 1,
-    "edit": false,
-    "commun": true,
-    "ing": [
-      {
-        "al": "Pomme de terre rissolées \"imparfaites\" FINDUS",
-        "q": 150,
-        "note": "",
-        "macros": [
-          183,
-          3.4499999999999997,
-          30,
-          4.5,
-          4.5
-        ]
-      },
-      {
-        "al": "Filet de bacon",
-        "q": 100,
-        "note": "1 barquette de 100 g",
-        "macros": [
-          118.60000000000001,
-          23.1,
-          0.7,
-          2.6,
-          0
-        ]
-      },
-      {
-        "al": "Cheddar",
-        "q": 20,
-        "note": "2 tranches",
-        "macros": [
-          80.21600000000001,
-          4.94,
-          0.24,
-          6.5200000000000005,
-          0
-        ]
-      },
-      {
-        "al": "Crème fraiche 4% ELLE & VIRE (ou autres)",
-        "q": 100,
-        "note": "",
-        "macros": [
-          76,
-          2.9,
-          6.3,
-          4.3,
-          0.2
-        ]
-      }
-    ],
-    "et": [
-      "Faire dorer les pommes de terre selon les indications du paquet.",
-      "Faire croustiller le bacon à la poêle.",
-      "Faire fondre le cheddar dans la crème à feu doux. Napper et servir."
-    ]
-  },
-  {
-    "c": 598,
-    "n": "🌮 Galettes de sarrasin – bœuf & fromage fondu",
-    "titreCatalogue": "🌮 Galettes de sarrasin – bœuf & fromage fondu",
-    "k": 497.47776,
-    "p": 36.6175,
-    "g": 40.41049999999999,
-    "l": 20.178,
-    "f": 3.795,
-    "t": "dj",
-    "po": 1,
-    "edit": false,
-    "commun": true,
-    "ing": [
-      {
-        "al": "Galette de sarrasin, nature, préemballée",
-        "q": 100,
-        "note": "2 galettes de 50 g",
-        "macros": [
-          160.94,
-          5.32,
-          30.5,
-          1.74,
-          1
-        ]
-      },
-      {
-        "al": "Beurre BRIDELIGHT doux 15% MG ",
-        "q": 35,
-        "note": "",
-        "macros": [
-          54.949999999999996,
-          0,
-          1.9599999999999997,
-          5.25,
-          0
-        ]
-      },
-      {
-        "al": "Fromage En Tranches Le Léger LEERDAMMER",
-        "q": 25,
-        "note": "1 tranche",
-        "macros": [
-          65.5,
-          7.375,
-          0.025,
-          4,
-          0
-        ]
-      },
-      {
-        "al": "Boeuf, steak haché 5% MG, cru",
-        "q": 100,
-        "note": "",
-        "macros": [
-          130.11,
-          21.9,
-          0.3,
-          4.59,
-          0
-        ]
-      },
-      {
-        "al": "Poivron rouge, cru",
-        "q": 30,
-        "note": "",
-        "macros": [
-          11.643,
-          0.318,
-          1.794,
-          0.15,
-          0.96
-        ]
-      },
-      {
-        "al": "Oignon rouge, cru",
-        "q": 15,
-        "note": "",
-        "macros": [
-          5.388,
-          0.1965,
-          0.8444999999999999,
-          0.06,
-          0.375
-        ]
-      },
-      {
-        "al": "Laitue iceberg, crue",
-        "q": 100,
-        "note": "Laver et couper",
-        "macros": [
-          17.26,
-          0.95,
-          2.5,
-          0.14,
-          1.1
-        ]
-      },
-      {
-        "al": "Sauce crudites nature legere benedicta",
-        "q": 30,
-        "note": "",
-        "macros": [
-          45.9,
-          0.3,
-          1.74,
-          4.17,
-          0
-        ]
-      },
-      {
-        "al": "Tomate, crue",
-        "q": 30,
-        "note": "",
-        "macros": [
-          5.78676,
-          0.258,
-          0.747,
-          0.078,
-          0.36
-        ]
-      }
-    ],
-    "et": [
-      "Cuire le bœuf à cœur avec les oignons et le poivron.",
-      "Répartir la garniture et le fromage sur les deux galettes. Faire dorer au beurre.",
-      "Servir avec la laitue, la tomate et la sauce."
-    ]
-  },
-  {
-    "c": 959,
-    "n": "🍚 Riz thaï, bavette et crème de gorgonzola",
-    "titreCatalogue": "🍚 Riz thaï, bavette et crème de gorgonzola",
-    "k": 575.9825000000001,
-    "p": 46.21000000000001,
-    "g": 61.95,
-    "l": 15.7225,
-    "f": 0.895,
-    "t": "dj",
-    "po": 1,
-    "edit": false,
-    "commun": true,
-    "ing": [
-      {
-        "al": "Riz thaï ou basmati, cru",
-        "q": 75,
-        "note": "75 g crus",
-        "macros": [
-          262.2825,
-          5.3100000000000005,
-          58.800000000000004,
-          0.47250000000000003,
-          0.795
-        ]
-      },
-      {
-        "al": "Boeuf, bavette d'aloyau grillée/poêlée",
-        "q": 150,
-        "note": "150 g cuits",
-        "macros": [
-          243.69,
-          37.5,
-          0,
-          10.41,
-          0
-        ]
-      },
-      {
-        "al": "Gorgonzola",
-        "q": 10,
-        "note": "10 g",
-        "macros": [
-          32.010000000000005,
-          1.9500000000000002,
-          0,
-          2.69,
-          0
-        ]
-      },
-      {
-        "al": "Crème fraiche 4% ELLE & VIRE (ou autres)",
-        "q": 50,
-        "note": "50 g",
-        "macros": [
-          38,
-          1.45,
-          3.15,
-          2.15,
-          0.1
-        ]
-      }
-    ],
-    "et": [
-      "Cuire les 75 g de riz cru selon les indications du paquet.",
-      "Saisir la bavette dans une poêle antiadhésive. Laisser reposer puis émincer 150 g de viande cuite.",
-      "Faire fondre 10 g de gorgonzola dans 50 g de crème à feu doux. Servir avec le riz et la bavette."
-    ]
-  }
-];
-  const normal=n=>String(n||'').normalize('NFC').trim();
-  function base(n){return bases.find(b=>normal(b.n)===normal(n));}
+  const bases=[{"c":24,"n":"🥪 Mini-sandwich jambon/beurre [24]","titreCatalogue":"🥪 Mini-sandwich jambon/beurre [24]","t":"pd","po":1,"edit":false,"commun":true,"tt":5,"ing":[{"al":"Mini-Pains Précuits CARREFOUR","note":"1 mini pain","q":75,"macros":[184.5,5.85,37.5,0.825,2.25]},{"al":"Jambon cuit, supérieur, découenné dégraissé","note":"1 tranche","q":40,"macros":[46.136,8.12,0.056,1.464,0.128]},{"al":"Fromage En Tranches Le Léger LEERDAMMER","note":"1 tranche","q":25,"macros":[65.5,7.375,0.025,4,0]},{"al":"Beurre BRIDELIGHT doux 15% MG ","note":"","q":15,"macros":[23.55,0,0.84,2.25,0]},{"al":"Tomate, crue","note":"1/2 tomate (petite)","q":35,"macros":[6.75122,0.301,0.8715,0.091,0.42]},{"al":"Laitue iceberg, crue","note":"","q":15,"macros":[2.589,0.1425,0.375,0.021,0.165]}],"et":["Préparer le mini-pain selon les instructions de son emballage si nécessaire.","Ouvrir le pain et tartiner le beurre.","Garnir avec le jambon, le fromage, la tomate tranchée et la laitue lavée. Refermer et servir."],"avant":[75,42,25,15,35,15,20],"k":329.0262,"p":21.7885,"g":39.6675,"l":8.651,"f":2.963},
+{"c":101,"n":"🥣 Bowl cake pomme","titreCatalogue":"🥣 Bowl cake pomme","t":"pd","po":1,"edit":false,"commun":true,"tt":8,"ing":[{"al":"MP - Son avoine Vanille  ","note":"","q":25,"macros":[96,2.75,15.5,1.925,2.75]},{"al":"Cacao, non sucré, poudre soluble","note":"","q":10,"macros":[38.68,2.24,1.16,2.06,2.95]},{"al":"Oeuf, cru","note":"1 oeuf","q":50,"macros":[69.955,6.4,0.03,4.915,0]},{"al":"Levure alimentaire","note":"","q":6,"macros":[20.058,2.424,1.308,0.27,1.35]},{"al":"Yaourt protéiné vanille 0% MG CARREFOUR [1 pot = 120 g]","note":"1 pot","q":120,"macros":[64.8,11.52,3.84,0.6,0]},{"al":"Pomme Granny Smith, pulpe, crue","note":"1 pomme","q":150,"macros":[83.4165,0.375,17.1,0.75,3.9]}],"et":["Mélanger le son d'avoine, le cacao et la levure. Incorporer l'œuf et le yaourt vanille.","Couper la pomme en dés et l'ajouter à la pâte.","Verser dans un bol adapté au micro-ondes. Cuire environ 2 à 3 min, jusqu'à ce que la pâte soit prise.","Laisser tiédir."],"avant":[12.5,5,25,3,60,75],"k":372.9095,"p":25.709,"g":38.938,"l":10.52,"f":10.95},
+{"c":140,"n":"🥞 Crêpe / gaufre protéinée","titreCatalogue":"🥞 Crêpe / gaufre protéinée","t":"pd","po":4,"edit":false,"commun":true,"tt":17,"ing":[{"al":"Oeuf, cru","note":"4 oeufs","q":50,"macros":[69.955,6.4,0.03,4.915,0]},{"al":"Yaourt protéiné vanille 0% MG CARREFOUR SENSATION [1 pot = 120 g]","note":"1 pot par portion","q":120,"macros":[64.8,11.52,3.84,0.6,0]},{"al":"MP - Son avoine Vanille  ","note":"","q":30,"macros":[115.2,3.3,18.6,2.31,3.3]},{"al":"Édulcorant à base d'extrait de stévia","note":"4 morceaux","q":1,"macros":[0.06324,0.0016,0.003,0.005,0]}],"et":["Fouetter les œufs avec le yaourt vanille et la stévia. Incorporer progressivement le son d'avoine vanille.","Mélanger jusqu'à obtenir une pâte homogène.","Pour des crêpes, verser de petites louches dans une poêle antiadhésive chaude et retourner à mi-cuisson. Pour des gaufres, utiliser un gaufrier chaud.","Répartir la préparation cuite en quatre portions."],"avant":[50,90,30,1],"k":250.0182,"p":21.2216,"g":22.473,"l":7.83,"f":3.3},
+{"c":178,"n":"🍫 Bowl Cake Chocolat pomme fondante","titreCatalogue":"🍫 Bowl Cake Chocolat pomme fondante","t":"pd","po":1,"edit":false,"commun":true,"tt":7,"ing":[{"al":"Yaourt protéiné vanille 0% MG CARREFOUR SENSATION [1 pot = 120 g]","note":"","q":120,"macros":[64.8,11.52,3.84,0.6,0]},{"al":"MP - Son avoine Vanille  ","note":"","q":15,"macros":[57.6,1.65,9.3,1.155,1.65]},{"al":"Cacao, non sucré, poudre soluble","note":"cacao 100%","q":10,"macros":[38.68,2.24,1.16,2.06,2.95]},{"al":"Tablette de Chocolat Noir 90% Bio CARREFOUR BIO","note":"","q":10,"macros":[64.1,1.1,1.9,5.6,1.1]},{"al":"Pomme Granny Smith, pulpe, crue","note":"1/2 pomme (conserver le reste au frigo)","q":75,"macros":[41.70825,0.1875,8.55,0.375,1.95]},{"al":"Canelle","note":"Cannelle de Ceylan","q":1,"macros":[2.47,0.04,0.81,0.012,0.53]},{"al":"Edulcorant Poudre Stevia PURE VIA","note":"1 g même pas","q":1,"macros":[0.02,0,0,0.002,0]},{"al":"Oeuf, cru","note":"","q":50,"macros":[69.955,6.4,0.03,4.915,0]}],"et":["Mélanger l'œuf, le yaourt, le son d'avoine, le cacao, la cannelle et la stévia dans un bol adapté au micro-ondes.","Ajouter la pomme coupée en dés et le chocolat noir concassé.","Cuire environ 2 min au micro-ondes ; prolonger par petites durées si la pâte n'est pas prise. Laisser tiédir."],"avant":[120,15,10,10,75,1,1,50],"k":339.3333,"p":23.1375,"g":25.59,"l":14.719,"f":8.18},
+{"c":293,"n":"🍳 Omelette poulet fromage","titreCatalogue":"🍳 Omelette poulet fromage","t":"pd","po":1,"edit":false,"commun":true,"tt":17,"ing":[{"al":"Oeuf, cru","note":"2 oeufs","q":100,"macros":[139.91,12.8,0.06,9.83,0]},{"al":"Emincés d'aiguillettes de poulet CARREFOUR CLASSIC'","note":"1 barquette","q":75,"macros":[93,18.75,0.6,1.725,0]},{"al":"Fromage En Tranches Le Léger LEERDAMMER","note":"1 tranche","q":25,"macros":[65.5,7.375,0.025,4,0]},{"al":"Tomate cerise, crue","note":"4/5 tomates cerise","q":50,"macros":[17.75,0.655,2.81,0.25,0.6]},{"al":"Beurre BRIDELIGHT doux 15% MG ","note":"1 noisette","q":5,"macros":[7.85,0,0.28,0.75,0]}],"et":["Préparer les émincés selon les indications du paquet dans une poêle avec le beurre.","Battre les œufs. Verser sur le poulet cuit puis ajouter le fromage.","Laisser prendre l'omelette et la replier. Servir avec les tomates cerises lavées."],"avant":[100,75,25,50,5],"k":324.01,"p":39.58,"g":3.775,"l":16.555,"f":0.6},
+{"c":407,"n":"🍔 Burger protéiné au poulet","titreCatalogue":"🍔 Burger protéiné au poulet","t":"dj","po":1,"edit":false,"commun":true,"tt":30,"ing":[{"al":"Pain burger [1 pain = 62,5 g]","note":"1 pain =62,5 g","q":62,"macros":[192.82,6.014,32.24,4.092,0]},{"al":"Filet de bacon","note":"2 tranches","q":20,"macros":[23.72,4.62,0.14,0.52,0]},{"al":"Cheddar","note":"2 tranches de 10 g","q":20,"macros":[80.216,4.94,0.24,6.52,0]},{"al":"Haché de volaille","note":"1 steak haché de volaille","q":100,"macros":[137.18,17.7,3.5,5.68,0.63]},{"al":"Tomate, crue","note":"2 tranches","q":20,"macros":[3.85784,0.172,0.498,0.052,0.24]},{"al":"Oignon, cru","note":"quelques rondelles","q":20,"macros":[7.802,0.22,1.25,0.124,0.34]},{"al":"Laitue iceberg, crue","note":"quelques feuilles","q":30,"macros":[5.178,0.285,0.75,0.042,0.33]},{"al":"Premium Sauce INLEAD HAMBURGER","note":"sauce zéro","q":15,"macros":[14.7,0.135,1.485,0.885,0.03]},{"al":"Premium Sauce INLEAD MAYO","note":"sauce zéro","q":15,"macros":[14.85,0.105,1.5,0.9,0.03]}],"et":["Trancher la tomate, l'oignon et laver la laitue. Faire dorer le bacon.","Former le steak de volaille et le cuire à cœur. Ajouter le cheddar en fin de cuisson pour le faire fondre.","Ouvrir le pain et le toaster si souhaité. Étaler les sauces Hamburger et Mayo INLEAD.","Garnir avec les légumes, le steak au cheddar et le bacon, puis refermer."],"avant":[62,20,40,100,20,20,30,15,15],"k":480.3238,"p":34.191,"g":41.603,"l":18.815,"f":1.6},
+{"c":426,"n":"🍔 Burger protéiné au boeuf","titreCatalogue":"🍔 Burger protéiné au boeuf","t":"dj","po":1,"edit":false,"commun":true,"tt":30,"ing":[{"al":"Pain burger [1 pain = 62,5 g]","note":"1 pain","q":62,"macros":[192.82,6.014,32.24,4.092,0]},{"al":"Filet de bacon","note":"2 tranches","q":20,"macros":[23.72,4.62,0.14,0.52,0]},{"al":"Cheddar","note":"2 tranches de 10 g","q":20,"macros":[80.216,4.94,0.24,6.52,0]},{"al":"Boeuf, steak haché 5% MG, cru","note":"1 steak haché ","q":100,"macros":[130.11,21.9,0.3,4.59,0]},{"al":"Tomate, crue","note":"2 tranches","q":20,"macros":[3.85784,0.172,0.498,0.052,0.24]},{"al":"Oignon, cru","note":"quelques rondelles","q":20,"macros":[7.802,0.22,1.25,0.124,0.34]},{"al":"Laitue iceberg, crue","note":"quelques feuilles","q":30,"macros":[5.178,0.285,0.75,0.042,0.33]},{"al":"Premium Sauce INLEAD HAMBURGER","note":"sauce zéro","q":15,"macros":[14.7,0.135,1.485,0.885,0.03]},{"al":"Premium Sauce INLEAD MAYO","note":"sauce zéro","q":15,"macros":[14.85,0.105,1.5,0.9,0.03]}],"et":["Trancher la tomate et l'oignon, laver la laitue et faire dorer le bacon.","Former puis cuire le steak haché à cœur. Ajouter le cheddar en fin de cuisson.","Ouvrir le pain et étaler les sauces Hamburger et Mayo INLEAD.","Garnir avec les légumes, le steak au cheddar et le bacon. Refermer et servir."],"avant":[62,20,40,100,20,20,30,15,15],"k":473.2538,"p":38.391,"g":38.403,"l":17.725,"f":0.97},
+{"c":483,"n":"🥣 Semoule fondante & œufs coulants façon sauce","titreCatalogue":"🥣 Semoule fondante & œufs coulants façon sauce","t":"dj","po":1,"edit":false,"commun":true,"tt":16,"ing":[{"al":"Graine de couscous (semoule de blé dur précuite), crue","note":"","q":65,"macros":[234.572,7.995,47.255,0.858,2.925]},{"al":"Beurre BRIDELIGHT doux 15% MG ","note":"15 %dans le commerce Bridelight","q":15,"macros":[23.55,0,0.84,2.25,0]},{"al":"Oeuf, cru","note":"2 oeufs","q":100,"macros":[139.91,12.8,0.06,9.83,0]}],"et":["Préparer la semoule avec de l'eau chaude selon les instructions du paquet puis ajouter le beurre et égrener.","Plonger les œufs dans l'eau bouillante et les cuire environ 6 min pour des jaunes coulants ; refroidir brièvement et écaler.","Déposer les œufs entiers sur la semoule et les ouvrir au moment de servir."],"avant":[80,20,100],"k":398.032,"p":20.795,"g":48.155,"l":12.938,"f":2.925},
+{"c":502,"n":"🥔 Purée onctueuse & poulet fondant","titreCatalogue":"🥔 Purée onctueuse & poulet fondant","t":"dj","po":3,"edit":false,"commun":true,"tt":35,"ing":[{"al":"Pomme de terre nouvelle, crue","note":"","q":233.3333,"macros":[178.17333,4.52667,36.86667,0.7,3.15]},{"al":"Boisson à l'amande, nature, non sucrée, non enrichie, préemballée","note":"","q":100,"macros":[36.817,1.06,0.68,3.2,0.5]},{"al":"Beurre BRIDELIGHT doux 15% MG ","note":"15 % dans le commerce Bridelight","q":23.3333,"macros":[36.63333,0,1.30667,3.5,0]},{"al":"Noix de muscade","note":"","q":1.3333,"macros":[6.68347,0.07787,0.36533,0.484,0.27733]},{"al":"Poulet, viande, crue","note":"150 g par portion","q":150,"macros":[164.415,31.35,0,4.335,0]}],"et":["Éplucher et couper les pommes de terre. Les cuire à l'eau jusqu'à ce qu'elles soient tendres.","Couper le poulet et le cuire à cœur à la poêle avec une partie du beurre.","Égoutter les pommes de terre et les écraser avec la boisson à l'amande réchauffée, le reste du beurre et la muscade.","Répartir la purée et le poulet en trois portions."],"avant":[233.33333333333334,100,23.333333333333332,1.3333333333333333,133.33333333333334],"k":422.7221,"p":37.0145,"g":39.2187,"l":12.219,"f":3.9273},
+{"c":540,"n":"🥔 Gratin de pommes de terre crémeux","titreCatalogue":"🥔 Gratin de pommes de terre crémeux","t":"dj","po":4,"edit":false,"commun":true,"tt":55,"ing":[{"al":"Pomme de terre nouvelle, crue","note":"","q":250,"macros":[190.9,4.85,39.5,0.75,3.375]},{"al":"Beurre BRIDELIGHT doux 15% MG ","note":"","q":12.5,"macros":[19.625,0,0.7,1.875,0]},{"al":"Boisson à l'amande, nature, non sucrée, non enrichie, préemballée","note":"","q":62.5,"macros":[23.01063,0.6625,0.425,2,0.3125]},{"al":"Crème fraiche 4% ELLE & VIRE (ou autres)","note":"","q":85,"macros":[64.6,2.465,5.355,3.655,0.17]},{"al":"Poulet, viande, crue","note":"","q":150,"macros":[164.415,31.35,0,4.335,0]},{"al":"Fromage En Tranches Le Léger LEERDAMMER","note":"","q":31.25,"macros":[81.875,9.21875,0.03125,5,0]}],"et":["Préchauffer le four à 180 °C. Éplucher et trancher finement les pommes de terre. Couper le poulet en petits morceaux et le faire cuire à cœur avec une partie du beurre.","Disposer pommes de terre et poulet dans un plat beurré. Mélanger crème et boisson à l'amande, puis verser sur le plat.","Couvrir avec le fromage et enfourner environ 40 min, jusqu'à tendreté des pommes de terre. Répartir en quatre portions."],"avant":[200,10,50,68,120,25],"k":544.4256,"p":48.5463,"g":46.0112,"l":17.615,"f":3.8575},
+{"c":579,"n":"🥔 Pommes rissolées & bacon croustillant, sauce cheddar légère","titreCatalogue":"🥔 Pommes rissolées & bacon croustillant, sauce cheddar légère","t":"dj","po":1,"edit":false,"commun":true,"tt":30,"ing":[{"al":"Pomme de terre rissolées \"imparfaites\" FINDUS","note":"","q":150,"macros":[183,3.45,30,4.5,4.5]},{"al":"Filet de bacon","note":"1 barquette de 100 g","q":100,"macros":[118.6,23.1,0.7,2.6,0]},{"al":"Cheddar","note":"4 tranches de 10 g","q":40,"macros":[160.432,9.88,0.48,13.04,0]},{"al":"Crème fraiche 4% ELLE & VIRE (ou autres)","note":"","q":100,"macros":[76,2.9,6.3,4.3,0.2]}],"et":["Faire dorer les pommes de terre selon les indications du paquet.","Faire croustiller le bacon à la poêle.","Faire fondre le cheddar dans la crème à feu doux. Napper et servir."],"avant":[150,100,20,100],"k":538.032,"p":39.33,"g":37.48,"l":24.44,"f":4.7},
+{"c":598,"n":"🌮 Galettes de sarrasin – bœuf & fromage fondu","titreCatalogue":"🌮 Galettes de sarrasin – bœuf & fromage fondu","t":"dj","po":1,"edit":false,"commun":true,"tt":30,"ing":[{"al":"Galette de sarrasin, nature, préemballée","note":"1 galette de 50 g","q":50,"macros":[80.47,2.66,15.25,0.87,0.5]},{"al":"Beurre BRIDELIGHT doux 15% MG ","note":"","q":35,"macros":[54.95,0,1.96,5.25,0]},{"al":"Fromage En Tranches Le Léger LEERDAMMER","note":"1 tranche","q":25,"macros":[65.5,7.375,0.025,4,0]},{"al":"Boeuf, steak haché 5% MG, cru","note":"","q":100,"macros":[130.11,21.9,0.3,4.59,0]},{"al":"Poivron rouge, cru","note":"","q":30,"macros":[11.643,0.318,1.794,0.15,0.96]},{"al":"Oignon rouge, cru","note":"","q":15,"macros":[5.388,0.1965,0.8445,0.06,0.375]},{"al":"Laitue iceberg, crue","note":"Laver et couper","q":30,"macros":[5.178,0.285,0.75,0.042,0.33]},{"al":"Sauce crudites nature legere benedicta","note":"","q":30,"macros":[45.9,0.3,1.74,4.17,0]},{"al":"Tomate, crue","note":"","q":30,"macros":[5.78676,0.258,0.747,0.078,0.36]}],"et":["Cuire le bœuf à cœur avec les oignons et le poivron.","Répartir la garniture et le fromage sur la galette. Faire dorer au beurre.","Servir avec la laitue, la tomate et la sauce."],"avant":[100,35,25,100,30,15,100,30,30],"k":404.9258,"p":33.2925,"g":23.4105,"l":19.21,"f":2.525},
+{"c":636,"n":"🌯 Fajitas old el paso ( 4portions) [636]","titreCatalogue":"🌯 Fajitas old el paso ( 4portions) [636]","t":"dj","po":4,"edit":false,"commun":true,"tt":30,"ing":[{"al":"Tortilla souple (à garnir), à base de blé","note":"1 tortilla","q":58.25,"macros":[184.73405,4.66582,30.8725,4.3571,1.68343]},{"al":"Boeuf, steak haché 5% MG, cru","note":"1 steak de 100 g","q":100,"macros":[130.11,21.9,0.3,4.59,0]},{"al":"Sauce basquaise ou sauce aux poivrons, préemballée","note":"Salsa Original Old El Paso · 1 pot de 226 g pour 4","q":56.5,"macros":[35.66506,0.66105,4.18665,1.53115,1.18085]},{"al":"Oignon rouge, cru","note":"½ oignon","q":20,"macros":[7.184,0.262,1.126,0.08,0.5]},{"al":"Épices fajitas douces OLD EL PASO [1 sachet = 30 g]","note":"¼ de sachet","q":7.5,"macros":[22.875,0.51,4.8,0.105,0.3375]},{"al":"Poivron rouge, cru","note":"¼ de poivron","q":30,"macros":[11.643,0.318,1.794,0.15,0.96]},{"al":"Fromage En Tranches Le Léger LEERDAMMER","note":"15 g","q":15,"macros":[39.3,4.425,0.015,2.4,0]},{"al":"Laitue iceberg, crue","note":"15 g","q":15,"macros":[2.589,0.1425,0.375,0.021,0.165]},{"al":"Tomate, crue","note":"7 g","q":7.5,"macros":[1.44669,0.0645,0.18675,0.0195,0.09]}],"et":["Émincer l'oignon et le poivron. Les faire revenir à la poêle, ajouter le bœuf haché et le cuire à cœur.","Incorporer les épices pour fajitas Old El Paso. Laisser mijoter.","Réchauffer les tortillas ; répartir la viande, le fromage, la laitue et les tomates coupées et la Salsa Original Old El Paso.","Replier les tortillas et répartir en quatre portions."],"avant":[58.25,100,98.75,20,7.5,30,15,15,7.5],"k":435.5468,"p":32.9489,"g":43.6559,"l":13.2538,"f":4.9168},
+{"c":655,"n":"🍚 Riz cuisiné poulet curry","titreCatalogue":"🍚 Riz cuisiné poulet curry","t":"dj","po":4,"edit":false,"commun":true,"tt":40,"ing":[{"al":"Oignon, cru","note":"½ oignon pour la recette entière","q":8.75,"macros":[3.41337,0.09625,0.54688,0.05425,0.14875]},{"al":"Riz thaï ou basmati, cru","note":"","q":75,"macros":[262.2825,5.31,58.8,0.4725,0.795]},{"al":"Poulet, viande, crue","note":"","q":100,"macros":[109.61,20.9,0,2.89,0]},{"al":"Premium Sauce INLEAD CURRY","note":"sauce zéro","q":20,"macros":[19.8,0.16,2,1.24,0.46]},{"al":"Crème fraiche 4% ELLE & VIRE (ou autres)","note":"","q":50,"macros":[38,1.45,3.15,2.15,0.1]}],"et":["Cuire le riz selon le paquet. Émincer le demi-oignon et couper le poulet en petits morceaux.","Faire revenir l'oignon puis ajouter le poulet et cuire à cœur.","Ajouter la sauce Curry INLEAD et la crème légère. Mélanger et laisser chauffer à feu doux.","Incorporer le riz égoutté et répartir en quatre portions."],"avant":[52.5,75,100,20,50],"k":433.1059,"p":27.9162,"g":64.4969,"l":6.8068,"f":1.5038},
+{"c":674,"n":"🥗 Salade césar poulet","titreCatalogue":"🥗 Salade césar poulet","t":"dj","po":1,"edit":false,"commun":true,"tt":35,"ing":[{"al":"Pomme de terre rissolées \"imparfaites\" FINDUS","note":"1/3 du paquet","q":200,"macros":[244,4.6,40,6,6]},{"al":"Oignon rouge, cru","note":"","q":35,"macros":[12.572,0.4585,1.9705,0.14,0.875]},{"al":"Poulet, viande, crue","note":"2 barquettes de 75 g","q":150,"macros":[164.415,31.35,0,4.335,0]},{"al":"Laitue iceberg, crue","note":"a ta guise","q":100,"macros":[17.26,0.95,2.5,0.14,1.1]},{"al":"Tomate, crue","note":"30 g de tomate","q":30,"macros":[5.78676,0.258,0.747,0.078,0.36]},{"al":"Premium Sauce INLEAD SAMOURAI","note":"sauce zéro","q":25,"macros":[21.5,0.325,2.5,1.175,0.175]},{"al":"Premium Sauce INLEAD MAYO","note":"sauce zéro","q":25,"macros":[24.75,0.175,2.5,1.5,0.05]}],"et":["Faire cuire les pommes rissolées selon l'emballage. Couper puis cuire le poulet à cœur.","Laver la laitue, couper la tomate et émincer l'oignon rouge.","Mélanger 25 g de sauce INLEAD Mayo et 25 g de sauce Samouraï.","Rassembler salade, poulet et pommes rissolées dans un bol et répartir la sauce."],"avant":[200,35,150,100,30,25,25],"k":490.2838,"p":38.1165,"g":50.2175,"l":13.368,"f":8.56},
+{"c":712,"n":"🍽️ Lasagnes bolognaises maison","titreCatalogue":"🍽️ Lasagnes bolognaises maison","t":"dj","po":4,"edit":false,"commun":true,"tt":60,"ing":[{"al":"Oignon, cru","note":"2 oignons","q":35,"macros":[13.6535,0.385,2.1875,0.217,0.595]},{"al":"Beurre BRIDELIGHT doux 15% MG ","note":"","q":10,"macros":[15.7,0,0.56,1.5,0]},{"al":"Boeuf, steak haché 5% MG, cru","note":"","q":100,"macros":[130.11,21.9,0.3,4.59,0]},{"al":"Pâtes sèches standard, crues","note":"17 feuilles de 10 g pour 4","q":42.5,"macros":[152.5835,5.1,30.8975,0.68,1.23675]},{"al":"Sauce bolognaise Bio CARREFOUR BIO","note":"2 pots de 190 g carrefour","q":95,"macros":[63.65,3.23,4.37,3.325,1.805]},{"al":"Sauce Béchamel MAGGI","note":"2 briques de 200 ml pour 4","q":100,"macros":[74,3.6,8.8,2.7,0.5]}],"et":["Préchauffer le four à 180 °C. Faire revenir l'oignon dans le beurre ; ajouter le bœuf haché et cuire à cœur. Incorporer la sauce bolognaise.","Préparer les feuilles de lasagnes selon le paquet. Alterner feuilles, viande en sauce et béchamel dans un plat, en terminant par la béchamel.","Enfourner approximativement 40 min, jusqu'à tendreté des pâtes. Laisser reposer et découper en quatre parts."],"avant":[35,10,125,45,95,100],"k":449.697,"p":34.215,"g":47.115,"l":13.012,"f":4.1368},
+{"c":750,"n":"🍚 Riz cantonais & poulet croustillant","titreCatalogue":"🍚 Riz cantonais & poulet croustillant","t":"dj","po":4,"edit":false,"commun":true,"tt":30,"ing":[{"al":"MARIE \"Riz cantonais omelette et jambon supérieur\"","note":"¼ de sachet","q":225,"macros":[270,8.55,42.75,6.75,1.575]},{"al":"Pomme de terre rissolées \"imparfaites\" FINDUS","note":"¼ de sachet","q":150,"macros":[183,3.45,30,4.5,4.5]},{"al":"Emincés d'aiguillettes de poulet CARREFOUR CLASSIC'","note":"1 barquette de 75 g par portion","q":75,"macros":[93,18.75,0.6,1.725,0]}],"et":["Faire cuire les pommes rissolées selon l'emballage jusqu'à ce qu'elles soient dorées.","Préparer les émincés selon les indications du paquet.","Réchauffer le riz cantonais selon l'emballage. Répartir riz, poulet et pommes rissolées en quatre portions."],"avant":[225,150,75],"k":546,"p":30.75,"g":73.35,"l":12.975,"f":6.075},
+{"c":845,"n":"🍝 Lasagne bolognaise","titreCatalogue":"🍝 Lasagne bolognaise","t":"dj","po":4,"edit":false,"commun":true,"tt":60,"ing":[{"al":"Pâtes sèches standard, crues","note":"17 feuilles de 10 g pour 4","q":42.5,"macros":[152.5835,5.1,30.8975,0.68,1.23675]},{"al":"Boeuf, steak haché 5% MG, cru","note":"4 steaks hachés","q":100,"macros":[130.11,21.9,0.3,4.59,0]},{"al":"Oignon, cru","note":"2 oignons","q":70,"macros":[27.307,0.77,4.375,0.434,1.19]},{"al":"Beurre BRIDELIGHT doux 15% MG ","note":"","q":10,"macros":[15.7,0,0.56,1.5,0]},{"al":"Sauce bolognaise Bio CARREFOUR BIO","note":"2 pots","q":95,"macros":[63.65,3.23,4.37,3.325,1.805]},{"al":"Sauce Béchamel MAGGI","note":"","q":100,"macros":[74,3.6,8.8,2.7,0.5]}],"et":["Préchauffer le four à 180 °C. Faire revenir les oignons émincés dans le beurre. Ajouter le bœuf haché, cuire à cœur puis incorporer la sauce bolognaise.","Préparer les feuilles de lasagnes suivant le paquet. Dans un plat, alterner feuilles, sauce à la viande et béchamel. Terminer par la béchamel.","Enfourner environ 40 min, jusqu'à tendreté des pâtes. Laisser reposer puis découper en quatre parts."],"avant":[42.5,100,70,10,95,100],"k":463.3505,"p":34.6,"g":49.3025,"l":13.229,"f":4.7317},
+{"c":959,"n":"🍚 Riz thaï, bavette et crème de gorgonzola","titreCatalogue":"🍚 Riz thaï, bavette et crème de gorgonzola","k":575.9825000000001,"p":46.21000000000001,"g":61.95,"l":15.7225,"f":0.895,"t":"dj","po":1,"edit":false,"commun":true,"ing":[{"al":"Riz thaï ou basmati, cru","q":75,"note":"75 g crus","macros":[262.2825,5.3100000000000005,58.800000000000004,0.47250000000000003,0.795]},{"al":"Boeuf, bavette d'aloyau grillée/poêlée","q":150,"note":"150 g cuits","macros":[243.69,37.5,0,10.41,0]},{"al":"Gorgonzola","q":10,"note":"10 g","macros":[32.010000000000005,1.9500000000000002,0,2.69,0]},{"al":"Crème fraiche 4% ELLE & VIRE (ou autres)","q":50,"note":"50 g","macros":[38,1.45,3.15,2.15,0.1]}],"et":["Cuire les 75 g de riz cru selon les indications du paquet.","Saisir la bavette dans une poêle antiadhésive. Laisser reposer puis émincer 150 g de viande cuite.","Faire fondre 10 g de gorgonzola dans 50 g de crème à feu doux. Servir avec le riz et la bavette."]}];
+  const cle=n=>String(n||'').normalize('NFD').replace(/\p{M}/gu,'').toLowerCase().replace(/gauffre/g,'gaufre').replace(/[^a-z0-9]/g,'');
+  const catalogue=new Map(bases.map(b=>[cle(b.n),b]));
+  catalogue.set('fajitasoldelpaso',bases.find(b=>b.c===636));
+  catalogue.set('minisandwichjambonbeurre',bases.find(b=>b.c===24));
+  function base(n){return catalogue.get(cle(n));}
+  function retiree(n){return /^(flanproteinevanille(120)?|fondantchocolatframboise(312)?)$/.test(cle(n));}
   function titre(n){
     if(/^🌯 Fajitas old el paso\s*\(\s*4\s*portions\s*\)(?:\s*\[\d+\])?$/i.test(n))return '🌯 Fajitas Old El Paso'+(/788|125 g/i.test(n)?' · bœuf 125 g':'');
     if(/^🥪 Mini-sandwich jambon\/beurre\s*\[\d+\]$/i.test(n))return '🥪 Mini-sandwich jambon/beurre'+(/560|sans sauce/i.test(n)?' sans sauce':'');
     return n;
   }
+
+  // Garder les quantités personnalisées et les fiches privées.
   function fiche(f){
     if(!f||f.pe||f.commun)return f;
     const b=base(f.n);
-    if(b&&((b.c===959&&!f.ing&&!(f.k>0))||(b.c!==959&&+f.po===2&&Math.abs(Number(f.k)-(b.c===579?229:209))<2))){
-      if(!f.ing||(f.ing.length===b.ing.length&&f.ing.every((x,j)=>x.al.trim()===b.ing[j].al.trim()&&Math.abs(+x.q-(b.c===598&&j===0?25:b.ing[j].q/2))<.01)))return {...b,n:f.n};
+    if(b&&(!f.c||+f.c===b.c)){
+      const meme=qs=>qs&&f.ing.length===qs.length&&f.ing.every((x,j)=>Math.abs(+x.q-qs[j])<.011);
+      if(f.ing&&+f.po===b.po&&meme(b.ing.map(r=>r.q))&&f.ing.every((x,j)=>x.al.trim()===b.ing[j].al.trim()))return {...f,ing:f.ing.map((x,j)=>({...x,note:b.ing[j].note})),et:b.et,titreCatalogue:titre(b.n)};
+      const ancien=!f.ing||meme(b.avant)||
+        (b.c===579&&meme([75,50,10,50]))||(b.c===598&&meme([25,17.5,12.5,50,15,7.5,50,15,15]));
+      if(ancien)return {...f,...b,n:f.n,titreCatalogue:titre(b.n)};
+      return f;
     }
     const t=titre(f.n);
     let notes;
@@ -295,11 +56,19 @@
       if(notes&&/steak/i.test(r.al))note=r.q+' g';
       return {...r,note};
     });
-    if(b?.c===959&&!out.et?.length&&!out.prep)out.et=b.et;
+
     return out;
   }
-  function liste(arr){const a=arr.map(fiche);if(!a.some(x=>base(x.n)?.c===959))a.push(bases[2]);return a;}
-  function noms(arr){return arr.some(n=>base(n)?.c===959)?arr:arr.concat(bases[2].n);}
+  function liste(arr){
+    const a=arr.filter(f=>f.pe||!retiree(f.n)).map(fiche);
+    for(const b of bases)if([101,959].includes(b.c)&&!a.some(f=>base(f.n)===b||+f.c===b.c))a.push(b);
+    return a;
+  }
+  function noms(arr){
+    const a=arr.filter(n=>!retiree(n));
+    for(const b of bases)if([101,959].includes(b.c)&&!a.some(n=>base(n)===b))a.push(b.n);
+    return a;
+  }
   root.NK_PLATS={titre,base,fiche,liste,noms};
 })(window);
 function nkBm(on) { return '<svg viewBox="0 0 24 24" width="20" height="20" fill="' + (on ? 'currentColor' : 'none') + '" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-3px"><path d="M6 3h12v18l-6-4.5L6 21z"/></svg>'; }
@@ -564,7 +333,7 @@ function nkBm(on) { return '<svg viewBox="0 0 24 24" width="20" height="20" fill
       var b=e.querySelector('#rc-reessai');if(b)b.onclick=function(){ouvrirFiche(n);};
     }
     const locale=window.NK_PLATS.base(n);
-    const rapide=accesFiche(o)&&(locale?.c===959?locale:window.NK_APPORTS?.connue(o.scope,n));
+    const rapide=accesFiche(o)&&([101,959].includes(locale?.c)?{...locale,n}:window.NK_APPORTS?.connue(o.scope,n));
     if(rapide){S.fiche=window.NK_PLATS.fiche(rapide);dessinerFiche();ficheEnCours=false;return;}
     attente();
     lireFiche(o,n).then(function(f){

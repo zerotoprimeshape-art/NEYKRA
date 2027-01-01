@@ -144,7 +144,7 @@
     "c": 540,
     "n": "🥔 Gratin de pommes de terre crémeux",
     "titreCatalogue": "🥔 Gratin de pommes de terre crémeux",
-    "portions": 5
+    "portions": 4
   },
   {
     "c": 560,
