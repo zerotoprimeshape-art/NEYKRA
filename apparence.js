@@ -48,6 +48,9 @@
     const css = source.replace(/([\w-]+):\s*([^{};]+)(?=;|})/g,(all,prop,value)=>{
       if (!/color|background|border|outline|fill|stroke|^--/i.test(prop)) return all;
       if (/backdrop|shadow/i.test(prop)) return all;
+      // CSSOM conserve aussi les couleurs nommées (notamment sur Safari).
+      if (/^(?:color|-webkit-text-fill-color|--[\w-]+)$/.test(prop) && /^white\s*(?:!important)?$/i.test(value))
+        return prop+': '+value.replace(/^white/i,'#192b42');
       return prop+': '+value.replace(/url\([^)]*\)|"[^"]*"|'[^']*'|#[a-f\d]{3,8}\b|rgba?\([\d.,\s]+\)/gi,
         t=>/^(#|rgb)/i.test(t) && (!t.startsWith('#') || [4,5,7,9].includes(t.length)) ? tint(t) : t);
     });
