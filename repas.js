@@ -249,10 +249,11 @@
       if(!contexteActuel(c)||d.semaine!==sem)return;
       var pr=preparerCopie(d,plan,mode,j,m);
       if(!pr.file.length){toast(pr.invalides.length?'Quantité non reconnue : '+pr.invalides.join(', '):'Aucun repas vide correspondant à copier.');return;}
-      var confirme=await dialogueRepas('Confirmer la copie',pr.repas+' repas · '+pr.file.length+' aliments. Les repas déjà renseignés restent inchangés. Vérifie les quantités avant de valider tes repas.'+(pr.invalides.length?' Non copiés : '+pr.invalides.join(', '):''),source||'rp-copy-toggle',function(o,b,fin){b('Confirmer la copie',function(){fin(true,false);});});
+      var confirme=await dialogueRepas('Confirmer la copie',pr.repas+' repas · '+pr.file.length+' aliments. Les repas déjà renseignés restent inchangés. '+(m==null&&!pr.invalides.length?'Les journées copiées seront validées après enregistrement.':'Seuls les repas enregistrés seront cochés.')+(pr.invalides.length?' Non copiés : '+pr.invalides.join(', '):''),source||'rp-copy-toggle',function(o,b,fin){b('Confirmer la copie',function(){fin(true,false);});});
       if(!confirme||!contexteActuel(c))return;
       var joursCopie=Array.from(new Set(pr.file.map(x=>x.edit.j)));
-      pr.file.forEach(x=>{x.copieJours=joursCopie;x.copieConfirmes=[];});
+      pr.file.forEach(x=>{x.valideJour=m==null&&!pr.invalides.length;
+        x.copieJours=joursCopie;x.copieConfirmes=[];});
       R.copieFin=null;R.copieAnnulee=false;R.file.push.apply(R.file,pr.file);
       if(!garderFile()){R.file.splice(-pr.file.length);throw Error('Mémoire du téléphone indisponible');}
       toast('Copie en cours · '+joursCopie.length+' jour(s)');
@@ -368,7 +369,9 @@
     var envois = lecture ? [] : R.file.filter(function (p) { return p.edit.j === R.jour && p.edit.m === s.m; });
     var bloque = R.occupe ? ' disabled' : '';
     var vide = !s.items.length && !s.recette;
-    var h = '<details class="card nk-meal" data-meal="' + s.m + '" data-rp-card="' + s.m + '"' + (lecture ? '' : ' style="border:2px solid ' + couleurRepas(s) + '"') + '><summary class="rp-tete"><div><h1>' + esc(s.label || 'Repas') + '</h1>';
+    var h = '<details class="card nk-meal" data-meal="' + s.m + '" data-rp-card="' + s.m + '"' + (lecture ? '' : ' style="border:2px solid ' + couleurRepas(s) + '"') + '><summary class="rp-tete">' +
+      (lecture||!window.NK_REPAS_BILAN?'<div><h1>'+esc(s.label||'Repas')+'</h1>':
+        NK_REPAS_BILAN.heading(contexteRepas(),s,esc,attente||enFile||envois.length||R.echecs?.[R.jour+'_'+s.m]));
     var mutation = R.mutation && R.mutation.j === R.jour && R.mutation.m === s.m ? R.mutation : null;
     if (mutation) h += '<div class="lib rp-sync-ligne" role="status"><span class="rp-sync-point" aria-hidden="true"></span>' + esc(mutation.action !== 'repas_recette' ? 'Effacement du repas…' : mutation.apercu ? 'Enregistrement…' : 'Insertion de « '+mutation.nom+' »…') + '</div>';
     if (enFile) h += '<div class="lib rp-sync-ligne" role="status"><span class="rp-sync-point" aria-hidden="true"></span>En attente d’enregistrement…</div>';
@@ -496,12 +499,12 @@
     h += '<div class="rp-jours nk-nutrition-days" aria-label="Jours">' + d.jours.map(function (j, i) {
       var actif = i === R.jour, auj = i === aujourdhui(d.jours);
       return '<button data-j="' + i + '" type="button" class="s" aria-pressed="'+actif+'"' + (auj ? ' aria-current="date"' : '') + '>' +
-        esc(nomCourt(j.nom)) + (d.validations?.[i] ? '<span class="nk-jour-valide" aria-label="Journée validée">✓</span>' : '') + '</button>';
+        (window.NK_REPAS_BILAN&&!pause?NK_REPAS_BILAN.day(esc(nomCourt(j.nom)),j,d.validations?.[i]):esc(nomCourt(j.nom)) + (d.validations?.[i] ? '<span class="nk-jour-valide" aria-label="Journée validée">✓</span>' : '')) + '</button>';
     }).join('') + '</div>';
     var nutrition = window.NK_NUTRITION, reperes = d.micro || R.reperes;
     var j = d.jours[R.jour];
     const projection=pause?null:apercuApports(d,j);
-    h += '<div class="rp-jour-titre"><h1>' + esc(maj(j.nom)) + '</h1><span class="rp-zoom" role="group" aria-label="Taille du texte des repas"><button type="button" data-rz="-1" aria-label="Réduire le texte des repas">A−</button><button type="button" data-rz="1" aria-label="Agrandir le texte des repas">A+</button></span></div>' + nutrition.macros(esc,projection?.total || j.totaux,j.objectifs,j.micro || reperes);
+    h += '<div class="rp-jour-titre"><h1>' + esc(maj(j.nom)) + '</h1><span class="rp-zoom" role="group" aria-label="Taille du texte des repas"><button type="button" data-rz="-1" aria-label="Réduire le texte des repas">A−</button><button type="button" data-rz="1" aria-label="Agrandir le texte des repas">A+</button></span></div>' + (window.NK_REPAS_BILAN&&!pause?NK_REPAS_BILAN.dashboard(esc,projection?.total||j.totaux,j,reperes):nutrition.macros(esc,projection?.total || j.totaux,j.objectifs,j.micro || reperes));
     if(projection&&!R.file.some(p=>p.photo&&p.edit.j===R.jour))h+='<div role="status" class="lib">'+(projection.total?'Estimation · synchronisation en attente':'Derniers totaux confirmés · mise à jour en attente')+'</div>';
     var prochain=j.sections.find(function(s){return s.libre>=0 && !s.items.length && !s.recette;});
     if(!pause && prochain && !R.occupe) h+='<button type="button" class="p" id="rp-reprendre" data-rp-section="'+prochain.m+'" style="width:100%;margin:8px 0;min-height:44px">+ Renseigner '+esc(prochain.label||'un repas')+'</button>';
@@ -513,6 +516,12 @@
       (d.validations[R.jour] ? ' checked' : '') + (R.validation || (R.occupe && !ecritureEnCours()) ? ' disabled' : '') + '> Valider mes repas</label></div>';
     window.NK_NUTRITION.afficherRepas(v, h + (R.edit && !R.edit.dialogue ? feuilleHtml(esc) : ''), R.scope, R.semaine, R.jour, 'repas');
     lier(v, esc, api);
+    if(window.NK_REPAS_BILAN&&!pause){
+      const ctx=contexteRepas();
+      NK_REPAS_BILAN.bind(v,ctx,j,d.jours,projection?.total||j.totaux,esc,
+        ()=>contexteActuel(ctx)&&window.NK_ACCESS_READY?.()!==false,
+        ()=>relire(v,esc,api),api,!!(projection||R.mutation||R.file.length),uniteRepas);
+    }
   }
 
   function relire(v, esc, api) { if (actif()){var vue=document.querySelector('#vue');dessiner(vue,esc,api);if(R.reprise&&R.data)reprendreBrouillonRepas(vue,esc,api);} }
@@ -724,20 +733,35 @@
     for(var x of R.file){if(!x.lot||!!x.photo!==!!p.photo||(!x.copie&&!x.photo)||x.sem!==p.sem||x.edit.j!==j)break;groupe.push(x);}
     groupe.forEach(function(x){var b=blocs.find(function(b){return b.m===x.edit.m;});if(!b){b={m:x.edit.m,items:[]};blocs.push(b);}b.items.push({aliment:x.edit.aliment,q:x.photo?Number(x.edit.q):x.edit.q,note:x.edit.note});});
     function courant(){return R.scope===scope&&R.data?.semaine===p.sem&&R.file[0]===p;}
-    function confirmer(jour){if(!courant())return;R.version++;R.data.jours[j]=jour;sauve();R.file.splice(0,groupe.length);var confirmes=Array.from(new Set((p.copieConfirmes||[]).concat(j)));R.file.forEach(x=>{if(x.copie&&x.lot&&x.sem===p.sem)x.copieConfirmes=confirmes;});R.occupe=!!R.file.length;if(!garderFile()){R.file.unshift.apply(R.file,groupe);p.etat='erreur';p.message='Enregistré, mais la mémoire du téléphone est pleine';R.occupe=true;relire(v,esc,api);return;}if(!R.file.length&&Array.isArray(p.copieJours)&&!R.copieAnnulee)R.copieFin=confirmes.length;relire(v,esc,api);viderFile(v,esc,api);}
+    async function confirmer(jour){
+      if(!courant())return;
+      // Le lot d'aliments est déjà vérifié. Une erreur de validation ne doit jamais le réécrire.
+      if(p.copie&&p.valideJour&&!R.copieAnnulee&&Array.isArray(R.data.validations)&&!R.data.validations[j]){
+        let ok=false;
+        try{
+          const reponse=await api({a:'repas_validation',sem:p.sem,j,valide:true});
+          ok=reponse?.valide===true;
+        }catch{}
+        if(!courant())return;
+        if(ok){
+          R.data.validations[j]=true;
+          window.dispatchEvent(new CustomEvent('nk-valid',{detail:{id:'repas',j,valide:true}}));
+        }else toast('Repas copiés · valide manuellement la journée '+jour.nom+'.');
+      }
+      R.version++;R.data.jours[j]=jour;sauve();R.file.splice(0,groupe.length);var confirmes=Array.from(new Set((p.copieConfirmes||[]).concat(j)));R.file.forEach(x=>{if(x.copie&&x.lot&&x.sem===p.sem)x.copieConfirmes=confirmes;});R.occupe=!!R.file.length;if(!garderFile()){R.file.unshift.apply(R.file,groupe);p.etat='erreur';p.message='Enregistré, mais la mémoire du téléphone est pleine';R.occupe=true;relire(v,esc,api);return;}if(!R.file.length&&Array.isArray(p.copieJours)&&!R.copieAnnulee)R.copieFin=confirmes.length;relire(v,esc,api);viderFile(v,esc,api);}
     var repriseCopie=p.etat==='erreur';p.etat='envoi';R.occupe=true;R.version++;if(!garderFile()){p.etat='erreur';p.message='Mémoire du téléphone indisponible';relire(v,esc,api);return;}if(repriseCopie||!document.querySelector('.rp28-copie'))relire(v,esc,api);else if(actif()){var messageCopie=document.querySelector('.rp28-copie span');if(messageCopie)messageCopie.textContent='Traitement : '+(R.data.jours[j]?.nom||'jour suivant');}
     var debutLecture=performance.now();
     window.NK_SYNC.locked(scope,function(){debutLecture=performance.now();return api({a:'repas'},18000).then(function(d){
       window.NK_MESURE?.('copie-repas-lecture',debutLecture);
       if(!courant())return;if(d.semaine!==p.sem)throw {err:'SEMAINE'};
       var etat=safe.copyState(d,j,blocs);if(!etat)throw {err:'COPIE_CONFLIT'};
-      if(!etat.pending.length){confirmer(d.jours[j]);return;}
+      if(!etat.pending.length)return confirmer(d.jours[j]);
       if(!garderFile())throw {err:'STOCKAGE'};
       var debutEcriture=performance.now();
       return api({a:'repas_copie_jour',sem:p.sem,j:j,blocs:etat.pending},90000).then(function(r){
         window.NK_MESURE?.('copie-repas-ecriture',debutEcriture);var debutConfirmation=performance.now();
         if(!courant())return;var controle=safe.copyState({jours:{[j]:r.jour}},j,blocs);
-        if(!controle||controle.pending.length)throw {err:'COPIE_CONFLIT'};window.NK_MESURE?.('copie-repas-confirmation',debutConfirmation);confirmer(r.jour);
+        if(!controle||controle.pending.length)throw {err:'COPIE_CONFLIT'};window.NK_MESURE?.('copie-repas-confirmation',debutConfirmation);return confirmer(r.jour);
       });
     });}).catch(function(er){
       if(!courant())return;
