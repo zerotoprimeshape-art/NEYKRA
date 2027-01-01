@@ -6,7 +6,7 @@
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#141516">
 <meta name="color-scheme" content="dark">
-<meta name="neykra-build" content="premiumv3-suivi24a-echhaut1-apports1-part1-flux1-lx3-rpc1-ph2-fast3-sommeil4-gest1-nav4-nav7-cal1-soir1-tap2-suivi5-rc1-chim1-repas6-ciel1-gch1-fl58-h15-sem1-commun1-s0prive2-fiches1-chsv2-astral2-op1-astral3-phfast1-gpref1-accvideo1-accueil2-mes2-ruban1-unites1-ms1-pr1-actphoto1-pr2-ms3-sports1-flux2-temps1-posing1-repos3-jalons2-retry1-save1-regl1-bips2-fin2-details1-chrono3-galerie5-rang1-jour1-grade2-actjour1-story1-reperes1-navdocs1-trackstable1-progression1-guideact1-azurf1-alex2-fav3-retour1-lmv2-depart1-menus1-parts3-jour3">
+<meta name="neykra-build" content="premiumv3-suivi24a-echhaut1-apports1-part1-flux1-lx3-rpc1-ph2-fast3-sommeil4-gest1-nav4-nav7-cal1-soir1-tap2-suivi5-rc1-chim1-repas6-ciel1-gch1-fl58-h15-sem1-commun1-s0prive2-fiches1-chsv2-astral2-op1-astral3-phfast1-gpref1-accvideo1-accueil2-mes2-ruban1-unites1-ms1-pr1-actphoto1-pr2-ms3-sports1-flux2-temps1-posing1-repos3-jalons2-retry1-save1-regl1-bips2-fin2-details1-chrono3-galerie5-rang1-jour1-grade2-actjour1-story1-reperes1-navdocs1-trackstable1-progression1-guideact1-azurf1-alex2-fav3-retour1-lmv2-depart1-menus1-parts3-jour4">
 <style>/* Fond disponible avant toute ressource externe. */:root{color-scheme:only dark;background-color:#141516}html,body{background-color:#141516;color:#E4E5E7;margin:0}html{min-height:100%}body{min-height:100vh;min-height:100dvh}</style>
 <link rel="apple-touch-startup-image" href="startup/640x1136.png?v=2" media="(device-width: 320px) and (device-height: 568px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)">
 <link rel="apple-touch-startup-image" href="startup/750x1334.png?v=2" media="(device-width: 375px) and (device-height: 667px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)">
@@ -37,7 +37,7 @@
 <style data-palette>
 /* Surfaces communes et états ouverts en mode clair uniquement. */
 html[data-jour]{
- --line:#b6c5d8!important;--jour-ink:#203550;--jour-sub:#415974;
+ --jour-ink:#203550;--jour-sub:#415974;
  --jour-rule:#acbdd2;--jour-wash:#edf4ff;--jour-key:#23548f;--jour-edge:#7799c3;
 }
 html[data-jour][data-nk-wallpaper=aurore-stars]{
@@ -106,8 +106,24 @@ html[data-jour] .nk4 .nk-medal-sheet .nk-medal-nav button:disabled{opacity:1;col
 html[data-jour] #nk-guide-training .nkg-subtabs span{color:#215188!important}
 html[data-jour] #nk-guide-training .nkg-subtabs span:last-child{color:#85430f!important}
 html[data-jour] #nk-guide-repas .meal-tabs button{color:#155d56!important;border-color:#629890!important}
-html[data-jour] #nk-guide-repas .mac small{color:#384c66!important;font-size:10px}
-html[data-jour] :is(.nt-macro span,.nt-items span){color:var(--jour-sub)}
+/* Même code couleur pour les totaux, les aliments, les recettes et le guide. */
+html[data-jour] .nt-kcal,html[data-jour] #nk-guide-repas .mac>div:nth-child(1){--nt-accent:#824a00!important;--nt-line:#edb536;--m:#edb536!important}
+html[data-jour] .nt-p,html[data-jour] #nk-guide-repas .mac>div:nth-child(2){--nt-accent:#a32048!important;--nt-line:#f18ba0;--m:#f18ba0!important}
+html[data-jour] .nt-g,html[data-jour] #nk-guide-repas .mac>div:nth-child(3){--nt-accent:#006255!important;--nt-line:#4cc4b0;--m:#4cc4b0!important}
+html[data-jour] .nt-l,html[data-jour] #nk-guide-repas .mac>div:nth-child(4){--nt-accent:#65329d!important;--nt-line:#b493e5;--m:#b493e5!important}
+html[data-jour] .nt-f,html[data-jour] #nk-guide-repas .mac>div:nth-child(5){--nt-accent:#365f14!important;--nt-line:#91c766;--m:#91c766!important}
+html[data-jour] :is(.nt-macro,.rc-fiche .rc-macros>div,.nk-aliments-champs label,#nk-guide-repas .mac>div){border-top-color:var(--nt-line,var(--line))!important}
+html[data-jour] :is(.nt-macro>span,.nt-macro>b,.nt-items>span,.rc-fiche .rc-macros>div,.rc-fiche .rc-macros small,.nk-aliments-champs label,#nk-guide-repas .mac small,#nk-guide-repas .mac b){color:var(--nt-accent,var(--txt))!important}
+html[data-jour] :is(.nt-macro>span,.nt-items>span){font-weight:700}
+html[data-jour] #nk-guide-repas .mac small{font-size:10px}
+html[data-jour] #vue:is([data-tab=repas],[data-tab=plan]) .nt-macro>:is(span,small){
+ font-size:calc(clamp(10px,2.7vw,12px) * var(--rz,1))!important
+}
+html[data-jour] #vue:is([data-tab=repas],[data-tab=plan]) .nt-macro small{color:#41536a!important;font-weight:600}
+html[data-jour] #vue[data-tab=repas] .rp-ligne .nt-items{font-size:calc(11.5px * var(--rz,1))!important}
+html[data-jour] #vue .rp-ligne{border-bottom-color:#a6bad0}
+html[data-jour] #nk-acc-scene .nk4-list strong{color:#205a8d}
+html[data-jour] #nk-guide-training .nkg-audio-status,html[data-jour] #nk-guide-repas .nkg-foot #status{color:#42546a;font-size:12px}
 html[data-jour] .nt-green{--nt-resultat:#146549}
 html[data-jour] .nt-orange{--nt-resultat:#884800}
 html[data-jour] .nt-red{--nt-resultat:#a02e37}
@@ -165,7 +181,7 @@ html[data-jour] .dc-p::before{opacity:.055!important}
 #top #sem{white-space:nowrap;flex:none}
 @media(max-width:440px){header#top{gap:6px;padding-inline:10px}#top #sem{padding-inline:7px;font-size:12px}#top #sync{min-width:0;font-size:11px}}
 @media(max-width:370px){#top .logo-client{width:93px}#top .logo-client img{transform:scale(.75);transform-origin:19px center}}
-html[data-jour]{color-scheme:only light!important;--bg:#f4f6fa!important;--card:white!important;--card2:#edf2f8!important;--txt:#15243a!important;--mut:#526178!important;--line:#d6e0ea!important;--slate:#e7effb!important;--acc:#285fa4!important;--acc2:#184e92!important;--btn:#dbeaff!important;--btn2:#edf4ff!important;background:#f4f6fa!important}
+html[data-jour]{color-scheme:only light!important;--bg:#f4f6fa!important;--card:white!important;--card2:#edf2f8!important;--txt:#15243a!important;--mut:#526178!important;--line:#b6c5d8!important;--slate:#e7effb!important;--acc:#285fa4!important;--acc2:#184e92!important;--btn:#dbeaff!important;--btn2:#edf4ff!important;background:#f4f6fa!important}
 html[data-jour][data-nk-wallpaper=aurore-stars]{--acc:#963c79!important;--acc2:#842f68!important;--slate:#f9e9f4!important;--btn:#f7dff0!important;--btn2:#fcf0f8!important}
 html[data-jour] body{background:#f4f6fa!important;color:#15243a;--nk-wall:none!important}
 html[data-jour] body::before,html[data-jour] body::after{background:none!important}
