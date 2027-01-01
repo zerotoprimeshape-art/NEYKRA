@@ -81,13 +81,22 @@
     apply();
     new MutationObserver(records=>{
       if (!root.hasAttribute('data-jour')) return;
+      // Une feuille peut arriver avec son panneau déjà construit (cuisine, bilan, physio).
+      const changed = new Set();
+      let removed = false;
       for (const r of records) {
-        if (r.target.nodeName==='STYLE') mirror(r.target);
-        for (const n of r.addedNodes) if (n.nodeName==='STYLE') mirror(n);
-        for (const n of r.removedNodes) if (copies.has(n) && !n.isConnected) {
-          copies.get(n).remove(); copies.delete(n);
+        if (r.target.nodeName==='STYLE') changed.add(r.target);
+        for (const n of r.addedNodes) {
+          if (n.nodeType!==1 || n.hasAttribute('data-palette')) continue;
+          if (n.nodeName==='STYLE') changed.add(n);
+          else if (n.firstElementChild) n.querySelectorAll('style:not([data-palette])').forEach(el=>changed.add(el));
         }
+        if (r.removedNodes.length) removed=true;
       }
+      if (removed) for (const [source,copy] of copies) {
+        if (!source.isConnected) { copy.remove(); copies.delete(source); }
+      }
+      for (const el of changed) if (el.isConnected) mirror(el);
     }).observe(document.documentElement,{childList:true,subtree:true});
     document.addEventListener('load',e=>{
       if (e.target.rel==='stylesheet' && root.hasAttribute('data-jour')) mirror(e.target);
