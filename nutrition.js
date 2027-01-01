@@ -155,5 +155,7 @@
       if (ouverts.has(el.dataset.meal)) el.open = true;
     });
   }
-  window.NK_NUTRITION = { afficherRepas:afficherRepas, macros:macros, aliment:aliment, details:details, recap:recap };
+  window.NK_NUTRITION = {
+    valeurs: m => definitions.map(([k],i)=>val(m,i,k)),
+    afficherRepas:afficherRepas, macros:macros, aliment:aliment, details:details, recap:recap };
 })();

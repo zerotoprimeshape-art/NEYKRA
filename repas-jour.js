@@ -5,8 +5,8 @@ const css=document.createElement('style');
 css.textContent=`
 #vue .rp-jours button.s{display:grid;grid-template-columns:100%;place-content:center}
 #vue .rj-day{width:100%;position:relative;display:grid;place-items:center;min-height:42px}
-.rj-day svg,.rj-ring svg{position:absolute;width:100%;height:100%;inset:0;pointer-events:none}
-.rj-day svg{width:100%;max-width:42px;margin:auto}
+.rj-day>svg,.rj-ring svg{position:absolute;width:100%;height:100%;inset:0;pointer-events:none}
+.rj-day>svg{width:100%;max-width:42px;margin:auto}
 .rj-path{animation:rj-fill .45s ease-out both}
 @keyframes rj-fill{from{stroke-dashoffset:100}}
 @media(prefers-reduced-motion:reduce){.rj-path{animation:none}}
@@ -42,14 +42,28 @@ dialog.rj-sheet::backdrop{background:rgba(8,16,30,.46)}
 document.head.append(css);
 const lightStyle=document.createElement('style');
 lightStyle.dataset.palette='';
-lightStyle.textContent='html[data-jour] #vue :is(.rj-tick,.rj-day i){background:#14765e;color:white}html[data-jour] #vue .rj-day svg{color:#097369}';
+lightStyle.textContent='html[data-jour] #vue :is(.rj-tick,.rj-day i){background:#14765e;color:white}html[data-jour] #vue .rj-day>svg{color:#097369}';
+lightStyle.textContent+=`
+#vue .rj-tick,#vue .rj-day i{display:grid;place-items:center;line-height:0;padding:0;box-sizing:border-box;overflow:visible}
+#vue :is(.rj-tick,.rj-day i) svg.rj-check{display:block;position:static;width:100%;height:100%;color:white;margin:0}
+#vue[data-tab=repas] .rp-outils :is(#rp-rec,#rp-ph,#rp-copy-toggle)>span{
+ width:38px;height:38px;box-sizing:border-box;background:rgba(20,22,24,.55);color:#e8eefb;
+ border:1px solid rgba(255,255,255,.24);box-shadow:none
+}
+html[data-jour] #vue[data-tab=repas] .rp-outils :is(#rp-rec,#rp-ph,#rp-copy-toggle)>span{
+ background:rgba(255,255,255,.68);border-color:rgba(65,89,116,.36);color:#115e57
+}
+#vue[data-tab=repas] .rp-outils button:is(:active,[aria-expanded=true])>span{outline:2px solid var(--acc)}
+`;
 document.head.append(lightStyle);
 const number=x=>{
  if(x==null||typeof x==='boolean')return null;
  const n=String(x).trim().replace(',','.');
  return /^\d+(?:\.\d+)?$/.test(n)&&Number.isFinite(+n)?+n:null;
 };
-const vals=x=>['kcal','p','g','l','f'].map((k,i)=>number(Array.isArray(x)?x[i]:x?.[k]??(i===0?x?.k:null)));
+// Même lecture des apports que le tableau, y compris les espaces et unités.
+const vals=x=>NK_NUTRITION.valeurs(x);
+const check='<svg class="rj-check" viewBox="0 0 20 20" aria-hidden="true" fill="none"><path d="M4.6 10.1 8.3 13.8 15.4 6.2" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const fmt=n=>n.toLocaleString('fr-FR',{maximumFractionDigits:1});
 const filled=s=>!!(s?.items?.length||s?.recette);
 function arc(r,color){
@@ -57,7 +71,7 @@ function arc(r,color){
 }
 function day(label,j,ok){
  const count=j.sections.filter(filled).length,total=j.sections.length;
- return '<span class="rj-day" title="'+count+' / '+total+' repas renseignés">'+arc(ok?1:count/(total||1),'currentColor')+'<small>'+label+'</small>'+(ok?'<i aria-label="Journée validée">✓</i>':'')+'</span>';
+ return '<span class="rj-day" title="'+count+' / '+total+' repas renseignés">'+arc(ok?1:count/(total||1),'currentColor')+'<small>'+label+'</small>'+(ok?'<i aria-label="Journée validée">'+check+'</i>':'')+'</span>';
 }
 function key(c){return 'nk_horaires:'+c.scope+':'+c.sem}
 function times(c){try{return JSON.parse(localStorage.getItem(key(c)))||{}}catch{return {}}}
@@ -65,7 +79,7 @@ const time=x=>typeof x==='string'&&/^([01]\d|2[0-3]):[0-5]\d$/.test(x)?x:'';
 function heading(c,s,esc,pending){
  const t=time(times(c)[c.j]?.[s.m]);
  const ok=filled(s)&&!pending;
- return '<div class="rj-head"><div class="rj-title">'+(ok?'<span class="rj-tick" role="img" aria-label="Repas renseigné">✓</span>':'')+'<h1>'+esc(s.label||'Repas')+'</h1>'+(t?'<time>'+t+'</time>':'')+'</div>'+(filled(s)&&s.macros?NK_NUTRITION.aliment(esc,s):'');
+ return '<div class="rj-head"><div class="rj-title">'+(ok?'<span class="rj-tick" role="img" aria-label="Repas renseigné">'+check+'</span>':'')+'<h1>'+esc(s.label||'Repas')+'</h1>'+(t?'<time>'+t+'</time>':'')+'</div>'+(filled(s)&&s.macros?NK_NUTRITION.aliment(esc,s):'');
 }
 function balance(t,o){
  return '<div class="rj-balance">'+['kcal','p'].map((k,i)=>{
@@ -135,7 +149,7 @@ function suggest(j,recipes){
  const options=[],seen=new Set();
  for(const x of recipes){
   const [k,p]=vals(x.macros||x);
-  if(!x.n||!k||p==null||k>budget||seen.has(x.n))continue;
+  if(!x.n||!(k>0)||p==null||p<0||k>budget||seen.has(x.n))continue;
   seen.add(x.n);
   const score=(need?Math.min(p/need,1)*2:0)+k/budget;
   options.push({x,score});
