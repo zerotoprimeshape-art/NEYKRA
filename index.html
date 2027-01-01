@@ -6,7 +6,7 @@
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#141516">
 <meta name="color-scheme" content="dark">
-<meta name="neykra-build" content="premiumv3-suivi24a-echhaut1-apports1-part1-flux1-lx3-rpc1-ph2-fast3-sommeil4-gest1-nav4-nav7-cal1-soir1-tap2-suivi5-rc1-chim1-repas6-ciel1-gch1-fl58-h15-sem1-commun1-s0prive2-fiches1-chsv2-astral2-op1-astral3-phfast1-gpref1-accvideo1-accueil2-mes2-ruban1-unites1-ms1-pr1-actphoto1-pr2-ms3-sports1-flux2-temps1-posing1-repos3-jalons2-retry1-save1-regl1-bips2-fin2-details1-chrono3-galerie5-rang1-jour1-grade2-actjour1-story1-reperes1-navdocs1-trackstable1-progression1-guideact1-azurf1-alex2-fav3-retour1-lmv2-depart1-menus1-parts3-jour1">
+<meta name="neykra-build" content="premiumv3-suivi24a-echhaut1-apports1-part1-flux1-lx3-rpc1-ph2-fast3-sommeil4-gest1-nav4-nav7-cal1-soir1-tap2-suivi5-rc1-chim1-repas6-ciel1-gch1-fl58-h15-sem1-commun1-s0prive2-fiches1-chsv2-astral2-op1-astral3-phfast1-gpref1-accvideo1-accueil2-mes2-ruban1-unites1-ms1-pr1-actphoto1-pr2-ms3-sports1-flux2-temps1-posing1-repos3-jalons2-retry1-save1-regl1-bips2-fin2-details1-chrono3-galerie5-rang1-jour1-grade2-actjour1-story1-reperes1-navdocs1-trackstable1-progression1-guideact1-azurf1-alex2-fav3-retour1-lmv2-depart1-menus1-parts3-jour2">
 <style>/* Fond disponible avant toute ressource externe. */:root{color-scheme:only dark;background-color:#141516}html,body{background-color:#141516;color:#E4E5E7;margin:0}html{min-height:100%}body{min-height:100vh;min-height:100dvh}</style>
 <link rel="apple-touch-startup-image" href="startup/640x1136.png?v=2" media="(device-width: 320px) and (device-height: 568px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)">
 <link rel="apple-touch-startup-image" href="startup/750x1334.png?v=2" media="(device-width: 375px) and (device-height: 667px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)">
@@ -35,6 +35,28 @@
 <noscript><link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&family=Barlow+Condensed:ital,wght@0,500;0,700;1,500;1,800&family=Anton&family=Montserrat:wght@500;700;800&family=Roboto+Condensed:ital,wght@1,600&display=swap" rel="stylesheet"></noscript>
 <script src="compte-prive.js?v=pr2-ms3-sports1-flux2"></script>
 <style data-palette>
+/* Lisibilité en journée, y compris les dialogues montés à la demande. */
+html[data-jour] body *,html[data-jour] body *::before,html[data-jour] body *::after{text-shadow:none!important}
+html[data-jour][data-nk-theme] body{
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='327' height='389' viewBox='0 0 327 389'%3E%3Cg fill='%23596f9f' opacity='.18'%3E%3Cpath d='M43 32l1 4 4 1-4 1-1 4-1-4-4-1 4-1zM258 227l.8 3 3 .8-3 .8-.8 3-.8-3-3-.8 3-.8z'/%3E%3Ccircle cx='127' cy='171' r='1'/%3E%3Ccircle cx='294' cy='98' r='.9'/%3E%3Ccircle cx='90' cy='332' r='1.2'/%3E%3Ccircle cx='206' cy='354' r='.7'/%3E%3Ccircle cx='12' cy='257' r='.8'/%3E%3C/g%3E%3C/svg%3E")!important;
+}
+html[data-jour] :is(input:not([type=range],[type=checkbox],[type=radio],[type=button],[type=submit],[type=color]),textarea,select,option){
+ color:#192b42!important;-webkit-text-fill-color:currentColor!important;caret-color:#194f87;background-color:#fff!important
+}
+html[data-jour] :is(input,textarea)::placeholder{color:#53627a!important;-webkit-text-fill-color:#53627a!important;opacity:1}
+html[data-jour] dialog.rm-act-dialog .ac-trio button.ac-choice,
+html[data-jour] dialog #rm-regularite :is(.nc-head h2,.nc-last strong,.rc-month strong,.rc-month button),
+html[data-jour] .sc-rt b{color:#192b42!important;-webkit-text-fill-color:currentColor!important}
+html[data-jour] .sc-rt small{color:#75431e!important}
+html[data-jour] .sc-rt p{color:#40516a!important}
+html[data-jour] dialog #rm-regularite .rc28-grid button[data-rc-etat=futur],
+html[data-jour] dialog #rm-regularite .rc-month button:disabled{opacity:1!important;color:#53627a!important;background:#eef2f8!important;border-color:#cdd7e3!important}
+html[data-jour] dialog #rm-regularite .rc28-grid button small{filter:none!important}
+html[data-jour] #vue button.dc-plus{background-color:#0b1c35!important;color:#fff!important}
+html[data-jour] button.dc-plus strong{color:#fff!important}
+html[data-jour] button.dc-plus small{color:#dbe8ff!important}
+html[data-jour] .dc-p::before{opacity:.055!important}
+
 #top #nk-jour{display:grid;place-items:center;flex:none;width:40px;height:40px;margin:-6px 0;padding:0;border:1px solid #ffffff30;border-radius:50%;background:#ffffff0d;color:#ffda8a;touch-action:manipulation;cursor:pointer}
 #nk-jour:focus-visible{outline:3px solid #478ded;outline-offset:2px}
 #nk-jour:disabled{opacity:.5}
@@ -57,7 +79,7 @@ html[data-jour] body:has(#vue[data-tab=tracking]) button.p{background:#95471e!im
 html[data-jour][data-nk-wallpaper=aurore-stars] #vue[data-tab=aujourdhui] button.p{background:#873a70!important}
 html[data-jour] dialog::backdrop{background:#13253e66!important}
 </style>
-<script src="apparence.js?v=1"></script>
+<script src="apparence.js?v=2"></script>
 <script src="theme-v3.js?v=premiumv3-terrainm1-commun1-pr1"></script>
 <link rel="stylesheet" href="style.css?v=lot2ahgr5-saisie-surlignee-elastiques-lex-ciel1-commun1-posing1-jalons2-trackstable1-progression1-guideact1">
 <link rel="stylesheet" href="training.css?v=tv17a-commun1">
