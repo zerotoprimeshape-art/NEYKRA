@@ -6,8 +6,11 @@
   try { light = localStorage.getItem(key) === 'clair'; } catch {}
   const theme = document.querySelector('meta[name=theme-color]');
   const scheme = document.querySelector('meta[name=color-scheme]');
+  // Le flux astral est plein écran. La préférence enregistrée reste intacte.
+  const dayActive = () => light && !root.classList.contains('nk-nuit-actif') &&
+    !document.querySelector('dialog.dc[open]');
   function apply() {
-    const day = light && !root.classList.contains('nk-nuit-actif');
+    const day = dayActive();
     root.toggleAttribute('data-jour', day);
     if (!day) { for (const copy of copies.values()) copy.remove(); copies.clear(); }
     theme.content = day ? '#ffffff' : '#141516';
@@ -69,10 +72,18 @@
   }
   apply();
   new MutationObserver(()=>{
-    if (root.hasAttribute('data-jour') !== (light && !root.classList.contains('nk-nuit-actif')) ||
+    if (root.hasAttribute('data-jour') !== dayActive() ||
         document.getElementById('nk-jour')?.disabled !== root.classList.contains('nk-nuit-actif')) apply();
   }).observe(root,{attributes:true,attributeFilter:['class']});
   document.addEventListener('DOMContentLoaded',()=>{
+    // Observer aussi la fermeture native et le retrait du lecteur sans événement close.
+    new MutationObserver(records=>{
+      if (!light) return;
+      if (records.some(r=>r.target.matches?.('dialog.dc') ||
+          [...r.addedNodes,...r.removedNodes].some(n=>n.matches?.('dialog.dc')))) {
+        if (root.hasAttribute('data-jour') !== dayActive()) apply();
+      }
+    }).observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['open']});
     document.getElementById('nk-jour').onclick = ()=>{
       light = !light;
       try { localStorage.setItem(key,light?'clair':'sombre'); } catch {}
