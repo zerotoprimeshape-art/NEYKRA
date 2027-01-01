@@ -609,7 +609,7 @@
       sel.onchange = function () {
         if (!sel.value) return;
         var m = +sel.dataset.rec, sec = R.data.jours[R.jour].sections[m];
-        if((sec.items.length||sec.recette)&&(window.NK_PLATS?.base(sel.value)?.c===959||connue(R.scope,sel.value)?.commun)){sel.value='';toast('Choisis un repas vide pour cette recette.');return;}
+        if((sec.items.length||sec.recette)&&([101,959].includes(window.NK_PLATS?.base(sel.value)?.c)||connue(R.scope,sel.value)?.commun)){sel.value='';toast('Choisis un repas vide pour cette recette.');return;}
         if(sec.items.length&&window.NK_PLATS?.base(sel.value)&&!connue(R.scope,sel.value)){
           const n=sel.value,scope=R.scope,j=R.jour;sel.disabled=true;
           fiche(api,scope,n).then(f=>{if(!sel.isConnected||scope!==R.scope||j!==R.jour)return;
@@ -926,7 +926,7 @@
   }
   function fiche(api,scope,n){
     const locale=window.NK_PLATS?.base(n);
-    if(locale?.c===959&&scope&&scope===R.scope&&window.NK_ACCESS_READY?.()!==false)return Promise.resolve(locale);
+    if([101,959].includes(locale?.c)&&scope&&scope===R.scope&&window.NK_ACCESS_READY?.()!==false)return Promise.resolve({...locale,n});
     if(!scope||scope!==R.scope)return api({a:'recette_fiche',n},25000);
     if(connue(scope,n))return Promise.resolve(details.get(n).f);
     if(details.get(n)?.lecture)return details.get(n).lecture;
@@ -1416,6 +1416,7 @@
         }).catch(function () {}).finally(function () { R.chargeReperes = false; });
       }, 8000);
     }
+    if(R.recettes.length&&window.NK_PLATS)R.recettes=window.NK_PLATS.noms(R.recettes);
     if (!R.recettes.length) chargerRecettes(api, esc, lireSuivi);
   };
 })();
