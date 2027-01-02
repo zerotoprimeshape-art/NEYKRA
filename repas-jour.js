@@ -142,19 +142,56 @@ function portions(days,unit){
  }
  return seen;
 }
-function suggest(j,recipes){
- const total=vals(j.totaux),goal=vals(j.objectifs);
- if(!goal[0]||total[0]===null)return [];
- const budget=goal[0]-total[0],need=goal[1]&&total[1]!=null?Math.max(0,goal[1]-total[1]):0;
- const options=[],seen=new Set();
- for(const x of recipes){
-  const [k,p]=vals(x.macros||x);
-  if(!x.n||!(k>0)||p==null||p<0||k>budget||seen.has(x.n))continue;
-  seen.add(x.n);
-  const score=(need?Math.min(p/need,1)*2:0)+k/budget;
-  options.push({x,score});
+function choices(budget,need,plan,recipes,days,unit){
+ const norm=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
+ const excluded=s=>/supplement|complement alimentaire|gelule|comprime|capsule|medicament/.test(norm(s));
+ const food=[],extras=[],known=new Set();
+ function extra(name,q,m){
+  const key=norm(name);
+  if(!/^(pommes?|bananes?|kiwis?|kakis?|clementines?|wasa|galettes? de riz complet)\b/.test(key)||/de terre|jus|compote|seche|chips|sirop|cuite|puree/.test(key))return;
+  const g=number(String(q).replace(/\s*g$/i,''));
+  if(!g||g>300||unit(name)||!(m[0]>0)||m[0]>200||m[1]==null||known.has(key))return;
+  known.add(key);extras.push({n:name,portion:fmt(g)+' g',macros:m});
+  if(/^banane/.test(key)&&g>=90)extras.push({n:name,portion:fmt(g/2)+' g',macros:m.map(v=>v==null?null:v/2)});
  }
- return options.sort((a,b)=>b.score-a.score).slice(0,3).map(a=>a.x);
+ for(const day of plan?.jours||[])for(const meal of day.repas||[]){
+  if(!meal.items?.length||excluded(meal.label)||excluded(meal.titre)||meal.items.some(i=>!i.n||excluded(i.n)||unit(i.n)))continue;
+  const ing=meal.items.map(i=>({al:i.n,q:i.q,note:i.note}));
+  const parts=meal.items.map(i=>vals(i.macros||i));
+  meal.items.forEach((i,k)=>extra(i.n,i.q,parts[k]));
+  let macros=vals(meal.macros||meal);
+  if(!(macros[0]>0)||macros[1]==null)macros=macros.map((_,k)=>parts.every(m=>m[k]!=null)?parts.reduce((s,m)=>s+m[k],0):null);
+  const title=String(meal.titre||'').trim()||ing.slice(0,3).map(i=>i.al).join(' + ');
+  food.push({n:title,ing,macros,source:'Mon plan · '+(day.nom||'')+' · '+(meal.label||''),priority:0});
+ }
+ for(const f of portions(days,unit)){
+  extra(f.n,f.portion,vals(f.macros));
+  food.push({...f,priority:2,source:'Déjà renseigné · '+f.portion});
+ }
+ // FDA Raw Fruits Poster, poids comestibles. Glucides hors fibres.
+ for(const [name,q,m] of [['Banane',126,[110,1,27,0,3]],['Pomme',180,[130,1,29,0,5].map(x=>x*180/242)],['Kiwi',74,[45,1,8,.5,2]]]){
+  if(extras.some(x=>norm(x.n).split(' ')[0]===norm(name)))continue;
+  extra(name,q,m);
+ }
+ for(const f of recipes)food.push({...f,priority:1,source:'Mes recettes · 1 portion'});
+ for(const x of extras)food.push({...x,priority:2,source:'Portion estimée · '+x.portion});
+ const best=new Map();
+ for(const x of food){
+  const m=vals(x.macros||x),id=norm(x.titreCatalogue||x.n);
+  if(!id||excluded(id)||x.ing?.some(i=>excluded(i.al))||!(m[0]>0)||m[1]==null||m[1]<0||m[0]>budget+150)continue;
+  let add=null,gap=Math.abs(budget-m[0]);
+  if(x.priority<2&&m[0]<budget)for(const e of extras){
+   if(id.includes(norm(e.n))||x.ing?.some(i=>norm(i.al)===norm(e.n)))continue;
+   const distance=Math.abs(budget-m[0]-e.macros[0]);
+   if(distance<gap){gap=distance;add=e}
+  }
+  if(gap>150)continue;
+  const macros=add?m.map((v,k)=>v==null||add.macros[k]==null?null:v+add.macros[k]):m;
+  const old=best.get(id);
+  if(!old||x.priority<old.priority||x.priority===old.priority&&gap<old.gap)
+   best.set(id,{...x,macros,add,gap,id,protein:Math.min(need,macros[1])});
+ }
+ return [...best.values()].sort((a,b)=>a.priority-b.priority||a.gap-b.gap||b.protein-a.protein);
 }
 async function ideas(c,j,days,esc,valid,api,busy,unit){
  const d=panel('Que puis-je encore manger ?',valid),body=d.querySelector('main');
@@ -162,23 +199,48 @@ async function ideas(c,j,days,esc,valid,api,busy,unit){
  if(busy||!o[0]||t[0]==null||t[0]>=o[0]){
   body.textContent=busy?'Attends la fin de l’enregistrement des repas.':!o[0]||t[0]==null?'Total ou objectif calorique indisponible.':'Cible calorique atteinte. Aucune suggestion supplémentaire.';return;
  }
- body.innerHTML=balance(t,o)+'<p class="lib">Selon les repas renseignés, copies comprises.</p><div role="status">Recherche de portions adaptées…</div>';
- const out=body.querySelector('[role=status]');
- let recipes=[],online=false;
+ const budget=o[0]-t[0],need=Math.max(0,(o[1]||0)-(t[1]||0));
+ body.innerHTML=balance(t,o)+'<button type="button" class="s" hidden style="min-height:44px"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align:middle"><path d="M2 5h3c6 0 8 14 14 14h3m-4-4 4 4-4 4M2 19h3q2 0 5-4m4-6q3-4 5-4h3m-4-4 4 4-4 4"/></svg> Autres idées</button><div role="status">Recherche dans ton plan…</div>';
+ const out=body.querySelector('[role=status]'),button=body.querySelector('button.s');
+ let plan=window.NK_PLAN_CACHE?.lire(c.scope,86400000),recipes=[],pool=[],page=[],seen=new Set(),shuffled=false,loading=true;
  try{recipes=JSON.parse(localStorage.getItem('nk_rcp_v3:'+c.scope)||'null')?.fiches||[]}catch{}
- const render=()=>{
+ function show(random){
   if(!d.open||!valid())return;
-  const list=window.NK_PLATS?.liste(Array.isArray(recipes)?recipes:[])||[];
-  const picks=suggest(j,list.concat(portions(days,unit)));
-  out.innerHTML=(picks.length?picks.map(f=>'<article class="card"><strong>'+esc(f.titreCatalogue||f.n)+'</strong><div class="lib">'+(f.portion?esc(String(f.portion))+' · Déjà renseigné':'1 portion')+'</div>'+NK_NUTRITION.aliment(esc,f)+
-   (f.ing?.length?'<details><summary>Ingrédients</summary>'+f.ing.map(i=>'<p>'+esc(i.al||'')+' · '+esc(String(i.q??''))+' '+esc(unit(i.al)||'g')+'</p>').join('')+'</details>':'')+'</article>').join(''):'<p>Aucune portion disponible ne correspond pour le moment.</p>')+
-   '<p class="lib">'+(online?'':'Catalogue local · ')+'Vérifie les ingrédients dans Mes recettes. Aucun ajout automatique.</p>';
- };
- render();
- try{
-  const result=await api({a:'recettes_liste'},18000);
-  if(Array.isArray(result?.fiches)){recipes=result.fiches;online=true;render()}
- }catch{/* les dernières fiches locales restent consultables */}
+  let available=pool.filter(x=>!seen.has(x.id));
+  if(!available.length){seen=new Set(page.map(x=>x.id));available=pool.filter(x=>!seen.has(x.id))}
+  page=[];
+  while(available.length&&page.length<3){
+   const count=random?Math.min(6,available.filter(x=>x.priority===available[0].priority).length):1;
+   const [f]=available.splice(Math.floor(Math.random()*count),1);
+   page.push(f);seen.add(f.id);
+  }
+  button.hidden=pool.length<=page.length;
+  out.innerHTML=page.length?page.map(f=>{
+   const diff=Math.round(f.macros[0]-budget);
+   return '<article class="card"><div class="lib">'+esc(f.source)+'</div><strong>'+esc(f.titreCatalogue||f.n)+'</strong>'+
+    (f.add?'<div>+ '+esc(f.add.n)+' · '+esc(f.add.portion)+'</div>':'')+NK_NUTRITION.aliment(esc,f)+
+    '<div class="lib">'+(diff?(diff>0?'+':'')+diff+' kcal par rapport à la cible':'Cible atteinte')+'</div>'+
+    (f.ing?.length?'<details><summary>Ingrédients</summary>'+f.ing.map(i=>'<p>'+esc(i.al||'')+' · '+esc(String(i.q??''))+' '+esc(number(i.q)!=null?unit(i.al)||'g':'')+(i.note?' · '+esc(String(i.note)):'')+'</p>').join('')+'</details>':'')+'</article>';
+  }).join('')+'<p class="lib">Portions estimées · Aucun ajout automatique.</p>':loading?'Recherche de portions adaptées…':'Aucune proposition à ±150 kcal de la cible.';
+ }
+ button.onclick=()=>{shuffled=true;show(true)};
+ function update(){
+  if(!d.open||!valid())return;
+  pool=choices(budget,need,plan,window.NK_PLATS?.liste(Array.isArray(recipes)?recipes:[])||[],days,unit);
+  if(!shuffled){seen.clear();page=[];show(false)}
+  else button.hidden=pool.length<=page.length;
+ }
+ if(plan)update();
+ const catalog=api({a:'recettes_liste'},18000).catch(()=>null);
+ if(!plan)try{
+  const fresh=await api({a:'plan'},18000);
+  if(!d.open||!valid())return;
+  if(Array.isArray(fresh?.jours)){plan=fresh;window.NK_PLAN_CACHE?.sauver(c.scope,plan)}
+ }catch{}
+ update();
+ const result=await catalog;
+ if(Array.isArray(result?.fiches))recipes=result.fiches;
+ loading=false;update();
 }
 function bind(v,c,j,days,total,esc,valid,refresh,api,busy,unit,validated){
  const t=vals(total),o=vals(j.objectifs);
