@@ -1380,6 +1380,14 @@
     var a=avancementSeance(D);
     zone.querySelector('output').innerHTML='<b class="log29-nombre">'+a.faites+'</b> / '+a.total+' séries';
     var p=zone.querySelector('progress');p.max=a.total||1;p.value=a.faites;
+    const row=zone.querySelector('.log-exercices');
+    const done=(D.exos||[]).filter(e=>e.series?.length).map(e=>e.series.every(fait));
+    row.hidden=!done.length;
+    row.style.display=done.length?'flex':'none';
+    row.querySelector('span').innerHTML=done.map(ok=>
+      '<i style="flex:1;height:7px;border-radius:4px;background:'+(ok?'var(--nk-train,#819ec2)':'currentColor;opacity:.19')+'"></i>'
+    ).join('');
+    row.querySelector('output').textContent=done.filter(Boolean).length+' / '+done.length;
   }
 
   // Le journal des performances peut être reconstruit depuis une périodisation.
@@ -1873,7 +1881,7 @@
     if (crSerie < 0 && ex.series.length) crSerie = ex.series.length - 1;
     v.dataset.logFiche = cleFiche; v.dataset.crSerie = crSerie;
     var h = titreSeanceHtml(D);
-    h += '<div id="log-avancement" class="log-avancement"><div><span>Avancement de la séance</span><output aria-live="polite"></output></div><progress aria-label="Séries renseignées" max="1" value="0"></progress></div>';
+    h += '<div id="log-avancement" class="log-avancement"><div><span>Avancement de la séance</span><output aria-live="polite"></output></div><progress aria-label="Séries renseignées" max="1" value="0"></progress><div class="log-exercices" style="margin-top:7px">Exercices<span aria-hidden="true" style="display:flex;flex:1;gap:4px"></span><output aria-label="Exercices terminés" aria-live="polite"></output></div></div>';
     h += echauffementHtml();
     if (enPause()) h += '<div class="pause">Semaine clôturée. Ton coach prépare la suivante : la saisie reprendra dès son ouverture.</div>';
     var prochainExo = D.exos[S.e + 1];
