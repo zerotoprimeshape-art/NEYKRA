@@ -221,6 +221,9 @@ function weekInfo(c,days){
  const start=now.toISOString().slice(0,10);
  return {today,date,key:'nk_eq1:'+c.scope+':'+c.sem+':'+start,goals:days.map(x=>vals(x.objectifs))};
 }
+function fatLimit(target,excess){
+ return Math.max(0,Math.min(Math.floor(excess),Math.floor(target*.15)));
+}
 function distribute(goals,base,first,end,amount,fat=0){
  const delta=goals.map(()=>0),lip=delta.slice(),caps=delta.slice();
  let left=Math.floor(amount);
@@ -228,7 +231,7 @@ function distribute(goals,base,first,end,amount,fat=0){
  for(let i=first;i<end;i++){
   const [k,p,g,l]=goals[i];
   if(!(k>0&&p>0&&g>=0&&g!=null&&l>0))continue;
-  const maxFat=i===first?Math.min(5,Math.floor(fat),Math.floor(l*.05)):0;
+  const maxFat=i===first?fatLimit(l,fat):0;
   caps[i]=Math.max(0,Math.floor(Math.min(k*.15,k-Math.ceil(base),4*g+9*maxFat)));
  }
  while(left>0){
@@ -241,7 +244,7 @@ function distribute(goals,base,first,end,amount,fat=0){
   }
  }
  if(left===Math.floor(amount))return null;
- if(fat>0)lip[first]=Math.min(5,Math.floor(fat),Math.floor(goals[first][3]*.05),Math.floor(-delta[first]/9));
+ if(fat>0)lip[first]=Math.min(fatLimit(goals[first][3],fat),Math.floor(-delta[first]/9));
  return {delta,lip,left};
 }
 function targets(goal,change,fat){
