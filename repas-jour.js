@@ -266,6 +266,11 @@ function bind(v,c,j,days,total,esc,valid,refresh,api,busy,unit,validated){
   }).catch(()=>{});
  }
  eq.textContent=active&&active.saved.date!==info.date?'Vérifier l’ajustement':active?'Équilibre · Ajustement actif':'Équilibre de la semaine';
+ if(info&&!active)try{
+  const start=new Date(Date.parse(info.date)-info.today*86400000).toISOString().slice(0,10);
+  const a=JSON.parse(localStorage.getItem('nk_event:'+c.scope+':'+start));
+  if(a?.day>info.today)eq.textContent='Équilibre · Prévision à confirmer';
+ }catch{}
  eq.disabled=!!busy;
  eq.onclick=()=>openWeek(c,days,validated,api,()=>valid()&&eq.isConnected,refresh,esc);
  v.querySelector('.rj-tools').after(eq);
@@ -315,8 +320,20 @@ function targets(goal,change,fat){
 }
 async function readBase(api,c){
  const raw=await api({a:'tracking',indicateursV3:1},45000);
- const x=NK_INDICATEURS_V3.calculer(raw,c.sem).indicateurs.depense.detail;
- return x&&!x.horsDate&&Number.isFinite(x.base)&&x.base>0?x.base:null;
+ const week=x=>Number(/^(?:S(?:emaine)?\s*)?(\d+)$/i.exec(String(x??'').trim())?.[1]);
+ const ext=raw?.indicateursV3,sem=week(c.sem);
+ if(!raw?.ok)throw Error('tracking');
+ if(!sem||week(raw.sem??raw.semaine)!==sem||[raw.semaine,ext?.semaine].some(v=>v!=null&&week(v)!==sem))
+  throw Object.assign(Error('week'),{code:'WEEK'});
+ const date=NK_INDICATEURS_V3.dateParis();
+ const dates=window.NK_REGULARITE?.dates?.(raw,date);
+ if(dates&&!dates.includes(date))throw Object.assign(Error('week'),{code:'WEEK'});
+ if(ext?.version!==1||ext.projection!=='MESURES_JOUR_V1'||week(ext.semaine)!==sem)return null;
+ // La base est hebdomadaire, les pas et la thermogenèse dépendent de la date.
+ const text=String(ext.baseJour??'').trim();
+ if(!/^(?:\d+|\d{1,3}\s\d{3})(?:[.,]\d+)?\s*(?:kcal)?$/i.test(text))return null;
+ const value=Number(text.replace(/\s|kcal/gi,'').replace(',','.'));
+ return Number.isFinite(value)&&value>0?value:null;
 }
 function currentPlan(info,days,validated){
  if(!info)return;
@@ -340,14 +357,14 @@ async function openWeek(c,days,validated,api,valid,refresh,esc){
  if(!info)return msg('Dates indisponibles');
  const {today,date,key,goals}=info;
  const active=currentPlan(info,days,validated);
- const rows=plan=>plan.delta.map((n,i)=>{
+ const rows=(plan,future=false)=>plan.delta.map((n,i)=>{
   if(!n)return '';
   const [k,p,g,l]=targets(goals[i],n,plan.lip[i]);
-  return '<div class="card"><strong>'+esc(days[i].nom)+'</strong><br>'+fmt(goals[i][0])+' → '+fmt(k)+' kcal · '+fmt(p)+'P · '+fmt(g)+'G · '+fmt(l)+'L</div>';
+  return '<div class="card"><strong>'+esc(future?label(i+7):days[i].nom)+'</strong><br>'+fmt(goals[i][0])+' → '+fmt(k)+' kcal · '+fmt(p)+'P · '+fmt(g)+'G · '+fmt(l)+'L</div>';
  }).join('');
  const save=a=>{
   if(!valid()||date!==NK_INDICATEURS_V3.dateParis()||window.NK_REPAS_PENDING?.())return msg('Actualise les repas');
-  try{if(a)localStorage.setItem(key,JSON.stringify(a));else localStorage.removeItem(key)}
+  try{if(a){localStorage.setItem(key,JSON.stringify(a));if(a.source===-1)localStorage.removeItem(draftKey(0))}else localStorage.removeItem(key)}
   catch{return msg('Enregistrement impossible')}
   d.close();refresh();
  };
@@ -355,36 +372,74 @@ async function openWeek(c,days,validated,api,valid,refresh,esc){
   main.innerHTML=rows(active)+'<button class="s">Annuler l’ajustement</button>';
   main.querySelector('button').onclick=()=>save(null);return;
  }
- msg('Chargement…');
- let base;
- try{
-  base=await readBase(api,c);
- }catch{}
- if(!valid()||!d.open)return;
- if(!Number.isFinite(base)||base<=0)return msg('Métabolisme de base ou dates indisponibles');
- if(active){
-  if(base>active.saved.base){save(null);return}
-  save({...active.saved,date});return;
- }
  const prev=today-1,y=vals(days[prev]?.totaux),goal=goals[prev],excess=Math.floor(y[0]-goal?.[0]);
  const eligible=prev>=0&&validated?.[prev]&&goal[0]>0&&excess>=goal[0]*.05;
- const options=days.map((j,i)=>i>today&&goals[i].slice(0,4).every(n=>n!=null&&n>=0)&&goals[i][0]>0?'<option value="'+i+'">'+esc(j.nom)+'</option>':'').join('');
- main.innerHTML='<div style="display:grid;gap:10px"><button class="s" id="eq-event" '+(!options?'disabled':'')+'>Je prévois un événement</button><button class="s" id="eq-prev" '+(!eligible?'disabled':'')+'>Ajuster après un dépassement'+(eligible?' · +'+fmt(excess)+' kcal':'')+'</button><section></section><div id="eq-preview"></div></div>';
- const form=main.querySelector('section'),out=main.querySelector('#eq-preview');
- function preview(event,end,amount){
-  const fat=!event&&goal[3]>0?Math.max(0,y[3]-goal[3]):0;
-  const plan=distribute(goals,base,today,end,amount,fat);
-  if(!plan){out.textContent=amount>0?'Aucune réduction disponible':'';return}
-  if(event)plan.delta[end]=amount-plan.left;
-  out.innerHTML=rows(plan)+(plan.left?'<p>'+fmt(plan.left)+' kcal non réparties</p>':'')+'<button class="p">Appliquer</button>';
-  out.querySelector('button').onclick=()=>save({base,date,first:today,end,amount,fat,source:event?-1:prev,actual:event?null:JSON.stringify(y),signature:JSON.stringify(goals)});
+ const plus=n=>new Date(Date.parse(date)+(n-today)*86400000).toISOString().slice(0,10);
+ const draftKey=n=>'nk_event:'+c.scope+':'+plus(n-n%7);
+ function draft(n){
+  try{
+   const a=JSON.parse(localStorage.getItem(draftKey(n)));
+   if(a&&Number.isInteger(a.day)&&Number.isSafeInteger(a.amount)&&a.amount>0&&a.day>0&&a.day<=6)return a;
+  }catch{}
  }
- main.querySelector('#eq-event').onclick=()=>{
-  form.innerHTML='<label>Jour<select>'+options+'</select></label><label>Supplément (kcal)<input type="number" inputmode="numeric" min="1" step="1" style="width:7em"></label>';
+ const label=n=>names[n%7]+' '+plus(n).slice(5).split('-').reverse().join('/');
+ const options=[];
+ for(let n=today+1;n<=13;n++)if(n!==7)options.push('<option value="'+n+'">'+label(n)+(n>6?' · semaine prochaine':'')+'</option>');
+ main.innerHTML='<div style="display:grid;gap:10px"><button class="s" id="eq-event">Je prévois un événement</button><button class="s" id="eq-prev" '+(!eligible?'disabled':'')+'>Ajuster après un dépassement'+(eligible?' · +'+fmt(excess)+' kcal':'')+'</button><section></section><div id="eq-preview" aria-live="polite"></div></div>';
+ const form=main.querySelector('section'),out=main.querySelector('#eq-preview');
+ let base=null,checking=false,error='',mode='event';
+ function preview(){
+  const event=mode==='event',n=event?+form.querySelector('select').value:7;
+  const future=event&&n>=7,end=future?n-7:n,first=future?0:today;
+  const amount=event?Number(form.querySelector('input').value):excess;
   out.replaceChildren();
-  form.oninput=()=>{const n=Number(form.querySelector('input').value);preview(true,+form.querySelector('select').value,Number.isSafeInteger(n)?n:0)};
- };
- main.querySelector('#eq-prev').onclick=()=>{form.replaceChildren();preview(false,7,excess)};
+  if(!Number.isSafeInteger(amount)||amount<=0)return;
+  if(future){
+   out.innerHTML='<p>Prévision · '+label(n)+' · +'+fmt(amount)+' kcal</p><p>À confirmer dès dimanche avec les objectifs de la nouvelle semaine.</p><button class="s" id="eq-store">Enregistrer la prévision</button><div id="eq-est"></div>';
+   out.querySelector('button').onclick=()=>{
+    if(!valid()||date!==NK_INDICATEURS_V3.dateParis())return;
+    try{localStorage.setItem(draftKey(n),JSON.stringify({day:end,amount}));out.querySelector('button').textContent='Prévision enregistrée'}
+    catch{msg('Enregistrement impossible')}
+   };
+  }
+  const box=future?out.querySelector('#eq-est'):out;
+  if(!base){
+   box.textContent=checking?'Vérification du métabolisme…':error;
+   if(!checking){const retry=document.createElement('button');retry.className='s';retry.textContent='Réessayer';retry.onclick=load;box.append(retry)}
+   return;
+  }
+  if(event&&(!goals[end][0]||goals[end].slice(0,4).some(v=>v==null||v<0))){box.textContent='Objectifs du jour incomplets';return}
+  const fat=!event&&goal[3]>0?Math.max(0,y[3]-goal[3]):0;
+  const plan=distribute(goals,base,first,end,amount,fat);
+  if(!plan){box.textContent='Aucune réduction disponible';return}
+  if(event)plan.delta[end]=amount-plan.left;
+  box.innerHTML=(future?'<p>Simulation avec les objectifs actuels</p>':'')+rows(plan,future)+(plan.left?'<p>'+fmt(plan.left)+' kcal non réparties</p>':'')+(future?'':'<button class="p">Appliquer</button>');
+  if(!future)box.querySelector('button').onclick=()=>save({base,date,first,end,amount,fat,source:event?-1:prev,actual:event?null:JSON.stringify(y),signature:JSON.stringify(goals)});
+ }
+ async function load(){
+  checking=true;preview();
+  try{base=await readBase(api,c);error='Métabolisme de base absent du suivi. '}
+  catch(e){error=e.code==='WEEK'?'Semaine du suivi différente de celle des repas. ':'Lecture du suivi impossible. '}
+  if(!valid()||!d.open)return;
+  checking=false;
+  if(base&&active){
+   if(base>active.saved.base){save(null);return}
+   save({...active.saved,date});return;
+  }
+  preview();
+ }
+ function eventForm(){
+  mode='event';
+  form.innerHTML='<label>Jour<select style="max-width:72%">'+options.join('')+'</select></label><label>Supplément (kcal)<input type="number" placeholder="500" inputmode="numeric" min="1" step="1" style="width:7em"></label>';
+  const sel=form.querySelector('select'),input=form.querySelector('input'),a=draft(0),b=draft(7);
+  if(a?.day>today)sel.value=String(a.day);
+  else if(b)sel.value=String(7+b.day);
+  sel.onchange=()=>{const v=draft(+sel.value);if(v?.day===+sel.value%7)input.value=v.amount;preview()};
+  input.oninput=preview;sel.onchange();
+ }
+ main.querySelector('#eq-event').onclick=eventForm;
+ main.querySelector('#eq-prev').onclick=()=>{mode='prev';form.replaceChildren();preview()};
+ eventForm();load();
 }
 
 window.NK_REPAS_BILAN={adjusted,day,heading,dashboard,bind};
