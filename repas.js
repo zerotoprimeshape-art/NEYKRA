@@ -502,7 +502,7 @@
         (window.NK_REPAS_BILAN&&!pause?NK_REPAS_BILAN.day(esc(nomCourt(j.nom)),j,d.validations?.[i]):esc(nomCourt(j.nom)) + (d.validations?.[i] ? '<span class="nk-jour-valide" aria-label="Journée validée">✓</span>' : '')) + '</button>';
     }).join('') + '</div>';
     var nutrition = window.NK_NUTRITION, reperes = d.micro || R.reperes;
-    var j = d.jours[R.jour];
+    var j = (!pause && window.NK_REPAS_BILAN?.adjusted?.(contexteRepas(),d.jours,d.validations)) || d.jours[R.jour];
     const projection=pause?null:apercuApports(d,j);
     h += '<div class="rp-jour-titre"><h1>' + esc(maj(j.nom)) + '</h1><span class="rp-zoom" role="group" aria-label="Taille du texte des repas"><button type="button" data-rz="-1" aria-label="Réduire le texte des repas">A−</button><button type="button" data-rz="1" aria-label="Agrandir le texte des repas">A+</button></span></div>' + (window.NK_REPAS_BILAN&&!pause?NK_REPAS_BILAN.dashboard(esc,projection?.total||j.totaux,j,reperes):nutrition.macros(esc,projection?.total || j.totaux,j.objectifs,j.micro || reperes));
     if(projection&&!R.file.some(p=>p.photo&&p.edit.j===R.jour))h+='<div role="status" class="lib">'+(projection.total?'Estimation · synchronisation en attente':'Derniers totaux confirmés · mise à jour en attente')+'</div>';
@@ -520,7 +520,7 @@
       const ctx=contexteRepas();
       NK_REPAS_BILAN.bind(v,ctx,j,d.jours,projection?.total||j.totaux,esc,
         ()=>contexteActuel(ctx)&&window.NK_ACCESS_READY?.()!==false,
-        ()=>relire(v,esc,api),api,!!(projection||R.mutation||R.file.length),uniteRepas);
+        ()=>relire(v,esc,api),api,!!(projection||R.mutation||R.file.length||R.validation),uniteRepas,d.validations);
     }
   }
 
